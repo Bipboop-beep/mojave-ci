@@ -34,13 +34,7 @@ const KNOB_TARGETS: u32 = 0x118;
 const KNOB_RATES: u32 = 0x124;
 
 // Typed from 007f7a70
-/// The `FOPipboyManager` constructor (no PDB name): the `FORenderedMenu`
-/// constructor, the vtable, the Pip-Boy nodes (+0xD8 .. +0xE4) and the
-/// button, glow and knob arrays (three pointers each) empty, the hum sound
-/// handle (+0x154); all of them dropped again, the knob positions, targets
-/// and rates 0, the flags +0x144, +0x150, +0x160, +0x161 and +0x162
-/// cleared, partial-screen geometry used ([`fn_007f7c90`] with 1) and the
-/// third-person screen (+0xE0) dropped. Returns `this`.
+/// The `FOPipboyManager` constructor.
 pub fn fn_007f7a70(e: &mut Engine, this: Ptr) -> Ptr {
     let t = this.addr();
     typed_call!(
@@ -137,10 +131,7 @@ fn milliseconds_as_float(e: &mut Engine) -> u32 {
 }
 
 // Typed from 007f78f0
-/// Unnamed (`thiscall`, `RET 0xc`: three pointers to float pairs): marks the wave
-/// running (+0x28); the durations (+0x30), amplitudes (+0x38) and frequencies (+0x40)
-/// copied from the pairs (as words), the start (+0x2c) the game time in milliseconds,
-/// and the outputs (+0x48) the pair at `011f4980`.
+/// Unnamed: marks the wave running.
 pub fn fn_007f78f0(e: &mut Engine, this: Ptr, durations: u32, amplitudes: u32, frequencies: u32) {
     let base = this.addr();
     e.mem.set_u8(base + 0x28, 1);
@@ -163,11 +154,7 @@ pub fn fn_007f78f0(e: &mut Engine, this: Ptr, durations: u32, amplitudes: u32, f
 }
 
 // Typed from 007f7970
-/// Unnamed (`thiscall`, `RET 4`: the time in milliseconds as a `float`): the elapsed
-/// time since the start (+0x2c). Past both durations (+0x30, +0x34) the wave stops
-/// (+0x28 cleared, `007f7a50(0, 0)`). Otherwise each output (+0x48, +0x4c) is the wave
-/// `004e44d0(elapsed * frequency)` times the amplitude times what is left of the
-/// duration (`1 - elapsed / duration`).
+/// Unnamed: the elapsed time since the start.
 pub fn fn_007f7970(e: &mut Engine, this: Ptr, now: f32) {
     let base = this.addr();
     let elapsed = x87_store32(x87_sub(

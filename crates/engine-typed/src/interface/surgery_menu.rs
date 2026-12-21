@@ -37,11 +37,7 @@ fn node_item(e: &mut Engine, node: u32) -> u32 {
 }
 
 // Typed from 007e1980
-/// `SurgeryMenu::Close` (Xbox PDB; no words): nothing without the menu's tile. With the
-/// menu: plays `"UISurgeryExit"`, sets the tile's trait 0x1772 to 1, fades the menu out,
-/// resets each limb (`ResetLimb` of each wound's actor value) and sets the interface
-/// manager's menu tile's 0xfa9 to 255. Then `Shutdown3DElements`, and both sound
-/// handles (+0x94, +0xa0) stopped and released.
+/// `SurgeryMenu::Close`: nothing without the menu's tile.
 pub fn surgery_menu_close(e: &mut Engine) {
     let class = engine_core::typed_call!(
         crate::interface::FAMILY,

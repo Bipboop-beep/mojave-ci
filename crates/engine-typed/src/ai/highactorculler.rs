@@ -35,15 +35,7 @@ const VISIBLE_AGAINST_OCCLUDERS: u32 = 0x00c4_7150;
 const CULL: u32 = 0x008d_6f10;
 
 // Typed from 008d6d40
-/// `HighActorCuller::Operate` (Xbox PDB; `thiscall (object)`, `RET 4`):
-/// with the object's node, the culling member at +8 is told of it (its
-/// vtable +0x44); the node's vtable +0x10 answers the actor, which must
-/// pass `00552470` as false. The sphere at +0xA0 is moved to the actor's
-/// world bound (centre through its vtable +0xB8, radius through
-/// `00819a50`). The list of the interior cell, or else of the worldspace,
-/// is walked: every item whose word at +0x40 is 1 and against which the
-/// node at +0x98 is not visible from the culling member's camera position
-/// gets the actor culled (`008d6f10` with 1).
+/// `HighActorCuller::Operate`.
 pub fn high_actor_culler_operate(e: &mut Engine, this: Ptr, object: Ptr) {
     let culler = this.addr();
     let node = typed_call!(

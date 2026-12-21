@@ -112,19 +112,14 @@ const PENDING_LOCK_END: u32 = 0x004a_03c0;
 const DECAL_COUNTERS: u32 = 0x011c_57e4;
 
 // Typed from 004a3f10
-/// Copies the 16 bytes at `source` to `this` (the same `movaps` copy as
-/// `fn_004a3c90`, without a return value).
+/// Copies the 16 bytes at `source` to `this`.
 pub fn fn_004a3f10(e: &mut Engine, this: Ptr, source: Ptr) {
     let bytes = e.mem.bytes(source.addr(), 16);
     e.mem.write(this.addr(), &bytes);
 }
 
 // Typed from 004a3c20
-/// `bhkPickData` constructor (layout from the Xbox PDB): constructs the
-/// input (`fn_004a3cc0`) and output (`fn_004a3d00`), copies the default
-/// length vector (the global `0x01267e30`, from `0x00458b20`) to
-/// `hkLength` and clears the cache, both collectors and `bPickFailed`.
-/// Returns `this`.
+/// `bhkPickData` constructor.
 pub fn fn_004a3c20(e: &mut Engine, this: Ptr<BhkPickData>) -> Ptr<BhkPickData> {
     typed_call!(
         crate::cell_refs::FAMILY,
@@ -165,8 +160,6 @@ pub fn fn_004a3c20(e: &mut Engine, this: Ptr<BhkPickData>) -> Ptr<BhkPickData> {
 }
 
 // Typed from 004a3da0
-/// Converts the vector at `input` with `fn_004a3e00` into a temporary
-/// `hkVector4` and passes it to the setter `0x0056d340` on `this`.
 pub fn fn_004a3da0(e: &mut Engine, this: Ptr, input: Ptr) {
     e.with_stack(16, |e, temp| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, temp));
@@ -190,8 +183,7 @@ pub fn fn_004a3da0(e: &mut Engine, this: Ptr, input: Ptr) {
 }
 
 // Typed from 004a3eb0
-/// Like `fn_004a3da0`, but passes the converted temporary vector to
-/// `fn_004a3f40` (`bhkPickData`: set the end point).
+/// Like `fn_004a3da0`, but passes the converted temporary vector to `fn_004a3f40`.
 pub fn fn_004a3eb0(e: &mut Engine, this: Ptr<BhkPickData>, input: Ptr) {
     e.with_stack(16, |e, temp| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, temp));
@@ -215,10 +207,7 @@ pub fn fn_004a3eb0(e: &mut Engine, this: Ptr<BhkPickData>, input: Ptr) {
 }
 
 // Typed from 004a42a0
-/// `BGSDecalManager` shutdown: zeroes the four decal counters, resets the
-/// pending simple decal list (`0x004a4650` on `pInstance + 8`), then
-/// destroys every emitter of `DecalEmitterList` (the scalar deleting
-/// destructor `0x004a0490`, flag 1) and empties the list.
+/// `BGSDecalManager` shutdown.
 pub fn fn_004a42a0(e: &mut Engine) {
     for index in 0..4u32 {
         e.mem.set_u32(DECAL_COUNTERS + 4 * index, 0);
@@ -266,12 +255,9 @@ pub fn fn_004a42a0(e: &mut Engine) {
 }
 
 // Typed from 004a4340
-/// `BGSDecalManager` (`this`): when the pending simple decal list is not
-/// empty, brackets the work with `0x004a0370` / `0x004a03c0` on the
-/// singleton `0x011f4748` and, for every pending decal that holds an
-/// occlusion query (`pOcclusionQuery`, +0x1C), releases it (`0x00c4edf0`
-/// with a pointer to a zero word and `1`), destroys it (`fn_004a4410`,
-/// flag 1) and clears the pointer. The list itself is left as it is.
+/// `BGSDecalManager`: when the pending simple decal list is not empty, brackets the work with
+/// `0x004a0370` / `0x004a03c0` on the singleton `0x011f4748` and, for every pending decal that
+/// holds an occlusion query, releases it, destroys it and clears the pointer.
 pub fn fn_004a4340(e: &mut Engine, this: Ptr<BGSDecalManager>) {
     let list = this.at(BGSDecalManager::PendingSimpleDecalList);
     if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, list)) == 0 {

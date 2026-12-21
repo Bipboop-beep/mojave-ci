@@ -30,15 +30,7 @@ fn step(e: &Engine, this: Ptr, index: u32) -> u32 {
 }
 
 // Typed from 00993db0
-/// Unnamed in the engine map (`thiscall`, `RET 0x14`): builds the plan from a search
-/// result. Sets the current step to 0, `+0xc` to `goal`, `+0x10` to -1 and `+0x14` to
-/// `controller`; allocates one step per element of `links` (`fn_00993fd0` with
-/// `0044ddc0`'s count) and fills step `i` from link `length - 1 - i` (its action, and its
-/// desired value as `+0xc`) and node `length - i` of `nodes` (its key, `00994a90`, as
-/// `+8`), clearing the parent; a link location (`+0xc`, through `00559450`) other than -1
-/// becomes `+0x10`. Then each step's parent is the first step whose key is the key of its
-/// link's parent node (`+4`), and `009942d0` orders the steps with `order_argument`.
-/// Returns `this`.
+/// Unnamed in the engine map: builds the plan from a search result.
 pub fn fn_00993db0(
     e: &mut Engine,
     this: Ptr,
@@ -161,9 +153,7 @@ pub fn fn_00993db0(
 }
 
 // Typed from 00993fd0
-/// Unnamed in the engine map (`thiscall`, `RET 4`): sets the length (`+4`) to `count`,
-/// allocates the step array (`count * 4` bytes, `0xffffffff` on overflow) into `+0` and
-/// one 0x10-byte step for each element.
+/// Unnamed in the engine map.
 pub fn fn_00993fd0(e: &mut Engine, this: Ptr, count: u32) {
     let p = this.addr();
     e.mem.set_u32(p + 0x4, count);

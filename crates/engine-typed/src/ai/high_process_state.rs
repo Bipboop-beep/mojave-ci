@@ -33,14 +33,7 @@ const RE_EQUIP_ARMOR_SETTING: u32 = 0x011c_da64;
 const PACKAGE_TYPE_NO_COMBAT: u32 = 0x10;
 
 // Typed from 009001c0
-/// `HighProcess::EnterCombat` (Xbox PDB): returns false when
-/// `GetFinishingCombatPackage` (slot `0x324`) is set or the run-once package
-/// (slot `0x20c`) has type code `0x10`. Otherwise, when the armour was taken
-/// off to swim (+0x3a8) it calls slot `0x848(actor, 0, 0)`, clears the flag
-/// and restarts `fReEquipArmorTimer` (+0x3a4) from the setting `011cda64`.
-/// Then returns `MiddleHighProcess::EnterCombat` (`00916880`) with all 13
-/// words (the byte-sized ones zero-extended). The word named `target` is the
-/// second one; the other names only number the words.
+/// `HighProcess::EnterCombat`.
 #[allow(clippy::too_many_arguments)]
 pub fn high_process_enter_combat(
     e: &mut Engine,

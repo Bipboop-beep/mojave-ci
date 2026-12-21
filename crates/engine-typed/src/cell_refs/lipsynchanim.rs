@@ -50,10 +50,7 @@ fn checked_size(count: u32, factor: u32) -> u32 {
 }
 
 // Typed from 004d4f70
-/// No map name: the [`LipSynchAnim`] constructor for `frames` frames from
-/// `start`: allocates the two row tables and one zeroed block of
-/// `frames * 0x440` bytes, giving frame `i` phoneme row `block + 0x84 * i`
-/// and modifier row `block + 0x84 * i + 0x40`. Returns `this`.
+/// No map name: the [`LipSynchAnim`] constructor for `frames` frames from `start`.
 pub fn fn_004d4f70(
     e: &mut Engine,
     this: Ptr<LipSynchAnim>,
@@ -116,17 +113,7 @@ pub fn fn_004d4f70(
 }
 
 // Typed from 004d5350
-/// `LipSynchAnim::LoadFromFile_ov2` (engine map), `cdecl`: reads an
-/// animation from an open file and deletes the file (its slot 0 with 1).
-/// 0 when there is no file or it does not open (slot `0x20(1, 0)`).
-///
-/// The file starts with a 12-byte header (format, data size, packed flag).
-/// A header whose first word is not 1 is an old file: the rest of the file
-/// (its size, slot `0x28`, less one) is read once to count the unpacked
-/// size, the file is sought back (slot `0x14(1, [010a2480])`), and the
-/// data is read packed; otherwise the size is less the header. The data
-/// (in a block 0x10 bytes larger) is unpacked ([`fn_004d5880`]) or read as
-/// is, then parsed ([`fn_004d5570`]).
+/// `LipSynchAnim::LoadFromFile_ov2`, `cdecl`.
 pub fn lip_synch_anim_load_from_file_ov2(e: &mut Engine, file: u32) -> u32 {
     if file == 0 || !e.vcall(file, 0x20, &args![1u32, 0u32]).bool() {
         if file != 0 {
@@ -251,12 +238,7 @@ pub fn lip_synch_anim_load_from_file_ov2(e: &mut Engine, file: u32) -> u32 {
 }
 
 // Typed from 004d5570
-/// No map name, `cdecl`: parses `size` bytes of animation data: frame
-/// count (at most 1000000), starting frame, then per frame 16 phoneme and
-/// 17 modifier floats (copied through the FPU); modifiers 14, 15 and 16 are
-/// scaled by the settings at `011c6528`, `011c6534` and `011c651c`. 0 for
-/// no data, too many frames, or data that ends early (the animation built
-/// so far is deleted).
+/// No map name, `cdecl`: parses `size` bytes of animation data.
 pub fn fn_004d5570(e: &mut Engine, data: u32, size: u32) -> u32 {
     if data == 0 || size == 0 {
         return 0;
@@ -365,11 +347,7 @@ pub fn fn_004d5570(e: &mut Engine, data: u32, size: u32) -> u32 {
 }
 
 // Typed from 004d5880
-/// No map name, `cdecl`: unpacks `remaining` bytes of the file into `out`:
-/// a non-zero byte is copied, a 0 byte is followed by a 16-bit count of
-/// zero bytes to write (`memset`) and counts as three. False when a read of
-/// the next byte returns 0 (the rest is left). The fourth word is passed
-/// but not read.
+/// No map name, `cdecl`: unpacks `remaining` bytes of the file into `out`.
 pub fn fn_004d5880(e: &mut Engine, file: u32, out: u32, remaining: u32, _unused_3: u32) -> bool {
     let mut out = out;
     let mut left = remaining;

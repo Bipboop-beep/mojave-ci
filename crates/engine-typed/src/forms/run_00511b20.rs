@@ -39,14 +39,7 @@ const CHUNK_MODT: u32 = 0x5444_4f4d;
 const CHUNK_MODS: u32 = 0x5344_4f4d;
 
 // Typed from 00511b20
-/// The `TESObjectARMA` record reader (`file`, one stack word): false unless
-/// the record's type (`TESFile::GetTESForm`) is 0x4D; then
-/// `TESForm::LoadForm` and each chunk until none is left: `EDID` (at most
-/// 0x200 bytes) to vtable slot 0x134; `OBND` to slot 0xE0 with the file;
-/// `MODL`, `MODD`, `MOSD`, `MODT` to `TESModel::LoadModelChunk` on +0x18
-/// (null when `this` is); `MODS` read whole into a stack buffer and
-/// unpacked as a texture swap on +0x18 with `00403570`'s word; `DATA`, one
-/// word, into +0x38. Returns true.
+/// The `TESObjectARMA` record reader.
 pub fn fn_00511b20(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let base = this.addr();
     if typed_call!(

@@ -6,9 +6,7 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 const TWO: u32 = 0x0101_1590;
 
 // Typed from 009a49b0
-/// Unnamed in the engine map (`thiscall`, `RET 8`): `this`'s float at `+0x10` times 2.0
-/// (`0x01011590`) divided by a count: with `actor`, the integer its value owner at `+0xa4`
-/// gives for 0x10 (slot `+8`) as a float; without, `fallback`. Rounded to a float.
+/// Unnamed in the engine map.
 pub fn fn_009a49b0(e: &mut Engine, this: Ptr, actor: u32, fallback: f32) -> f32 {
     let divisor = if actor != 0 {
         let owner = actor + 0xa4;

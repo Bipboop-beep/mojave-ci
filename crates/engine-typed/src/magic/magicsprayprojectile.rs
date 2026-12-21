@@ -12,11 +12,7 @@ const MAGIC_SPRAY_PROJECTILE_VTABLE: u32 = 0x0107_b8c4;
 const MAGIC_SPRAY_PROJECTILE_VTABLE_18: u32 = 0x0107_b8b8;
 
 // Typed from 00822920
-/// `MagicSprayProjectile::MagicSprayProjectile` (engine map; `thiscall`,
-/// `RET 0x28`: caster, magic item, dominant effect, effect setting, the
-/// position and the rotation as three words each): the `MagicProjectile`
-/// base with the same words, both vtables, then
-/// `MobileObject::InitHavok`. Returns `this`.
+/// `MagicSprayProjectile::MagicSprayProjectile`.
 #[allow(clippy::too_many_arguments)]
 pub fn magic_spray_projectile_magic_spray_projectile(
     e: &mut Engine,

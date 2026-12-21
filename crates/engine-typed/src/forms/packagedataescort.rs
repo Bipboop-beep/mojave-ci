@@ -21,12 +21,7 @@ const LOCATION_COPY: u32 = 0x0067_f4d0;
 const LOCATION_DELETE: u32 = 0x0067_0b30;
 
 // Typed from 0067bd30
-/// `TESEscortPackageData::Copy` (Xbox PDB name in the engine map;
-/// `thiscall`, `RET 4`): nothing unless `other` is a
-/// `TESEscortPackageData`. The location at +4 is deleted (`00670b30` with
-/// 1) and cleared; when the other has one, a new 0xc-byte location
-/// (`0067f030`; null when the allocation fails) takes a copy of it
-/// (`0067f4d0` with 0). Then the word at +8 is copied.
+/// `TESEscortPackageData::Copy`: nothing unless `other` is a `TESEscortPackageData`.
 pub fn tes_escort_package_data_copy(e: &mut Engine, this: Ptr, other: Ptr) {
     let cast = typed_call!(
         crate::crt::FAMILY,

@@ -14,18 +14,7 @@ const INTERPRET_SPIN: u32 = 0x007c_5760;
 const REELS: u32 = 0xe8;
 
 // Typed from 007c58f0
-/// Unnamed (`thiscall`, `RET 4`: the spin's outcome; the slot machine's luck nudge). The
-/// luck (+0xc8) gives a chance: `abs((luck - 5) * 10)` plus a roll of 0 to 100 must pass
-/// 100, else false. Below luck 5, outcomes 4 and 5 turn every symbol 12 into 13 and 6
-/// sets all reels to the first reel's symbol plus one (0 past 6), both marking +0xd8;
-/// false. From luck 5 (jump table `007c5e48`): 0 respins until `007c56e0` answers at
-/// least 0 and nudges the interpreted spin; 1 and 5 make two matching reels three when
-/// the squared difference to the third is at most the luck; 2 redraws the two reels
-/// that are not 12 (or the second and third when the first is 12, the first and third
-/// when the second is) from the symbol table (+0x2c, 8 bytes a symbol, +0xd0 of them)
-/// and succeeds when the spin's value beats the outcome; 4 pulls the reels around the
-/// symbol 12 together (the odd one changed) when their difference is at most the luck.
-/// True when a reel was changed to win.
+/// Unnamed.
 pub fn fn_007c58f0(e: &mut Engine, this: Ptr, outcome: i32) -> bool {
     let base = this.addr();
     let luck = |e: &Engine| e.mem.i32(base + 0xc8);

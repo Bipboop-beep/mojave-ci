@@ -14,11 +14,7 @@ const FAST_SLOTS_BUILT: u32 = 0x011e_074c;
 const ACTOR_VALUE_COUNT: i32 = 0x4d;
 
 // Typed from 00937fd0
-/// Unnamed in the engine map (no arguments): builds, once, the table at
-/// `011e0618` that gives each of the 0x4D actor values whose info record
-/// (`0066e920`) has bit 0 of its word at +0x44 set the next slot number
-/// (0, 1, ...), and every other value 0x4D; the slot count goes to
-/// `011e0750` and the built flag at `011e074c` is set.
+/// Unnamed in the engine map.
 pub fn fn_00937fd0(e: &mut Engine) {
     if e.mem.u8(FAST_SLOTS_BUILT) != 0 {
         return;

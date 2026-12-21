@@ -57,8 +57,7 @@ const MASS_15_01015A38: u32 = 0x0101_5a38;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 
 // Typed from 008374b0
-/// Unnamed in the engine map (cdecl): material `material`'s name, the
-/// override (`011dd87c`) when set, else the default (`011a1888`).
+/// Unnamed in the engine map: material `material`'s name, the override when set, else the default.
 pub fn fn_008374b0(e: &mut Engine, material: u32) -> u32 {
     let at = material.wrapping_mul(4);
     let name = e.mem.u32(MATERIAL_NAME_OVERRIDES.wrapping_add(at));
@@ -96,11 +95,7 @@ fn footstep_sound(e: &mut Engine, buffer: u32, material: u32, suffix: u32) -> u3
 }
 
 // Typed from 00839ab0
-/// `ImpactMixer::InitFootsteps` (engine map): once (`011dd85c`), fills the
-/// footstep table: for each of the 13 materials and 10 suffixes the sound
-/// `"FST<material><suffix>"`, else the same for the material's fallback,
-/// else for the fallback's fallback (13 meaning none), else the default
-/// footstep sound.
+/// `ImpactMixer::InitFootsteps`.
 pub fn impact_mixer_init_footsteps(e: &mut Engine) {
     if e.global::<u8>(FOOTSTEPS_READY) != 0 {
         return;
@@ -151,9 +146,8 @@ pub fn impact_mixer_init_footsteps(e: &mut Engine) {
 }
 
 // Typed from 00839d30
-/// Unnamed in the engine map: unless already done (`00839da0`), marks the
-/// impact table reset (`00839dc0(1)`) and clears its 20 records (two words
-/// 0, the float `FLT_MAX`).
+/// Unnamed in the engine map: unless already done, marks the impact table reset and clears its 20
+/// records.
 pub fn fn_00839d30(e: &mut Engine) {
     if e.inline_helper().call(0x0083_9da0, &[]).bool() {
         return;
@@ -250,12 +244,7 @@ fn by_force(e: &mut Engine, force: f32, light: u32, heavy: u32) -> u32 {
 }
 
 // Typed from 00839e00
-/// `ImpactMixer::GetSoundForType` (engine map; cdecl): the collision sound
-/// for `material` (0 to 0x23; any other gives 0), chosen by `mass` against
-/// fixed limits and the `f*MassMin:Audio` settings and by `force` against
-/// `fCollisionSoundHeavyThreshold:Audio`, as the data handler's sound with
-/// that editor id (material 0x12 and 0x13: 0). The compiler's jump table
-/// (`0083a878`) is the `match`.
+/// `ImpactMixer::GetSoundForType`.
 pub fn impact_mixer_get_sound_for_type(
     e: &mut Engine,
     material: u32,
@@ -384,8 +373,8 @@ pub fn impact_mixer_get_sound_for_type(
 }
 
 // Typed from 0083a910
-/// Unnamed in the engine map (cdecl): word `index` of the table at
-/// `011a17f8` for `index` from 1 to 0x23, else 0.
+/// Unnamed in the engine map: word `index` of the table at `011a17f8` for `index` from 1 to 0x23,
+/// else 0.
 pub fn fn_0083a910(e: &mut Engine, index: i32) -> u32 {
     if index <= 0 || index >= 0x24 {
         return 0;
@@ -440,16 +429,8 @@ const SOUND_PLAY: u32 = 0x00ad_8830;
 const QUIET_VOLUME_010231A8: u32 = 0x0102_31a8;
 
 // Typed from 0083a930
-/// Unnamed in the engine map (cdecl): plays an actor's impact sound of
-/// `kind` (9 or 10) at its position (vtable +0x1F4), under a TLS setting
-/// guard (0xB). For an actor (`__RTDynamicCast`) with a process whose
-/// object (vtable +0x148, then `0044ddc0`) casts to the sound holder, the
-/// sound for `kind` (`00522520`/`00522540`) is played when within hearing
-/// (`0082eca0`, scale 1.0): for the player as a 2D sound (flags
-/// `0x80004101`), for others positioned (flags `0x4102`, the position and
-/// the actor's vtable +0x1D0 to follow), at volume 0.4 (`010231a8`) when
-/// `004997b0` answers, else 1.0. The setting at `011dd900`
-/// (`fMaxFootstepDistance:Audio`) is read and not used.
+/// Unnamed in the engine map: plays an actor's impact sound of `kind` at its position, under a TLS
+/// setting guard.
 pub fn fn_0083a930(e: &mut Engine, actor: u32, kind: u32) {
     e.with_stack(4, |e, guard| {
         typed_call!(
@@ -820,22 +801,7 @@ fn play_at(e: &mut Engine, handle: u32, collision: u32, attenuation: u32, freque
 }
 
 // Typed from 00837550
-/// `ImpactMixer::PlayCollisionSound` (engine map; cdecl). The collision
-/// record holds the position (+0, three floats), the strength (+0xC), the
-/// two materials (+0x14, +0x15, signed bytes), a key (+0x18) and the two
-/// bodies (+0x1C, +0x20). Nothing for a body colliding with itself.
-/// Otherwise, timed (the function-local timer at `011ddd24`, under a TLS
-/// setting guard 0xB): each side's sound is `GetSoundForType(material, its
-/// body's mass, strength)`, or, when a body is a casing (kind 0x19), a
-/// casing sound by the larger mass (shotgun below 1.0, pistol when
-/// `0040eb10(mass, 2.0, 0.25)` answers, else rifle; flag 0x80). Unless neither sound is within
-/// hearing, or the key collided less than the interval setting ago (the
-/// times map `011dd948`, which then records now), each sound (not for two
-/// material-7 sides) is played at the position with the static attenuation
-/// `(1 - min(strength / 400, 1)) * 3000` (truncated) and the frequency 1.0
-/// below 1500, else `(attenuation - 4500) / -3000`. The position is kept
-/// (`011dd958`) and map entries older than four intervals are dropped (all
-/// of them after 0x100 steps).
+/// `ImpactMixer::PlayCollisionSound`.
 pub fn impact_mixer_play_collision_sound(e: &mut Engine, collision: u32) {
     e.with_stack(4, |e, guard| {
         typed_call!(
@@ -1319,20 +1285,7 @@ struct WeaponSound {
 }
 
 // Typed from 0083ac30
-/// Unnamed in the engine map (cdecl): plays a weapon's sounds for `actor`
-/// once the record table is reset (`00839da0`). Inside (the player's place
-/// passes `00425fd0` and not `00454b10`) the `fWeaponInterior*` settings
-/// scale the volumes and attenuations. With `first_person`, the weapon's
-/// `00522470(0)` sound alone is used (flags 0x20181), else its `005215a0`
-/// and `00522440` sounds (flags 0x60182 when the player's `00524d10` is
-/// clear, else 0x20182), each kept when within hearing from the position of
-/// `object` (or the actor's followed object). A record of the 20 at
-/// `011dd9e8` is taken (the oldest free one, else the actor's own, else the
-/// farthest one beyond this distance for other actors when first person)
-/// and its two handles get the sounds (by file name), the followed object,
-/// priority 1, the position, the volume and play; outside first person the
-/// handles also get min/max distances from the sounds' bytes and the
-/// position again.
+/// Unnamed in the engine map: plays a weapon's sounds for `actor` once the record table is reset.
 pub fn fn_0083ac30(e: &mut Engine, weapon: u32, actor: u32, object: u32, first_person: u8) {
     if !engine_core::typed_call!(
         crate::main_unit::FAMILY,
@@ -2071,18 +2024,7 @@ fn random_volume(e: &mut Engine) -> u32 {
 }
 
 // Typed from 008391b0
-/// `ImpactMixer::PlayJumpLand` (engine map; cdecl): for an actor (vtable
-/// +0x100), the landing sound of `material` (row of `0083a910(material)`,
-/// entry 8), with material 8 (water) when the actor's feet are below the
-/// water height of its cell (the interior cell, or the world cell under
-/// it, when that cell passes the `00425fd0`/`004518e0` tests and the actor
-/// fails `005a2030`), and for material 0x24 outside interiors the land
-/// texture's material (and height) under it; `"FSTBabyLand"` for the player
-/// when `008397d0` answers. For the player outside third person (the
-/// player's `00524d10` clear) the sound is flat (flags 0x4109), else
-/// positioned at the actor and following it (flags 0x410A) when within
-/// hearing; volume `0.95 - RandomFloat(0.0, 0.1)`. The code's second
-/// sound is never set (always 0); its branches are kept.
+/// `ImpactMixer::PlayJumpLand`.
 pub fn impact_mixer_play_jump_land(e: &mut Engine, actor: u32, material: u32) {
     e.with_stack(0xc, |e, handle| {
         let handle = handle.addr();
@@ -2582,33 +2524,13 @@ fn within_reach(e: &mut Engine, sound: u32, distance: u32) -> bool {
 }
 
 // Typed from 00838780
-/// `ImpactMixer::PlayJump` (engine map; cdecl), under a TLS setting guard
-/// (0xB): nothing in menu mode, nor when the actor is farther from the
-/// listener than `fMaxFootstepDistance` (halved when `00525420` answers),
-/// nor for a non-actor or when the reference's vtable +0x22C (0) answers.
-/// A creature (vtable +0x21C) plays its jump sound (`PickCreatureSound`
-/// 0x14, by id, flags 0x10A; when within the sound's reach) at its
-/// position, following `00acbb70`, at volume 0.98. Others play the ground
-/// material's jump sound (footstep entry 9) and, with power armor
-/// (`008ba410`) or heavy armor, an extra sound: flat for the player outside
-/// third person (flags 0x4109, `fPlayerFootVolume`), else positioned 128
-/// units lower, following the actor, when heard and within reach (flags
-/// 0x410A; random volumes `RandomFloat(0.9, 1.0)` and `1 -
-/// RandomFloat(0.0, 0.1)`). The extra sound read for power armor is the
-/// armor one (`011dd870`), as the code reads it.
+/// `ImpactMixer::PlayJump`, under a TLS setting guard.
 pub fn impact_mixer_play_jump(e: &mut Engine, actor: u32) {
     movement_sound(e, actor, 0x3ad, None);
 }
 
 // Typed from 00837cc0
-/// `ImpactMixer::PlayFootstep` (engine map; cdecl): as `PlayJump` (guard
-/// line 0x2DF) with these differences: a creature plays its sound of type
-/// `step`; the footstep entry is chosen from `step` (above 1 it is lowered
-/// by 2; 0 gives entry 1, else 0; with `004997b0` 5 or 4, with the
-/// character controller flag (`00838750`) 7 or 6, running 3 or 2); the
-/// extra sounds are the power armor (`"FSTArmorPowerL"`/`"FSTArmorPowerR"`)
-/// and armor (`"FSTArmorL"`/`"FSTArmorR"`) ones, by side; and there is no
-/// hearing test before the positioned sounds.
+/// `ImpactMixer::PlayFootstep`.
 pub fn impact_mixer_play_footstep(e: &mut Engine, actor: u32, step: u32) {
     movement_sound(e, actor, 0x2df, Some(step));
 }
@@ -3178,15 +3100,7 @@ const FLOAT_MIN_0040EBD0: u32 = 0x0040_ebd0;
 const FLOAT_MAX_00404010: u32 = 0x0040_4010;
 
 // Typed from 008397f0
-/// `ImpactMixer::PlayWeaponBlock` (Xbox PDB; cdecl, nine words: the first and the last are not
-/// read, then the weapon form and two positions). A sound handle local (`0041a250`) gets: with a
-/// weapon that has a block sound (`005224e0`), the handle `BSAudio::GetSoundHandleByFilename`
-/// gives for that sound's file name (`00511840`) with flags `0x182` and the sound; otherwise
-/// `GetSoundHandleByName` with `"WPNBlockHand"` when the weapon is null or its `00446390` is -1,
-/// `"WPNBlockMelee"` otherwise (each through a temporary handle, assigned by `00418900` and
-/// destroyed). The sound is placed at the middle of the two positions, per component
-/// `(max - min) / 2.0 + min` on the x87 (`0040ebd0`/`00404010`, results kept as `double`s, the
-/// constant at `01011590`), and played (`00ad8830(0)`); the handle is destroyed.
+/// `ImpactMixer::PlayWeaponBlock`.
 #[allow(clippy::too_many_arguments)]
 pub fn impact_mixer_play_weapon_block(
     e: &mut Engine,

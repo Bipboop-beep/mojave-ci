@@ -187,12 +187,7 @@ fn insert_named_object(
 }
 
 // Typed from 004d65a0
-/// Shows `object` in the tree (`RET 4`; nothing for null): finds its item in the object map
-/// (`00853130` on +0x18), collects the item and each parent (`TVM_GETNEXTITEM` 3) in a local
-/// list (constructor `0096a2d0`, add `005ae3d0`), expands each collected item
-/// (`TVM_EXPAND` 2; the walk `006815c0`/`00726070` from the list itself), selects the last
-/// item (`TVM_SELECTITEM` 5 and 9; the walk leaves it null, so this never runs) and destroys
-/// the list (`0046ffb0`).
+/// Shows `object` in the tree.
 pub fn fn_004d65a0(e: &mut Engine, this: Ptr, object: u32) {
     let base = this.addr();
     if object == 0 {
@@ -262,19 +257,7 @@ pub fn fn_004d65a0(e: &mut Engine, this: Ptr, object: u32) {
 }
 
 // Typed from 004d66d0
-/// Lists `object` and everything under it into the tree (`RET 8`), under the item `parent`:
-/// the object's item (text `"%s \"%s\" (%.0f,%.0f,%.0f)"` from its vtable slot 8 name, its
-/// name `00413f40` and the three floats `0043c490` points at, plus `" Scale %.1f"` when
-/// `009cdae0` is not 1.0 and `" Culled"` when `00456610` says so; image 3 when vtable slot 0xC
-/// answers, else 1 or 2 by the type tests `0043b300` with `011f4a18`/`011f4a28`, else 4),
-/// recorded in the object map (`00844700` on +0x18); under it "Attributes" with the object's
-/// strings (slot 0x60), "Controllers" (`0043b230` and the chain `004a8a90`, also the
-/// controllers of the property list's entries when one has any, each with its strings and,
-/// for `011f36ac` kinds, the sequences `004d8690`, for `011f36bc` kinds the interpolators
-/// `004d8830`), the modifiers (`004d7ab0`), "Properties" (the property list `00430830`
-/// unless `0076b610` says it is empty), "SkinInstance" (slot 0x18 and `0043fad0`) and the
-/// collision object (`006838b0`, `004d7df0`); then, when slot 0xC answers, each child
-/// (`0043b480`/`0043b4a0`) recursively.
+/// Lists `object` and everything under it into the tree, under the item `parent`.
 pub fn fn_004d66d0(e: &mut Engine, this: Ptr, parent: u32, object: Ptr) {
     let base = this.addr();
     let object = object.addr();
@@ -761,11 +744,8 @@ fn list_controller_detail(e: &mut Engine, this: Ptr, item: u32, controller: u32)
 }
 
 // Typed from 004d74c0
-/// Expands or collapses (`code`, `TVM_EXPAND`) every descendant of `parent` in the tree view
-/// `window` (cdecl) whose item parameter's vtable slot 0xC answers an object that `00453470`
-/// accepts: walks the children (`TVM_GETNEXTITEM` 4, then 1), reads each item into a cleared
-/// 0x38-byte item block (`TVM_GETITEMA`, mask 0xD, text buffer `011c6e10` of 0x104 bytes) and
-/// recurses into the ones it expands.
+/// Expands or collapses every descendant of `parent` in the tree view `window` whose item
+/// parameter's vtable slot 0xC answers an object that `00453470` accepts.
 pub fn fn_004d74c0(e: &mut Engine, window: u32, parent: u32, code: u32) {
     // EBP-0x38: the item block (its handle at +0x4, its parameter at +0x24).
     e.with_stack(0x38, |e, block| {
@@ -825,16 +805,7 @@ pub fn fn_004d74c0(e: &mut Engine, window: u32, parent: u32, code: u32) {
 }
 
 // Typed from 004d75b0
-/// The tree window's window procedure (`RET 0x10`): `WM_SIZE` (5) resizes the first child
-/// (`GetWindow` 5, `SetWindowPos` to the low and high words of `lparam`, flags 2, then
-/// `ShowWindow` 1); `WM_ACTIVATE` (6) with the low word of `wparam` 1 or 2 shows the cursor
-/// (`ShowCursor(1)`); `WM_NOTIFY` (0x4E) handles three tree notifications through the
-/// callback `004d7890`: `TVN_KEYDOWN` (-0x19C: the caret item's parameter, 3, the key and the
-/// flags; answers 1 when the callback does), `TVN_SELCHANGEDA` (-0x192: with a callback
-/// installed, the old item's parameter with 1 and the new one's with 0; answers 1) and
-/// `NM_RCLICK` (-5: the highlighted item's parameter with 2; then the highlighted or caret
-/// item is selected and it and its children expanded or collapsed by its `TVIS_EXPANDED`
-/// state, `004d74c0`; answers 1). Everything else goes to `DefWindowProcA`.
+/// The tree window's window procedure.
 pub fn fn_004d75b0(e: &mut Engine, window: u32, message: u32, wparam: u32, lparam: u32) -> u32 {
     // The frame below EBP (0x7C bytes): the 0x38-byte item block at EBP-0x3C and the
     // 0x28-byte one at EBP-0x74.
@@ -978,13 +949,7 @@ pub fn fn_004d75b0(e: &mut Engine, window: u32, message: u32, wparam: u32, lpara
 }
 
 // Typed from 004d78c0
-/// A tree callback (cdecl: object, event, key; the shape `004d7890` calls): answers 1 for
-/// events 0 and 1; for event 3 with an object, key 0x70 or 0x71 hands 1 or 0 to `00450f90`
-/// and answers 1, key 0x72 updates it (`00a5a040`, then `00a59c60` with the update block
-/// `0043d410` makes of 0.0, 0, 0) and answers 1, key 0x7A saves it to `"c:\<name>.nif"`
-/// through a local stream (constructor `00a66150`, `NiStream::InsertObject` `00a66370`, the
-/// name `0043b1b0` of `00413f40` or `"NullObject"`, `NiStream::Save` `00a640b0`, destructor
-/// `00a65300`) and answers 1. Anything else answers 0.
+/// A tree callback: answers 1 for events 0 and 1.
 pub fn fn_004d78c0(e: &mut Engine, object: u32, event: u32, key: u32) -> u32 {
     let mut result = 0;
     match event {
@@ -1136,9 +1101,7 @@ pub fn fn_004d78c0(e: &mut Engine, object: u32, event: u32, key: u32) -> u32 {
 }
 
 // Typed from 004d7ab0
-/// Lists the modifiers of `object` (`RET 8`) when it is of the kind `012024e0`
-/// (`00653270`): a "Modifiers" group under `parent`, then for each modifier
-/// (`004d7d50`/`004d7d70`) its name item (image 0) with its strings (vtable slot 0x60).
+/// Lists the modifiers of `object` when it is of the kind `012024e0`.
 pub fn fn_004d7ab0(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
     let base = this.addr();
     let owner = typed_call!(
@@ -1186,9 +1149,7 @@ pub fn fn_004d7ab0(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
 }
 
 // Typed from 004d7df0
-/// Lists the collision object `object` (`RET 8`) when it is of the kind `01267b70`
-/// (`00653270`): a "Havok" group under `parent`, the object's name item (image 0) with its
-/// strings (vtable slot 0x60), then its body (`006fa820`) through `004d80b0`.
+/// Lists the collision object `object` when it is of the kind `01267b70`.
 pub fn fn_004d7df0(e: &mut Engine, this: Ptr, parent: u32, object: Ptr) {
     let base = this.addr();
     let object = object.addr();
@@ -1244,12 +1205,7 @@ pub fn fn_004d7df0(e: &mut Engine, this: Ptr, parent: u32, object: Ptr) {
 }
 
 // Typed from 004d80b0
-/// Lists a Havok object (`RET 8`; nothing for null): its name item (image 0) under `parent`
-/// with its strings (vtable slot 0x60), then by its kind (`00653270`): `01268110` lists the
-/// object `004ae6a0` gives and, for kind `012681c0` with `00c8d0d0` set, every entry of the
-/// list `007d6bb0` gives; `01268100` with `012681b4` lists `004d8630`'s object, with `012681a8`
-/// each of `004d8560`'s objects (`004d85a0`); `01268198` lists `004d8510`'s object and
-/// `0126818c` lists `004d8530`'s object, each recursively under the new item.
+/// Lists a Havok object: its name item under `parent` with its strings.
 pub fn fn_004d80b0(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
     let base = this.addr();
     if object == 0 {
@@ -1498,11 +1454,7 @@ pub fn fn_004d80b0(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
 }
 
 // Typed from 004d8830
-/// Lists an interpolator controller's interpolators (`RET 8`; nothing for null): a
-/// "NiBlendTransformInterps" item (image 5) under `parent`, then for each index below
-/// `004d8a00` with an entry (`004d8a20`) and an interpolator (`004b5b00`) an item
-/// `"Interp: %d, Target:%s"` (the name `00413f40` of the entry) under it with the
-/// interpolator's strings (`004d8a40`).
+/// Lists an interpolator controller's interpolators.
 pub fn fn_004d8830(e: &mut Engine, this: Ptr, parent: u32, controller: u32) {
     let base = this.addr();
     if controller == 0 {
@@ -1579,8 +1531,7 @@ pub fn fn_004d8830(e: &mut Engine, this: Ptr, parent: u32, controller: u32) {
 }
 
 // Typed from 004d8a40
-/// Lists an object's strings (`RET 8`; nothing for null): vtable slot 0x60 into a new string
-/// list, each string an item (image 6) under `parent`, then the list deleted.
+/// Lists an object's strings.
 pub fn fn_004d8a40(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
     let base = this.addr();
     if object == 0 {
@@ -1601,13 +1552,7 @@ pub fn fn_004d8a40(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
 }
 
 // Typed from 004d8b90
-/// Lists an animation sequence (`RET 8`; nothing for null): an item `"%s: %s, Count: %d"`
-/// (its name `00413f40`, its state `008041a0` as INACTIVE, ANIMATING, EASEIN, EASEOUT,
-/// TRANSSOURCE, TRANSDEST or MORPHSOURCE, a null string above 6, the count `0084e3a0`), with
-/// `", Blend: %0.2f"` or `", BlendIn: %0.2f, BlendOut: %0.2f"` (the frame counts over the
-/// double at `0101db88`) when the sequence casts (`__RTDynamicCast` to `011878c8`) to one
-/// whose `0048f7f0` part has a blend (`00759d80`) or blend-in/out (`004954e0`, `00495520`)
-/// byte, under `parent`, with its strings (vtable slot 0x60) under it.
+/// Lists an animation sequence.
 pub fn fn_004d8b90(e: &mut Engine, this: Ptr, parent: u32, sequence: u32) {
     let base = this.addr();
     if sequence == 0 {

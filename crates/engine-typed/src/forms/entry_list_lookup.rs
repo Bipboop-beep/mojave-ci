@@ -3,14 +3,7 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 // Typed from 00512d40
-/// No map name (called by `005f2b60`): walks a list of 0xC-byte entries
-/// (a form at `+0`, a chance byte at `+4`, a key word at `+8`). The list
-/// is the word at `+0x188` when the byte at `+0x18C` is set, otherwise the
-/// word at `+0x188` of the object `+0x188` points at (none when that is
-/// null). For each entry (the walk going on while the node is not empty,
-/// `008256d0`, and nothing is found yet) with a form and the key `key`,
-/// a number from `00487f50`, masked with 0x63, below the chance byte
-/// (signed compare) picks the entry's form; `RET 4`.
+/// No map name: walks a list of 0xC-byte entries.
 pub fn fn_00512d40(e: &mut Engine, this: Ptr, key: u32) -> u32 {
     let base = this.addr();
     let mut found = 0u32;

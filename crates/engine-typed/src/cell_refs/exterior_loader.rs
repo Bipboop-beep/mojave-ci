@@ -3,8 +3,6 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 // Typed from 00528110
-/// Walks tasks, invoking vtable slot `0x14` on tasks whose state is 5.
-/// Exception registration and unwinding are compiler generated and omitted.
 pub fn fn_00528110(e: &mut Engine, this: Ptr) {
     e.with_stack(16, |e, stack| {
         typed_call!(
@@ -79,7 +77,6 @@ pub fn fn_00528110(e: &mut Engine, this: Ptr) {
 
 // Typed from 005281f0
 /// Tries to cancel every task and returns the number that refused cancellation.
-/// Exception registration and unwinding are compiler generated and omitted.
 pub fn exterior_cell_loader_try_cancel_tasks(e: &mut Engine, this: Ptr) -> i32 {
     let mut refused = 0;
     e.with_stack(16, |e, stack| {
@@ -156,8 +153,7 @@ pub fn exterior_cell_loader_try_cancel_tasks(e: &mut Engine, this: Ptr) -> i32 {
 }
 
 // Typed from 00528870
-/// Attempts to move a task into the cancelled state, runs its cancellation
-/// callback on success, and waits while it is transitioning through state 3.
+/// Attempts to move a task into the cancelled state, runs its cancellation callback on success.
 pub fn fn_00528870(e: &mut Engine, manager: Ptr, task: Ptr, context: u32) -> bool {
     loop {
         let state = e.mem.u32(task.addr() + 0x0c);

@@ -24,17 +24,7 @@ const UPDATE_PLAYER_NAME: u32 = 0x007d_f4e0;
 const UPDATE_PLAYER_TITLE: u32 = 0x007d_f5d0;
 
 // Typed from 008d5300
-/// `CharacterProgression::ForceLevel` (Xbox PDB; `RET 4`): nothing when
-/// `level` is the player's level (the 16-bit level zero-extended, compared
-/// with all 32 bits). Otherwise, with the progression data (the
-/// `00559450` word of `00464e10(player)`): the player's experience (actor
-/// value 0x18, value owner +0xA4, slot +8) is moved to the experience
-/// `level - 1` needs (`00648b50`) through the player's slot +0x3A8 (the
-/// difference, with the data's byte +8 set for the call), the data's byte
-/// +0 is cleared and its +4 becomes the experience `level + 1` needs; the
-/// level's low 16 bits go to `0047dfe0` on the base object's +0x30
-/// component, then [`fn_008d5270`] and `StatsMenu::UpdatePlayerName` /
-/// `UpdatePlayerTitle`.
+/// `CharacterProgression::ForceLevel`: nothing when `level` is the player's level.
 pub fn character_progression_force_level(e: &mut Engine, this: Ptr, level: u32) {
     let player = e.global::<u32>(PLAYER_POINTER);
     let current_level = typed_call!(

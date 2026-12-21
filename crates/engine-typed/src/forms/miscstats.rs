@@ -25,11 +25,7 @@ const OPERATOR_NEW: u32 = 0x0040_1000;
 const MISC_STAT_CONSTRUCTOR: u32 = 0x004d_5b60;
 
 // Typed from 004d5c80
-/// Unnamed in the engine map (unit `miscstats.cpp`): builds the table of `MiscStat` objects
-/// once. If the first table slot is empty, for each of the 0x2b indices it allocates 8 bytes
-/// and, when the allocation succeeded, constructs a `MiscStat` in it with the name pointer
-/// at `MISC_STAT_NAMES[index]`, the index and 0 (a failed allocation stores null), and stores
-/// the result in the table. Returns `this`, which it does not otherwise read.
+/// Unnamed in the engine map: builds the table of `MiscStat` objects once.
 pub fn fn_004d5c80(e: &mut Engine, this: Ptr) -> Ptr {
     if e.global::<u32>(MISC_STAT_TABLE) != 0 {
         return this;
@@ -80,8 +76,7 @@ fn stat_slot(index: i32) -> u32 {
 }
 
 // Typed from 004d5d50
-/// Deletes every `MiscStat` of the table (`004d5dd0` with flags 1) and
-/// clears the table's 0xac bytes.
+/// Deletes every `MiscStat` of the table and clears the table's 0xac bytes.
 pub fn fn_004d5d50(e: &mut Engine) {
     for index in 0..MISC_STAT_COUNT as i32 {
         let stat = e.mem.u32(stat_slot(index));
@@ -110,9 +105,7 @@ pub fn fn_004d5d50(e: &mut Engine) {
 }
 
 // Typed from 004d5fa0
-/// Saves the stats (cdecl): writes the count 0x2b, then each stat's `iVal`
-/// (0 for a missing stat), each as 4 bytes through the save buffer's write
-/// (`00865e50`).
+/// Saves the stats: writes the count 0x2b.
 pub fn fn_004d5fa0(e: &mut Engine, buffer: Ptr) {
     e.with_stack(8, |e, locals| {
         let count = locals.addr();
@@ -166,12 +159,7 @@ const STAT_NOT_FOUND: u32 = 0x0102_0da8;
 const LOAD_READ: u32 = 0x0086_4980;
 
 // Typed from 004d5eb0
-/// `MiscStatManager::GetIDByName` (Xbox PDB name in the engine map; `cdecl`,
-/// one word): the index of the stat whose name (`MISC_STAT_NAMES`, null
-/// entries skipped) matches `name` (`00404dc0`), the index stepped by
-/// `007dc0a0` through its stack address; past the last (a signed compare
-/// with 0x2b) the not-found message is logged (`005b5e40`) and 0x2b
-/// (`MS_COUNT`) answered.
+/// `MiscStatManager::GetIDByName`.
 pub fn misc_stat_manager_get_id_by_name(e: &mut Engine, name: u32) -> i32 {
     e.with_stack(4, |e, index_at| loop {
         let index = e.mem.i32(index_at.addr());
@@ -193,9 +181,7 @@ pub fn misc_stat_manager_get_id_by_name(e: &mut Engine, name: u32) -> i32 {
 }
 
 // Typed from 004d5f20
-/// Sets every stat's `iVal` from the 0x2b words at `values` (`cdecl`, one
-/// word; the engine map gives it no name). The table's entries are not
-/// checked for null.
+/// Sets every stat's `iVal` from the 0x2b words at `values`.
 pub fn fn_004d5f20(e: &mut Engine, values: u32) {
     for index in 0..MISC_STAT_COUNT as i32 {
         let stat = e.mem.u32(stat_slot(index));
@@ -205,9 +191,7 @@ pub fn fn_004d5f20(e: &mut Engine, values: u32) {
 }
 
 // Typed from 004d5f60
-/// Copies every stat's `iVal` into the 0x2b words at `values` (`cdecl`,
-/// one word; the engine map gives it no name). The table's entries are not
-/// checked for null.
+/// Copies every stat's `iVal` into the 0x2b words at `values`.
 pub fn fn_004d5f60(e: &mut Engine, values: u32) {
     for index in 0..MISC_STAT_COUNT as i32 {
         let stat = e.mem.u32(stat_slot(index));
@@ -217,12 +201,8 @@ pub fn fn_004d5f60(e: &mut Engine, values: u32) {
 }
 
 // Typed from 004d6020
-/// `MiscStatManager::LoadGame` (Xbox PDB name in the engine map; `cdecl`,
-/// the load buffer): the count is 0x15 unless the buffer's version (its
-/// virtual slot 0, a byte) is 11 or more, when it is read (`00864980`, 4
-/// bytes). With a count up to 0x1000000, that many words are read (each
-/// into a word cleared first); the first 0x2b go into the stats' `iVal`s
-/// whose table entry is set.
+/// `MiscStatManager::LoadGame`: the count is 0x15 unless the buffer's version is 11 or more, when
+/// it is read.
 pub fn misc_stat_manager_load_game(e: &mut Engine, buffer: u32) {
     e.with_stack(8, |e, locals| {
         let count_at = locals.addr();

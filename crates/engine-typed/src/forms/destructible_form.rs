@@ -70,12 +70,8 @@ fn stage_at(
 }
 
 // Typed from 00477970
-/// First stage (in order) whose health percentage is below `percentage`
-/// and whose explosion has a radius (`GetRadiusBSUnits`) of at least
-/// `radius_limit` and a value from `006a78f0` of at least `other_limit`:
-/// returns the health at which the stage begins (`percentage / 100` of the
-/// total health, as `float`) and stores the explosion through `out` when
-/// it is not null. Without such a stage the result is -1.0.
+/// First stage whose health percentage is below `percentage` and whose explosion has a radius of at
+/// least `radius_limit` and a value from `006a78f0` of at least `other_limit`.
 pub fn fn_00477970(
     e: &mut Engine,
     this: Ptr<BGSDestructibleObjectForm>,

@@ -3,13 +3,7 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 // Typed from 0096ad30
-/// Sets the capacity of an array of pointers (the engine map gives it no name). The array object
-/// (`ECX`) holds the pointer to the elements at `+4`, the capacity at `+8`, the count at `+0xa`
-/// and the number of non-null elements at `+0xc`, all three counts being words. A capacity equal
-/// to the current one does nothing. A smaller one first drops the elements from the new capacity
-/// up to the count (clearing them and counting the non-null ones out) and lowers the count. A
-/// new block is then taken from `0096afc0` (none for capacity 0), the elements below the count
-/// are copied, the rest cleared, and the old block is given to `004ede70`.
+/// Sets the capacity of an array of pointers.
 pub fn fn_0096ad30(e: &mut Engine, this: Ptr, new_capacity: u32) {
     let base = this.addr();
     if new_capacity == u32::from(e.mem.u16(base + 8)) {

@@ -21,19 +21,7 @@ const NODE_POINT: u32 = 0x0045_bb80;
 const SET_3D_BYTE: u32 = 0x0045_0f90;
 
 // Typed from 009b34c0
-/// `FlameProjectile::UpdateProjectile` (Xbox PDB; thiscall(`time`, a
-/// `float`), `RET 4`). Nothing when `00440d80` answers true. With the
-/// shooter's node (virtual +0x20C) and the projectile's 3D (virtual
-/// +0x1D0): the 3D gets `rotation (+0x94) * node transform` (`0043fa80`),
-/// the projectile's orientation the same product
-/// (`Projectile::SetProjectileOrientation`), the 3D and the reference the
-/// node's point (`00440460`, `SetLocationOnReference`). While the age
-/// (+0x150) is exactly 0: virtual +0x328 and `CheckExplosion(time)`, then
-/// the 3D's virtual +0xC gets its particle add-on nodes
-/// (`AddMasterParticleAddonNodes`) and `00450f90(0)`; past 0.3 instead
-/// `00450f90(1)` and `RemoveMasterParticleAddonNodes`. The age grows by
-/// `time`; past 1.0 the flame ends (`009bc8f0`) when `008256d0` on +0x88
-/// answers true or the byte at +0x90 is set.
+/// `FlameProjectile::UpdateProjectile`.
 pub fn flame_projectile_update_projectile(e: &mut Engine, this: Ptr, time: f32) {
     let base = this.addr();
     if typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, this)) {

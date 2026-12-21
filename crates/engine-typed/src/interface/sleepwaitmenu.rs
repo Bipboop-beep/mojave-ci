@@ -73,16 +73,7 @@ fn control_state(e: &mut Engine, mode: u32) -> u32 {
 }
 
 // Typed from 007c0580
-/// `SleepWaitMenu::UpdateSleeping` (engine map; `ECX` only, the answer in `AL`). Control 0xF
-/// going up sets `bButtonReleased`. When that is set and the control then goes down, or
-/// when resting is active and the player is no longer sleeping or resting, the menu closes
-/// unless the console is open: its vtable +0xC with (5, 0), answer false. Otherwise, while
-/// resting is active, the frame's seconds (`0084d030` on `011f6394`) are added to
-/// `fElapsedSecs`; once that reaches 1.0 (ordered) it restarts at 0, an hour passes
-/// (`00455490` on `011dea10`'s object; `UpdateHardcoreMode` when the player's `004d1360`
-/// answers true; the player's `0094df80`), the tile `pTiles[1]` gets `_current_value` =
-/// the player's `005cde20` minus 1 and `_SetInCode` = 1.0, the time text is updated and the
-/// answer is true. Every other path answers false.
+/// `SleepWaitMenu::UpdateSleeping`.
 pub fn sleep_wait_menu_update_sleeping(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
     if control_state(e, 2) != 0 {
@@ -306,22 +297,7 @@ fn open_menu(e: &Engine) -> u32 {
 }
 
 // Typed from 007bfc30
-/// `SleepWaitMenu::Create` (engine map; `cdecl`, one word: a byte, sleeping in a bed).
-/// Returns the menu's tile, or 0.
-///
-/// An open menu of class `00705770()` is deleted (vtable slot 0 with 1);
-/// `sleep_wait_menu.xml` is read (`Tile::ReadFile` on the interface manager's root) and its
-/// menu becomes `pMe`. When that is of the class (vtable +0x34): the tile becomes the
-/// menu's; when `007abdb0` answers false a message is logged and 0 returned. Otherwise
-/// `"UIPopUpMessageGeneral"` plays, a trait `0xfa7` of 6006 or 102 gets the maximum depth
-/// as trait `0xfad`, `bSleepingInBed` is stored and the texts are set: the verb (a setting's
-/// string, one for sleeping and one for waiting, copied into a stack buffer) in
-/// `"%s %s?"` after a setting's string on tile 0; the verb with its first letter upper-cased
-/// (`toupper`) on tile 4; `"1 %s"` of a setting's string on tile 2; the time text
-/// (`SetTimeText`); a setting's string on tile 5; trait `0xfa9` of the child
-/// `"SWM_Background"` of the menu's tile = the `float` setting at `011d3174` times 255.0.
-/// The menu is prepared for visibility and the tile returned. When no such menu was made, a
-/// menu that has a tile is deleted (vtable slot 0 with 1) and 0 returned.
+/// `SleepWaitMenu::Create`.
 pub fn sleep_wait_menu_create(e: &mut Engine, sleeping: u8) -> u32 {
     let manager = typed_call!(
         crate::game_update::FAMILY,

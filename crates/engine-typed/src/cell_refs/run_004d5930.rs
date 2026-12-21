@@ -21,9 +21,7 @@ layout! {
 const FRAME_TIME_DOUBLE: u32 = 0x0102_09a8;
 
 // Typed from 004d5a90
-/// No map name: the animation's start time in seconds: for a negative
-/// starting frame its negation times 1/30 (`double`), else 0; returned as
-/// a `float`.
+/// No map name: the animation's start time in seconds.
 pub fn fn_004d5a90(e: &mut Engine, this: Ptr<LipSynchAnim>) -> f32 {
     let start = e.get(this, LipSynchAnim::iStartingFrame);
     let value = if start < 0 {

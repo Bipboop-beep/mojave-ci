@@ -760,9 +760,7 @@ fn anim_validate(e: &mut Engine, group: Ptr, sequence: Ptr, filename: Ptr) -> bo
 }
 
 // Typed from 005f3a20
-/// `TESAnimGroup::LoadAnimGroup` (Xbox PDB): scans the sequence's object names,
-/// parses note keys into timing, sound and enum entries, validates the group,
-/// and returns its allocated pointer. Compiler SEH unwinding is not modeled.
+/// `TESAnimGroup::LoadAnimGroup`.
 pub fn fn_005f3a20(e: &mut Engine, sequence: Ptr, filename: Ptr) -> Ptr {
     e.with_stack(0x500, |e, frame| {
         typed_call!(

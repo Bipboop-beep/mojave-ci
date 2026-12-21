@@ -84,20 +84,7 @@ const SINK_WRITE_TEXT_SLOT: u32 = 0x48;
 const SINK_WRITE_STRING_SLOT: u32 = 0x38;
 
 // Typed from 00443270
-/// `ModelLoader::OutputModelMapContents` (Xbox PDB): writes a line per
-/// loaded model and per loaded KF model to the log (`005b5e40`) and, when
-/// `sink` is not 0, to the sink (its virtual function `0x48` with the text
-/// and its length plus one for models, `0x38` with the string object and 1
-/// for animations). Models are listed when their count ([`fn_00443190`]) is
-/// above 0 or `show_all` is not 0, as `"MODELS:\t%3d\t%3d\t%3d\t%s\r\n"` with
-/// the sum, the `iRefCount` (`+4`, the getter `00726070`), the
-/// `iManualRefCount` (`+8`, `0044ddc0`) and the name; KF models only when
-/// their count ([`fn_004431b0`]) is above 0, as `"ANIMATION:\t..."` with the
-/// sum, `iRefCount` (`0084e3a0`), `iManualRefCount` (`0044edb0`) and the
-/// name. Each map is walked only when its virtual function `0x44` is not 0.
-///
-/// The exception-unwinding frame and the stack-cookie check are not
-/// translated.
+/// `ModelLoader::OutputModelMapContents`.
 pub fn model_loader_output_model_map_contents(
     e: &mut Engine,
     this: Ptr<ModelLoader>,

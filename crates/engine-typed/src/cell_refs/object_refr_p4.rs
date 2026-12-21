@@ -145,10 +145,7 @@ fn model_loader(e: &Engine) -> u32 {
 }
 
 // Typed from 00572d50
-/// Sets the bits `mask` in the same byte (`0041b440`). For the mask 4 the
-/// reference first changes its form flag `0x800000`: removal
-/// (`RemoveChange`, virtual at `+0x4c`) when its original open-by-default
-/// state (`00561d90`) is set, addition (`AddChange`, `+0x48`) otherwise.
+/// Sets the bits `mask` in the same byte.
 pub fn fn_00572d50(e: &mut Engine, this: Ptr<TESObjectREFR>, mask: u32) {
     let me = this.addr();
     if mask == 4 {
@@ -687,33 +684,7 @@ pub fn tes_object_refr_activate(
 }
 
 // Typed from 00573800
-/// `TESObjectREFR::MoveRefToNewSpace` (Xbox PDB, cdecl): moves `refr` into
-/// the cell `cell` (ignored when it is not a valid cell for `00425fd0`) or,
-/// without a cell, into the world space `world` at the cell its position
-/// falls in (`TESWorldSpace::GetCellFromCellCoord`, `005875a0`, on the
-/// position divided by 4096 through `00406d90`). Nothing moves when `refr`
-/// is null or both are null. In outline:
-///
-/// * a mobile object with a character controller (`009306d0`) first gives
-///   the controller the height `Location.z` (`00573f20`); a node with a
-///   flag set (`006838b0`, `00573eb0`) has it cleared for the duration of
-///   the move (`00573ed0`) and restored at the end;
-/// * the extra data of saved Havok data is dropped (`00422c20`) when the
-///   virtual `+0x22c` says so; the reference is taken out of its old cell
-///   (`0054ca90`) or persistent list (`00588030`) and put in the new one
-///   (`00548230`, `00587ff0`), recording the starting cell or world
-///   (`0041b320`, `0041b2a0`) of a non-actor that has none;
-/// * the reference is updated in place, or loaded or unloaded, depending on
-///   whether the old and new cells are loaded (`004511e0` on the object
-///   `011dea10`), through the virtuals `+0x1c0`, `+0x1c4`, `+0x1fc` and
-///   `+0x1cc` or, when `008c7aa0` says so, through the `0087b2xx` helpers;
-/// * an actor moved out of every loaded cell is added to the temporary
-///   change list (`0096e870` on `011e0e80`) and, at process level 3
-///   (`009334b0`), unloaded (`00849730`);
-/// * a reference that ends in another cell, is not persistent and is not
-///   the player gets the changed flag 8 (virtual `+0x48`).
-///
-/// The C++ exception frames of the original are not translated.
+/// `TESObjectREFR::MoveRefToNewSpace`.
 pub fn tes_object_refr_move_ref_to_new_space(
     e: &mut Engine,
     refr: Ptr<TESObjectREFR>,
@@ -1308,27 +1279,7 @@ const SKIPPED_BASE_FORM_A: u32 = 0x011c_a27c;
 const SKIPPED_BASE_FORM_B: u32 = 0x011c_a280;
 
 // Typed from 00573f40
-/// Enables a disabled reference (the counterpart of
-/// [`tes_object_refr_disable`]). Nothing happens unless the reference is
-/// disabled (`00440da0`). Otherwise: the virtual at `+0xc8` with 1 and
-/// `TESForm::SetDisabled` (`00484af0`) with 0; an actor in a cell is put
-/// back in the cell's list (`00545590`); the ash pile reference of its extra
-/// data (`ExtraDataList::GetAshPileRef`, `0041e310`) is enabled the same
-/// way unless the base object is one of the two forms in
-/// [`SKIPPED_BASE_FORM_A`] / [`SKIPPED_BASE_FORM_B`]; an actor is
-/// reinitialised (virtual `+0x208` with 1); a mobile object without a
-/// process gets a new one (`00906dc0` on a `0xb4`-byte block, stored with
-/// `00407800`) and is added to the process lists (`0096d450` with level 3).
-/// A reference whose parent cell is loaded (`TES::IsCellLoaded`, `004511e0`)
-/// and which has no 3D and is not known to the model loader (`00445750`) is
-/// queued for loading (`ModelLoader::QueueReference`, `00444850`, with the
-/// cell priority of `00458be0`) unless `00444ed0` excepts it, a base form of
-/// type `0x1e` or `0x15` always being queued. A mobile object that was not
-/// queued runs the virtual `+0x260`; an actor with a process is told to
-/// evaluate its package again. Finally the player refreshes its quest
-/// targets (`00952c30`) and every child linked to the reference
-/// (`0056ac90`) is enabled or disabled depending on `0056aa70`.
-/// C++ exception unwinding is not translated.
+/// Enables a disabled reference.
 pub fn fn_00573f40(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     let me = this.addr();
     if !typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, me)) {
@@ -1706,22 +1657,7 @@ fn base_form_type(e: &mut Engine, refr: u32) -> u32 {
 }
 
 // Typed from 00574400
-/// `TESObjectREFR::Disable` (Xbox PDB): does nothing when the reference is
-/// already disabled (`00440da0`) or is the player. Otherwise it runs the
-/// virtual at `+0x1cc` with `(0, 0)`, disables the ash pile reference of its
-/// extra data (`0041e310`, unless the base object is one of
-/// [`SKIPPED_BASE_FORM_A`] / [`SKIPPED_BASE_FORM_B`]), cleans up its traps
-/// ([`tes_object_refr_clean_up_traps`]), runs the virtual at `+0xc8` with 1
-/// and `TESForm::SetDisabled` (`00484af0`) with 1. A mobile object with a
-/// process leaves the player's lists, the process lists, the cell (an actor
-/// also gets `DoDeathStuff` when its virtual `+0x2e8` says so) and the
-/// package or furniture it was using; its process is then deleted (virtual 0
-/// with 1) and cleared (`00407800`). The terrain tree of its base form is
-/// hidden (`BGSTerrainManager::HideTree`), the children linked to it are
-/// enabled or disabled depending on `0056aa70`, the dropped items of its
-/// extra data are removed and marked deleted, and an actor's radio is
-/// switched off (`00835980`).
-/// C++ exception unwinding is not translated.
+/// `TESObjectREFR::Disable`: does nothing when the reference is already disabled or is the player.
 pub fn tes_object_refr_disable(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     let me = this.addr();
     if typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, me)) || me == player(e) {
@@ -2131,21 +2067,7 @@ const LOCATION_FRAME: u32 = 0x50;
 const LOCATION_EBP: i32 = 0x44;
 
 // Typed from 00575830
-/// `TESObjectREFR::SetLocationOnReference` (Xbox PDB): moves the reference
-/// to the `NiPoint3` at `location`. A position outside the range the exe
-/// accepts is replaced: while the object `011ddf38` is loading
-/// (`0042ce10`) a component equal to `+-FLT_MAX` or outside
-/// `+-4096000` (limits at `01030ed0` / `01030ec8`), otherwise `X` or `Y`
-/// outside `+-4096000`, makes the virtual at `+0x138` write a valid position
-/// to a local (starting from the zero vector `011f426c`) and `Z` is raised
-/// by 10.0 (`01020758`). A persistent reference of a fixed-reference world
-/// space is removed from that space's persistent data during the move
-/// (`00587e40`) and added again afterwards (`00587d10`). The position is
-/// stored at `+0x30` (`OBJ_REFR::Location`); when it was replaced and the
-/// reference has a 3D, the node's translation is set (`00440460`), its
-/// collision simulation reset (`00c6bd00`), its properties updated
-/// (`00a5a040`) and the node updated with a fresh `NiUpdateData`
-/// (`0043d410`, `00a59c60`). Ends with the virtual at `+0x48` with 2.
+/// `TESObjectREFR::SetLocationOnReference`: moves the reference to the `NiPoint3` at `location`.
 pub fn tes_object_refr_set_location_on_reference(
     e: &mut Engine,
     this: Ptr<TESObjectREFR>,
@@ -2319,9 +2241,7 @@ fn raise_height(e: &mut Engine, vector: u32) {
 }
 
 // Typed from 00575b70
-/// `TESObjectREFR::SetLocationOnReferenceZ` (Xbox PDB): calls
-/// [`tes_object_refr_set_location_on_reference`] with the current position
-/// whose `Z` is replaced by `z`.
+/// `TESObjectREFR::SetLocationOnReferenceZ`.
 pub fn tes_object_refr_set_location_on_reference_z(
     e: &mut Engine,
     this: Ptr<TESObjectREFR>,
@@ -2345,17 +2265,7 @@ pub fn tes_object_refr_set_location_on_reference_z(
 }
 
 // Typed from 00576130
-/// `TESObjectREFR::AddObjecttoContainer` (Xbox PDB). With an extra data list
-/// (`extra_data`): an ownership that is the reference's own owner
-/// (`ExtraDataList::GetOwner` `00418660` against `TESObjectREFR::GetOwner`
-/// `00567790`) is removed (`0041aed0`); for the reference the list points to
-/// (`GetReferencePointer`, `0041c8d0`) the process lists give the actors
-/// that have it as target (`0096f450` on its form id and this reference):
-/// each one is given a new current target (`Actor::SetCurrentTarget`,
-/// `00881620`) of this reference when `Actor::GetCurrentPackageTarget`
-/// (`00881650`) says it has one, 0 otherwise, and the list is released
-/// (`00470470`, `004702f0` with 1). In every case it ends with
-/// `00574fa0(first, extra_data, third)` on this reference.
+/// `TESObjectREFR::AddObjecttoContainer`.
 pub fn tes_object_refr_add_objectto_container(
     e: &mut Engine,
     this: Ptr<TESObjectREFR>,
@@ -2492,11 +2402,7 @@ pub fn tes_object_refr_add_objectto_container(
 }
 
 // Typed from 00576470
-/// `TESObjectREFR::ClampToGround` (Xbox PDB): with a parent cell, takes the
-/// position (virtual `+0x1f4`), asks the cell for the land height at it
-/// (`TESObjectCELL::GetLandHeight`, `005547c0`) and, when there is one,
-/// moves the reference there with
-/// [`tes_object_refr_set_location_on_reference`]. Returns whether it did.
+/// `TESObjectREFR::ClampToGround`.
 pub fn tes_object_refr_clamp_to_ground(e: &mut Engine, this: Ptr<TESObjectREFR>) -> bool {
     let me = this.addr();
     let mut clamped = false;
@@ -2538,16 +2444,7 @@ pub fn tes_object_refr_clamp_to_ground(e: &mut Engine, this: Ptr<TESObjectREFR>)
 }
 
 // Typed from 005764f0
-/// cdecl function of two pointers, `first` and `second` (the byte at `second + 4`
-/// is cleared). When the setting object `011ca394` has its byte set
-/// the 3D owner of `first` (`0044ddc0`) gets `004902f0(0)`,
-/// [`fn_00576640`] with 0 and [`fn_00576660`] with 1, and `second[4] = 0`.
-/// Otherwise, with the setting `011ca3ec` set and a `first`, the reference
-/// found for the owner's 3D (`0056f930`) decides: the owner is changed that
-/// way only when the base object is of a type `TESContainer::
-/// ContainerCanHoldType` (`00481f30`) accepts, not a form of type `0x1e`
-/// that `0046f070` rejects; in every other case `00c66ff0(first, second)`
-/// runs.
+/// cdecl function of two pointers, `first` and `second`.
 pub fn fn_005764f0(e: &mut Engine, first: u32, second: u32) {
     let setting = typed_call!(
         crate::game_update::FAMILY,

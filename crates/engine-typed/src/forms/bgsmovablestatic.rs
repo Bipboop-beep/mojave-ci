@@ -72,24 +72,7 @@ const DATA_OFFSET: u32 = 0x5c;
 const EDITOR_ID_MAXIMUM: u32 = 0x200;
 
 // Typed from 004fbc70
-/// `BGSMovableStatic::Load` (Xbox PDB; `thiscall`, `RET 4`, `file`), answers
-/// true. The code addresses the object relative to `this`: the object the
-/// readers are given starts at `this - 0x14`, and a `this` of exactly `0x14`
-/// counts as a null object for the model and destruction components. It reads
-/// the form header (`TESFile::GetTESForm` is called and its result dropped,
-/// `TESForm::LoadForm`), then every chunk of the record:
-/// - `MODL`, `MODD`, `MOSD`, `MODT`: `TESModel::LoadModelChunk` on `this + 0x30`;
-/// - `MODS`: the chunk is read into a stack buffer of its size and unpacked as
-///   a texture swap on `this + 0x30`;
-/// - `OBND`: virtual slot `0xe0` with the file;
-/// - `EDID`: read into a stack buffer (at most 0x200 bytes) and passed to
-///   virtual slot `0x134`;
-/// - `FULL`: `00487050` on `this - 0x14`;
-/// - `DEST`, `DSTD`: `BGSDestructibleObjectForm::LoadChunk` on `this - 8`;
-/// - `DATA`: `TESForm::LoadData` with the destination `this + 0x5c`;
-/// - `SNAM`: the chunk word handed to `004fbf00` on `this - 0x14`.
-///
-/// The stack cookie check is not translated.
+/// `BGSMovableStatic::Load`, answers true.
 pub fn bgs_movable_static_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let object = this.addr();
     let base = object.wrapping_sub(OBJECT_OFFSET);
@@ -311,13 +294,7 @@ const TES_FORM_SET_FLAG_484AB0: u32 = 0x0048_4ab0;
 const LOOPING_SOUND: u32 = 0x58;
 
 // Typed from 004fbb70
-/// `BGSMovableStatic::InitItem` (Xbox PDB): nothing when `004013e0` says
-/// so; else the destructible form (`this - 8`) and the texture swap
-/// (`this + 0x30`) are initialised with the form (`this`, null when `this`
-/// is exactly 0x14, the code's base adjustment), the looping-sound form id
-/// at `+0x58` (when not 0) is resolved like `BGSTalkingActivator`'s voice
-/// type (compile index, lookup, `__RTDynamicCast`) with a `MASTERFILE`
-/// warning when that gives null, and `00484ab0(1)` ends it.
+/// `BGSMovableStatic::InitItem`.
 pub fn bgs_movable_static_init_item(e: &mut Engine, this: Ptr) {
     if typed_call!(
         crate::dispatch::FAMILY,

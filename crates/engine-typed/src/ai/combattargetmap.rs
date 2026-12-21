@@ -20,10 +20,7 @@ const MAP_GET_NEXT: u32 = 0x006b_7f20;
 const TARGET_DATA_DELETE: u32 = 0x009a_3fb0;
 
 // Typed from 009a3ef0
-/// `CombatTargetMap` destructor body (by its vtable, `0108e1e8`): deletes
-/// every target's data the map holds (`GetFirstPos`/`GetNext`, `009a3fb0(1)`
-/// on each non-null value), empties the map (`00438af0`) and destroys the
-/// `NiTMap` base ([`fn_009a4420`]).
+/// `CombatTargetMap` destructor body.
 pub fn fn_009a3ef0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), COMBAT_TARGET_MAP_VTABLE);
     // The game's locals: value at EBP-0x18, key at EBP-0x14, position at
@@ -83,10 +80,7 @@ pub fn fn_009a3ef0(e: &mut Engine, this: Ptr) {
 const MAP_REMOVE_AT: u32 = 0x0040_5430;
 
 // Typed from 009a4120
-/// Unnamed in the engine map (`thiscall`, `RET 8`): removes `attacker` from `target`'s
-/// attackers (`00853130`, then each entry through `006a7ad0`): as the last one, the data is
-/// deleted (`009a3fb0` with 1) and the target removed (`00405430`); otherwise the entry is
-/// removed (`009a4320` with 1).
+/// Unnamed in the engine map.
 pub fn fn_009a4120(e: &mut Engine, this: Ptr, target: u32, attacker: u32) {
     e.with_stack(4, |e, found| {
         e.mem.set_u32(found.addr(), 0);
@@ -164,8 +158,7 @@ pub fn fn_009a4120(e: &mut Engine, this: Ptr, target: u32, attacker: u32) {
 }
 
 // Typed from 009a41e0
-/// Unnamed in the engine map (`thiscall`, `RET 4`): removes `target` (`00853130`, then
-/// `00405430`) and deletes its data (`009a3fb0` with 1) when there was any.
+/// Unnamed in the engine map: removes `target` and deletes its data when there was any.
 pub fn fn_009a41e0(e: &mut Engine, this: Ptr, target: u32) {
     e.with_stack(4, |e, found| {
         e.mem.set_u32(found.addr(), 0);

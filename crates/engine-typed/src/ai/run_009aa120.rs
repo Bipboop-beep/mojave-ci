@@ -11,11 +11,7 @@ const TEXT_TRUE: u32 = 0x0108_e9c4;
 const TEXT_FALSE: u32 = 0x0108_e9bc;
 
 // Typed from 009aa1b0
-/// Unnamed in the engine map (`cdecl`, two words): the name of `value` for a state of
-/// `kind`. The compiler's switch on `kind - 1` (byte map `009aa230`, `0 0 3 3 3 3 3 3 3 1
-/// 1 1 0 3 3 3 3 2`, unsigned): kinds 1, 2 and 13 read the table at `0x011a5700`, kinds
-/// 10 to 12 the one at `0x0118a8a8`, kind 18 the one at `0x011a5768` (no bounds check);
-/// every other kind gives `"True"` for a non-zero value and `"False"` for 0.
+/// Unnamed in the engine map: the name of `value` for a state of `kind`.
 pub fn fn_009aa1b0(e: &mut Engine, kind: u32, value: u32) -> u32 {
     let table = match kind.wrapping_sub(1) {
         0 | 1 | 12 => Some(VALUE_NAMES_011A5700),

@@ -257,14 +257,7 @@ const HEAD_TRACKING_TARGET_FLAGS: u32 = 0x410;
 const HEAD_TRACK_TARGET_TIMER: u32 = 0x418;
 
 // Typed from 008d7510
-/// `HighProcess::HighProcess` (Xbox PDB): the constructor. Runs the
-/// `MiddleHighProcess` constructor, installs the vtable, constructs the
-/// embedded lists, arrays and `NiPointer`s, allocates the five detection
-/// lists, draws two random timers from game settings and sets every field
-/// to its starting value; the detection counter global is read, incremented,
-/// and the process's own share is that value modulo 12. C++ exception
-/// unwinding (the `try` states that destroy the sub-objects) is not
-/// translated. Returns `this`.
+/// `HighProcess::HighProcess`: the constructor.
 pub fn high_process_high_process(e: &mut Engine, this: Ptr<HighProcess>) -> Ptr<HighProcess> {
     let base = this.addr();
     engine_core::typed_call!(

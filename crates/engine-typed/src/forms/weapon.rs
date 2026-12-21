@@ -607,20 +607,7 @@ fn load_data_chunk(e: &mut Engine, this: Ptr<TesObjectWeap>, file: Ptr) {
 }
 
 // Typed from 0051f630
-/// `TESObjectWEAP::Load` (Xbox PDB): reads a weapon record (form type 0x28)
-/// from `file` and returns whether it did. Starts with the form header
-/// (`TESForm::LoadForm`) and clears bit 3 of the form flags, then loops over
-/// the record's chunks and handles each (editor id, name, models and their
-/// texture swaps, icon, script, enchantment, ammo, destruction data, repair
-/// list, equip type, biped model list, pickup and putdown sounds, the DATA
-/// block with the fix-ups for older versions, the critical-hit and VATS
-/// blocks, embedded weapon node and VATS attack name, sound level and the
-/// form ids of the objects, sounds and mods); unknown chunks are skipped.
-/// After the record, a weapon without projectiles but with a projectile
-/// gets one, and a weapon type of 14 or more is logged and cleared.
-///
-/// Not translated: the stack-protector cookie of the compiled function and
-/// the `alloca` buffers (heap blocks here).
+/// `TESObjectWEAP::Load`: reads a weapon record from `file` and returns whether it did.
 pub fn tes_object_weap_load(e: &mut Engine, this: Ptr<TesObjectWeap>, file: Ptr) -> bool {
     let weapon = this.addr();
     if typed_call!(
@@ -1291,20 +1278,7 @@ fn ni_pointer_get(e: &mut Engine, pointer: u32) -> u32 {
 }
 
 // Typed from 00523150
-/// The weapon's fire function (`thiscall`, `reference` is the shooter).
-/// For the player it first applies the ammo's chance-based effect. It then
-/// finds where the shot leaves from (the held weapon's node for hand-held
-/// weapons of types 10 to 13, else the weapon's fire node; the iron sights
-/// move the player's shot to the camera), the aim angles (from the
-/// reference, or towards the combat target or package location for other
-/// actors), the spread (from the weapon, the actor's stat and the ammo),
-/// rumbles the controller for the player, creates the projectiles
-/// (`009bca60`) with the VATS bookkeeping, hands the number of shots to the
-/// actor, drops a thrown weapon that has no ammo left and expels a shell
-/// casing.
-///
-/// Not translated: the C++ exception frame of the compiled function
-/// (cleanup of its `NiPointer` locals on unwinding).
+/// The weapon's fire function.
 pub fn fn_00523150(e: &mut Engine, this: Ptr<TesObjectWeap>, reference: Ptr) {
     if reference.is_null() {
         return;

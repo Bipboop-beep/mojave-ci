@@ -16,13 +16,7 @@ const DISTANCE_128: u32 = 0x0101_e704;
 const UPDATE_00647B70: u32 = 0x0064_7b70;
 
 // Typed from 009f6d50
-/// Unnamed in the engine map (`ECX` only): refreshes the record. With an actor at `+0`
-/// the time at `+0xc` becomes `00457fe0`'s (kept otherwise); the points at `+0x14` and
-/// `+0x20` become the positions (slot `+0x1f4`) of the objects at `+0` and `+4` (kept
-/// when they are null). The actor's slot `+0x428` object (`007031c0`, `00446390`) picks
-/// a level and the float at `+0x10` (the compiler's switch, cases 0 to 4: 3 and 512.0, 2
-/// and 256.0, 1 and 128.0, 3 and 512.0, 3 and 256.0; otherwise level 0 and the float
-/// kept); `+8` becomes `00647b70` of it and the level.
+/// Unnamed in the engine map: refreshes the record.
 pub fn fn_009f6d50(e: &mut Engine, this: Ptr) {
     let p = this.addr();
     let actor = e.mem.u32(p);

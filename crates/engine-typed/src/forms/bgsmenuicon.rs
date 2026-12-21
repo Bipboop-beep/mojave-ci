@@ -32,18 +32,6 @@ const EDITOR_ID_MAXIMUM: u32 = 0x200;
 const TEXTURE_OFFSET: u32 = 0x18;
 
 // Typed from 00590350
-/// The `Load` slot (+0x20) of the vtable at `01033654` that
-/// `BGSMenuIcon::BGSMenuIcon` stores: `__thiscall`, `RET 4`, `file`. When
-/// the record's form type (`TESFile::GetTESForm`) is not 5 it answers false.
-/// Otherwise it reads the form header (`TESForm::LoadForm`) and then every
-/// chunk of the record, and answers true:
-/// - `EDID`: read into a stack buffer of the chunk's size (`_alloca_probe_16`,
-///   at most 0x200 bytes read) and passed to virtual slot 0x134;
-/// - `OBND`: virtual slot 0xe0 with the file;
-/// - `ICON`: `TESTexture::LoadTextureChunk` on the texture at `this + 0x18`
-///   (null when `this` is null).
-///
-/// Other chunks are skipped. The stack cookie check is not translated.
 pub fn fn_00590350(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let object = this.addr();
     if typed_call!(

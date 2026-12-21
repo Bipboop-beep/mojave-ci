@@ -24,14 +24,6 @@ const CHUNK_ITXT: u32 = 0x5458_5449;
 const CHUNK_CTDA: u32 = 0x4144_5443;
 
 // Typed from 00590880
-/// `BGSMessage::Load` (Xbox PDB): reads the form type (not checked),
-/// `TESForm::LoadForm`, `00484ab0(0)` and each chunk: `EDID` (vtable
-/// +0x134), `OBND` (vtable +0xE0), `FULL` (+0x18, `00487050`), `DESC`
-/// (+0x24, `00482d50`), `INAM` (the icon's form id, `0086cf00`), `DNAM`
-/// (+0x38), `TNAM` (+0x3C), `ITXT` (a new menu item, 0x10 bytes built by
-/// `00590b60`, its text set by `004037f0`, added by `005911d0`) and `CTDA`
-/// (a condition for the last item, `00680960` on its +8; none before the
-/// first item). Returns true.
 pub fn bgs_message_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let base = this.addr();
     typed_call!(

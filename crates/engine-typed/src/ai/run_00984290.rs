@@ -40,9 +40,8 @@ fn drain(e: &mut Engine, list: u32) {
 }
 
 // Typed from 00984290
-/// `CombatGoal` destructor body (by its vtable, `0108d440`): frees every
-/// entry of the lists at +0x04 and +0x0C, then destroys the lists (+0x0C,
-/// then +0x04, `007b9000`).
+/// `CombatGoal` destructor body: frees every entry of the lists at +0x04 and +0x0C, then destroys
+/// the lists.
 pub fn fn_00984290(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, COMBAT_GOAL_VTABLE);

@@ -167,17 +167,7 @@ fn tile_at(e: &Engine, this: u32, index: u32) -> u32 {
 }
 
 // Typed from 007e6990
-/// `TraitMenu::Create` (Xbox PDB), `cdecl`: deletes an open trait menu
-/// (vtable slot 0 with 1), reads `Data\Menus\trait_menu.xml` and makes the
-/// menu `pMe`. When the new menu's class is the trait menu's, it takes the
-/// tile, checks all nine tiles are attached (otherwise prints the creation
-/// failure and answers 0), resizes the root when its trait 0xfa7 is one of
-/// the two values at `010704f0`/`010704e8`, sets the points (0 of the
-/// count at `011d2f94`) and the captions, fills `AvailablePerks` with the
-/// perks of the list at +0x178 of the object at `011c3f2c` that pass the
-/// filter, fills the list box, shows the counters, hooks the callbacks and
-/// restores the list state; answers the root tile. Otherwise deletes a
-/// menu that has a tile and answers 0.
+/// `TraitMenu::Create`, `cdecl`.
 pub fn trait_menu_create(e: &mut Engine) -> u32 {
     let existing = typed_call!(
         crate::dispatch::FAMILY,
@@ -591,20 +581,13 @@ fn offer_perk(e: &mut Engine, perk: u32) -> bool {
 }
 
 // Typed from 007e6dd0
-/// Whether all nine tiles of `pTiles` (+0x28) are attached (unnamed in the
-/// engine map); stops at the first missing one.
+/// Whether all nine tiles of `pTiles` are attached; stops at the first missing one.
 pub fn fn_007e6dd0(e: &mut Engine, this: Ptr) -> bool {
     (0..9).all(|index| tile_at(e, this.addr(), index) != 0)
 }
 
 // Typed from 007e6ea0
-/// `TraitMenu::DoEnter` (Xbox PDB): for id 10 (a list item), shows the
-/// item's perk: its name (the string at +0x2c of the perk) in tile +0x30's
-/// trait 0xfcc, its description (built into a 0x200-byte buffer) in tile
-/// +0x34's trait 0xfc4, makes tile +0x30 visible (trait 0xfa3) when the
-/// name is longer than one character, shows tile +0x34, hides tile +0x44,
-/// plays menu sound 4 and resets two traits of tile +0x48 (set to 0.0,
-/// poked with 1.0). Other ids do nothing.
+/// `TraitMenu::DoEnter`: for id 10, shows the item's perk.
 pub fn trait_menu_do_enter(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
     if id != 0xa {
         return;
@@ -776,12 +759,7 @@ pub fn trait_menu_do_enter(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
 }
 
 // Typed from 007e7030
-/// Fills the list box (unnamed in the engine map): initializes it on tile
-/// +0x2c with the name at `01073db8`, then adds one item per perk of
-/// `AvailablePerks`: its name (or the setting at `011d35b8` when empty),
-/// with the player's next rank formatted in when the perk has more than one
-/// rank and the player has a rank in it; sets trait 0xfaa of the item's
-/// tile to 10 and the trait at `011daf78` to the next rank.
+/// Fills the list box: initializes it on tile +0x2c with the name at `01073db8`.
 pub fn fn_007e7030(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let list_tile = tile_at(e, base, 1);
@@ -916,12 +894,7 @@ pub fn fn_007e7030(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 007e7740
-/// List box sort callback, `cdecl (left, right)` (unnamed in the engine
-/// map); each item is a tile (+0) and a perk (+4). Answers 1 when the right
-/// tile's trait at `011daf70` is above the left's, -1 when it is below,
-/// then -1 or 1 by the perks' levels (signed bytes, lower first), and
-/// otherwise the string compare of the tiles' trait 0xfc4 (left, right).
-/// NaN values compare neither above nor below.
+/// List box sort callback, `cdecl (left, right)`; each item is a tile and a perk.
 pub fn fn_007e7740(e: &mut Engine, left: u32, right: u32) -> i32 {
     let (left_value, right_value) = trait_values(e, left, right);
     if right_value > left_value {
@@ -1007,16 +980,7 @@ fn item_perk_level(e: &mut Engine, item: u32) -> i32 {
 }
 
 // Typed from 007e7850
-/// `TraitMenu::ApplyPerkEffects` (Xbox PDB): for the perk of the clicked
-/// tile, at the rank of the tile's trait at `011daf78` (truncated, low
-/// byte), takes the rank's entry and, when its type (vtable +0x10) is 1,
-/// rebuilds `PerkEffectList` (`011daff0`): for each effect item of the
-/// entry's object (list at +0x28) with a code other than -1, an
-/// `EffectItemData` (0x14 bytes, magnitude +0, code +0x10) holding its
-/// magnitude minus the magnitudes of the previous rank's items with the
-/// same code, negated when the tile's trait at `011daf5c` is false and
-/// again when `007869e0` answers true for the item's +0x14 word and the
-/// code.
+/// `TraitMenu::ApplyPerkEffects`.
 pub fn trait_menu_apply_perk_effects(e: &mut Engine, this: Ptr, tile: u32) {
     let perk = typed_call!(
         crate::interface::FAMILY,
@@ -1234,14 +1198,7 @@ const NEXT_REPEAT_011DB004: u32 = 0x011d_b004;
 const FTOL2: u32 = 0x00ec_62c0;
 
 // Typed from 007e73f0
-/// `TraitMenu::DoGamepad` (Xbox PDB; `thiscall`, `RET 8`: the button and a word not
-/// read). Button 9 with a list box selection (`lbPerksList` slot +4): its tile plays
-/// sound 0xfcb and the menu clicks it (slot +0xc with 10 and the tile); handled. Then,
-/// with the gamepad in use and tile +0x48 shown (`Tile::IsTrue` 0xfa3): the axis
-/// outside the dead zone steps tile +0x48's `"_current_value"` by one (up for a
-/// negative axis), at most every 500 ms at first and 50 ms while held (`011db004`),
-/// poking `"_SetInCode"` when the value read back changed; a centred axis clears the repeat
-/// time. Answers whether the button was handled.
+/// `TraitMenu::DoGamepad`.
 pub fn trait_menu_do_gamepad(e: &mut Engine, this: Ptr, button: u32, _unused_2: u32) -> bool {
     let base = this.addr();
     let mut handled = false;

@@ -26,12 +26,8 @@ fn is_actor_ref(e: &mut Engine, refr: u32) -> bool {
 }
 
 // Typed from 00579280
-/// `TESObjectREFR::GetTargetType` (Xbox PDB): the crosshair target category
-/// of the reference by its base form's type (0 for none). The numbers are
-/// the ones the code returns; their meaning is not named here.
-///
-/// Actors (`0x16`, `0x2a`) and creatures (`0x2b`) answer by state:
-/// 2 when the virtual at `+0x22c` says so, `0xb`/`0xa`/`1`/`7` otherwise.
+/// `TESObjectREFR::GetTargetType`: the crosshair target category of the reference by its base
+/// form's type.
 pub fn tes_object_refr_get_target_type(e: &mut Engine, this: Ptr) -> u32 {
     let me = this.addr();
     if !is_actor_ref(e, me)

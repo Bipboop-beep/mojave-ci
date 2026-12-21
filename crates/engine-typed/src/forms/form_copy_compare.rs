@@ -29,17 +29,7 @@ fn node_item(e: &mut Engine, node: u32) -> u32 {
 }
 
 // Typed from 00513fa0
-/// Unnamed in the engine map (`thiscall`, one word, `RET 4`; the form's
-/// copy): when `source` casts to `TESObjectARMO`,
-/// `TESForm::CopyAllComponents(source)`, the three words at +0x178 copied,
-/// and the list at +0x188 replaced. When the byte at +0x18C says the form
-/// owns its list (non-zero) and the list is set, every item is freed
-/// (`00401030`, walking to the first node without an item), `00470470` runs
-/// on the list and its deleting destructor (`004702f0(1)`). The byte is then
-/// copied; without it the list pointer is copied as is, with it a new list
-/// (`0096a2d0` on 8 allocated bytes, null when the allocation fails) gets a
-/// new 0xC-byte copy (`00513d60`, then the three words) of every non-null
-/// entry with a non-zero first word of the source's list (`005ae3d0`).
+/// Unnamed in the engine map.
 pub fn fn_00513fa0(e: &mut Engine, this: Ptr, source: u32) {
     let other = cast_to_armo(e, source);
     if other == 0 {
@@ -158,15 +148,7 @@ pub fn fn_00513fa0(e: &mut Engine, this: Ptr, source: u32) {
 }
 
 // Typed from 00514220
-/// Unnamed in the engine map (`thiscall`, one word, `RET 4`): whether the
-/// form differs from `form`. True when it does not cast to
-/// `TESObjectARMO`, when `TESForm::CompareAllComponents` answers true,
-/// when `memcmp` finds the 0xC bytes at +0x178 different, or when the bytes
-/// at +0x18C differ. Without that byte the list pointers at +0x188 decide.
-/// With it, both lists must be set and have the same first item, and every
-/// entry of this form's list (up to the first node without an item) must
-/// match one of the other's by its first word, its byte at +4 and its word
-/// at +8; anything else differs.
+/// Unnamed in the engine map: whether the form differs from `form`.
 pub fn fn_00514220(e: &mut Engine, this: Ptr, form: u32) -> bool {
     let other = cast_to_armo(e, form);
     if other == 0 {

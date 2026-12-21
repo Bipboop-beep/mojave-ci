@@ -162,40 +162,7 @@ fn setting_float(e: &mut Engine, setting: u32) -> f64 {
 }
 
 // Typed from 009b8030
-/// `MissileProjectile::UpdateProjectile` (engine map name), `thiscall`,
-/// `RET 4`: the time step. In the exe's order:
-/// - with the byte at +0x154 and a 3D node, `009babe0`; when the float at
-///   +0xd4 is below the one at +0x110 with no hits or the byte at +0x90,
-///   `009bc8f0`;
-/// - nothing more when bit 0x20 or 0x800 of the word at +8 is set;
-/// - in state 4 (+0x150) the float at +0x158 drops by the step (x87
-///   `FSUB`) and at or below 0.0 `009bc8f0` runs;
-/// - flag 0x80 (+0xc8) in state 4 keeps it stuck to its first hit: with the
-///   hit's `NiAVObject` (`004b5820` of `00460140` of the hit's +0x1c) and a
-///   3D node, the hit's transform times the one at +0x94 (`0062c250`)
-///   orients the node and the projectile (`0043fa80`, `009c6330`) and its
-///   translation places the node (`00440460`) and the projectile (`00575830`); then
-///   `Sync3DWithReference(1, 0)`;
-/// - otherwise, unless the byte at +0x90 is set, flag 1 is clear and the
-///   state is not 3: the float at +0xd8 at or below 0.0 (or NaN) means
-///   stopped. A
-///   target (`008d8b80`) is aimed at (`009c6030` with `009c5f30`'s point).
-///   Moving, the target's point minus the position (vtable `+0x1f4`) longer
-///   than `fProjectileReorientTracerMin` sets the first sync flag; then the
-///   step (`009bf300`), with a yellow debug line from the old to the new
-///   position (`004b3890`, `00458e20` for `fProjectileDebugDuration`) when
-///   `bProjectileDebug` is set. A first hit whose byte at +0x28 is
-///   clear places the projectile at its point (+4, `00575830`) unless flag 1
-///   is set and the +0xd4 check above fails. `Sync3DWithReference`
-///   (that flag, moving), `00a68bf0` on the node, and for a spinning base
-///   form (`009b88e0`) the angle at +0x15c grows by the first positive rate
-///   (`00812870`, `009b88a0`, `009b88c0`) times the step, made into an X, Y
-///   or third-axis rotation that multiplies the node's (`0043f8d0`,
-///   `0043fa80`); without a node a warning names the projectile;
-/// - always then `CheckExplosion` (`009c3190`); the float at +0xd8 above
-///   `fArrowAgeMax` runs `009bc8f0` unless in state 4; and the +0xd4 check
-///   with no hits or the byte at +0x90 gives the node `00450f90(1)` and runs
-///   `009bc8f0`.
+/// `MissileProjectile::UpdateProjectile`, `thiscall`, `RET 4`: the time step.
 pub fn missile_projectile_update_projectile(e: &mut Engine, this: Ptr, time: f32) {
     let base = this.addr();
     let time_bits = time.to_bits();

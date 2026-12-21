@@ -35,12 +35,7 @@ fn controller_state(e: &mut Engine, controller: u32) -> u32 {
 }
 
 // Typed from 0097bed0
-/// `CombatActionMove::StartMovementProcedure` (Xbox PDB;
-/// `cdecl(controller, word)`): with flag 1 of the controller object's move
-/// target set ([`fn_0097be60`]), the movement procedure `009d5ad0` (0x18
-/// bytes, `word`); otherwise `009d69f0` (0x7C bytes) with the target, its
-/// `004a7bd0` value (as a `float`) and `word`. Null when the allocation
-/// fails.
+/// `CombatActionMove::StartMovementProcedure`.
 pub fn combat_action_move_start_movement_procedure(e: &mut Engine, controller: u32, word: u32) {
     let state = controller_state(e, controller);
     let target = typed_call!(

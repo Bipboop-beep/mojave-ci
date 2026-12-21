@@ -215,18 +215,7 @@ fn hit_location_seam(e: &mut Engine, hit: Ptr<HitData>) -> Option<u32> {
 }
 
 // Typed from 009b7060
-/// `HitData::CheckCriticalStrike` (Xbox PDB). Nothing when the target's `+0x94` object's
-/// vtable slot `0x10` is true or flag 0x800 is set. The chance is `00646d80(aggressor's
-/// ActorValueOwner or 0, weapon or default)`, adjusted by entry points 1 (the aggressor's) and
-/// 0x24 (the target's), plus setting `011ce46c` for a VATS hit, times 10; a sneak attack (the
-/// aggressor's vtable slot `0x360`, a character target that is not slot `0x22c`, `004997b0` on
-/// the aggressor, not already in combat with it, with no detection
-/// (`Actor::GetDetectionLevelAgainstActor` after `Actor::LineOfSight`) multiplies it by
-/// setting `011ce858` and sets flag 0x400. A roll `00487f50() % 1000` below the chance
-/// (`_ftol2`) is a critical: flag 4, and with a weapon or the default weapon the critical
-/// damage (the weapon's `00645c20`, or the health damage times setting `011ce57c` without
-/// one) goes through entry point 2 and, when positive, is added to the health damage; flag 8
-/// becomes `009b73b0(weapon)` and the critical effect `0051f4d0(weapon)`.
+/// `HitData::CheckCriticalStrike`.
 pub fn hit_data_check_critical_strike(e: &mut Engine, this: Ptr<HitData>) {
     let target = e.get(this, HitData::pTarget);
     if target != 0 && e.vcall(target.wrapping_add(0x94), 0x10, &args![]).bool() {
@@ -450,20 +439,7 @@ fn critical_sneak_attack(e: &mut Engine, this: Ptr<HitData>) -> bool {
 }
 
 // Typed from 009b73d0
-/// `HitData::DetermineOutcome` (Xbox PDB). Only for a character target (vtable slot `0x100`)
-/// whose `+0x94` object's slot `0x10` is false. A positive bonus multiplier applies to the
-/// health, total and (for a non-`0x21c` aggressor with skill 0x2d) fatigue damage, first scaled
-/// by setting `011ceae0` (no weapon or a `006450c0` weapon) or `011cf794` when it is at least 1
-/// and flag 0x400 is set. A VATS command with more than one shot multiplies the damage for the
-/// kill test. A hit on limb 0xe (the weapon): when the target's item (`0044ddc0` of its process's
-/// slot `0x148` item) would break (`ItemChange::GetItemHealth(item, 0)` minus the limb damage at
-/// most 0), flag 0x200 (slot `0x21c` true or `0046e8c0`) or 0x100. Another limb (not -1) of the
-/// target's body part data (`004181e0(target)` slot `0x180`, `BGSBodyPartData::GetBodyPart`) that
-/// is `008b4360`: the dismember chance (`008b4cf0`), explode flag (`008b4cd0`), and a crippled
-/// limb (the limb's actor value, `005e5190`, above 0 and the limb damage taking it to at most 0)
-/// sets flag 0x80. When the health (actor value 0x10) minus the scaled damage is at most 0: flag
-/// 0x10, and for a limb the dismember / explode outcome (`00646e50`, unless the chance is 100 and
-/// the limb explodes) sets flags 0x20 and 0x40.
+/// `HitData::DetermineOutcome`.
 pub fn hit_data_determine_outcome(e: &mut Engine, this: Ptr<HitData>) {
     let target = e.get(this, HitData::pTarget);
     if target == 0 || !e.vcall(target, 0x100, &args![]).bool() {
@@ -769,35 +745,7 @@ const GET_WEAPON_POSITION: u32 = 0x008a_5340;
 const POINT_SUBTRACT: u32 = 0x0043_9ef0;
 
 // Typed from 009b5170
-/// `HitData::InitializeHitData_ov3` (Xbox PDB; cdecl(`hit`, `aggressor`,
-/// `target`, `item`, `power_attack` (its low byte))): the melee and unarmed
-/// hit. Stores aggressor and target; the weapon is the item's object when
-/// it is of form type 0x28 (`0044ddc0`, `00401170`), its health the item's
-/// (`GetItemHealth(1)`, 1.0 without an item). The hit counts (`ok`) without
-/// a VATS command, with one whose byte +4 is set, or with one whose byte +4
-/// is clear when there is no weapon or `006450c0` answers true. The
-/// aggressor's animation type comes from `005f2440(004301b0(virtual
-/// +0x1E4, 4))`.
-///
-/// When it counts: with a weapon, the attack skill is `008d85e0(weapon)`,
-/// the power-attack multiplier (unless the aggressor's virtual +0x21C or
-/// `004997b0` answers true) `GetPowerAttackDamageMultiplier(skill value,
-/// animation type)`, the damage `GetModifiedAttackDamage(owner, multiplier,
-/// 0)` of the item, scaled by `command +8 / 00524b60(weapon)` (integer
-/// division) for a VATS hit with flag 0x1000 and more than one shot, by the
-/// setting at `011cf5d0` for `006450c0` and `00524b40`, and by the action's
-/// factor (0x10: `008d9140(weapon)`, 0x11/0x14/0x15: the settings at
-/// `011d0424`, `011d12d8`, `011d07b4`). Without a weapon: the aggressor's
-/// virtual +0x444 as the damage when its virtual +0x21C answers true, else
-/// `CombatFormulas::CalcHandToHandDamage` (`00646310`; the target's
-/// virtual +0x230 byte) into the health and fatigue damage, skill 0x2D, and
-/// the power-attack multiplier raises the bonus (`009b7840`) unless
-/// `004997b0`. Then the aggressor's factor (`00598040`), the weapon damage
-/// (`00646260(aggressor)` into +0x2C, for an aggressor whose virtual +0x360
-/// answers true with a weapon `0046e8c0` says no to), the player factor for
-/// `00566950(aggressor)`, `CheckCriticalStrike` and `ReduceDamage(0)`.
-/// Always [`hit_data_set_targeted_limb`] with no projectile, and
-/// `DetermineOutcome` when the hit counts.
+/// `HitData::InitializeHitData_ov3`: the melee and unarmed hit.
 pub fn hit_data_initialize_hit_data_ov3(
     e: &mut Engine,
     hit: Ptr<HitData>,
@@ -1200,15 +1148,7 @@ fn unarmed_damage(
 }
 
 // Typed from 009b5650
-/// `HitData::InitializeHitData_ov4` (Xbox PDB; cdecl(`hit`, `aggressor`,
-/// `target`, `item`, `projectile`)): the projectile hit. Stores aggressor
-/// and target, the projectile's weapon (`00476c90`, 0 without a
-/// projectile), the item's health (`GetItemHealth(1)`, 1.0 without one),
-/// the projectile as source, the projectile's damage (`00885d70`) times
-/// the aggressor's factor (`00598040`, with an aggressor) as health and
-/// total damage; then `CheckCriticalStrike`, `ReduceDamage(1)`,
-/// [`hit_data_set_targeted_limb`] with the projectile and
-/// `DetermineOutcome`.
+/// `HitData::InitializeHitData_ov4`: the projectile hit.
 pub fn hit_data_initialize_hit_data_ov4(
     e: &mut Engine,
     hit: Ptr<HitData>,
@@ -1300,14 +1240,8 @@ pub fn hit_data_initialize_hit_data_ov4(
 }
 
 // Typed from 009b58d0
-/// `HitData::InitializeImpactData` (Xbox PDB; cdecl(`hit`, a word it does
-/// not read, `target`, `damage`, `impact`)): no aggressor, the target, the
-/// damage as health and total damage. The hit location is the target's
-/// virtual +0x1F4 point moved a quarter of the way toward the impact point
-/// (`impact +4`; `00439ef0`, `004a3760(0.25)`, `0063c8a0`) with the impact's
-/// z; the direction is the impact's (+0x10). With a target, the limb is
-/// `008b3ef0(008b3d70(impact point - direction, impact point))`. Then
-/// `ReduceDamage(1)` and `DetermineOutcome`.
+/// `HitData::InitializeImpactData`: no aggressor, the target, the damage as health and total
+/// damage.
 pub fn hit_data_initialize_impact_data(
     e: &mut Engine,
     hit: Ptr<HitData>,
@@ -1424,36 +1358,7 @@ pub fn hit_data_initialize_impact_data(
 }
 
 // Typed from 009b6620
-/// `HitData::SetTargetedLimb` (Xbox PDB; thiscall(`projectile`), `RET 4`).
-/// Only for a character target (virtual +0x100). The limb comes from, in
-/// order: a VATS command's body part (+0x10; `005e5130` on the target's
-/// body-part data, the base object's virtual +0x180; 0xE without a part)
-/// or, for one without a part, 0 for a melee action with flag 0x800, else
-/// a ray (melee) or 0xE; a projectile's impact on the target (`009c3ee0`:
-/// its limb +0x24 and part, the hit location +4, the direction
-/// `009b7010` + the impact normal, normalized); otherwise a ray.
-///
-/// The ray: from the aggressor's eye (`008aff80`) along its eye vector
-/// (200 units, `0045bb20`) through a hit caster (`008d6f30`, `00626dd0`,
-/// `00626d20`, `00626b30`, `00621210`, `005609f0`); each hit whose
-/// reference is the target (`004b5820`, `0056f930`) and whose body
-/// `004b59f0` accepts moves the weapon position (`00458620`), sets the hit
-/// location and direction once, and adds its limb's body part (not 0xE)
-/// to a weighted random (`009b7990`, weight `005dc980`) unless it is
-/// there (`009b79d0`). Without such a hit, with both 3D roots: the hit
-/// location is the target's bound center plus (weapon position - center)
-/// / 6 and the direction center - aggressor center, and a pick
-/// (`00c806b0`, 200 units) adds its node's part the same way (limb -1
-/// excepted). With a hit, the limb is the picked part's (`00822650`) or
-/// -1.
-///
-/// Then a limb 0xE moves the health damage to the targeted limb damage
-/// (times the setting at `011ce5d0` for VATS) and clears it; a part gives
-/// the limb and the limb damage `00647a30(target owner, part, health
-/// damage)` (times the setting at `011cfa40` when the target's virtual
-/// +0x360 says so, times `009b7040(weapon)` with a weapon) and raises the
-/// bonus to the part's `00639b20` (1.0 without a weapon or for
-/// `006450c0`).
+/// `HitData::SetTargetedLimb`.
 pub fn hit_data_set_targeted_limb(e: &mut Engine, hit: Ptr<HitData>, projectile: u32) {
     let target = e.get(hit, HitData::pTarget);
     if target == 0 || !e.vcall(target, 0x100, &args![]).bool() {

@@ -68,12 +68,7 @@ fn node_next(e: &mut Engine, node: u32) -> u32 {
 }
 
 // Typed from 0058fd40
-/// Loads the form from `file`: `TESForm::LoadForm` (Xbox PDB, `00485110`),
-/// clears form flag 0x8 (`00484ab0`), then reads every chunk: `EDID` (into
-/// a stack buffer of the chunk's size, read with at most 0x200 bytes,
-/// given to vtable slot 0x134), `OBND` (vtable slot 0xE0 with the file)
-/// and `LNAM` (a form id, appended to the list as it is; `InitItem`
-/// resolves it). Returns true.
+/// Loads the form from `file`.
 pub fn fn_0058fd40(e: &mut Engine, this: Ptr<BGSListForm>, file: Ptr) -> bool {
     typed_call!(
         crate::forms::FAMILY,
@@ -170,19 +165,7 @@ pub fn fn_0058fd40(e: &mut Engine, this: Ptr<BGSListForm>, file: Ptr) -> bool {
 }
 
 // Typed from 0058fe50
-/// `BGSListForm::InitItem` (Xbox PDB): unless form flag 0x8 is set
-/// (`004013e0`), resolves every item of the list, which `Load` left as a
-/// form id: the id gets the compile index of the form's file
-/// (`TESForm::AddCompileIndex`, `00485d50`, with `TESForm::GetFile(-1)`,
-/// `00484e60`) and is looked up (`004839c0`). A found form replaces the
-/// item (`00726c60`, with the address of the found form). A missing one is
-/// reported ("MASTERFILE: Unable to find form (%08X) on list form %s
-/// (%08X).", `005b5e40`, with the id, vtable slot 0x130's answer and the
-/// form id) and its node removed: after an earlier node through `00905330`
-/// on that earlier node (with the address of a stack copy of the id), the
-/// walk going on from the earlier node's next; for the first node through
-/// `0063f7b0` on the node itself, which is then walked again. Finally form
-/// flag 0x8 is set (`00484ab0`).
+/// `BGSListForm::InitItem`: unless form flag 0x8 is set, resolves every item of the list.
 pub fn bgs_list_form_init_item(e: &mut Engine, this: Ptr<BGSListForm>) {
     if typed_call!(
         crate::dispatch::FAMILY,

@@ -3,9 +3,8 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 // Typed from 007cc5f0
-/// Whether menu class `class` is one of the 20 classes the start menu hides
-/// when it opens over them (the compiler's byte-table switch over
-/// `0x3f0..=0x43c`).
+/// Whether menu class `class` is one of the 20 classes the start menu hides when it opens over
+/// them.
 pub fn fn_007cc5f0(_e: &mut Engine, class: u32) -> bool {
     matches!(
         class,

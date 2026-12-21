@@ -72,8 +72,8 @@ fn destroy_sound_holder(e: &mut Engine, this: Ptr, vtable: Option<u32>) {
 }
 
 // Typed from 00436720
-/// `ExtraActivateLoopSound`'s destructor body (the engine map has no name for
-/// it): resets the vtable, destroys the handle, runs the base destructor.
+/// `ExtraActivateLoopSound`'s destructor body: resets the vtable, destroys the handle, runs the
+/// base destructor.
 pub fn fn_00436720(e: &mut Engine, this: Ptr<ExtraActivateLoopSound>) {
     destroy_sound_holder(e, this.cast(), Some(EXTRA_ACTIVATE_LOOP_SOUND_VTABLE));
 }
@@ -122,17 +122,12 @@ fn compare_float_payload(e: &mut Engine, this: Ptr, other: Ptr, target_type: u32
 }
 
 // Typed from 00436bd0
-/// `ExtraRadius::Compare` (Xbox PDB): true when `other` is not an
-/// `ExtraRadius`, when `BSExtraData::Compare` says so, or when `fRadius`
-/// differs.
 pub fn extra_radius_compare(e: &mut Engine, this: Ptr<ExtraRadius>, other: Ptr) -> bool {
     compare_float_payload(e, this.cast(), other, EXTRA_RADIUS_TYPE)
 }
 
 // Typed from 00436c40
-/// `ExtraRadiation::Compare` (Xbox PDB): true when `other` is not an
-/// `ExtraRadiation`, when `BSExtraData::Compare` says so, or when
-/// `fRadiation` differs.
+/// `ExtraRadiation::Compare`.
 pub fn extra_radiation_compare(e: &mut Engine, this: Ptr<ExtraRadiation>, other: Ptr) -> bool {
     compare_float_payload(e, this.cast(), other, EXTRA_RADIATION_TYPE)
 }

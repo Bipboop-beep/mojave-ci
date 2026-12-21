@@ -240,15 +240,7 @@ fn set_targeted(e: &mut Engine, reference: u32) {
 }
 
 // Typed from 009042a0
-/// `HighProcess::AddAvoidPathingArea` (Xbox PDB): adds an avoid area for
-/// `reference` to `pListOfAvoidAreas` (+0x44c), creating the list when the
-/// process has none. The area is a `PathingAvoidNode` built by `006915d0`
-/// from the position, `radius` and `radiation_level` (its cost), then
-/// `fTimeExpire`, `pRadiationMarker`, `afRadiationLevel` and `pRefObj` are
-/// set and `reference` is marked targeted. When the process's
-/// `fHighestRadiation` is not positive, asks `actor` to start an avoid
-/// package (`008982c0`), with `time_expire` as its time unless that is
-/// `f32::MAX` or the actor is pathing (`008b3bd0`), then 0.
+/// `HighProcess::AddAvoidPathingArea`.
 #[allow(clippy::too_many_arguments)]
 pub fn high_process_add_avoid_pathing_area(
     e: &mut Engine,

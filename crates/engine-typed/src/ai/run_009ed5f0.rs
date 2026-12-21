@@ -80,11 +80,7 @@ fn named_report_words(e: &mut Engine, form: u32, named: u32) -> (u32, u32, u32, 
 }
 
 // Typed from 009ed5f0
-/// Unnamed in the engine map (`ECX` only; the `DialoguePackage` save size): the base
-/// package's (`00678fd0`), plus 6 with save blocks (`00862110`; the tag and the length),
-/// plus 0xc (the point at `+0x80`), all 16-bit. With the size-report setting
-/// (`0x011de4e8`) the added size is reported (`Error`, line 0xd3) for the form being saved
-/// (`004fd3e0`) or without one.
+/// Unnamed in the engine map: the base package's, plus 6 with save blocks, plus 0xc, all 16-bit.
 pub fn fn_009ed5f0(e: &mut Engine, this: Ptr) -> u16 {
     let mut size = 0u16;
     let base_size = typed_call!(
@@ -151,12 +147,7 @@ pub fn fn_009ed5f0(e: &mut Engine, this: Ptr) -> u16 {
 }
 
 // Typed from 009ed700
-/// Unnamed in the engine map (`ECX` only; the `DialoguePackage` save): the base package's
-/// (`00679120`); with save blocks the tag `0x424c4f4b` and a 16-bit length placeholder
-/// (`008579b0`) whose position (`00825c00`) is kept; a 16-bit 0; the point at `+0x80`
-/// (`TESForm::SaveGameDataOLD`, 0xc bytes). With the size-report setting the size written
-/// is reported (`Error`, line 0x106). With save blocks the placeholder at the kept
-/// position then gets the block's length (a report, line 0x106, when it is above 0xffff).
+/// Unnamed in the engine map.
 pub fn fn_009ed700(e: &mut Engine, this: Ptr) {
     typed_call!(
         crate::forms::FAMILY,
@@ -224,13 +215,7 @@ pub fn fn_009ed700(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 009ed8d0
-/// Unnamed in the engine map (`ECX` only; the `DialoguePackage` load): the base package's
-/// (`TESPackage::LoadGame`); with save blocks the tag (reported when it is not
-/// `0x424c4f4b`, line 0x10e, for the form being loaded `004fd3c0` or with `008df040`'s
-/// byte) and the 16-bit block length (`008579e0`, its position kept); the point at
-/// `+0x80` (`TESForm::LoadGameDataOLD`, 0xc bytes). With save blocks, a position after the
-/// load other than the kept position plus the length is reported (line 0x136; by how
-/// much, past or short).
+/// Unnamed in the engine map.
 pub fn fn_009ed8d0(e: &mut Engine, this: Ptr) {
     typed_call!(
         crate::forms::FAMILY,

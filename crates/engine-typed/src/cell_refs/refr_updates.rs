@@ -89,11 +89,7 @@ fn copy_words(e: &mut Engine, from: u32, to: u32, count: u32) {
 }
 
 // Typed from 0056d640
-/// Constructor that installs the vtable `010305a8` (RTTI `hkpShape`): the
-/// referenced-object base (`00538ef0`), the vtable, a trivial constructor
-/// on the member at `this + 0xc`, the word at `this + 8` set to 0, and
-/// `00537e90` on that member with `shape_type`. Returns `this`. The
-/// exception-unwinding frame is not translated.
+/// Constructor that installs the vtable `010305a8`.
 pub fn fn_0056d640(e: &mut Engine, this: Ptr, shape_type: u32) -> Ptr {
     typed_call!(
         crate::cell_refs::FAMILY,
@@ -108,10 +104,7 @@ pub fn fn_0056d640(e: &mut Engine, this: Ptr, shape_type: u32) -> Ptr {
 }
 
 // Typed from 0056ded0
-/// Constructs a 0x40-byte Havok transform at `this`: the rotation part
-/// ([`fn_0056df00`]) and a trivial constructor on the translation vector at
-/// `this + 0x30`. (The engine map's library name `SafeSQueue<>` is a false
-/// match.) Returns `this`.
+/// Constructs a 0x40-byte Havok transform at `this`.
 pub fn fn_0056ded0(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(
         crate::cell_refs::FAMILY,
@@ -123,11 +116,7 @@ pub fn fn_0056ded0(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 0056df80
-/// `NI2HK` (Xbox PDB): converts the Gamebryo transform `source` (rotation
-/// matrix first, translation at `+0x24`) into the Havok transform `out`:
-/// the rotation ([`fn_0056dff0`]) and the translation vector (`004a3e00`,
-/// then [`fn_0056d300`]). Returns `out`. The stack-protector check is not
-/// translated.
+/// `NI2HK`: converts the Gamebryo transform `source` into the Havok transform `out`.
 pub fn ni2hk(e: &mut Engine, out: Ptr, source: Ptr) -> Ptr {
     let out = e.call(TRIVIAL_CONSTRUCTOR, &args![out]).u32();
     typed_call!(
@@ -167,11 +156,8 @@ pub fn ni2hk(e: &mut Engine, out: Ptr, source: Ptr) -> Ptr {
 }
 
 // Typed from 0056dff0
-/// Converts the three rotation columns of the Gamebryo matrix `source` into
-/// the vectors of the Havok rotation `out`: for each index `i` it reads
-/// column `i` (`00439f50`, three floats) and stores it as a 16-byte vector
-/// (`004b4cf0` picks the vector `i` of `out`, `00553fc0` fills it). Returns
-/// `out`.
+/// Converts the three rotation columns of the Gamebryo matrix `source` into the vectors of the
+/// Havok rotation `out`.
 pub fn fn_0056dff0(e: &mut Engine, out: Ptr, source: Ptr) -> Ptr {
     let column = e.mem.alloc(12);
     e.call(TRIVIAL_CONSTRUCTOR, &args![column]);
@@ -243,38 +229,7 @@ fn build_trigger_transform(e: &mut Engine, me: u32, locals: &mut Locals) -> u32 
 }
 
 // Typed from 0056d7e0
-/// `TESObjectREFR::InitHavokForPrimitiveTrigger` (Xbox PDB): gives a
-/// primitive trigger volume (the `BGSPrimitive` of the reference's extra
-/// data) a Havok phantom, so entering it can be detected. Does nothing
-/// without a parent cell and its loaded-cell holder (`004543c0`).
-///
-/// The reference's scale (`00567490`) and its 3D root's scale (`00440490`)
-/// are set to 1.0 and the root's local translation to the origin
-/// (`00a59c60`). The reference's orientation, position and scale 1.0 go
-/// into an `NiTransform`. The phantom kind depends on the collision filter
-/// (the reference's collision data when it has any, else 0x16) and the
-/// primitive:
-///
-/// - a box primitive (type 1), a filter other than 0x17 and an orientation
-///   equal to the identity matrix (`011a9448`) get a `bhkAabbPhantom`
-///   (`0056e550`) whose box is the position plus and minus the primitive's
-///   bounds (`00413fc0`; the minus case scales them by the global `-1.0`
-///   at `01012054`);
-/// - every other case builds the shape first (a `bhkBoxShape`, `0056e610`,
-///   for type 1; a `bhkSphereShape`, `0056e950`, from the first bound for
-///   type 2; for other types the shape stays null) and wraps it in a
-///   `bhkSimpleShapePhantom` (`0056e2d0`) placed with
-///   `bhkShapePhantom::SetTransform` ([`bhk_shape_phantom_set_transform`]).
-///
-/// Both store the phantom in the loaded data's `spPhantom` (`0066b0d0`).
-/// Then a `bhkCollisionObject` ([`fn_0056d580`]) is made for the 3D root, a
-/// `BSXFlags` extra data (`00c42f70`, set to 2, 1) is added to the root
-/// (`00a5bca0`), the phantom is tied to the root (`00c85c10`) and added to
-/// the cell holder ([`fn_0056d2c0`]).
-///
-/// The temporaries (transform, vectors, creation-info records) are blocks of
-/// the engine's memory, freed on every exit. The exception-unwinding frame
-/// and the stack-protector check are not translated.
+/// `TESObjectREFR::InitHavokForPrimitiveTrigger`.
 pub fn tes_object_refr_init_havok_for_primitive_trigger(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     let me = this.addr();
     let list = extra_list(e, me);

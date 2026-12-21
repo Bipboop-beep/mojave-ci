@@ -4,9 +4,7 @@ use engine_core::types::{NiTListItem, NiTPointerList};
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 // Typed from 00559a70
-/// Appends a node to a pointer list (name not confirmed): links `node`
-/// (next 0, previous the old tail) after the tail, makes it the head when
-/// the list was empty, makes it the tail and counts it.
+/// Appends a node to a pointer list.
 pub fn fn_00559a70(e: &mut Engine, this: Ptr<NiTPointerList>, node: Ptr<NiTListItem>) {
     e.set(node, NiTListItem::m_pkNext, 0);
     let tail = e.get(this, NiTPointerList::m_pkTail);

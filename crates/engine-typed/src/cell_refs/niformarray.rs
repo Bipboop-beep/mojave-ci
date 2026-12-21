@@ -3,8 +3,7 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 // Typed from 004d6100
-/// `NiFormArray::GetIndexForForm` (Xbox PDB): the index of the first
-/// element equal to `form`, or -1 (also for a null `form`).
+/// `NiFormArray::GetIndexForForm`: the index of the first element equal to `form`, or -1.
 pub fn ni_form_array_get_index_for_form(e: &mut Engine, this: Ptr, form: u32) -> i32 {
     let mut index = -1i32;
     if form != 0 {

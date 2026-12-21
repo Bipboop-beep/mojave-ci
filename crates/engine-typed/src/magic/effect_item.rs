@@ -22,8 +22,6 @@ layout! {
 }
 
 // Typed from 00404fd0
-/// `SettingCollectionMap<Setting>::GetViewerStrings` (Xbox PDB): visit each
-/// non-null setting and count the ones sent to its viewer-string method.
 pub fn setting_collection_map_get_viewer_strings(e: &mut Engine, this: Ptr, output: Ptr) -> u32 {
     e.with_stack(4, |e, guard| {
         typed_call!(
@@ -87,8 +85,6 @@ pub fn setting_collection_map_get_viewer_strings(e: &mut Engine, this: Ptr, outp
 }
 
 // Typed from 004050a0
-/// `SettingCollectionMap<Setting>::WriteSettings` (Xbox PDB): write every
-/// non-null setting while preserving the accumulated success byte.
 pub fn setting_collection_map_write_settings(
     e: &mut Engine,
     this: Ptr<SettingCollectionMap>,
@@ -135,8 +131,6 @@ pub fn setting_collection_map_write_settings(
 }
 
 // Typed from 00405120
-/// `SettingCollectionMap<Setting>::ReadSettings` (Xbox PDB): read every
-/// non-null setting while preserving the accumulated success byte.
 pub fn setting_collection_map_read_settings(
     e: &mut Engine,
     this: Ptr<SettingCollectionMap>,

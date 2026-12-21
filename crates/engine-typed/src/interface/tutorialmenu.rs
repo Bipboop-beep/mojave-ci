@@ -147,17 +147,7 @@ fn set_string(e: &mut Engine, tile: u32, trait_id: i32, text: u32) {
 }
 
 // Typed from 007e8890
-/// `TutorialMenu::Create` (Xbox PDB): builds the menu from
-/// `Data\Menus\tutorial_menu.xml`. Arguments: the message to open on
-/// (null for the first message of the manual) and whether the page buttons
-/// are shown. Returns whether the menu was created.
-///
-/// Deletes an existing menu of the class first. When the file does not give
-/// a menu of this class the new object is deleted (when it exists) and the
-/// result is false. With the buttons, the help manual is the form list `0x165`
-/// (gamepad in use) or `0x163`; its first message is the default start. The
-/// manual is then walked to count the pages and find the start message's
-/// page; a missing start message prints a warning and deletes the menu.
+/// `TutorialMenu::Create`: builds the menu from `Data\Menus\tutorial_menu.xml`.
 pub fn tutorial_menu_create(e: &mut Engine, mut start_message: u32, with_buttons: bool) -> bool {
     // The seam at the start (`0x7E88B6`, ADR-0016): JIP LN NVSE's MessageDisabled hook answers
     // true without a menu for a start message a script disabled. While the hook has no user:

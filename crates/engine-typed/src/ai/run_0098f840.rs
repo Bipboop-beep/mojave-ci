@@ -8,10 +8,7 @@ const MEMMOVE: u32 = 0x00ec_7230;
 const ENTRY_SIZE: u32 = 0x68;
 
 // Typed from 0098f960
-/// Moves `count` 0x68-byte entries from `source` to `destination`
-/// (`memmove` per entry, `RET 0xC`): front to back when the destination is
-/// lower, back to front when it is higher, nothing when they are the same
-/// or `count` is 0. The back-to-front index is signed, as in the exe.
+/// Moves `count` 0x68-byte entries from `source` to `destination`.
 pub fn fn_0098f960(e: &mut Engine, _this: Ptr, destination: u32, source: u32, count: u32) {
     if count == 0 {
         return;

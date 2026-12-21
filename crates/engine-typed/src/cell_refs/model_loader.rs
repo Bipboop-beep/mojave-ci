@@ -6,8 +6,8 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 pub(crate) const NOT_FOUND_INDEX: u32 = 0x0109_6320;
 
 // Typed from 0043b3b0
-/// `NiNode`: the index of `child` in the child array (base at +0x38, 16-bit
-/// count at +0x3C), or the word at `01096320` (`0xFFFF`) when it is not there.
+/// `NiNode`: the index of `child` in the child array, or the word at `01096320` when it is not
+/// there.
 pub fn fn_0043b3b0(e: &mut Engine, this: Ptr, child: Ptr) -> u16 {
     let base = e.mem.u32(this.addr() + 0x38);
     let count = e.mem.u16(this.addr() + 0x3c);

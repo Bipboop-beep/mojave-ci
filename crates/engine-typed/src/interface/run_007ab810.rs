@@ -48,12 +48,7 @@ fn zero_width(e: &mut Engine, index: u32, character: u8) -> Option<bool> {
 }
 
 // Typed from 007ab820
-/// The player name check (unnamed in the engine map; `PlayerNameEntryMenu`'s constructor
-/// passes it to the text entry; `cdecl`, one word: the name). For each character until the
-/// end, or until one is found bad: the character is converted (`Font::ConvertCharacter`);
-/// `\` and `~` are bad; for fonts 0 and 6 (`005bd5c0`), when the font has glyphs, a glyph of
-/// zero width makes it bad, any other character but a space counts as visible. True (`AL`)
-/// when a visible character was seen and none was bad; a null name is false.
+/// The player name check.
 pub fn fn_007ab820(e: &mut Engine, name: u32) -> bool {
     let mut visible = false;
     let mut bad = false;

@@ -14,25 +14,7 @@ const BRUS: u32 = u32::from_le_bytes(*b"BRUS");
 const RNAM: u32 = u32::from_le_bytes(*b"RNAM");
 
 // Typed from 0051b280
-/// Record loader of the form `0051b140` constructs (form type 0x20; the engine map gives the
-/// function no name, so the class is unconfirmed). `this` is the form and `file` the `TESFile`
-/// positioned on its record. Always answers true.
-///
-/// It asks the file for the record's form type (`00472660`, the answer is not used), runs
-/// `TESForm::LoadForm` (`00485110`) and then walks the record's chunks (`TESFile::GetTESChunk`
-/// `004726b0` / `NextChunk` `004726f0`):
-///
-/// - `MODL`, `MODD`, `MOSD`, `MODT`: `TESModel::LoadModelChunk` (`004892d0`) on the model at
-///   `+0x30` (null for a null form);
-/// - `MODS`: reads the chunk and unpacks its texture swaps into the model at `+0x30`
-///   (`0048a7b0` with the buffer, its size and the file's `AX` word at `00403570`);
-/// - `OBND`: virtual slot `+0xe0` with the file;
-/// - `EDID`: reads the chunk (limit 0x200) into a buffer and runs virtual slot `+0x134` on it;
-/// - `BRUS`: reads a word with `TESFile::GetChunkData` and stores it as a byte at `+0x50`,
-///   0xff when it is above 10;
-/// - `RNAM`: reads a word into `+0x54`.
-///
-/// The buffers the game takes from the stack (`__alloca_probe_16`) are heap blocks here.
+/// Record loader of the form `0051b140` constructs.
 pub fn fn_0051b280(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let base = this.addr();
     typed_call!(
@@ -188,10 +170,9 @@ pub fn fn_0051b280(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 }
 
 // Typed from 0051b4b0
-/// No map name (`thiscall`; the form's save): `StartForm`, the model at
-/// +0x30 saved with the chunk names `MODL`, `MODT`, `MODS`, a `BRUS` chunk
-/// with the byte at +0x50, an `RNAM` chunk with what `0084e3a0` answers
-/// for the word at +0x54 when it is set, then `CloseForm`.
+/// No map name: `StartForm`, the model at +0x30 saved with the chunk names `MODL`, `MODT`, `MODS`,
+/// a `BRUS` chunk with the byte at +0x50, an `RNAM` chunk with what `0084e3a0` answers for the word
+/// at +0x54 when it is set.
 pub fn fn_0051b4b0(e: &mut Engine, this: Ptr) {
     let at = this.addr();
     typed_call!(

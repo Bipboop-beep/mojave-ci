@@ -158,12 +158,7 @@ const STATE_WAKING: i32 = 0x28;
 const STATE_COMMANDED: i32 = 0x32;
 
 // Typed from 008265b0
-/// `ReanimateEffect`'s constructor (`thiscall`, `RET 0xC`: caster, magic
-/// item, effect item): the `ActiveEffect` base (`00803d30`), the vtable,
-/// `StartPos` and `StartRot` constructed (`006815c0`), `pBody` 0,
-/// `fSaveTime` 0.0, `iState` 0, `StartPos` from a local point of zeros
-/// (`00416870`), `StartRot` from the four words at `011a9ea4`. Returns
-/// `this`.
+/// `ReanimateEffect`'s constructor.
 pub fn fn_008265b0(
     e: &mut Engine,
     this: Ptr<ReanimateEffect>,
@@ -216,12 +211,7 @@ pub fn fn_008265b0(
 }
 
 // Typed from 008266a0
-/// `ReanimateEffect::Copy` (engine map; `thiscall`): a new 0x70-byte
-/// `ReanimateEffect` (`00401000`, `008265b0` with the caster +0x28, magic
-/// item +8 and effect item +0xC, or 0), handed to `this`'s slot +0x44
-/// (`CopyData`), then `pBody`, `iState`, `fSaveTime` (through `FLD`/`FSTP`),
-/// `StartPos` and `StartRot` copied into it (a failed allocation writes
-/// through the null copy, as the code does). Returns the copy.
+/// `ReanimateEffect::Copy`: a new 0x70-byte `ReanimateEffect`, handed to `this`'s slot +0x44.
 pub fn reanimate_effect_copy(e: &mut Engine, this: Ptr<ReanimateEffect>) -> u32 {
     let block = typed_call!(
         crate::crt::FAMILY,
@@ -366,23 +356,7 @@ fn take_body(e: &mut Engine, this: Ptr<ReanimateEffect>, bone: u32) -> bool {
 }
 
 // Typed from 008267b0
-/// `ReanimateEffect::Start` (engine map; `thiscall`). Without a caster
-/// (`0045cd60`) the effect is dispelled with 1. Without a target actor, or
-/// when its slot +0x22C (with 0) answers false, it is dispelled with 0.
-/// Otherwise, on the actor: slot +0xD4 with 0, `SetLifeState(4)`, slot
-/// +0x434 with 0 when `00493bb0` answers true, the process's slot +0x6F8
-/// with 1 when `0045cd60` on the process answers 0, `SetGhost(1)`, slot
-/// +0x2C0 with the caster's slot +0x2C, `SetLocationOnReference` at its
-/// 3D's position (slot +0x1D0) when it has 3D, slot +0x1C4, the process's
-/// slot +0x628 with 0, `008a6840` with 0, slot +0x3AC with 0x10 and the
-/// actor value 0x10's base (slot 0 of +0xA4, with 0) minus its current
-/// value (slot +0xC), `InitAnimation` and `InitLightingPropertyPtr` when
-/// it has 3D; a new package of type 0x1B (`CreatePackage`, `SetPackType`,
-/// both flags of this file set, `00984f60` with 0x19, `0067a3a0` with 1)
-/// given through slot +0x2F4 (with 1, 1). With 3D: `bhkWorld::SetMotion`
-/// (1, 1, 0, 1), then the `"Bip01 Spine2"` bone's body becomes `pBody`
-/// (slot +0xE4 with 4) and gives `StartPos` and `StartRot`; a missing bone
-/// prints the message at `0107c0c8`.
+/// `ReanimateEffect::Start`.
 pub fn reanimate_effect_start(e: &mut Engine, this: Ptr<ReanimateEffect>) {
     let base = this.addr();
     if typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, base)) == 0 {
@@ -807,26 +781,7 @@ fn rise(
 }
 
 // Typed from 00826be0
-/// `ReanimateEffect::Update` (engine map; `thiscall`, `RET 4`: the elapsed
-/// seconds). Without a caster actor the effect is dispelled with 1; with
-/// no `pBody` or no target actor nothing happens; a target whose slot
-/// +0x22C (with 0) answers true dispels it with 0. Otherwise `iState`
-/// steps: 0 sets `fSaveTime` 0.0 and goes to 10 (rising, at once); while
-/// rising (process slot +0x6F8 with 1 when `0045cd60` on the process is 0;
-/// after more than 5 seconds the state becomes 0x14) the body is moved to
-/// the start position raised by 100 and the heading towards the caster,
-/// interpolated by `min(1, t / 4)`, through `00c8de20` with `1 / seconds`,
-/// and the actor's heading follows the caster's; at 0x14, once the actor
-/// has a biped (slot +0x1E4) and 3D, it goes to 0x1E (`ReloadTargets`,
-/// `PlayGroup`, `00c9bdf0`, process slot +0x6F8 with 0, the rag doll data
-/// cleared, `fSaveTime` set); after 2 seconds at 0x1E to 0x28 (`SetMotion`
-/// 4, an NPC's eyes swapped, face animation slot +0xD8 with 0, 0); after 1
-/// second at 0x28 to 0x32 (`SetLifeState(4)`, `SetGhost(0)`,
-/// `InitCommandedActor`); at 0x32 the process's slot +0x644 with 0 and
-/// `0080b8f0`.
-///
-/// The stack frame is modelled as a block of the frame's size, the locals
-/// at their `EBP` offsets.
+/// `ReanimateEffect::Update`.
 pub fn reanimate_effect_update(e: &mut Engine, this: Ptr<ReanimateEffect>, seconds: f32) {
     let base = this.addr();
     let actor = target_actor(e, base);
@@ -1034,12 +989,8 @@ pub fn reanimate_effect_update(e: &mut Engine, this: Ptr<ReanimateEffect>, secon
 }
 
 // Typed from 00827230
-/// `ReanimateEffect::Finish` (engine map; `thiscall`): nothing when
-/// `004226e0` on `011c3f2c` answers true or there is no target actor.
-/// Before the commanded state (0x32): `SetGhost(0)`, the body's slot +0xE4
-/// with 1, `Actor::Kill(0, 0.0)`; in it, `Kill` only when the actor's slot
-/// +0x22C (with 0) answers false. Then `CleanupCommandedActor` with the
-/// caster actor when there is one.
+/// `ReanimateEffect::Finish`: nothing when `004226e0` on `011c3f2c` answers true or there is no
+/// target actor.
 pub fn reanimate_effect_finish(e: &mut Engine, this: Ptr<ReanimateEffect>) {
     let base = this.addr();
     let game = e.mem.u32(GAME_011C3F2C);
@@ -1105,13 +1056,7 @@ pub fn reanimate_effect_finish(e: &mut Engine, this: Ptr<ReanimateEffect>) {
 }
 
 // Typed from 00827580
-/// `ReanimateEffect::FinishInitLoadGame` (engine map; `thiscall`, `RET 4`:
-/// the actor): `ActiveEffect::FinishInitLoadGame`, then, when the actor
-/// has 3D (slot +0x1D0): its face animation's slot +0xD8 with (1, 1)
-/// before the waking state (0x28) and (0, 0) from it,
-/// `bhkWorld::SetMotion` (1, 1, 0, 1) before the standing state (0x1E),
-/// and the `"Bip01 Spine2"` bone's body as `pBody` (slot +0xE4 with 4); a
-/// missing bone prints the message at `0107c110`.
+/// `ReanimateEffect::FinishInitLoadGame`.
 pub fn reanimate_effect_finish_init_load_game(
     e: &mut Engine,
     this: Ptr<ReanimateEffect>,

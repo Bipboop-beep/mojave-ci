@@ -79,13 +79,7 @@ fn pushed_float(e: &Engine, address: u32) -> u32 {
 }
 
 // Typed from 009f6830
-/// Unnamed in the engine map (`RET 0x20`): searches cover. Its eight stack
-/// words are a start point and a search point (three words each, by value),
-/// a cell and a worldspace. A local `PathingLocation` (`006dcee0` with the
-/// address of the start point, the cell and the worldspace) becomes the
-/// cover request's start (`006d3ac0`) and is destroyed (`004ff7e0`); the
-/// request gets the search point (`006dad40`, its address) and the distance
-/// 1000.0 (`006d3b00`), and `006d62e0` runs it into the array at +0x194.
+/// Unnamed in the engine map: searches cover.
 pub fn fn_009f6830(
     e: &mut Engine,
     this: Ptr,
@@ -203,18 +197,8 @@ fn find_point_on_nav_mesh(e: &mut Engine, actor: u32, point: u32, result: u32) {
 }
 
 // Typed from 009f6900
-/// `SearchPackage::CalculateLocationToExamine` (engine map; `RET 8`): the
-/// point to examine into `result`, which it returns. When the search point
-/// (+0x94) equals the point at `011f426c`, it becomes a point near the
-/// actor's position (`008e3dc0` with 800.0, 1000.0 and 0), moved onto the
-/// navmesh (`FindPointOnNavMesh` from the actor's position with 300.0 into
-/// the search point itself), and is the result. Otherwise, with no cover
-/// found yet, cover is searched (`009f6830` with the actor's position, the
-/// search point, the actor's cell and worldspace). Then the next unused
-/// cover location (+0x8C, counted up), copied into a local
-/// (`0099aa80`), gives the point (`005c3420`; the local destroyed by
-/// `006d32c0`); without one, a point near the search point (`008e3dc0` with
-/// 800.0, 300.0 and 0) moved onto the navmesh in place.
+/// `SearchPackage::CalculateLocationToExamine`: the point to examine into `result`, which it
+/// returns.
 pub fn search_package_calculate_location_to_examine(
     e: &mut Engine,
     this: Ptr,

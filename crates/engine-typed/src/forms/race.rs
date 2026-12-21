@@ -64,31 +64,7 @@ fn body_texture_cleanup(e: &mut Engine, string: Ptr, coords: Ptr, holders: [Ptr;
 }
 
 // Typed from 006149b0
-/// `TESRace::GetBodyTexture` (engine map): loads the body texture of body
-/// part `part` for `npc` into the holder at `texture_out` and its body-mod
-/// texture into `mod_out`. `__thiscall`, `RET 0x14`; `from_scratch` is the
-/// last word (a byte).
-///
-/// It clears `texture_out`, sets `mod_out` to the default modulation
-/// texture (`006045f0`) unless `from_scratch` is set or `npc` is the
-/// player's base form, and answers false when there is no texture path
-/// (`fn_00614640`) or the texture does not load (`TES::CreateTextureImage`
-/// on `[011dea10]`). With the face-generation switch string empty it
-/// answers true. Otherwise it loads the body-mod texture file
-/// (`TESRace::GetBodyModTextureName`, `...FileName`) unless `from_scratch`;
-/// when that failed (`00822510`) or `from_scratch` is set, it builds the
-/// texture: prints the "Failed to find body mod texture" message (not for
-/// the player or `from_scratch`), takes the body model (`fn_006131a0`; none:
-/// false), answers true when the texture palette already has the texture
-/// (`BSTexturePalette::GetTexture_ov2`), loads the model's FaceGen mesh
-/// (`006537d0`, `00651b50`; none: false), gets the face coordinates (the
-/// NPC's `00601800` blended by `00652af0`, or the race's copied), removes a
-/// stale palette entry when `from_scratch`, applies the coordinates
-/// (`BSFaceGenModel::ApplyCoordinateTexturingToMesh` with `006151d0`;
-/// nothing made: false), names the texture after the file
-/// (`NiSourceTexture::SetFilename`) and puts it in the palette
-/// (`BSTexturePalette::SetTexture`). The exception frame and the stack
-/// cookie check are not translated.
+/// `TESRace::GetBodyTexture`.
 pub fn tes_race_get_body_texture(
     e: &mut Engine,
     this: Ptr,
@@ -929,28 +905,7 @@ fn load_indexed_part(
 }
 
 // Typed from 00610cd0
-/// `TESRace::Load` (engine map): `__thiscall`, `RET 4`, `file`. Answers
-/// false when the record's form type is not 0xc; otherwise reads the form
-/// header and every chunk and answers true. The chunks:
-/// - `EDID` (virtual slot 0x134 with a stack copy), `OBND` (slot 0xe0),
-///   `FULL` (`00487050` on +0x18), `DESC` (`LoadDescriptionData` on +0x24),
-///   `SPLO` (a spell id for `TESSpellList::AddSpell_ov3` on +0x2c);
-/// - `DATA`: 0x24 bytes into +0x50 (`TESForm::LoadData`), byte-swapped by
-///   `00611db0` after the chunk when the file asks for it;
-/// - `XNAM`: a 0xc-byte allocation read (and swapped by `005a6b10`), added
-///   to the list `00717e50` gives for +0x40;
-/// - `VTCK` (voices, `fn_00610c70`; 4 bytes: the defaults), `DNAM`
-///   (default hair, `fn_00613890`), `CNAM` (one or two bytes at +0x9c),
-///   `ONAM`/`YNAM` (older and younger race ids at +0x504/+0x508), `PNAM`,
-///   `UNAM` (words at +0xa0, +0xa4), `SNAM` (`GetChunkData_ov2` on +0x4f8
-///   when at least 2 bytes), `ATTR` (`00480130` on +0x74 and +0x80);
-/// - `HNAM`/`ENAM`: hair and eye lists (`fn_00613810`, `fn_00613910`);
-/// - `MNAM`/`FNAM` select the sex, `NAM0`/`NAM1` head or body parts,
-///   `NAM2` the head part numbering, `INDX` a part (resetting its model and
-///   texture), and other chunks are that part's model or texture chunks;
-/// - `FGGS`, `FGGA`, `FGTS`: the face geometry floats.
-///
-/// The stack cookie check is not translated.
+/// `TESRace::Load`: `__thiscall`, `RET 4`, `file`.
 pub fn tes_race_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let race = this.addr();
     let mut sex = 0u32;
@@ -1637,21 +1592,7 @@ fn save_form_pair(e: &mut Engine, this: u32, offset: u32, tag: u32) {
 }
 
 // Typed from 00611e50
-/// `TESRace`'s save (engine map: no name; no stack words): `StartForm`, the
-/// full name (+0x18), description (+0x24), spells (+0x2c), reactions
-/// (+0x40, `0048bb70`); the 0x24 bytes of data at +0x50 (`__SaveData`;
-/// `fn_00611db0` before and after when `00401500` says so); the forms at
-/// +0x504 and +0x508 by id (`ONAM`, `YNAM`); `NAM2`; the voice types
-/// (+0x4fc) as `VTCK` and the default hairs (+0x94) as `DNAM` when either
-/// of each pair is set; the two bytes at +0x9c (`CNAM`); the floats at
-/// +0xa0 (`PNAM`) and +0xa4 (`UNAM`); the attributes of both sexes (+0x74,
-/// +0x80, 7 bytes each) as `ATTR` (with size 2, as the exe passes); `NAM0`
-/// and per sex (`MNAM`, `FNAM`) the eight head parts (`INDX`, the model
-/// with `MODL`/`MODT`, its flags as `MODD`, the texture as `ICON`); `NAM1`
-/// and per sex the three body parts (`INDX`, texture, model, flags) and
-/// the body model (`INDX` 3); the hairs (`HNAM`) and eyes (`ENAM`) by id;
-/// per sex the face geometry vectors (`FGGS`, `FGGA`, `FGTS`) and the
-/// 16-bit word at +0x4f8 (`SNAM`); `CloseForm`.
+/// `TESRace`'s save: `StartForm`, the full name, description, spells, reactions.
 pub fn fn_00611e50(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     typed_call!(

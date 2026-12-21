@@ -676,9 +676,7 @@ fn set_zero_vector(e: &mut Engine, dst: u32) {
 }
 
 // Typed from 009397b0
-/// `PlayerCharacter` virtual `+0x4E8`: the address of the companion perk list
-/// (`CompanionPerks`) when `companion` is non-zero, else of the player's own
-/// (`Perks`).
+/// `PlayerCharacter` virtual `+0x4E8`.
 pub fn fn_009397b0(e: &mut Engine, this: Ptr<PlayerCharacter>, companion: u8) -> Ptr {
     let _ = e;
     if companion == 0 {
@@ -715,11 +713,8 @@ fn actor_value_has_override(e: &mut Engine, this: Ptr<PlayerCharacter>, actor_va
 }
 
 // Typed from 0093a7c0
-/// `PlayerCharacter::SetActorBaseValue` (Xbox PDB): sets the base value of
-/// `actor_value` to the integer `value`. When the virtual at `+0x48C` reports
-/// an override, the override (virtual `+0x490`, as a float) is set; otherwise
-/// the object `004181e0` returns gets its virtual `+0x194` called. The
-/// interface is then notified.
+/// `PlayerCharacter::SetActorBaseValue`: sets the base value of `actor_value` to the integer
+/// `value`.
 pub fn player_character_set_actor_base_value(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -746,9 +741,7 @@ pub fn player_character_set_actor_base_value(
 }
 
 // Typed from 0093a850
-/// Like [`player_character_set_actor_base_value`] with a float value: the
-/// object `004181e0` returns gets its virtual `+0x190` called when there is no
-/// override.
+/// Like [`player_character_set_actor_base_value`] with a float value.
 pub fn fn_0093a850(e: &mut Engine, this: Ptr<PlayerCharacter>, actor_value: u32, value: f32) {
     if !actor_value_has_override(e, this, actor_value) {
         let target: Ptr = typed_call!(
@@ -816,10 +809,7 @@ fn report_actor_value_change(
 }
 
 // Typed from 0093a8f0
-/// Adds the integer `delta` to the base value of `actor_value`: the sum with
-/// the current value goes to the override (virtual `+0x490`) when the virtual
-/// `+0x48C` reports one, otherwise `delta` goes to virtual `+0x19C` of the
-/// object `004181e0` returns. The interface and the `ActorValueOwner` are told.
+/// Adds the integer `delta` to the base value of `actor_value`.
 pub fn fn_0093a8f0(e: &mut Engine, this: Ptr<PlayerCharacter>, actor_value: u32, delta: i32) {
     let old = owner_actor_value_or_zero(e, this, actor_value);
     if !actor_value_has_override(e, this, actor_value) {
@@ -840,8 +830,7 @@ pub fn fn_0093a8f0(e: &mut Engine, this: Ptr<PlayerCharacter>, actor_value: u32,
 }
 
 // Typed from 0093aa10
-/// [`fn_0093a8f0`] with a float delta (virtual `+0x198` of the object
-/// `004181e0` returns when there is no override).
+/// [`fn_0093a8f0`] with a float delta.
 pub fn fn_0093aa10(e: &mut Engine, this: Ptr<PlayerCharacter>, actor_value: u32, delta: f32) {
     let old = owner_actor_value_or_zero(e, this, actor_value);
     if !actor_value_has_override(e, this, actor_value) {
@@ -1127,10 +1116,7 @@ fn apply_health_change(
 }
 
 // Typed from 0093b3a0
-/// Like [`fn_0093b0f0`] with kind 2: when the actor value is health (`0x10`)
-/// the heartbeat sound follows the change ([`update_health_heartbeat`]), and
-/// the change is recorded with the flag `00406d70` reports for `0x200`. The
-/// SEH frame (for the sound-handle temporaries) is not translated.
+/// Like [`fn_0093b0f0`] with kind 2.
 pub fn fn_0093b3a0(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -1374,15 +1360,8 @@ fn tile_step(low: f32, high: f32, position: f32, radius: f32) -> i32 {
 }
 
 // Typed from 0093bba0
-/// `PlayerCharacter::GetWaterCell` (Xbox PDB): finds the cell to look for water
-/// in within `radius` of the player (clamped to a limit). The search ends with
-/// the player's parent cell (`008d6f30`) when it is an interior cell
-/// ([`CELL_IS_INTERIOR`]), passes [`CELL_FLAG_2_TEST`], or no world space is
-/// current (`TES::GetWorldSpace`); otherwise the grid cells next to the
-/// player's grid cell are tried, toward the edges the radius reaches (x, then
-/// y, then the diagonal one; a clamped search finally falls back to
-/// `TES::FindFirstGridCellWithWater`), stopping at the first that passes
-/// [`CELL_FLAG_2_TEST`]. Returns the cell if it passes that test, else 0.
+/// `PlayerCharacter::GetWaterCell`: finds the cell to look for water in within `radius` of the
+/// player.
 pub fn player_character_get_water_cell(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -1607,18 +1586,7 @@ fn queued_request(e: &Engine, this: Ptr<PlayerCharacter>) -> Ptr<PositionPlayerR
 }
 
 // Typed from 0093bea0
-/// `PlayerCharacter::HandlePositionPlayerRequest` (Xbox PDB): carries out the
-/// queued request, if any, and returns whether the player was moved.
-/// A request with a fast-travel target travels there ([`player_character_fast_travel`],
-/// the `00569b80` result taking precedence over the target); one with a world
-/// space calls [`player_character_position_player_exterior`], one with only a
-/// cell [`player_character_position_player`], and neither is reported as
-/// invalid; after a move the character controller gets the target's height
-/// (`00573f20`), the callback runs, and a furniture reference puts the player
-/// in a chair or bed (`Actor::PutActorInChairBedQuick`). The request is freed
-/// afterwards, the garbage collector cleared, and, unless `0042ce10` or the
-/// fast-travel flag (`0093c1e0`) forbids it, `005d14d0` is called on the
-/// player.
+/// `PlayerCharacter::HandlePositionPlayerRequest`.
 pub fn player_character_handle_position_player_request(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -1907,26 +1875,7 @@ fn magic_source(e: &mut Engine) -> u32 {
 }
 
 // Typed from 0093c200
-/// `PlayerCharacter::PositionPlayer` (Xbox PDB): moves the player to the
-/// position and rotation (three floats each; the third rotation float is the
-/// heading, the first two pitch and roll) in `cell`. In order: the menu
-/// background is rendered when the cell grid cannot take requests
-/// (`00451530`), the process lists are prepared (`009785d0`) and a loading
-/// menu's tile menu deleted; the encounter zones of the old and new cell are
-/// switched (`00526070`/`005260a0`); the player leaves its parent cell, takes
-/// the position (virtual `+0x2A8`) and rotation (`SetAngleOnReference`) and
-/// enters `cell`; an interior cell ([`CELL_IS_INTERIOR`]) is entered through
-/// `00453dc0` and clears the canopy shadows, any other keeps them (when the
-/// world space has them) or clears the mask and sets the world space; a player
-/// in move mode (`005f36f0`) has a spell target dispelled and the pipboy
-/// light shown; sounds of kind `0x1000` stop and the weather resets when
-/// `reset_weather`; the fader starts for a player without 3D; the player's
-/// matrix is rebuilt from heading, pitch and roll and given to the 3D root and
-/// the player's node; the audio listener is placed and oriented; for a player
-/// with first-person 3D the position is lifted above the land and settled by
-/// moving it down (at most 100 `Move`s) and the animations are refreshed;
-/// the camera rigid body, terrain and world-space text are updated. The SEH
-/// frame (stack-cookie check) is not translated.
+/// `PlayerCharacter::PositionPlayer`: moves the player to the position and rotation in `cell`.
 #[allow(clippy::too_many_arguments)]
 pub fn player_character_position_player(
     e: &mut Engine,
@@ -3131,20 +3080,7 @@ const VATS_OBJECT: u32 = 0x011f_2250;
 const HOUR_BRACKET_OBJECT: u32 = 0x011f_11a0;
 
 // Typed from 0093cdf0
-/// `PlayerCharacter::FastTravel` (Xbox PDB): travels to `destination`, a
-/// reference. Does nothing when the entry point `0x33` (`005e58f0`) leaves the
-/// delay at 0 and the player's virtual `+0x358` agrees. Otherwise the cell grid
-/// is flushed, the player leaves any furniture, the path length to the
-/// destination is computed (`Pathing::ComputeTeleportDoorPathLength`; with no
-/// path a message naming the destination's cell is printed and the length is
-/// 0), the travel time is that length over the run speed (in hours, scaled by
-/// the multi-bound radius `00526ac0` gives for the setting `0x3a`), the player's
-/// sleep time (`iSleepTime`) is set to its whole hours, and time is advanced:
-/// hour by hour with the actors updated and the player healed when there are
-/// whole hours, otherwise by the fraction at once. Then the player is placed at
-/// the destination (`PositionPlayerExterior` with the destination's world
-/// space, position and rotation) and the beds, chairs and actors are set up
-/// for the new place. The SEH frame is not translated.
+/// `PlayerCharacter::FastTravel`: travels to `destination`, a reference.
 pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, destination: Ptr) {
     engine_core::draw_thread::finish_at(e, 0x0093_cdf0);
     let zero: f64 = e.global(ZERO_DOUBLE);
@@ -3749,13 +3685,7 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
 }
 
 // Typed from 0093d500
-/// `PlayerCharacter::ClearCellsIfTargetNotLoaded` (Xbox PDB): unless `cell` is
-/// already loaded (`TES::IsCellLoaded`), flushes the cell grid for the new
-/// target (`cell`, or `world_space` when there is none): the player leaves its
-/// parent cell, the object `00950bb0` finds is told (virtual `+0xE8` of the
-/// object `009611e0` finds), the process lists are updated and the freed
-/// objects released, and the face-gen model cache and `00aa7030` are cleaned
-/// up.
+/// `PlayerCharacter::ClearCellsIfTargetNotLoaded`.
 pub fn player_character_clear_cells_if_target_not_loaded(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -3933,16 +3863,8 @@ pub fn player_character_clear_cells_if_target_not_loaded(
 }
 
 // Typed from 0093d660
-/// Whether the player may fast travel now, printing a message with the sad
-/// vault-boy icon and returning false at the first condition that fails: the
-/// player is somewhere fast travel is not allowed (`009764a0` with the
-/// interior flag `00575d10` gives), a certain list (`00971c30` kind `0x15`)
-/// is not empty (it is also cleared), an active effect of the `MagicTarget`
-/// base of the player has the property virtual `+0x3C` reports, the travel
-/// flag (`0093db40`) is off, the entry point `0x33` leaves a delay below 1.0
-/// (message without icon), health or the other actor value `0x16` are below 1,
-/// `008849c0` says so, or the parent cell/world space refuses
-/// (`00544520`/`00586210`).
+/// Whether the player may fast travel now, printing a message with the sad vault-boy icon and
+/// returning false at the first condition that fails.
 pub fn fn_0093d660(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool {
     let player = e.global::<u32>(PLAYER_SINGLETON);
     let interior = typed_call!(
@@ -4153,13 +4075,7 @@ fn show_message(e: &mut Engine, setting: u32, icon: u32) {
 }
 
 // Typed from 0093db60
-/// `PlayerCharacter::CenterOnCell` (Xbox PDB): places the player at the
-/// centre of a cell: `cell`, or the one named `editor_id` (looked up in the
-/// loaded cells, or else among the exterior cells in the data files, which are
-/// loaded after clearing the grid). The position is the cell's
-/// `COC` placement (`0054cfd0`); [`player_character_position_player`] puts the
-/// player there and, in an exterior, the height is then set to the land height
-/// at the position (0 if negative).
+/// `PlayerCharacter::CenterOnCell`.
 pub fn player_character_center_on_cell(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -4356,12 +4272,8 @@ pub fn player_character_center_on_cell(
 }
 
 // Typed from 0093dd80
-/// For every perceived actor (`pListofPercievedActors`, entries of an actor and
-/// a byte) whose byte is set, makes a temp effect object (`0081f580`, 0x6C
-/// bytes, from the actor, the object `007b8f10` finds in the data handler and
-/// -1.0) and adds it to the process lists when its virtual `+0xC4` accepts
-/// it, deleting it otherwise. Nothing happens without the handler's object.
-/// The SEH frame is not translated.
+/// For every perceived actor whose byte is set, makes a temp effect object and adds it to the
+/// process lists when its virtual `+0xC4` accepts it, deleting it otherwise.
 pub fn fn_0093dd80(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     let mut node = e.get(this, PlayerCharacter::pListofPercievedActors).addr();
     let handler = e.global::<u32>(DATA_HANDLER);
@@ -4433,12 +4345,8 @@ fn add_temp_effect(e: &mut Engine, actor: u32, target: u32) {
 }
 
 // Typed from 0093df50
-/// Spawns temp effects (see [`add_temp_effect`]) for the actors four
-/// iterators yield (`005271f0` with the kinds `0x28`, `0x29`, `0x2F` and `0x2E`
-/// for `this`, walked with `005273c0`), against the object
-/// `0093e4f0` finds in the data handler, with the strength of the setting
-/// `011d0658`. Nothing is spawned without that object. The SEH frame is not
-/// translated.
+/// Spawns temp effects for the actors four iterators yield, against the object `0093e4f0` finds in
+/// the data handler.
 pub fn fn_0093df50(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     e.with_stack(0x120, |e, frame| {
         let kinds = [0x28u32, 0x29, 0x2f, 0x2e];
@@ -4611,14 +4519,8 @@ fn menu_mode_byte_seam(e: &mut Engine, this: Ptr<PlayerCharacter>) {
 }
 
 // Typed from 00938180
-/// `PlayerCharacter::PlayerCharacter` (Xbox PDB): constructs the player in
-/// the 0xE50 bytes at `this` and returns it. Runs the `Actor` base
-/// constructor (`008d1d30`), installs the six vtables, constructs every
-/// embedded member (lists, smart pointers, sound handles, the per-perk lists)
-/// and gives every field its initial value; it also creates the player's
-/// process (a 0x46C-byte object), the `CameraCaster`, the active-effect and
-/// other heap lists, and the two 0x1A0-byte objects the globals
-/// `011e0774` and `011e0760` point to.
+/// `PlayerCharacter::PlayerCharacter`: constructs the player in the 0xE50 bytes at `this` and
+/// returns it.
 pub fn player_character_construct(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -5755,13 +5657,6 @@ fn free_embedded_list_items(e: &mut Engine, list: u32) {
 }
 
 // Typed from 009398d0
-/// The body of `PlayerCharacter::~PlayerCharacter` (Xbox PDB name of the
-/// function the engine map does not name): resets the six vtables to this
-/// class's, releases the player's process, the camera caster, every heap list
-/// and its items, the sounds, the per-perk lists and the two 0x1A0-byte
-/// objects the constructor created, destroys the embedded members in reverse
-/// order and runs the `Actor` base destructor (`008d2060`). The compiler's
-/// exception-unwinding state writes are not translated.
 pub fn fn_009398d0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     let t = this.addr();
     e.mem.set_u32(t, 0x0108_aa3c);
@@ -6387,13 +6282,8 @@ fn curve_sample(this: Ptr<TimedCurve>, index: u32) -> u32 {
 }
 
 // Typed from 00946020
-/// Starts a [`TimedCurve`]: fills the 100-entry table with an eased ramp
-/// (two mirrored halves of 50: `ramp / 99` and `(99 - ramp) / 99`, the ramp
-/// advancing by a step that itself grows each time, constants `0102d934` and
-/// `01018144`), remaps every entry through `004b3ab0` from `[0, 1]` to
-/// `from..to`, and stores the endpoints and the duration (the time left
-/// starts at the duration). Always returns true: a test the compiler folded
-/// makes the failure path unreachable.
+/// Starts a [`TimedCurve`]: fills the 100-entry table with an eased ramp, remaps every entry
+/// through `004b3ab0` from `[0, 1]` to `from..to`.
 pub fn timed_curve_start(
     e: &mut Engine,
     this: Ptr<TimedCurve>,
@@ -6443,21 +6333,7 @@ pub fn timed_curve_start(
 }
 
 // Typed from 009462c0
-/// `PlayerCharacter::AmmoSwapHelper` (Xbox PDB): cycles the equipped weapon's
-/// ammunition to the next type the player carries. `pCurrentProcess`
-/// (`+0x68`) slot `0x148` gives the equipped item change, `0044ddc0` turns
-/// it into the weapon; the weapon's ammo list (`+0xA4`) is walked from
-/// `00500940(00474a40(..))`, wrapping to the start, past the current ammo
-/// (`00525980`) until an entry the player has a stack of is found (the
-/// player's `00576260` and the stack count `00726070` > 0). With
-/// `keep_current` set and the current ammo still in stock nothing changes.
-/// The found ammo replaces the equipped item (slot `0x168`; its hotkey,
-/// `004bd7a0`, is carried over with `004bfb70`), and the player's slot
-/// `0x3EC` is called with the weapon, the draw state (2 when `draw` is set and
-/// the weapon is drawn, `008a16d0`) and whether `004bda70` (the mod effect
-/// check) holds.
-///
-/// The compiler's exception-unwinding state writes are not translated.
+/// `PlayerCharacter::AmmoSwapHelper`.
 pub fn player_character_ammo_swap_helper(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -6815,21 +6691,14 @@ fn release_temporary_list(e: &mut Engine, list: u32) {
 }
 
 // Typed from 00947d10
-/// Frees every `AudioMarkerList` entry (`operator delete`), clears the list
-/// and resets `pClosestAudioMarkerInfo`.
+/// Frees every `AudioMarkerList` entry, clears the list and resets `pClosestAudioMarkerInfo`.
 pub fn fn_00947d10(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     delete_list_items(e, member(this, PlayerCharacter::AudioMarkerList));
     e.set(this, PlayerCharacter::pClosestAudioMarkerInfo, Ptr::NULL);
 }
 
 // Typed from 00947d80
-/// Rebuilds `AudioMarkerList`: clears it, takes the marker references of the
-/// player's world space (`005883c0(worldSpace, 1)`) or, outside any, of the
-/// parent cell (`008d6f30` fills a fresh list with `0054b8c0`), wraps every
-/// non-null reference in an 8-byte entry (`00948000`) and appends the entry
-/// with `005ae3d0` when its second word is set, else frees it.
-///
-/// The compiler's exception-unwinding state writes are not translated.
+/// Rebuilds `AudioMarkerList`.
 pub fn fn_00947d80(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     let world_space = typed_call!(
         crate::cell_refs::FAMILY,
@@ -6953,20 +6822,14 @@ pub fn fn_00948030(_e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
 }
 
 // Typed from 00948050
-/// `PlayerCharacter::ClearMapMarkerStructList` (Xbox PDB): frees every
-/// `MapMarkerList` entry, clears the list and resets `pMapWorld`.
+/// `PlayerCharacter::ClearMapMarkerStructList`.
 pub fn player_character_clear_map_marker_struct_list(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     delete_list_items(e, member(this, PlayerCharacter::MapMarkerList));
     e.set(this, PlayerCharacter::pMapWorld, Ptr::NULL);
 }
 
 // Typed from 009480c0
-/// `PlayerCharacter::ResetMapMarkerStructList` (Xbox PDB): when the player's
-/// world space differs from `pMapWorld`, clears the list and (for a world
-/// space) refills it from the world space's map marker references
-/// (`005882a0(worldSpace, 1)`): each non-null reference gets an 8-byte entry
-/// {`00569060(reference)`, reference}, appended (`005ae3d0`) when its first
-/// word is set, else freed. `pMapWorld` becomes the world space.
+/// `PlayerCharacter::ResetMapMarkerStructList`.
 pub fn player_character_reset_map_marker_struct_list(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     let world_space = typed_call!(
         crate::cell_refs::FAMILY,
@@ -7053,13 +6916,7 @@ pub fn player_character_reset_map_marker_struct_list(e: &mut Engine, this: Ptr<P
 }
 
 // Typed from 009481d0
-/// Re-synchronises the two player animations (`00950a60` for index 0 and 1)
-/// while the process says (slots `0x1A8` and `0x454` of `pCurrentProcess`)
-/// and the anim action (`008a7570`) is 5: when `0070f490(first, 4)` is 1,
-/// both animations skip an update (`008eeaa0(4)`), then each animation with
-/// a `00491040(4)` object gets that object's time
-/// (`005f3780(0048f7f0(object, 1))` minus `00639aa0(object)`) passed to
-/// `00966a00`.
+/// Re-synchronises the two player animations while the process says and the anim action is 5.
 pub fn fn_009481d0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     let first = typed_call!(
         crate::game_update::FAMILY,
@@ -7174,10 +7031,7 @@ pub fn fn_009481d0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
 }
 
 // Typed from 0094c3d0
-/// Reads an actor value modifier of the player: `kind` 0 selects
-/// `TemporaryActorValueModifiers`, 1 `ScriptActorValueModifiers`, 2 the
-/// damage modifiers (`fHealthModifier` for actor value 0x10,
-/// `DamageActorValueModifiers` otherwise); any other `kind` gives 0.
+/// Reads an actor value modifier of the player.
 pub fn fn_0094c3d0(e: &mut Engine, this: Ptr<PlayerCharacter>, kind: u32, actor_value: u32) -> f32 {
     match kind {
         0 => e.mem.f32(at(this, 0x244 + actor_value.wrapping_mul(4))),
@@ -7381,17 +7235,8 @@ fn setting_int(e: &mut Engine, setting: u32) -> i32 {
 }
 
 // Typed from 009445b0
-/// The player's look handling, called with the frame time, whether the aim
-/// button is down and a pointer to the 16-bit input flag word to update. The
-/// mode of the `VATS` object (`0044ddc0`) selects what happens, and the
-/// result is whether look input was used:
-///
-/// - mode 0, the free look: reads the analog look input, turns the player
-///   (`0x931d30`/`0x931e50`) and handles the zoom ([`apply_look_input`]);
-/// - modes 1 to 3, the VATS camera: [`follow_look_target`];
-/// - mode 4, the VATS camera on an action's target:
-///   [`look_at_vats_action_target`];
-/// - any other mode does nothing and returns 0.
+/// The player's look handling, called with the frame time, whether the aim button is down and a
+/// pointer to the 16-bit input flag word to update.
 pub fn fn_009445b0(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -9380,33 +9225,8 @@ fn activate_input(e: &mut Engine, this: Ptr<PlayerCharacter>, input: u32, drop_h
 }
 
 // Typed from 009466d0
-/// The player's per-frame input handling, called with the frame time and
-/// whether to skip the player controls (which leaves only the save and load
-/// hotkeys). In a profiling scope (`00404eb0`, file `PlayerCharacter.cpp`
-/// line 0x17A3) it:
-///
-/// - clears the drop angle modifiers and `bOnElevator`, runs
-///   [`player_character_update_ufo_camera`] and reads the two analog axes
-///   (`00a23390` with 7 and 8) when `004b71d0` holds;
-/// - with the controls active: tells the acquire object of the process about
-///   the player (slot `0xD4`) when `b3rdPerson`, builds the movement flag word
-///   from the actor's `008846e0` bits masked with `0xCC00`, runs the look
-///   handling ([`fn_009445b0`]) unless the VATS mode is 0, remembers the
-///   heading and pitch, handles the weapon draw button
-///   ([`draw_button_held`]), the auto-move toggle, the sneak toggle
-///   ([`sneak_toggle`]), builds the movement axes from the camera matrix,
-///   applies the analog axes to `011a3b3c`/`011a3b40`, passes the flag word
-///   to the mover (`pMover` at `+0x190`, slots `0xC` and `0x14`), handles the
-///   aim, block ([`aim_and_block_input`]) and attack ([`attack_input`])
-///   buttons, picks the animations, activates ([`activate_input`]), updates
-///   the animation movement and the muzzle flash;
-/// - in all cases handles the save (`0x19`) and load (`0x1A`) hotkeys with the
-///   guard bytes `011e0be5` and `011e0be4`.
-///
-/// The byte local the original sets in several places (at `EBP-0xD`) is never
-/// read and is not kept; the compiler's exception-unwinding state writes and
-/// the NiPoint3 temporary constructor calls (`006815c0`, which return their
-/// argument) are not translated.
+/// The player's per-frame input handling, called with the frame time and whether to skip the player
+/// controls.
 pub fn fn_009466d0(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -10201,24 +10021,7 @@ fn ufo_dead_zone(e: &mut Engine, value: i32, site: u32) -> i32 {
 }
 
 // Typed from 0094a8c0
-/// `PlayerCharacter::UpdateUFOCamera` (Xbox PDB): the free ("UFO") camera.
-/// Reads the input (`00877720`): the look axes 9 and 10 (dead zone 7849) turn
-/// `fUFOCameraHeading` and `fUFOCameraPitch` (scaled by the setting at
-/// `011e0a6c`, and divided by 1500 / -1500 with the analog code
-/// `004b71d0`), the pitch inverted by the byte setting `011e0a5c`. A heading
-/// and a pitch rotation matrix are multiplied (`NiMatrix3::operator*`); the
-/// move vector comes from the axes 7 and 8 (dead zone, over 32767, times 15)
-/// or the direction keys (+-10 on y for buttons 0 and 1, on x for 3 and 2;
-/// button 9 replaces it with `0045bb20(vector, 2.0)`); it is scaled by the
-/// elapsed time since the last call (`00457fe0` milliseconds, at most one
-/// second, times 10), rotated by the matrix (`004b4500`), scaled by the
-/// setting `011e090c` and added to `UFOCameraPos`. The camera object
-/// (`0045c670`) then gets the position, rotation and an update, and the
-/// world space's terrain manager (`00586170`) is updated with
-/// `UFOCameraPos` and 0xF, and its morph parameters.
-///
-/// The NiPoint3 and NiMatrix3 temporary constructor calls (`006815c0`, which
-/// return their argument) are not translated.
+/// `PlayerCharacter::UpdateUFOCamera`: the free camera.
 pub fn player_character_update_ufo_camera(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     e.with_stack(UFO_FRAME_SIZE, |e, frame| {
         ufo_camera_in_frame(e, this, frame.addr());
@@ -12147,29 +11950,7 @@ fn sync_attack_animation(
 }
 
 // Typed from 00948310
-/// The player's attack button handling (called from [`fn_009466d0`]): works
-/// out which attack animation group to start (`0xFF` for none) from the
-/// attack button (button 4: state 1 pressed, 0 held, 2 released) and the
-/// weapon, then starts it with `Actor::StartAttack` (`00893a40`). Returns
-/// whether an attack input was handled.
-///
-/// - In VATS (mode 4 of the `VATS` object) [`vats_attack_step`] runs, and
-///   the group is overridden by the action kind (0x10: 0x5D or the weapon's
-///   `0094a0a0` group if it is a power attack, else 0x5C; 0x11: 0x38; 0x14:
-///   0x3E; 0x15: 0xA9).
-/// - A queued attack (`011e07ac`) selects its group in
-///   [`queued_attack_group`].
-/// - A new press ([`reload_attack`] while reloading, else the next queued
-///   attack or the weapon reaction), a held button ([`held_attack`]) or a
-///   release ([`released_attack`]) set the group and the flags.
-/// - A group of 0x5C is replaced by [`power_attack_group`]; with the bound
-///   weapon (none, or `008d85e0` = 0x2D) a positive `fCounterAttackTimer`
-///   (`009443a0`) and entry point 0x40 give 0xA8.
-/// - Finally [`sync_attack_animation`] keeps the animation in step while the
-///   button is down.
-///
-/// The byte local the original keeps at `EBP-5` is never read and is not
-/// kept.
+/// The player's attack button handling.
 pub fn fn_00948310(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool {
     let mut group = 0xffu32;
     let anim0 = typed_call!(
@@ -12708,18 +12489,7 @@ fn copy_point(e: &mut Engine, destination: u32, source: u32) {
 }
 
 // Typed from 0094a0c0
-/// Moves the third-person camera along the line from `anchor` (the point
-/// the camera looks at) to `position` (in and out: the camera position):
-/// the distance [`CAMERA_DISTANCE`] is brought towards the distance of the
-/// current position, limited by the zoom settings, the camera caster's hit
-/// (`CameraCaster::Pick`, which also sets [`CAMERA_BLOCKED`]), the player's
-/// view toggling (`bWant3rdPerson` against `b3rdPerson`) and the VATS mode,
-/// and the player is faded out when the camera is too close to him
-/// (`Actor::UpdateAlpha`). `snap` (or [`CAMERA_SNAP`]) puts the distance
-/// there at once. `position` receives the new camera position
-/// (`anchor + unit * distance`).
-///
-/// The compiler's stack cookie check is not translated.
+/// Moves the third-person camera along the line from `anchor` to `position`.
 pub fn fn_0094a0c0(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -13452,45 +13222,7 @@ fn place_camera_node(
 }
 
 // Typed from 0094ae40
-/// `PlayerCharacter::UpdateCamera` (Xbox PDB): places the camera for the
-/// frame. `snap` makes the third-person distance jump to its target
-/// ([`fn_0094a0c0`]) and forces the listener and terrain updates;
-/// `skip_terrain` skips the terrain manager update.
-///
-/// It records the player's heading and pitch (`011e076c`, `011e0764`), sets
-/// the camera field of view from `fWorldFOV`, and then builds the camera
-/// rotation (`rotation`) and position (`position`) in one of three ways:
-///
-/// - VATS mode 4 with `bWant3rdPerson` set: the camera node is placed at the
-///   smoothed position (`011e0808`), looks at the VATS target point
-///   (`009c8ac0`), and the rotation is taken from the node;
-/// - first person (`b3rdPerson` clear, no free camera, no change of view
-///   wanted): the heading and pitch rotations are multiplied; in dialogue the
-///   dialogue rotation of the global at `011e07d0` is applied, the camera
-///   follows the head node (`011e07d4`) by the weight of the animation
-///   (`496550`), the first person node (`011e07d8`) is placed, and the camera
-///   caster is told (`0094c380`);
-/// - otherwise the third-person camera: the eye point from the biped, offset
-///   by the zoom and shoulder vectors rotated by the camera rotation and
-///   passed through [`fn_0094a0c0`] for the distance and collision, the
-///   shoulder offset stored in `kCamera3rdPersonShoulderOffset` and the
-///   camera node looking at the eye (`NiCamera::LookAtWorldPoint`).
-///
-/// Then (unless the VATS camera shot is not initialised) the camera node
-/// gets the position and rotation, scaled by the animation's shake
-/// (`008d1b30`, applied through Euler angles); the audio listener is moved
-/// and oriented, its underwater flag set from the submerge level; the
-/// listener and terrain reference points are refreshed when the camera
-/// moved more than 64 / 512 units or turned (the terrain manager is updated
-/// and its morph parameters); `Cached1stPersonCameraPos`,
-/// `CachedWorldCameraPos` and the camera rigid body (`ApplyHardKeyframe`)
-/// are updated, and finally `UpdateFirstPersonZoom` (`00950290`) runs.
-///
-/// The compiler's exception-unwinding state writes, the static
-/// initialisation of the camera node (its constructor `00a712f0` and
-/// `atexit` registration `00fd9b90` are called the first time) and the NiPoint3
-/// / NiMatrix3 temporary constructor calls (`006815c0`, which return their
-/// argument) are not translated.
+/// `PlayerCharacter::UpdateCamera`: places the camera for the frame.
 pub fn player_character_update_camera(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,

@@ -48,17 +48,7 @@ fn fistp_truncate_low(value: f64) -> u32 {
 }
 
 // Typed from 00507e30
-/// Updates the state block `state` (nothing when it is null):
-/// - `+0x38` = the blend `00508090` of its old value; the 16 bytes at `+0x2c`
-///   are copied to `+0xc`; `+0x18` grows by the factor `00508240(span)` and
-///   is clamped through `00404010(0, x)` and `0040ebd0(1, x)`;
-/// - the same for `+0x48` (`00508140`), `+0x3c` → `+0x1c` and `+0x28`
-///   (`005081d0`);
-/// - `+0x4c` and `+0x50` grow by `step` times the floats `00508050` and
-///   `00639aa0` return;
-/// - `+0x70` is the truncated integer of `004b3ab0` applied to the floats
-///   `00507b20`, `004a0d90`, `00508070`, `004e3d00` and a value clamped from
-///   `span` through `00404010` and `0040ebd0`.
+/// Updates the state block `state`.
 pub fn fn_00507e30(
     e: &mut Engine,
     this: Ptr,
@@ -310,37 +300,19 @@ fn scaled_factor(e: &mut Engine, this: Ptr, span: f32, gate_fn: u32, rate_fn: u3
 }
 
 // Typed from 005081d0
-/// 1.0 when the float `009cdae0` returns is not above 0.0; otherwise
-/// `004e44b0(0069ef80() * span * [011c84f8]) * 009cdae0()`.
+/// 1.0 when the float `009cdae0` returns is not above 0.0.
 pub fn fn_005081d0(e: &mut Engine, this: Ptr, span: f32) -> f32 {
     scaled_factor(e, this, x87_quiet(span), 0x009c_dae0, 0x0069_ef80)
 }
 
 // Typed from 00508240
-/// 1.0 when the float `00598040` returns is not above 0.0; otherwise
-/// `004e44b0(00792760() * span * [011c84f8]) * 00598040()`.
+/// 1.0 when the float `00598040` returns is not above 0.0.
 pub fn fn_00508240(e: &mut Engine, this: Ptr, span: f32) -> f32 {
     scaled_factor(e, this, x87_quiet(span), 0x0059_8040, 0x0079_2760)
 }
 
 // Typed from 005082b0
-/// Moves `value` between `upper` and `lower` by `time` against three spans
-/// (`ECX` is not read).
-///
-/// With `active` set: while `time < first_span + second_span` it only
-/// clears `active`; otherwise it lowers `value` by
-/// `00ba52d0() * step * factor` (floored at 0 through `00404010`), where
-/// `factor` is `00408840(upper - lower) / decay_span` when `decay_span > 0`
-/// and `upper != lower`, else 0, and at least the float at `01026994` when
-/// below the double at `01026998`. If `active` is still set the result is
-/// `value`.
-///
-/// Otherwise: `time < first_span` raises `value` by
-/// `step / first_span * upper` (through `0040ebd0(upper, x)`); then
-/// `time - first_span < second_span` gives `upper`; then
-/// `time - first_span - second_span < decay_span` lowers `value` by
-/// `00408840(upper - lower) * step / decay_span` (through
-/// `00404010(lower, x)`); past that, `lower`.
+/// Moves `value` between `upper` and `lower` by `time` against three spans.
 #[allow(clippy::too_many_arguments)]
 pub fn fn_005082b0(
     e: &mut Engine,

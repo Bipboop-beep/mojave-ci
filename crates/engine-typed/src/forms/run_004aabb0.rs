@@ -21,12 +21,7 @@ const CELL_3D: u32 = 0x0054_5cb0;
 const PROCESS_CELL: u32 = 0x004a_a3a0;
 
 // Typed from 004aabb0
-/// Runs `004aa3a0` on the loaded cells (`thiscall`, `RET 4`, a byte flag;
-/// the engine map gives it no name): with the cell's 3D (`00545cb0`), the
-/// cell and the zero-extended flag. In an interior (`005f36f0` on `TES`)
-/// only that cell; otherwise every non-empty slot of the grid (`00457050`)
-/// from `size / 2 - 2` to `size / 2 + 2` in both coordinates (`size` the
-/// word `0043d4d0` points at; unsigned bounds, x outer).
+/// Runs `004aa3a0` on the loaded cells: with the cell's 3D, the cell and the zero-extended flag.
 pub fn fn_004aabb0(e: &mut Engine, this: Ptr, flag: u32) {
     let flag = u32::from(flag as u8);
     let tes = e.mem.u32(TES_POINTER);

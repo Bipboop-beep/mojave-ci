@@ -334,19 +334,8 @@ fn blend_quadrant(
 }
 
 // Typed from 0053e290
-/// Computes the normal of vertex `vertex` of quadrant `quadrant` on the
-/// border of the land, into `out`, unless its "normal set" flag is already
-/// set or `lands` (the eight neighbours of [`fn_0053d330`]) is null. The
-/// normal starts as the vertex's own; every neighbour that shares the
-/// vertex adds its normal: the neighbouring land across a quadrant edge
-/// that lies on the land's border (`lands[6]` above quadrants 0 and 1,
-/// `lands[1]` below quadrants 2 and 3, `lands[3]` left of the left column,
-/// `lands[4]` right of the right column, the diagonal lands at the
-/// corners), the neighbouring quadrant of the same land otherwise, and the
-/// diagonal quadrant at the quadrant corners. A neighbour whose own normal
-/// there is already set ends the search with that normal; if none does,
-/// the sum is divided by the count (`fn_0053d280`). The flag is set at the
-/// end.
+/// Computes the normal of vertex `vertex` of quadrant `quadrant` on the border of the land, into
+/// `out`, unless its "normal set" flag is already set or `lands` is null.
 pub fn fn_0053e290(
     e: &mut Engine,
     this: Ptr<TESObjectLAND>,
@@ -543,15 +532,7 @@ pub fn fn_0053e290(
 }
 
 // Typed from 0053f1e0
-/// The height inside the triangle `info` names: the heights of its three
-/// vertices (`TriangleVertex2`, `TriangleVertex0`, `TriangleVertex1`, read
-/// with [`fn_00534240`]) are `a`, `b` and `c`, `x` and `y` are the offsets
-/// in the 128-unit block, and the plane through the three is evaluated:
-/// for an even block, `(a - b) / 128 * x + b + (c - a) / 128 * y` (x and y
-/// swapped for the second triangle); for an odd block, `(b - a) / 128 * x +
-/// a + (c - a) / 128 * y` for the first triangle and `a - ((128 - x) * (a -
-/// c) / 128 + (128 - y) * (a - b) / 128)` for the second. Always returns
-/// true.
+/// The height inside the triangle `info` names.
 pub fn fn_0053f1e0(
     e: &mut Engine,
     this: Ptr<TESObjectLAND>,
@@ -652,9 +633,7 @@ pub fn fn_0053f1e0(
 }
 
 // Typed from 00540bc0
-/// Makes room for `size` elements in the Havok byte array `this`: when its
-/// capacity (`0062a100`) is smaller, reserves (`hkArrayUtil::_reserve`) the
-/// larger of twice the capacity and `size`, with element size 1.
+/// Makes room for `size` elements in the Havok byte array `this`.
 pub fn fn_00540bc0(e: &mut Engine, this: Ptr, allocator: u32, size: i32) {
     let capacity = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::havok::FAMILY,

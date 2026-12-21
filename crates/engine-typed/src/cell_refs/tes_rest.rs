@@ -336,19 +336,7 @@ pub(crate) fn array_bytes(count: u32) -> u32 {
 }
 
 // Typed from 0044fb20
-/// `TES::TES` (Xbox PDB): builds the world manager. The roots, the sky and
-/// the data-handler argument come from the caller (`main`).
-///
-/// Order of events: the member lists and `NiPointer`s are constructed, the
-/// whole object is zeroed with `memset` (which also clears the vtable pointer
-/// stored first, and the lists just built; the game does exactly this), the
-/// Havok and LOD settings are copied into their globals, the singletons are
-/// created (`GridCellArray`, `IOManager`, `ModelLoader`, the parallel task
-/// manager when `iNumHWThreads` is above 1, `TESDataHandler`,
-/// `TESSaveLoadGame`), the cell buffers are sized from `uExterior Cell
-/// Buffer`, `uInterior Cell Buffer` and `uGridsToLoad` (raising the settings
-/// when `uGridsToLoad` needs more), the temp node manager is attached to
-/// `pObjRoot`, and the sky's light and fog objects are fetched.
+/// `TES::TES`: builds the world manager.
 pub fn tes_tes(
     e: &mut Engine,
     this: Ptr<TES>,
@@ -1042,15 +1030,7 @@ pub fn tes_tes(
 }
 
 // Typed from 00450770
-/// `TES::~TES`: tears the world down. Restores the vtable, flags the data
-/// handler as clearing, clears the cell, form and Havok state of the other
-/// subsystems, deletes the singletons the constructor created (clearing their
-/// globals; `pGridCellA` keeps its dangling pointer), frees the two cell
-/// buffers and runs the member destructors.
-///
-/// Callees in this unit that nobody has translated yet (`004539a0`,
-/// `00458f90`, `0045ac80`, `0045a520`, `0045a1c0`, `0045a350`, `00450d00`,
-/// `00450c20`, `0045bb80`) are called by address.
+/// `TES::~TES`: tears the world down.
 pub fn fn_00450770(e: &mut Engine, this: Ptr<TES>) {
     let base = this.addr();
     e.mem.set_u32(base, TES_VTABLE);
@@ -1400,14 +1380,7 @@ pub fn fn_00450770(e: &mut Engine, this: Ptr<TES>) {
 }
 
 // Typed from 00450dd0
-/// `TES::CullGridCells` (Xbox PDB): attaches (`detach` = 0) or detaches
-/// (`detach` != 0) every loaded grid cell, with the bookkeeping around it:
-/// the exterior Havok world is told first (`00c66300`/`00c66310`) and last
-/// (`00c6b540`/`00c68f00`), `pObjLandRoot` is flagged (`0043b370`), the
-/// distant terrain is switched (`006fd1f0`) and the land root is updated.
-/// The second stack word is not used. Does nothing without a data handler.
-///
-/// A cell is attached when its load state is 3 and detached when it is 6.
+/// `TES::CullGridCells`: attaches or detaches every loaded grid cell.
 pub fn tes_cull_grid_cells(e: &mut Engine, this: Ptr<TES>, detach: u8, _unused: u32) {
     // The "cell borders in steps" row: pending cells come up first (the detach takes only state 6 cells).
     grid_steps_finish(e);
@@ -1599,11 +1572,7 @@ pub fn tes_cull_grid_cells(e: &mut Engine, this: Ptr<TES>, detach: u8, _unused: 
 }
 
 // Typed from 00451020
-/// Writes the world-space rectangle of the loaded grid into `out` (four
-/// words): `[0]` and `[3]` are the x and y of the first loaded cell's corner
-/// plus `margin`, `[2]` and `[1]` the x and y of the far corner (one cell
-/// further) minus `margin`. Cells are 0x1000 units; `uGridsToLoad` is read
-/// four times, as the code does, and each corner is truncated with `_ftol2`.
+/// Writes the world-space rectangle of the loaded grid into `out`.
 pub fn fn_00451020(e: &mut Engine, this: Ptr<TES>, out: Ptr, margin: f32) {
     let half_x = grids_to_load(e) >> 1;
     let first_x = e.get(this, TES::iCurrentGridX).wrapping_sub(half_x as i32);
@@ -1653,18 +1622,7 @@ pub fn fn_00451020(e: &mut Engine, this: Ptr<TES>, out: Ptr, margin: f32) {
 }
 
 // Typed from 004512c0
-/// Moves the loaded grid to the position `pos` (two floats) and loads it.
-/// Does nothing without a data handler, with an interior cell loaded, or
-/// while it runs (the byte at `011c3ed0` guards against re-entry).
-///
-/// With `reload` != 0 (a full reload): the grid cell array is told (slot 8),
-/// the terrain manager is updated from the player's position, the grid is
-/// repositioned (slot 0x10 with the centre cell), the models and textures
-/// are reset and the grid loaded (`00452ff0`), the player's camera
-/// position goes to `0057d0a0`, a fader is created from
-/// `fFadeToBlackFadeSeconds` unless cell tests are running, and the
-/// furniture and bed lists are rebuilt. Without it: the grid is
-/// repositioned and loaded. Both finish by updating the land root.
+/// Moves the loaded grid to the position `pos` and loads it.
 pub fn fn_004512c0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, reload: u8) {
     let data_handler: u32 = e.global(DATA_HANDLER);
     if data_handler == 0 {
@@ -1929,12 +1887,7 @@ pub fn fn_004512c0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, reload: u8) {
 }
 
 // Typed from 004515a0
-/// Centres the grid on `pos` (two floats; null keeps the current centre) and
-/// loads it (`004512c0` with `flag`), then calls `0062f460`. Runs when a data
-/// handler exists, no interior cell is loaded and the data handler's
-/// `bSaveLoad` (+0x61a) is clear, or when `0047c850` (called on the
-/// `TESSaveLoadGame` object) says so. Without a world space, the data
-/// handler's current one (the object `00460140` returns) is set first.
+/// Centres the grid on `pos` and loads it, then calls `0062f460`.
 pub fn fn_004515a0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, flag: u8) {
     let save_load: u32 = e.global(SAVE_LOAD_GAME);
     let forced = typed_call!(
@@ -2048,11 +2001,7 @@ pub fn fn_004515a0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, flag: u8) {
 }
 
 // Typed from 004516d0
-/// `TES::FindFirstGridCellWithWater` (Xbox PDB): searches the loaded grid
-/// outwards from its centre, ring by ring (the centre cell, then the square
-/// ring `n` cells away: first the two rows, then the two columns), and
-/// returns the address of the grid slot (`GridCellArray::Get`) of the first
-/// loaded cell whose "has water" bit (`004518e0`) is set, or null.
+/// `TES::FindFirstGridCellWithWater`.
 pub fn tes_find_first_grid_cell_with_water(e: &mut Engine, this: Ptr<TES>) -> Ptr {
     let grids = grids_to_load(e);
     let half = grids >> 1;
@@ -2134,11 +2083,7 @@ pub(crate) fn grid_slot_with_water(e: &mut Engine, this: Ptr<TES>, x: u32, y: u3
 }
 
 // Typed from 004519d0
-/// The loaded cell at the world position `(x, y)`: the interior cell when one
-/// is loaded; otherwise the exterior cell (`00451900` at `x / 0x1000`,
-/// `y / 0x1000`, truncated) when it is loaded (`TES::IsCellLoaded` on the
-/// `TES` singleton with `flag` 1), else null. The third stack word is not
-/// used.
+/// The loaded cell at the world position `(x, y)`.
 pub fn fn_004519d0(e: &mut Engine, this: Ptr<TES>, x: f32, y: f32, _unused: u32) -> u32 {
     if typed_call!(
         crate::ai::FAMILY,
@@ -2207,20 +2152,8 @@ pub fn fn_004519d0(e: &mut Engine, this: Ptr<TES>, x: f32, y: f32, _unused: u32)
 }
 
 // Typed from 00451a50
-/// `TES::LoadGridCell` (Xbox PDB): loads the cell at world cell
-/// `(cell_x, cell_y)` and puts it in grid slot `(array_x, array_y)`.
-/// Does nothing without a world space. A cell the world space does not have
-/// is created by `00461c20` and gets its persistent references
-/// (`TESWorldSpace::AssignPersistentRefsToCell`) and temp data. A slot that
-/// is already attached only has the cell added to the buffer
-/// (`TES::AddToBuffer`). Otherwise the cell is stored in the slot and
-/// attached to the scene root, its land mesh is loaded (or updated) and its
-/// "has water" bit set from the lowest land height against the water
-/// height; with `bUseWater`, a cell with water gets its placeable water
-/// generated; the land is then updated with `bShowLANDborders`.
-///
-/// The "Loading cell..." message is formatted into a 268-byte buffer and not
-/// used further, as in the game.
+/// `TES::LoadGridCell`: loads the cell at world cell `(cell_x, cell_y)` and puts it in grid slot
+/// `(array_x, array_y)`.
 pub fn tes_load_grid_cell(
     e: &mut Engine,
     this: Ptr<TES>,
@@ -2503,9 +2436,7 @@ pub fn tes_load_grid_cell(
 }
 
 // Typed from 00451cb0
-/// Calls `00401280` on the cell and returns its result (the map names it
-/// `BaseProcess::GetCurrentHeadTrackTypeString`; the body returns a constant
-/// string pointer, `01011584`).
+/// Calls `00401280` on the cell and returns its result.
 pub fn fn_00451cb0(e: &mut Engine, cell: Ptr) -> u32 {
     // JohnnyGuitar NVSE's getter seam at the call `0x451CBA` (its editor id in place of
     // `00401280`'s empty text, while its row is on).

@@ -6,11 +6,7 @@ const FLOAT_HALF: u32 = 0x0101_6248;
 const DOUBLE_HALF: u32 = 0x0101_1588;
 
 // Typed from 004a4f80
-/// Unnamed in the engine map (`cdecl`, two words: the address of a two-float
-/// size and a word): a `BGSPrimitivePlane` (0x34 bytes, `00401000`, built by
-/// `004a5280`; a failed allocation is used as it is) gets the word through
-/// its vtable slot `+8`, half of each size coordinate at `+0x18` and `+0x20`
-/// (times the double 0.5), 1.0 at `+0x1c` and the type 3 at `+4`. Answers it.
+/// Unnamed in the engine map.
 pub fn fn_004a4f80(e: &mut Engine, size: Ptr, word: u32) -> u32 {
     let block = typed_call!(
         crate::crt::FAMILY,
@@ -44,11 +40,8 @@ pub fn fn_004a4f80(e: &mut Engine, size: Ptr, word: u32) -> u32 {
 }
 
 // Typed from 004a5040
-/// Unnamed in the engine map (`cdecl`, two words: the address of a
-/// three-float size and a word): a `BGSPrimitiveBox` (0x4c bytes, built by
-/// `004a6370`; a failed allocation is used as it is) gets the word (slot
-/// `+8`) and half the size (`0045bb20` with 0.5, through slot `+0xc`), and the
-/// type 1 at `+4`. Answers it.
+/// Unnamed in the engine map: a `BGSPrimitiveBox` gets the word and half the size, and the type 1
+/// at `+4`.
 pub fn fn_004a5040(e: &mut Engine, size: Ptr, word: u32) -> u32 {
     let block = typed_call!(
         crate::crt::FAMILY,
@@ -103,10 +96,8 @@ fn reloaded(bits: u32) -> u32 {
 }
 
 // Typed from 004a5100
-/// Makes a sphere (cdecl: a radius `float`, a word): a `BGSPrimitiveSphere`
-/// (0x34 bytes from `00401000`, built by `fn_004a7150`; a failed allocation
-/// is used as it is) gets the word through its vtable slot 8, the radius
-/// (`SetRadius`, the float through `FLD`/`FSTP`) and the type 2 at +4.
+/// Makes a sphere: a `BGSPrimitiveSphere` gets the word through its vtable slot 8, the radius and
+/// the type 2 at +4.
 pub fn fn_004a5100(e: &mut Engine, radius: f32, word: u32) -> u32 {
     let block = typed_call!(
         crate::crt::FAMILY,
@@ -143,15 +134,7 @@ pub fn fn_004a5100(e: &mut Engine, radius: f32, word: u32) -> u32 {
 }
 
 // Typed from 004a78e0
-/// `BGSPrimitiveSphere::SetRadius` (Xbox PDB; `RET 4`): the radius becomes
-/// its magnitude (`00408840`, stored as a `float`). With a geometry at
-/// +0x24 each of its 0x70 vertices is the unit-sphere point at `01187ac8`
-/// (`double`s stored as `float`s) scaled by the radius (`00439180`), the
-/// data marked changed (1). The radius goes to +0x20, +0x1C and +0x18. A
-/// zero point is made (`0043d410`); with a node at +0x2C a bound of a zero
-/// centre (`00416870`) and the radius goes to the geometry
-/// (`fn_004a5200`), the zero point to the node (`00a59c60`), the geometry's
-/// properties are updated and the node's slot 0xBC runs.
+/// `BGSPrimitiveSphere::SetRadius`: the radius becomes its magnitude.
 pub fn bgs_primitive_sphere_set_radius(e: &mut Engine, this: Ptr, radius: f32) {
     let t = this.addr();
     let magnitude = typed_call!(

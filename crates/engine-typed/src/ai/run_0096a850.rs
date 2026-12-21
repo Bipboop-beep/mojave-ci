@@ -3,13 +3,7 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 // Typed from 0096a850
-/// Constructor of an object of this unit (the engine map gives it no name; Ghidra shows one
-/// word, `this` in `ECX`, and the function ends in a plain `RET`). It runs the array
-/// constructor `0096af30(this, 0, 1)` (capacity 0, second word 1), sizes the array to 1000
-/// elements with `0096ad30`, stores a null pointer into each of the 1000 slots with `0096ae90`
-/// (a null pointer kept in a stack word passed by address), then clears three tables of four
-/// words at `+0x10`, `+0x20` and `+0x30`. Returns `this`. The exception-unwinding frame is not
-/// translated.
+/// Constructor of an object of this unit.
 pub fn fn_0096a850(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(
         crate::ai::FAMILY,

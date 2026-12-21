@@ -45,11 +45,7 @@ const MATRIX_INVERSE: u32 = 0x004b_45b0;
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 
 // Typed from 009aae70
-/// Unnamed in the engine map (`thiscall`, `RET 0xc`): writes state `kind` and its value
-/// (`005bd5c0`) into `buffer` (`size` bytes). A plain state is `"%s: %s"` (`009aa140`'s and
-/// `009aa1b0`'s names); a set of bits lists the name of each set bit (the first with
-/// `"%s: %s"`, then each as `", %s"` formatted into a 0x104-byte stack buffer and appended,
-/// `00406d50` with the room left after `0044a670`), or `"%s: None"` when none is set.
+/// Unnamed in the engine map: writes state `kind` and its value into `buffer`.
 pub fn fn_009aae70(e: &mut Engine, this: Ptr, buffer: u32, size: u32, kind: u32) {
     let current = typed_call!(
         crate::scripts::FAMILY,
@@ -166,12 +162,7 @@ pub fn fn_009aae70(e: &mut Engine, this: Ptr, buffer: u32, size: u32, kind: u32)
 }
 
 // Typed from 009ab160
-/// Unnamed in the engine map (`ECX` only; a `ContinuousBeamProjectile` function): with a
-/// node (slot `+0x1d0`), updates the beam (`009abd00` with the node, the length `00979260`
-/// raised to 1.0 when below it, and 0.0); then with a source object (`00874480`, its slot
-/// `+0x20c`) passes a zero point (`0043d410`) to the node's slot `+0xb8` and stores at
-/// `+0x94` the node's world rotation (`00461130` of slot `+0x1d0` again) times the inverse
-/// of the source's (`004b45b0`, `0043f8d0`; nine words copied).
+/// Unnamed in the engine map.
 pub fn fn_009ab160(e: &mut Engine, this: Ptr) {
     let p = this.addr();
     let node = e.vcall(p, 0x1d0, &[]).u32();

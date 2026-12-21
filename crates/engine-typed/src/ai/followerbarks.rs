@@ -81,15 +81,7 @@ fn node_entry(e: &mut Engine, node: u32) -> u32 {
 }
 
 // Typed from 008d5cb0
-/// `FollowerBarks::TriggerFollowerBark` (Xbox PDB): asks for `speaker` to say
-/// a bark of type `kind`. Walks the list: a bark of the speaker whose
-/// `fn_008d5750` number is at least the new one's and whose other-barks time
-/// has not passed blocks saying it; the same type with its no-repeat time not
-/// passed blocks it and also stops the entry from being replaced. When the
-/// repeat is not blocked, the speaker's entries of this type are removed
-/// (without freeing them, as the exe does), a new zeroed 0x10-byte entry is
-/// added and set for the bark (`fn_008d6000`), and said at once
-/// (`fn_008d6050`) unless blocked.
+/// `FollowerBarks::TriggerFollowerBark`: asks for `speaker` to say a bark of type `kind`.
 pub fn follower_barks_trigger_follower_bark(e: &mut Engine, speaker: u32, kind: u32) {
     let now = typed_call!(
         crate::game_update::FAMILY,
@@ -191,24 +183,7 @@ pub fn follower_barks_trigger_follower_bark(e: &mut Engine, speaker: u32, kind: 
 }
 
 // Typed from 008d6050
-/// Says the entry's bark (unnamed in the Xbox PDB). Nothing unless the type has
-/// a topic (`GetBarkTopicByType`), the topic has a matching response for the
-/// speaker and the player-side object (`GetMatchingInfo`) and the speaker has
-/// a process. Then, by case:
-///
-/// - the speaker's slot `0x22C` (with 1) false: the speaker's `+0x78` is set to
-///   `-1.0` and its process is told (slots `0x370`, `0xAC`). With no process
-///   type (`00931850` zero) the process is also driven through slots
-///   `0x674`, `0x648`, `0x628` and `0x224`; otherwise the speaker is told the
-///   topic and a dialogue item is created, the speaker's slot `0x408` makes
-///   the sound, a completion callback is attached to it, and that is all. After
-///   the process-type-zero path, the speaker either (when the player is
-///   sleeping or resting, the process word is set, or the speaker is essential
-///   with state 6) runs the dialogue item's first response and both results
-///   and sets the topic's action flag, or has its process (slot `0x2A4`) say
-///   the topic;
-/// - slot `0x22C` true or no process: only the topic's action flag is set and
-///   the process told (slot `0x88` with 0).
+/// Says the entry's bark.
 pub fn fn_008d6050(e: &mut Engine, entry: Ptr<FollowerBarkEntry>) {
     let kind = e.get(entry, FollowerBarkEntry::m_eBarkType);
     let topic = e.inline_helper().call(0x008d_5910, &args![kind]).u32();

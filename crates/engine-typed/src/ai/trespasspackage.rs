@@ -55,11 +55,7 @@ fn save_version(e: &mut Engine) -> u8 {
 }
 
 // Typed from 009f9570
-/// Vtable slot 0x150: `TESPackage`'s form-style save (`00679120`), then
-/// the timer, warning count and crime number (and from save version 0x6C on
-/// the warning level and number of actors) through
-/// `TESForm::SaveGameDataOLD`, then the owner's and the owned object's form
-/// ids (0 for none) through `TESForm::SaveNumericID`.
+/// Vtable slot 0x150: `TESPackage`'s form-style save.
 pub fn fn_009f9570(e: &mut Engine, this: Ptr<TrespassPackage>) {
     typed_call!(
         crate::forms::FAMILY,
@@ -134,11 +130,7 @@ pub fn fn_009f9570(e: &mut Engine, this: Ptr<TrespassPackage>) {
 }
 
 // Typed from 009f9660
-/// Vtable slot 0x154: the load matching `009f9570`: `TESPackage`'s
-/// form-style load (`00679340`), the words through
-/// `TESForm::LoadGameDataOLD` (the last two from save version 0x6C on),
-/// then the two form ids through `TESForm::LoadNumericID` into `pOwner` and
-/// `pObjectOwned` (resolved by slot 0x158).
+/// Vtable slot 0x154: the load matching `009f9570`.
 pub fn fn_009f9660(e: &mut Engine, this: Ptr<TrespassPackage>) {
     typed_call!(
         crate::forms::FAMILY,

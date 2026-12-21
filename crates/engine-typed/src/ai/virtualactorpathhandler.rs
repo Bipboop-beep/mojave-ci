@@ -125,11 +125,6 @@ const REFERENCE_NAME: u32 = 0x0055_d520;
 const DEBUG_PRINT: u32 = 0x005b_5e40;
 
 // Typed from 009ea820
-/// `VirtualActorPathHandler::Init` (Xbox PDB; `RET 8`): the current node
-/// index is `start` truncated (`FISTP` with rounding toward zero, low
-/// word), the distance traveled 0 and the path length the path's
-/// (`006e7800`); when `start` equals 0.0 (`0101 2060`) the answer is the
-/// handler's slot +0xc with `time`, otherwise 0.
 pub fn virtual_actor_path_handler_init(
     e: &mut Engine,
     this: Ptr<VirtualActorPathHandler>,
@@ -257,22 +252,7 @@ fn copy_point(e: &mut Engine, to: u32, from: u32) {
 }
 
 // Typed from 009ea8a0
-/// `VirtualActorPathHandler::Update` (Xbox PDB; `RET 4`): moves the actor
-/// along the path without simulating it. Answers 0 when the actor's saved
-/// acquire object is busy (its slot +0x4bc). The time step is `elapsed`, or
-/// `3600 / time scale` when the player sleeps or rests or the actor follows
-/// the player, or, unless `00493bb0` holds, `WAIT_STEP / time scale` and,
-/// with an acquire object, `(ACQUIRE_TIME - 007df1f0) * 3600 / time scale`.
-/// Answers 5 when the node index is past the path. Otherwise the actor walks
-/// `speed * step` from its position: whole segments to the next nodes (each
-/// adding to the distance traveled, turning the actor along the segment,
-/// and either moving it (`008ad1c0`) and going to the next node, or for a
-/// door node using the door, `009ead90`: answer 3 when that fails with -1 or
-/// -2, 0 after a move when it answers 1), answering 5 when the path ends;
-/// the rest of a segment is walked by scaling it, moving the actor, and
-/// answering 5 (moving to the next node) when the last node is within the
-/// target radius, otherwise 0. A stop test (no process level and the player
-/// not sleeping) answers 0 after each move.
+/// `VirtualActorPathHandler::Update`: moves the actor along the path without simulating it.
 pub fn virtual_actor_path_handler_update(
     e: &mut Engine,
     this: Ptr<VirtualActorPathHandler>,
@@ -579,17 +559,6 @@ pub fn virtual_actor_path_handler_update(
 }
 
 // Typed from 009ead90
-/// `VirtualActorPathHandler::UseDoorAtNode` (Xbox PDB; `RET 4`): puts the
-/// actor at `point` (through the door manager, `0087b650` and `0087b190`,
-/// when `008c7aa0` says so, otherwise `00575830`), takes the current node's
-/// door (`0055b980`) and moves to the next node. Answers -1 when there is a
-/// door and activating it (`00573170`) fails. When the path goes on and the
-/// actor's position is farther than the tolerance from the next node, the
-/// actor was not moved where expected: when the point differs from the
-/// position (`00439090`) a warning names the actor, the door and the door's
-/// cell (`005b5e40`), and the answer is -2. Otherwise `point` becomes the
-/// actor's position, and the answer is 1 (moving to the next node and
-/// clearing the distance traveled) when the stop test holds, else 0.
 pub fn virtual_actor_path_handler_use_door_at_node(
     e: &mut Engine,
     this: Ptr<VirtualActorPathHandler>,

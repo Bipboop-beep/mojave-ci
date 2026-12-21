@@ -37,7 +37,6 @@ fn write_vector(e: &mut Engine, p: Ptr<()>, v: [f32; 3]) {
 }
 
 // Typed from 004390c0
-/// Compares all three half-extent floats using the game's x87 equality checks.
 pub fn multi_bound_marker_data_extents_equal(
     e: &mut Engine,
     this: Ptr<MultiBoundMarkerData>,
@@ -212,9 +211,8 @@ pub fn multi_bound_marker_data_create_for_ref(e: &mut Engine, reference: Ptr<()>
 }
 
 // Typed from 00439940
-/// Checks the twelve selected edges of a reference's oriented eight-corner
-/// box against the cell rectangle. The executable returns the intersection
-/// result in `AL` despite Ghidra's `void` declaration.
+/// Checks the twelve selected edges of a reference's oriented eight-corner box against the cell
+/// rectangle.
 pub fn multi_bound_marker_data_intersects_cell(
     e: &mut Engine,
     reference: Ptr<()>,

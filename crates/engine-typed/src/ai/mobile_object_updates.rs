@@ -40,9 +40,8 @@ fn quiet_f32(value: f32) -> f32 {
 }
 
 // Typed from 00930c70
-/// Initializes or reconnects the character controller, optional limb bodies,
-/// world state and special actor geometry. Compiler exception-only SEH cleanup
-/// for temporary construction is not modeled.
+/// Initializes or reconnects the character controller, optional limb bodies, world state and
+/// special actor geometry.
 pub fn mobile_object_init_havok(e: &mut Engine, this: Ptr<MobileObject>) {
     typed_call!(
         crate::cell_refs::FAMILY,
@@ -634,9 +633,8 @@ pub fn mobile_object_init_havok(e: &mut Engine, this: Ptr<MobileObject>) {
 }
 
 // Typed from 009344d0
-/// Prepares and plays a dialogue sound, optionally loading lip animation,
-/// and returns its estimated duration. Compiler exception-only SEH cleanup
-/// is omitted; normal destruction of the local string and handles is kept.
+/// Prepares and plays a dialogue sound, optionally loading lip animation, and returns its estimated
+/// duration.
 #[allow(clippy::too_many_arguments)]
 pub fn fn_009344d0(
     e: &mut Engine,

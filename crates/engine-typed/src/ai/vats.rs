@@ -605,8 +605,7 @@ pub fn vats_get_count(e: &mut Engine, this: Ptr<Vats>) -> i32 {
 }
 
 // Typed from 009c6ba0
-/// `VATS::ClearData` (Xbox PDB): clears the command list, frees the camera shot and resets the
-/// camera fields, and stops the two image-space modifiers.
+/// `VATS::ClearData`: clears the command list, frees the camera shot and resets the camera fields.
 pub fn vats_clear_data(e: &mut Engine, this: Ptr<Vats>) {
     typed_call!(
         crate::ai::FAMILY,
@@ -630,14 +629,7 @@ pub fn vats_clear_data(e: &mut Engine, this: Ptr<Vats>) {
 }
 
 // Typed from 009c6c30
-/// `VATS::SetMode` (Xbox PDB): changes the mode (`force` runs the change even when the mode is the
-/// same). The player becomes the current actor, then per mode: 0 (none) destroys the two special
-/// actors, resets the timers, the camera and the image-space modifiers and un-equips the stored
-/// weapon; 2 (menu) and 3 (scan) clear the stored weapon and create the VATS light when there is
-/// none; 4 (playback) clears the counters, stops the modifiers and starts the transition modifier.
-/// After the switch the mode is stored (a menu flag is set when it is 2) and, for mode 0, the HUD
-/// menu mode is restored. Modes 2 and 3 reposition the light for the target reference; mode 0
-/// removes the light from the scene.
+/// `VATS::SetMode`: changes the mode.
 pub fn vats_set_mode(e: &mut Engine, this: Ptr<Vats>, mode: i32, force: u8) {
     let current_mode = e.get(this, Vats::eMode);
     if mode != current_mode || force != 0 {
@@ -978,12 +970,8 @@ fn create_light_when_missing(e: &mut Engine, site: u32) {
 }
 
 // Typed from 009c86b0
-/// `VATS::FreeHeadAction` (Xbox PDB): deletes the first command and removes it from the list,
-/// frees the melee-attack idle, then keeps deleting the following commands while they have a
-/// target that reports `true` to the virtual call at `+0x22c` (argument 0), or are stranger
-/// commands whose target's value is above the integer setting at `0x011ce7e4`. When the command
-/// left at the head is a stranger (or miss-fortune) command, the current actor becomes that actor
-/// and its stat (`0x19` / `0x1c`) is incremented.
+/// `VATS::FreeHeadAction`: deletes the first command and removes it from the list, frees the
+/// melee-attack idle.
 pub fn vats_free_head_action(e: &mut Engine, this: Ptr<Vats>) {
     let list = this.addr();
     if list_is_empty(e, list) {
@@ -1113,8 +1101,7 @@ fn clear_melee_attack(e: &mut Engine, this: Ptr<Vats>) {
 }
 
 // Typed from 009c88a0
-/// Pops the last command of the list: stores its action number at `out_action` and its iron-sights
-/// flag at `out_iron_sights`, deletes it and removes it from the list.
+/// Pops the last command of the list.
 pub fn fn_009c88a0(e: &mut Engine, this: Ptr<Vats>, out_action: Ptr, out_iron_sights: Ptr) {
     let mut node = this.addr();
     while node != 0 {
@@ -1162,12 +1149,9 @@ fn remove_list_item(e: &mut Engine, list: u32, item: u32) {
 }
 
 // Typed from 009c8950
-/// `VATS::QuitVATSPlayback` (Xbox PDB): does nothing in mode 0, nor while the end countdown is
-/// running with an empty list, nor (unless `force` is set) when the current command is action 15.
-/// With `keep_current` set it only normalizes the current command (more than one fire shot is cut
-/// to one and the fake shots are cleared) and deletes every command after the first; otherwise it
-/// clears the command list, starts the end countdown from the setting at `0x011ce338` and resets
-/// the global time multiplier.
+/// `VATS::QuitVATSPlayback`: does nothing in mode 0, nor while the end countdown is running with an
+/// empty list, nor when the current command is action 15. With `keep_current` set it only
+/// normalizes the current command and deletes every command after the first.
 pub fn vats_quit_vats_playback(e: &mut Engine, this: Ptr<Vats>, force: u8, keep_current: u8) {
     let list = this.addr();
     if e.get(this, Vats::eMode) == 0 {
@@ -1234,11 +1218,7 @@ pub fn vats_quit_vats_playback(e: &mut Engine, this: Ptr<Vats>, force: u8, keep_
 }
 
 // Typed from 009c8ac0
-/// Writes a look-at position into `out` and returns `out`. It starts as the vector at
-/// `0x011f426c`; with a camera shot, the shot's own position replaces it. When that vector equals
-/// the global one (`004390c0` is the vector `==`), the player's float at `+0x698` builds a vertical
-/// offset that is added to a position taken from the current actor's model object, and the sum is
-/// the result.
+/// Writes a look-at position into `out` and returns `out`.
 pub fn fn_009c8ac0(e: &mut Engine, this: Ptr<Vats>, out: Ptr) -> Ptr {
     let mut position = read_vec3(e, DEFAULT_POSITION);
     let camera = e.get(this, Vats::pCamera);
@@ -1322,9 +1302,7 @@ pub fn fn_009c8ac0(e: &mut Engine, this: Ptr<Vats>, out: Ptr) -> Ptr {
 }
 
 // Typed from 009c8c40
-/// Stores the reference at `+0x20`. With a camera shot it updates the camera stage for the current
-/// command and, while the minimum timer is exactly 0.0, advances the camera shots until the stage
-/// is not above the shot's count or no further shot starts.
+/// Stores the reference at `+0x20`.
 pub fn fn_009c8c40(e: &mut Engine, this: Ptr<Vats>, reference: u32) {
     e.set(this, Vats::pLastProjectile, Ptr::new(reference));
     if e.get(this, Vats::pCamera).is_null() {
@@ -1388,11 +1366,8 @@ struct RayBlocks {
 }
 
 // Typed from 009c8f20
-/// `VATS::GetLineOfSight` (Xbox PDB): true when no other reference is in the way between the
-/// current actor and the command's target. The target must be an actor (virtual call `+0x100`)
-/// with an object at `+0x40` of its process; both positions are raised by 60.0 and a ray is cast
-/// on the target's object with the layer pair `0x27` / `0x26206`; the first hit whose 3D object
-/// resolves to a reference other than the target and the current actor blocks the sight.
+/// `VATS::GetLineOfSight`: true when no other reference is in the way between the current actor and
+/// the command's target.
 pub fn vats_get_line_of_sight(
     e: &mut Engine,
     _unused_0: Ptr<Vats>,
@@ -1674,15 +1649,7 @@ fn cast_line_of_sight_ray(e: &mut Engine, blocks: &RayBlocks, actor: u32, base: 
 }
 
 // Typed from 009c9280
-/// `VATS::UpdateMeleeAttack` (Xbox PDB): for a command with fire shots left, when the current
-/// actor is one of the two special actors or the command is a melee command and it has a target:
-/// the reach is the stranger setting (stranger and miss-fortune commands, which also restore the
-/// actor's alpha to 1.0 and play the stranger sound when it was not 1.0) or the weapon's reach
-/// (scaled by one of two settings for an unarmed or a ranged-kind weapon); the actor is moved to
-/// the safe path point at that reach from the target (the player's location first for the special
-/// actors) and faces the target, falling back to the target's own position (also for the player
-/// when `GetLineOfSight` fails). Then the idle for the pair is chosen from the idle manager; one
-/// that is not in animation group section 4 is reported and dropped.
+/// `VATS::UpdateMeleeAttack`.
 pub fn vats_update_melee_attack(e: &mut Engine, this: Ptr<Vats>, command: Ptr<VatsCommand>) {
     if e.get(command, VatsCommand::cFireShots) == 0 {
         return;
@@ -1910,16 +1877,7 @@ fn restore_alpha(e: &mut Engine, special_actor: u32) {
 }
 
 // Typed from 009c95e0
-/// Decides the camera stage (`0x011f21b8`, 0 = undecided) for a command (unnamed in the engine
-/// map). A melee command only acts while the stage is 0: it goes to stage 2 when the animation's
-/// action object is missing, or its record tests say so, or the target answers `true` to the
-/// virtual call `+0x22c` (argument 0); at stage 2 with the minimum timer exactly 0.0 the camera
-/// shots then advance. Action 18 goes to stage 2 and sets the flag byte `+0x76` of the camera
-/// shot. For other commands the stage becomes 1 when the first reference (`+0x1c`) exists and the
-/// stage is 0; without both references it moves from 1 to 2; without the first reference alone it
-/// is 2; with both it is 2 when there is no camera or the shot's word `+0x38` is 2; the stage is
-/// also 2 when the distance from the first (and then the second) reference to the target exceeds
-/// the target's bound value plus the distance setting.
+/// Decides the camera stage for a command.
 pub fn fn_009c95e0(e: &mut Engine, this: Ptr<Vats>, command: Ptr<VatsCommand>) {
     if typed_call!(
         crate::ai::FAMILY,
@@ -2180,11 +2138,7 @@ fn advance_cameras_at_stage_two(e: &mut Engine, this: Ptr<Vats>) {
 }
 
 // Typed from 009c9920
-/// `VATS::UseNextCamera` (Xbox PDB): moves to the camera shot after the current one in the camera
-/// list. The old shot is freed, the new one's minimum time raises the minimum timer when larger,
-/// and the first-person view is switched on when the shot has flag `0x08` (else the "switch first
-/// person off again" flag is set); the result is true. At the end of the list an uninitialized
-/// shot is freed and the result is false.
+/// `VATS::UseNextCamera`: moves to the camera shot after the current one in the camera list.
 pub fn vats_use_next_camera(e: &mut Engine, this: Ptr<Vats>) -> bool {
     let mut node = e.get(this, Vats::pCameraList).addr();
     let mut started = false;
@@ -2272,11 +2226,7 @@ pub fn vats_use_next_camera(e: &mut Engine, this: Ptr<Vats>) -> bool {
 }
 
 // Typed from 009c9ae0
-/// Places the VATS light for an actor reference: for an actor with a 3D object and a process, the
-/// light's position is the actor's bound centre offset along the direction from the reference to
-/// the current actor (the direction is rotated by an angle setting and scaled by a setting), plus
-/// a height setting; its range, direction and colour are set from a trace result and the
-/// settings. Nothing happens when the VATS object holds no light.
+/// Places the VATS light for an actor reference.
 pub fn fn_009c9ae0(e: &mut Engine, this: Ptr<Vats>, actor: u32) {
     if !e.vcall(actor, 0x100, &args![]).bool() {
         return;
@@ -2593,9 +2543,7 @@ pub fn fn_009c9ae0(e: &mut Engine, this: Ptr<Vats>, actor: u32) {
 }
 
 // Typed from 009c9e90
-/// Removes every command whose target is `reference` from the command list (the head node is
-/// popped in place, a later node is unlinked); the target reference global is cleared when it was
-/// this reference.
+/// Removes every command whose target is `reference` from the command list.
 pub fn fn_009c9e90(e: &mut Engine, this: Ptr<Vats>, reference: u32) {
     if reference == e.global::<u32>(TARGET_REFERENCE) {
         e.set_global(TARGET_REFERENCE, 0u32);
@@ -2634,8 +2582,8 @@ pub fn fn_009c9e90(e: &mut Engine, this: Ptr<Vats>, reference: u32) {
 }
 
 // Typed from 009c9f60
-/// `VATS::IsMeleeCommand` (Xbox PDB): true when the command's action is one of 0, 1, 2, 0x10,
-/// 0x11, 0x14, 0x15. With a null `command` the first item of the list is used instead.
+/// `VATS::IsMeleeCommand`: true when the command's action is one of 0, 1, 2, 0x10, 0x11, 0x14,
+/// 0x15. With a null `command` the first item of the list is used instead.
 pub fn vats_is_melee_command(e: &mut Engine, this: Ptr<Vats>, command: Ptr<VatsCommand>) -> bool {
     let mut command = command.addr();
     if command == 0 {
@@ -2648,11 +2596,7 @@ pub fn vats_is_melee_command(e: &mut Engine, this: Ptr<Vats>, command: Ptr<VatsC
 }
 
 // Typed from 009c9fe0
-/// Writes a position into `out` and returns `out`. It starts as the centre of the current actor's
-/// model bound. When the first command has a target, or the target reference global is set, that
-/// reference's 3D bound centre (or its position without a 3D object) is the aim point; the vector
-/// from the start to the aim point is normalized and rebuilt (times its own length), multiplied by
-/// `distance`, divided by the float at `0x01016410` and added to the start.
+/// Writes a position into `out` and returns `out`.
 pub fn fn_009c9fe0(e: &mut Engine, this: Ptr<Vats>, out: Ptr, distance: f32) -> Ptr {
     let actor = e.global::<u32>(CURRENT_ACTOR);
     let model = typed_call!(
@@ -2769,8 +2713,7 @@ pub fn fn_009c9fe0(e: &mut Engine, this: Ptr<Vats>, out: Ptr, distance: f32) -> 
 }
 
 // Typed from 009ca1f0
-/// Starts a VATS playback with action 15: quits any playback, appends a new command (action 15,
-/// success set, the player as target), switches to mode 4 and sets the HUD menu mode to 4.
+/// Starts a VATS playback with action 15.
 pub fn fn_009ca1f0(e: &mut Engine, this: Ptr<Vats>) {
     typed_call!(
         crate::ai::FAMILY,
@@ -2830,11 +2773,7 @@ fn new_command(e: &mut Engine) -> Ptr<VatsCommand> {
 }
 
 // Typed from 009ca2c0
-/// Starts a VATS playback with action 18 against `target`: quits any playback, appends a new
-/// command (action 18, success set) whose hit data gets the limb (`-1` becomes 0) at `+0x10` and,
-/// when the player's process has a value at its virtual call `+0x148`, that value's number at
-/// `+0x30`; the hit data's counter (`0x10`, 1) is set, the player becomes the current actor and
-/// the mode becomes 4.
+/// Starts a VATS playback with action 18 against `target`.
 pub fn fn_009ca2c0(e: &mut Engine, this: Ptr<Vats>, target: u32, limb: i32) {
     typed_call!(
         crate::ai::FAMILY,
@@ -2890,8 +2829,8 @@ pub fn fn_009ca2c0(e: &mut Engine, this: Ptr<Vats>, target: u32, limb: i32) {
 }
 
 // Typed from 009ca410
-/// `VATS::ClearCommandList` (Xbox PDB): frees the melee-attack idle and deletes every command,
-/// popping the list until it is empty.
+/// `VATS::ClearCommandList`: frees the melee-attack idle and deletes every command, popping the
+/// list until it is empty.
 pub fn vats_clear_command_list(e: &mut Engine, this: Ptr<Vats>) {
     clear_melee_attack(e, this);
     let list = this.addr();
@@ -2921,13 +2860,7 @@ fn current_actor(e: &Engine) -> u32 {
 }
 
 // Typed from 009c7240
-/// The per-frame update of the VATS playback (unnamed in the engine map). It stores `mode == 4` in
-/// the flag at `0x012677cc` and does nothing else outside mode 4. With commands in the list it
-/// advances the camera timers and picks the camera shots for the head command, evaluates the
-/// command, plays its camera, starts and frees its action (`FreeHeadAction`) and passes the
-/// time that action leaves over to the player's virtual call `+0x33c`; with an empty list the end
-/// countdown runs down, and when it ends the VATS mode is left (the kill count turns into an
-/// entry-point bonus on an actor value). Finally the target reference's light is repositioned.
+/// The per-frame update of the VATS playback.
 pub fn fn_009c7240(e: &mut Engine, this: Ptr<Vats>) {
     let list = this.addr();
     let playing = e.get(this, Vats::eMode) == 4;

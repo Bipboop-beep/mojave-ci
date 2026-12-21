@@ -351,27 +351,7 @@ fn copy_location(e: &mut Engine, to: u32, from: u32) {
 }
 
 // Typed from 009887b0
-/// Updates the group's `CombatTarget` for `target` and reports it:
-/// `*detection_level` gets its `iDetectionLevel` (-100 when the group has
-/// no such target), `*detected_time` its `fLastDetectedTimeStamp`
-/// (`-FLT_MAX` without a target), and `*line_of_sight` / `*view_360` the
-/// `DetectionState` flags of `actor` about the target.
-///
-/// When the target's detection was updated after the clock
-/// (`fDetectionLevelUpdateTimeStamp` not before now), only `actor`'s own
-/// state is read. Otherwise every member's state about the target is
-/// visited (or a fresh state when member and target both have processes
-/// and are within `sqrt(67108864)`): line-of-sight and 360° counts, the
-/// highest detection level (raised to the event level when it is one above
-/// the level setting; a member whose combat controller targets the target
-/// and whose combat state `0099a360` refuses keeps the old level), and the
-/// newest detected position when the old one has no space. The level is
-/// then forced above the setting for a target noticed within a second,
-/// search dialogue is started for an undetected target (`fLastDetected`
-/// never set: members get `SetActionFlag(0x8000)` and topic 3, else topic
-/// 9), and time stamps and locations are refreshed; a strong detection
-/// event younger than 5 seconds adds a search location whose radius
-/// grows with the event level.
+/// Updates the group's `CombatTarget` for `target` and reports it.
 #[allow(clippy::too_many_arguments)]
 pub fn fn_009887b0(
     e: &mut Engine,

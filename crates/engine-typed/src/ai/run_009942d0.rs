@@ -58,22 +58,7 @@ fn item(e: &mut Engine, node: u32) -> u32 {
 }
 
 // Typed from 00994350
-/// Unnamed in the engine map (`thiscall`, `RET 0x10`): checks step `index` (with `action`
-/// and `value`) against every later step. For a later step whose action is `action`
-/// itself, or one whose list at `+0x14` (`007d6bb0`) has, for each of `action`'s items,
-/// an item with the same first word (`00559450`), the step is moved: when it has no parent
-/// or its parent's index (`00994270`) is before the later step, the function returns true;
-/// otherwise the steps from `index + 1` up to the parent are moved down one place and the
-/// step goes just before its parent (returns false). For any other later step, each item
-/// of `action`'s list is matched against the later action's second list (`0048d150`):
-/// for a pair with the same first word, both items' values (`00726070`, resolved by
-/// `fn_009947f0` on `context` with `value` and the later step's value as defaults) are
-/// compared; when the later one is not -1 and differs, either the step is moved after
-/// the later step (or before its parent, when it has one; not when that is not after
-/// `index`), or, when the later action has flag 1 (`00994250`), the step's parent chain
-/// reaches the later step, or the move is not possible, a new step is inserted before the
-/// later step (`action`, the later value, key 0, parent the step after it; the array is
-/// reallocated one longer). Both return false. Returns true when no later step matters.
+/// Unnamed in the engine map: checks step `index` against every later step.
 pub fn fn_00994350(
     e: &mut Engine,
     this: Ptr,
@@ -391,8 +376,7 @@ pub fn fn_00994350(
 }
 
 // Typed from 00994830
-/// Unnamed in the engine map (`cdecl`, one word): whether `value` (signed) is in
-/// `-0xffea..-0xffe7` (`0xffff0016`, `0xffff0017`, `0xffff0018`).
+/// Unnamed in the engine map: whether `value` is in `-0xffea..-0xffe7`.
 pub fn fn_00994830(_e: &mut Engine, value: i32) -> bool {
     (-0xffea..-0xffe7).contains(&value)
 }

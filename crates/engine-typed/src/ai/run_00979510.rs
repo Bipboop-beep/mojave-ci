@@ -40,9 +40,7 @@ fn drain(e: &mut Engine, list: u32) {
 }
 
 // Typed from 00979c80
-/// `CombatAction` destructor body (by its vtable, `0108cab8`): frees every
-/// entry of the lists at +0x14, +0x04, +0x0C and +0x1C (in that order),
-/// then destroys the lists (+0x1C, +0x14, +0x0C, +0x04, `007b9000`).
+/// `CombatAction` destructor body.
 pub fn fn_00979c80(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, COMBAT_ACTION_VTABLE);
@@ -98,15 +96,7 @@ const CHILD_LENGTH: u32 = 0x0063_9b20;
 const CHILD_SET_LENGTH: u32 = 0x004e_e4b0;
 
 // Typed from 009795e0
-/// Scales the beam geometry `node` by `scale` (`RET 8`; `this` is not read):
-/// the node's scale (`00537b10` +0xC) and the vector `00537b10` gives
-/// (`00439180`); then, for geometry data (`005495f0`) of the `01202558` kind,
-/// the length of every child of the `01202508` kind of a node of the
-/// `012024e0` kind (`00639b20`, `004ee4b0`); for skinned data whose slot
-/// 0x8C holds, the y of each vertex through the accessor (`00534570`,
-/// `0065b390`) while the data is locked (`00a67360(1)` ... `00a673d0`);
-/// otherwise the y of each vertex (+4 of 12-byte entries) and of each entry
-/// of the second array (+4 of 8-byte entries).
+/// Scales the beam geometry `node` by `scale`.
 pub fn fn_009795e0(e: &mut Engine, _this: Ptr, node: u32, scale: f32) {
     let scale_bits = scale.to_bits();
     if node == 0 {
@@ -363,12 +353,7 @@ pub fn fn_009795e0(e: &mut Engine, _this: Ptr, node: u32, scale: f32) {
 }
 
 // Typed from 00979840
-/// The length of the beam geometry `node` (`RET 4`; `this` is not read):
-/// 0.0 without geometry data; for data of the `01202558` kind the first
-/// nonzero length (`00639b20`) of a child of the `01202508` kind (nodes of
-/// the `012024e0` kind only); otherwise the largest vertex y above 0.0,
-/// through the accessor while skinned data is locked, else from the vertex
-/// array.
+/// The length of the beam geometry `node`.
 pub fn fn_00979840(e: &mut Engine, _this: Ptr, node: u32) -> f32 {
     let data = typed_call!(
         crate::cell_refs::FAMILY,
@@ -573,13 +558,7 @@ pub fn fn_00979840(e: &mut Engine, _this: Ptr, node: u32) -> f32 {
 }
 
 // Typed from 00979a70
-/// Stretches the beam's 3D `node` to `length` (`RET 0xC`): with a positive
-/// `current` length the node's translation is scaled by `length / current`
-/// (`0043c490`, `00439180`, `00440460`). A node of the `011f4acc` kind gets
-/// its geometry scaled by `length` over `current` (or, when `current` is not
-/// positive, over its own length `fn_00979840`) unless that is 0.0
-/// (`fn_009795e0`); any other node passes both on to its children (slot 0xC,
-/// `0043b480`, `0043b4a0`).
+/// Stretches the beam's 3D `node` to `length`.
 pub fn fn_00979a70(e: &mut Engine, this: Ptr, node: u32, length: f32, current: f32) {
     if node == 0 {
         return;

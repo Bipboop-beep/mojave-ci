@@ -47,11 +47,7 @@ fn resolve_reference(e: &mut Engine, id: u32) -> u32 {
 }
 
 // Typed from 009f25f0
-/// Unnamed in the engine map (`thiscall`, `RET 4`; a package's load fix-up):
-/// `TESPackage::InitLoadGame` with `buffer`, the saved ids at `+0xa0` and `+0xa4` resolved
-/// to references, and each id of the list at `+0x98` too; an item that is 0 or does not
-/// resolve is removed (after the previous node with `00905330`, or as the first node with
-/// `0063f7b0`, which leaves the walk on the same node).
+/// Unnamed in the engine map.
 pub fn fn_009f25f0(e: &mut Engine, this: Ptr, buffer: u32) {
     let p = this.addr();
     typed_call!(

@@ -254,14 +254,7 @@ fn player_pointer(e: &Engine) -> u32 {
 }
 
 // Typed from 008daa20
-/// `HighProcess::CalculateMoveMode` (Xbox PDB): returns the move mode word
-/// for `actor`. 0 when `00437bf0` or `00437bd0` hold; 0x201 when the actor's
-/// forced-run byte `+0x124` is set (`008d8220`), the running package passes `0067a480`
-/// or `00493bb0` holds; otherwise 0x201 when `run_flag`, 0x101 when
-/// `walk_flag`, else it compares the three distances: with bit 0x200 of the
-/// actor's move mode set, 0x101 only if `walk_limit > distance`, else 0x201;
-/// without it 0x201 only if `distance > run_limit`, else 0x101 (unordered
-/// values give 0x201 and 0x101 respectively, as the x87 flags do).
+/// `HighProcess::CalculateMoveMode`.
 #[allow(clippy::too_many_arguments)]
 pub fn high_process_calculate_move_mode(
     e: &mut Engine,
@@ -370,19 +363,8 @@ pub fn high_process_calculate_move_mode(
 }
 
 // Typed from 008dab40
-/// `HighProcess::SetupSpecialIdle` (Xbox PDB): starts the special idle `idle`
-/// (or picks one) on `actor`; true when one was started. The actor must be an
-/// actor with an animation, in state 0, 4 or 9, not paused, without a package
-/// flagged in bit 24 (`fn_008dade0`); when no idle is given, or `check_conditions`
-/// is set and the idle's conditions (`00436aa0` + `00680c30`, evaluated for
-/// the actor and the process' target) fail or the actor may not use it
-/// (`008b2010`), one is chosen by the idle manager (`00600950`) when the
-/// animation allows it and the actor has no anim action or `play_type` is 2.
-/// It needs the animation to be done playing (`004985f0`), an idle given,
-/// the actor to be the player or `start_anyway`. The idle goes to
-/// `pIdleToPlay` with `play_type`; the player's is played at once with
-/// `finish_now` (virtual `+0x70c`), any other actor queues the
-/// post-animation action 0x10 (virtual `+0x614`).
+/// `HighProcess::SetupSpecialIdle`: starts the special idle `idle` on `actor`; true when one was
+/// started.
 #[allow(clippy::too_many_arguments)]
 pub fn high_process_setup_special_idle(
     e: &mut Engine,
@@ -1695,19 +1677,7 @@ fn greet_next_response(e: &mut Engine, g: &mut Greet) {
 }
 
 // Typed from 008dbe30
-/// `HighProcess::ProcessGreet` (Xbox PDB): the greeting step of a package
-/// (called with the actor, the topic to say or null, an unused word, `stop`
-/// stored in `bStop`, `reuse_held_topic` and `say_to`). Does nothing more once a
-/// lip file is being waited for (`bWaitingForLipFile`). With a topic, a
-/// queued lip animation or a failed lip file it starts or continues the
-/// dialogue item: `greet_continue_running` when a greeting topic is held
-/// (`pGreetTopic`) and `reuse_held_topic` is 0 or lip data waits (it replaces
-/// the held item with a new one unless `reuse_held_topic` is set),
-/// `greet_new_greeting` otherwise; with none of them it counts the delay down
-/// (`greet_idle`). When the delay ran out and the voice has finished
-/// (`BSSoundHandle::IsPlaying`) it moves to the next response or clears the
-/// greeting. Ends with `0057bd60(actor, 0)` except when it left at the
-/// lip-file test. C++ exception states are not translated.
+/// `HighProcess::ProcessGreet`: the greeting step of a package.
 #[allow(clippy::too_many_arguments)]
 pub fn high_process_process_greet(
     e: &mut Engine,

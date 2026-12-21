@@ -95,21 +95,7 @@ fn splatter_root(e: &mut Engine) -> u32 {
 }
 
 // Typed from 004de600
-/// Per-frame step over the splatters of `ScreenCustomSplatter::spRoot`
-/// (the statics are those of the Xbox PDB `ScreenCustomSplatter`; the
-/// method name is not confirmed). Does nothing while `bEnabled` is 0.
-/// Otherwise, for every child that carries the `"CSD"` extra data: adds the
-/// frame time to `fAge`; an age that reached `fDuration` takes the child's
-/// `uiCount` off the global count and detaches the child (virtual `+0xf0`
-/// with the index, which is not adjusted for the shifted children); a
-/// younger one gets its `fAlpha` (`1 - lerp(0, 1, start, fDuration, age)`
-/// once the fade has begun: with `bSecondsForFade` clear when
-/// `age / fDuration >= fFadeTime` and `start = fBloodSplatterFadeStart *
-/// fDuration`; set when `age >= fDuration - fFadeTime` and `start =
-/// (fDuration - fFadeTime) / fDuration * fDuration`) and is updated with the
-/// age as time. Afterwards the flare statics are refreshed from the two
-/// flare settings and the fade-in static rises by `frame time / 0.4`
-/// (capped at 1.0) while below 1.0.
+/// Per-frame step over the splatters of `ScreenCustomSplatter::spRoot`.
 pub fn fn_004de600(e: &mut Engine) {
     if e.mem.u8(SPLATTER_ENABLED) == 0 {
         return;
@@ -274,15 +260,7 @@ pub fn fn_004de600(e: &mut Engine) {
 }
 
 // Typed from 004de8e0
-/// Adds a splatter (`ScreenCustomSplatter` statics, method name not
-/// confirmed; cdecl, five words). Does nothing while `bEnabled` is 0 or
-/// `count` is 0. Creates the splatter node (`004df040(count, argument_4,
-/// argument_5)`), adds `count` to the global count, gives the node a
-/// `BSCustomSplatterExtraData` (age 0, the duration, alpha 1, `count`; the
-/// duration is `duration` when it is above 0, else `fBloodSplatterDuration`)
-/// and the name `"ScreenSplatterRoot"`, attaches it to `spRoot`, hands the
-/// alpha's address to the shader properties below it and updates `spRoot`
-/// with time 0.
+/// Adds a splatter.
 pub fn fn_004de8e0(
     e: &mut Engine,
     count: u32,

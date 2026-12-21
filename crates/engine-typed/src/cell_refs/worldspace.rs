@@ -137,8 +137,8 @@ const FLOAT_HALF: u32 = 0x0101_6248;
 const DOUBLE_ONE: u32 = 0x0101_2070;
 
 // Typed from 00586340
-/// Whether this world space takes value number `which` (0 to 5) from its parent: bit
-/// `which` of `sParentUseFlags`. Any other number: true.
+/// Whether this world space takes value number `which` from its parent: bit `which` of
+/// `sParentUseFlags`.
 pub fn fn_00586340(e: &mut Engine, this: Ptr<TESWorldSpace>, which: i32) -> bool {
     if !(0..6).contains(&which) {
         return true;
@@ -166,15 +166,7 @@ fn list_is_empty(e: &mut Engine, node: u32) -> bool {
 }
 
 // Typed from 00586500
-/// Writes into `out` (a `BSStringT`) the name of the place at the point
-/// (`x`, `y`, `z`) of this world space: the name of the region data of the
-/// cell there (through slot `+0x28` of the region data), else the cell's own
-/// name; with no cell at the point, the best of the region data entries of
-/// the data handler's list whose world space is this one and whose area holds
-/// the point (preferring entries with the flag at `+4`, then the higher byte
-/// at `+6`); at last the world space's own name and `00586980`'s text. The
-/// last answer is cached per world space and point; the function returns
-/// whether the text differs from the cached one, which it then replaces.
+/// Writes into `out` the name of the place at the point of this world space.
 pub fn fn_00586500(
     e: &mut Engine,
     this: Ptr<TESWorldSpace>,
@@ -624,12 +616,7 @@ fn best_region_name(e: &mut Engine, this: Ptr<TESWorldSpace>, out: Ptr, handler:
 }
 
 // Typed from 00588e40
-/// `TESWorldSpace::AdjustMapMarkerCoord` (Xbox PDB): converts the position
-/// (three floats at `coords`) between world and map space. With `to_map`
-/// set it first subtracts the map offsets (x, y); then, when the map scale
-/// is neither 1 nor 0, it recentres on the middle of the minimum and maximum
-/// coordinates, scales by the scale (or its inverse when `to_map` is set)
-/// and moves back; without `to_map` it finally adds the map offsets.
+/// `TESWorldSpace::AdjustMapMarkerCoord`: converts the position between world and map space.
 pub fn tes_world_space_adjust_map_marker_coord(
     e: &mut Engine,
     this: Ptr<TESWorldSpace>,

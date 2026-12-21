@@ -174,11 +174,7 @@ fn held(e: &mut Engine, this: u32, offset: u32) -> u32 {
 }
 
 // Typed from 0081f580
-/// The second `MagicShaderHitEffect` constructor (`thiscall`, `RET 0xC`: the
-/// target, the effect shader, the lifetime): as `0081f350` but with the
-/// shader given (`pEffectData`), `MagicHitEffect`'s constructor with the
-/// target and 0, and the lifetime stored (a negative one becomes the
-/// largest `float`, `01016970`). Returns `this`.
+/// The second `MagicShaderHitEffect` constructor.
 pub fn fn_0081f580(
     e: &mut Engine,
     this: Ptr<MagicShaderHitEffect>,
@@ -306,23 +302,7 @@ pub fn fn_0081f580(
 }
 
 // Typed from 00820f30
-/// `MagicShaderHitEffect::Update` (engine map; `thiscall`, `RET 4`: the
-/// elapsed seconds; answers a byte). When `MagicHitEffect::Update` answers
-/// false or the target has no 3D, slot +0xC8 runs and the answer is false.
-/// Otherwise `fAlphaTimer` advances, slot +0xCC runs, and an alpha scale is
-/// found (1.0; for an actor target whose shader is not `0080d0d0`'s: the
-/// target's alpha above 0.99 is lowered once a texture effect has its +0x6C
-/// object, and the scale is the 3D's `006d2c40` value or the target's slot
-/// +0x420, divided by the target's alpha when that is above 0). With
-/// particle properties and a particle node, the particles are stepped
-/// (`00507da0` with their total rate, then each property's share,
-/// `00821600`, `00821620`, `UpdateParticles`); with add-ons the add-on
-/// alpha and scale fade (`0040ebd0`, `00404010`) and are applied
-/// (`RecursiveSetPropertyFadeAlpha`, `00440490`). With a texture effect it
-/// is updated (`00507e30`) and its +0x18 and +0x28 scaled. Any particle
-/// still alive, positive fade or texture alpha keeps the effect; a finished
-/// effect with nothing left releases an actor target's process (slot
-/// +0x580 with 1, 1, 0), runs slot +0xC8 and answers false.
+/// `MagicShaderHitEffect::Update`.
 pub fn magic_shader_hit_effect_update(
     e: &mut Engine,
     this: Ptr<MagicShaderHitEffect>,
@@ -794,13 +774,7 @@ fn fade_clamp(e: &mut Engine, value: u32) -> u32 {
 }
 
 // Typed from 008216c0
-/// `MagicShaderHitEffect::ResetAlphaTimer` (engine map; `thiscall`): the
-/// texture effect's larger alpha (`00404010` of its +0x38 and +0x48, 0.0
-/// without one; a weapon enchantment clears both and uses 0.0) sets
-/// `fAlphaTimer`: the shader's `00759450` time scaled by that alpha over
-/// the shader's `009a7c40` alpha when it is below it, otherwise the
-/// `00759450` time itself; each particle property gets the timer
-/// (`00ba6cf0`).
+/// `MagicShaderHitEffect::ResetAlphaTimer`.
 pub fn magic_shader_hit_effect_reset_alpha_timer(e: &mut Engine, this: Ptr<MagicShaderHitEffect>) {
     let base = this.addr();
     let mut alpha = 0u32;
@@ -884,24 +858,7 @@ pub fn magic_shader_hit_effect_reset_alpha_timer(e: &mut Engine, this: Ptr<Magic
 }
 
 // Typed from 008217e0
-/// `MagicShaderHitEffect::UpdatePosition` (engine map; `thiscall`). For the
-/// player's effect (the target `00441110` is the player) it notes whether
-/// the player's active hit effect (`00820bf0`) is this one and whether the
-/// player is in first person (the player's 3D `00950bb0(0)` passes
-/// `00456610`). The 3D is the player's (`00950bb0(0)`), the target's (slot
-/// +0x1D0), or for a weapon enchantment the attach point (`00820c10`).
-/// With a particle node and 3D (and not the player's active effect): the
-/// rotation (the 3D's for a weapon enchantment, else `011a9448`'s nine
-/// words) and position are given to the particle node; in first person
-/// with a first-person 3D (`00950bb0(1)`), the node is attached under
-/// `00653270`'s node there (its slot +0xDC with 1) when it is not its parent
-/// yet, and placed relative to its parent (inverse rotation, the offset of
-/// the 3D from the parent) and updated at time 0. Finally `0081bc70` gets
-/// the particle node, or 0 in first person or for the player's active
-/// effect.
-///
-/// The stack frame is modelled as a block of the frame's size, the locals
-/// at their `EBP` offsets.
+/// `MagicShaderHitEffect::UpdatePosition`.
 pub fn magic_shader_hit_effect_update_position(e: &mut Engine, this: Ptr<MagicShaderHitEffect>) {
     let base = this.addr();
     e.with_stack(0xe8, |e, frame| {
@@ -1321,10 +1278,7 @@ pub fn magic_shader_hit_effect_update_position(e: &mut Engine, this: Ptr<MagicSh
 }
 
 // Typed from 00821ed0
-/// `MagicShaderHitEffect::LoadGame` (engine map; `thiscall`, `RET 8`): the
-/// base's load and `fAlphaTimer`; from save version 0x37 also
-/// `bWeaponEnchantment` and the worn object (an id's form cast to
-/// `TESBoundObject`, kept only when the id is not 0).
+/// `MagicShaderHitEffect::LoadGame`.
 pub fn magic_shader_hit_effect_load_game(
     e: &mut Engine,
     this: Ptr<MagicShaderHitEffect>,

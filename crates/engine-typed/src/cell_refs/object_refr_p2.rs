@@ -200,9 +200,7 @@ fn extra_data_of(e: &mut Engine, this: u32, kind: u32) -> u32 {
 }
 
 // Typed from 00567f80
-/// `TESObjectREFR::GetMarkerUsed` (Xbox PDB): whether marker `index` is used:
-/// by the used-marker extra when the base form is furniture (type 0x27), else
-/// (unless `ignore_reserved`) by the reserved-marker extra.
+/// `TESObjectREFR::GetMarkerUsed`.
 pub fn tes_object_refr_get_marker_used(
     e: &mut Engine,
     this: Ptr<TESObjectREFR>,
@@ -319,9 +317,7 @@ fn update_marker_extra(
 }
 
 // Typed from 00568020
-/// `TESObjectREFR::SetMarkerUsed` (Xbox PDB): for a furniture reference
-/// (base form type 0x27) sets marker `index` used or free in the used-marker
-/// extra (kind 0x12), see [`update_marker_extra`].
+/// `TESObjectREFR::SetMarkerUsed`.
 pub fn tes_object_refr_set_marker_used(
     e: &mut Engine,
     this: Ptr<TESObjectREFR>,
@@ -342,10 +338,7 @@ pub fn tes_object_refr_set_marker_used(
 }
 
 // Typed from 00568260
-/// `TESObjectREFR::HasFreeMarker` (Xbox PDB): whether
-/// [`tes_object_refr_get_first_free_marker_index`] finds a marker; false
-/// without a base form, and for a base form that is not furniture when
-/// `used_only` is set.
+/// `TESObjectREFR::HasFreeMarker`.
 pub fn tes_object_refr_has_free_marker(
     e: &mut Engine,
     this: Ptr<TESObjectREFR>,
@@ -372,12 +365,7 @@ pub fn tes_object_refr_has_free_marker(
 }
 
 // Typed from 005682c0
-/// `TESObjectREFR::GetFirstFreeMarkerIndex` (Xbox PDB): for furniture the
-/// first of the 0x1e markers that the furniture form enables and that is not
-/// used (nor, unless `used_only`, reserved); for another base form 0 when
-/// the single marker 0 is free (and `used_only` is not set, and one of the
-/// two extras exists, or neither does); -1 when there is none or no base
-/// form.
+/// `TESObjectREFR::GetFirstFreeMarkerIndex`.
 pub fn tes_object_refr_get_first_free_marker_index(
     e: &mut Engine,
     this: Ptr<TESObjectREFR>,
@@ -480,9 +468,8 @@ pub fn tes_object_refr_get_first_free_marker_index(
 }
 
 // Typed from 00568480
-/// Not named in the Xbox PDB: frees all 0x1e markers of a furniture
-/// reference (`SetMarkerUsed(i, 0)` and `SetMarkerReserved(i, 0)` for each);
-/// nothing for another base form.
+/// Not named in the Xbox PDB: frees all 0x1e markers of a furniture reference; nothing for another
+/// base form.
 pub fn fn_00568480(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     let me = this.addr();
     if base_type(e, me) == Some(0x27)
@@ -524,14 +511,7 @@ fn marker_heading(e: &mut Engine, this: u32, entry: u32) -> f32 {
 }
 
 // Typed from 00568500
-/// `TESObjectREFR::GetMarkerAtIndex` (Xbox PDB): for a furniture reference
-/// with a loaded 3D whose furniture markers (`BSFurnitureMarker::Find`) have
-/// an entry `index`: copies the entry's four words to `out`, moves its
-/// position (the vector `006815c0(out)` gives) by the reference's orientation
-/// and location (`NiMatrix3::TransformVertices`, one vertex, written back to
-/// `out`), and sets the entry's heading (`FurnitureMark::SetHeading`) to the
-/// reference's rotation about z plus the entry's own. Returns whether the
-/// entry exists.
+/// `TESObjectREFR::GetMarkerAtIndex`.
 pub fn tes_object_refr_get_marker_at_index(
     e: &mut Engine,
     this: Ptr<TESObjectREFR>,
@@ -633,18 +613,8 @@ pub fn tes_object_refr_get_marker_at_index(
 }
 
 // Typed from 005686b0
-/// `TESObjectREFR::GetClosestFreeMarker` (Xbox PDB), `RET 0x18`: of the free
-/// furniture markers the closest to `from` (distance of the transformed
-/// marker positions, `00457990` of the difference `00439ef0`). A free
-/// marker is one the furniture enables, `GetMarkerUsed(i, ignore_reserved)`
-/// does not report, and whose kind is a sit marker with `sit` set or a sleep
-/// marker with `sleep` set, or neither kind. The chosen index is stored in
-/// `*index_out`, and `mark` (a `FurnitureMark`) gets the kind, the position
-/// and the heading. Without a loaded 3D, and for a reference that is not
-/// furniture and `ignore_reserved` is 0, `mark` gets the reference's own
-/// location and heading 0 and `*index_out` is -1 (true for the non-furniture
-/// case, false for furniture without 3D). The scratch arrays of the exe's
-/// stack (`alloca`) are heap blocks here.
+/// `TESObjectREFR::GetClosestFreeMarker`, `RET 0x18`: of the free furniture markers the closest to
+/// `from`.
 #[allow(clippy::too_many_arguments)]
 pub fn tes_object_refr_get_closest_free_marker(
     e: &mut Engine,
@@ -1180,9 +1150,7 @@ fn copy_vector(e: &mut Engine, from: u32, to: u32) {
 }
 
 // Typed from 005691f0
-/// `TESObjectREFR::GetExtraLock` (Xbox PDB): the reference's lock extra data
-/// (kind `0x2a`, `00527080`); without one, that of the door its teleport
-/// data links to (recursively).
+/// `TESObjectREFR::GetExtraLock`.
 pub fn tes_object_refr_get_extra_lock(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u32 {
     let mut lock = typed_call!(
         crate::dispatch::FAMILY,
@@ -1215,8 +1183,7 @@ pub fn tes_object_refr_get_extra_lock(e: &mut Engine, this: Ptr<TESObjectREFR>) 
 }
 
 // Typed from 005692d0
-/// Not named in the Xbox PDB: when the base form is of type `0x25`, its
-/// virtual `+0x188` called with the list's byte (`00418b40`); else 0.
+/// Not named in the Xbox PDB.
 pub fn fn_005692d0(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u32 {
     let me = this.addr();
     let mut result = 0;
@@ -1238,10 +1205,7 @@ pub fn fn_005692d0(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u32 {
 }
 
 // Typed from 00569350
-/// Not named in the Xbox PDB: the setter of the above. With a list, and a
-/// base form that has none or is of type `0x25`, the base form's virtual
-/// `+0x184` is called with `value` and its byte result is stored in the
-/// list (`0041ac30`).
+/// Not named in the Xbox PDB: the setter of the above.
 pub fn fn_00569350(e: &mut Engine, this: Ptr<TESObjectREFR>, value: u32) {
     let me = this.addr();
     if extra_list(e, me) == 0 {
@@ -1265,10 +1229,8 @@ pub fn fn_00569350(e: &mut Engine, this: Ptr<TESObjectREFR>, value: u32) {
 }
 
 // Typed from 00569410
-/// `FindEmittanceProperty` (Xbox PDB), cdecl: whether the 3D object has the
-/// emittance property (the property of the type `00438220` gives, of kind
-/// `0x1d`), or any node below it does (recursively through the children of
-/// the node cast, virtual `+0xc`).
+/// `FindEmittanceProperty`, cdecl: whether the 3D object has the emittance property, or any node
+/// below it does.
 pub fn find_emittance_property(e: &mut Engine, node: Ptr) -> bool {
     let node = node.addr();
     if node == 0 {
@@ -1342,12 +1304,7 @@ pub fn find_emittance_property(e: &mut Engine, node: Ptr) -> bool {
 }
 
 // Typed from 005694c0
-/// `TESObjectREFR::CheckUsesExternalEmittance` (Xbox PDB): false without a
-/// base form; true for a base form of type `0x1e` whose list has emittance
-/// data (`00569580`); otherwise whether the loaded 3D (virtual `+0x1d0`)
-/// supports emittance (`FindEmittanceProperty`). When it does not but the
-/// reference has explicit emittance data, the mismatch is logged with the
-/// name (virtual `+0x130`) and form ID.
+/// `TESObjectREFR::CheckUsesExternalEmittance`.
 pub fn tes_object_refr_check_uses_external_emittance(
     e: &mut Engine,
     this: Ptr<TESObjectREFR>,
@@ -1400,9 +1357,7 @@ pub fn tes_object_refr_check_uses_external_emittance(
 }
 
 // Typed from 005695a0
-/// Not named in the Xbox PDB: whether the loaded 3D passes `004b2960`, is
-/// not null, and the virtual `+0x98` of `other`'s controller (`0043b230`)
-/// answers 2 for the 3D's world bound (`0043d450`).
+/// Not named in the Xbox PDB.
 pub fn fn_005695a0(e: &mut Engine, this: Ptr<TESObjectREFR>, other: Ptr) -> bool {
     let node = e.vcall(this.addr(), SLOT_GET_3D, &args![]).u32();
     if typed_call!(
@@ -1428,14 +1383,7 @@ pub fn fn_005695a0(e: &mut Engine, this: Ptr<TESObjectREFR>, other: Ptr) -> bool
 }
 
 // Typed from 00569670
-/// Not named in the Xbox PDB, cdecl: walks the object `object`: when it is
-/// of the kind `011c7d34` the byte at `found` is the result; when it casts
-/// to the points kind (record `011f4acc`), `*found = 1` and each of its
-/// points, transformed (`00461130`, `00524c40`), is handed to the visitor's
-/// virtual `+0x8c` (a point it refuses ends the walk with 0 when `stop` is
-/// set); when it casts to the group kind (`011f4428`) every child is walked
-/// the same way and a 0 from one ends it. The result is `*found`. The
-/// counter of accepted points the exe keeps is never read and not kept.
+/// Not named in the Xbox PDB, cdecl.
 pub fn fn_00569670(e: &mut Engine, object: Ptr, visitor: Ptr, found: Ptr, stop: u8) -> u8 {
     let (object, visitor, found) = (object.addr(), visitor.addr(), found.addr());
     if typed_call!(
@@ -1624,14 +1572,7 @@ pub fn fn_00569670(e: &mut Engine, object: Ptr, visitor: Ptr, found: Ptr, stop: 
 }
 
 // Typed from 00569cb0
-/// `TESObjectREFR::RedrawRefLinks` (Xbox PDB): a reference already in the
-/// visited set (`visited`, or a set of its own when null) is skipped;
-/// otherwise it is added (`005594e0`, with the byte the failed lookup left
-/// in the exe's stack slot; zero here), its link line is removed
-/// (`DrawRefLink`) and the walk goes on through the reference its list
-/// links to (`00569b80`) and the linked children (`0041e500`, nodes until an
-/// empty one). The set is emptied and destroyed at the end. The unwinding
-/// frame is not translated.
+/// `TESObjectREFR::RedrawRefLinks`.
 pub fn tes_object_refr_redraw_ref_links(
     e: &mut Engine,
     this: Ptr<TESObjectREFR>,
@@ -1745,18 +1686,7 @@ pub fn tes_object_refr_redraw_ref_links(
 }
 
 // Typed from 00569df0
-/// `TESObjectREFR::DrawActivateRefLink` (Xbox PDB): on the node cast of the
-/// loaded 3D, looks up the `"ActivateLine"` child; an existing one has its
-/// effects removed (`004def90`) and, when `draw` is 0, is removed from the
-/// node. With `draw` set, for every reference in the activate parent list
-/// (`0041e780`) a line from this reference to it is made: the offset of the
-/// positions (`00439ef0`) is taken into this reference's frame (inverse of
-/// its orientation, then divided by its scale), and `004b3890` makes the
-/// line geometry (black start colour, white end colour); a missing child
-/// node is created (0xac bytes, `00a5ecb0`, named `"ActivateLine"`) and
-/// attached once, and each line is attached to it. When anything was drawn
-/// the node's properties are updated (`00a5a040`) and given a velocity
-/// record of 0.0. The unwinding frames are not translated.
+/// `TESObjectREFR::DrawActivateRefLink`.
 pub fn tes_object_refr_draw_activate_ref_link(e: &mut Engine, this: Ptr<TESObjectREFR>, draw: u8) {
     let me = this.addr();
     let node = e.vcall(me, SLOT_GET_3D, &args![]).u32();
@@ -2005,14 +1935,7 @@ pub fn tes_object_refr_draw_activate_ref_link(e: &mut Engine, this: Ptr<TESObjec
 }
 
 // Typed from 0056a290
-/// Not named in the Xbox PDB: for every activate child record (`0041eda0`)
-/// the child's timer for this reference (`0041e9e0`) is stored at +4 of the
-/// record; a timer of 0.0 or less (a child that is due) activates the child
-/// (`TESObjectREFR::Activate(child, activator, 0, 0, 1)`; the activator is
-/// `activator` when this reference's base form is one of the two forms in
-/// `011ca27c`/`011ca280`, else this reference); a greater (or NaN) timer
-/// leaves the child waiting, and then the parent cell is told to keep this
-/// reference activating (`005455c0`).
+/// Not named in the Xbox PDB.
 pub fn fn_0056a290(e: &mut Engine, this: Ptr<TESObjectREFR>, activator: Ptr<TESObjectREFR>) {
     let me = this.addr();
     let mut waiting = false;
@@ -2095,19 +2018,7 @@ pub fn fn_0056a290(e: &mut Engine, this: Ptr<TESObjectREFR>, activator: Ptr<TESO
 }
 
 // Typed from 0056a4a0
-/// Not named in the Xbox PDB: refreshes the decals (`0056a8d0`), then for
-/// every decal reference record of the list (`0041f050`) fills a decal data
-/// record (`004a37b0`, 0x80 bytes) and hands it to the parent cell's decal
-/// manager (`004a3fe0(cell, data, 4, 0)`). The record takes the position
-/// and rotation from the decal record (+4, +0x10), the 3D of this reference
-/// and the decal reference's base form. With a holder (`0056a860`) the size
-/// comes from random floats, the colour from the bytes of the holder's base
-/// form, and the flags and karma from the holder; without one the size is
-/// the quotient of the base form's virtuals `+0x98` and `+0x94` (an
-/// unsigned division, as the exe does), times 128.0 and the decal
-/// reference's scale. The unwinding frames are not translated. The exe
-/// pops one stack word it never reads (`RET 4`; its one caller, Load3D at
-/// 0056bf95, pushes 0).
+/// Not named in the Xbox PDB.
 pub fn fn_0056a4a0(e: &mut Engine, this: Ptr<TESObjectREFR>, _unused: u32) {
     let me = this.addr();
     typed_call!(

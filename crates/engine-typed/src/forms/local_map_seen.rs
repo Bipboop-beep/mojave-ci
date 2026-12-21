@@ -62,18 +62,7 @@ fn edge_step(e: &mut Engine, position: u32, low: u32, high: u32) -> i32 {
 }
 
 // Typed from 00555c20
-/// Updates the local map's seen data around the player (no name in the
-/// engine map; no parameters). The first call sets the last position to
-/// `(FLT_MAX, FLT_MAX, FLT_MAX)`. With a player, its position snapped to a
-/// seen square (`00879ca0`) is compared with the last one (`00439090`);
-/// when it moved, it becomes the last position and, in the player's cell:
-/// an interior cell updates itself (`00555f60`); an exterior cell in a
-/// world space updates itself and the neighbouring cells (`5875a0`) whose
-/// edge is within the seen distance of the position (up to three more,
-/// stopping at the first missing one).
-///
-/// JIP MiniMap writes a `RET` over its first byte once `InitMiniMap` has run (its own update
-/// replaces this one): the seam at the entry answers then, and nothing is done.
+/// Updates the local map's seen data around the player.
 pub fn fn_00555c20(e: &mut Engine) {
     if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
         && e.site(JIP_SEEN_BITS_RET, &[]).is_some()

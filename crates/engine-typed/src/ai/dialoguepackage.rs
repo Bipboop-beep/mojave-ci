@@ -216,37 +216,7 @@ fn process_says(e: &mut Engine, actor: u32, slot: u32) -> bool {
 }
 
 // Typed from 009ee0a0
-/// `DialoguePackage::Speak` (Xbox PDB; thiscall(`speak`, a byte), `RET 4`).
-/// Nothing while the talking actor still talks (its byte +0x80 clear) or
-/// the actor's process is busy (virtual +0x11C). Unless waiting for a lip
-/// file it advances the conversation: the first item and response (the
-/// head tracking through the target's process, virtual +0x644(1) and
-/// +0x634(actor), unless the package does not control the target), or the
-/// next response; the next item when the actor (virtual +0x2E8, +0x22C(0))
-/// has no response left. Without an item both actors get virtual +0x200(1)
-/// (the target unless `GetDialogueDoNotControlTarget`); an item without a
-/// response is reported. With a response and `speak`:
-///
-/// - an actor speaker (virtual +0x100) stops the current talking actor,
-///   starts the response's sound (`00933150`, with the lip callback) when
-///   the package plays sound files, then, with lip sync
-///   (`011e05ec`) and an idle process (virtual +0x37C, +0x36C, +0x378),
-///   sets the emotion (`0044ddc0`, `0084e3a0`, `00705b10`), runs the
-///   item's result, says the line (virtual +0x284) with the talking
-///   activator's line too, and waits for the lip file or sets the
-///   completion callback and the listen timer (50); otherwise says the
-///   line without lip sync, the process's virtual +0x380(0) and +0x374(0),
-///   and the listen timer 2. Then the actor's and target's processes look
-///   at each other (virtual +0x44).
-/// - another speaker plays the response's text as a sound file (copied to
-///   a 0x200-byte buffer, `00406d30`) through the talking activator or
-///   `BSAudio` (`00ad7480` with flags 0x106, positioned at the speaker
-///   (`00ad8be0`, `00ad8b60`, `00ad8f20`) and played (`00ad8870(1, 0)`).
-///
-/// The player's dialogue (or the byte at `011f122d`) shows the subtitle
-/// (`Interface::ShowSubtitle`) when every subtitle is on (`011d8928`) or
-/// the speaker always shows them (`Actor::AlwaysShowSubtitles`); a speaker
-/// other than the target sets an expired listen timer to 10.
+/// `DialoguePackage::Speak`.
 pub fn dialogue_package_speak(e: &mut Engine, this: Ptr, speak: u32) {
     let speak = speak as u8;
     let talking = e.mem.u32(field(this, TALKING_ACTOR));

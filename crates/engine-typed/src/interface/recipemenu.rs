@@ -30,9 +30,7 @@ layout! {
 }
 
 // Typed from 007273f0
-/// Whether all fourteen tile pointers from +0x28 of the menu (`this`) are
-/// set (the recipe menu's tile table; the class layout is not declared
-/// here).
+/// Whether all fourteen tile pointers from +0x28 of the menu are set.
 pub fn fn_007273f0(e: &mut Engine, this: Ptr) -> bool {
     (0..0xe).all(|i| e.mem.u32(this.addr().wrapping_add(0x28 + 4 * i)) != 0)
 }
@@ -644,8 +642,7 @@ fn list_box_add_item(
 }
 
 // Typed from 00729ae0
-/// `ListBox<TESRecipe *>::AddItem` (unnamed in the engine map; `RET 0x10`: data, text,
-/// compare function, template name): `list_box_add_item`. Returns the tile.
+/// `ListBox<TESRecipe *>::AddItem`: `list_box_add_item`.
 pub fn fn_00729ae0(
     e: &mut Engine,
     this: Ptr<ListBox>,
@@ -658,15 +655,7 @@ pub fn fn_00729ae0(
 }
 
 // Typed from 00729fe0
-/// `ListBox<TESRecipe_P>::Filter` (engine map; `RET 4`): runs `filter` (`cdecl`, the
-/// item's data, a `bool`) over every item. An item for which it returns true is marked
-/// filtered out (its byte at +8 is 1, its index trait `0xfac` becomes -1, the count of
-/// filtered items grows); the others are numbered again from 0 and positioned
-/// (`InitTilePosition`). A filtered-out highlighted item is dropped and its old index
-/// remembered; the item that takes that index is highlighted, else the list's tile at that
-/// index (vtable +0x14 with 0), else `fn_0072ba50`'s tile. The container's
-/// `"_num_filtered"` (a function-local static id) gets the count (`00715c60`), then
-/// `SetTotalListHeight` and `UpdateHighlightBoxPos`. A null `filter` filters nothing out.
+/// `ListBox<TESRecipe_P>::Filter`: runs `filter` over every item.
 pub fn list_box_tes_recipe_filter(e: &mut Engine, this: Ptr<ListBox>, filter: u32) {
     let mut filtered_count = 0i32;
     let mut remembered = -1i32;
@@ -778,14 +767,7 @@ pub fn list_box_tes_recipe_filter(e: &mut Engine, this: Ptr<ListBox>, filter: u3
 }
 
 // Typed from 0072a660
-/// `ListBox<TESRecipe_P>::RestoreListState` (engine map; `RET 4`): with a container and a
-/// scroll bar, gives the scroll bar `"_current_value"` (the saved scroll bar value, flag 0)
-/// and pokes `"_SetInCode"` with `1.0`; takes the tile at index `FISTP(0040ebd0(
-/// fSavedHighlightIndex, NumUnfiltered - 1.0))` (vtable +0x14 with 0), makes it the
-/// interface's focus target (`00715860` with trait `0xfc3` and `focus`) and highlights it
-/// (vtable +0). Unless `004b71d0` says so, also scrolls the container's menu to it (the
-/// menu's vtable +0x14 with the tile's index trait `0xfaa` and the tile, when there is a
-/// tile) and highlights nothing.
+/// `ListBox<TESRecipe_P>::RestoreListState`.
 pub fn list_box_tes_recipe_restore_list_state(e: &mut Engine, this: Ptr<ListBox>, focus: u8) {
     if e.get(this, ListBox::pContainerRect).is_null() || e.get(this, ListBox::pScrollBar).is_null()
     {
@@ -915,7 +897,7 @@ pub fn list_box_tes_recipe_restore_list_state(e: &mut Engine, this: Ptr<ListBox>
 }
 
 // Typed from 0072a900
-/// `ListBox<TESRecipeComponent_P>::AddItem` (engine map; `RET 0x10`): `list_box_add_item`.
+/// `ListBox<TESRecipeComponent_P>::AddItem`: `list_box_add_item`.
 pub fn list_box_tes_recipe_component_add_item(
     e: &mut Engine,
     this: Ptr<ListBox>,
@@ -1165,18 +1147,7 @@ fn dynamic_cast(e: &mut Engine, object: u32, target: u32) -> u32 {
 }
 
 // Typed from 00726ff0
-/// `RecipeMenu::Create` (Xbox PDB, `cdecl`: crafter, category). Without a crafter, prints
-/// `"Recipe menu called with NULL vendor!..."` (with 0x12) and answers 0. Otherwise deletes
-/// an open menu of the class, reads the menu file and takes its menu as `pMe` (clearing the
-/// three tiles `011d8eac`, `011d8eb0`, `011d8eb4`). For a menu of this class: attaches the
-/// tile, reports missing tiles (and goes on), sets the depth for the two stacking types,
-/// starts the service (`DialogMenu::ServiceStart`), sets up the recipe and ingredient lists
-/// (`"CM_list_template"` in the tiles at +0x34 and +0x40), gives six tiles their setting
-/// strings, lowers the tiles at +0x44 and +0x48 by 20 (trait `0xfa1`), stores the crafter
-/// and the category, plays sound `0x24`, shows the `"HelpCrafting"` tutorial once (the
-/// result kept in `bTutorial`), prepares the menu for showing and fills the recipe list
-/// (`fn_00727680`). Returns the root tile. A menu of another class is deleted (when it has
-/// a tile) and the result is 0.
+/// `RecipeMenu::Create`.
 pub fn recipe_menu_create(e: &mut Engine, crafter: u32, category: u32) -> u32 {
     let interface = typed_call!(
         crate::game_update::FAMILY,
@@ -1481,16 +1452,7 @@ fn finish_create(e: &mut Engine, root: u32, crafter: u32, category: u32) -> u32 
 }
 
 // Typed from 007274b0
-/// `RecipeMenu::DoClick` (Xbox PDB; `RET 8`: id, tile). Without a tile, an id below 14
-/// reads `pTiles[id]` (the code keeps it but does not use it). The switch (byte map
-/// `0072766c`, table `0072765c`): ids 0 to 2, unless the ingredient list has the focus,
-/// play the filter sound and move the category filter (id 0 back, 1 and 2 on; below -1 it
-/// wraps to the last category, at or past the count (unsigned) to -1), show the
-/// category's name (or the setting `011d2088`'s string for -1) in the tile at +0x2c,
-/// highlight the recipe list's first tile, refresh it (vtable +0x10), save its state,
-/// filter it with `fn_00728d60` and restore its state with the focus. Id 7 opens the
-/// quantity menu (`CAN_MAKE_011D8EA8` items, callback `fn_007284f0`, maximum
-/// `0x7fffffff`); id 8 clears the ingredient focus and closes the menu.
+/// `RecipeMenu::DoClick`.
 pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
     let _tile = if tile == 0 && (0..0xe).contains(&id) {
         e.mem.u32(this.addr().wrapping_add(TILES + 4 * id as u32))
@@ -1655,15 +1617,7 @@ const COMPARE_007278C0: u32 = 0x0072_78c0;
 const COMPARE_00728CD0: u32 = 0x0072_8cd0;
 
 // Typed from 00727680
-/// Unnamed (`thiscall`, `RET 8`: an unused word, a category; the recipe menu): fills the
-/// recipe list. For each recipe of the data handler's list (`004077e0` on the word at
-/// `011c3f2c`, until the node's end test) of `category` (all when 0) whose conditions are
-/// true for the crafter: when its category word (`006286d0`) is set and not yet in the
-/// category array (`00719b20` with `009a3830`), appends it (`007cb2e0`); adds the recipe
-/// to the list with its name, or `"%s (%d)"` with the output count when that is above 1,
-/// formatted into a 0x100-byte stack buffer; and gives the item's tile alpha `0xfa9` 0xff
-/// when `fn_00727920` says some can be made, else 0x7f. Then filters the list with
-/// `fn_00728c10` (vtable +0x20) and sorts the category array with `fn_007278c0`.
+/// Unnamed: fills the recipe list.
 pub fn fn_00727680(e: &mut Engine, this: Ptr, _unused_1: u32, category: u32) {
     let owner = e.global::<u32>(OWNER_011C3F2C);
     let _previous_category = 0;
@@ -1879,13 +1833,8 @@ fn set_category_title(e: &mut Engine, tile: u32, text: u32) {
 }
 
 // Typed from 00727920
-/// Unnamed (`cdecl`, a recipe): how many times the open menu's crafter can make it, also
-/// kept in `CAN_MAKE_011D8EA8` (set to 100 first). 0 without a category or a category
-/// word; 100 without an accepted crafter (vtable +0x100); 0 when the crafter's clamped
-/// skill (`0059bb30`, when not -1) is below the required level or the recipe is not of the
-/// menu's category; otherwise, for each input with a form of the cast's type, the
-/// crafter's count of it (`GetInventoryItem`, the entry deleted) divided by the needed
-/// count (unsigned), the smallest kept (signed); 0 when any count is short.
+/// Unnamed: how many times the open menu's crafter can make it, also kept in `CAN_MAKE_011D8EA8`. 0
+/// without a category or a category word.
 pub fn fn_00727920(e: &mut Engine, recipe: u32) -> u32 {
     let crafter = accepted_crafter(e);
     // Seam (JIP LN NVSE's UnlockRecipeMenuQuantity and EnableImprovedRecipeMenu:
@@ -2049,17 +1998,7 @@ fn set_item_alpha(e: &mut Engine, tile: u32, alpha: u32) {
 }
 
 // Typed from 00727b10
-/// `RecipeMenu::DoEnter` (Xbox PDB; `RET 8`: id, tile; without a tile an id below 14 reads
-/// `pTiles[id]`, unused). Id 3 moves the focus to tile 6 (vtable +0x14), saves the recipe
-/// list's state, highlights nothing in the ingredient list and restores the recipe list.
-/// Id 6 moves the focus to tile 3, highlights nothing in the recipe list, (with
-/// `004b71d0`) highlights the ingredient list's first tile, marks the ingredient focus and
-/// enters (vtable +0x10, id 0xF) the ingredient list's highlighted tile. Id 0xF shows the
-/// selected item: with the ingredient focus, the ingredient list's current item; otherwise
-/// it hides two tiles, takes the recipe list's current item as the selected recipe and, for
-/// one, shows its category (or the missing category text), the inputs with the counts the
-/// crafter has (or `"ERROR WITH CAST"`), the skill line, whether it can be made, and the
-/// first output. The item shown goes to `fn_00728da0` with its form.
+/// `RecipeMenu::DoEnter`.
 pub fn recipe_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
     let _tile = if tile == 0 && (0..0xe).contains(&id) {
         e.mem.u32(this.addr().wrapping_add(TILES + 4 * id as u32))
@@ -2855,16 +2794,7 @@ fn clear_crafter_ammo_count(e: &mut Engine, crafter: u32) {
 }
 
 // Typed from 007284f0
-/// Unnamed (`cdecl`, a count; the quantity menu's callback for the recipe menu): makes the
-/// selected recipe `count` times. Does nothing for 0. Takes away the inputs: the first
-/// input's form goes to `005f5950(0xc, 1, form, 0, 0, 0, 0)` (a form of type 0x6c skips the
-/// stat below); for each input, the last form that is one (vtable +0xe4) is removed from
-/// the crafter (vtable +0x17c, its count times `count`), unequipping a single equipped
-/// weapon first and, when the crafter's weapon's ammo was the form, restarting its
-/// process's attack (`006ecd40`). Then `MiscStatManager::ModVal(0x20, count)` and, for
-/// each output, the form is given to the crafter (through a `TESContainer` for weapons not
-/// of `004c0bf0` and for armour, types 0x18 and 0x1a; else `00574fa0`) and a message with
-/// the gift box icon is shown. Closes the menu.
+/// Unnamed: makes the selected recipe `count` times.
 pub fn fn_007284f0(e: &mut Engine, count: i32) {
     let current = me_tile(e, CURRENT_LIST);
     typed_call!(
@@ -3266,12 +3196,7 @@ const ALPHA_LIMIT_01023CD8: u32 = 0x0102_3cd8;
 const ALPHA_TOTAL_0101E568: u32 = 0x0101_e568;
 
 // Typed from 00728a70
-/// `RecipeMenu::DoIdle` (Xbox PDB): a pending refresh request runs (`fn_00728a30(1)`); while
-/// `0119fbf0` is set, cross-fades the two tiles `011d8eb0` and `011d8eac` (alpha `0xfa9`:
-/// the value clamped to `0..01023cd8`, and `0101e568` minus it, clamped the same way),
-/// then moves the value by the elapsed time (`00825c00` minus the last time) times the
-/// rate, down or up as `011d8ea6` says, clamps it to the limits and turns the direction
-/// down at or above the upper limit and up at or below the lower one.
+/// `RecipeMenu::DoIdle`: a pending refresh request runs.
 pub fn recipe_menu_do_idle(e: &mut Engine, _this: Ptr) {
     if e.global::<u8>(REFRESH_011D8EA4) == 1 {
         typed_call!(
@@ -3385,9 +3310,7 @@ pub fn recipe_menu_do_idle(e: &mut Engine, _this: Ptr) {
 }
 
 // Typed from 00728c10
-/// Unnamed (`cdecl`: two list items; the recipe list's sort order): recipes that can be
-/// made (`fn_00727920` above 0) come first; within each group, by name (+0x18 of the item's
-/// data, `00469880`).
+/// Unnamed: recipes that can be made come first; within each group, by name.
 pub fn fn_00728c10(e: &mut Engine, first: u32, second: u32) -> i32 {
     let a = e.mem.u32(first + 4);
     let a_name = typed_call!(
@@ -3580,20 +3503,7 @@ fn show_amount(
 }
 
 // Typed from 00728da0
-/// Unnamed (`thiscall`, `RET 8`: a form and the item tile holder; the recipe menu): fills
-/// the item information tiles. Looks up `"_Title"` and `"_Value"`, computes the form's value
-/// (`00647c00(GetFormValue, 1.0)`) and weight. With a form and a holder: takes up to twelve
-/// tiles from the holder's array (+4; the rest 0). Armour (types 0x18 and 0x1a): the armour
-/// rating in tile 0 (flags 0x1d). Weapons (0x28): the damage per second in tile 1 (kept in
-/// `011d8eac`), the damage (or per projectile with `"%.1fx%d"`) in tile 11 (kept in
-/// `011d8eb0`), `0040ebd0(1.0, 1.0)` as trait `0x1009` of tile 4, `00663b60`'s number in tile
-/// 10 when there is one (kept in `011d8eb4`), the ammunition (`"--"`, its name, or
-/// `"%s (%i/%i)"` with the player's count) as the title of tile 5 (flags 0xc3e). Anything
-/// else: flags 0xc. The effects text (an enchantment's, an ingestible's or a book-like
-/// form's list) goes to tile 6 (flag 0x40). The value and weight go to tiles 3 and 2; nine
-/// tiles get their titles; eleven (twelve with tile 10, which also gets alpha 255) are shown
-/// by the flags; the four tiles from 6 get their y (the holder's height / 2 - 20, doubled
-/// with flag 0x10 or 0x20).
+/// Unnamed: fills the item information tiles.
 pub fn fn_00728da0(e: &mut Engine, _this: Ptr, form: u32, holder: u32) {
     let title_trait = typed_call!(
         crate::dispatch::FAMILY,

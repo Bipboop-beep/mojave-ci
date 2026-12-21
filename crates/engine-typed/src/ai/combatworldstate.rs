@@ -21,10 +21,7 @@ const STATE_IS_MASK_TABLE: u32 = 0x011a_55b4;
 const GET_VALUE: u32 = 0x005b_d5c0;
 
 // Typed from 009aad20
-/// Sets a specified variable (thiscall(`variable`, `value`), `RET 8`):
-/// the word at `this + variable * 4 + 0x3FFF8` (32-bit wrap), so the
-/// variables 0xFFFF0016 .. 0xFFFF0018 the update passes land on
-/// `iSpecifiedVariables[0..3]` (+0x50 .. +0x58).
+/// Sets a specified variable.
 pub fn fn_009aad20(e: &mut Engine, this: Ptr<CombatWorldStateArray>, variable: u32, value: u32) {
     let address = this
         .addr()
@@ -34,10 +31,7 @@ pub fn fn_009aad20(e: &mut Engine, this: Ptr<CombatWorldStateArray>, variable: u
 }
 
 // Typed from 009aadc0
-/// `CombatWorldStateArray::IsTrue` (Xbox PDB; thiscall(`state`, `value`),
-/// `RET 8`): for a state whose table byte (`011a55b4 + state * 8`) is set,
-/// whether bit `value` (mod 32, `SHL` by `CL`) of its value (`005bd5c0`) is
-/// set; otherwise whether its value equals `value`.
+/// `CombatWorldStateArray::IsTrue`.
 pub fn combat_world_state_array_is_true(
     e: &mut Engine,
     this: Ptr<CombatWorldStateArray>,
@@ -112,51 +106,7 @@ fn with_bit(flags: u32, bit: u32) -> u32 {
 }
 
 // Typed from 009aa4e0
-/// `CombatWorldStateArray::Update` (Xbox PDB; thiscall(`controller`), `RET
-/// 4`): clears the array (`009aa4b0`), checks the controller's weapon
-/// (`CombatController::CheckCurrentWeapon`), then fills the world states
-/// from the controller (PC offsets; Xbox PDB names 0x10 higher):
-/// `combat_state` (+0x9C, `00586150`), the attacker (+0xBC, `0097ae90`),
-/// the target (+0xC0, `004030b0`), the combat group (+0x80, `004fb070`)
-/// and the action and movement procedures (+0x84 `004fd3c0`, +0x88
-/// `004fd3e0`).
-///
-/// State 1 is a bit set (state 2 its complement): bit (cover location +4)
-/// for a cover location (`0097b050`) whose `009373f0` byte is clear, when
-/// the movement procedure is not of type 7 (virtual +0x34) and the cover
-/// positions (`CombatUtilities::CalculateCoverPositions`) lie within a
-/// squared distance of 1024 of the attacker (height scaled by 0.1), or
-/// when it is of type 7 and not in state 1 (`0097e310`); bits 0x11 + i for
-/// the combat items (`0097cfc0(i)`, i < 5) whose first word is the index
-/// of an action procedure of type 8 not in state 1 (`0044edb0`); bit 2
-/// when the target is within a squared distance of 589824, `0097fd40`
-/// answers false and `CombatState::CheckMovement(target location, 1, 0)`
-/// true; bits 0x80, 0x100, 0x200 and 0x10000 always, one cleared by the
-/// location target (`007058c0`, when its byte +1 is clear) of type 0 .. 3
-/// (another type is reported through `005b5e40`); 0x1000 for flee state 2
-/// (`00662a80`); 0x400 for a movement procedure of type 9 in neither state
-/// 1 nor 2 (`00666f00`).
-///
-/// Then: 0xE whether the threat score (`00644790`) exceeds the setting at
-/// `011cfbcc`; 8 whether the state's +0x78 word is set; without a target
-/// 3 = 1, else 4 (`0097ee90`), 5 (`00998980` and not
-/// `bTargetSpaceDifferent`), 6 (`bTargetBlocked`), 7
-/// (`bTargetSpaceDifferent`), 3 (the time since the last detection,
-/// `0097fae0`/`00435e00`, exceeds the setting at `011ce528`) and 9
-/// (`cTargetFlushed`); 0xB and specified variable 2 the combat weapon type
-/// (6 without a weapon, 7 when the weapon is not the state's weapon of
-/// that type), 0xA the same unless the attacker's process (`008d8520`)
-/// virtual +0x454 answers false (then 7); 0xC `iHasCombatWeapon`;
-/// specified variable 0 the first combat item index + 0x11; 0xD
-/// `iHasCombatItem`; specified variable 1 the first usable combat item
-/// (`0097d110(i)`, i < 2) whose timer (`009aad60`, `008d7f80`) is ready
-/// and that applies (item 0: health percent below the integer setting at
-/// `011ce0b4`; item 1 always), + 0x11; 0xF `009a1380`; 0x13 the combat
-/// group's `0098a310(attacker)` when its +0x28 word is set; 0x12 the
-/// combat permissions (`00516bf0`) with 0x10000 (`0097ef30` on the group),
-/// 0x20000 (the controller's byte +0xD5, `009a0240`) and 0x40000 unless
-/// the target's base object's +0x30 component answers true (virtual
-/// +0x14).
+/// `CombatWorldStateArray::Update`.
 pub fn combat_world_state_array_update(
     e: &mut Engine,
     this: Ptr<CombatWorldStateArray>,

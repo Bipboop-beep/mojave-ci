@@ -735,12 +735,8 @@ fn print_matching_setting_names(e: &mut Engine, list: u32, filter: u32) {
 }
 
 // Typed from 005bc950
-/// `Script::HelpFunction` (Xbox PDB): lists the console commands and the
-/// script functions whose help, name or short name contains the optional
-/// filter argument (everything without one); with a filter it also lists
-/// the matching game settings and INI settings (the names the two settings
-/// collections hand out, released one by one). The parse result is not
-/// looked at.
+/// `Script::HelpFunction`: lists the console commands and the script functions whose help, name or
+/// short name contains the optional filter argument.
 pub fn script_help_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let block = e.mem.alloc(TEXT_PARAMETER_SIZE + 4 + 0x20);
     let filter = block;
@@ -1020,9 +1016,7 @@ fn parse_form_id(e: &mut Engine, a: ScriptArgs) -> Option<u32> {
 }
 
 // Typed from 005bd240
-/// A navigation mesh command: parses a hexadecimal form id (made relative to
-/// the script's file when it has one) and, when it is not zero, looks up the
-/// obstacle manager's entry for it (`006c0720`) and calls `006c1150` on it.
+/// A navigation mesh command.
 pub fn fn_005bd240(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some(form_id) = parse_form_id(e, a) else {
         return false;
@@ -1292,10 +1286,7 @@ fn center_on_exterior_cell(e: &mut Engine, world_space: u32, x: u32, y: u32) {
 }
 
 // Typed from 005bd660
-/// `Script::CenterOnExteriorFunction` (Xbox PDB): parses the cell
-/// coordinates `x`, `y`, takes the current world space (or the first one of
-/// the data handler when there is none; false when there is no world space
-/// at all) and centres the player on that cell.
+/// `Script::CenterOnExteriorFunction`.
 pub fn script_center_on_exterior_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([x, y]) = parse_into(e, a, [0, 0]) else {
         return false;
@@ -1327,9 +1318,7 @@ pub fn script_center_on_exterior_function(e: &mut Engine, a: ScriptArgs) -> bool
 }
 
 // Typed from 005bd780
-/// `Script::CenterOnWorldFunction` (Xbox PDB): parses a world space and the
-/// cell coordinates `x`, `y` and centres the player on that cell; false
-/// when the world space is null.
+/// `Script::CenterOnWorldFunction`.
 pub fn script_center_on_world_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([world_space, x, y]) = parse_into(e, a, [0, 0, 0]) else {
         return false;
@@ -1342,12 +1331,7 @@ pub fn script_center_on_world_function(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005be760
-/// `Script::IsLimbGoneFunction` (Xbox PDB): parses a limb (default 0) and an
-/// optional last limb (default -1000). Without a last limb above 0 it
-/// returns `Script::IsLimbGoneConditionFunction(thisObj, limb, 0, result)`.
-/// Otherwise, for an actor (virtual slot `0x100`), it checks the limbs from
-/// `limb` to the last one and writes 1.0 to the result at the first one that
-/// is dismembered.
+/// `Script::IsLimbGoneFunction`: parses a limb and an optional last limb.
 pub fn script_is_limb_gone_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([limb, last_limb]) = parse_into(e, a, [0, -1000i32 as u32]) else {
         return false;
@@ -1544,8 +1528,6 @@ pub fn fn_005bdcd0(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005bde40
-/// The sibling of [`fn_005bdcd0`] that calls the actor's virtual slot
-/// `0x3a8(actor value, number, 0)`.
 pub fn fn_005bde40(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([actor_value, number]) = parse_into(e, a, [0, 0]) else {
         return false;
@@ -1562,13 +1544,7 @@ pub fn fn_005bde40(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005bdf20
-/// An actor value command that lowers a value: parses an actor value and an
-/// amount (float); for an actor and an actor value that is not protected
-/// (flag `0x4000`) it calls the actor's virtual slot `0x3ac(actor value,
-/// change, 0)`, where the change is the amount negated for actor values
-/// with flag `0x200` and `-|amount|` (`00408840`) otherwise. Actor value
-/// `0x10` on an actor that answers true to slot `0x1a0(0)` goes to slot
-/// `0x4b8(0, -amount)` instead.
+/// An actor value command that lowers a value.
 pub fn fn_005bdf20(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([actor_value, amount]) = parse_into(e, a, [0, 0.0f32.to_bits()]) else {
         return false;
@@ -1598,11 +1574,7 @@ pub fn fn_005bdf20(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005be080
-/// `Script::RestoreActorValueFunction` (Xbox PDB): parses an actor value and
-/// an amount (float); for an actor and an actor value that is not protected
-/// it calls `Actor::RestoreActorValue(actor value, change)` where the change
-/// is the amount negated for actor values with flag `0x200` and `|amount|`
-/// (`00408840`) otherwise.
+/// `Script::RestoreActorValueFunction`.
 pub fn script_restore_actor_value_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([actor_value, amount]) = parse_into(e, a, [0, 0.0f32.to_bits()]) else {
         return false;
@@ -1640,11 +1612,7 @@ pub fn script_restore_actor_value_function(e: &mut Engine, a: ScriptArgs) -> boo
 }
 
 // Typed from 005be190
-/// An actor value command that sets a value: parses an actor value and an
-/// integer; for an actor and an actor value that is not protected it calls
-/// the actor's virtual slot `0x3a4(actor value, number - current value, 0)`
-/// where the current value comes from the `ActorValueOwner` part (+0xa4)
-/// slot `0xc`.
+/// An actor value command that sets a value.
 pub fn fn_005be190(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([actor_value, number]) = parse_into(e, a, [0, 0]) else {
         return false;
@@ -1844,9 +1812,7 @@ pub fn fn_005be2a0(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005be4f0
-/// Parses a killer reference and kills every actor in the process lists'
-/// array (`Actor::Kill(killer, 0.0)` for each entry that answers true to
-/// virtual slot `0x100`). The count is read again before every entry.
+/// Parses a killer reference and kills every actor in the process lists' array.
 pub fn fn_005be4f0(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([killer]) = parse_into(e, a, [0]) else {
         return false;
@@ -1903,9 +1869,6 @@ pub fn fn_005be4f0(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005be870
-/// For an actor (virtual slot `0x100`): reads its value from slot
-/// `0x344(player, 0)` and, when it is below the setting `011d0844`, calls
-/// slot `0x460(player, setting - value)` (the difference as a float).
 pub fn fn_005be870(e: &mut Engine, a: ScriptArgs) -> bool {
     if a.this_obj.is_null() || !e.vcall(a.this_obj.addr(), 0x100, &args![]).bool() {
         return true;
@@ -2533,11 +2496,7 @@ pub fn fn_005be900(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005beb00
-/// Console command that sets a game setting: parses a name and a value
-/// (both texts of up to 512 characters), looks the setting up and stores the
-/// value by type (integer 3 through `atol`, float 5 through `atof`, string
-/// 6); echoes the new value when commands echo. A missing setting and an
-/// unknown type are always reported.
+/// Console command that sets a game setting.
 pub fn fn_005beb00(e: &mut Engine, a: ScriptArgs) -> bool {
     let name = e.mem.alloc(TEXT_PARAMETER_SIZE);
     let value_text = e.mem.alloc(TEXT_PARAMETER_SIZE);
@@ -2708,11 +2667,7 @@ fn find_ini_setting(e: &mut Engine, name: u32) -> u32 {
 }
 
 // Typed from 005becf0
-/// Console command that reads an INI setting: parses its name, looks it up
-/// in the INI setting collection and then in the second one, and prints
-/// `INISetting <name> >> <value>` by type (0 boolean, 3 integer, 5 float, 6
-/// string), `UNKNOWN TYPE` or `NOT FOUND`. Prints whether or not commands
-/// echo.
+/// Console command that reads an INI setting.
 pub fn fn_005becf0(e: &mut Engine, a: ScriptArgs) -> bool {
     let name = e.mem.alloc(TEXT_PARAMETER_SIZE);
     let ok = parse(e, a, &[name]);
@@ -2782,11 +2737,7 @@ pub fn fn_005becf0(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005bee90
-/// Console command that sets an INI setting: parses a name and a value text,
-/// finds the setting as `005becf0` does and stores the value by type
-/// (boolean 0 and integer 3 through `atol`, float 5 through `atof`, string
-/// 6), echoing the new value when commands echo. A missing setting and an
-/// unknown type are always reported.
+/// Console command that sets an INI setting.
 pub fn fn_005bee90(e: &mut Engine, a: ScriptArgs) -> bool {
     let name = e.mem.alloc(TEXT_PARAMETER_SIZE);
     let value_text = e.mem.alloc(TEXT_PARAMETER_SIZE);
@@ -3297,15 +3248,7 @@ fn render_option(e: &mut Engine, this_obj: Ptr, text: u32) {
 }
 
 // Typed from 005bf130
-/// The render options console command: parses a text (up to 512 characters)
-/// and acts on it. A first character `1` to `5` selects a shader mode (`1`
-/// and `4` also set the shader table through `00b4f450`), `tex`, `degrade`,
-/// `sh` (toggle, or `sh<digit>` for a level 0 to 3), `sc`, `psh`, `t<number>`,
-/// `dsh` (clears the flag of the shadow nodes of the command's reference),
-/// `opt` and `alpha` are the named options; characters 2 to 5 of the text
-/// add bits to the flags word, which is stored through `004bc3d0`
-/// (`psh`, `dsh` and `alpha` leave without). True whenever the parameters
-/// parse.
+/// The render options console command: parses a text and acts on it.
 pub fn fn_005bf130(e: &mut Engine, a: ScriptArgs) -> bool {
     let text = e.mem.alloc(TEXT_PARAMETER_SIZE);
     let ok = parse(e, a, &[text]);
@@ -3361,13 +3304,7 @@ pub fn fn_005bf8d0(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005bf9e0
-/// Parses a distance (default 0.0) and sets the camera's far plane to it:
-/// a distance of 0 or less becomes `163840.0` and sets the holder's flag
-/// byte ([`fn_005bf9c0`]) to 1, a distance above `163840.0` is limited to
-/// it. When the camera exists and its far distance differs, the far
-/// distance, the far-to-near ratio (`0x507700`) and the view frustum
-/// (`NiCamera::SetViewFrustum`) are updated and the holder's flag byte is
-/// stored. True whenever the parameter parses.
+/// Parses a distance and sets the camera's far plane to it.
 pub fn fn_005bf9e0(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([bits]) = parse_into(e, a, [0]) else {
         return false;
@@ -3444,11 +3381,8 @@ pub fn fn_005bf9e0(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005bfaf0
-/// Parses three floats whose defaults are the values of the settings
-/// `011db200`, `011db238` and `011db25c` (read before the parse, and a
-/// fourth word the command does not use) and hands them to the interface
-/// object: the first through `005bfbb0`, the second through `005bfbd0`, the
-/// third through `004ee4b0`. Returns whether the parse succeeded.
+/// Parses three floats whose defaults are the values of the settings `011db200`, `011db238` and
+/// `011db25c` and hands them to the interface object.
 pub fn fn_005bfaf0(e: &mut Engine, a: ScriptArgs) -> bool {
     let mut defaults = [0u32; 4];
     for (slot, setting) in
@@ -3502,13 +3436,8 @@ pub fn fn_005bfaf0(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005bfbf0
-/// `Script::SetTreeMipmapBias` (Xbox PDB): parses two floats (defaults: the
-/// current values of `011f9484`, the local trees, and `011f9480`, the LOD
-/// trees), prints the old values (`Old values:   [ Local Trees: %f | LOD
-/// Trees: %f ]`), stores the new ones and prints them. The output goes
-/// through a `BSStringT` formatted by `00406f60` and printed by
-/// `Interface::PrintLine`. The compiler's exception-unwinding frame is not
-/// translated.
+/// `Script::SetTreeMipmapBias`: parses two floats, prints the old values, stores the new ones and
+/// prints them.
 pub fn script_set_tree_mipmap_bias(e: &mut Engine, a: ScriptArgs) -> bool {
     let local = e.global::<u32>(TREE_MIPMAP_LOCAL);
     let lod = e.global::<u32>(TREE_MIPMAP_LOD);
@@ -3550,12 +3479,6 @@ pub fn script_set_tree_mipmap_bias(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005bfd50
-/// `Script::ForceCloseFile` (Xbox PDB): parses a file name (up to 512
-/// characters) and, when commands echo, reports `ERR: No Filename.` for an
-/// empty one; otherwise looks the file up in the data handler
-/// (`TESDataHandler::GetListFile`) and closes it (`TESFile::CloseTES`)
-/// between two `0x61d` byte stores of the data handler (1, then 0), or
-/// reports that it was not found. True whenever the parameter parses.
 pub fn script_force_close_file(e: &mut Engine, a: ScriptArgs) -> bool {
     let name = e.mem.alloc(TEXT_PARAMETER_SIZE);
     e.mem.set_u8(name, 0);
@@ -3614,21 +3537,7 @@ pub fn script_force_close_file(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005bfe90
-/// Fills in a 0x74-byte request (`004a37b0`, `fallout shared/
-/// bgsdecalmanager.cpp`) from the camera and submits it (`004a3fe0`). The
-/// parameters are not parsed. The request starts with the camera position.
-/// Without a reference only two lookups happen (the current cell of the
-/// `TES` singleton, or the player's `+0x40` word). With a reference that has
-/// a `+0x40` word and a slot `0x1d0` object, the request gets: a location
-/// found from the player's current weapon (for an actor through its slot and
-/// the weapon's node, otherwise through the weapon's `+0x24c` part; falling
-/// back to `fn_005c02f0`'s object and index 6), flag bits 1 to 15 for an
-/// actor, `-1` at `+0x34`, a random number in `0.0..4.0` rounded into the
-/// byte at `+0x70`, a random number between the bounds of the found object
-/// at `+0x38`/`+0x3c`, `1000.0` at `+0x40`, `90.0` at `+0x58`, and the
-/// direction vector: the camera's for a reference with a `+0xbc` word or an
-/// actor (mode 2, the reference at `+0x24`), the camera's negated otherwise
-/// (mode 1, the `+0x1d0` object at `+0x28`). True.
+/// Fills in a 0x74-byte request from the camera and submits it.
 pub fn fn_005bfe90(e: &mut Engine, a: ScriptArgs) -> bool {
     let holder = typed_call!(
         crate::game_update::FAMILY,
@@ -3948,9 +3857,8 @@ fn decal_request_for_reference(e: &mut Engine, reference: Ptr, camera: u32, requ
 }
 
 // Typed from 005c0300
-/// Parses three integers (default 0), builds the colour `(r / 256, g / 256,
-/// b / 256, 1.0)` and stores its four floats at `011fa090`. True whenever
-/// the parameters parse.
+/// Parses three integers, builds the colour `(r / 256, g / 256, b / 256, 1.0)` and stores its four
+/// floats at `011fa090`.
 pub fn fn_005c0300(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([red, green, blue]) = parse_into(e, a, [0, 0, 0]) else {
         return false;
@@ -3978,13 +3886,7 @@ pub fn fn_005c0300(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005c03d0
-/// `Script::RotateFunction` (Xbox PDB): parses an axis letter (`X`, `Y` or
-/// `Z`) and an integer number of degrees. For a reference with a slot
-/// `0x1d0` object, adds `degrees * (pi / 180) * (the float of 0084d030 on
-/// 011f6394)` to that axis of the reference's rotation, wraps it into
-/// `0..2pi`, stores it (`SetAngleOnReference`), copies the new orientation
-/// to the object and, unless slot `0x1e4` says otherwise, updates the node.
-/// True whenever the parameters parse.
+/// `Script::RotateFunction`: parses an axis letter and an integer number of degrees.
 pub fn script_rotate_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([axis, degrees]) = parse_into(e, a, [0, 0]) else {
         return false;
@@ -4055,18 +3957,14 @@ pub fn script_rotate_function(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005c0590
-/// `Script::GetPosFunction` (Xbox PDB): parses an axis letter and forwards
-/// to `GetPosConditionFunction(thisObj, axis, 0, result)`.
+/// `Script::GetPosFunction`: parses an axis letter and forwards to
+/// `GetPosConditionFunction(thisObj, axis, 0, result)`.
 pub fn script_get_pos_function(e: &mut Engine, a: ScriptArgs) -> bool {
     get_axis_command(e, a, GET_POS_CONDITION)
 }
 
 // Typed from 005c05f0
-/// `Script::SetPosFunction` (Xbox PDB): parses an axis letter and a float
-/// (default 0.0). A reference that cannot be moved (`00572c80`) is reported
-/// (see [`move_command`]); otherwise the position is set through the task
-/// queue (task `0x1007`) when the setting `011c3ea4` is above 1, or by
-/// [`script_set_pos_base`]. True whenever the parameters parse.
+/// `Script::SetPosFunction`: parses an axis letter and a float.
 pub fn script_set_pos_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([axis, amount]) = parse_into(e, a, [0, 0]) else {
         return false;
@@ -4085,30 +3983,25 @@ pub fn script_set_pos_function(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005c08a0
-/// `Script::GetStartingPosFunction` (Xbox PDB): parses an axis letter and
-/// forwards to `GetStartingPosConditionFunction(thisObj, axis, 0, result)`.
+/// `Script::GetStartingPosFunction`.
 pub fn script_get_starting_pos_function(e: &mut Engine, a: ScriptArgs) -> bool {
     get_axis_command(e, a, GET_STARTING_POS_CONDITION)
 }
 
 // Typed from 005c0900
-/// `Script::GetAngleFunction` (Xbox PDB): parses an axis letter and forwards
-/// to `GetAngleConditionFunction(thisObj, axis, 0, result)`.
+/// `Script::GetAngleFunction`.
 pub fn script_get_angle_function(e: &mut Engine, a: ScriptArgs) -> bool {
     get_axis_command(e, a, GET_ANGLE_CONDITION)
 }
 
 // Typed from 005c0960
-/// `Script::GetStartingAngleFunction` (Xbox PDB): parses an axis letter and
-/// forwards to `GetStartingAngleConditionFunction(thisObj, axis, 0,
-/// result)`.
+/// `Script::GetStartingAngleFunction`.
 pub fn script_get_starting_angle_function(e: &mut Engine, a: ScriptArgs) -> bool {
     get_axis_command(e, a, GET_STARTING_ANGLE_CONDITION)
 }
 
 // Typed from 005c09c0
-/// `Script::SetAngleFunction` (Xbox PDB): as [`script_set_pos_function`]
-/// for an angle in degrees (task `0x1009`, [`script_set_angle_base`]).
+/// `Script::SetAngleFunction`: as [`script_set_pos_function`] for an angle in degrees.
 pub fn script_set_angle_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([axis, amount]) = parse_into(e, a, [0, 0]) else {
         return false;
@@ -4135,13 +4028,7 @@ pub fn script_set_angle_function(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005c0bf0
-/// `Script::SetAtStartFunction` (Xbox PDB): puts a reference back at its
-/// start. For a reference with a slot `0x1d0` object: calls slot `0x174`
-/// with the zero vector, builds the orientation as the product of the
-/// rotations about X, Y and Z by the three angles of slot `0x16c` (each new
-/// rotation multiplied by the running matrix, which starts as the identity),
-/// gives the object the position of slot `0x170` and that orientation, and
-/// unless slot `0x1e4` says otherwise updates the node. True.
+/// `Script::SetAtStartFunction`: puts a reference back at its start.
 pub fn script_set_at_start_function(e: &mut Engine, a: ScriptArgs) -> bool {
     if a.this_obj.is_null() {
         return true;
@@ -4676,21 +4563,7 @@ fn find_sequence_holder_in_chain(e: &mut Engine, first: u32) -> u32 {
 }
 
 // Typed from 005c0df0
-/// `Script::PlayGroupFunction` (Xbox PDB): parses an animation group number
-/// (`0xff` means none) and a number (default 0). For a reference: slot
-/// `0x48(0x10000000)`. When it has an animation object (slot `0x1e4`) and
-/// is an actor (slot `0x100`): asks the actor for its animation group
-/// (`Actor::GetAnimGroup`), plays it on the animation object with the
-/// number, then sets the actor's animation action to `0xe` (with the
-/// animation object's slot 1 entry) when the group is not 0, or clears
-/// the action when it is 0 and the action is `0xe`. Otherwise, unless the
-/// group is `0xff`, it finds the controller manager under the 3D node
-/// (slot `0x1d0`, then slot `0xc`), logs the error messages for a missing
-/// 3D node, manager or sequence, and else deactivates the manager's other
-/// sequences, activates the named one (with a fade of 0.1 per unit of the
-/// number when it is not 0), sets a float of `-FLT_MAX` on it and calls the
-/// manager's finish function. Ends with slot `0xc8(1)`. True when the
-/// parameters parse.
+/// `Script::PlayGroupFunction`: parses an animation group number and a number.
 pub fn script_play_group_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([group, number]) = parse_into(e, a, [0, 0]) else {
         return false;
@@ -4919,14 +4792,7 @@ fn play_group_error(e: &mut Engine, a: ScriptArgs, format: u32, group_name: Opti
 }
 
 // Typed from 005c12a0
-/// `Script::PlayExplosionFunction` (Xbox PDB): for a reference (the
-/// parameters are not parsed), finds the sequence holder under its 3D node
-/// (the first object of the chain after the node's first element that is
-/// of the holder type), logs an error for a missing 3D node, holder or
-/// sequence named by the global [`AREA_EFFECT_SEQUENCE_NAME`] (the text
-/// `SpecialIdle_AreaEffect`), and else deactivates the other sequences,
-/// activates that one (no fade), sets a float of `-FLT_MAX` on it and calls
-/// the holder's finish function. Ends with slot `0xc8(1)`. True.
+/// `Script::PlayExplosionFunction`.
 pub fn script_play_explosion_function(e: &mut Engine, a: ScriptArgs) -> bool {
     if a.this_obj.is_null() {
         return true;
@@ -5036,15 +4902,7 @@ fn play_explosion_error(e: &mut Engine, a: ScriptArgs, format: u32, with_sequenc
 }
 
 // Typed from 005c14a0
-/// `Script::IsAnimPlayingFunction` (Xbox PDB): parses an animation group
-/// number (default `0xff`) and stores `0.0` in the result, then `1.0` when
-/// something plays. For a reference with an animation object (slot
-/// `0x1e4`): any of the eight slots (`0xff`) or the group's slot has an
-/// entry. Without one: through the 3D node (slot `0x1d0`, then slot
-/// `0xc`) and its first element's slot `0x88` holder, any sequence (`0xff`)
-/// or the group's named sequence has a non-zero word at `+0x44`. When
-/// commands echo prints `IsAnimPlaying -> <result>`. True when the
-/// parameters parse.
+/// `Script::IsAnimPlayingFunction`.
 pub fn script_is_anim_playing_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([group]) = parse_into(e, a, [0xff]) else {
         return false;
@@ -5182,19 +5040,7 @@ pub fn script_is_anim_playing_function(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005c1750
-/// `Script::StartCombatFunction` (Xbox PDB): parses the target reference.
-/// For an actor (cast of the reference) and a target (slot `0x22c(0)`
-/// false on both, both with a process): a target other than the player
-/// while the actor is in dialogue only logs a message. Otherwise a sleeping
-/// or resting player target gets [`fn_005c1a00`]`(0, 1)` and the actor is
-/// removed from the temporary change list. Unless the combat controller
-/// (slot `0x428`) already has the target as a combat target, the process
-/// gets slot `0x33c` (start combat with the actor and target). When the
-/// actor's slot `0x304` is false, [`fn_005c1a30`] is set on the player and
-/// the process gets slot `0x340(actor, target)`. Finally, with a combat
-/// controller and a current package spell, the spell is cast on the actor
-/// (`MagicCaster::CastSpell` at `+0x88` with the magic target `+0x94`).
-/// True when the parameters parse.
+/// `Script::StartCombatFunction`: parses the target reference.
 pub fn script_start_combat_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([target]) = parse_into(e, a, [0]) else {
         return false;
@@ -5354,10 +5200,7 @@ pub fn script_start_combat_function(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005c1b80
-/// `Script::SetScaleFunction` (Xbox PDB): parses a float (default 0.0). When
-/// the setting `011c3ea4` is above 1 the scale goes through the task queue
-/// (task `0x113c`), otherwise `TESObjectREFR::SetScale(reference, scale)`
-/// is called. True when the parameter parses.
+/// `Script::SetScaleFunction`: parses a float.
 pub fn script_set_scale_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([scale]) = parse_into(e, a, [0]) else {
         return false;
@@ -5390,11 +5233,7 @@ pub fn script_set_scale_function(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005c1c40
-/// `Script::ModScaleFunction` (Xbox PDB): parses a float (default 0.0). For
-/// a reference: adds it to the reference's scale, limits the sum to the
-/// range from the float at `01016248` to the float at `010162c0` (compared
-/// as `double`s read from `01011588` and `01011590`) and sets the scale.
-/// True when the parameter parses.
+/// `Script::ModScaleFunction`: parses a float.
 pub fn script_mod_scale_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([amount]) = parse_into(e, a, [0]) else {
         return false;
@@ -5428,13 +5267,7 @@ pub fn script_mod_scale_function(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005c1d40
-/// `Script::AddSpellFunction` (Xbox PDB): parses a spell. For an actor
-/// (cast of the reference): slot `0x3e0(spell)` adds it. On success the
-/// result is `1.0`, `Actor Effect '<spell>' added to <actor>` is printed
-/// and, for the player, an interface message (`"<setting prefix> <spell>"`,
-/// happy icon, 2.0 seconds) is shown; on failure `Actor Effect '<spell>'
-/// not added to <actor>` is printed. The prints do not depend on the echo
-/// setting. True when the parameter parses.
+/// `Script::AddSpellFunction`: parses a spell.
 pub fn script_add_spell_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([spell]) = parse_into(e, a, [0]) else {
         return false;
@@ -5544,11 +5377,7 @@ fn show_effect_added_message(e: &mut Engine, spell: u32) {
 }
 
 // Typed from 005c1f00
-/// `Script::RemoveSpellFunction` (Xbox PDB): parses a spell. For an actor
-/// (cast of the reference): slot `0x3e4(spell)` removes it; on success the
-/// result is `1.0` and `Actor Effect '<spell>' removed from <actor>` is
-/// printed, otherwise `Actor Effect '<spell>' not found in <actor>`. True
-/// when the parameter parses.
+/// `Script::RemoveSpellFunction`: parses a spell.
 pub fn script_remove_spell_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([spell]) = parse_into(e, a, [0]) else {
         return false;
@@ -5598,12 +5427,7 @@ pub fn script_remove_spell_function(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005c1fe0
-/// `Script::CastImmediateOnSelfFunction` (Xbox PDB): parses a spell. For a
-/// reference and a spell (whose slot `0x18` is not 4): interrupts the
-/// caster (slot `0x198`), and, when the reference's cell (`+0x40`) and
-/// both `IsCellLoaded` checks (flag 1 and 0) hold, casts through the
-/// caster's slot `0xc(spell, 0, slot 0x19c answer, 1.0, 0)`. True when the
-/// parameter parses.
+/// `Script::CastImmediateOnSelfFunction`: parses a spell.
 pub fn script_cast_immediate_on_self_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([spell]) = parse_into(e, a, [0]) else {
         return false;
@@ -5666,11 +5490,8 @@ pub fn script_cast_immediate_on_self_function(e: &mut Engine, a: ScriptArgs) -> 
 }
 
 // Typed from 005c21e0
-/// Parses a form and a number (default 0) and plays the form's sound
-/// through a sound handle (`GetSoundHandleByNumericID(form id, flags)`,
-/// flags `0x101` plus `0x40000000` for a number of 0 or less and `0x20`
-/// for a greater one), without a position. True, also when the parameters
-/// do not parse.
+/// Parses a form and a number and plays the form's sound through a sound handle, without a
+/// position.
 pub fn fn_005c21e0(e: &mut Engine, a: ScriptArgs) -> bool {
     let handle = e.mem.alloc(12);
     typed_call!(
@@ -5737,10 +5558,7 @@ fn play_sound_handle(e: &mut Engine, handle: u32, form_id: u32, flags: u32) {
 }
 
 // Typed from 005c22f0
-/// Parses a form. For a reference with a slot `0x1d0` object: plays the
-/// form's sound (flags `0x102`) at the reference's position (slot `0x1f4`),
-/// following the object (slot `0x1d0`). True when the parameter parses,
-/// false otherwise.
+/// Parses a form.
 pub fn fn_005c22f0(e: &mut Engine, a: ScriptArgs) -> bool {
     let handle = e.mem.alloc(12);
     typed_call!(
@@ -5810,8 +5628,7 @@ fn jip_sound_node(e: &mut Engine, this: u32) -> Option<u32> {
 }
 
 // Typed from 005c2460
-/// Parses one text parameter (up to 512 characters) into a buffer and
-/// ignores it; the parse result is not checked. True.
+/// Parses one text parameter into a buffer and ignores it; the parse result is not checked.
 pub fn fn_005c2460(e: &mut Engine, a: ScriptArgs) -> bool {
     let text = e.mem.alloc(TEXT_PARAMETER_SIZE);
     parse(e, a, &[text]);
@@ -5820,9 +5637,6 @@ pub fn fn_005c2460(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005c2500
-/// Parses a float (default 1.0); when it parses, calls
-/// `BSAudio::MuteType(0x18002003, truncated float * 1000, 6000)` on the
-/// audio singleton (the float is truncated toward zero). True.
 pub fn fn_005c2500(e: &mut Engine, a: ScriptArgs) -> bool {
     if let Some([seconds]) = parse_into(e, a, [1.0f32.to_bits()]) {
         let seconds = f32::from_bits(seconds);
@@ -5850,8 +5664,7 @@ pub fn fn_005c2500(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005c2580
-/// Parses a number and stores whether it is non-zero in the byte at
-/// `011cabb8` ([`fn_005c25e0`]). True when it parses.
+/// Parses a number and stores whether it is non-zero in the byte at `011cabb8`.
 pub fn fn_005c2580(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([value]) = parse_into(e, a, [0]) else {
         return false;
@@ -5982,13 +5795,7 @@ fn print_script_variables(e: &mut Engine, script: u32, locals: u32) {
 }
 
 // Typed from 005c3450
-/// `Script::ShowVarsFunction` (Xbox PDB): prints the script variables of
-/// the reference (`No variables in script <name>` for none), then those of
-/// every inventory item that has a script (when the reference has a
-/// container); when neither printed anything, prints the global variables
-/// (`--- Global Variables ---`, one line per global by its type letter:
-/// `f` float, `l` and `s` integer, the short as a signed 16-bit value).
-/// True; the parameters are not parsed.
+/// `Script::ShowVarsFunction`.
 pub fn script_show_vars_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let mut show_globals = true;
     if !a.this_obj.is_null() {
@@ -6199,11 +6006,7 @@ fn print_global_variables(e: &mut Engine) {
 }
 
 // Typed from 005c3960
-/// `Script::ShowQuestVarsFunction` (Xbox PDB): parses a quest. For a
-/// quest: prints the variables of its script (`No script variables on
-/// quest <name>` for none), then the quest state: `Running?`, `Current
-/// stage:` and `Priority:` (the byte at `+1` of the quest flags). True when
-/// the parameter parses.
+/// `Script::ShowQuestVarsFunction`: parses a quest.
 pub fn script_show_quest_vars_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([quest]) = parse_into(e, a, [0]) else {
         return false;
@@ -6259,15 +6062,7 @@ pub fn script_show_quest_vars_function(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005c3cf0
-/// `Script::ShowAnimFunction` (Xbox PDB): the animation debug dump of a
-/// reference that has an animation object (slot `0x1e4`) and is an actor
-/// (slot `0x100`). For the actor (cast): process level, weapon drawn
-/// flags, animation action, life state, sit/sleep state, knock state,
-/// whether it has a ragdoll, its combat controller's target and its
-/// current package target. Then the animation object: the loading count,
-/// one line per animation slot that has an entry (slot name -> group
-/// type/weapon/move names) and the idle animations (`+0x124` and `+0x128`).
-/// True; the parameters are not parsed.
+/// `Script::ShowAnimFunction`.
 pub fn script_show_anim_function(e: &mut Engine, a: ScriptArgs) -> bool {
     if a.this_obj.is_null() {
         return true;
@@ -7057,22 +6852,7 @@ fn print_door_activation(e: &mut Engine, array: u32, index: u32) {
 }
 
 // Typed from 005c25f0
-/// `Script::CalcLowPathToPointFunction` (Xbox PDB): parses a number (zero
-/// means "do not avoid", passed to the path search) and two more that are
-/// not used. Builds the teleport path from the player to the reference
-/// (`Pathing::BuildLowPath`; `No Path found.` when there is none) and, when
-/// it exists, prints for every door of the path its cell or world space,
-/// then checks with the navigation mesh search that the way from the
-/// previous door (or the player) to the door can be walked (otherwise the
-/// two `Could not find navmesh path` lines and the finalize hint), prints
-/// the travel distance, the door's flags (`-Locked`, `-Disabled`,
-/// `-MinUse`) and `Activate Door`. After the last door it does the same
-/// for the leg to the reference itself (the search there does not check the
-/// output list), prints the totals (`ComputeLength`, divided by the
-/// player's speed and `3600.0`, times the game value `0x3a`) and adds a
-/// debug line from the player to the first door (or to the reference when
-/// the path has no doors) that stays 30 seconds. True when the parameters
-/// parse.
+/// `Script::CalcLowPathToPointFunction`: parses a number and two more that are not used.
 pub fn script_calc_low_path_to_point_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([avoid_word, _unused_1, _unused_2]) = parse_into(e, a, [0, 0, 0]) else {
         return false;

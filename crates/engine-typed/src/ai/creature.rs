@@ -32,11 +32,7 @@ const NAME_008A30F0: u32 = 0x008a_30f0;
 const REMOVE_HAVOK_FROM_SCENE_GRAPH: u32 = 0x0062_bc10;
 
 // Typed from 008d4ab0
-/// Whether a form or one it leads to passes `004a8b00` (`thiscall`, one
-/// word; no Xbox PDB name): false without a form; with the depth counter
-/// at `011dffe4` raised for the call, true when `004a8b00` answers non-zero,
-/// else, while the depth is below 4, the answer for `0045bc00(0)` of the
-/// form's vtable +0x0C object (when there is one).
+/// Whether a form or one it leads to passes `004a8b00`.
 pub fn fn_008d4ab0(e: &mut Engine, this: Ptr, form: u32) -> bool {
     let mut result = false;
     if form == 0 {
@@ -98,13 +94,7 @@ fn remove_named(e: &mut Engine, node: u32, getter: u32) {
 }
 
 // Typed from 008d4b60
-/// `Creature::CheckMissingLimbs` (Xbox PDB, matched by the engine map;
-/// `thiscall`): for a `TESCreature` base object and a vtable +0x1E4 object
-/// whose `00496940` holder exists, takes the node `00537bd0` gives and, for
-/// each of the base object's +0x30 component vtable slots +0x38, +0x3C and
-/// +0x40 that answers true, runs `TESHavokUtilities::RemoveHavokFromSceneGraph`
-/// on the node's vtable +0x8C object named by `008d4ca0`, `008d4cb0` and
-/// `008a30f0` respectively.
+/// `Creature::CheckMissingLimbs`.
 pub fn creature_check_missing_limbs(e: &mut Engine, this: Ptr) {
     let base = typed_call!(
         crate::extra_data::FAMILY,
@@ -209,10 +199,7 @@ fn base_creature(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 008d46f0
-/// An integer actor value of a creature as ST0 (`thiscall`, no stack words;
-/// no Xbox PDB name): 0 unless the base object is a `TESCreature`, else the
-/// actor value owner's (+0xA4) virtual +8 for actor value 0x2D; the integer
-/// loaded with `FILD` (exact in an `f64`).
+/// An integer actor value of a creature as ST0.
 pub fn fn_008d46f0(e: &mut Engine, this: Ptr) -> f64 {
     let value = if base_creature(e, this) != 0 {
         let owner = this.addr().wrapping_add(0xa4);
@@ -224,10 +211,7 @@ pub fn fn_008d46f0(e: &mut Engine, this: Ptr) -> f64 {
 }
 
 // Typed from 008d4750
-/// A `float` of the creature (`thiscall`, result in ST0; no Xbox PDB name):
-/// without a `TESCreature` base object, `0088b850` (stored as a `float`);
-/// with one, its `005f9ad0` byte as a `float`, multiplied by the value of
-/// the setting at `011ce484` when its `0059f3a0` byte is 7.
+/// A `float` of the creature.
 pub fn fn_008d4750(e: &mut Engine, this: Ptr) -> f32 {
     // The `FLDZ`/`FSTP` of 0.0 into the local is overwritten on both paths.
     let creature = base_creature(e, this);

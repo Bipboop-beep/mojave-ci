@@ -106,12 +106,6 @@ fn fistp_truncate_low(value: f64) -> u32 {
 }
 
 // Typed from 0098fdf0
-/// Mapped to `CombatGroupStrategy::InitGroupStrategies` (Xbox PDB name of
-/// this range); the body creates one strategy object of `strategy_type`
-/// (0 FallBack, 1 Advance, 2 Flank, 3 Ambush) with the game's allocator,
-/// null if the allocation fails; another type prints
-/// `"COMBAT: Could not create combat group strategy of type %i"` and
-/// returns null.
 pub fn fn_0098fdf0(e: &mut Engine, strategy_type: u32) -> Ptr<CombatGroupStrategy> {
     let construct: u32 = match strategy_type {
         0 => 0x0098_ffe0,
@@ -137,13 +131,7 @@ pub fn fn_0098fdf0(e: &mut Engine, strategy_type: u32) -> Ptr<CombatGroupStrateg
 }
 
 // Typed from 009900f0
-/// Chooses the group's strategy: null when the choice is disabled
-/// (`00408d60` on `011f18d8` gives a nonzero byte) or the group has fewer
-/// than two members; otherwise the first table strategy (in table order)
-/// that is the current one (returned as it is) or whose `CanExecute`
-/// accepts the group, after `0098a3c0` on the group and its `Execute`;
-/// null if none. The `CombatGroupData` is built on the stack and destroyed
-/// (`009863b0`) on every path past it.
+/// Chooses the group's strategy.
 pub fn fn_009900f0(e: &mut Engine, group: Ptr<CombatGroup>) -> Ptr<CombatGroupStrategy> {
     let disabled = typed_call!(
         crate::game_update::FAMILY,
@@ -208,10 +196,7 @@ pub fn fn_009900f0(e: &mut Engine, group: Ptr<CombatGroup>) -> Ptr<CombatGroupSt
 }
 
 // Typed from 00990250
-/// `CombatGroupStrategy::GetCombatGroupStrategyByName` (Xbox PDB): copies
-/// `name` into a 0x104-byte buffer, upper-cases it (`toupper` per byte) and
-/// returns table strategy `i` (`0098e980`) for the first of the four
-/// strategy names that compares equal (`004812f0`), null if none does.
+/// `CombatGroupStrategy::GetCombatGroupStrategyByName`.
 pub fn combat_group_strategy_get_combat_group_strategy_by_name(
     e: &mut Engine,
     name: Ptr,
@@ -274,14 +259,7 @@ pub fn combat_group_strategy_get_combat_group_strategy_by_name(
 const SORT_FIXED_FRAME: u32 = 0x6c;
 
 // Typed from 00990640
-/// `CombatGroupData::SortRangedMembers` (Xbox PDB): sorts `RangedMembers`
-/// by each actor's squared distance to their centre, nearest first (selection
-/// sort; ties keep the first). The positions (actor slot 0x1f4) and squared
-/// distances live in two `_alloca16` tables (`00ec5ec0`), placed in the exe's
-/// frame with [`alloca16_esp`]: the positions from `ESP = EBP-0x6c`, the
-/// distances under them, so their addresses and alignment are the exe's. With no
-/// ranged member the exe would run its outer loop over `0xffffffff` indices;
-/// callers never do that.
+/// `CombatGroupData::SortRangedMembers`.
 pub fn combat_group_data_sort_ranged_members(e: &mut Engine, this: Ptr<CombatGroupData>) {
     let ranged = this.addr() + DATA_RANGED_MEMBERS;
     let count = typed_call!(
@@ -439,10 +417,6 @@ pub fn combat_group_data_sort_ranged_members(e: &mut Engine, this: Ptr<CombatGro
 }
 
 // Typed from 00990930
-/// `CombatGroupStrategyFlank::Execute` (Xbox PDB): every melee member gets
-/// assignment 1; when the ranged share of the members is above 0.5, the
-/// ranged members are sorted by squared distance to their centre and the farthest
-/// `trunc((share - 0.5) * ranged)` of them get assignment 1 too.
 pub fn combat_group_strategy_flank_execute(
     e: &mut Engine,
     _this: Ptr<CombatGroupStrategy>,

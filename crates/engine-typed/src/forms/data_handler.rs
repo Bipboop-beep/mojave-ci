@@ -295,10 +295,7 @@ fn list_item(e: &mut Engine, node: u32) -> u32 {
 }
 
 // Typed from 004619b0
-/// Compacts `arrayInteriorCells`, then sorts it by selection: for each index
-/// it finds the smallest later (or equal) element by comparing the keys
-/// `00451cb0` gives (`_stricmp`; a null element is replaced by any element),
-/// and swaps it in with two `SetAt` calls.
+/// Compacts `arrayInteriorCells`.
 pub fn fn_004619b0(e: &mut Engine, this: Ptr<TESDataHandler>) {
     let cells = this.at(TESDataHandler::arrayInteriorCells);
     typed_call!(
@@ -380,41 +377,7 @@ pub fn fn_004619b0(e: &mut Engine, this: Ptr<TESDataHandler>) {
 }
 
 // Typed from 00463070
-/// Loads the plugin files of `listFiles` (the load of the game's data): not
-/// named by the Xbox PDB map. `flag` is the byte argument; when it is not 0
-/// the compile count is reset first and the default objects are not
-/// generated, only the files that `0044edb0` and `bCached` accept are loaded.
-///
-/// 1. Sets `bSaveLoad`; resets the `TES` singleton (`004539a0(0, 0)`, the
-///    `+0x88` word when `flag` is 0, `008d7dc0(0)`, `00450d80`) and the byte
-///    at `0x011c54b9`. When a save game is being loaded builds the index
-///    table of the active file. For every file with bit 2 of `m_Flags`
-///    (`00471cd0`) reads its header (`00471400`), builds its index table and
-///    checks its masters: a master whose version is too high is skipped, a
-///    missing one logs "Unable to find masterfile" (`Error`), clears
-///    `bSaveLoad` and returns false.
-/// 2. Warnings are disabled while the files to compile are chosen: files
-///    without bit 2 are destroyed and removed from the list; the active
-///    file is remembered in `pActiveFile`; the others are appended to
-///    `pFileIndex` (`iNumCompile`, at most 0xFE), with their compile index.
-///    A non-master file with something wrong in its masters (`00471af0`,
-///    only when `bMasterSave` is false) logs the message at `0x011c4024`.
-///    `iNextID` becomes `0xFF000800` and the active file is appended last.
-/// 3. Opens every file to compile and sums their form counts in
-///    `0x011c3f24`; opens the `Data\<name>*.bsa` archives of each file with
-///    masters.
-/// 4. With `bLoadingFiles` set loads every file (`fn_00467780`, which also
-///    reports errors with `0046a330`), generating the default objects first
-///    when `flag` is 0 (`0046a370`), with the large buffer of the master files
-///    bracketed by `SetMasterFileLargeBuffer(-3)` / `(-1)`.
-/// 5. Runs virtual `0x88` on the forms of 30-odd lists in a fixed order
-///    (the two `fn_00463070` tables below and the special cases between),
-///    sets the default shaders from `BGSDefaultObjectManager`, and finishes
-///    with `TESFaction::CheckFactionReactions`, `0046fb50`, clearing the
-///    cell word and `bSaveLoad`.
-///
-/// Returns true unless a master file is missing. The compiler's exception
-/// frame is not translated.
+/// Loads the plugin files of `listFiles`: not named by the Xbox PDB map.
 pub fn fn_00463070(e: &mut Engine, this: Ptr<TESDataHandler>, flag: u8) -> bool {
     let scope = scope_enter(e, 0x16, 0x13ba);
     e.set(this, TESDataHandler::bSaveLoad, true);
@@ -1495,14 +1458,7 @@ const UNLOADED_CELL_FORMAT: u32 = 0x0101_8c08;
 const PLAYER_EXPLOSION_FORM_IDS: [u32; 3] = [0x000c_def0, 0x0016_af00, 0x0017_2fbd];
 
 // Typed from 0046a080
-/// Creates a projectile for `base_form` (a `PROJ` form, else null is
-/// returned) at `position` (three floats) with `rotation` (three floats): the
-/// target cell is `cell` unless `world_space` is not null, then it is the
-/// cell of that world space at the position (the position as integers, `>>
-/// 12`; a log message when there is none). With no target cell the answer is
-/// null; else it is the answer of `009bca60` (16 words: the base form, three
-/// zeros, the position, the rotation z and x, four zeros, two floats `0.0`,
-/// the cell). `this` is not read. Called by `004698a0`.
+/// Creates a projectile for `base_form` at `position` with `rotation`.
 pub fn fn_0046a080(
     e: &mut Engine,
     _this: Ptr<TESDataHandler>,
@@ -1592,17 +1548,7 @@ pub fn fn_0046a080(
 }
 
 // Typed from 0046a190
-/// Creates an explosion for `base_form` (an `EXPL` form, else null is
-/// returned), the same way `fn_0046a080` places a projectile: the target
-/// cell is `cell` or, with a world space, the cell at the position (a log
-/// message when there is none and the player is in another world space). The
-/// rotation (three floats, z first) builds a matrix; the cause is the player
-/// when the form id is one of [`PLAYER_EXPLOSION_FORM_IDS`], else none. The
-/// answer is that of `009ac9c0` (the base form, the cause, 0, the cell, the
-/// position, the nine matrix words). Without a target cell but with a world
-/// space the new explosion is made persistent and its extra data list gets
-/// the persistent cell of the world space (`005f36f0`, a word at `+0x34`).
-/// `this` is not read.
+/// Creates an explosion for `base_form`, the same way `fn_0046a080` places a projectile.
 pub fn fn_0046a190(
     e: &mut Engine,
     _this: Ptr<TESDataHandler>,

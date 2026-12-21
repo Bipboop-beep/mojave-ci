@@ -49,10 +49,7 @@ const IS_NAN: u32 = 0x00ec_75b1;
 const ORIGIN: u32 = 0x011f_426c;
 
 // Typed from 0043a160
-/// `DoorTeleportData::DoorTeleportData` (Xbox PDB): runs `006815c0` on the
-/// position and the rotation, clears the linked door and the flags, and
-/// sets both points (through a stack point set by `00416870`) to the float
-/// at `01016450` in all three coordinates. Returns `this`.
+/// `DoorTeleportData::DoorTeleportData`.
 pub fn door_teleport_data_door_teleport_data(
     e: &mut Engine,
     this: Ptr<DoorTeleportData>,
@@ -110,14 +107,7 @@ fn point_is_bad(e: &mut Engine, point: u32) -> bool {
 }
 
 // Typed from 0043a590
-/// `DoorTeleportData::InitItem` (Xbox PDB; the owning form; `RET 4`): the
-/// linked door's form id gets the owner's file's compile index and is
-/// looked up and cast to `TESObjectREFR`. Without a door it warns and
-/// returns false. A door whose base object is not of form type 0x1c is
-/// dropped with a warning (its id, its type name from the table at
-/// `01187004`, its slot `0x130` and its form id) and false. Otherwise a
-/// position and a rotation that are not finite numbers are each reset to
-/// the point at `011f426c` with a warning; true.
+/// `DoorTeleportData::InitItem`.
 pub fn door_teleport_data_init_item(
     e: &mut Engine,
     this: Ptr<DoorTeleportData>,

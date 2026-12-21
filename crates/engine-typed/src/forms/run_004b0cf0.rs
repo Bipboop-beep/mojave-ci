@@ -6,10 +6,8 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 const DAYS_PER_MONTH_01188ECC: u32 = 0x0118_8ecc;
 
 // Typed from 004b10f0
-/// The day of the year (`cdecl`, two words, the low words read; the engine map gives it no name):
-/// a month above 12 becomes 11 (12 itself stays and reads the word after the table), a day at or
-/// past the month's count from the table at `01188ecc` becomes the count minus 1, and the counts
-/// of the months before it are added to the day (in `u16` arithmetic).
+/// The day of the year: a month above 12 becomes 11, a day at or past the month's count from the
+/// table at `01188ecc` becomes the count minus 1.
 pub fn fn_004b10f0(e: &mut Engine, day: u16, month: u16) -> u16 {
     let mut month = month;
     let mut day = day;
@@ -33,9 +31,7 @@ const MONTH_STARTS_01188EE4: u32 = 0x0118_8ee4;
 const DAYS_PER_YEAR_01188EFC: u32 = 0x0118_8efc;
 
 // Typed from 004b1070
-/// The day of the month of the date (no stack word; the engine map gives it
-/// no name): `004b1190` of its day of the year; `AX` is that call's `DX`
-/// (the day), the upper half of `EAX` its `EAX`'s.
+/// The day of the month of the date.
 pub fn fn_004b1070(e: &mut Engine, this: Ptr) -> u32 {
     let day_of_year = u32::from(e.mem.u16(this.addr()));
     let split = typed_call!(crate::forms::FAMILY, 0x004b_1190, crate::forms::run_004b0cf0::fn_004b1190(e, crate::word_as(day_of_year)))/*?u64*/;
@@ -45,23 +41,14 @@ pub fn fn_004b1070(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 004b10a0
-/// The month of the date (no stack word; the engine map gives it no name):
-/// the `EAX` of `004b1190` of its day of the year.
+/// The month of the date: the `EAX` of `004b1190` of its day of the year.
 pub fn fn_004b10a0(e: &mut Engine, this: Ptr) -> u32 {
     let day_of_year = u32::from(e.mem.u16(this.addr()));
     typed_call!(crate::forms::FAMILY, 0x004b_1190, crate::forms::run_004b0cf0::fn_004b1190(e, crate::word_as(day_of_year)))/*?u64*/ as u32
 }
 
 // Typed from 004b1190
-/// Splits a day of the year (`cdecl`, one word, its low 16 bits read; the
-/// engine map gives it no name) into month and day: a day above the year's
-/// count (`u16` at `01188efc`) becomes the count minus 1 (in `u16`); the
-/// month is the last of the twelve whose first day (`u16` table at
-/// `01188ee4`, entries 1 to 11 compared) is not above the day, 0 when none
-/// is. Answers `EAX` = the month and `DX` = the day minus the month's first
-/// day. The upper half of `EDX` is a stack word the exe never writes; the
-/// translation leaves it 0 (its two callers, `004b1070` and `004b10a0`,
-/// never read it).
+/// Splits a day of the year into month and day.
 pub fn fn_004b1190(e: &mut Engine, day_of_year: u32) -> u64 {
     let start = |e: &Engine, month: u16| {
         e.mem

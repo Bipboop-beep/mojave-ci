@@ -86,12 +86,7 @@ const LIST_HEAD_SIZE: u32 = 8;
 const SLOT_TABLE_WORD_RECEIVER: u32 = 0x14;
 
 // Typed from 004a8b40
-/// The callback `CollectSceneDataRecursive` calls for an object `key`
-/// (`cdecl`): unless the global table already holds `key` with its byte set,
-/// adds `delta` to the word that `*counter_slot` points to and marks the key
-/// (`TABLE_MARK` with 1). (The compiler left a block of dead flag tests,
-/// both always zero, between the lookup and the addition; it is not
-/// translated.)
+/// The callback `CollectSceneDataRecursive` calls for an object `key`.
 pub fn fn_004a8b40(e: &mut Engine, key: u32, delta: u32, counter_slot: Ptr) {
     let (found, flag) = e.with_stack(1, |e, flag| {
         let found = typed_call!(
@@ -127,9 +122,8 @@ pub fn fn_004a8b40(e: &mut Engine, key: u32, delta: u32, counter_slot: Ptr) {
 }
 
 // Typed from 004a8fe0
-/// For each of the sixteen table entries calls the virtual function at slot
-/// `0x14` of the object `0044f560` returns, first with the entry's first
-/// word and then (the object is fetched again) with its second word.
+/// For each of the sixteen table entries calls the virtual function at slot `0x14` of the object
+/// `0044f560` returns, first with the entry's first word and then with its second word.
 pub fn fn_004a8fe0(e: &mut Engine) {
     for index in 0..COUNTER_ENTRY_COUNT as u32 {
         let entry = COUNTER_TABLE + index * COUNTER_ENTRY_SIZE;
@@ -274,20 +268,7 @@ fn report_reads_budgets(e: &mut Engine) {
 }
 
 // Typed from 004a8bb0
-/// Builds the scene-data report of the cells around the player (`cdecl`).
-/// `total_size` and `total_count` are `float` totals, set to 0.0 first:
-/// `total_size` receives, for every scene info, the sum over the table
-/// entries whose skip byte (+0xC) is zero of [`fn_004a8f70`], and
-/// `total_count` the counter 9 of every scene info (plus, when
-/// `add_textures` is not zero, the total texture size).
-///
-/// The scene infos are made for the interior cell when `005f36f0` of the
-/// object in `011dea10` is not null, otherwise for every loaded exterior
-/// cell within two cells (at most half the grid size) of the centre,
-/// scanning the grid with the outer index first. Each scene info is queued in
-/// a list, and the list is then drained: each scene info is added to the
-/// totals and deleted through its virtual destructor with 1. At the end the
-/// global table is emptied, the list and the texture use map are destroyed.
+/// Builds the scene-data report of the cells around the player.
 pub fn fn_004a8bb0(
     e: &mut Engine,
     total_size: Ptr,

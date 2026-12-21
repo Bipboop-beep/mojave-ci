@@ -61,14 +61,7 @@ fn store_color(e: &mut Engine, source: u32) {
 }
 
 // Typed from 007fe9c0
-/// Unnamed in the engine map (`thiscall`, `RET 0xc`: two words passed on, an unread word).
-/// A local flag the code sets to 1 and at once to 0 chooses the shader constants: with it
-/// (never, as compiled) they come from the menu (`00507e10`, the `Setting`s at `011db520`
-/// and `011db464`, the float +0x154, the colour of `007feb40`); without it they are 0.0,
-/// 0.0, -1.0 (`01012054`), 1.0 and the colour (1, 1, 1, 1) (`00414430`). A second set comes
-/// from the settings and +0x160 when the byte +0x158 and the flag are set, else 0.0, 0.0,
-/// -1.0. Then the image-space manager (`004e3270`) runs `00b97550` with 0x1e, the object of
-/// `0043c4b0`, the two words, 0 and 1.
+/// Unnamed in the engine map.
 pub fn fn_007fe9c0(e: &mut Engine, this: Ptr, first: u32, second: u32, _unused_3: u32) {
     // MOV byte [EBP-1],1; MOV byte [EBP-1],0: the flag is always clear here, but both
     // branches are kept as the exe has them.
@@ -168,11 +161,7 @@ pub fn fn_007fe9c0(e: &mut Engine, this: Ptr, first: u32, second: u32, _unused_3
 }
 
 // Typed from 007feb80
-/// Unnamed in the engine map (`thiscall`, `RET 4`: the time). When more than the value of
-/// the `Setting` at `011db5b4` has passed since +0x150 (not when NaN), +0x150 takes the time
-/// and +0x154 a random `rand() % 1000 * 0.001`. While the byte +0x158 is set the menu's
-/// slot +0x54 gets the time; otherwise, once the time passes +0x168, the fade starts
-/// ([`fn_007fecc0`]).
+/// Unnamed in the engine map.
 pub fn fn_007feb80(e: &mut Engine, this: Ptr, time: u32) {
     let base = this.addr();
     let elapsed = x87_sub(x87_load32(time), x87_m32(e.mem.u32(base + 0x150)));
@@ -208,11 +197,7 @@ pub fn fn_007feb80(e: &mut Engine, this: Ptr, time: u32) {
 }
 
 // Typed from 007fec30
-/// Unnamed in the engine map (`thiscall`, `RET 4`: the time): the fade (+0x160) is the
-/// time since its start (+0x15c) over its length (+0x164). Once it passes the value of the
-/// `Setting` at `011db520` plus 1.0 (`01012070`; not when NaN), the fade ends (+0x158
-/// cleared) and the next one is due at the time plus `rand() %` the integer of the
-/// `Setting` at `011db4f8` (+0x168).
+/// Unnamed in the engine map: the fade is the time since its start over its length.
 pub fn fn_007fec30(e: &mut Engine, this: Ptr, time: u32) {
     let base = this.addr();
     let since = x87_store32(x87_sub(x87_load32(time), x87_m32(e.mem.u32(base + 0x15c))));

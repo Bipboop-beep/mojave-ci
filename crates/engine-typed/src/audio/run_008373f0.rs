@@ -3,10 +3,7 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 // Typed from 00837410
-/// Frees the chain of nodes whose first is the word at `+4`: for each node
-/// it takes the node's next (`+4`), clears that word, destroys and frees the
-/// node (`00837480` with flag 1) and moves on; then the float at `+0`
-/// becomes 0.0.
+/// Frees the chain of nodes whose first is the word at `+4`.
 pub fn fn_00837410(e: &mut Engine, this: Ptr) {
     let head = this.addr().wrapping_add(4);
     while e.mem.u32(head) != 0 {

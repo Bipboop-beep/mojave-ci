@@ -71,12 +71,7 @@ const NOTE_SET_SOUND: u32 = 0x005e_9130;
 const SOUNDS_INIT_ITEM: u32 = 0x0047_b6a0;
 
 // Typed from 005e8f90
-/// Unnamed in the engine map: sets the note's type (`RET 4`). Nothing when it
-/// equals `cType` (sign-extended). Otherwise the old data is released (type
-/// 1 freed, type 2 deleted with `004f29c0` when there is one; both cleared),
-/// the type byte is stored, and a type-1 note gets a new 8-byte description
-/// (`00482c50`), a type-2 note a new 12-byte texture (`0048e270`), null
-/// when the allocation failed.
+/// Unnamed in the engine map: sets the note's type.
 pub fn fn_005e8f90(e: &mut Engine, this: Ptr<BGSNote>, note_type: u32) {
     if note_type == i32::from(e.get(this, BGSNote::cType) as i8) as u32 {
         return;
@@ -190,15 +185,7 @@ fn warn_missing(e: &mut Engine, this: Ptr<BGSNote>, format: u32, id: u32) {
 }
 
 // Typed from 005e8900
-/// `BGSNote::InitItem` (engine map name): unless `004013e0` answers true,
-/// resolves the form ids read by the load. Each owner quest in
-/// `OwnerQuests` is cast to a quest; a found one replaces the id in its node
-/// (`00726c60`), a missing one is warned about and removed (after the
-/// previous node, `00905330`, or as the head, `0063f7b0`). A type-0 note's
-/// sound (`005e9130`), a type-3 note's topic (`005e9270`) and speaker
-/// (`005e92d0`) are set to their resolved forms (null when missing, with a
-/// warning). Then the pickup/putdown sounds' `InitItem` (`0047b6a0`) and
-/// `00484ab0` with 1.
+/// `BGSNote::InitItem`: unless `004013e0` answers true, resolves the form ids read by the load.
 pub fn bgs_note_init_item(e: &mut Engine, this: Ptr<BGSNote>) {
     if typed_call!(
         crate::dispatch::FAMILY,
@@ -369,13 +356,7 @@ const OWNER_QUESTS_OF: u32 = 0x004f_adc0;
 const PLAYER: u32 = 0x011d_ea3c;
 
 // Typed from 005e8d60
-/// Unnamed in the engine map (`RET 4`), whether `other` differs: true
-/// when it is not a note, its components differ (`00485270`), its type
-/// differs, its data differs by this note's type (0: the sound; 1 and 2:
-/// only one has data, or this one's slot 3 (+0xC) with the other's is
-/// true; 3: the topic, then the speaker), its owner-quest count differs
-/// (`005ae380` of `004fadc0`, this note's first) or one of this note's
-/// owner quests is not in its list (`005f65d0` with a stack copy).
+/// Unnamed in the engine map, whether `other` differs.
 pub fn fn_005e8d60(e: &mut Engine, this: Ptr<BGSNote>, other: u32) -> bool {
     let cast = typed_call!(
         crate::crt::FAMILY,
@@ -560,9 +541,7 @@ pub fn fn_005e8d60(e: &mut Engine, this: Ptr<BGSNote>, other: u32) -> bool {
 }
 
 // Typed from 005e9300
-/// Unnamed in the engine map (`RET 4`), sets `bHasBeenRead`: nothing when
-/// it already equals `read`; otherwise stores it and calls the form's slot
-/// 18 (+0x48) when set or slot 19 (+0x4C) when cleared, with `0x80000000`.
+/// Unnamed in the engine map, sets `bHasBeenRead`.
 pub fn fn_005e9300(e: &mut Engine, this: Ptr<BGSNote>, read: u8) {
     if e.get(this, BGSNote::bHasBeenRead) == read {
         return;
@@ -577,17 +556,7 @@ pub fn fn_005e9300(e: &mut Engine, this: Ptr<BGSNote>, read: u8) {
 }
 
 // Typed from 005e9360
-/// `BGSNote::Activate` (engine map), `RET 0x14`: false unless `activator`
-/// is the player (`011dea3c`); it is first cast from `TESObjectREFR` to
-/// `Actor` (`__RTDynamicCast`, result unused). When the reference has an
-/// owner (`00567790`) the player is not one of (`005785e0` with 1), the
-/// player gets the karma of the setting at `011cde20` (`00403e20`, the
-/// float truncated by `_ftol2`, `0094fd30`) when the owner is of the kind
-/// `00401170` answers 8 for and `0047d7c0` is false, or otherwise when the
-/// alignment (`0047e040`) of its slot 3 (+0xC) value 0x17 of the object at
-/// +0x100 is neither 2 nor 4. Then the player adds the note (`00966a70`,
-/// with 1), the reference is disabled (`00574400`) and it answers true.
-/// The last three words are not read.
+/// `BGSNote::Activate`, `RET 0x14`.
 #[allow(clippy::too_many_arguments)]
 pub fn bgs_note_activate(
     e: &mut Engine,

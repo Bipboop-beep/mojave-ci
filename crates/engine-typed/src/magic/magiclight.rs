@@ -106,14 +106,7 @@ fn point_light_size(e: &mut Engine) -> u32 {
 }
 
 // Typed from 0081c030
-/// `MagicLight::Init` (engine map; `thiscall`, `RET 8`: the light form's id
-/// word and the parent node): `pLightObject` is the form (`004839c0`) cast
-/// to `TESObjectLIGH`; with one, a new point light (0xFC bytes, `00a7d670`)
-/// becomes `LightData`'s light with the fade word 1.0, its colour the
-/// form's colour divided by 255 (`0080ed20`), its point (500, 0, 0)
-/// (`0050dd50`), its value the form's `006d2c40` (`0050dd20`); it is added
-/// to the shadow scene node when there is one (`AddLight` with 1), the
-/// parent is stored and its slot +0xDC attaches the light (with 1).
+/// `MagicLight::Init`: `pLightObject` is the form cast to `TESObjectLIGH`.
 pub fn magic_light_init(e: &mut Engine, this: Ptr<MagicLight>, form: u32, parent: u32) {
     let base = this.addr();
     let found = typed_call!(
@@ -262,13 +255,7 @@ pub fn magic_light_init(e: &mut Engine, this: Ptr<MagicLight>, form: u32, parent
 }
 
 // Typed from 0081c320
-/// The `MagicLight` update (`thiscall`, `RET 4`: the elapsed seconds;
-/// unnamed in the engine map). With a light form: while
-/// `fFadeTargetTime` is above 0, the fade timer advances, the light's
-/// colour becomes the form's colour scaled by the fade (`timer / target`
-/// fading in, `1 - timer / target` fading out, ended at 1 or 0, which
-/// clears the target time) divided by 255; then `0050de20` on the form
-/// with `LightData` and 0.
+/// The `MagicLight` update.
 pub fn fn_0081c320(e: &mut Engine, this: Ptr<MagicLight>, seconds: f32) {
     let base = this.addr();
     if e.get(this, MagicLight::pLightObject) == 0 {

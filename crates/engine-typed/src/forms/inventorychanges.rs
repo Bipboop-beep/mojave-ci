@@ -304,15 +304,7 @@ fn changes_hold_entry(e: &mut Engine, this: Ptr<InventoryChanges>, entry: u32) -
 }
 
 // Typed from 004cffe0
-/// `InventoryChanges::ContainerHasObjects` (Xbox PDB): whether the owner has
-/// at least `count` of `form`, or (without `form`) of a form matching the
-/// package object type `object_type` (`00679e00`). With a `form_id` only
-/// `fn_004cfe20` is asked. On success `*out` is set to the object type
-/// (`TESPackage::GetObjectTypeFromForm`) of the form found, and when
-/// `actor` is an actor with a process, that process is told (virtual
-/// 0x1d0) the form. The container's objects are searched first (a negative
-/// count counts as found at once, an object the changes do not hold also),
-/// then the totals, then the changes' entries.
+/// `InventoryChanges::ContainerHasObjects`.
 pub fn inventory_changes_container_has_objects(
     e: &mut Engine,
     this: Ptr<InventoryChanges>,
@@ -882,20 +874,7 @@ fn give_extra_of_entry(
 }
 
 // Typed from 004ce380
-/// Moves the owner's items to `target` and returns the sum of their
-/// values as a float. It first walks the container's objects, then the
-/// changes' entries; leveled items, items of an unplayable biped form,
-/// items in the form list `skip_list` (when not null), items whose type is
-/// not `type_filter` (when that is not negative) and entries the changes
-/// hold for the container's forms are left out. The player's equipped
-/// worn items stay with the player (through `fn_004c0cf0`). Each extra list
-/// of an item is given on its own (`fn_004c37d0`), with `set_owner` or
-/// `flag_b` the owner of the owner's base form is set on lists without one,
-/// with `strip_owner` the owner is removed, and a rest of the plain count
-/// is given with the entry. When the target is the player a message
-/// "N name(s)" is shown for each (`quiet` turns it off, `announce_taken_item`).
-/// The value of an item is its form value times the number; the sum is a
-/// 32-bit float. The C++ exception frame is not translated.
+/// Moves the owner's items to `target` and returns the sum of their values as a float.
 #[allow(clippy::too_many_arguments)]
 pub fn fn_004ce380(
     e: &mut Engine,
@@ -1694,17 +1673,8 @@ fn stored_weight(_e: &mut Engine, total: f32) -> f32 {
 }
 
 // Typed from 004d0900
-/// The total weight the owner carries (the map has no name), cached in
-/// `fcontainerweight` and recomputed only when that is `-1.0`. Walks the owner
-/// container's objects (an object with a changes entry counts the entry's
-/// number plus its own; weapons use the weight with mods, scaled by entry
-/// point 0x49 from 10.0 up), then the changes' entries the container does not
-/// list (weapons with an active mod of action 4 are weighed per stack with the
-/// modded weight). With the entry point 0x37 above zero, weights at or under
-/// the limit setting are multiplied by the factor setting. A worn armor piece
-/// of an actor owner counts once at full weight. When the weight was
-/// recomputed for an actor, its sub-object at +0xa4 is told the old weight and
-/// the change (`008ba2f0`). Returns the cached weight (an `f32` in ST0).
+/// The total weight the owner carries, cached in `fcontainerweight` and recomputed only when that
+/// is `-1.0`.
 pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -> f32 {
     let mut actor = 0u32;
     let owner = e.get(this, InventoryChanges::pRef).addr();
@@ -1974,13 +1944,7 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
 pub(crate) const TYPE_TES_OBJECT: u32 = 0x0118_3128;
 
 // Typed from 004d1180
-/// The weight of the worn items of the changes (the map has no name): the
-/// entries that have a worn extra list (`GetWorn(0)`) and are not of form type
-/// 0x29, each at its weight (weapons with the weapon weight modifier) times
-/// the number the container holds (`fn_004c8f30`), but a weapon the actor's
-/// process says is the same form for both its virtual 0x148 and 0x14c
-/// results counts once. Returns the `f32` total (ST0). `actor` is the stack
-/// word.
+/// The weight of the worn items of the changes.
 pub fn fn_004d1180(e: &mut Engine, this: Ptr<InventoryChanges>, actor: u32) -> f32 {
     let mut total = 0.0f32;
     let mut node = e.mem.u32(this.addr());
@@ -2107,15 +2071,8 @@ fn skipped_by_item_filter(e: &mut Engine, form: u32) -> bool {
 }
 
 // Typed from 004d4830
-/// The next item stack of the owner's inventory for the resumable iteration
-/// state `iterator` (an `ItemChange` followed by the container node at +0xc,
-/// the changes node at +0x10 and the finished byte at +0x14), written into
-/// the iterator itself and stored in `*out`; false when the iteration is
-/// over. Like `fn_004d4530` it first gives the container objects without a
-/// changes entry (the iterator's lists cleared, the object's count and form),
-/// then the entries of the changes (sharing the entry's lists, with the
-/// number plus what the container holds when that is above 0). Bit 0 of
-/// `flags` applies `skipped_by_item_filter`.
+/// The next item stack of the owner's inventory for the resumable iteration state `iterator`,
+/// written into the iterator itself and stored in `*out`.
 pub fn fn_004d4830(
     e: &mut Engine,
     this: Ptr<InventoryChanges>,
@@ -2315,11 +2272,7 @@ fn for_each_fast_item(
 }
 
 // Typed from 004d4b00
-/// `InventoryChanges::GetItemGroup` (Xbox PDB): adds to `list` (a
-/// `BSSimpleList<ItemChange *>`) the item stacks of the fast iteration whose
-/// form is `form`; the other stacks are deleted, and once a stack has been
-/// found the first other one ends the walk. Nothing is done without a form or
-/// a list.
+/// `InventoryChanges::GetItemGroup`.
 pub fn inventory_changes_get_item_group(
     e: &mut Engine,
     this: Ptr<InventoryChanges>,
@@ -2343,9 +2296,7 @@ pub fn inventory_changes_get_item_group(
 }
 
 // Typed from 004d4bd0
-/// `InventoryChanges::GetRepairItemGroup` (Xbox PDB): adds to `list` the item
-/// stacks of the fast iteration whose form `0047bb50(itemForm, form)` accepts;
-/// the other stacks are deleted. Nothing is done without a form or a list.
+/// `InventoryChanges::GetRepairItemGroup`.
 pub fn inventory_changes_get_repair_item_group(
     e: &mut Engine,
     this: Ptr<InventoryChanges>,
@@ -2390,12 +2341,7 @@ pub fn inventory_changes_get_repair_item_group(
 }
 
 // Typed from 004d4ca0
-/// `InventoryChanges::GetItemModGroup` (Xbox PDB): for the weapon `weapon`
-/// (a form of type 0x28), adds to `list` the item stacks of the fast
-/// iteration whose form is one of the weapon's three mod objects; stacks that
-/// are mod objects (form type 0x67) but none of its three are neither added
-/// nor deleted, other stacks are deleted. Nothing is done without a weapon or
-/// a list.
+/// `InventoryChanges::GetItemModGroup`.
 pub fn inventory_changes_get_item_mod_group(
     e: &mut Engine,
     this: Ptr<InventoryChanges>,

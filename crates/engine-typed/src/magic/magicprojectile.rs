@@ -152,17 +152,7 @@ fn copy_point(e: &mut Engine, to: u32, from: u32) {
 }
 
 // Typed from 0081dd00
-/// `MagicProjectile::MagicProjectile` (engine map; `thiscall`, `RET 0x28`:
-/// caster, magic item, dominant effect, effect setting, the position and
-/// the rotation as three words each): the `MobileObject` base, both
-/// vtables, `fAge` 0.0, the four pointers, `fLastUpdate` from
-/// `ProcessLists::GetSystemTimeClock`, speed and distance 0.0, a new
-/// `HighProcess` (0x46C bytes, 0 when the allocation fails) as the process,
-/// the location (`SetLocationOnReference`, given the address of the
-/// position words; here a stack block holding them), the rotation
-/// (`00575700`), the caster's reference's cell (`00930700`) when the
-/// caster's slot +0x2C answers one, and the dummy object
-/// (`GetDummyObjectReference`, `SetObjectReference`). Returns `this`.
+/// `MagicProjectile::MagicProjectile`.
 #[allow(clippy::too_many_arguments)]
 pub fn magic_projectile_magic_projectile(
     e: &mut Engine,
@@ -285,13 +275,7 @@ pub fn magic_projectile_magic_projectile(
 }
 
 // Typed from 0081df60
-/// `MagicProjectile::Process` (engine map; `thiscall`, `RET 4`; the word is
-/// not read): the step since `fLastUpdate` by the system clock; a clock
-/// gone backwards or a negative last update gives a step of 0, or the
-/// clock itself when it is above 0 and below 0.3; `fLastUpdate` takes the
-/// clock. While the fader's alpha (`GetFaderAlpha(1)`) is at most 0 (or
-/// NaN), `fAge` grows by the step and this projectile's slot +0x2F8 runs
-/// with it.
+/// `MagicProjectile::Process`.
 pub fn magic_projectile_process(e: &mut Engine, this: Ptr<MagicProjectile>, _unused_0: u32) {
     let base = this.addr();
     let now = x87_store32(
@@ -337,13 +321,7 @@ pub fn magic_projectile_process(e: &mut Engine, this: Ptr<MagicProjectile>, _unu
 }
 
 // Typed from 0081e040
-/// `MagicProjectile::Launch` (engine map; `cdecl`, twelve words: caster,
-/// two words for the ball and fog projectiles, magic item, effect item,
-/// effect setting (0: the effect item's), the position and the rotation):
-/// by the kind `004086a0` gives for the effect-setting word (read even when
-/// it is 0) a ball (0), bolt (1), spray (2) or fog (3) projectile is made;
-/// the new projectile joins the process lists (`AddReference(p, 0, 0, 0,
-/// 0)`). Another kind makes nothing.
+/// `MagicProjectile::Launch`.
 #[allow(clippy::too_many_arguments)]
 pub fn magic_projectile_launch(
     e: &mut Engine,
@@ -423,10 +401,7 @@ pub fn magic_projectile_launch(
 }
 
 // Typed from 0081e310
-/// `MagicProjectile::GetDummyObjectReference` (engine map; no arguments):
-/// the first call makes the dummy object, a new 0xDC-byte `TESAmmo` whose
-/// model (+0x3C, slot +0x18) is `"marker_error.nif"`, keeps it at
-/// `011dc774` and adds it to the data handler. Returns the dummy object.
+/// `MagicProjectile::GetDummyObjectReference`.
 pub fn magic_projectile_get_dummy_object_reference(e: &mut Engine) -> u32 {
     if e.mem.u32(DUMMY_OBJECT_REFERENCE) == 0 {
         let block = typed_call!(
@@ -464,16 +439,7 @@ pub fn magic_projectile_get_dummy_object_reference(e: &mut Engine) -> u32 {
 }
 
 // Typed from 0081e570
-/// Unnamed (`thiscall`, `RET 4`; the word is not read): the projectile's
-/// 3D. Nothing (0) when `00440d80` or `00440da0` answers true; the present
-/// 3D's answer is 0 when there is one. Otherwise the effect setting's
-/// model is cloned (`Clone3D`) and, when it is, set up: `00693ef0(1)` when
-/// the base form passes `0050d4a0`, set as the 3D (`00570f70`), placed at
-/// slot +0x1F4's position and the orientation (into a stack block), its
-/// simulation reset (`ResetSim(clone, 1)`), add-on nodes added when its
-/// extra data (named by `00448a80`) passes `00448a40` and the projectile
-/// fails `00448a20`, `0056c7d0`, the animation initialised and the scale
-/// set. Returns the clone.
+/// Unnamed: the projectile's 3D.
 pub fn fn_0081e570(e: &mut Engine, this: Ptr<MagicProjectile>, _unused_0: u32) -> u32 {
     let base = this.addr();
     if typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, base))
@@ -623,20 +589,7 @@ pub fn fn_0081e570(e: &mut Engine, this: Ptr<MagicProjectile>, _unused_0: u32) -
 }
 
 // Typed from 0081eba0
-/// `MagicProjectile::CheckShotBehindWall` (engine map; `thiscall`). Only
-/// for a projectile with 3D whose caster is the player (or which has no
-/// caster word +0x94): a ray from the projectile's position (slot +0x1F4)
-/// to the player's eye (the player's position raised by `0070c3b0` times
-/// the scale) with the player's collision filter (the character
-/// controller's `0070c440`, or the player's `00931ed0`) is cast in the
-/// player's cell's world (its slot +0xC8 with the query); the first hit
-/// whose reference is neither the player, the projectile nor an actor, and
-/// whose collidable gives an object (`004b59f0`, `004b5a80`), reports the
-/// hit point (start plus the hit fraction times the ray) through the
-/// projectile's slot +0x304 with that object, the reference and 0.
-///
-/// The stack frame is modelled as a block of the frame's size, the locals
-/// at their `EBP` offsets.
+/// `MagicProjectile::CheckShotBehindWall`.
 pub fn magic_projectile_check_shot_behind_wall(e: &mut Engine, this: Ptr<MagicProjectile>) {
     let base = this.addr();
     let node = e.vcall(base, 0x1d0, &[]).u32();

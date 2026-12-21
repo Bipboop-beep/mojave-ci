@@ -190,28 +190,8 @@ fn drop_script(e: &mut Engine, this: Ptr<PackageEventAction>) {
 }
 
 // Typed from 0067dd20
-/// `PackageEventAction::Load` (Xbox PDB; the file; `RET 4`): clears the idle
-/// and the topic, deletes an old result script, and makes a new one (0x54
-/// bytes, `Script::Script`; 0 when the allocation fails). Then chunk after
-/// chunk (`004726f0` between them; the loop ends only at `TNAM`, not when
-/// there is no next chunk):
-/// - `INAM`: the idle's form id; `TNAM`: the topic's, and the end;
-/// - `SCHR`: the script data header (`00500940`), byte-swapped (`00414220`)
-///   when the file needs it;
-/// - `SCDA`: the compiled data, read into a stack buffer of the chunk's
-///   size (cleared first), handed to `Script::SetCompileData`;
-/// - `SCRO` and `SCRV`: a referenced-object entry (`00500910` on 0x10
-///   bytes) with the chunk's word at +8 or +0xc, appended to the script's
-///   list (`005d43c0`, `00905820`);
-/// - `SLSD` and `SCVR`: when the current chunk (read again) is `SLSD`, a
-///   new 0x20-byte variable (`005e28b0`) becomes `011d66ac`, is loaded
-///   (`ScriptVariable::Load`) and appended to the script's variables
-///   (`005d43e0`, `00905820` with the global's address); otherwise, with a
-///   variable, its name (+0x18) is set from the chunk (at most 0x200 bytes,
-///   into a stack buffer of the chunk's size).
-///
-/// After `TNAM`, `00484ab0` with 0 on the script and, when `00671d10` says
-/// it is not kept, the script is deleted.
+/// `PackageEventAction::Load`: clears the idle and the topic, deletes an old result script, and
+/// makes a new one.
 pub fn package_event_action_load(e: &mut Engine, this: Ptr<PackageEventAction>, file: Ptr) {
     e.set(this, PackageEventAction::pIdle, 0);
     e.set(this, PackageEventAction::pTopic, 0);
@@ -550,15 +530,7 @@ fn resolve(e: &mut Engine, field: u32, owner: Ptr, target: u32, named: u32, by_i
 }
 
 // Typed from 0067e190
-/// `PackageEventAction::InitItem` (Xbox PDB; the owning package; `RET 4`):
-/// resolves the idle (`TESIdleForm`) and the topic (`TESTopic`) form ids.
-/// With a result script: the warning count (`0046e8a0`) is kept, warnings
-/// are disabled (`0043b2b0` with 1), the count set to 0 (`004fffe0`), the
-/// script made temporary and initialised (`Script::InitItem` with the
-/// owner), the byte at +0x10 of its header (`00500940`) cleared, warnings
-/// enabled again, and the count restored; when the script's initialisation
-/// left warnings, one more names the package (its slot `0x130`) and its
-/// form id.
+/// `PackageEventAction::InitItem`: resolves the idle and the topic form ids.
 pub fn package_event_action_init_item(e: &mut Engine, this: Ptr<PackageEventAction>, owner: Ptr) {
     let base = this.addr();
     resolve(

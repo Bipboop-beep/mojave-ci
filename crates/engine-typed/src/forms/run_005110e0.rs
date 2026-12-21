@@ -63,23 +63,7 @@ const FORM_004FD3C0: u32 = 0x004f_d3c0;
 const RADIO_008325B0: u32 = 0x0083_25b0;
 
 // Typed from 005113f0
-/// Unnamed in the engine map (`thiscall`, five words, `RET 0x14`): a form's
-/// activation of `reference` by `activator`. When the activator is an actor
-/// (vtable +0x100): marks the used item (`TESIdleManager`), its level 1 when
-/// the reference's slot +0x218 answers true or the actor's eye height
-/// (`z + GetEyeLevel - slot +0x380`, as a float) is below the reference's
-/// `z` (ordered), and asks the actor's saved acquire object (slot +0x44 with
-/// the actor, 0, 3, 1, 0, 1); the marks are cleared again. A refusal with a
-/// script-like object at +0x80 answers false. The player succeeding stores
-/// +0x80 at `011e0788`, runs `004fcbd0(1)` and clears group 1 of both
-/// animations; an activator that does not own the reference gets
-/// `008c0ec0(reference, owner, -1)`. With a sound (`00407820`) it plays it at
-/// the reference's 3D node position (slot +0x1D0, the named node through
-/// slot +0x9C, else slot +0x1F4), following the 3D, flags `0x40000102` (plus
-/// the player's extra flags). The object at +0x80 then gets slot +0x124 with
-/// all five words, `BGSOpenCloseForm::HandleActivate(reference, activator,
-/// 0)` runs, and with `004fd3c0` the radio hook `008325b0` gets whether the
-/// reference is opening or open (states 1 and 2). Answers true.
+/// Unnamed in the engine map: a form's activation of `reference` by `activator`.
 pub fn fn_005113f0(
     e: &mut Engine,
     this: Ptr,
@@ -457,14 +441,7 @@ fn cast_to_activator(e: &mut Engine, form: u32) -> u32 {
 }
 
 // Typed from 005111e0
-/// Unnamed in the engine map (`thiscall`, one word, `RET 4`): whether
-/// `this` differs from `other` (true) or matches it (false). A form that
-/// does not cast to `TESObjectACTI` differs; so does any of `004fd3a0`,
-/// `00407820`, `00407840`, slot +0x140 and `004fd3c0` answering differently
-/// for the two (compared in that order); then the two strings `005110e0`
-/// copies are compared by `00501c90` (on this form's copy, with the other's
-/// and 1; both copies destroyed after), and a non-zero answer differs;
-/// last, `TESForm::CompareAllComponents(other)` decides.
+/// Unnamed in the engine map: whether `this` differs from `other` or matches it.
 pub fn fn_005111e0(e: &mut Engine, this: Ptr, form: u32) -> bool {
     let other = cast_to_activator(e, form);
     if other == 0 {

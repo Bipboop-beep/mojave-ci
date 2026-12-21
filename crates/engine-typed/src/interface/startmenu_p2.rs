@@ -683,13 +683,7 @@ fn list_highlighted(e: &mut Engine, list: Ptr<ListBoxLayout>) -> u32 {
 }
 
 // Typed from 007d3aa0
-/// Calls the change function (`pfChangeFn`, +0x2C) of every user option, with
-/// `FLAG_SAVE_OPTIONS` cleared meanwhile and set again afterwards, and
-/// remembers in `pBrightnessOption` the option whose change function is
-/// `007d19c0`.
-///
-/// The change function is called with the option as its only argument; the
-/// array element is fetched again for every use, as the code does.
+/// Calls the change function of every user option.
 pub fn fn_007d3aa0(e: &mut Engine, this: Ptr<StartMenu>) {
     set_flag(e, this, FLAG_SAVE_OPTIONS, false);
     let mut index = 0;
@@ -712,15 +706,7 @@ pub fn fn_007d3aa0(e: &mut Engine, this: Ptr<StartMenu>) {
 }
 
 // Typed from 007d3c70
-/// `StartMenu::FinishPrepSaveLoad` (Xbox PDB): prepares the save/load list
-/// once its entries are loaded. Drops the autosave entries (and, in save mode,
-/// the ones the user cannot overwrite) from the list, shows the entry count
-/// as `"%s %u/%i %s"` in the title tile, re-filters the list, sets the
-/// "initial focus" traits, and fades the container in (or marks the back
-/// button when the list is still being loaded).
-///
-/// Translation incomplete: 007d3c70 - the /GS stack-cookie check at the end
-/// (for the 64-byte count buffer) is not translated.
+/// `StartMenu::FinishPrepSaveLoad`: prepares the save/load list once its entries are loaded.
 pub fn start_menu_finish_prep_save_load(e: &mut Engine, this: Ptr<StartMenu>) {
     let list = list_at(this, LIST_SAVE_LOAD);
     let enabled_trait = e.get(this, StartMenu::ENABLED_TRAIT);
@@ -1003,13 +989,7 @@ pub fn start_menu_finish_prep_save_load(e: &mut Engine, this: Ptr<StartMenu>) {
 }
 
 // Typed from 007d40a0
-/// Opens the confirm dialog for the highlighted save/load entry: picks the
-/// question text (delete mode, save mode, otherwise load, with the
-/// "in game" button layout when `FLAG_INGAME` is set), selects the entry,
-/// disables the list, shows the question, and opens the dialog with
-/// `007d4950`; its two offsets are built from the highlighted tile's 0xFB0
-/// value and 0xFA2 sum, the container and question tiles' 0xFA1 and 0xFB1
-/// values, the scroll bar's 0xFB1 value and the container's `_text_offset`.
+/// Opens the confirm dialog for the highlighted save/load entry.
 pub fn fn_007d40a0(e: &mut Engine, this: Ptr<StartMenu>) {
     let mut buttons = 0u8;
     let question_mode;
@@ -1116,17 +1096,7 @@ pub fn fn_007d40a0(e: &mut Engine, this: Ptr<StartMenu>) {
 }
 
 // Typed from 007d42b0
-/// `StartMenu::PopulateOptionsListBox` (Xbox PDB): empties and enables the
-/// options list, shows its title, and adds one list item for every user
-/// option and every plain option whose modes match `modes`.
-///
-/// The user options whose change function is `007d2fc0` or `007d30e0` are
-/// skipped (and `field_1cc` cleared) when the import behind `009f996e`
-/// fails for user 0; the one whose change function is `007d13a0` is greyed
-/// out while the XUI is up or `[011dea3c]` has bit 4 set. Meter options get
-/// their last step as the `0x1007` value, their arrow spacing as `0x1008`.
-/// The menu tile's `_center_x` trait is set to the largest of its 0x1005 ..
-/// 0x1008 values selected by `modes` (bits 0x08, 0x10, 0x20, 0x40).
+/// `StartMenu::PopulateOptionsListBox`.
 pub fn start_menu_populate_options_list_box(e: &mut Engine, this: Ptr<StartMenu>, modes: u32) {
     let options = list_at(this, LIST_OPTIONS);
     e.vcall(options.addr(), 0x1c, &[]);
@@ -1431,12 +1401,7 @@ pub fn start_menu_populate_options_list_box(e: &mut Engine, this: Ptr<StartMenu>
 }
 
 // Typed from 007d48a0
-/// Opens the confirm dialog (`007d49a0`) for the main list. `top` is `0xA8`
-/// when `layout & 1`, else `0x50`. The first offset is the main container's
-/// 0xFA1 chain sum, truncated, less `top`, taken as an unsigned value and
-/// less the interface unit size (`007177c0`), truncated again; the second is
-/// the highlighted main-list tile's 0xFA2 chain sum, truncated, less `0x3c`.
-/// `top` becomes the dialog's spacing and `layout & 2` selects the warning.
+/// Opens the confirm dialog for the main list.
 pub fn fn_007d48a0(e: &mut Engine, this: Ptr<StartMenu>, dialog_mode: u32, layout: u8) {
     let top = if layout & 1 != 0 { 0xA8 } else { 0x50 };
     let container = tile_of(e, this, TILE_MAIN_CONTAINER);
@@ -1481,21 +1446,7 @@ pub fn fn_007d48a0(e: &mut Engine, this: Ptr<StartMenu>, dialog_mode: u32, layou
 }
 
 // Typed from 007d4df0
-/// `StartMenu::UpdateHighlightedSaveGameInfo` (Xbox PDB): refreshes the
-/// panel that shows the highlighted save. A pending `FLAG_SAVELOAD_BACKOUT`
-/// is just cleared. Otherwise, for the highlighted entry: the screenshot
-/// (or, while the idle timer is armed for it, restarts that timer and hides
-/// the screenshot), then for a corrupt entry only the name tile with the
-/// corrupt text, else the player name, `"%s %d%s: %s"` level line, play time
-/// and `"%s%s: %s"` language line. The tiles' visibility (0xFA3) follows what
-/// was filled; the defaults button's `_target` trait follows whether an entry
-/// is highlighted.
-///
-/// The language line passes a blank for the French language setting
-/// (`FRENCH` from `0101fd00`) and the empty string otherwise.
-///
-/// Translation incomplete: 007d4df0 - the exception-unwinding frame (the
-/// formatted string temporary's destructor on unwind) is not translated.
+/// `StartMenu::UpdateHighlightedSaveGameInfo`: refreshes the panel that shows the highlighted save.
 pub fn start_menu_update_highlighted_save_game_info(e: &mut Engine, this: Ptr<StartMenu>) {
     if get_flag(e, this, FLAG_SAVELOAD_BACKOUT) {
         set_flag(e, this, FLAG_SAVELOAD_BACKOUT, false);
@@ -1732,21 +1683,8 @@ pub fn start_menu_update_highlighted_save_game_info(e: &mut Engine, this: Ptr<St
 }
 
 // Typed from 007d52a0
-/// The per-frame handling of the action-mapping (key remapping) state
-/// (`FLAG_ACTION_MAPPING`): returns false when the flag is not set, true
+/// The per-frame handling of the action-mapping state: returns false when the flag is not set, true
 /// otherwise.
-///
-/// Once the options container's fade has finished: when its alpha reads
-/// zero the container is faded back in (and the `0x1004` value of the DLC
-/// container follows whether the interface is active); otherwise, while the
-/// menu waits for a remap press (`007ce8f0`) and the console is hidden, the
-/// selector `field_1c8` picks the device to scan: 0 the keyboard (keys 0 ..
-/// 0xFF, each queried with mode 1), 1 the mouse buttons, 2 the gamepad
-/// (buttons, then its two analogue sources). A press is bound with
-/// `00a24fc0`; a refused binding shows the message box. `field_1c8` index
-/// into the prompt table gives the text for the header tile. Independent of
-/// that, a gamepad stick pushed past 0x21F1 on either axis shows another
-/// message.
 pub fn fn_007d52a0(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
     if !get_flag(e, this, FLAG_ACTION_MAPPING) {
         return false;
@@ -2224,23 +2162,7 @@ fn show_message_with_icon(e: &mut Engine, text_setting: u32) {
 }
 
 // Typed from 007d5830
-/// Per-frame work of the start menu outside the save/load screen: returns
-/// false at once when `FLAG_INGAME` is set, true otherwise.
-///
-/// * `FLAG_IIS_PREFADE` with a loading menu present: when the mouse query
-///   `00a23a50(controls, 0, 2)` holds, calls `0078aa90` on the loading menu.
-/// * `FLAG_FADE_IN`, while the main title tile has no fade control and the
-///   global at `011c3f3c` is missing or not above zero: a title `0xFA9` value
-///   of 0 starts the fade (`Fade(3, …, 1.0)` and `0078d2d0(1)`); a value equal
-///   to the constant at `0101e568` rebuilds the menu (`007d6550`), rewrites
-///   the seed cell of `0043d4d0` (`min(max(cell + 5 * count, 30), 50)`, the
-///   count from `0046fe10`) and clears `FLAG_FADE_IN`.
-/// * `FLAG_DLC_WAIT_MESSAGE`: shows a message while the menu of class `0x3e9`
-///   is missing, otherwise ends the wait once `0059bb30` reports 1.
-/// * `FLAG_NEW_DLC_INSTALLED`: moves to `FLAG_DLC_WAIT_MESSAGE` on the global
-///   start menu.
-/// * `FLAG_DLC_CORRUPT_MESSAGE`: shows a message and clears itself when the
-///   menu of class `0x3e9` is gone.
+/// Per-frame work of the start menu outside the save/load screen.
 pub fn fn_007d5830(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
     if get_flag(e, this, FLAG_INGAME) {
         return false;
@@ -2450,26 +2372,7 @@ pub fn fn_007d5830(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
 }
 
 // Typed from 007d5af0
-/// `StartMenu::SaveLoadIdle` (Xbox PDB): the per-frame work of the
-/// save/load screen. Returns false when the save/load list has no valid
-/// container, true otherwise.
-///
-/// * `FLAG_SAVE_WAIT_MESSAGE`: arms the 3 second (`0xBB8`) wait and switches
-///   to `FLAG_SAVE_WAIT_SAVING`.
-/// * `FLAG_SAVE_WAIT_SAVING`: starts the save (`FLAG_SAVE_SAVING`) when the
-///   chosen entry accepts it (`00846710`) or, without an entry, when the
-///   manager's save call (`008503b0`) does; if neither works and nothing has
-///   started, shows the "saving" message and leaves the wait. After 1 second
-///   of waiting past the deadline the deadline is renewed; once it passes the
-///   menu closes (`StartMenu::Close(1)`).
-/// * `FLAG_LOADING_SAVEGAMES`: once the list tile has no fade control,
-///   populates and finishes the list.
-/// * `FLAG_SAVELOAD_BACKOUT`: goes back (`007d62e0`) when the confirm list is
-///   not showing.
-/// * Otherwise, with the list enabled: re-initializes the items the scroll
-///   position newly exposes and clicks (`DoClick(4, 0)`) on the mouse press.
-///   Last, with the interface active, a highlight idle of 500 ms or more
-///   refreshes the screenshot.
+/// `StartMenu::SaveLoadIdle`: the per-frame work of the save/load screen.
 pub fn start_menu_save_load_idle(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
     let list = list_at(this, LIST_SAVE_LOAD);
     if !typed_call!(
@@ -2732,8 +2635,8 @@ pub fn start_menu_save_load_idle(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
 }
 
 // Typed from 007d6160
-/// Advances the device selector `field_1c8` (`007d61b0`) up to four times,
-/// stopping at the first selector `007d6030` accepts.
+/// Advances the device selector `field_1c8` up to four times, stopping at the first selector
+/// `007d6030` accepts.
 pub fn fn_007d6160(e: &mut Engine, this: Ptr<StartMenu>) {
     let mut remaining = 4u8;
     while remaining != 0 {
@@ -2760,22 +2663,7 @@ pub fn fn_007d6160(e: &mut Engine, this: Ptr<StartMenu>) {
 }
 
 // Typed from 007d6350
-/// `StartMenu::UserOption::UserOption` (Xbox PDB), cdecl with `this` as the
-/// first stack word: builds the `Option` base (`007ce620` with the display
-/// text, no choose function, `modes`), installs the `UserOption` vtable,
-/// zeroes the value and default, and stores the type, setting count, arrow
-/// spacing and change function. For the toggle types (0 and 1) it stores the
-/// toggle template name and copies `num_settings` value-string pointers from
-/// the trailing arguments into a new array of that many words (a size that
-/// overflows 32 bits becomes `0xFFFFFFFF`); for the meter type (2) it stores
-/// the meter template name and no array. Returns `this`.
-///
-/// The trailing arguments are the value strings; a call with fewer than
-/// `num_settings` of them panics here (the game reads whatever is on the
-/// stack).
-///
-/// Translation incomplete: 007d6350 - the exception-unwinding frame (the
-/// base class destructor if the array allocation throws) is not translated.
+/// `StartMenu::UserOption::UserOption`, cdecl with `this` as the first stack word.
 #[allow(clippy::too_many_arguments)]
 pub fn start_menu_user_option_user_option(
     e: &mut Engine,

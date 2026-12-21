@@ -15,13 +15,7 @@ const HAND_OVER_ENTRY: u32 = 0x0090_5330;
 const ENTRY_FINISH: u32 = 0x004b_08e0;
 
 // Typed from 004b0aa0
-/// Unnamed in the engine map (`thiscall`, `RET 8`): for a nonzero `key`, walks from `this`
-/// (`00726070` gives the next object) while the object is not null, nothing is found yet and
-/// `008256d0` says go on; an object whose entry (the word at the address `006815c0` gives)
-/// is set and starts with `key` is the found entry. With an entry found, removes up to
-/// `count` heads of its list at +4 (`004ee8a0`) while that list is not empty (`004a4460`);
-/// when the list is then empty, passes the address of the found entry to `00905330` on
-/// `this`, and if the entry (as `00905330` left it) is not null calls `004b08e0(1)` on it.
+/// Unnamed in the engine map.
 pub fn fn_004b0aa0(e: &mut Engine, this: Ptr, key: u32, count: u32) {
     if key == 0 {
         return;
@@ -96,14 +90,7 @@ pub fn fn_004b0aa0(e: &mut Engine, this: Ptr, key: u32, count: u32) {
 }
 
 // Typed from 004b0ba0
-/// Finds an object for `key` (`thiscall`, `RET 4`; `this` is the first
-/// node of a list; the engine map gives it no name). The list is walked
-/// (`008256d0` stops it, `006815c0` the node's entry, `00726070` the next
-/// node) for the first entry whose first word is `key`. In that entry's
-/// list at +4 the walk answers the first item (`00559450` of the node's
-/// entry address) that is non-null and whose `00726070` answers 1; it
-/// answers 0 at once when it reaches a node for which `004a4460` answers
-/// true, and 0 when nothing matched.
+/// Finds an object for `key`.
 pub fn fn_004b0ba0(e: &mut Engine, this: Ptr, key: u32) -> u32 {
     let mut found = 0u32;
     let mut node = this.addr();

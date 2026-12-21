@@ -1415,7 +1415,6 @@ fn clear_info_target_tiles(e: &mut Engine) -> bool {
 
 // Typed from 0076be30
 /// Destroys the HUD menu and its owned tiles, messages, arrays and base menu.
-/// The compiler's SEH/unwind bookkeeping is omitted.
 pub fn fn_0076be30(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     e.mem.set_u32(this.addr(), 0x0107_2df4);
     let menu_tile = typed_call!(
@@ -1514,8 +1513,7 @@ pub fn fn_00770070(e: &mut Engine, this: Ptr<HUDMainMenu>) -> bool {
 }
 
 // Typed from 007701e0
-/// `HUDMainMenu::UpdateEnemyHealth` (Xbox PDB): updates the enemy meter and
-/// its damage threshold text from actor values and perk entry points.
+/// `HUDMainMenu::UpdateEnemyHealth`.
 pub fn hud_main_menu_update_enemy_health(e: &mut Engine, this: Ptr<HUDMainMenu>, enemy: Ptr) {
     let actor_values = enemy.addr() + 0xa4;
     let maximum = e.vcall(actor_values, 0, &args![0x10_u32]).i32() as f32;
@@ -1724,8 +1722,7 @@ fn set_visibility_trait(e: &mut Engine, offset: u32, mask: u32) {
 }
 
 // Typed from 00771700
-/// `HUDMainMenu::SetMenuMode` (Xbox PDB): selects the HUD visibility mask for
-/// the current menu and player state, updates each tile, and controls its sound.
+/// `HUDMainMenu::SetMenuMode`.
 pub fn hud_main_menu_set_menu_mode(e: &mut Engine, requested_mode: i32) {
     if e.mem.u32(0x011d_96c0) == 0 {
         return;
@@ -2112,9 +2109,7 @@ pub fn hud_main_menu_set_menu_mode(e: &mut Engine, requested_mode: i32) {
 }
 
 // Typed from 00772840
-/// `HUDMainMenu::HeadingBetweenLocations` (Xbox PDB): asks the source
-/// location for a relative 2D vector, resolves its angle, clamps it, and
-/// converts radians to degrees.
+/// `HUDMainMenu::HeadingBetweenLocations`.
 pub fn hud_main_menu_heading_between_locations(e: &mut Engine, from: Ptr, to: Ptr) -> f64 {
     e.with_stack(12, |e, relative| {
         typed_call!(
@@ -2162,10 +2157,7 @@ pub fn hud_main_menu_heading_between_locations(e: &mut Engine, from: Ptr, to: Pt
 }
 
 // Typed from 00773190
-/// `HUDMainMenu::SetEnemyActor` (Xbox PDB): chooses the enemy shown by the
-/// HUD, updates its name, and starts the health timer. A static `cdecl` of one word
-/// (its callers 00770ded, 00772ec2 and 007038b7 push only the enemy and pop one word; it
-/// does not read ECX).
+/// `HUDMainMenu::SetEnemyActor`.
 pub fn hud_main_menu_set_enemy_actor(e: &mut Engine, enemy: Ptr) {
     let blocked = typed_call!(
         crate::game_update::FAMILY,
@@ -2254,10 +2246,7 @@ fn meter_quotient(e: &mut Engine, width: i32, fraction: f32, scale: i32) -> i32 
 }
 
 // Typed from 007748b0
-/// `HUDMainMenu::UpdateMeter` (Xbox PDB): fits the requested fraction into
-/// an integral number of image widths, then positions the meter for its
-/// left-, right- or center-anchored mode.
-/// The compiler's SEH/unwind bookkeeping is omitted.
+/// `HUDMainMenu::UpdateMeter`.
 pub fn hud_main_menu_update_meter(
     e: &mut Engine,
     target: Ptr,
@@ -2353,9 +2342,7 @@ pub fn hud_main_menu_update_meter(
 }
 
 // Typed from 00774b00
-/// `HUDMainMenu::UpdateMeter_ov2` (Xbox PDB): sizes and positions two
-/// overlapping meter tiles, including the center anchor's child tile and
-/// alpha fades.
+/// `HUDMainMenu::UpdateMeter_ov2`.
 pub fn hud_main_menu_update_meter_ov2(
     e: &mut Engine,
     first: Ptr,
@@ -2580,9 +2567,7 @@ pub fn hud_main_menu_update_meter_ov2(
 }
 
 // Typed from 00774fd0
-/// `HUDMainMenu::ShowSubtitle` (Xbox PDB): queues a subtitle when the text
-/// and actor/setting gate allow it, deriving its duration from the sound
-/// handle or the configured per-character fallback.
+/// `HUDMainMenu::ShowSubtitle`.
 #[allow(clippy::too_many_arguments)]
 pub fn hud_main_menu_show_subtitle(
     e: &mut Engine,
@@ -2744,9 +2729,8 @@ pub fn hud_main_menu_show_subtitle(
 }
 
 // Typed from 00775230
-/// Chooses the subtitle record by squared distance from the player,
-/// priority and the forced-priority sentinel. The returned pointer remains
-/// in the menu's subtitle array.
+/// Chooses the subtitle record by squared distance from the player, priority and the
+/// forced-priority sentinel.
 pub fn fn_00775230(e: &mut Engine, this: Ptr<HUDMainMenu>) -> Ptr {
     let mut selected = 0;
     let mut best_distance: f32 = quiet_f32(e.global(0x0101_6970));
@@ -2858,9 +2842,8 @@ struct CornerMessage {
 }
 
 // Typed from 00775380
-/// Queues a HUD corner message, choosing its default icon from the PC jump
-/// table when no path is supplied, and replacing or appending the current
-/// message according to the list state.
+/// Queues a HUD corner message, choosing its default icon from the PC jump table when no path is
+/// supplied.
 #[allow(clippy::too_many_arguments)]
 pub fn fn_00775380(
     e: &mut Engine,
@@ -3071,9 +3054,7 @@ pub fn fn_00775380(
 }
 
 // Typed from 007756e0
-/// `HUDMainMenu::HideMessage` (Xbox PDB): removes the currently displayed
-/// message from the linked list, then shows the next one or fades the three
-/// message tiles when the list becomes empty.
+/// `HUDMainMenu::HideMessage`.
 pub fn hud_main_menu_hide_message(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     let list = this.addr() + 0x18c;
     if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
@@ -3229,8 +3210,7 @@ pub fn hud_main_menu_hide_message(e: &mut Engine, this: Ptr<HUDMainMenu>) {
 }
 
 // Typed from 00773e90
-/// Displays a status icon and its alpha according to four configured
-/// thresholds, then advances its shared blinking alpha when requested.
+/// Displays a status icon and its alpha according to four configured thresholds.
 pub fn fn_00773e90(
     e: &mut Engine,
     _this: Ptr<HUDMainMenu>,
@@ -3364,8 +3344,8 @@ fn radiation_fade(e: &mut Engine, start_tile: u32, target: u32, alpha: f32) {
 }
 
 // Typed from 00774090
-/// `HUDMainMenu::UpdateRadiationMeter` (Xbox PDB): moves and fades the
-/// radiation gauge during and after a radiation event.
+/// `HUDMainMenu::UpdateRadiationMeter`: moves and fades the radiation gauge during and after a
+/// radiation event.
 pub fn hud_main_menu_update_radiation_meter(e: &mut Engine, _this: Ptr<HUDMainMenu>) {
     let meter = hud_tile(e, 0x13);
     let expiry = hud_float(e, meter, 0x100a);
@@ -3606,8 +3586,7 @@ fn sneak_set_label(e: &mut Engine, setting: u32) {
 }
 
 // Typed from 007732d0
-/// `HUDMainMenu::UpdateSneak` (Xbox PDB): selects the sneak status text,
-/// image and alpha fade from combat, discovery and the player state.
+/// `HUDMainMenu::UpdateSneak`.
 pub fn hud_main_menu_update_sneak(e: &mut Engine, _this: Ptr<HUDMainMenu>) {
     e.with_stack(1, |e, combat_detail| {
         e.mem.set_u8(combat_detail.addr(), 0);
@@ -3799,8 +3778,6 @@ fn inventory_count_for(e: &mut Engine, player: u32, item: u32) -> i32 {
 
 // Typed from 007721c0
 /// Refreshes the equipped weapon's ammunition and condition indicators.
-/// The PC body reads the selected item from `MiddleHighProcess`, including
-/// a separate branch for form types 10 through 13.
 pub fn fn_007721c0(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     let player = e.mem.u32(0x011d_ea3c);
     if player == 0 {
@@ -4150,8 +4127,7 @@ pub fn fn_007721c0(e: &mut Engine, this: Ptr<HUDMainMenu>) {
 }
 
 // Typed from 007739f0
-/// `HUDMainMenu::UpdateStatusModeUI` (Xbox PDB): sets the five status
-/// labels, counts fully damaged body parts, and updates the condition icons.
+/// `HUDMainMenu::UpdateStatusModeUI`.
 pub fn hud_main_menu_update_status_mode_ui(
     e: &mut Engine,
     this: Ptr<HUDMainMenu>,
@@ -4294,8 +4270,7 @@ fn rollover_weapon_playable(e: &mut Engine, weapon: u32, reference: Ptr) -> bool
 }
 
 // Typed from 00775a00
-/// `HUDMainMenu::SetInfoForRef` (Xbox PDB): updates target name, lock/action
-/// prompts, item details, button hints, and their tile visibility in PC order.
+/// `HUDMainMenu::SetInfoForRef`.
 // The PC function installs an SEH frame at entry; exception unwinding is not translated.
 pub fn hud_main_menu_set_info_for_ref(
     e: &mut Engine,
@@ -5636,8 +5611,7 @@ pub fn fn_00778930(e: &mut Engine, object: Ptr) -> i32 {
 }
 
 // Typed from 00778990
-/// `HUDMainMenu::DisplayWaterRadiation` (Xbox PDB): formats the adjusted
-/// radiation amount for one HUD tile, then sets a label on another tile.
+/// `HUDMainMenu::DisplayWaterRadiation`.
 pub fn hud_main_menu_display_water_radiation(
     e: &mut Engine,
     radiation: i32,
@@ -5708,8 +5682,7 @@ fn compass_take_tile(e: &mut Engine, pool: Ptr, cursor: &mut u32) -> u32 {
 }
 
 // Typed from 0077a650
-/// `HUDMainMenu::UpdateQuestText` (Xbox PDB): advances queued quest notices
-/// only after the HUD mode and debounce checks permit it.
+/// `HUDMainMenu::UpdateQuestText`.
 pub fn hud_main_menu_update_quest_text(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     if current_hud(e) == 0 || matches!(e.mem.i32(this.addr() + 0x1c4), 7..=9) {
         return;
@@ -6312,8 +6285,7 @@ fn reminder_global_trait_value(e: &mut Engine, tile: u32, trait_address: u32) ->
 }
 
 // Typed from 0077b430
-/// `HUDMainMenu::HandleReminderFade` (Xbox PDB): places queued objective
-/// reminders into the HUD tile pool and advances their fade controls.
+/// `HUDMainMenu::HandleReminderFade`.
 pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>, tile: Ptr) {
     let screen_width = typed_call!(
         crate::interface::FAMILY,
@@ -6938,8 +6910,7 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
 }
 
 // Typed from 0077c170
-/// `HUDMainMenu::HandleCinematicFade` (Xbox PDB): clears compass markers
-/// while the cinematic trait is set, then advances each queued text fade.
+/// `HUDMainMenu::HandleCinematicFade`.
 pub fn hud_main_menu_handle_cinematic_fade(e: &mut Engine, _this: Ptr<HUDMainMenu>, tile: Ptr) {
     let cinematic = typed_call!(
         crate::dispatch::FAMILY,
@@ -7763,8 +7734,8 @@ fn xp_animate_current(
 }
 
 // Typed from 0077c4e0
-/// `HUDMainMenu::UpdateXPMeter` (Xbox PDB): controls XP meter visibility,
-/// level-up prompts, and queued XP gain animations.
+/// `HUDMainMenu::UpdateXPMeter`: controls XP meter visibility, level-up prompts, and queued XP gain
+/// animations.
 pub fn hud_main_menu_update_xp_meter(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     if e.mem.u32(0x011d_9e88) & 1 == 0 {
         let flags = e.mem.u32(0x011d_9e88);
@@ -8349,8 +8320,7 @@ fn hotkey_item_name(e: &mut Engine, item: u32, buffer: Ptr) {
 }
 
 // Typed from 0077da60
-/// `HUDMainMenu::UpdateHotkeysWheel` (Xbox PDB): updates controller and
-/// keyboard hotkey wheel visibility, highlighted item, and icon traits.
+/// `HUDMainMenu::UpdateHotkeysWheel`.
 pub fn hud_main_menu_update_hotkeys_wheel(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     let interface = typed_call!(
         crate::game_update::FAMILY,
@@ -8769,8 +8739,7 @@ pub fn hud_main_menu_update_hotkeys_wheel(e: &mut Engine, this: Ptr<HUDMainMenu>
 }
 
 // Typed from 0077e430
-/// Clears the HUD message queue, then sets opacity for the visible subset of
-/// indexed HUD tiles. The excluded indices come from the PC switch table.
+/// Clears the HUD message queue, then sets opacity for the visible subset of indexed HUD tiles.
 pub fn fn_0077e430(e: &mut Engine, opacity: f32) {
     let hud = current_hud(e);
     if hud == 0 {
@@ -8803,8 +8772,7 @@ pub fn fn_0077e430(e: &mut Engine, opacity: f32) {
 }
 
 // Typed from 0077e750
-/// Scans running package targets for a nearby actor and displays the linked
-/// target indicator; unused indicators fade away after the scan.
+/// Scans running package targets for a nearby actor and displays the linked target indicator.
 pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     let indicators = e.mem.u32(this.addr() + 0x14c);
     let mut cursor = typed_call!(
@@ -9153,8 +9121,7 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
 }
 
 // Typed from 0077eaf0
-/// `HUDMainMenu::ShowCrippledGuy` (Xbox PDB): chooses the face and six limb
-/// textures from player values, then animates their HUD tiles.
+/// `HUDMainMenu::ShowCrippledGuy`.
 pub fn hud_main_menu_show_crippled_guy(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     let mut face = 0_i32;
     let player = e.mem.u32(0x011d_ea3c);
@@ -9273,8 +9240,7 @@ pub fn hud_main_menu_show_crippled_guy(e: &mut Engine, this: Ptr<HUDMainMenu>) {
 }
 
 // Typed from 0077ee50
-/// `HUDMainMenu::Create3DCamera` (Xbox PDB): constructs the HUD camera and
-/// derives its frustum from the active renderer dimensions and settings.
+/// `HUDMainMenu::Create3DCamera`.
 pub fn hud_main_menu_create_3d_camera(e: &mut Engine, _this: Ptr<HUDMainMenu>) -> Ptr {
     let allocation = typed_call!(
         crate::crt::FAMILY,
@@ -9495,11 +9461,8 @@ pub fn hud_main_menu_create_3d_camera(e: &mut Engine, _this: Ptr<HUDMainMenu>) -
 }
 
 // Typed from 0077f0d0
-/// Renders the HUD's 3D scene when its camera exists and the HUD is allowed
-/// to show it, restoring scene and cancellation state afterward.
-///
-/// Port-added: the draw after the two tests (its clear, its scene) is one native section of a 3D
-/// menu when the run asks for them (`NV_NATIVE_DRAW`; `engine_core::native_draw::pass`).
+/// Renders the HUD's 3D scene when its camera exists and the HUD is allowed to show it, restoring
+/// scene and cancellation state afterward.
 pub fn fn_0077f0d0(e: &mut Engine) {
     let camera = typed_call!(
         leaf::FAMILY,
@@ -9692,8 +9655,7 @@ fn fn_0077f0d0_in(e: &mut Engine) {
 }
 
 // Typed from 0077f500
-/// `HUDMainMenu::KillQuestName` (Xbox PDB): hides name tiles and clears the
-/// queued quest records unless the HUD is in the protected state five.
+/// `HUDMainMenu::KillQuestName`.
 pub fn hud_main_menu_kill_quest_name(e: &mut Engine, _this: Ptr<HUDMainMenu>) {
     let hud = current_hud(e);
     let pool = e.mem.u32(hud + 0x60);
@@ -9764,9 +9726,7 @@ pub fn hud_main_menu_kill_quest_name(e: &mut Engine, _this: Ptr<HUDMainMenu>) {
 }
 
 // Typed from 0077f5e0
-/// `HUDMainMenu::KillQuestObjectives` (Xbox PDB): clears completion traits on
-/// active objective tiles and drains queued objective records unless the HUD
-/// is in menu mode 5.
+/// `HUDMainMenu::KillQuestObjectives`.
 pub fn hud_main_menu_kill_quest_objectives(e: &mut Engine, _unused_this: Ptr<HUDMainMenu>) {
     let hud = current_hud(e);
     let list = e.mem.u32(hud + 0x5c).wrapping_add(4);
@@ -9837,9 +9797,8 @@ pub fn hud_main_menu_kill_quest_objectives(e: &mut Engine, _unused_this: Ptr<HUD
 }
 
 // Typed from 0077f700
-/// Applies one frame of HUD shake using a random angle's sine and cosine,
-/// lazily caching the base positions of two traits. The SEH unwind frame is
-/// omitted.
+/// Applies one frame of HUD shake using a random angle's sine and cosine, lazily caching the base
+/// positions of two traits.
 pub fn fn_0077f700(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     if e.mem.u32(0x011d_9e9c) & 1 == 0 {
         let flags = e.mem.u32(0x011d_9e9c) | 1;

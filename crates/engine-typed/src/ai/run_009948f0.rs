@@ -65,10 +65,7 @@ fn has_item(e: &mut Engine, node: u32) -> bool {
 }
 
 // Typed from 00994a90
-/// Unnamed in the engine map (`ECX` only): the node's key (`+0xe0`), computed once when it
-/// is -1: from `0x811c9dc5`, mixed (`fn_00994bb0`) with each of the 20 world-state values
-/// (`005bd5c0`), the unsatisfied-state count (`+0xdc`), and each unsatisfied state's first
-/// word (`00559450`) and value (`00726070`).
+/// Unnamed in the engine map.
 pub fn fn_00994a90(e: &mut Engine, this: Ptr) -> u32 {
     let p = this.addr();
     if e.mem.u32(p + 0xe0) != 0xffff_ffff {
@@ -138,17 +135,7 @@ pub fn fn_00994a90(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 00994bd0
-/// Unnamed in the engine map (`thiscall`, `RET 8`): plans for `controller`. Stores it at
-/// `+0x2058`, gives it `+0x20c8` (`00994ef0`) and updates the initial world state
-/// (`+0x205c`, `009aa4e0`). Then for each of the 16 goals (`fn_00994a80`) whose slot `+0`
-/// accepts the world state: a start node (a 0xe4-byte stack local, `fn_00994e60`) gets an
-/// unsatisfied state (8 bytes from the planner's scrap heap at `+0x20b8`, `006e6da0`,
-/// `004b0680`; null when the placement gives null) for each item of the goal's list
-/// (`0048d150`) whose state (`00559450`) and value (`00726070`, resolved by `00984470`
-/// on the node when `00994830` says so) the node's world state does not hold
-/// (`009aadc0`); `fn_00994f10` searches from it with `make_debug_window`. The first plan
-/// found is returned; otherwise the goal's slot `+4` is called with `controller` and the
-/// world state. Returns 0 when no goal gives a plan.
+/// Unnamed in the engine map: plans for `controller`.
 pub fn fn_00994bd0(e: &mut Engine, this: Ptr, controller: u32, make_debug_window: u8) -> u32 {
     let p = this.addr();
     e.mem.set_u32(p + 0x2058, controller);
@@ -311,16 +298,7 @@ pub fn fn_00994bd0(e: &mut Engine, this: Ptr, controller: u32, make_debug_window
 }
 
 // Typed from 00994f10
-/// Unnamed in the engine map (`thiscall`, `RET 0x10`): searches a plan for `goal` from the
-/// node `start`; 0 at once when the node has no unsatisfied state. Resets the search
-/// (`006a7c40`), starts it from the node's key (`fn_009950a0`) with the address of the
-/// `start` argument and 0.0 (`006b8ec0`), and runs it (`00996420`) into a node array and
-/// a link array (0x14-byte stack locals, `009964c0`/`009965c0`). When links were found a
-/// plan is made (`operator new(0x18)`, `00993db0` with `controller`, `goal`, both arrays
-/// and the world state at `+0x205c`; null when the allocation fails). With
-/// `make_debug_window` a debug window is made too (`operator new(0x3c)`, `009959f0`; the
-/// pointer is not kept). The search is reset again and the arrays destroyed
-/// (`00996660`, `00996560`). Returns the plan.
+/// Unnamed in the engine map.
 pub fn fn_00994f10(
     e: &mut Engine,
     this: Ptr,

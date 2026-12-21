@@ -979,10 +979,7 @@ const RENDER_STATE_004EB510: u32 = 0x004e_b510;
 const RENDER_STATE_00714C40: u32 = 0x0071_4c40;
 
 // Typed from 00709fd0
-/// `InterfaceManager::Initialize` (Xbox PDB, static, `cdecl`): records
-/// whether an Xbox 360 controller answers, creates the manager if there is
-/// none, runs the first (`phase` 1, with `flag`) or second (`phase` 2)
-/// initialization, and clears the sound and voice pause counters.
+/// `InterfaceManager::Initialize`.
 pub fn interface_manager_initialize(e: &mut Engine, phase: i32, flag: u8) {
     let state = e.with_stack(0x10, |e, state| {
         e.call(XINPUT_GET_STATE, &args![0u32, state]).u32()
@@ -1036,12 +1033,7 @@ pub fn interface_manager_initialize(e: &mut Engine, phase: i32, flag: u8) {
 }
 
 // Typed from 0070a130
-/// `InterfaceManager::InterfaceManager` (Xbox PDB): constructs the embedded
-/// members, zeroes or defaults every field, derives the one-to-one
-/// distance from the screen width, creates the alpha property, the two
-/// scene graphs (`Menu3DRoot`, `MenuRoot`), the menu manager, the view
-/// caster, the timer list head and the two shader accumulators. Returns
-/// `this`.
+/// `InterfaceManager::InterfaceManager`.
 pub fn interface_manager_construct(
     e: &mut Engine,
     this: Ptr<InterfaceManager>,
@@ -1444,12 +1436,7 @@ pub fn interface_manager_construct(
 }
 
 // Typed from 0070a920
-/// `InterfaceManager::~InterfaceManager` (Xbox PDB): deletes the target
-/// reticle, shuts down the helper singletons, detaches both scene graphs,
-/// deletes the root tiles, the cursor, the view caster, the pipboy and the
-/// shadow nodes, clears the singleton and finally destroys the embedded
-/// members in reverse order. The compiler's unwinding states are not
-/// translated.
+/// `InterfaceManager::~InterfaceManager`.
 pub fn interface_manager_destruct(e: &mut Engine, this: Ptr<InterfaceManager>) {
     let base = this.addr();
     let reticle = e.get(this, InterfaceManager::pTargetReticle);
@@ -1686,12 +1673,7 @@ fn limit_string_lists_on_wide_screens(e: &mut Engine) {
 }
 
 // Typed from 0070adb0
-/// `InterfaceManager::Init` (Xbox PDB): first initialization. Optionally
-/// loads the text table, builds the root tile (`MenuRoot`) with the screen
-/// metrics as traits, reads `globals.xml`, creates the debug text root and
-/// the pipboy manager, and corrects the line limit for 16:10 and 5:3 screens.
-/// `load_text_table` is the byte argument (non-zero also creates the
-/// loading menu at the end).
+/// `InterfaceManager::Init`: first initialization.
 pub fn interface_manager_init(e: &mut Engine, this: Ptr<InterfaceManager>, load_text_table: u8) {
     with_scope_guard(e, 0x21a, |e| {
         if load_text_table != 0 {
@@ -1956,10 +1938,7 @@ pub fn interface_manager_init(e: &mut Engine, this: Ptr<InterfaceManager>, load_
 }
 
 // Typed from 0070b240
-/// `InterfaceManager::InitSecond` (Xbox PDB): second initialization. Starts
-/// the font manager, creates the cursor tile (`Cursor`, 32x32) and its
-/// node orientation, the two shadow scene nodes and their accumulators,
-/// creates the HUD main menu and marks the manager initialized.
+/// `InterfaceManager::InitSecond`: second initialization.
 pub fn interface_manager_init_second(e: &mut Engine, this: Ptr<InterfaceManager>) {
     with_scope_guard(e, 0x29b, |e| {
         // JIP's seam at the font manager's start (`0x70B285`; no words): answered, its own start
@@ -2202,19 +2181,7 @@ pub fn interface_manager_init_second(e: &mut Engine, this: Ptr<InterfaceManager>
 }
 
 // Typed from 0070c4a0
-/// `InterfaceManager::Idle` (Xbox PDB): the per-frame interface update.
-///
-/// In order: reads the Xbox 360 controller and announces a change of
-/// connection; shows or hides the cursor for the input device; updates the
-/// HUD mode when the menu mode changed; in modes 2 and 5 (menus open or
-/// opening) runs the mouse handling (pick, drag, enter/leave/click through
-/// the menus, wheel), the gamepad events, the console and the menu keys;
-/// then handles the console and start menu keys, the pipboy hot keys and
-/// the tutorial manager. Nothing after the scope guard.
-///
-/// The three mouse-button queries `00a23a50(0, n)` (or `00a24660(5, n)` on
-/// the console's own controls) are kept as `input_0`, `input_1`, `input_2`;
-/// the code never names them.
+/// `InterfaceManager::Idle`: the per-frame interface update.
 pub fn interface_manager_idle(e: &mut Engine, this: Ptr<InterfaceManager>) {
     with_scope_guard(e, 0x47a, |e| {
         let mut state = IdleState::default();
@@ -4988,12 +4955,7 @@ fn idle_pipboy_hot_keys(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut
 }
 
 // Typed from 0070ee80
-/// `InterfaceManager::UpdatePipboy` (Xbox PDB): the pipboy state machine
-/// (`+0x4bc`): 1 raising it (closes the container menu or the terminal, or
-/// starts the pipboy-up animation, sound and menu), 2 waiting for the
-/// animation to reach the pipboy pose, 3 open (keeps the map tidy), 4
-/// lowering, 5 waiting for the player to stop being in the pipboy.
-/// Callbacks stored at `+0x4c0` run when a transition finishes.
+/// `InterfaceManager::UpdatePipboy`.
 pub fn interface_manager_update_pipboy(e: &mut Engine, this: Ptr<InterfaceManager>) {
     let player = e.global::<u32>(PLAYER_SINGLETON);
     match e.get(this, InterfaceManager::field_4bc) {
@@ -5671,9 +5633,7 @@ fn pipboy_pose_reached(
 }
 
 // Typed from 0070f490
-/// The word at `this + 0x5c + index * 4`, with `index` 0x14 read as 1 and
-/// 0x15 as 4 (the same code as `00491040`, which the linker folded; the
-/// pipboy code calls it on an animation object).
+/// The word at `this + 0x5c + index * 4`, with `index` 0x14 read as 1 and 0x15 as 4.
 pub fn fn_0070f490(e: &mut Engine, this: Ptr, index: i32) -> u32 {
     let index = match index {
         0x14 => 1,
@@ -5688,12 +5648,7 @@ pub fn fn_0070f490(e: &mut Engine, this: Ptr, index: i32) -> u32 {
 }
 
 // Typed from 0070f4e0
-/// Asks for the pipboy to open: only when the player is idle enough (not
-/// in the states `005a03f0(4)`, `0x22c`, not mid-transition, no hot keys
-/// wheel up, tile events accepted, the weapon state quiet, ...).
-/// `value`, when not zero, is stored in the `0x1771` trait of the root
-/// tile; the callback is run at once while the pipboy is open (state 3), or
-/// stored for the transition when the pipboy is closed (state 0 becomes 1).
+/// Asks for the pipboy to open: only when the player is idle enough.
 pub fn fn_0070f4e0(e: &mut Engine, this: Ptr<InterfaceManager>, callback: u32, value: u32) {
     let player = e.global::<u32>(PLAYER_SINGLETON);
     if typed_call!(
@@ -5824,12 +5779,7 @@ pub fn fn_0070f4e0(e: &mut Engine, this: Ptr<InterfaceManager>, callback: u32, v
 }
 
 // Typed from 0070f6e0
-/// `InterfaceManager::DoGamepadEvent` (Xbox PDB): handles one gamepad event
-/// (`event` 0 reads the top one with `GetTopGamepadButton`). The menus are
-/// offered the event from the topmost down (`DoGamepad`); a direction event
-/// (1 to 4) moves the focus to the nearest tile that reacts to it; other
-/// buttons click the tile bound to them; with no menu the console's pick
-/// list steps.
+/// `InterfaceManager::DoGamepadEvent`: handles one gamepad event.
 pub fn interface_manager_do_gamepad_event(e: &mut Engine, this: Ptr<InterfaceManager>, event: i32) {
     let mut event = event;
     let mut released = false;
@@ -6724,17 +6674,8 @@ fn gamepad_button_event(
 }
 
 // Typed from 00710060
-/// `InterfaceManager::GetTopGamepadButton` (Xbox PDB): the gamepad button
-/// that should act now, with key-repeat handling. Needs a controller and no
-/// mouse. The buttons 9, 10, 0xb, 0xc, 0x10, 6 and 0xe act on their press
-/// (`CheckMenuButton` 2) or hold (1) and `*released` is set when the button
-/// is not held (state 1 is the held state). The four directions 1 to 4
-/// repeat: the first press sets `iLastGamepadEvent` and the repeat time
-/// (`+0x160`, from the tick count and the delay setting at `011d8b38`, or
-/// `011d8aa4` for the repeats); the shoulder buttons 0xf, 0x10, 0xd, 0xe and
-/// the button 5 act on their press. `flag_a` and `flag_b` say whether the
-/// tile under the pointer wants the repeat for the left/right (1, 2) or
-/// up/down (3, 4) pairs. Returns 0 when no button acts.
+/// `InterfaceManager::GetTopGamepadButton`: the gamepad button that should act now, with key-repeat
+/// handling.
 pub fn interface_manager_get_top_gamepad_button(
     e: &mut Engine,
     this: Ptr<InterfaceManager>,
@@ -7163,10 +7104,8 @@ fn cleared_repeat_time(e: &mut Engine, this: Ptr<InterfaceManager>) {
 }
 
 // Typed from 00710880
-/// Rebuilds the console's pick list (`+0x70`) by casting a ray through the
-/// pointer position (`NiPick`) and collecting the references hit; the pick
-/// index returns to 0. The list is only replaced when the references differ
-/// from the ones already listed.
+/// Rebuilds the console's pick list by casting a ray through the pointer position and collecting
+/// the references hit.
 pub fn fn_00710880(e: &mut Engine, this: Ptr<InterfaceManager>) {
     let base = this.addr();
     // Locals: origin and direction (12 bytes each), the `NiPick` (0x34) and
@@ -7457,13 +7396,8 @@ pub fn fn_00710880(e: &mut Engine, this: Ptr<InterfaceManager>) {
 }
 
 // Typed from 00710ad0
-/// `InterfaceManager::DisplayCurrentPickRef` (Xbox PDB): the debug text
-/// for the reference the console is looking at. Walks the pick list (`+0x70`)
-/// to entry `iCurrentPickIndex`; with no entry clears `pPickRef` and prints
-/// an empty line, otherwise sets `pPickRef` and prints its name and form id,
-/// then (with `bFullHelp`) its script, current furniture, owner, count, the
-/// furniture markers, lock, teleport door and flags. Lines the previous call
-/// printed below the new last line are blanked.
+/// `InterfaceManager::DisplayCurrentPickRef`: the debug text for the reference the console is
+/// looking at.
 pub fn interface_manager_display_current_pick_ref(e: &mut Engine, this: Ptr<InterfaceManager>) {
     let base = this.addr();
     let mut pick = 0u32;
@@ -8244,14 +8178,7 @@ fn pick_lock_and_door_lines(
 }
 
 // Typed from 007118d0
-/// Moves the cursor tile's node with the mouse or the controller's cursor
-/// stick (only when the cursor is wanted: no controller or the mouse in
-/// use, and not while the console steals it). The movement comes from the
-/// two mouse axes (or the stick axes scaled by the setting at `011d8c5c`),
-/// speeded up by the acceleration settings, converted to screen units, kept
-/// inside the screen and stored in the node's translation; when the position
-/// changed, `sCursorPos`, `bMouseInMotion` and the real cursor position
-/// (`+0x38`, `+0x3c`, `+0x40`) are updated, and the node is updated.
+/// Moves the cursor tile's node with the mouse or the controller's cursor stick.
 pub fn fn_007118d0(e: &mut Engine, this: Ptr<InterfaceManager>) {
     let controller = typed_call!(
         crate::game_update::FAMILY,
@@ -8656,13 +8583,7 @@ fn not_below(value: f64, limit: f64) -> bool {
 }
 
 // Typed from 00712450
-/// `InterfaceManager::RecursiveFade` (Xbox PDB): fades a scene graph node
-/// and its children. `fade` is the fade being applied and `base_alpha` the
-/// alpha handed down; a tile the node belongs to may replace the alpha with
-/// its own (trait `0xfa9` over 255) or, when its trait `0xfab` is set, only
-/// shows or hides itself (trait `0xfa3`) and stops. A geometry node with a
-/// property of type 3 gets the faded value; the children are visited unless
-/// the tile's trait `0xfaa` is `9000.0`.
+/// `InterfaceManager::RecursiveFade`: fades a scene graph node and its children.
 pub fn interface_manager_recursive_fade(
     e: &mut Engine,
     _this: Ptr<InterfaceManager>,
@@ -8835,16 +8756,8 @@ pub fn interface_manager_recursive_fade(
 }
 
 // Typed from 007126c0
-/// Picks the tile under the pointer by casting a ray through the scene
-/// graph (the interface scene graph, or the rendered menu's when one is
-/// shown) and walking the results: each hit object is followed up to the
-/// tile it belongs to, which must accept events, pass its pick rectangle
-/// test when it has one, answer its own hit test (virtual slot `0x14`) and
-/// have trait `0xfaf`. Unless `keep_exact_tile` is set a tile without trait
-/// `0xfaa` is replaced by the first ancestor that has it. Returns the tile
-/// (null when nothing was hit) and stores the character index of a text
-/// tile (type `0x387`) in `iCharHit` (`0xffff` otherwise). The cursor root
-/// is hidden during the pick.
+/// Picks the tile under the pointer by casting a ray through the scene graph and walking the
+/// results.
 pub fn fn_007126c0(e: &mut Engine, this: Ptr<InterfaceManager>, keep_exact_tile: u8) -> u32 {
     with_scope_guard(e, 0xd5c, |e| {
         let cursor_root = typed_call!(
@@ -9378,15 +9291,7 @@ fn pick_tile_results(
 }
 
 // Typed from 00712e90
-/// `InterfaceManager::CreateSceneGraph` (Xbox PDB): wraps `existing` (or a
-/// new `SceneGraph` built from `name`) for the menus. Orients and shapes
-/// its camera: the rotation rows `(0 0 1) (1 0 0) (0 1 0)`, the aspect
-/// ratio of the renderer (divided by 4/3, kept at `+0x4d0`), an orthographic
-/// frustum `1280 * aspect` wide and `960` high, and a translation that
-/// centres it. For the 2D graph (`is_3d` zero) it also creates the
-/// `InterfaceManager: Main Root` and `Cursor Root` nodes (`+0x80`, `+0x84`),
-/// attaches them and registers the graph with the `FaderManager`; for the
-/// 3D graph it sets the camera's field of view. Returns the graph.
+/// `InterfaceManager::CreateSceneGraph`: wraps `existing` for the menus.
 pub fn interface_manager_create_scene_graph(
     e: &mut Engine,
     this: Ptr<InterfaceManager>,
@@ -9679,8 +9584,7 @@ fn attach_root(
 }
 
 // Typed from 007133f0
-/// Replaces the pipboy manager (`+0x174`): deletes the old one, builds a new
-/// `FOPipboyManager` (0x170 bytes) and calls its virtual slot `0x24`.
+/// Replaces the pipboy manager.
 pub fn fn_007133f0(e: &mut Engine, this: Ptr<InterfaceManager>) {
     let old = e.get(this, InterfaceManager::pPipboy);
     if old != 0 {
@@ -9874,16 +9778,8 @@ fn hide_shown_menu(e: &mut Engine, menu: u32) {
 }
 
 // Typed from 007134d0
-/// Accumulates the menu scene graph into the culling process `culling`
-/// (pushed on the process's stack for the duration) according to the three
-/// settings at `011d8ba0` (A), `011db2cc` (B) and `011d8ab0`. A and B both
-/// set: the scene graph is prepared (`00713c70` and the menu elements
-/// isolated, unless the click runs multithreaded, which waits for the
-/// rendering stage instead), the menus `0x421`, `0x40c` and `0x41f` are
-/// shown while it accumulates, and the renderer's viewport is reset when it
-/// is its own. Only one of them: the elements are isolated and accumulated
-/// in the one or two passes that setting needs. Neither: a plain pass.
-/// `_unused_1` is the second word the callers push.
+/// Accumulates the menu scene graph into the culling process `culling` according to the three
+/// settings at `011d8ba0`, `011db2cc` and `011d8ab0`.
 pub fn fn_007134d0(e: &mut Engine, this: Ptr<InterfaceManager>, culling: u32, _unused_1: u32) {
     typed_call!(
         crate::culling::FAMILY,
@@ -10537,25 +10433,7 @@ fn reset_render_pass(e: &mut Engine) {
 }
 
 // Typed from 00713fb0
-/// Renders the menus. When the render pass is active it sets the device
-/// viewport from the custom rectangle (if enabled), the pass mode `(7, 0)`,
-/// clears the menu strips (if the renderer's clear is enabled) and gives the
-/// scene graph's camera the custom viewport rectangle. Then, guarded and
-/// only when the interface scene graph exists, it builds a culling process
-/// from the scene graph, flushes the worker object when its byte at `+0x1b0`
-/// is set ([`fn_00714a00`]) and waits on it ([`fn_00714960`]), accumulates
-/// the menus ([`fn_007134d0`]; the flag computed for its second word, which
-/// it does not read, is the setting at `011db2cc` together with the mode
-/// word `2` or a pipboy / rendered menu that is topmost) and, when the pass
-/// was active, resets the device ([`reset_render_pass`]). Finally it
-/// releases the worker object's semaphore ([`fn_00714900`]). `_unused_1`
-/// and `_unused_2` are the two words the callers push.
-///
-/// Port-added: the whole draw (the viewport, the menu strips' clears, the menus' scenes, the
-/// device's reset) is one native section of the interface when the run asks for them
-/// (`NV_NATIVE_DRAW`; `engine_core::native_draw::pass`): the HUD and the tile menus in a frame
-/// (`Interface::Click` `007028b0` from the main loop), the loading screen's (`ShowChanges`, and the
-/// loading menu's thread `0078d490` while main loads) and the start menu's.
+/// Renders the menus.
 pub fn fn_00713fb0(e: &mut Engine, this: Ptr<InterfaceManager>, _unused_1: u32, _unused_2: u32) {
     engine_core::native_draw::pass(e, engine_core::native_draw::Pass::Interface, |e| {
         render_menus_in(e, this)
@@ -10774,12 +10652,7 @@ fn notify_stack_owner(e: &mut Engine, flag: u32) {
 }
 
 // Typed from 00714c60
-/// `InterfaceManager::EmergencyCloseAllMenusAndBreakStuff` (Xbox PDB): walks
-/// the menu stack from its last word to its first; every entry is closed
-/// (the console is hidden, the loading menu is closed through its own call,
-/// any other menu gets its virtual destructor with flag 1) and cleared. Then
-/// the menus are hidden, `cMenuMode` becomes 4 and the byte at `0119f348`
-/// is set.
+/// `InterfaceManager::EmergencyCloseAllMenusAndBreakStuff`.
 pub fn interface_manager_emergency_close_all_menus_and_break_stuff(
     e: &mut Engine,
     this: Ptr<InterfaceManager>,
@@ -10854,14 +10727,8 @@ pub fn interface_manager_emergency_close_all_menus_and_break_stuff(
 }
 
 // Typed from 00714d90
-/// `InterfaceManager::AddToEnterStack` (Xbox PDB): puts a menu class on the
-/// menu stack and returns the slot it went to (`-1` when the stack is
-/// full). Class 3 (the console) goes first and pushes the others down by
-/// one, logging when the last of the nine words is lost; any other class
-/// goes in the first free word. When the stack gets its first entry the mode
-/// becomes 3, and the object at `011f91ac` is told (except for the class
-/// `0x3e9` as the first entry); it is told too when the class `0x3e9`
-/// becomes the first of two.
+/// `InterfaceManager::AddToEnterStack`: puts a menu class on the menu stack and returns the slot it
+/// went to.
 pub fn interface_manager_add_to_enter_stack(
     e: &mut Engine,
     this: Ptr<InterfaceManager>,
@@ -10935,8 +10802,7 @@ pub fn interface_manager_add_to_enter_stack(
 }
 
 // Typed from 00714f00
-/// `InterfaceManager::GetEnterStackTop` (Xbox PDB): the last used word of
-/// the menu stack (0 when it is empty; the last word when it is full).
+/// `InterfaceManager::GetEnterStackTop`: the last used word of the menu stack.
 pub fn interface_manager_get_enter_stack_top(e: &mut Engine, this: Ptr<InterfaceManager>) -> u32 {
     let index = first_empty_enter_stack_word(e, this, 10);
     if index < 10 {
@@ -10962,16 +10828,7 @@ pub fn fn_00714f90(e: &mut Engine, this: Ptr<InterfaceManager>, class: i32) -> b
 }
 
 // Typed from 00714fd0
-/// `InterfaceManager::PopFromEnterStack` (Xbox PDB): takes a menu class off
-/// the menu stack. Returns `-1` when the stack is empty or (without
-/// `force`) the class is not on it, `-2` when (without `force`) it is on it
-/// below an entry of class `0x3e9` or lower and is not the console. The
-/// stack closes up over every word equal to `class`. Afterwards: a console
-/// left alone on the stack is hidden and popped as well; an empty stack hides
-/// the menus when the class was 1, sets `cMenuMode` to 4 and tells the object
-/// at `011f91ac` (flag: the class is not `0x3e9`) and returns 0; otherwise the
-/// object is told when `0x3e9` is the only entry, and the word under the
-/// last used one is returned.
+/// `InterfaceManager::PopFromEnterStack`: takes a menu class off the menu stack.
 pub fn interface_manager_pop_from_enter_stack(
     e: &mut Engine,
     this: Ptr<InterfaceManager>,
@@ -11064,17 +10921,7 @@ pub fn interface_manager_pop_from_enter_stack(
 }
 
 // Typed from 007151b0
-/// Puts the cursor at the fraction `(x_fraction, z_fraction)` of the
-/// screen: the cursor node's position (kept at `+0x2c`, `+0x34`) becomes
-/// `(width * x - width / 2, height / 2 - z * height)` in interface units, the
-/// node is moved and updated, and the position in desktop units is worked
-/// out. When it changed, it is kept in the static point at `011d8c7c`, the
-/// tilt of the cursor sets its middle component, and the real position goes
-/// to `+0x38 .. +0x40`; with the mouse shown the motion flag is set, and in
-/// menu mode 2 the cursor node is shown and the cursor tile's trait `0xfa3`
-/// is set. When the real position still differs from the stored one it is
-/// scaled again the way `Idle` does. The first call constructs the static
-/// point.
+/// Puts the cursor at the fraction `(x_fraction, z_fraction)` of the screen.
 pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32, z_fraction: f32) {
     if e.global::<u32>(LAST_CURSOR_POINT_GUARD) & 1 == 0 {
         let guard = e.global::<u32>(LAST_CURSOR_POINT_GUARD);
@@ -11316,15 +11163,7 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
 }
 
 // Typed from 007154b0
-/// Turns a key event of the interface into the code the text entries take:
-/// `event` 2 is a key release (shift, alt and control clear their bits of
-/// `iModifierKeys`, shift also `bShiftDown`; the key repeat is reset) and 1 a
-/// key press. A press asks the controls for the character of the scan code
-/// with the shift state; Escape (`0x1b`) yields 0 unless `00715770` says a
-/// text entry is up; backspace, the arrows, home, end, delete, page up/down
-/// and enter yield the codes `0x8000000x` (and the arrows, backspace and
-/// delete start the key repeat); the modifier keys set their bits; any other
-/// key yields the character. Any other event yields 0.
+/// Turns a key event of the interface into the code the text entries take.
 pub fn fn_007154b0(e: &mut Engine, this: Ptr<InterfaceManager>, event: i32, key: i32) -> u32 {
     let modifiers = |e: &mut Engine, keep: Option<u32>, set: u32| {
         let value = e.get(this, InterfaceManager::iModifierKeys);
@@ -11492,16 +11331,7 @@ fn count_focus_change(e: &mut Engine, this: Ptr<InterfaceManager>, tile: u32) {
 }
 
 // Typed from 00715860
-/// `InterfaceManager::SetCurrentFocusTarget` (Xbox PDB): moves the focus
-/// (`pMouseOverTarget`) to `tile`. `trait_id` says which kind of focus it is:
-/// `0xfc3` (the tile is entered; its menu is told with `DoEnter`, and with
-/// `play_sound` the tile sound `0xfe8` plays) or `0xfc7` (the tile is
-/// clicked: the sound named by its trait `0xfcb` plays with `play_sound`, its
-/// trait `0xfc7` pulses, its menu is called through slot `0xc` with the id and
-/// the tile, its children are updated, and the old focus is left unless it
-/// is still visible and has trait `0xfaf`). A null tile clears the focus. The
-/// tile under the pointer (`pOverTileTarget`) is left whenever a tile is
-/// given.
+/// `InterfaceManager::SetCurrentFocusTarget`: moves the focus to `tile`.
 pub fn interface_manager_set_current_focus_target(
     e: &mut Engine,
     this: Ptr<InterfaceManager>,
@@ -11638,23 +11468,13 @@ pub fn interface_manager_set_current_focus_target(
 }
 
 // Typed from 00715c60
-/// Sets the trait `trait_id` of `tile` to `value` as a float
-/// (`Tile::SetFloat(trait, (float)value, true)`; the integer is unsigned).
+/// Sets the trait `trait_id` of `tile` to `value` as a float.
 pub fn fn_00715c60(e: &mut Engine, tile: u32, trait_id: u32, value: u32) {
     tile_set_float(e, tile, trait_id, (value as u64) as f32);
 }
 
 // Typed from 00715ca0
-/// `InterfaceManager::GetDefaultFocus` (Xbox PDB): scans the menu for the
-/// tile with the greatest focus (`ScanForMaxFocus`) and makes it the focus
-/// (trait `0xfc3`, with sound); then, unless a 360 controller is in use
-/// without the mouse, the cursor node is shown and its trait `0xfa3`
-/// cleared. `bMouseInMotion` is cleared. With nothing found the focus is
-/// cleared.
-///
-/// The seam at the found tile's focus change (`0x715CD5`, JohnnyGuitar's
-/// `InputSwitchHook<0x715CD5>`, which replaces the call): words the call's (the manager, the tile, `0xfc3`,
-/// 1); an answer means it made the call itself. Asked only while JG's events are in.
+/// `InterfaceManager::GetDefaultFocus`.
 pub fn interface_manager_get_default_focus(e: &mut Engine, this: Ptr<InterfaceManager>) {
     let found = e.with_stack(4, |e, best| {
         e.mem.set_u32(best.addr(), 0x8000_0000);
@@ -11750,9 +11570,7 @@ fn render_target_size(e: &mut Engine) -> (f32, f32) {
 }
 
 // Typed from 00715d40
-/// `InterfaceManager::GetScreenWidth` (Xbox PDB, `float` in `ST0`): the
-/// width of the interface space, `1280` unless the render target is wider
-/// than tall, then `width / height * 960`.
+/// `InterfaceManager::GetScreenWidth`.
 pub fn interface_manager_get_screen_width(e: &mut Engine) -> f32 {
     let (width, height) = render_target_size(e);
     if height < width {
@@ -11764,8 +11582,7 @@ pub fn interface_manager_get_screen_width(e: &mut Engine) -> f32 {
 }
 
 // Typed from 00715da0
-/// The height of the interface space (`float` in `ST0`): `960` unless the
-/// render target is taller than wide, then `height / width * 1280`.
+/// The height of the interface space.
 pub fn fn_00715da0(e: &mut Engine) -> f32 {
     let (width, height) = render_target_size(e);
     if width < height {
@@ -11796,15 +11613,7 @@ fn trait_entry_int(e: &mut Engine, entry: u32) -> i32 {
 }
 
 // Typed from 007160f0
-/// `InterfaceManager::ScanForMaxFocus` (Xbox PDB): finds the tile with the
-/// highest focus value (trait `0xfd6`) in the tree below `tile`, or, with
-/// `tile` null, below the frontmost menu's tile (null when there is no menu,
-/// or when it is a tile of type `0x389` whose menu is neither in state 1
-/// nor 8). Returns null for an invisible tile (trait `0xfa3` clear). The best
-/// value found is stored at `best` (the value there on entry is the one to
-/// beat, `0x80000000` when the call is not a recursion). Equal values go to
-/// the tile with the smaller order (trait `0xfac`). A tile with traits `0xfaf`
-/// and `0xfa3` set competes with its children by its own `0xfd6` value.
+/// `InterfaceManager::ScanForMaxFocus`.
 pub fn interface_manager_scan_for_max_focus(
     e: &mut Engine,
     _this: Ptr<InterfaceManager>,
@@ -11994,10 +11803,7 @@ pub fn interface_manager_scan_for_max_focus(
 }
 
 // Typed from 00716320
-/// `InterfaceManager::UpdateAllTimers` (Xbox PDB): adds the frame time to
-/// every timer of the list (divided by the rate of `00716440` while the
-/// object at `011f2250` reports state 4) and removes (and frees) each timer
-/// whose elapsed time has reached its end (`clamp(elapsed / end, 0, 1)` is 1).
+/// `InterfaceManager::UpdateAllTimers`.
 pub fn interface_manager_update_all_timers(e: &mut Engine, this: Ptr<InterfaceManager>) {
     let head = e.get(this, InterfaceManager::pTimers);
     let mut timer = e.mem.u32(head + 0x10);
@@ -12077,11 +11883,7 @@ pub fn interface_manager_update_all_timers(e: &mut Engine, this: Ptr<InterfaceMa
 }
 
 // Typed from 007164c0
-/// `InterfaceManager::NewTimer` (Xbox PDB, static): replaces the timer with
-/// the index `index` by a new one (`ClearTimer`, then a new node from
-/// [`timer_construct`]) whose end is `end`, at least 0, appended at the tail
-/// of the list. The exception frame is not translated; the scope guard
-/// carries the source line `0x145a`.
+/// `InterfaceManager::NewTimer`.
 pub fn interface_manager_new_timer(e: &mut Engine, index: u32, end: f32) {
     with_scope_guard(e, 0x145a, |e| {
         e.inline_helper()
@@ -12139,13 +11941,8 @@ pub fn interface_manager_new_timer(e: &mut Engine, index: u32, end: f32) {
 }
 
 // Typed from 00716730
-/// The key repeat: returns the key code to repeat now, or 0. Nothing
-/// repeats while the first delay (`011d8b38`) is negative. A repeating
-/// arrow code (`0x80000001` .. `0x80000004`) stops, returning 0, once the
-/// controls say its key is no longer held. Otherwise the first repeat comes
-/// when the time since the key went down reaches the first delay, later
-/// ones when the time since the last reaches the second delay (`011d8b88`)
-/// divided by `rate`.
+/// The key repeat: returns the key code to repeat now, or 0. Nothing repeats while the first delay
+/// is negative.
 pub fn fn_00716730(e: &mut Engine, this: Ptr<InterfaceManager>, rate: f32) -> u32 {
     let now = typed_call!(
         crate::scene::FAMILY,
@@ -12305,15 +12102,7 @@ fn text_entry_clear(e: &mut Engine, this: Ptr<TextEntry>, buffer: u32) {
 }
 
 // Typed from 00716b00
-/// Applies an editing code to the text of an active entry (the codes
-/// `fn_007154b0` makes). Backspace and delete remove the character before or
-/// at the caret, or empty the text when `clears_text_on_edit` is set; left,
-/// right, home and end move the caret (and clear that flag); enter empties
-/// the text when the flag is set and otherwise deactivates the entry; codes
-/// `0x80000009` and `0x8000000a` only clear the flag, and `9` is ignored. Any
-/// other code (including `0x80000003` and `0x80000004`) is inserted as its low
-/// byte at the caret, if the entry has no width limit or the new text is
-/// accepted by `00717230`.
+/// Applies an editing code to the text of an active entry.
 pub fn fn_00716b00(e: &mut Engine, this: Ptr<TextEntry>, code: u32) {
     if e.get(this, TextEntry::active) == 0 {
         return;
@@ -12433,11 +12222,7 @@ pub fn fn_00716b00(e: &mut Engine, this: Ptr<TextEntry>, code: u32) {
 }
 
 // Typed from 007170a0
-/// Rebuilds the shown copy of the text (the string at `+8`): the text with
-/// the caret character (`|` or `0x7f`, by the caret phase) inserted at the
-/// caret while the entry is active. An empty result is replaced by the string
-/// at `01020770`. The answer is the shown text's pointer (`00559450` on it): the exe ends on
-/// that call and keeps its `EAX` (`007e6700` passes it to the tile).
+/// Rebuilds the shown copy of the text.
 pub fn fn_007170a0(e: &mut Engine, this: Ptr<TextEntry>) -> u32 {
     e.with_stack(0x800, |e, scratch| {
         let source = scratch.addr();

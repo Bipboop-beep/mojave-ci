@@ -10,16 +10,7 @@ const NAMES: u32 = 0x011e_00e0;
 const READY: u32 = 0x0118_5520;
 
 // Typed from 008d66b0
-/// `InitGunWobble` (engine map name, `gunwobble.cpp`): clears the two tables of twelve words at
-/// `0x011e0110` and `0x011e00e0`, then for each index builds a file name (`00406d00` with the
-/// format at `0x010876e4` for index 0, the one at `0x010876c0` and the word `0x011977a4 + 4 *
-/// index` for the others), loads the model (`00456a20`, then `00447080` on the object at
-/// `0x011c3b3c`) into the first table and stores a heap copy of its name (`0043b1b0`) in the
-/// second. Each model gets the name `00438170` makes of the file name (`00a5b950`). The flag at
-/// `0x01185520` is 0 meanwhile and 1 at the end.
-///
-/// The 0x104 byte name buffer the game keeps on the stack is a heap block here. The exception
-/// frame and the security cookie are not translated.
+/// `InitGunWobble`: clears the two tables of twelve words at `0x011e0110` and `0x011e00e0`.
 pub fn fn_008d66b0(e: &mut Engine) {
     typed_call!(
         crate::crt::FAMILY,
@@ -207,10 +198,8 @@ fn copy_matrix(e: &mut Engine, destination: u32, source: u32) {
 }
 
 // Typed from 008d68d0
-/// Unnamed in the map (`cdecl`, no arguments; the counterpart of `fn_008d66b0`): for each of
-/// the twelve slots, a loaded model is released by its node's name (`0045a5e0` on the loader
-/// at `011c3b3c`) and its slot cleared, and a name copy is freed (`00401030`) and its slot
-/// cleared.
+/// Unnamed in the map: for each of the twelve slots, a loaded model is released by its node's name
+/// and its slot cleared.
 pub fn fn_008d68d0(e: &mut Engine) {
     for index in 0..12u32 {
         let model = e.mem.u32(MODELS + index * 4);
@@ -254,13 +243,8 @@ pub fn fn_008d68d0(e: &mut Engine) {
 }
 
 // Typed from 008d6970
-/// Unnamed in the map (`cdecl`, `(index, parameter, &matrix)`): without the slot's model or
-/// name the identity (`011a9448`) is copied to `matrix` and 0 answered. Otherwise, for a
-/// slot other than 0, `0043d410` makes a 12-byte local from the float `0047c860` answers for the
-/// model's `0043b230` object (with 1 and 0) and `fn_00a59c60` applies it to the
-/// model; the model's matrix (`006a9540`) is kept; `0043d410` makes another local from
-/// `parameter` that is applied the same way; `matrix` gets the kept matrix's inverse times the
-/// model's new matrix. Answers the slot's name copy.
+/// Unnamed in the map: without the slot's model or name the identity is copied to `matrix` and 0
+/// answered.
 pub fn fn_008d6970(e: &mut Engine, index: u32, parameter: f32, matrix: Ptr) -> u32 {
     let slot = index.wrapping_mul(4);
     let model = e.mem.u32(MODELS.wrapping_add(slot));

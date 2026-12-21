@@ -109,10 +109,7 @@ const GAME_FIELDS: [(u32, u32); 7] = [
 ];
 
 // Typed from 0067b7d0
-/// `TESDialoguePackageData::LoadGame` (Xbox PDB): reads what `SaveGame`
-/// wrote. The topic is the form lookup of the loaded ID cast to the topic
-/// class; a new `PackageLocation` is built and loaded when the flag byte is
-/// set (an old one is not freed).
+/// `TESDialoguePackageData::LoadGame`: reads what `SaveGame` wrote.
 pub fn tes_dialogue_package_data_load_game(
     e: &mut Engine,
     this: Ptr<TESDialoguePackageData>,

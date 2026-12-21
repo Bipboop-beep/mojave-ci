@@ -10,10 +10,7 @@ const CONTAINER_ITEM: u32 = 0x0043_b4a0;
 const SLOT_CONTAINER: u32 = 0x0c;
 
 // Typed from 009380e0
-/// Unnamed in the engine map. `cdecl`, one stack word: for a non-null object, sets the mask
-/// `0x8000000` on it (`00938160` with 1) and then does the same, recursively, to every non-null
-/// child of the container its virtual slot +0xc answers (the count is read again on every
-/// iteration, and the slot is called a second time to get the container, as the exe does).
+/// Unnamed in the engine map.
 pub fn fn_009380e0(e: &mut Engine, object: Ptr) {
     if object.is_null() {
         return;

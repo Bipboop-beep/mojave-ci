@@ -72,20 +72,7 @@ const CHILD_COUNT: u32 = 0x0043_b480;
 const CHILD_AT: u32 = 0x0043_b4a0;
 
 // Typed from 004d94a0
-/// Reads the current chunk (`thiscall`, the file; `RET 4`; the engine map
-/// gives it no name):
-/// - `XRGD`: the bone count is the chunk's size over 0x1c (as a byte); when
-///   the size divides by that count, an array of that many bones (0x1c
-///   bytes each, all ones on overflow) is allocated and each bone
-///   constructed (`00401050` with `0055a400`; no array when the allocation
-///   fails), the chunk read into it, and each bone byte-swapped
-///   (`004d9280`) when the file needs it; otherwise the count goes back to
-///   0. A chunk shorter than one bone makes the count 0 and the exe's `DIV`
-///   by it faults; so does this translation (Rust's remainder by zero).
-/// - Then, on the same chunk, `XRGB`: 12 bytes into `Bip01Rot`, each float
-///   byte-swapped (`00401080` with 0) when the file needs it.
-///
-/// Returns 1 when either chunk was read.
+/// Reads the current chunk: - `XRGD`.
 pub fn fn_004d94a0(e: &mut Engine, this: Ptr<RagDollData>, file: Ptr) -> u8 {
     let base = this.addr();
     let mut read = 0u8;
@@ -222,20 +209,7 @@ pub fn fn_004d94a0(e: &mut Engine, this: Ptr<RagDollData>, file: Ptr) -> u8 {
 }
 
 // Typed from 004d9dc0
-/// Applies the saved bones to a node and its children (`thiscall`; the
-/// node, the address of the count of bones placed; `RET 8`; the engine map
-/// gives it no name). With a node and bones left: when `004a8b00` gives
-/// an object for the node, the value `004d9da0` reads from `0043b4f0` (with
-/// a stack word) of the object's `006fa820` must match the next saved
-/// bone's `iBoneID` (signed), else the result is 0 at once; the node gets
-/// the bone's position (`00440460`) and the rotation built from its three
-/// angles (`NiMatrix3::FromEulerAnglesXYZ` into a stack matrix,
-/// `0043fa80`); the object gets `004d9fa0` with 1 and its slot `0xb0`
-/// with (1, 0, 0), and the count goes up. Then the node is updated (its slot
-/// `0xb8` with update data `0043d410(0.0, 0, 0)`) and each child's slot
-/// `0xc` object, when there is one, is visited in turn (a failure makes the
-/// result 0), stopping once all bones are placed. The result is 1 unless a
-/// bone failed.
+/// Applies the saved bones to a node and its children.
 pub fn fn_004d9dc0(e: &mut Engine, this: Ptr<RagDollData>, node: Ptr, placed: Ptr) -> u8 {
     let mut result = 1u8;
     if node.is_null() {
@@ -460,11 +434,8 @@ fn node_object(e: &mut Engine, node: u32) -> u32 {
 }
 
 // Typed from 004d93c0
-/// `RagDollData::Save` (Xbox PDB name in the engine map; no stack word):
-/// with bones, the array as chunk `XRGD` (`00485990`, count * 0x1c bytes),
-/// each bone byte-swapped (`004d9280`) before and after when `00401500`
-/// says so; then, when `Bip01Rot` differs from the point at `011f426c`
-/// (`00439090`), its three floats as `XRGB` (`00485710`).
+/// `RagDollData::Save`: with bones, the array as chunk `XRGD`, each bone byte-swapped before and
+/// after when `00401500` says so.
 pub fn rag_doll_data_save(e: &mut Engine, this: Ptr<RagDollData>) {
     let swap_all = |e: &mut Engine| {
         let mut index = 0u32;
@@ -536,12 +507,7 @@ pub fn rag_doll_data_save(e: &mut Engine, this: Ptr<RagDollData>) {
 }
 
 // Typed from 004d9670
-/// `RagDollData::Copy` (Xbox PDB name in the engine map; `thiscall`, `RET
-/// 4`): nothing for a null `other`. Otherwise the bone array is freed
-/// (`00401030`), the count and `Bip01Rot` copied, a new array of that many
-/// constructed bones made (`00401000`, `00401050` with `0055a400`; null
-/// when the allocation fails) and the other's bones copied into it
-/// (`00401460`, count * 0x1c bytes).
+/// `RagDollData::Copy`: nothing for a null `other`.
 pub fn rag_doll_data_copy(e: &mut Engine, this: Ptr<RagDollData>, other: Ptr<RagDollData>) {
     if other.is_null() {
         return;
@@ -577,18 +543,7 @@ pub fn rag_doll_data_copy(e: &mut Engine, this: Ptr<RagDollData>, other: Ptr<Rag
 }
 
 // Typed from 004d9bd0
-/// `RagDollData::UpdateRagDollDataFromNode` (Xbox PDB name in the engine
-/// map; `thiscall`: the node, the address of the count of bones read, a
-/// byte flag; `RET 0xc`). With a node and bones left: when `004a8b00` gives
-/// an object for the node, the value `004d9da0` reads from `0043b4f0` (with
-/// a stack word) of the object's `006fa820` is, with the flag, stored as the
-/// next bone's `iBoneID` byte, or, without it, must equal that byte (as a
-/// signed byte) or the answer is 0 at once; the bone takes the node's
-/// position (the three words `0043c490` points at) and its rotation's Euler
-/// angles (`006a9540`, `ToEulerAnglesXYZ`), and the count goes up. Then each
-/// child's slot `0xc` object, when there is one, is visited (a failure
-/// makes the answer 0), stopping once every bone is read. The answer is 1
-/// unless a bone failed.
+/// `RagDollData::UpdateRagDollDataFromNode`.
 pub fn rag_doll_data_update_rag_doll_data_from_node(
     e: &mut Engine,
     this: Ptr<RagDollData>,
@@ -731,14 +686,7 @@ pub fn rag_doll_data_update_rag_doll_data_from_node(
 }
 
 // Typed from 004da010
-/// `RagDollData::CreateRagDollBoneArray` (Xbox PDB name in the engine map;
-/// `thiscall`, `RET 4`): the count goes to 0 and the bone array is freed
-/// (`00401030`; the pointer is left as it was). With a reference whose
-/// slot `0x1d0` answers a root, the count becomes the number of bodies
-/// under the root's slot `0xc` object (`004da180`, a byte); with any, a new
-/// array of constructed bones is made and filled from the object down
-/// (`004d9bd0` with flag 1, from a stack count of 0), logging the failure
-/// message (`005b5e40`) when that fails.
+/// `RagDollData::CreateRagDollBoneArray`: the count goes to 0 and the bone array is freed.
 pub fn rag_doll_data_create_rag_doll_bone_array(
     e: &mut Engine,
     this: Ptr<RagDollData>,
@@ -792,10 +740,7 @@ pub fn rag_doll_data_create_rag_doll_bone_array(
 }
 
 // Typed from 004da180
-/// The number of bodies in a node tree (`cdecl`, the node; a byte, adding
-/// with wraparound; the engine map gives it no name): 0 for no node;
-/// otherwise 1 when `004a8b00` gives the node an object, plus the count of
-/// each child's slot `0xc` object.
+/// The number of bodies in a node tree.
 pub fn fn_004da180(e: &mut Engine, node: u32) -> u8 {
     let mut count = 0u8;
     if node == 0 {

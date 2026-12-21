@@ -21,16 +21,7 @@ const LOCATION_WORD: u32 = 0x0044_edb0;
 const LOCATION_TEST: u32 = 0x0097_be60;
 
 // Typed from 009d69f0
-/// Unnamed in the engine map (`thiscall`, `RET 0xc`): the `CombatProcedureMove`
-/// constructor (vtable `01091bb4`; the fields named after the Xbox PDB as
-/// `combatproceduremove.rs` declares them): the base `009ca680`, `eState` 0, the two
-/// locations (`+0x14` `Destination`, `+0x24` `CurrentDestination`, `0097ede0`),
-/// `fTargetRadius` = `radius` (`FLD`/`FSTP`), `pTargetRef` 0, `iLocation` = `index`, the
-/// timers (`+0x40`, `+0x64`, `+0x6c`, `+0x74`, `00906f60`), the look-at point (`+0x48`),
-/// `bReservedSecondaryLocation` false, `spQueuedPathingRequest` (`00633c90` with 0),
-/// `bHasQueuedPathingRequest` false and `iCurrentNode` -1. With a `location` both
-/// destinations become its four words, `pTargetRef` its `0044edb0` word, and the radius is
-/// negated when `0097be60` (with 2) says so. Returns `this`.
+/// Unnamed in the engine map.
 pub fn fn_009d69f0(e: &mut Engine, this: Ptr, location: u32, radius: f32, index: u32) -> Ptr {
     let p = this.addr();
     typed_call!(

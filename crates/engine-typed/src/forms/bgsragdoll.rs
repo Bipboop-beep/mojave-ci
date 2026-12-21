@@ -135,40 +135,25 @@ fn array_set_size(e: &mut Engine, this: Ptr, size: u32, free_extra: u8, kind: &A
 }
 
 // Typed from 005efb30
-/// `BSSimpleArray<LookIK_Head_DATA,1024>` initialization (unnamed in the
-/// engine map; `RET 8`): clears buffer, size and capacity; the reserve is
-/// raised to `size` when smaller (unsigned); a non-zero reserve allocates
-/// the buffer through vtable slot +4 and sets the capacity; a non-zero
-/// size constructs that many elements (`005ef9a0`) and sets the size.
+/// `BSSimpleArray<LookIK_Head_DATA,1024>` initialization.
 pub fn fn_005efb30(e: &mut Engine, this: Ptr, reserve: u32, size: u32) {
     array_initialize(e, this, reserve, size, &LOOK_IK);
 }
 
 // Typed from 005efd40
-/// `BSSimpleArray<GrabIK_Arm_DATA,1024>` initialization (unnamed in the
-/// engine map; `RET 8`), as `005efb30` with the element helper `005efbc0`.
+/// `BSSimpleArray<GrabIK_Arm_DATA,1024>` initialization, as `005efb30` with the element helper
+/// `005efbc0`.
 pub fn fn_005efd40(e: &mut Engine, this: Ptr, reserve: u32, size: u32) {
     array_initialize(e, this, reserve, size, &GRAB_IK);
 }
 
 // Typed from 005ef1f0
-/// `BSSimpleArray<LookIK_Head_DATA,1024>::SetSize` (unnamed in the engine
-/// map; `RET 8`): size 0 releases (`008454f0` with `free_extra`). Above the
-/// capacity, the buffer is allocated (no capacity yet, vtable slot +4) or
-/// moved (`005efa80(size, count)`), the capacity becomes `size`, and the
-/// new elements are constructed (`005ef9a0`). Below the current size, the
-/// dropped elements go through `0072ba80`, and with `free_extra` set and
-/// the new size at most a quarter of the capacity the buffer shrinks to it
-/// (`005efa80(size, size)`). Otherwise the elements from the current size
-/// up are constructed. The size becomes `size` in every non-zero case.
+/// `BSSimpleArray<LookIK_Head_DATA,1024>::SetSize`: size 0 releases.
 pub fn fn_005ef1f0(e: &mut Engine, this: Ptr, size: u32, free_extra: u8) {
     array_set_size(e, this, size, free_extra, &LOOK_IK);
 }
 
 // Typed from 005ef3d0
-/// `BSSimpleArray<GrabIK_Arm_DATA,1024>::SetSize` (unnamed in the engine
-/// map; `RET 8`), as `005ef1f0` with 6-byte elements and the helpers
-/// `005efbc0` / `005efc90`.
 pub fn fn_005ef3d0(e: &mut Engine, this: Ptr, size: u32, free_extra: u8) {
     array_set_size(e, this, size, free_extra, &GRAB_IK);
 }
@@ -218,21 +203,6 @@ const FIX_SHORT_00407A90: u32 = 0x0040_7a90;
 const STRING_SET: u32 = 0x0040_37f0;
 
 // Typed from 005ee640
-/// `BGSRagdoll::Load` (Xbox PDB; `thiscall`, `RET 4`): false unless the
-/// record's type (`TESFile::GetTESForm`) is 0x63. Then `TESForm::LoadForm`
-/// and, chunk by chunk until a zero chunk type or the last chunk:
-/// `EDID` (read 0x200 bytes into a stack buffer of the chunk's size, the
-/// exe's `_alloca`; here the engine's stack block; given to slot +0x134),
-/// `OBND` (slot +0xE0 with the file), `MODL`/`MODT` (`LoadModelChunk` on
-/// the model at +0x18, or null for a null `this`), `DATA` (14 bytes, fixed
-/// up by `005ee510` when the file's byte is set: four 16-bit sizes for the
-/// arrays at +0x80, +0xC0, +0xE4 and +0x108, each `SetSize(n, 1)`, and five
-/// bytes to +0x40, +0x90, +0xD0, +0xF4 and +0x118), `XNAM` (a word to +0x144),
-/// `TNAM` (a word to +0x140), `RAFD` (0x3C bytes to +0x44, fixed up by
-/// `005ee380`), `RAFB` (the 16-bit elements of the array at +0x80, each
-/// fixed up by `00407a90`), `RAPS` (0x18 bytes to +0x124, fixed up by
-/// `005ee580`) and `ANAM` (a stack buffer of the chunk's size, read with
-/// size 0 into the string at +0x11C). Returns true.
 pub fn bgs_ragdoll_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     if typed_call!(
         crate::forms::FAMILY,
@@ -625,18 +595,7 @@ const SIG_RAPS: u32 = 0x5350_4152;
 const SIG_ANAM: u32 = 0x4d41_4e41;
 
 // Typed from 005ee110
-/// `BGSRagdoll::Save` (Xbox PDB): starts the form, saves the model at
-/// +0x18 (`MODL`/`MODT`), `NVER` 1, then the 14-byte `DATA` block from the
-/// stack: the sizes (low 16 bits of `0044ddc0`) of the arrays at +0x80,
-/// +0xC0, +0xE4 and +0x108 and the bytes at +0x40, +0x90, +0xD0, +0xF4 and
-/// +0x118 (its last byte is never written by the exe and holds whatever
-/// the stack held; here the stack block's 0), swapped by `005ee510` before
-/// and after when `00401500` says so. Then `XNAM` and `TNAM` with the form
-/// ids at +0x144 and +0x140 when set, `RAFD` (the 0x3C bytes at +0x44,
-/// `005ee380` around it), `RAFB` (the 16-bit values of the array at +0x80,
-/// from its element 0, when it has any), `RAPS` (the 0x18 bytes at
-/// +0x124, `005ee580` around it), `ANAM` (the string at +0x11C with its
-/// zero, when not empty), and closes the form.
+/// `BGSRagdoll::Save`: starts the form, saves the model at +0x18, `NVER` 1.
 pub fn bgs_ragdoll_save(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     typed_call!(

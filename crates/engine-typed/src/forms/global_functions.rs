@@ -61,27 +61,8 @@ fn record_hit(e: &mut Engine, scratch: u32, slots: [u32; 2], hits: &mut usize, x
 }
 
 // Typed from 004b1e80
-/// Clips the segment `from` to `to` (`NiPoint3`s; only `x` and `y` are
-/// read) against the integer rectangle `rect` (`x min`, `y max`, `x max`,
-/// `y min`, with `x min < x max` and `y min < y max`) and stores one
-/// intersection point in `out`; returns whether there is one.
-///
-/// - Both ends beside the same edge, or both strictly inside: `false`,
-///   `out` untouched.
-/// - A segment of one point gives that point (all three words of `from`)
-///   when it lies on or in the rectangle; a point strictly inside is
-///   rejected by the previous rule.
-/// - A vertical segment gives `(x, y max, 0)` when `to.y < from.y`, else
-///   `(x, y min, 0)`; a horizontal one `(x max, y, 0)` when `to.x < from.x`,
-///   else `(x min, y, 0)`, provided the line crosses the rectangle.
-/// - Otherwise the line `y = m x + b` through the segment is intersected
-///   with the left, top, right and bottom edges in that order, keeping the
-///   first two hits. One hit is the result. With two: when `from` is
-///   strictly inside the rectangle the unit vector along the segment and
-///   the unit vector to the first hit are added, and the second hit is
-///   chosen when the sum is at most one long, else the first; when `from`
-///   is not strictly inside, the hit nearer `from` is chosen (the second
-///   on a tie).
+/// Clips the segment `from` to `to` against the integer rectangle `rect` and stores one
+/// intersection point in `out`.
 pub fn fn_004b1e80(e: &mut Engine, rect: Ptr, from: Ptr, to: Ptr, out: Ptr) -> bool {
     // The game's locals: two points, a scratch point and three vectors.
     let scratch = e.mem.alloc(0x60);
@@ -309,12 +290,7 @@ fn segment_against_rect(
 }
 
 // Typed from 004b9a20
-/// `SetAt` of the map (Xbox PDB name not in the map): looks in the bucket
-/// of `key` (virtual slot 4 hashes it, slot 8 compares two keys) for the
-/// item with that key; when there is one stores the three value words in
-/// it, else takes a new item (slot `0x14`), initialises it (slot `0xc`,
-/// `(item, key, word 0, 1, 2)`), links it first in the bucket and counts
-/// it.
+/// `SetAt` of the map: looks in the bucket of `key` for the item with that key.
 pub fn fn_004b9a20(
     e: &mut Engine,
     this: Ptr<NiTMap>,
@@ -354,10 +330,7 @@ pub fn fn_004b9a20(
 }
 
 // Typed from 004b9bf0
-/// The iteration step of the map: `iterator` holds an item pointer; writes
-/// that item's key to `key_out` and its three value words to `value_out`,
-/// then moves `iterator` to the next item of the bucket, else to the head
-/// of the next non-empty bucket after the key's (slot 4 hashes), else to 0.
+/// The iteration step of the map.
 pub fn fn_004b9bf0(e: &mut Engine, this: Ptr<NiTMap>, iterator: Ptr, key_out: Ptr, value_out: Ptr) {
     let item = e.mem.u32(iterator.addr());
     let it = Ptr::<VertexDistMapItem>::new(item);

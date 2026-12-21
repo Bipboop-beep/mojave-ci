@@ -3,10 +3,7 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 // Typed from 004f9e30
-/// Empties the debris entry list at `this + 0x1C`: while the head is not
-/// empty (`008256d0`), the head's entry (`006815c0`) has its model name
-/// (+0x4) freed (`00401030`) and is deleted ([`fn_004f9ec0`] with 1), and
-/// the head is removed (`0063f7b0`).
+/// Empties the debris entry list at `this + 0x1C`.
 pub fn fn_004f9e30(e: &mut Engine, this: Ptr) {
     let head = this.addr() + 0x1c;
     while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, head)) {

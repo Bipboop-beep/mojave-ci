@@ -6,9 +6,7 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 const SCALE_0106E960: u32 = 0x0106_e960;
 
 // Typed from 007697f0
-/// Unnamed in the engine map (hacking menu; `thiscall`, plain `RET`, the result in ST0):
-/// the float +0x4ac times 1280.0 (`0106e960`), divided by the integer `004dc1f0`
-/// returns, times the float +0x4d0, rounded to a `float`.
+/// Unnamed in the engine map.
 pub fn fn_007697f0(e: &mut Engine, this: Ptr) -> f64 {
     let base = this.addr();
     let scale = f64::from_bits(e.mem.u64(SCALE_0106E960));

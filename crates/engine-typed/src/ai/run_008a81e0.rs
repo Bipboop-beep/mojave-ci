@@ -154,8 +154,7 @@ fn process_record(e: &mut Engine, this: Ptr<Actor>, other: Ptr) -> Option<u32> {
 }
 
 // Typed from 008a81e0
-/// The word at +4 of the process's record about `other` (process slot
-/// +0x504), 0 without a process or a record.
+/// The word at +4 of the process's record about `other`, 0 without a process or a record.
 pub fn fn_008a81e0(e: &mut Engine, this: Ptr<Actor>, other: Ptr) -> u32 {
     match process_record(e, this, other) {
         Some(record) if record != 0 => e.mem.u32(record + 4),
@@ -164,8 +163,7 @@ pub fn fn_008a81e0(e: &mut Engine, this: Ptr<Actor>, other: Ptr) -> u32 {
 }
 
 // Typed from 008a8230
-/// The word at +8 of the process's record about `other` (process slot
-/// +0x504), -100 without a process or a record.
+/// The word at +8 of the process's record about `other`, -100 without a process or a record.
 pub fn fn_008a8230(e: &mut Engine, this: Ptr<Actor>, other: Ptr) -> u32 {
     match process_record(e, this, other) {
         Some(record) if record != 0 => e.mem.u32(record + 8),
@@ -174,8 +172,7 @@ pub fn fn_008a8230(e: &mut Engine, this: Ptr<Actor>, other: Ptr) -> u32 {
 }
 
 // Typed from 008a8290
-/// Writes the point `(0, 0, fEditorLocZRot)` (built by `NiPoint3`'s
-/// constructor in a local) to `result` and returns `result`.
+/// Writes the point `(0, 0, fEditorLocZRot)` to `result` and returns `result`.
 pub fn fn_008a8290(e: &mut Engine, this: Ptr<Actor>, result: Ptr) -> Ptr {
     let z = x87_quiet_bits(e.get(this, Actor::fEditorLocZRot).to_bits());
     e.with_stack(12, |e, point| {

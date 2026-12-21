@@ -3,9 +3,7 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 // Typed from 0040dee0
-/// Unnamed in the engine map (cdecl, one word): the word at `011c3538`,
-/// `011c353c`, `011c3540`, `011c3544`, `011c3548` or `011c354c` for `index`
-/// 0 to 5 (unsigned; the switch's jump table), 0 for any other.
+/// Unnamed in the engine map.
 pub fn fn_0040dee0(e: &mut Engine, index: u32) -> u32 {
     let global = match index {
         0 => 0x011c_3538,

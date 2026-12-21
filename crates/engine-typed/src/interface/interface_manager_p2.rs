@@ -166,11 +166,7 @@ fn button_state(down_now: bool, down_before: bool) -> i32 {
 }
 
 // Typed from 00717280
-/// `InterfaceManager::PlayMenuSound` (Xbox PDB), static: plays the menu
-/// sound for `sound_id` (ids 1, 2, 3, 4, 8, 10, 19, 20, 21 and 36 have a
-/// sound, the others and `-1` play nothing). The sound is looked up by name
-/// in the audio system (`BSAudio::GetSoundHandleByName`, flags `0x121`) and
-/// played through a `BSSoundHandle`.
+/// `InterfaceManager::PlayMenuSound`, static: plays the menu sound for `sound_id`.
 pub fn interface_manager_play_menu_sound(e: &mut Engine, sound_id: i32) {
     // Names, read from the exe: "UIMenuOK", "UIMenuCancel",
     // "UIMenuPrevNext", "UIMenuFocus", "UIPopUpQuestNew",
@@ -235,11 +231,7 @@ pub fn interface_manager_play_menu_sound(e: &mut Engine, sound_id: i32) {
 }
 
 // Typed from 00717660
-/// `InterfaceManager::PreLoadMainMenus` (Xbox PDB): when `bPreLoadMainMenus`
-/// is set, creates each of five menus (`00704be0`, `007048c0`, `00704490`,
-/// `007046c0`, `00704140`), sets trait `0xfa3` of each created tile to 0,
-/// runs `00705b70(0, 0, 4, 0x3eb)` and `HideMenus` (`00703610`), and clears
-/// the flag.
+/// `InterfaceManager::PreLoadMainMenus`.
 pub fn interface_manager_pre_load_main_menus(e: &mut Engine, this: Ptr<InterfaceManagerFields>) {
     if !e.get(this, InterfaceManagerFields::bPreLoadMainMenus) {
         return;
@@ -271,10 +263,7 @@ pub fn interface_manager_pre_load_main_menus(e: &mut Engine, this: Ptr<Interface
 }
 
 // Typed from 007177c0
-/// A screen measure as a `float` in `ST0`: when `004de080` is true,
-/// `004de0e0()` times the double at `010290c0` (rounded to `float`);
-/// otherwise the integer setting at `011d8bfc` (when `00707b40` is true) or
-/// `011d8bd8`, exactly. Returned as an `f64` so the integer stays exact.
+/// A screen measure as a `float` in `ST0`.
 pub fn fn_007177c0(e: &mut Engine) -> f64 {
     if typed_call!(
         crate::cell_refs::FAMILY,
@@ -309,9 +298,7 @@ pub fn fn_007177c0(e: &mut Engine) -> f64 {
 }
 
 // Typed from 00717860
-/// `InterfaceManager::GetMenuHeight` (Xbox PDB), static: the integer
-/// `00717890()` divided by the `float` `00715da0()` returns, rounded to
-/// `float`.
+/// `InterfaceManager::GetMenuHeight`, static.
 pub fn interface_manager_get_menu_height(e: &mut Engine) -> f32 {
     let height = engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -328,9 +315,7 @@ pub fn interface_manager_get_menu_height(e: &mut Engine) -> f32 {
 }
 
 // Typed from 007178a0
-/// `InterfaceManager::IsInPipboyMenu` (Xbox PDB), static: whether any of the
-/// menus `0x3eb`, `0x3ea`, `0x40b`, `0x425` and `0x3ff` is visible
-/// (`00702680(id, 0)`), tried in that order.
+/// `InterfaceManager::IsInPipboyMenu`, static.
 pub fn interface_manager_is_in_pipboy_menu(e: &mut Engine) -> bool {
     [0x3eb_i32, 0x3ea, 0x40b, 0x425, 0x3ff]
         .into_iter()
@@ -338,10 +323,7 @@ pub fn interface_manager_is_in_pipboy_menu(e: &mut Engine) -> bool {
 }
 
 // Typed from 00717920
-/// `InterfaceManager::IsPipboyMenuTopmost` (Xbox PDB), static: false when
-/// the object `0071b160(1)` has a positive byte at `+0x38`; otherwise
-/// whether the top of the enter stack is one of `0x3eb`, `0x3ff`, `0x3ea`,
-/// `0x40b`, `0x425` or `1`.
+/// `InterfaceManager::IsPipboyMenuTopmost`, static.
 pub fn interface_manager_is_pipboy_menu_topmost(e: &mut Engine) -> bool {
     let state = typed_call!(
         crate::interface::FAMILY,
@@ -380,15 +362,7 @@ pub fn interface_manager_is_pipboy_menu_topmost(e: &mut Engine) -> bool {
 }
 
 // Typed from 00717a40
-/// `InterfaceManager::CheckMenuButton` (Xbox PDB), static: the state of
-/// gamepad button `button` (1..18) from the gamepad words at
-/// `011d8a58`..`011d8a76`: 0 when it is down in both the old and new state,
-/// 2 when only newly down, 1 when only released, `-1` when up in both.
-/// With `analog` set, the stick directions of buttons 1 to 4 are first
-/// tested against the dead zone `0x1ea9` (a direction pushed in only one of
-/// the two sticks decides; buttons 13 and 14 read the trigger bytes).
-/// Returns 1 when the manager is not ready or `bShowMouse` is set, and `-1`
-/// when that happens at the second check.
+/// `InterfaceManager::CheckMenuButton`, static.
 pub fn interface_manager_check_menu_button(e: &mut Engine, button: i32, analog: u8) -> i32 {
     typed_call!(
         crate::game_update::FAMILY,
@@ -507,10 +481,7 @@ pub fn interface_manager_check_menu_button(e: &mut Engine, button: i32, analog: 
 }
 
 // Typed from 00717e70
-/// `InterfaceManager::DoEnter` (Xbox PDB): walks the global handler list
-/// (head node `011d8b54`) and stops at the first handler whose virtual
-/// function at `+0x00` accepts `arg_2`; then forwards to `target`'s virtual
-/// function at `+0x10` with `arg_1` and `arg_2`, returning its result.
+/// `InterfaceManager::DoEnter`.
 pub fn interface_manager_do_enter(
     e: &mut Engine,
     _this: Ptr,
@@ -535,11 +506,7 @@ pub fn interface_manager_do_enter(
 }
 
 // Typed from 00717ef0
-/// `InterfaceManager::DoLeave` (Xbox PDB): walks the global handler list and
-/// stops at the first handler whose virtual function at `+0x04` returns
-/// `arg_2` and whose function at `+0x00` (called with 0) is true; then
-/// forwards to `target`'s virtual function at `+0x14` with `arg_1` and
-/// `arg_2`, returning its result.
+/// `InterfaceManager::DoLeave`.
 pub fn interface_manager_do_leave(
     e: &mut Engine,
     _this: Ptr,
@@ -568,18 +535,7 @@ pub fn interface_manager_do_leave(
 }
 
 // Typed from 00717f80
-/// `InterfaceManager::DoGamepad` (Xbox PDB): offers the gamepad event
-/// (`button`, `value`) to `target`'s virtual function at `+0x38`; when it
-/// does not take it, looks through the global handler list for a handler
-/// that accepts `target` (`+0x0c`), where `target`'s `+0x34` result is the
-/// top menu id and the handler's `+0x04` is non-zero. That handler's `+0x08`
-/// (with `button`) gives a tile; trait `0xfc3` of the tile is set to 1
-/// through `00715860` and the handler's `+0x10` runs. Returns true when
-/// either took the event.
-///
-/// The seam at that focus change (`0x718059`, JohnnyGuitar's `InputSwitchHook<0x718059>`,
-/// which replaces the call): words the call's (the manager, the tile, `0xfc3`, 1); an answer means
-/// it made the call itself. Asked only while JG's events are in.
+/// `InterfaceManager::DoGamepad`.
 pub fn interface_manager_do_gamepad(
     e: &mut Engine,
     this: Ptr,
@@ -619,15 +575,7 @@ pub fn interface_manager_do_gamepad(
 }
 
 // Typed from 00718080
-/// `InterfaceManager::DoWheelMove` (Xbox PDB): converts the wheel movement
-/// (`fMouseWheel` divided by `0070ecb0()`; in a Pipboy menu also divided by
-/// the menu height and reduced by the double at `0106f3a8`) to a position.
-/// For every handler of the global list whose `+0x04` is non-zero it looks
-/// through the children (`+0x14` with an index) for the first whose start
-/// `p` (`00a01440`) and width (trait `0xfb0`) satisfy
-/// `p <= position <= p + width`, and gives it (or none) to the handler's
-/// `+0x00`. Finally forwards to `target`'s `+0x28` with `arg_1` and `arg_2`,
-/// returning its result.
+/// `InterfaceManager::DoWheelMove`: converts the wheel movement to a position.
 pub fn interface_manager_do_wheel_move(
     e: &mut Engine,
     this: Ptr<InterfaceManagerFields>,
@@ -718,19 +666,8 @@ pub fn interface_manager_do_wheel_move(
 }
 
 // Typed from 007182e0
-/// `InterfaceManager::TutorialManager::Update` (Xbox PDB): shows the next
-/// due tutorial message and picks the next one.
-///
-/// Does nothing while `004a4040` or `0070ec00` is true. Without
-/// `cMenuMode == 2` it resets the display (`eDisplayID = 0x29`,
-/// `uiNextDisplay = 0`). When a message is due (`uiNextDisplay` reached by
-/// `00457fe0`) and its menu (if any) is the top menu and faded in, it casts
-/// the form `0x168 + id` and shows it with `007e8890`, marking the message
-/// with [`fn_007185e0`] (a failure is reported with `005b5e40`), then
-/// resets the display. Otherwise it looks for another message with bit 0
-/// set and bit 1 clear whose conditions hold, clears bit 0 of the current
-/// one, makes the found one current and due `delay` after now; a message
-/// with no delay repeats the whole update.
+/// `InterfaceManager::TutorialManager::Update`: shows the next due tutorial message and picks the
+/// next one.
 pub fn tutorial_manager_update(e: &mut Engine, this: Ptr<TutorialManager>) {
     if typed_call!(
         crate::cell_refs::FAMILY,
@@ -883,9 +820,8 @@ pub fn tutorial_manager_update(e: &mut Engine, this: Ptr<TutorialManager>) {
 }
 
 // Typed from 007187a0
-/// Packs bit 1 of every message word into the byte array `out`, eight
-/// messages per byte (message `byte * 8 + bit` is bit `bit`), for as many
-/// bytes as `00706810` says; a byte stops at message `0x29`.
+/// Packs bit 1 of every message word into the byte array `out`, eight messages per byte, for as
+/// many bytes as `00706810` says.
 pub fn fn_007187a0(e: &mut Engine, this: Ptr<TutorialManager>, out: u32) {
     let mut byte_index = 0u32;
     while byte_index < e.call(0x0070_6810, &args![this]).u32() {
@@ -908,8 +844,7 @@ pub fn fn_007187a0(e: &mut Engine, this: Ptr<TutorialManager>, out: u32) {
 }
 
 // Typed from 00718890
-/// The inverse of [`fn_007187a0`]: sets bit 1 of every message word from the
-/// byte array `bytes`.
+/// The inverse of [`fn_007187a0`].
 pub fn fn_00718890(e: &mut Engine, this: Ptr<TutorialManager>, bytes: u32) {
     let mut byte_index = 0u32;
     while byte_index < e.call(0x0070_6810, &args![this]).u32() {
@@ -928,8 +863,8 @@ pub fn fn_00718890(e: &mut Engine, this: Ptr<TutorialManager>, bytes: u32) {
 }
 
 // Typed from 007189c0
-/// Maps gamepad button `button` (1..18) to the id `00a25560` takes, `-1`
-/// for 7, 8 and anything out of range.
+/// Maps gamepad button `button` to the id `00a25560` takes, `-1` for 7, 8 and anything out of
+/// range.
 pub fn fn_007189c0(_e: &mut Engine, button: i32) -> i32 {
     match button {
         1 => 1,
@@ -1052,10 +987,7 @@ fn truncate_low_word(value: f64) -> u32 {
 }
 
 // Typed from 007193b0
-/// `SystemColor::GetColor` (Xbox PDB), the overload that fills a color:
-/// takes the packed color from the virtual `GetColor` (slot 4), splits it
-/// into bytes ([`fn_00719440`]) and writes the three highest as `float`s
-/// (each times the scale at `0102f0e4`) into the three floats at `color`.
+/// `SystemColor::GetColor`, the overload that fills a color.
 pub fn system_color_get_color(e: &mut Engine, this: Ptr<SystemColor>, color: Ptr) {
     let packed = e.vcall(this.addr(), 4, &args![]).u32();
     // The exe's frame (`SUB ESP,0x2c` under `EBP`): the bytes at `EBP-0xc`, `EBP-0x10`, `EBP-0x8`
@@ -1086,12 +1018,7 @@ pub fn system_color_get_color(e: &mut Engine, this: Ptr<SystemColor>, color: Ptr
 }
 
 // Typed from 00719490
-/// `SystemColor::SetColor` (Xbox PDB), the overload that takes a color:
-/// scales the three `float` channels at `color` by the `double` at
-/// `0101e568`, rounds each up with `004bd510(value, 1.0)` and truncates it
-/// to an integer (blue, green, then red), packs them with a low byte of
-/// `0xff` ([`fn_00718e90`]) and stores the result through the virtual
-/// `SetColor` (slot 8).
+/// `SystemColor::SetColor`, the overload that takes a color.
 pub fn system_color_set_color(e: &mut Engine, this: Ptr<SystemColor>, color: Ptr) {
     let scale: f64 = e.global(COLOR_CHANNEL_SCALE);
     let mut channels = [0u32; 3];
@@ -1127,10 +1054,7 @@ pub fn system_color_set_color(e: &mut Engine, this: Ptr<SystemColor>, color: Ptr
 }
 
 // Typed from 00719580
-/// Refreshes a tile and, first, all its children (the list at `+0x04`): a
-/// tile whose name equals one of the two strings at `0106f47c` and
-/// `0106f46c` gets the trait named by `0106f45c` set to whether the manager
-/// is ready (`004b71d0`) and `Tile::SetNeedsUpdate(4)`.
+/// Refreshes a tile and, first, all its children.
 pub fn fn_00719580(e: &mut Engine, tile: Ptr) {
     let children = tile.addr() + 4;
     let mut node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, children));
@@ -1242,12 +1166,7 @@ pub fn fn_00719580(e: &mut Engine, tile: Ptr) {
 }
 
 // Typed from 00719630
-/// Applies the manager's ready state to the interface: registers it under
-/// the two names at `0106f490` and `0106f488`, sets the trait named by
-/// `0106efcc` on the string root tile (`+0xA0`), refreshes the menus root
-/// tile (`+0x9C`) with [`fn_00719580`], then calls virtual slot `0x44` of the
-/// menu of each of its children with the ready state, and finally runs
-/// `007d6c30`. The word it is passed is not read.
+/// Applies the manager's ready state to the interface.
 pub fn fn_00719630(e: &mut Engine, this: Ptr<InterfaceManagerFields>, _unused_1: u32) {
     typed_call!(
         crate::game_update::FAMILY,
@@ -1405,19 +1324,8 @@ fn clamp_float_at(e: &mut Engine, address: u32, min: f32, max: f32) {
 }
 
 // Typed from 00719790
-/// Per-frame update of a fade level kept at `011d8a68` (0 to 255) that drives
-/// the trait `0xfa9` of up to three tiles, `cdecl`.
-///
-/// `tile_a` and `tile_b` (when both exist) get the inverse of the level and
-/// the level. `tile_c` (when it and `source` exist) gets 255, or the level
-/// (the inverse when that is above 128) when a count read from `source`'s
-/// object (type byte `0x28`) is above a limit: with `use_last_weapon` zero the
-/// limit is the player's actor value 5 plus the entry point `0x35` result and
-/// the count `00663b60`, otherwise it is the actor value of the last bound
-/// weapon and the count is `MiddleHighProcess::GetDesiredTarget`. Last, the
-/// level moves by the time since the last call times the rate (down while
-/// `011d8a50` is set) and is clamped to the two bounds; reaching the upper one
-/// sets the falling flag, reaching the lower one clears it.
+/// Per-frame update of a fade level kept at `011d8a68` that drives the trait `0xfa9` of up to three
+/// tiles, `cdecl`.
 pub fn fn_00719790(
     e: &mut Engine,
     tile_a: Ptr,

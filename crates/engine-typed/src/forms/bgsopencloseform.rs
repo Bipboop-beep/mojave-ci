@@ -241,9 +241,7 @@ fn restart_sequence(e: &mut Engine, reference: u32, sequence: u32) {
 }
 
 // Typed from 0047a490
-/// `BGSOpenCloseForm::IsOpenCloseForm` (Xbox PDB; `cdecl`): true for a form
-/// of type 0x15, 0x17, 0x1B or 0x1C. (Types 0x16, 0x26 and 0x27 set a
-/// second local the function never returns.)
+/// `BGSOpenCloseForm::IsOpenCloseForm`: true for a form of type 0x15, 0x17, 0x1B or 0x1C.
 pub fn bgs_open_close_form_is_open_close_form(e: &mut Engine, form: u32) -> bool {
     if form == 0 {
         return false;
@@ -262,9 +260,8 @@ pub fn bgs_open_close_form_is_open_close_form(e: &mut Engine, form: u32) -> bool
 }
 
 // Typed from 0047a520
-/// Unnamed in the engine map (`thiscall` on a controller manager, one word,
-/// `RET 4`): looks `name`'s string (`0043b1b0`) up in the map at +0x50
-/// (`00853130`) and answers the value found, or null.
+/// Unnamed in the engine map: looks `name`'s string up in the map at +0x50 and answers the value
+/// found, or null.
 pub fn fn_0047a520(e: &mut Engine, this: Ptr, name: u32) -> u32 {
     let key = typed_call!(
         crate::dispatch::FAMILY,
@@ -295,23 +292,7 @@ pub fn fn_0047a520(e: &mut Engine, this: Ptr, name: u32) -> u32 {
 }
 
 // Typed from 0047a560
-/// `BGSOpenCloseForm::HandleActivate` (Xbox PDB; `cdecl`, three words).
-/// With 3D, a controller manager and both sequences (open, close) found,
-/// and neither sequence running (state 1): picks the close sequence when
-/// the reference's action flag 4 is set (clearing it) and the open one
-/// otherwise (setting it), with the matching sound of `source` cast to the
-/// sound holder type (`00407840`/`00407820`); unless the setting at
-/// `011c4c64` is on, an actor activator other than the player removes the
-/// reference's 3D from Havok (not for a sliding door; through the task
-/// queue when `008c7aa0` says so); starts the sequence (`0047aa40`,
-/// `0047aab0`, time `-FLT_MAX`); plays the sound (id flags `0x80000121` for
-/// the player, `0x102` positioned at the reference otherwise); records the
-/// activator in the extra data (`0041e690`), marks the reference changed
-/// (slot +0x48 with `0x80000000`) and, for the player opening a form whose
-/// slot +8 answers true, runs `0047aaf0(1)` on the player. Without a
-/// controller path the open state decides: states 1 and 2 clear action 4
-/// and call the form's slot +4, others set it and call slot 0 (both with
-/// the reference and the activator).
+/// `BGSOpenCloseForm::HandleActivate`.
 pub fn bgs_open_close_form_handle_activate(
     e: &mut Engine,
     reference: u32,
@@ -715,15 +696,7 @@ pub fn bgs_open_close_form_handle_activate(
 }
 
 // Typed from 0047ac70
-/// Unnamed in the engine map (`cdecl`, two words): a finished open or close
-/// sequence of a reference. Runs `0047ab40`; for `"Open"` sets the script
-/// action flag 0x10000, for `"Close"` 0x20000 (`Script::SetActionFlag`);
-/// with an activator recorded in the extra data, the open-close form's slot
-/// 0 (open) or +4 (close) runs with the reference and the activator, the
-/// record is cleared, and the player opening a form whose slot +8 answers
-/// true gets `0047aaf0(0)`. With the setting at `011d7188` on and a door
-/// (type 0x1C): the navmesh obstacle manager hears of the door opening or
-/// closing (through the task queue when `008c7aa0` says so).
+/// Unnamed in the engine map: a finished open or close sequence of a reference.
 pub fn fn_0047ac70(e: &mut Engine, reference: u32, sequence: u32) {
     if reference == 0 || sequence == 0 {
         return;
@@ -840,19 +813,7 @@ pub fn fn_0047ac70(e: &mut Engine, reference: u32, sequence: u32) {
 }
 
 // Typed from 0047aec0
-/// `BGSOpenCloseForm::SetOpenState` (Xbox PDB; `cdecl`, three words): for
-/// an open-close reference. When work goes through the task queue and this
-/// is not the thread's reference (`0047b200`) it queues the change
-/// (`QueueSetOpenState`) and answers true. Otherwise sets (open) or clears
-/// action flag 4; with a controller manager and both sequences it plays
-/// the target sequence (open or close) from the start: immediately (the
-/// rag doll data cleared, the target stopped at 0.0 (`0047b220`), the
-/// other activated, restarted and stopped, the name of the target recorded as the last finished
-/// sequence and the 3D's physics reset) or not (the other stopped, the
-/// target activated and restarted), answering true; without a manager it
-/// records `"Open"` or `"Close"` as the last finished sequence. An
-/// immediate change of a door with 3D, when the setting at `011d7188` is on
-/// and `00568e50` answers 0, tells the navmesh obstacle manager.
+/// `BGSOpenCloseForm::SetOpenState`: for an open-close reference.
 pub fn bgs_open_close_form_set_open_state(
     e: &mut Engine,
     reference: u32,
@@ -1136,12 +1097,7 @@ const NODE_UPDATE: u32 = 0x00a5_9c60;
 const SLOT_GET_3D: u32 = 0x1d0;
 
 // Typed from 0047b360
-/// `BGSOpenCloseForm::SnapHavokTo3D` (Xbox PDB; `cdecl`, the reference): holds the
-/// reference's 3D (virtual slot 0x1D0) in an `NiPointer` temporary; when there is one, a
-/// collision object found under it (`FindNextCollisionObject`) that uses velocity
-/// (`0047b470`) has that turned off (`SetCOUseVel(0, node)`) around an update of the node
-/// (`00a59c60` with an update record of time 0.0 and flags 0, `0043d410`) and turned
-/// back on afterwards (`SetCOUseVel(1, node)`). The temporary is released at the end.
+/// `BGSOpenCloseForm::SnapHavokTo3D`.
 pub fn bgs_open_close_form_snap_havok_to_3d(e: &mut Engine, reference: Ptr) {
     let root = e.vcall(reference.addr(), SLOT_GET_3D, &[]).u32();
     e.with_stack(0x10, |e, frame| {

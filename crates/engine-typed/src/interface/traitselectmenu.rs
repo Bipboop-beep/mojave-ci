@@ -99,14 +99,7 @@ pub fn fn_007e7da0(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 007e7ea0
-/// `TraitSelectMenu::DoIdle` (Xbox PDB): with the scroll bar tile (13, +0x5c) whose
-/// `"_current_value"` is not the scroll times 10, scrolls by its value times 0.1 less
-/// the scroll. With a gamepad the left stick's axes outside their dead zones (0x1ea9,
-/// 0x21f1) are read (not used further). With a box checked and the checkmark tile (17,
-/// +0x6c), animates the checkmark's traits 0xfc0 and 0xfbf by the time since it was
-/// checked (0 then 48, then 64 and 0, then 64 and 48 at 50, 100 and 150 ms). With a
-/// gamepad the last update becomes now and the scroll moves toward the desired one by
-/// at most 0.001 per millisecond (`ScrollForm`).
+/// `TraitSelectMenu::DoIdle`.
 pub fn trait_select_menu_do_idle(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let scroll_bar = |e: &Engine| e.mem.u32(base + 0x5c);
@@ -264,11 +257,7 @@ pub fn trait_select_menu_do_idle(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 007e8470
-/// `TraitSelectMenu::SetButtonAsHighlighted` (Xbox PDB, `RET 8`: the index and a `bool`
-/// to force it): nothing when already highlighted unless forced. The old tile's trait
-/// 0x1005 is cleared, the new index kept and (unless -1) its tile's 0x1005 set. With a
-/// gamepad and the menu and list tile (+0x64): the desired scroll (+0x74) is the tile's
-/// trait 0xfa2 over the list's 0xfb0, or 0 when that is 0.
+/// `TraitSelectMenu::SetButtonAsHighlighted`: nothing when already highlighted unless forced.
 pub fn trait_select_menu_set_button_as_highlighted(
     e: &mut Engine,
     this: Ptr,
@@ -338,10 +327,7 @@ pub fn trait_select_menu_set_button_as_highlighted(
 }
 
 // Typed from 007e85c0
-/// `TraitSelectMenu::Navigate` (Xbox PDB, `RET 4`: a `bool` for up; tables `007e8680`
-/// and `007e86a0`): up from a box moves to the one above (none from 0) and from the done
-/// button (14) to box 12; down moves to the next box, from 12 to the done button (none
-/// from 14); tile 13 and anything past 14 go to box 0 (`SetButtonAsHighlighted(.., 0)`).
+/// `TraitSelectMenu::Navigate`.
 pub fn trait_select_menu_navigate(e: &mut Engine, this: Ptr, up: u8) {
     let selected = e.mem.i32(this.addr() + SELECTED);
     let target = if up != 0 {

@@ -2226,13 +2226,8 @@ fn render_depth_maps(e: &mut Engine, this: Ptr<TESWaterSystem>, viewer: Ptr) {
 }
 
 // Typed from 004e3320
-/// `TESWaterSystem::UpdateLODWater` (Xbox PDB): the same decision as
-/// `UpdatePlaceableWater` for the single LOD water group. Logs a message
-/// when it runs in an interior (LOD water must not). A water reference in
-/// range (or any, with `force_update`) switches the group on and points its
-/// shader property at the shared world or sky reflection map; one that is
-/// not loses its reflection map; when no reference is left the rendered
-/// group's shader properties are updated.
+/// `TESWaterSystem::UpdateLODWater`: the same decision as `UpdatePlaceableWater` for the single LOD
+/// water group.
 pub fn tes_water_system_update_lod_water(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -2369,8 +2364,7 @@ pub fn tes_water_system_update_lod_water(
 }
 
 // Typed from 004e3520
-/// `TESWaterSystem::UpdateWaterShaderProperties` (Xbox PDB): updates the
-/// shader property of every water reference of `group`.
+/// `TESWaterSystem::UpdateWaterShaderProperties`.
 pub fn tes_water_system_update_water_shader_properties(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -2392,15 +2386,7 @@ pub fn tes_water_system_update_water_shader_properties(
 }
 
 // Typed from 004e3590
-/// `TESWaterSystem::UpdateWaterShaderProperties_ov2` (Xbox PDB): copies the
-/// water form of one water `reference` into its shader property. The
-/// property is only touched when the reference's 3D object has the water
-/// owner type and the property has `bUpdateConstants` set: colours (shallow,
-/// deep, reflection), the form's amounts, the fog values (the underwater
-/// ones when the player is underwater), the settings-controlled flags
-/// (reflections, refractions, depth) and the depth falloff. When a flag
-/// changed, the render-pass lists of the property and of the group's
-/// wading-water property are reset.
+/// `TESWaterSystem::UpdateWaterShaderProperties_ov2`.
 pub fn tes_water_system_update_water_shader_properties_ov2(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -2709,14 +2695,7 @@ pub fn tes_water_system_update_water_shader_properties_ov2(
 }
 
 // Typed from 004e3d60
-/// Per-frame water form update for the references of `group`: for every
-/// reference whose base form has a valid water form, makes sure the water
-/// shader property has its noise map (the system's shared one, or the form's
-/// own, loading it when needed), creates the form's rendered noise texture
-/// once, shares it with the property, scrolls the form's three texture
-/// scroll rows by the wind and wraps them into 0..1, publishes the rows and
-/// the blend factors for the shader and renders the noise map when the
-/// water type has not been updated yet this frame.
+/// Per-frame water form update for the references of `group`.
 pub fn fn_004e3d60(e: &mut Engine, this: Ptr<TESWaterSystem>, group: Ptr<PlaceableWaterGroup>) {
     let members = group.at(PlaceableWaterGroup::PlaceableWaterList).addr();
     for_each_list_item(e, members, |e, reference| {
@@ -3160,8 +3139,7 @@ fn publish_height_scale(e: &mut Engine, value: f32, destination: u32) {
 }
 
 // Typed from 004e45a0
-/// Points the `NiPointer` slot `destination` at the system's shared noise
-/// texture (`spWaterNoiseTexture`, +0x1c).
+/// Points the `NiPointer` slot `destination` at the system's shared noise texture.
 pub fn fn_004e45a0(e: &mut Engine, this: Ptr<TESWaterSystem>, destination: u32) {
     let source = address_of(this, TESWaterSystem::spWaterNoiseTexture);
     typed_call!(
@@ -3176,9 +3154,7 @@ pub fn fn_004e45a0(e: &mut Engine, this: Ptr<TESWaterSystem>, destination: u32) 
 }
 
 // Typed from 004e46b0
-/// `TESWaterSystem::AddPlaceableWater` (Xbox PDB): reads the reference's 3D
-/// node's world position and rotation matrix and passes them (copied to
-/// locals) to `AddPlaceableWater_ov2` (`004e4730`) with the reference.
+/// `TESWaterSystem::AddPlaceableWater`.
 pub fn tes_water_system_add_placeable_water(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -3716,17 +3692,7 @@ pub fn tes_water_system_add_placeable_water_ov2(
 }
 
 // Typed from 004e4c80
-/// Creates the placeable LOD water for a world space (no Xbox PDB name):
-/// a temporary `TESObjectREFR` whose object is the world space's
-/// placeable-LOD-water form, a `WaterShaderProperty` (flag bytes `+0x61`,
-/// and `+0x62` when `full_reflections` is set) and a 0x24-byte property
-/// attached to `geometry`, and a `BSFadeNode` the geometry hangs from (below
-/// `inner_parent` when there is one). The LOD group (`pLODWaterGroup`) is
-/// created from the world space's water height when it does not exist yet.
-/// Returns the reference, or null when this world space (or the current one)
-/// has no water (the world space byte `+0x4c` bit `0x10`).
-///
-/// `parent` receives the fade node as a child at the end.
+/// Creates the placeable LOD water for a world space.
 pub fn fn_004e4c80(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -4040,14 +4006,7 @@ pub fn fn_004e4c80(
 }
 
 // Typed from 004e5140
-/// Takes a LOD water `reference` away (no Xbox PDB name): its 3D object is
-/// detached from `parent` (the virtual at +0xe8), and when the reference is in
-/// the LOD group's list it leaves the list, `iLODWaterObjects` goes down,
-/// its shader property loses the reflection map, and when the list is empty
-/// the LOD group is destroyed; when no water group is left the water system
-/// is disabled.
-///
-/// The second argument is not read.
+/// Takes a LOD water `reference` away.
 pub fn fn_004e5140(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -4161,17 +4120,7 @@ pub fn fn_004e5140(
 }
 
 // Typed from 004e5370
-/// `TESWaterSystem::RemovePlaceableWater` (Xbox PDB): takes `reference`,
-/// placed at `position` with rotation `rotation`, out of the water group
-/// whose plane (same normal and height within `0.01`) it was added to. Its
-/// shader property loses its four texture slots; an empty group is removed
-/// from the system and destroyed; when no group is left the water system
-/// is disabled, and the stencil bits are reassigned. Returns whether the
-/// reference was found. Does nothing (false) while water is not enabled
-/// (`bWaterEnabled`) or `bUseWater` is off.
-///
-/// The game also copies the three words at `0x011f426c` to a local it
-/// overwrites before use; that dead store is not translated.
+/// `TESWaterSystem::RemovePlaceableWater`.
 pub fn tes_water_system_remove_placeable_water(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -4337,8 +4286,7 @@ pub fn tes_water_system_remove_placeable_water(
 }
 
 // Typed from 004e5640
-/// `TESWaterSystem::ResetStencilBitRefs` (Xbox PDB): gives the groups, in
-/// list order, the stencil masks `1 << 1`, `1 << 2`, ... (`iStencilBitMask`).
+/// `TESWaterSystem::ResetStencilBitRefs`.
 pub fn tes_water_system_reset_stencil_bit_refs(e: &mut Engine, this: Ptr<TESWaterSystem>) {
     let groups = this.at(TESWaterSystem::PlaceableWaterGroupList).addr();
     let mut bit = 1u32;
@@ -4354,15 +4302,7 @@ pub fn tes_water_system_reset_stencil_bit_refs(e: &mut Engine, this: Ptr<TESWate
 }
 
 // Typed from 004e56c0
-/// Finishes a rendered group (no Xbox PDB name): the reflection slot of the
-/// shader property of every water reference of the group (and of the
-/// wading-water geometry) is pointed at the group's reflection map. In an
-/// interior that is the group's own map (`+0x54`), outdoors the shared world
-/// map when the group is at the world space water height, else the shared sky
-/// map. A reference is used when its cell is of kind 6 (byte `+0x26`) or
-/// when its base form has the `0x08000000` flag and the player is not in an
-/// interior, and only when its water shader property is of the water
-/// shader property class.
+/// Finishes a rendered group.
 pub fn fn_004e56c0(e: &mut Engine, this: Ptr<TESWaterSystem>, group: Ptr<PlaceableWaterGroup>) {
     let members = address_of(group, PlaceableWaterGroup::PlaceableWaterList);
     let mut cursor = pointer_in_slot(e, members);
@@ -4466,13 +4406,7 @@ pub fn fn_004e56c0(e: &mut Engine, this: Ptr<TESWaterSystem>, group: Ptr<Placeab
 }
 
 // Typed from 004e58a0
-/// Releases a group's reflection (no Xbox PDB name): gives the group's own
-/// reflection map (`+0x54`) back to the texture manager, clears the
-/// reflection slot of the shader property of every water reference of the
-/// group whose 3D object has the water owner type, and of the wading-water
-/// geometry. Does nothing for a null group.
-///
-/// The two words after the group are not read; callers pass zeros.
+/// Releases a group's reflection.
 pub fn fn_004e58a0(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -4538,14 +4472,7 @@ pub fn fn_004e58a0(
 }
 
 // Typed from 004e59f0
-/// Finds the water group of a position (no Xbox PDB name). With a water
-/// `reference` the plane is the reference's: its 3D object's rotated up
-/// vector through its world position, and the water type is the one of its
-/// base form (null result when it has no 3D object). Without one the plane
-/// is horizontal at `height`, and the water type is the one of the cell of
-/// `object` (`TESObjectCELL::GetWaterType`). Returns the first group with the
-/// same normal and a height within `0.01` and the same water type (when there
-/// is a reference, it must also be in the group's list), or null.
+/// Finds the water group of a position.
 pub fn fn_004e59f0(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -4697,10 +4624,7 @@ pub fn fn_004e59f0(
 }
 
 // Typed from 004e5e50
-/// `TESWaterSystem::RemoveTESObjectFromWaterGroup_ov2` (Xbox PDB): takes
-/// `object` out of the group's actor list (when it is an actor) or object
-/// list. For an actor the wading-water map entry of the object is removed
-/// too.
+/// `TESWaterSystem::RemoveTESObjectFromWaterGroup_ov2`.
 pub fn tes_water_system_remove_tes_object_from_water_group_ov2(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -4746,16 +4670,8 @@ pub fn tes_water_system_remove_tes_object_from_water_group_ov2(
 }
 
 // Typed from 004e5fe0
-/// Takes `object` out of every water group that none of the water zone
-/// references of its extra data belongs to (no Xbox PDB name). The zone map
-/// is the `ExtraDataList::QWaterZoneMap` of the object; without one (or with
-/// no zone reference in the group's list) the object is removed from the
-/// group as `RemoveTESObjectFromWaterGroup_ov2` does, after the pending
-/// nodes of the object (`0057b200` / `0057b240`) are removed.
-///
-/// When a zone reference is in a group's list the game does not advance to the
-/// next group (the position variable is only updated on the removal path) and
-/// runs the same iteration for ever; that hang is reported as a panic.
+/// Takes `object` out of every water group that none of the water zone references of its extra data
+/// belongs to.
 pub fn fn_004e5fe0(e: &mut Engine, this: Ptr<TESWaterSystem>, object: u32) {
     let extra = typed_call!(
         crate::scripts::FAMILY,
@@ -4926,11 +4842,7 @@ pub fn fn_004e5fe0(e: &mut Engine, this: Ptr<TESWaterSystem>, object: u32) {
 }
 
 // Typed from 004e6370
-/// Shows, hides or toggles the 3D objects of the water references (no Xbox
-/// PDB name). For every reference of every group, restricted to those whose
-/// base form has the `0x08000000` flag when `only_flagged` is set, the
-/// node's culled flag (`00450f90`) becomes `!show`, or, with `toggle`, the
-/// opposite of what it is.
+/// Shows, hides or toggles the 3D objects of the water references.
 pub fn fn_004e6370(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -4995,9 +4907,8 @@ pub fn fn_004e6370(
 }
 
 // Typed from 004e6580
-/// Whether the float at `+0xdc` is at least the global `0x011ad834` and the
-/// float at `+0xd8` is at most `0.1` (same object as `fn_004e6540`). False
-/// when either value is not a number.
+/// Whether the float at `+0xdc` is at least the global `0x011ad834` and the float at `+0xd8` is at
+/// most `0.1`.
 pub fn fn_004e6580(e: &mut Engine, this: u32) -> bool {
     let threshold = e.global::<f32>(FLOAT_THRESHOLD_011AD834);
     let value = e.mem.f32(this + 0xdc);
@@ -5012,16 +4923,7 @@ pub fn fn_004e6580(e: &mut Engine, this: u32) -> bool {
 }
 
 // Typed from 004e6620
-/// Disables the water system (no Xbox PDB name): clears `bWaterEnabled` and
-/// the byte at `0x011ad86e`. With `release` set it also clears the texture
-/// slots of every water shader property (the wading-water geometry of each
-/// group and the references with the water owner type), gives the water
-/// height, normal, rain height and depth maps and the wading-water height map
-/// back to the texture manager, empties their slots, releases the objects
-/// `fn_004e69d0`, `fn_004e6a70` and `fn_004e6a60` return and the water sound,
-/// whatever of them exists. `iActiveWaterGroups` becomes 0. Unless
-/// `keep_visibility` is set the water references are hidden (`004e6370(0, 0,
-/// 0)`). Always returns true.
+/// Disables the water system: clears `bWaterEnabled` and the byte at `0x011ad86e`.
 pub fn fn_004e6620(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -5225,24 +5127,7 @@ pub fn fn_004e6620(
 }
 
 // Typed from 004e6a80
-/// `TESWaterSystem::UpdateWaterSounds` (Xbox PDB): keeps the sound of the
-/// water near the player. The water cell is the player's
-/// (`PlayerCharacter::GetWaterCell` within `uNearWaterRadius`), or the
-/// current cell without a player; without water the running sound is
-/// stopped. `fraction` (0 to 1) is how much water there is around the
-/// player: in an interior it falls from 1 to 0 as the player's distance to
-/// the water height grows to `fNearWaterIndoorTolerance`. Outdoors a
-/// `uNearWaterPoints` by `uNearWaterPoints` grid of side `2 *
-/// uNearWaterRadius` around the player is sampled; the samples whose cell
-/// water is higher than the land give the share of the grid that is water
-/// and the centre of that water, and the height distance is weighed with
-/// `fNearWaterOutdoorTolerance`. The sound sits at the centre of the water
-/// moved towards the player by `uNearWaterRadius * (1 - fraction)`, at the
-/// height of the water; it is stopped and released when `fraction` is 0 or
-/// less, started when it is above 0, and created (from the water type of the
-/// player's cell) when there is no sound yet. With
-/// `bDisplayWaterSoundPlacement` set, debug markers are added. The flag is
-/// cleared at the end.
+/// `TESWaterSystem::UpdateWaterSounds`: keeps the sound of the water near the player.
 pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSystem>) {
     let tes = e.global::<u32>(TES_POINTER);
     let player = e.global::<u32>(PLAYER_CHARACTER);
@@ -5991,17 +5876,7 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
 }
 
 // Typed from 004e7770
-/// `TESWaterSystem::CreateQuadData` (Xbox PDB): builds the `NiTriShapeData`
-/// of a quad in the XY plane centred on the origin, `size_x` by `size_y`
-/// (four vertices, the triangles 0-1-2 and 0-2-3). With `normals` the four
-/// normals are `(0, 0, 1)`; with `colors` the four vertex colours are white
-/// with the alpha of `fAlpha:Water` (clamped to 0..1 in the setting). The
-/// texture coordinates run from 0 to `texture_scale` (1 when it is 1). Returns
-/// null (after freeing what was allocated) when an allocation or the data
-/// construction fails. The arrays are allocated in the memory scope of
-/// `TESWater.cpp` line `0xbac`.
-///
-/// `this` and the word after the sizes are not read.
+/// `TESWaterSystem::CreateQuadData`.
 #[allow(clippy::too_many_arguments)]
 pub fn tes_water_system_create_quad_data(
     e: &mut Engine,
@@ -6643,17 +6518,7 @@ fn current_world_space(e: &mut Engine) -> u32 {
 }
 
 // Typed from 004e8160
-/// Creates the wading-water geometry of `group` (no Xbox PDB name): a square
-/// quad of side `size` (`fn_004e7730` with texture scale 1, normals and
-/// colours) in an `NiTriShape` at the player's position, hung on the water
-/// root node, with a new `WaterShaderProperty` (displacement on, blend radius
-/// and blend-normals amount 1.0, the group's stencil mask, the group's noise
-/// map and the shared depth and wading height maps). When the group's first
-/// water reference has a water shader property, that property is handed the
-/// new one (`00b6ab20`). Resets `fTimeSinceLastRipplePlaced` and returns the
-/// shape.
-///
-/// The word after `group` (the callers pass the water root) is not read.
+/// Creates the wading-water geometry of `group`.
 pub fn fn_004e8160(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -6858,11 +6723,8 @@ pub fn fn_004e8160(
 }
 
 // Typed from 004e83e0
-/// Whether the player, or an actor in the group's `ActorsInWaterList` that
-/// the actor virtual at +0x22c (called with 0) does not skip, is within
-/// `fWadingWaterQuadSize` of the player on the ground plane (the heights are
-/// zeroed before the distance is taken). The word before `group` (`this`) is
-/// not read.
+/// Whether the player, or an actor in the group's `ActorsInWaterList` that the actor virtual at
+/// +0x22c does not skip, is within `fWadingWaterQuadSize` of the player on the ground plane.
 pub fn fn_004e83e0(e: &mut Engine, _unused_0: u32, group: Ptr<PlaceableWaterGroup>) -> bool {
     let actors = group.at(PlaceableWaterGroup::ActorsInWaterList).addr();
     any_list_item(e, actors, |e, actor| {
@@ -6909,15 +6771,7 @@ pub fn fn_004e83e0(e: &mut Engine, _unused_0: u32, group: Ptr<PlaceableWaterGrou
 }
 
 // Typed from 004e8510
-/// `TESWaterSystem::AddRipple` (Xbox PDB): a ripple at `(x, y)` on the water
-/// plane at `height`. Does nothing unless `bUseBulletWaterDisplacements` and
-/// `bUseWaterDisplacements` are on and the point is within
-/// `fWadingWaterQuadSize` of the player. Every group within
-/// `fWaterGroupHeightRange` of `height` that has no wading geometry yet gets
-/// one (creating the wading height map first when there is none), at the
-/// player's position and the group's height. The offset from the player is
-/// mapped to `-0.5..0.5` and, shifted by `size / 2` in both directions, put
-/// into the two displacement arrays.
+/// `TESWaterSystem::AddRipple`: a ripple at `(x, y)` on the water plane at `height`.
 pub fn tes_water_system_add_ripple(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -7138,8 +6992,7 @@ pub fn tes_water_system_add_ripple(
 }
 
 // Typed from 004e8950
-/// Whether `bUseWaterDisplacements` is on and some group passes
-/// `fn_004e83e0` (no Xbox PDB name).
+/// Whether `bUseWaterDisplacements` is on and some group passes `fn_004e83e0`.
 pub fn fn_004e8950(e: &mut Engine, this: Ptr<TESWaterSystem>) -> bool {
     if engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -7166,15 +7019,8 @@ pub fn fn_004e8950(e: &mut Engine, this: Ptr<TESWaterSystem>) -> bool {
 }
 
 // Typed from 004e8a00
-/// The wading-water update (no Xbox PDB name; the exception-unwinding frame
-/// is not translated): unless the current interior cell has no water, every
-/// rendered group whose actor list is not empty and which passes
-/// `fn_004e83e0` handles its actors. An actor that is not in the water
-/// (`00885520` on its location, its parent cell and 1.0) and passes `004938e0`
-/// gets a `WadingWaterData` in the `WadingWaterMap` (created, with the
-/// group's wading geometry, when it has none) holding its position and the
-/// displacement offsets from the player, mapped to `-0.5..0.5`; any other
-/// actor loses its entry.
+/// The wading-water update: unless the current interior cell has no water, every rendered group
+/// whose actor list is not empty and which passes `fn_004e83e0` handles its actors.
 pub fn fn_004e8a00(e: &mut Engine, this: Ptr<TESWaterSystem>) {
     let tes = e.global::<u32>(TES_POINTER);
     let interior_cell = typed_call!(
@@ -7400,20 +7246,7 @@ fn update_wading_actor(
 }
 
 // Typed from 004e8ec0
-/// `TESWaterSystem::UpdateWaterDisplacementSimulation` (Xbox PDB). While
-/// `fTimeSinceLastRipplePlaced` is below 10.0 it renders the wading height
-/// map: resets the render target when the renderer is outside a frame
-/// (`fn_004e9510`), creates the grey height map when there is none, stops the
-/// offscreen render into render-target mode 6, renders the wading geometry
-/// (`fn_004e9550`) when the byte at `0x011ad832` asks for it, and moves each
-/// group's wading geometry to the player (snapped to a 4.0 grid when the
-/// player moved more than 4.0 from the geometry of the first group that has
-/// one), refreshing the stencil mask and textures of its shader property. It
-/// then publishes the displacement shader constants, fills the two
-/// displacement arrays from the `WadingWaterMap`, resets the timer when a
-/// displacement was added (else advances it) and renders the displacement
-/// image-space effect. Otherwise it detaches the wading geometry of every
-/// group and gives the height map back.
+/// `TESWaterSystem::UpdateWaterDisplacementSimulation`.
 pub fn tes_water_system_update_water_displacement_simulation(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -7873,19 +7706,7 @@ pub fn tes_water_system_update_water_displacement_simulation(
 }
 
 // Typed from 004e9550
-/// Renders the wading geometry (no Xbox PDB name; the exception-unwinding
-/// frame is not translated): builds an orthographic `NiCamera` (frustum
-/// `fWadingWaterQuadSize` wide, near plane from the exe, far plane the
-/// distance between the lowest and highest group plane plus 100.0) 50.0 above
-/// the highest group plane at the player's x and y, looking at the player's x
-/// and y on that plane, makes it the render object's camera data and, for
-/// every water reference of every group whose cell kind is 6 and whose
-/// geometry's water shader property has owner type `0xd`, forces the property's
-/// stencil mask to 1 and draws the reference's render pass immediately when it
-/// is in range of the camera.
-///
-/// A local `NiPoint3` the game fills from `0x011f426c` is never read and is
-/// left out.
+/// Renders the wading geometry.
 pub fn fn_004e9550(e: &mut Engine, this: Ptr<TESWaterSystem>) {
     e.with_stack(0x150 + CULLING_PROCESS_SIZE + 0x20, |e, frame| {
         let frame = frame.addr();
@@ -8234,8 +8055,7 @@ fn draw_wading_reference(e: &mut Engine, this: Ptr<TESWaterSystem>, camera: u32,
 }
 
 // Typed from 004e9ce0
-/// Sets (`enabled` non-zero) or clears bit `index % 16` of the 16-bit word
-/// at `0x011f941c` (cdecl).
+/// Sets or clears bit `index % 16` of the 16-bit word at `0x011f941c`.
 pub fn fn_004e9ce0(e: &mut Engine, index: u32, enabled: u8) {
     let bit = 1u32 << (index % 16);
     let flags = e.global::<u16>(BIT_FLAGS_011F941C) as u32;
@@ -8248,20 +8068,7 @@ pub fn fn_004e9ce0(e: &mut Engine, index: u32, enabled: u8) {
 }
 
 // Typed from 004e9d40
-/// Sets up the reflection of one group (no Xbox PDB name; the
-/// exception-unwinding frame is not translated). Within an allocation scope
-/// of `TESWater.cpp` line `0xefb`, when `bUseWaterShader` is on and there is a
-/// `viewer` camera: makes the group's reflection camera by reflecting the
-/// viewer about the group's plane, makes the group's reflection accumulator
-/// (when it has none) and prepares it, sets its silhouette colour when the
-/// group has silhouette reflections, and fills the group's static and dynamic
-/// reflective object lists (the sky, the land LOD children of the loaded
-/// grid, the terrain objects, the objects the group's water references
-/// reflect, the explosions) as the form flags of the water references and the
-/// INI settings ask. `low_detail` (the caller passes 0 for high detail
-/// reflections or in an interior) keeps the land, reflected references and
-/// the object lists of the whole reference list out. The task is then handed
-/// to the multithreaded renderer.
+/// Sets up the reflection of one group.
 pub fn fn_004e9d40(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -8880,19 +8687,7 @@ fn add_reflected_reference(e: &mut Engine, map: u32, list: u32, object: u32, int
 }
 
 // Typed from 004eaa00
-/// `UpdatePlaceableWater`'s world reflection setup (no Xbox PDB name; the
-/// exception-unwinding frame is not translated). Within an allocation scope
-/// of `TESWater.cpp` line `0xfe3`, when `bUseWaterShader` is on and there is
-/// a `viewer`: makes the world reflection camera by reflecting the viewer
-/// about the plane through the world space's water height, makes the world
-/// reflection accumulator (when it has none) and prepares it, sets the
-/// silhouette colour when `bAutoWaterSilhouetteReflections` or
-/// `bForceLowDetailReflections` is on, and fills the static and dynamic world
-/// object lists: with `bForceHighDetailReflections` the player's 3D object is
-/// culled (and `bCull3rdPerson` set) when the player is in third person and
-/// the `NiPointer` at `0x011deb7c` is added; otherwise the sky's objects and
-/// the terrain objects are. The task goes to the multithreaded renderer with
-/// the world reflection thread stage plus one.
+/// `UpdatePlaceableWater`'s world reflection setup.
 pub fn fn_004eaa00(e: &mut Engine, this: Ptr<TESWaterSystem>, viewer: u32) {
     e.with_stack(4, |e, scope| {
         typed_call!(
@@ -9042,12 +8837,7 @@ fn setup_world_reflections(e: &mut Engine, this: Ptr<TESWaterSystem>, viewer: u3
 }
 
 // Typed from 004eaf80
-/// `UpdatePlaceableWater`'s sky reflection setup (no Xbox PDB name; the
-/// exception-unwinding frame is not translated): `fn_004eaa00` for the sky
-/// camera, accumulator and lists, within the allocation scope of
-/// `TESWater.cpp` line `0x1054`, without silhouette colour, with only the
-/// sky's objects in the static list and with the sky reflection thread
-/// stage plus one.
+/// `UpdatePlaceableWater`'s sky reflection setup.
 pub fn fn_004eaf80(e: &mut Engine, _unused_0: u32, viewer: u32) {
     e.with_stack(4, |e, scope| {
         typed_call!(
@@ -9127,15 +8917,7 @@ fn setup_sky_reflections(e: &mut Engine, viewer: u32) {
 }
 
 // Typed from 004eb220
-/// Finishes the reflection of a group in an interior (no Xbox PDB name; the
-/// exception-unwinding frame is not translated). Within an allocation scope
-/// of `TESWater.cpp` line `0x1082`, when `bUseWaterShader` is on and the group
-/// has a reflection camera: clears the renderer's clear-colour alpha, creates
-/// the group's reflection texture when it has none, stops the offscreen
-/// render of it into render-target mode 7, hands the camera to the render
-/// object, runs `fn_004ecef0` with the reflection plane (its normal and the
-/// negated constant), draws the group's accumulated scene, resets the render
-/// target, restores the clear colour and drops the camera.
+/// Finishes the reflection of a group in an interior.
 pub fn fn_004eb220(e: &mut Engine, this: Ptr<TESWaterSystem>, group: Ptr<PlaceableWaterGroup>) {
     e.with_stack(4, |e, scope| {
         typed_call!(
@@ -10284,12 +10066,7 @@ fn finish_world_reflections(e: &mut Engine, this: Ptr<TESWaterSystem>) {
 }
 
 // Typed from 004ebbe0
-/// The sky reflection finish of `UpdatePlaceableWater` (no Xbox PDB name;
-/// the exception-unwinding frame is not translated): `fn_004eb540` for the
-/// sky camera, map and sorter, within the allocation scope of `TESWater.cpp`
-/// line `0x1114`, with the sky thread stage plus one, the distant terrain
-/// toggled whenever it is ready outside interiors, without the player
-/// culling and without the blur.
+/// The sky reflection finish of `UpdatePlaceableWater`.
 pub fn fn_004ebbe0(e: &mut Engine, this: Ptr<TESWaterSystem>) {
     in_allocation_scope(e, SCOPE_LINE_FINISH_SKY, |e| {
         finish_sky_reflections(e, this);
@@ -10352,20 +10129,7 @@ fn finish_sky_reflections(e: &mut Engine, this: Ptr<TESWaterSystem>) {
 }
 
 // Typed from 004ebef0
-/// The depth setup of a water group (`SETUP_GROUP_DEPTH`; no Xbox PDB name;
-/// the exception-unwinding frame is not translated). Within an allocation
-/// scope of `TESWater.cpp` line `0x114f`, when `bUseWaterShader` is on and
-/// there is a `viewer`: makes the group's depth camera from the viewer's
-/// world translate, rotation, scale, the `float` at `+0xfc` and frustum,
-/// updates it, makes the depth accumulator when the group has none and
-/// prepares it, makes the shared depth map (kind `0x11`) when there is none,
-/// and fills the group's static and dynamic depth object lists: for every
-/// water reference of the group in range, the reference's shader property
-/// takes the depth map and, by the flags of its base form, the loaded grid
-/// cells (once), the actors in the water (once), the reflected references,
-/// the objects in the water and the list at `0x011ca144` are added unless
-/// the system's `DepthRefMap` already has them. The task goes to the
-/// multithreaded renderer with the group's depth thread stage plus one.
+/// The depth setup of a water group.
 pub fn fn_004ebef0(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -10604,17 +10368,7 @@ fn setup_group_depth(
 }
 
 // Typed from 004ec800
-/// The depth render of a water group (`AFTER_GROUP_DEPTH`; no Xbox PDB
-/// name; the exception-unwinding frame is not translated). Within an
-/// allocation scope of `TESWater.cpp` line `0x1209`, when `bUseWaterShader`
-/// is on and the group has a depth camera: hands the camera to the render
-/// object, sets the group's depth thread stage plus one, publishes the water
-/// form's two floats (`+0xa4`, `+0xa8`) and the group's reflect plane for the
-/// shaders (`0x011f9604`, `0x011f9614`), sets the depth accumulator's word
-/// `+0x19c` to `0xe` and the render states of the pass (stencil reference
-/// `0xff`, mask `stencil_mask`), sends the refract plane lowered by
-/// `fRefractionWaterPlaneBias` through `fn_004ecef0`, draws the group's
-/// accumulated scene and resets the states and the camera.
+/// The depth render of a water group.
 pub fn fn_004ec800(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -10821,16 +10575,7 @@ fn finish_group_depth(
 }
 
 // Typed from 004ecb60
-/// Draws the water of a group into the depth pass (`RENDER_GROUP_DEPTH`; no
-/// Xbox PDB name; the exception-unwinding frame is not translated). Does
-/// nothing without `bUseWaterShader` or a `viewer`. Sets the flag at
-/// `0x011ff375` and makes a camera on the stack from the viewer (translate,
-/// rotation, scale, the `float` at `+0xfc`, frustum), hands it to the render
-/// object, and culls with it; every water reference of the group in a cell of
-/// kind 6, whose 3D object has the water owner type and is in range of the
-/// viewer, gets `stencil_mask` as the stencil mask of its water shader
-/// property and its first render pass is drawn immediately. The word after
-/// the group is not read.
+/// Draws the water of a group into the depth pass.
 pub fn fn_004ecb60(
     e: &mut Engine,
     this: Ptr<TESWaterSystem>,
@@ -11204,12 +10949,7 @@ fn draw_depth_reference(
 }
 
 // Typed from 004ecef0
-/// Sets the clip plane the reflection and depth passes cut with (no Xbox PDB
-/// name). The four floats are a plane; it is normalized and moved by the
-/// transpose of the inverse of the renderer's view matrix (rebuilt here from
-/// its rotation and the eye position) times its projection matrix, and handed
-/// to the render object's device as clip plane 0. The word after the plane
-/// and `ECX` are not read.
+/// Sets the clip plane the reflection and depth passes cut with.
 pub fn fn_004ecef0(
     e: &mut Engine,
     _unused_0: u32,
@@ -11344,13 +11084,7 @@ pub fn fn_004ecef0(
 }
 
 // Typed from 004ed3e0
-/// The destructor body of `PlaceableWaterGroup` (the engine map has no
-/// name; the exception-unwinding frame is not translated). Drops the two
-/// accumulators, releases the group in the water system, hands the water
-/// form's noise normal map back to the texture manager when the group held
-/// its last other reference, empties the objects-in-water and actor lists,
-/// detaches the wading geometry from the water root, then destroys the
-/// members in reverse order.
+/// The destructor body of `PlaceableWaterGroup`.
 pub fn fn_004ed3e0(e: &mut Engine, this: Ptr<PlaceableWaterGroup>) {
     assign_slot(
         e,

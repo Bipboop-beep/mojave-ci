@@ -25,8 +25,7 @@ const SETTING_VALUE_UINT: u32 = 0x0043_d4d0;
 const SETTING_SET_UINT: u32 = 0x0045_ce80;
 
 // Typed from 004bc450
-/// Copies the three dwords at `source` to `this + 0x28` and bumps the
-/// counter (`fn_004bc480`).
+/// Copies the three dwords at `source` to `this + 0x28` and bumps the counter.
 pub fn fn_004bc450(e: &mut Engine, this: Ptr<SceneObject>, source: Ptr) {
     let words = [
         e.mem.u32(source.addr()),
@@ -69,12 +68,7 @@ fn set_grids_to_load(e: &mut Engine, value: u32) {
 }
 
 // Typed from 004bc4c0
-/// Forces the `uGridsToLoad` setting to a valid value: at least 5, and odd
-/// (an even value is raised by one).
-///
-/// The code keeps a local flag that is always 0, so the branch for a set flag
-/// (a minimum of 3 instead of 5) never runs; it is kept because the
-/// build does not fold it. Each test reads the setting again.
+/// Forces the `uGridsToLoad` setting to a valid value: at least 5, and odd.
 pub fn fn_004bc4c0(e: &mut Engine) {
     let flag = false;
     if flag && grids_to_load(e) < 3 {

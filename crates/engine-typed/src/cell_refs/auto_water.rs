@@ -4,8 +4,7 @@ use engine_core::x87::x87_step;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 // Typed from 0049db60
-/// `BGSAutoWater::GeneratePolygons` (Xbox PDB): joins the accumulated line
-/// segments into polygons and removes overlapping polygons from the list.
+/// `BGSAutoWater::GeneratePolygons`.
 pub fn bg_auto_water_generate_polygons(e: &mut Engine, cell: Ptr) {
     e.with_stack(0x50, |e, scratch| {
         let timer = scratch;
@@ -480,9 +479,7 @@ fn auto_water_cell_offset(e: &mut Engine, cell: Ptr, output: Ptr) {
 }
 
 // Typed from 0049c930
-/// `BGSAutoWater::GatherLineSegments` (Xbox PDB): intersects each terrain
-/// triangle with water, collects corner and boundary points, then sorts and
-/// pairs the four boundary arrays into the global line-segment array.
+/// `BGSAutoWater::GatherLineSegments`.
 pub fn bg_auto_water_gather_line_segments(e: &mut Engine, cell: Ptr) {
     let land = typed_call!(
         crate::cell_refs::FAMILY,
@@ -737,9 +734,7 @@ pub fn bg_auto_water_gather_line_segments(e: &mut Engine, cell: Ptr) {
 }
 
 // Typed from 0049e410
-/// `BGSAutoWater::GeneratePlaceableWater` (Xbox PDB): creates references and
-/// water/stencil properties for polygons with scene geometry, derives bounds
-/// from mesh vertices, attaches multibounds and initializes Havok once.
+/// `BGSAutoWater::GeneratePlaceableWater`.
 pub fn bg_auto_water_generate_placeable_water(e: &mut Engine, cell: Ptr) {
     e.with_stack(0x80, |e, scratch| {
         let timer = scratch;
@@ -914,7 +909,6 @@ pub fn bg_auto_water_generate_placeable_water(e: &mut Engine, cell: Ptr) {
 }
 
 // Typed from 0049eed0
-/// Converts each indexed point through 00452dc0 and returns on the first match.
 pub fn fn_0049eed0(e: &mut Engine, collection: Ptr, target: Ptr) -> bool {
     let mut index = 0i32;
     loop {
@@ -986,7 +980,7 @@ pub fn fn_0049eed0(e: &mut Engine, collection: Ptr, target: Ptr) -> bool {
 }
 
 // Typed from 0049f7d0
-/// Finds the first 12-byte point accepted by the callback, starting at index.
+/// Finds the first 12-byte point accepted by the callback.
 pub fn fn_0049f7d0(
     e: &mut Engine,
     this: Ptr,
@@ -1017,9 +1011,7 @@ pub fn fn_0049f7d0(
 }
 
 // Typed from 0049ef60
-/// `BGSAutoWater::WhichCellEdge` (Xbox PDB): returns edge bits for a point
-/// equal to a cell corner or boundary. Its cdecl ABI is `(cell, x, y, z)`;
-/// the decompiler omitted the fourth stack word, which callers clean up.
+/// `BGSAutoWater::WhichCellEdge`: returns edge bits for a point equal to a cell corner or boundary.
 pub fn bg_auto_water_which_cell_edge(e: &mut Engine, cell: Ptr, x: f32, y: f32, z: f32) -> u32 {
     e.with_stack(0x50, |e, scratch| {
         let offset: Ptr = Ptr::new(scratch.addr());

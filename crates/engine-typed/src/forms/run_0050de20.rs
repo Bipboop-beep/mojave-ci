@@ -86,24 +86,7 @@ fn copied(value: f32) -> u32 {
 }
 
 // Typed from 0050de60
-/// A light's per-frame update of its node (`this` is the `TESObjectLIGH`,
-/// by its fields; `node` an `NiPointer` passed by value and released at
-/// the end; `fade` points at the current dimmer target; `owner` is the
-/// optional object whose `float` at +0xc is tested for 0).
-///
-/// - Flicker (flag 0x8) or slow flicker (0x40): advances three phases by
-///   the frame time (halved for 0x40) scaled by random steps, wraps them
-///   at a full turn, stores them in the node, sets the node's colour from
-///   the flicker setting and two waves of the phases, updates it through
-///   the manager or a zero point, and sets the dimmer from a mix of three
-///   waves clamped to [-1, 1].
-/// - Otherwise, with pulse (0x80) or slow pulse (0x100), or an owner whose
-///   value is 0: moves the dimmer toward `*fade` by 0.1 (0.05 for 0x40 or
-///   0x100) per second; once within one step of it, either answers true
-///   (an owner with value 0) or picks the next target: a random share of
-///   `fFade` for flicker, `fFade` or a quarter of it for pulse.
-///
-/// Answers whether the owner case finished.
+/// A light's per-frame update of its node.
 pub fn fn_0050de60(e: &mut Engine, this: Ptr, node: u32, fade: u32, owner: u32) -> bool {
     e.with_stack(4, |e, argument| {
         e.mem.set_u32(argument.addr(), node);
@@ -599,11 +582,8 @@ const FLOAT_SETTING_A: u32 = 0x011c_8fb0;
 const FLOAT_SETTING_B: u32 = 0x011c_906c;
 
 // Typed from 0050e6c0
-/// Assembles the byte at `011c8fa0` from three settings (bit 0, 1 and 2
-/// for those whose byte at +4 is 1; bit 2 when none is), resets the
-/// integer setting at `011c9054` to 1 and the one at `011c907c` to 2
-/// unless they hold 0, 1 or 2, and sets the float settings at `011c8fb0`
-/// and `011c906c` to 1.0 when they are 0. Answers true.
+/// Assembles the byte at `011c8fa0` from three settings, resets the integer setting at `011c9054`
+/// to 1 and the one at `011c907c` to 2 unless they hold 0, 1 or 2.
 pub fn fn_0050e6c0(e: &mut Engine) -> bool {
     e.mem.set_u8(LIGHT_MODE_BITS, 0);
     for (setting, bit) in [

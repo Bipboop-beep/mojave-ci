@@ -58,15 +58,7 @@ const RECREATE_CANOPY_SHADOW_MASK_TEXTURE: u32 = 0x0118_9184;
 const SMART_POINTER_ASSIGN: u32 = 0x0066_b0d0;
 
 // Typed from 004ba280
-/// `GridCellArray`'s constructor (`__thiscall`, plain `RET`; the class is
-/// the vtable's RTTI name, the map gives no name). Constructs the
-/// `GridArray` base, stores the `GridCellArray` vtable, initializes
-/// `WorldCenter` (+0x14) and `spTexRendered` (+0x24, null), runs
-/// `004bc4c0`, sets `iDimension` to the value of `uGridsToLoad:General`,
-/// allocates `pGridCellA` for `dimension * dimension` pointers and clears
-/// it, sets `WorldCenter` to (0, 0, 0), sets the static
-/// `bRecreateCanopyShadowMaskTexture`, assigns null to `spTexRendered`
-/// again and clears `bLandAttached`. Returns `this`.
+/// `GridCellArray`'s constructor.
 pub fn grid_cell_array_ctor(e: &mut Engine, this: Ptr<GridCellArray>) -> Ptr<GridCellArray> {
     let t = this.addr();
     typed_call!(

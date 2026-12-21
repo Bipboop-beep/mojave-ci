@@ -396,25 +396,7 @@ fn delete_object(e: &mut Engine, object: u32) {
 }
 
 // Typed from 0071b210
-/// `MenuConsole::Idle` (Xbox PDB): handles one key message for the console.
-/// Returns 0 when the console is not visible (or the interface's
-/// `007023a0` test fails), otherwise 1.
-///
-/// The command line lives in a stack buffer with the text cursor `|` inside
-/// it. A message of 0x80000000 and up edits the line (see the `MESSAGE_*`
-/// constants), any other message inserts that character. On Enter
-/// (0x80000008) the line has its cursor moved to the end and its line feeds
-/// replaced, is echoed with `PrintLine`, added to the command history and
-/// matched against the built-in commands: `dof`, `usz`, `clr`/`cls`, `tag`,
-/// `reload ...`, `delete ...`, `front`, `stack`, `visible`, `exit menus`,
-/// `emergency texture release`, `set trait`, `depth`, `new fonts`,
-/// `old fonts`, `iso`, `restore menus`, `use workbook`, `dump textures`,
-/// `bat`, `rbat`; anything else runs as a script, and is recorded when the
-/// batch recorder (`rbat`) is on. After any other message the edited line is
-/// stored as the newest history entry and drawn.
-///
-/// A line longer than the 0x800-byte stack buffer overflows the original's
-/// stack; here it writes past the buffer inside the frame block.
+/// `MenuConsole::Idle`: handles one key message for the console.
 pub fn menu_console_idle(e: &mut Engine, this: Ptr<MenuConsole>, message: u32) -> u8 {
     if e.get(this, MenuConsole::cVisible) <= 0 {
         return 0;

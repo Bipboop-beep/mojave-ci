@@ -189,9 +189,8 @@ fn cast(e: &mut Engine, other: u32, target: u32) -> u32 {
 }
 
 // Typed from 0057ef10
-/// The form's start values: alpha 0x4B, flags 0, no sound, an empty material string (`004037f0`
-/// with 0, 0), the shader data's defaults (`0057e9c0` on `0057eef0`'s address) and no weather
-/// forms.
+/// The form's start values: alpha 0x4B, flags 0, no sound, an empty material string, the shader
+/// data's defaults and no weather forms.
 pub fn init_values(e: &mut Engine, this: u32) {
     e.mem.set_u8(at(this, ALPHA), 0x4b);
     e.mem.set_u8(at(this, FLAGS), 0);

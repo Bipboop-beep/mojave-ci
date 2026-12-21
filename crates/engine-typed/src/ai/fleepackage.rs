@@ -9,18 +9,7 @@ const DOOR_FOUND: u32 = 0x011f_2f10;
 const DISTANCE_TO: u32 = 0x0057_23b0;
 
 // Typed from 009f1600
-/// The teleport-door search's callback (cdecl(`reference`, `actor`), a
-/// byte; no Xbox PDB name): false for no reference, one that fails
-/// `00440d80`, `004077c0` or passes `00440da0`, no actor, a reference
-/// whose base (`007af430`) is the form at `011ca258`, or one without a
-/// linked door (`00568e50`). A door within the radius (the `float` at
-/// `0101e704` for an interior searcher `011f2f1c` (`GetInterior`), else
-/// `01022454`) of the searcher, or closer to the actor than the searcher
-/// is, qualifies unless it is locked (`GetLock`, `005021a0`) for a
-/// non-owner (`IsAnOwner(actor, 1)`) without its key (`Actor::HasObjects`);
-/// then it is found (`011f2f10`) when a path leads from the actor to its
-/// teleport position (`006dcd70`, `006dce10`, `006d62c0`; the pathing
-/// locations destroyed by `004ff7e0`).
+/// The teleport-door search's callback.
 pub fn fn_009f1600(e: &mut Engine, reference: u32, actor: u32) -> bool {
     if reference == 0
         || typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, reference))

@@ -72,16 +72,7 @@ const ONE_DOUBLE: u32 = 0x0101_2070;
 const DEPTH_LIMIT: u32 = 0x0101_ffa0;
 
 // Typed from 00683900
-/// The `BSTempEffectGeometryDecal` constructor (unnamed in the engine map;
-/// `thiscall`, 13 words, `RET 0x34`): the `BSTempEffect` constructor with
-/// the cell and lifetime, the class's vtable, the four smart pointers
-/// (+0x1C, +0x2C, +0x30, +0x34) constructed with 0, `006815c0` on the two
-/// points (+0x38, +0x44), `bFinished` 0, `spDecalGeometry` set to 0,
-/// `pOldIndex` 0, `spTargetGeom` set to `target`, `spParent` to its parent
-/// (`009611e0`), the origin and vector words copied, `fScale` and
-/// `fRotation` (`FLD`/`FSTP`), `iBodyParts`, `iNumVerts` 0 and
-/// `pTextureSet` from the creation data's +0x30. `pDecalData` is not
-/// written. Returns `this`.
+/// The `BSTempEffectGeometryDecal` constructor.
 pub fn fn_00683900(
     e: &mut Engine,
     this: Ptr<BSTempEffectGeometryDecal>,
@@ -182,16 +173,7 @@ pub fn fn_00683900(
 }
 
 // Typed from 00683a70
-/// Unnamed (`thiscall`, `RET 0x18`; `this` is not read): whether triangle
-/// `triangle` reaches the decal's unit square. Each of its three corners
-/// is an index (`indices[triangle + i]` for strips, else
-/// `indices[3*triangle + i]`, plus `base`, as a `u16`, then through `remap`
-/// when it is given) into the 12-byte `points`. A corner's `x` below 0.0
-/// sets bit 1, above 1.0 bit 2, else counts as inside; `y` likewise bits 4
-/// and 8; `z` above about 0.1 sets bit 0x10 and also counts. Three counts
-/// on one corner answer true at once; after the corners, true when (bits
-/// 1 and 2, or 4 and 8) and 0x10 are set. Comparisons are ordered (NaN
-/// sets nothing).
+/// Unnamed: whether triangle `triangle` reaches the decal's unit square.
 pub fn fn_00683a70(
     e: &mut Engine,
     _unused_this: Ptr,
@@ -488,10 +470,7 @@ pub(crate) fn load_block_end(e: &mut Engine, start: u32, size: u16, line: u32, f
 }
 
 // Typed from 00688a10
-/// `BSTempEffectGeometryDecal::GetSaveSize` (engine map): 6 (a 4-byte
-/// block header and a 2-byte block size) when the save uses blocks, else
-/// 0, as a `u16`. With the report flag set it reports the size (`Error`,
-/// line 0x72F) with the record of the form being saved when there is one.
+/// `BSTempEffectGeometryDecal::GetSaveSize`: 6 when the save uses blocks, else 0, as a `u16`.
 pub fn bs_temp_effect_geometry_decal_get_save_size(e: &mut Engine, _this: Ptr) -> u16 {
     let mut size: u16 = 0;
     let start = size;
@@ -514,12 +493,6 @@ pub fn bs_temp_effect_geometry_decal_get_save_size(e: &mut Engine, _this: Ptr) -
 }
 
 // Typed from 00688b00
-/// `BSTempEffectGeometryDecal::SaveGame` (engine map): with the save using
-/// blocks, writes the block header `'KOLB'` and a 2-byte size placeholder
-/// (its buffer position kept); with the report flag set, reports the bytes
-/// written since the start (line 0x783); with blocks, when more than
-/// 0xFFFF bytes follow the placeholder it warns, and the placeholder
-/// becomes the difference (as a `u16`). The decal writes nothing else.
 pub fn bs_temp_effect_geometry_decal_save_game(e: &mut Engine, _this: Ptr) {
     e.with_stack(8, |e, locals| {
         // The 2-byte size (EBP-8) and the header word (EBP-0x10).
@@ -551,14 +524,6 @@ pub fn bs_temp_effect_geometry_decal_save_game(e: &mut Engine, _this: Ptr) {
 }
 
 // Typed from 00688c90
-/// `BSTempEffectGeometryDecal::LoadGame` (engine map): with the save using
-/// blocks, reads the 4-byte block header (warning, line 0x78C, when it is
-/// not `'KOLB'`), keeps the buffer position and reads the 2-byte block
-/// size; with blocks, compares the position now with the kept position
-/// plus the size and warns of an overrun (now past the end) or an underrun
-/// (now short of it) by that many bytes (line 0x838). The record of the
-/// form being loaded (`004fd3c0`) is looked up anew for each part, as the
-/// exe does. Always true.
 pub fn bs_temp_effect_geometry_decal_load_game(e: &mut Engine, _this: Ptr) -> bool {
     e.with_stack(8, |e, locals| {
         let size_local = locals.addr();
@@ -584,27 +549,7 @@ const KIND_011F444C: u32 = 0x011f_444c;
 const SHAPE_SLOT_BC: u32 = 0xbc;
 
 // Typed from 00687d90
-/// Unnamed (`thiscall`, nine words, `RET 0x24`): builds the skinned decal
-/// geometry. A new `NiTriShape` (0xC4 bytes; `vertex_count`, `vertices`,
-/// `normals`, four zeros, `index_count / 3` triangles, `triangles`) named
-/// with the word `00688460` answers, gets a new shader property (0xD4
-/// bytes, `00bb4080`; `004ee4b0(1.0)`) whose +0x7C pointer takes the
-/// texture set's (+0x58) texture (slot +0x90 of its +0x30 object with 0)
-/// when `0043b300` accepts it. The source's skin (`0043fad0`) gives the
-/// bone count (`008041a0` of its `005585e0` object); new skin data (0x48
-/// bytes, `00a854c0` with the count, `bone_data`, `0048d150` of that
-/// object and the vertices) and a copy of the bone array (`00825c00`). The
-/// partitions are the `list`'s count, or one per set bit 1..14 of
-/// `iBodyParts` (+0x60), each `{1, 1, part}` with the part from `parts`
-/// when given, else the bit number. A `BSDismemberSkinInstance` (0x40
-/// bytes) is made of them; with `list` it takes the list as its partition,
-/// otherwise a new skin partition (0x10 bytes) made from the shape's data
-/// (`00a84980`, 0x12, 4, 1); when that fails both are deleted (slot 0 with
-/// 1) and the shape keeps no skin. The shape copies the target's
-/// translation, rotation, scale, world position, world transform and the
-/// `008d01e0` value, runs slot +0xBC, updates its properties and is
-/// prepared (`BSShaderManager::PrepareObject` with 0, 0); it becomes
-/// `spDecalGeometry` and `pGeometry` the target.
+/// Unnamed: builds the skinned decal geometry.
 #[allow(clippy::too_many_arguments)]
 pub fn fn_00687d90(
     e: &mut Engine,
@@ -1212,25 +1157,7 @@ fn copy_point(e: &mut Engine, from: u32, to: u32) {
 }
 
 // Typed from 00685ef0
-/// Unnamed (the dismembered decal's build, `thiscall`): nothing without
-/// `iBodyParts` (+0x60), without a `BSDismemberSkinInstance` skin on the
-/// target (`0045bad0` with its RTTI `011f49d8`), without bone data
-/// (`008d6f30`, its +0x44) or when no partition is both enabled and of a
-/// body part in `iBodyParts` (bit `part + 1`, the part reduced below 100).
-/// Otherwise the target's vertices are deformed by the skin
-/// ([`fn_00687d40`]) and projected into the decal's space (through the
-/// target's inverse world rotation, the decal's rotation and its vector's
-/// rotation): each vertex gets `(x / fScale + 0.5, y / fScale + 0.5,
-/// (1 - max(0, normal . vector))^10 * (1 - |z| / 256))`. Every triangle
-/// of each enabled partition that [`fn_00683a70`] keeps is copied, with
-/// new vertex numbers (the global remap and each partition's own), its
-/// bone weights and indices; strips alternate their winding. The kept
-/// partitions become a new skin partition (`00a81f90`, [`fn_00685e60`]),
-/// and, with kept vertices, the decal geometry is built
-/// ([`fn_00687d90`]) from the kept positions, the projected values, the
-/// triangles and the bones' weights of the kept vertices, and
-/// `iNumVerts` (+0x5C) is their count; without kept vertices the bones'
-/// weight arrays are freed. The work arrays are freed.
+/// Unnamed: nothing without `iBodyParts`.
 pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     if e.mem.u32(base + 0x60) == 0 {
@@ -2199,21 +2126,7 @@ const WEIGHT_CONSTRUCT_00685D40: u32 = 0x0068_5d40;
 const SMALL_WEIGHT: u32 = 0x0103_0f28;
 
 // Typed from 00683c10
-/// Unnamed (the skinned decal's build from the geometry's data streams,
-/// `thiscall`): as [`fn_00685ef0`], but the target's vertex data comes
-/// from its streams: the data is locked (`00a67360(0)`, unlocked at the
-/// end when that answered non-zero), five stream readers are set up
-/// (`00a67410`, `00a675b0`, `00a67720(0)`, `00a674b0`, `00a67530`) and the
-/// skin deforms through them (`00a85510`). Each vertex also gets its four
-/// bone weights (`00685d70`; the fourth `1 - a - b - c`, 0 below about
-/// 0.0001). Nothing is done without bone data. The partitions index the
-/// vertices directly from a running base (each partition's vertex count,
-/// +0x1C, added after it, enabled or not) and the first partition's strip
-/// flag serves all of them. A kept vertex adds itself, with each non-zero
-/// weight, to the new bone (the partition's bone list entry of its bone
-/// index byte, read from the stream `00685e20`), and to the partition's
-/// weights and bone indices. The kept positions come from the first
-/// stream (`00534570`).
+/// Unnamed: as [`fn_00685ef0`], but the target's vertex data comes from its streams.
 pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.with_stack(0x320, |e, frame| {

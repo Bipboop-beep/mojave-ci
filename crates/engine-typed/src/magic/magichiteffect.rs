@@ -114,26 +114,7 @@ fn new_list(e: &mut Engine, item: Ptr) -> u32 {
 }
 
 // Typed from 0081b8e0
-/// `MagicHitEffect::InstantiateHitEffects` (engine map; `cdecl`, one word: the active
-/// effect). Makes the effect's hit effects and returns the list holding them (null when
-/// none was made):
-///
-/// - When the effect's target (`0059bb30`, `MagicTarget::GetTargetAsActor`) is an actor:
-///   its base object (`004181e0`) is cast (`__RTDynamicCast` from `011846e8` to
-///   `01183a00`) and the actor itself (from `011846d4` to `011a0f14`); when the first cast
-///   fails or `TESCreature::IsHumanoidCreature` answers false, a successful second cast
-///   gets its slot +0x218.
-/// - When the effect's object (`007df1d0`) has flag 0x1000 (`00403e60`) and the byte the
-///   object at `011df7f8` points to (`00408d60`) is non-zero, nothing is made.
-/// - Otherwise, unless `00804b80(effect, 4)` or `00525420` answers true, a
-///   `MagicModelHitEffect` (0x3c bytes) is made; then, unless `00804b80(effect, 2)`
-///   answers true, the 0x6c-byte hit effect of `0081f350`. Each new effect whose slot
-///   +0xc4 answers true is added to the process lists (`ProcessLists::AddTempEffect`) and
-///   to the list (a new node from `00470440` for the first, `005ae3d0` after); one that
-///   answers false is deleted (slot 0 with 1).
-///
-/// The new effect is kept in a stack word whose address the list functions get.
-/// The exception frame (`FS:[0]`) is not translated.
+/// `MagicHitEffect::InstantiateHitEffects`.
 pub fn magic_hit_effect_instantiate_hit_effects(e: &mut Engine, effect: u32) -> u32 {
     let target = typed_call!(
         crate::forms::FAMILY,
@@ -360,10 +341,7 @@ pub fn magic_hit_effect_instantiate_hit_effects(e: &mut Engine, effect: u32) -> 
 }
 
 // Typed from 0081b860
-/// `MagicHitEffect::Update` (Xbox PDB; `thiscall`, `RET 4`: the elapsed time): ages the
-/// effect (`fAge` plus the time); false when the target is gone (no target, no 3D, or
-/// `00440d80` true); otherwise sets `bFinished` once the lifetime is below the age, and
-/// answers true.
+/// `MagicHitEffect::Update`: ages the effect.
 pub fn magic_hit_effect_update(e: &mut Engine, this: Ptr<MagicHitEffect>, time: f32) -> bool {
     let age = x87_store32(x87_add(
         x87_load32(e.get(this, MagicHitEffect::fAge)),

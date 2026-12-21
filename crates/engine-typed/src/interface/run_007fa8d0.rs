@@ -24,15 +24,7 @@ const DISTORT_INTERVAL_SETTING: u32 = 0x011d_b4f8;
 const DISTORT_DURATION_SETTING: u32 = 0x011d_b4d0;
 
 // Typed from 007faa20
-/// The `FORenderedMenu` constructor (no PDB name; vtable `0107841c`):
-/// constructs the pointers (+4 .. +0x24, +0xBC, +0xD4) and colours (the
-/// light colour +0x2C, the background +0xA8, the tint +0xC0) empty, drops
-/// the geometry pointers, clears the menu tile (+0x18), the flags (+0x28,
-/// +0x29, +0x2A, +0x4D, +0x60, +0x74, +0x94, +0x95, +0xB8, +0xB9) and the
-/// pulse values (+0x8C, +0x90), sets the next distortion time (+0xA4) to
-/// the game time plus `rand() %` the setting at `011db4f8` and the
-/// distortion duration (+0xA0) to the setting at `011db4d0`, and clears
-/// the shadow scene node (+0x20). Returns `this`.
+/// The `FORenderedMenu` constructor.
 pub fn fn_007faa20(e: &mut Engine, this: Ptr) -> Ptr {
     let t = this.addr();
     e.mem.set_u32(t, FO_RENDERED_MENU_VTABLE);

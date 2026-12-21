@@ -4,8 +4,7 @@ use engine_core::x87::x87_step;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 // Typed from 009ac9c0
-/// Optionally creates an explosion, applies the game entry point damage
-/// multiplier, attaches actor cause and performs the post-creation callbacks.
+/// Optionally creates an explosion.
 // open: compiler SEH cleanup for allocated explosion and actor-cause temporaries is not modeled.
 #[allow(clippy::too_many_arguments)]
 pub fn fn_009ac9c0(
@@ -257,11 +256,9 @@ pub fn fn_009ac9c0(
 }
 
 // Typed from 009acd60
-/// `Explosion::Initialize` (Xbox PDB): creates the high process if absent,
-/// computes explosion power and image-space effects, initializes water and
-/// 3D, spawns its impact placed object, attaches the reference, starts sound,
-/// and registers a newly created process. The PC disassembly fixes the call order and all pending stack
-/// arguments. The debug-scope TLS pair has no gameplay state.
+/// `Explosion::Initialize`: creates the high process if absent, computes explosion power and
+/// image-space effects, initializes water and 3D, spawns its impact placed object, attaches the
+/// reference, starts sound.
 // open: compiler SEH cleanup for the high process and sound temporaries.
 pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
     let scene_manager = e.global::<u32>(0x011d_df38);
@@ -1061,10 +1058,8 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 009ad670
-/// `Explosion::Init3D` (Xbox PDB): sets the loaded scene node and its scale,
-/// builds debug blast-radius nodes and liquid actions when enabled, refreshes
-/// the cell's Havok world, and starts the node's animation. The clone loop
-/// rereads the debug setting each iteration, as the PC code does.
+/// `Explosion::Init3D`: sets the loaded scene node and its scale, builds debug blast-radius nodes
+/// and liquid actions when enabled, refreshes the cell's Havok world.
 // open: compiler SEH cleanup for allocated shapes, actions, rigid-body cinfo,
 // and cloning state on exceptions is not represented by the engine runtime.
 pub fn explosion_init_3d(e: &mut Engine, this: Ptr) {
@@ -1494,9 +1489,6 @@ fn refresh_explosion_havok(e: &mut Engine, this: Ptr, node: u32, point: u32) {
 
 // Typed from 009ae5d0
 /// On the first frame, reports the first target to the process-list callback.
-/// Processes targets after the explosion's age advances, updates radiation
-/// and scale while not underwater, and asks the base explosion to finish when
-/// both expiration comparisons pass.
 pub fn fn_009ae5d0(e: &mut Engine, this: Ptr, _unused_1: u32) {
     if e.mem.u32(this.addr() + 0xe4) == 0 {
         let mut target = 0;
@@ -1624,7 +1616,6 @@ fn light_fade(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 009afaf0
-/// Initializes the fixed-buffer contact collector.
 // open: compiler SEH cleanup after constructor failure is not modeled.
 pub fn fn_009afaf0(e: &mut Engine, this: Ptr, buffer: u32, capacity: u32) -> Ptr {
     typed_call!(
@@ -1647,7 +1638,7 @@ pub fn fn_009afaf0(e: &mut Engine, this: Ptr, buffer: u32, capacity: u32) -> Ptr
 }
 
 // Typed from 009b1320
-/// Scales the current light by the age/lifetime fade, clamped through the exe helpers.
+/// Scales the current light by the age/lifetime fade.
 pub fn fn_009b1320(e: &mut Engine, this: Ptr) {
     let member = this.addr() + 0xc4;
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, member)) != 0 {
@@ -1695,8 +1686,7 @@ pub fn fn_009b1320(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 009b13a0
-/// Updates ExtraRadiation from positive BGSExplosionData::fRadiationRads and
-/// fRadiationDissipationTime (Xbox PDB), setting the reference change flag.
+/// Updates ExtraRadiation from positive BGSExplosionData.
 pub fn fn_009b13a0(e: &mut Engine, this: Ptr) {
     let base = typed_call!(
         crate::extra_data::FAMILY,
@@ -1764,8 +1754,7 @@ pub fn fn_009b13a0(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 009b1450
-/// Retains the explosion at the current process level or when its cell is loaded;
-/// otherwise invokes its scalar destructor and reports false.
+/// Retains the explosion at the current process level or when its cell is loaded.
 pub fn fn_009b1450(e: &mut Engine, this: Ptr) -> bool {
     let process = e.mem.u32(this.addr() + 0x68);
     let level = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, process));
@@ -1833,10 +1822,7 @@ fn quiet_f32(value: f32) -> f32 {
 }
 
 // Typed from 009ac200
-/// `Explosion::Explosion_ov2` (Xbox PDB). RET 0x3c consumes three pointers,
-/// the three position words and nine orientation words. PC 009ac2fc takes
-/// position at EBP+0x14; 009ac310 copies the matrix from EBP+0x20;
-/// 009ac544 returns with RET 0x3c.
+/// `Explosion::Explosion_ov2`.
 // open: compiler SEH cleanup after constructor failure is not modeled.
 #[allow(clippy::too_many_arguments)]
 pub fn explosion_ctor_ov2(
@@ -2108,9 +2094,8 @@ pub fn explosion_ctor_ov2(
 }
 
 // Typed from 009b0e00
-/// Finds a reference's target record, setting only currently zero flag bytes,
-/// or appends a newly allocated record. The native null-allocation dereference
-/// is retained.
+/// Finds a reference's target record, setting only currently zero flag bytes, or appends a newly
+/// allocated record.
 // open: compiler SEH cleanup after record/list construction failure is not modeled.
 pub fn fn_009b0e00(e: &mut Engine, this: Ptr, reference: Ptr, first: u8, second: u8) -> Ptr {
     let mut node = this.addr().wrapping_add(0xa4);
@@ -2166,8 +2151,7 @@ fn explosion_skill(e: &mut Engine, owner: u32, value: u32) -> f32 {
 }
 
 // Typed from 009b0f80
-/// Computes and caches explosion damage. FCOMP's C0 test also recomputes NaN.
-/// Weapon actor-value scaling rounds at both explicit single-precision stores.
+/// Computes and caches explosion damage.
 pub fn fn_009b0f80(e: &mut Engine, this: Ptr) -> f32 {
     let cached = e.mem.f32(this.addr() + 0x100);
     let threshold = e.global::<f64>(0x0101_2060);
@@ -2275,9 +2259,7 @@ pub fn fn_009b0f80(e: &mut Engine, this: Ptr) -> f32 {
 }
 
 // Typed from 009afef0
-/// Pushes eligible rigid bodies from the phantom into the explosion's force
-/// list. The two native collision-layer lookups are kept as address calls;
-/// their internal Havok object representation is outside this unit.
+/// Pushes eligible rigid bodies from the phantom into the explosion's force list.
 pub fn fn_009afef0(e: &mut Engine, this: Ptr) {
     let phantom = typed_call!(
         leaf::FAMILY,
@@ -2471,9 +2453,8 @@ pub fn fn_009afef0(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 009b0920
-/// Applies linear and angular impulses to a non-null rigid body when the
-/// explosion's force magnitude is strictly above the global threshold.
-/// Intermediate x87 values are rounded where the native code stores floats.
+/// Applies linear and angular impulses to a non-null rigid body when the explosion's force
+/// magnitude is strictly above the global threshold.
 pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {
     if rigid_body.is_null() {
         return;
@@ -2787,9 +2768,8 @@ pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {
 }
 
 // Typed from 009b1510
-/// Adds a body-part sample for actor targets when fewer than two samples exist
-/// or the distance is strictly less than their minimum. Unordered comparisons
-/// do not replace the minimum or admit the sample.
+/// Adds a body-part sample for actor targets when fewer than two samples exist or the distance is
+/// strictly less than their minimum.
 pub fn fn_009b1510(e: &mut Engine, this: Ptr, target: Ptr, object: Ptr, distance: f32) {
     if target.is_null() {
         return;
@@ -2840,9 +2820,8 @@ pub fn fn_009b1510(e: &mut Engine, this: Ptr, target: Ptr, object: Ptr, distance
 }
 
 // Typed from 009b1630
-/// Selects the minimum-distance record while traversing, stopping when that
-/// selected record matches the requested part. With fewer than two traversed
-/// records it allocates, even when the first record already matched.
+/// Selects the minimum-distance record while traversing, stopping when that selected record matches
+/// the requested part.
 pub fn fn_009b1630(e: &mut Engine, _this: Ptr, target: Ptr, part: i32, distance: f32) {
     let mut node = target.addr().wrapping_add(8);
     let mut count = 0i32;
@@ -2891,8 +2870,7 @@ pub fn fn_009b1630(e: &mut Engine, _this: Ptr, target: Ptr, part: i32, distance:
 }
 
 // Typed from 009b22c0
-/// Loads version-gated explosion fields, resolves the weapon and actor-cause
-/// forms, and restores the target-processing flags from the frame counter.
+/// Loads version-gated explosion fields, resolves the weapon and actor-cause forms.
 // open: compiler SEH cleanup for a partially initialized actor-cause allocation is not modeled.
 pub fn fn_009b22c0(e: &mut Engine, this: Ptr, buffer: Ptr) {
     e.call(0x0093_2a00, &args![this, buffer]);
@@ -3084,8 +3062,7 @@ pub fn fn_009b22c0(e: &mut Engine, this: Ptr, buffer: Ptr) {
 }
 
 // Typed from 009b2790
-/// Resets transient explosion flags, actor cause and vectors, then destroys
-/// every non-null target and removes every list entry.
+/// Resets transient explosion flags, actor cause and vectors.
 pub fn fn_009b2790(e: &mut Engine, this: Ptr, value: u32) {
     typed_call!(
         crate::ai::FAMILY,
@@ -3138,11 +3115,7 @@ pub fn fn_009b2790(e: &mut Engine, this: Ptr, value: u32) {
 }
 
 // Typed from 009b2940
-/// Tests whether the explosion overlaps a water surface or a water reference,
-/// then ORs that result into `Explosion::bUnderWater` (Xbox PDB, PC `+0xD9`).
-/// The embedded array descriptor at EBP-0x4B0, its 0x400-byte storage at
-/// EBP-0x4A4 and the neighboring vector locals retain their native locations
-/// in one raw stack region; only compiler SEH cleanup is omitted.
+/// Tests whether the explosion overlaps a water surface or a water reference.
 // open: compiler SEH cleanup for the stack contact collector.
 pub fn fn_009b2940(e: &mut Engine, this: Ptr) -> bool {
     let mut underwater = false;
@@ -3436,9 +3409,7 @@ pub fn fn_009b2940(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 009b2ed0
-/// `hkAlgorithm::quickSortRecursive<hkpRootCdPoint,...>` (Xbox PDB).
-/// Copies the middle record as pivot, partitions through the game's comparator,
-/// recursively sorts the left range and iterates the right range.
+/// `hkAlgorithm::quickSortRecursive<hkpRootCdPoint,...>`.
 pub fn fn_009b2ed0(e: &mut Engine, records: Ptr, mut first: i32, last: i32, state: u8) {
     e.with_stack(0x104, |e, temporary| {
         let pivot = temporary;
@@ -5040,7 +5011,7 @@ fn explosion_play_effect_sounds(
 }
 
 // Typed from 009ae6e0
-/// Applies contact, hit, decal and sound effects through the PC stack frame.
+/// Applies contact, hit.
 // open: compiler SEH cleanup after temporary construction/callback failure is not modeled.
 pub fn explosion_apply_effects(e: &mut Engine, this: Ptr) {
     let object = this.addr();
@@ -5156,8 +5127,7 @@ pub fn explosion_apply_effects(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 009b00a0
-/// `Explosion::ProcessTargets` (Xbox PDB): visits the target list, computes
-/// explosion power and radiation falloff, then applies hits and impulses.
+/// `Explosion::ProcessTargets`.
 pub fn explosion_process_targets(e: &mut Engine, this: Ptr) {
     let object = this.addr();
     e.mem.set_u8(object + 0xd6, 1);
@@ -5721,8 +5691,7 @@ fn explosion_target_impulse(e: &mut Engine, this: Ptr, actor: u32) {
 }
 
 // Typed from 009b1810
-/// `Explosion::RunLOSPick` (Xbox PDB): raycasts toward the target's world
-/// bound, then tries six offset points when the target has a controller.
+/// `Explosion::RunLOSPick`: raycasts toward the target's world bound.
 // open: compiler SEH cleanup while collectors and ray inputs are live is not modeled.
 pub fn explosion_run_los_pick(
     e: &mut Engine,

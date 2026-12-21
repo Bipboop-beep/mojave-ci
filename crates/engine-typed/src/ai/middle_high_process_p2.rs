@@ -516,26 +516,7 @@ fn check_block_end(e: &mut Engine, line: u32, start: u32, length: u16) {
 }
 
 // Typed from 00924b90
-/// `MiddleHighProcess::LoadGame` (Xbox PDB): `(process, flags, flags,
-/// object)`. Loads the low part (`0092e730`), then inside a save block
-/// (header line 0x1c20, end check line 0x1ccd) the process fields in save
-/// order: the bytes at +0x134 and +0x135; from version 0x34 the byte at
-/// +0x168 and the word at +0x170; from 0x4D the word at +0x174. When bit
-/// 0x20 of either flag word is set the process's slot +0x544 is called,
-/// the actor's targets are reloaded (`008b0b00`, 0) and its lighting
-/// property is initialised (`008b0bd0`) from `0043fcd0` (the player gets
-/// `0045bc00` when `004eaf60` is false). Then the numeric ids for +0x158
-/// and +0x140, the fields +0x108 (4 bytes), +0x1DA, +0xFC (12 bytes),
-/// +0xDC, +0x13D, +0x144, and the furniture mark (+0x148: heading, byte,
-/// point). A zero byte makes the process's slot +0x420 run with the actor;
-/// otherwise a ragdoll record of a save before version 0x2F is read and
-/// dropped. The byte at +0x13C, the animation block (flag 0x10000000,
-/// `0049ab00` with the word at +0x1C0), the numeric ids for +0x160 and
-/// +0x1BC, the effect list `00805d40`, then the version-gated fields
-/// (+0xE0 from 0x45, +0x188 and +0x189 from 0x49, the word at +0xD8 and
-/// the id list of +0xC8 from 0x65, +0x18B from 0x6D, the numeric id +0x164
-/// from 0x71). The package loading guarded by `flags & 0` is compiled out
-/// and left out here.
+/// `MiddleHighProcess::LoadGame`: `(process, flags, flags, object)`.
 pub fn middle_high_process_load_game(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -773,15 +754,7 @@ pub fn middle_high_process_load_game(
 }
 
 // Typed from 00925490
-/// `MiddleHighProcess::InitLoadGame` (Xbox PDB): `(process, a, b, object)`.
-/// Runs `LowProcess::InitLoadGame` (`00910250`) and the process's slot
-/// +0x20C (its result only guarded a compiled-out package call), then
-/// turns the saved form ids into pointers: +0x158 into an `Actor`, +0x140
-/// into a `TESObjectREFR`, +0x160 and (from version 0x71) +0x164 into
-/// magic items, +0x1BC into a magic target; resolves the effect list at
-/// +0x1B8 (`008060e0`); and from version 0x65 walks the id list at +0xC8,
-/// replacing each id by its `TESObjectREFR` and dropping the entries that
-/// no longer resolve.
+/// `MiddleHighProcess::InitLoadGame`: `(process, a, b, object)`.
 pub fn middle_high_process_init_load_game(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -998,25 +971,7 @@ fn finish_load_enter_furniture(e: &mut Engine, p: u32, actor: u32, reference: u3
 }
 
 // Typed from 00925700
-/// `MiddleHighProcess::FinishInitLoadGame` (Xbox PDB): `(process, a, b,
-/// object)`. After `BaseProcess::FinishInitLoadGame` (`008d0e80`): the
-/// object's slot +0x1B8 answers an animation object whose slot +0xD8
-/// gets (1, 0) when the signed byte at +0x13C is 1 to 4 and (0, 0) when it
-/// is any other non-zero value; the process's slot +0x1CC is run for the
-/// actor (twice for the player, with the first person and the third
-/// person animation and biped) with the byte at +0x135. Then, when the
-/// actor is in the same cell as the saved furniture reference (+0x140) and
-/// is not running a package that stops it (slot +0x22C), the furniture
-/// state (+0x13D: 1 to 4 become 1, 6 to 9 become 6) is applied through
-/// slot +0x4D8, the marker is taken, and for the states 4 and 9 the actor
-/// is moved to the marker (heading, rotated target offset, character
-/// controller position); otherwise the furniture reference and state are
-/// cleared (and the player's furniture state for the player). A state
-/// without a reference is cleared. The 3D object (see `PLAYER_GET_3D`) gets its motion set
-/// for the states 1 and 2, the active effects are finished
-/// (`00806130`), `+0x180` is set, slot +0x580 is called with (1, 0, 0),
-/// the process is queued for deferred deletion when +0x18B is set
-/// without an actor (+0x158) and slot +0x7A8 is called with the actor.
+/// `MiddleHighProcess::FinishInitLoadGame`: `(process, a, b, object)`.
 pub fn middle_high_process_finish_init_load_game(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -1571,17 +1526,7 @@ const ANIMATION_REVERT: u32 = 0x0049_a920;
 const ACTIVE_EFFECTS_REVERT: u32 = 0x0080_61b0;
 
 // Typed from 00926000
-/// `MiddleHighProcess::Revert` (Xbox PDB): `(process, flags, object)`.
-/// After `MiddleLowProcess::Revert` (`0092e9f0`): with flag 0x20, reloads
-/// the actor's targets when +0x114 is set, calls the process's slots
-/// +0x160 (0, 0, 0), +0x168, +0x16C and +0x164 with 0 and clears +0x16C.
-/// When `0055f5b0` answers true on the save/load object, resets the
-/// process: the animation (`0049a920`, for flag 0x10000000 with +0x1C0
-/// set), the active effects (`008061b0`), slot +0x294 with the actor, and
-/// every saved field to its initial value (the lists at +0xC8, +0xD0 and
-/// +0x1AC emptied, the last one deleted). The package revert guarded by
-/// `flags & 0` is compiled out and left out here. Always clears +0x248,
-/// +0x24C and +0x250.
+/// `MiddleHighProcess::Revert`: `(process, flags, object)`.
 pub fn middle_high_process_revert(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -1760,20 +1705,7 @@ fn controller_state_flags(e: &mut Engine, controller: u32, mask: u32) -> u32 {
 }
 
 // Typed from 00926690
-/// Reads what `SaveCharController` wrote back into the character
-/// controller (the engine map has no name; the counterpart of
-/// [`middle_high_process_save_char_controller`]): `(process, actor)`. With a
-/// controller (slot +0x28C) and an actor whose slot +0x22C is false: reads
-/// the movement mode (`008e2680`), +0x520, the state flags (cleared with
-/// -1, set to the read value, `006296b0`/`00629670`), from version 0x23 the
-/// position (kept as read, or replaced by the slot +0x4D4 point when slots
-/// +0x4BC and +0x4D4 answer non-zero and the actor's slot +0x100 is false)
-/// which is set on the controller, `SetChaseBip(0)` when slot +0x4BC
-/// answers 0, the 16 byte values at +0x4F0 and +0x500, the linear velocity
-/// (`00926980`), +0x540/+0x544/+0x548 (actor slot +0x100) or, from version
-/// 0x20, +0x54C/+0x548; with movement mode 2 the float at +0x544 is cleared
-/// when the controller is in water (`0088b0c0`) or has state flag 0x200
-/// (`009269f0`); from version 0x77 +0x550 and +0x558.
+/// Reads what `SaveCharController` wrote back into the character controller: `(process, actor)`.
 pub fn fn_00926690(e: &mut Engine, this: Ptr<MiddleHighProcess>, actor: u32) {
     let p = this.addr();
     let controller = e.vcall(p, 0x28c, &[]).u32();
@@ -1932,22 +1864,7 @@ fn save_field(e: &mut Engine, buffer: u32, address: u32, size: u32) {
 }
 
 // Typed from 00926a20
-/// `MiddleHighProcess::SaveGame_ov2` (Xbox PDB): `(process, buffer)`.
-/// After `MiddleLowProcess::SaveGame_ov2` (`0092ea30`) writes the
-/// process's fields in save order (+0x134, +0x135, +0x168, +0x170,
-/// +0x174, +0x108, +0x1DA, +0xFC (12 bytes), +0xDC, +0x13D, +0x144,
-/// +0x156, +0x154 (2 bytes), +0x148 (12 bytes), +0x13C, +0xE0, +0x188,
-/// +0x189, +0xD8, +0x18B, +0x1D0, +0x1D4, +0x1D8, +0x1D9, +0x228, +0x22A
-/// (2 bytes), +0x1A8, +0xE1, +0x190, +0x198, +0x19C, +0x19D, +0x234,
-/// +0x238, +0x23C, +0x244, +0x110), the form ids at +0x10C, +0x194,
-/// +0x158 and +0x140, the word after the head node of +0x118 and the
-/// counted id list at +0xC8 (the count patched in afterwards). Then the
-/// package (`008c65d0`), the animation block as a counted value when the
-/// buffer's reference (slot +0x08) exists and the buffer's save kind has
-/// bit 0x10000000, the active effects (`00806a10` with +0x1B8), the form
-/// ids of the magic items at +0x164 and +0x160 and the magic target at
-/// +0x1BC (0 for none), and the queued items of the list at +0x230
-/// (`QueuedItem::SaveGame`) as a counted value.
+/// `MiddleHighProcess::SaveGame_ov2`: `(process, buffer)`.
 pub fn middle_high_process_save_game_ov2(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -2304,22 +2221,7 @@ fn name_has_lily(e: &mut Engine, reference: u32) -> bool {
 }
 
 // Typed from 00927000
-/// `MiddleHighProcess::LoadGame_ov2` (Xbox PDB): `(process, buffer)`.
-/// The counterpart of [`middle_high_process_save_game_ov2`]: after
-/// `MiddleLowProcess::LoadGame_ov2` (`0092eaa0`) reads the same fields in
-/// the same order, with the loaded-version gates (buffer version byte:
-/// +0x23C from 10, +0x244 from 3, +0x110 from 7), the form ids at +0x10C
-/// and +0x194 (looked up and cast), +0x158 and +0x140, the word at the
-/// local, the counted id list at +0xC8 and the package (`008c6730`). When
-/// the buffer's reference (slot +0x0C) exists: a sub buffer is queued when
-/// the save kind has bit 0x10000000, and when it has bit 0x8000020 and
-/// the reference has container changes the worn item is restored through
-/// slot +0x160, the item change at +0x114 is equipped (`00571760`,
-/// slot +0x3EC), the count of +0x118 is limited to what the player has;
-/// for a creature whose name contains `"Lily"` the default worn is
-/// initialised instead. Then the active effects, the form ids of +0x164,
-/// +0x160 and +0x1BC and, from buffer version 15, the counted queued
-/// items of the list at +0x230.
+/// `MiddleHighProcess::LoadGame_ov2`: `(process, buffer)`.
 pub fn middle_high_process_load_game_ov2(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -2881,22 +2783,7 @@ fn filter_list(e: &mut Engine, head: u32, mut keep: impl FnMut(&mut Engine, u32,
 }
 
 // Typed from 009278d0
-/// `MiddleHighProcess::InitLoadGame_ov2` (Xbox PDB): `(process, buffer)`.
-/// With the buffer's reference (slot +0x0C) as the actor: runs
-/// `LowProcess::InitLoadGame_ov2` (`00910820`), turns the saved form ids
-/// at +0x158 (an `Actor`) and +0x140 (a `TESObjectREFR`) into pointers,
-/// resolves the id list at +0xC8 (dropping what does not resolve), runs
-/// the package (`008c6970`) and the active effects (`00806b00`). A
-/// furniture reference (+0x140) of form type 0x27 in the actor's cell
-/// stays; any other, or one in another cell or for an actor that fails
-/// slot +0x22C, is dropped through the process's slot +0x84; without a
-/// reference the furniture state (+0x13D) is cleared (and the player's
-/// furniture state). A reserved marker slot (+0x1A8) is reserved on the
-/// target (+0x40). With an actor `SetWeaponFlags` (`0091e780`) runs, then
-/// slots +0x6E4 and +0x7A8. The magic items at +0x164 and +0x160 and the
-/// target at +0x1BC are resolved by id; from buffer version 15 the queued
-/// items of +0x230 are kept when their object is set and preloaded, and
-/// deleted otherwise.
+/// `MiddleHighProcess::InitLoadGame_ov2`: `(process, buffer)`.
 pub fn middle_high_process_init_load_game_ov2(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -3103,14 +2990,7 @@ pub fn middle_high_process_init_load_game_ov2(
 }
 
 // Typed from 00927d70
-/// `MiddleHighProcess::FinishLoadGame` (Xbox PDB): `(process, buffer)`.
-/// With the buffer's reference (slot +0x0C) as the actor: runs
-/// `BaseProcess::FinishLoadGame` (`008d1050`), the package
-/// (`008c6b20`) and the active effects (`00806b50`). With a furniture
-/// reference (+0x140) in state 4 or 9 the actor is placed on the
-/// furniture's marker as `FinishInitLoadGame` does (no check of the
-/// index against the marker count); the process's slot +0x84 is called
-/// with the actor when the furniture has no markers.
+/// `MiddleHighProcess::FinishLoadGame`: `(process, buffer)`.
 pub fn middle_high_process_finish_load_game(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -3183,18 +3063,7 @@ const OBJECT_FLAG_4: u32 = 0x0056_2d00;
 const DEFERRED_HIDE_LIMB_DELETE: u32 = 0x0091_4ab0;
 
 // Typed from 009280f0
-/// `MiddleHighProcess::Revert_ov2` (Xbox PDB): `(process, reverter)`.
-/// After `MiddleLowProcess::Revert_ov2` (`0092eb00`): when the reverter's
-/// word at +0x2C has a bit of 0x8000020 the process's slots +0x160 (0, 0,
-/// 0), +0x168, +0x16C and +0x164 run with 0 and +0x16C is cleared. Reverts
-/// the package (`008c6c80`), takes the reverter's slot +0x0C as the actor
-/// (slot +0x4C0 with (actor, 0, 0, 0x7F) for one), resets every saved
-/// field to its initial value (the lists at +0xC8 and +0xD0 emptied,
-/// -1.0 for the float at +0x198, three words at +0x1C4 cleared), reverts
-/// the animation (`0049bb70`, for bit 0x10000000 with +0x1C0 set) and the
-/// active effects (`00806ba0`), deletes the entries of the deferred hide
-/// limb list at +0x1B0, and runs slot +0x180; with an actor and the
-/// reverter's flag `00562d00` slot +0x420 runs with the actor.
+/// `MiddleHighProcess::Revert_ov2`: `(process, reverter)`.
 pub fn middle_high_process_revert_ov2(e: &mut Engine, this: Ptr<MiddleHighProcess>, reverter: u32) {
     let p = this.addr();
     typed_call!(
@@ -3393,15 +3262,7 @@ pub fn middle_high_process_revert_ov2(e: &mut Engine, this: Ptr<MiddleHighProces
 }
 
 // Typed from 00928880
-/// `MiddleHighProcess::SaveCharController_ov2` (Xbox PDB): `(process,
-/// buffer)`. The same record as [`middle_high_process_save_char_controller`]
-/// written through the save buffer (`SAVE_DATA` with the buffer's reference,
-/// slot +0x08, as the actor): the controller's saved word (1 byte), +0x520
-/// (1 byte), the state flags (4), the position (12, when flag 0x800 is set),
-/// the 16 byte values at +0x4F0 and +0x500, the linear velocity (12), then
-/// +0x540/+0x544 (with an actor) or +0x54C, and +0x548, +0x550, +0x558.
-/// Nothing is written without a controller (slot +0x28C) or for an actor
-/// whose slot +0x22C is true.
+/// `MiddleHighProcess::SaveCharController_ov2`: `(process, buffer)`.
 pub fn middle_high_process_save_char_controller_ov2(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -3483,20 +3344,7 @@ const CONTROLLER_APPLY_VALUE: u32 = 0x0080_fb00;
 const CONSTRUCT_QUATERNION: u32 = 0x0055_32a0;
 
 // Typed from 00928a50
-/// `MiddleHighProcess::LoadCharController` (Xbox PDB): `(process, buffer)`,
-/// reading what [`middle_high_process_save_char_controller_ov2`] wrote
-/// (`LOAD_DATA` on the buffer; the buffer's reference, slot +0x0C, is the
-/// actor). With a controller (slot +0x28C): sets the movement mode
-/// (`008e2680`) from a byte, reads +0x520 (a byte), the state flags
-/// (cleared with -1, then set), the position (12, when flag 0x800 is set,
-/// set with `005620e0`), `SetChaseBip(0)` for an actor whose slot +0x214
-/// answers 0, the 16 byte values at +0x4F0 and +0x500, the linear velocity
-/// (`00926980`), +0x540/+0x544 (with an actor) or +0x54C, then +0x548,
-/// +0x550 and +0x558. For an actor in state 4 or 9 (slot +0x214) the flag
-/// 0x8000000 is set when slot +0x2B4 answers true for the furniture marker,
-/// the movement mode reset to 0, and `00928d00` receives the 16 byte value
-/// built by `005532a0` with (0.0, 0.0, 1.0, 0.0) after `0080fb00` ran with
-/// `00458b20`'s answer.
+/// `MiddleHighProcess::LoadCharController`.
 pub fn middle_high_process_load_char_controller(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -3608,19 +3456,7 @@ fn delete_object(e: &mut Engine, object: u32) {
 }
 
 // Typed from 00928d90
-/// `MiddleHighProcess::RefreshMagicShaderEffects` (Xbox PDB): `(process,
-/// actor)`. With +0x17D set, slot +0xC4 of the actor's magic shader effect
-/// (`00974cb0`) runs. With +0x17E set: slot +0x578 runs with 0 and, when the
-/// actor's saved acquire object (`008d8520`) has a slot +0x148 answer whose
-/// change form has an enchantment with a charge check (slot +8 of the
-/// enchantment's object at +0x24 with the actor, answering at most
-/// `004bd350`) and an effect setting form, slot +0x578 runs with that form.
-/// The weapon shader hit effect of slot +0x574 (`00974db0`) is refreshed, or
-/// a new one (0x6C bytes, `0081f580`, flag set with `00929260`, timer 100.0
-/// when +0x17F is set) is started and added (`00973fd0`). For the player
-/// (when `00490f80` says so) the shader effect kept at the player
-/// (`00820bf0`, `00929220`) is replaced, created or deleted to match slot
-/// +0x574. All four flags +0x17C to +0x17F are cleared.
+/// `MiddleHighProcess::RefreshMagicShaderEffects`: `(process, actor)`.
 pub fn middle_high_process_refresh_magic_shader_effects(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -3922,11 +3758,7 @@ const CELL_MOVE_REFERENCE: u32 = 0x0054_8740;
 const PROCESS_LISTS_REFERENCE_MOVED: u32 = 0x0096_e870;
 
 // Typed from 009294b0
-/// `MiddleHighProcess::MoveAttachedArrowsToParentCell` (Xbox PDB):
-/// `(process, parent)`. For every attached arrow (+0x1AC) that is not in
-/// the parent reference's cell, moves it into that cell (`00548740`) and
-/// tells the process lists (`0096e870`). Nothing happens without a parent,
-/// without the list or with an empty one.
+/// `MiddleHighProcess::MoveAttachedArrowsToParentCell`: `(process, parent)`.
 pub fn middle_high_process_move_attached_arrows_to_parent_cell(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -4024,16 +3856,7 @@ fn setting_float(e: &mut Engine, setting: u32) -> f32 {
 }
 
 // Typed from 009295c0
-/// `MiddleHighProcess::UpdateAimSequences` (Xbox PDB): `(process, actor)`.
-/// Moves the aim angle (+0x1D0) towards zero by the frame time times the two
-/// speed settings, snapping it to 0 when it crosses zero or ends strictly
-/// within the float 1e-6 (widened to double) of it. The blend of the left
-/// (+0x1C8) and right (+0x1CC) aim sequences is derived from the actor's
-/// looking angle plus the aim angle
-/// (divided by the side's setting times a degree in radians, limited with
-/// `0040ebd0` to 1.0) and the base sequence (+0x1C4) gets `1 -` the
-/// combined weight (`00404010`); each existing sequence's value is set with
-/// `00495480`.
+/// `MiddleHighProcess::UpdateAimSequences`: `(process, actor)`.
 pub fn middle_high_process_update_aim_sequences(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -4169,14 +3992,7 @@ const PROCESS_BLOCKS_IDLE: u32 = 0x008e_7c00;
 const EXTRA_PACKAGE_TYPE: u32 = 0x009f_4640;
 
 // Typed from 00929820
-/// Whether the actor is ready to play an idle for the process's package
-/// (the engine map has no name): `(process, actor)`. False when
-/// `008e7c00` says so; otherwise looks up the package's entry (slot +0x27C
-/// package, slot +0x280 index in the table of its type, replaced for 0x2A
-/// by `009f4640` of slot +0x274) and, for the 14 listed entries (0, 1, 4,
-/// 5, 6, 7, 0x1B, 0x1C, 0x1E, 0x22, 0x2C, 0x2F, 0x31, 0x36), answers the
-/// package's slot +0x13C with (actor, 0, -1.0, 0) when its type is 0 and
-/// whether the actor's path is complete (`008b3bb0`) otherwise.
+/// Whether the actor is ready to play an idle for the process's package: `(process, actor)`.
 pub fn fn_00929820(e: &mut Engine, this: Ptr<MiddleHighProcess>, actor: u32) -> bool {
     let p = this.addr();
     if typed_call!(
@@ -4287,22 +4103,7 @@ fn select_idle(e: &mut Engine, p: u32, array: u32, index: u32) {
 }
 
 // Typed from 00929960
-/// Plays the next idle of the package's idle collection on the actor (the
-/// engine map has no name): `(process, actor, force)`. The package is slot
-/// +0x27C (a type 0x1C package comes from the actor's extra data
-/// instead). Nothing happens without a package. With the idle flag (+0x110)
-/// set `force` becomes true and the timer (+0x198) is cleared. The idle is
-/// only changed when `fn_00929820` is true, the package has an idle
-/// collection, the actor an animation (slot +0x1E4) whose special idle is
-/// done (or `force`), and the actor's slot +0x234 is false. While the timer
-/// is positive it is reduced by the frame time. Otherwise the idles of the
-/// collection for the actor and the target (+0x40) are listed and, by the
-/// collection's mode (`00479e80`), one is chosen at random (not the one
-/// played before when there is a choice; timer 0.8) or the next in order
-/// (timer -1.0), cleared when it is the package's last idle (`00546930`);
-/// the idle is played through the process's slot +0x44 with (actor, idle,
-/// 2, 1, 0, 1), and `0090ac20` runs when the collection (`fn_00929d20`) asks
-/// for it at the end of the list.
+/// Plays the next idle of the package's idle collection on the actor: `(process, actor, force)`.
 pub fn fn_00929960(e: &mut Engine, this: Ptr<MiddleHighProcess>, actor: u32, force: u8) {
     let p = this.addr();
     let mut force = force != 0;
@@ -4604,11 +4405,7 @@ fn automatic_shot_interval(e: &mut Engine, p: u32, form: u32) -> f32 {
 }
 
 // Typed from 00929d40
-/// `MiddleHighProcess::ClearAutomaticShotsToFire` (Xbox PDB): `(process,
-/// clear)`. The shot counter (+0x1D4) is set to 0.0 without a weapon item
-/// (+0x114) and list (+0x118), or when the item's form is not automatic or
-/// `clear` is false; otherwise it is set to `1 / (attack speed times the
-/// base rate)` (the time between automatic shots).
+/// `MiddleHighProcess::ClearAutomaticShotsToFire`: `(process, clear)`.
 pub fn middle_high_process_clear_automatic_shots_to_fire(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -4638,15 +4435,7 @@ pub fn middle_high_process_clear_automatic_shots_to_fire(
 }
 
 // Typed from 00929df0
-/// `MiddleHighProcess::GetAutomaticShotsToFire` (Xbox PDB): `(process,
-/// actor)`. 0 without a weapon item (+0x114) or when its form is not
-/// automatic. Otherwise the shot counter (+0x1D4) is reduced by the frame
-/// time times the setting and the process's rate scale (slot +0x1B8, 1.0
-/// without one), times the VATS update multiplier when the actor is the
-/// player or the VATS target (the player's `GetPlayerUpdateMult`, the
-/// target's `GetTargetUpdateMult`), and the number of intervals
-/// (`1 / (attack speed times base rate)`) needed to bring it to zero or
-/// above is added back and answered.
+/// `MiddleHighProcess::GetAutomaticShotsToFire`.
 pub fn middle_high_process_get_automatic_shots_to_fire(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -4960,26 +4749,7 @@ fn sandbox_start_path(e: &mut Engine, p: u32, actor: u32, data: u32, reference: 
 }
 
 // Typed from 00929fc0
-/// `MiddleHighProcess::ProcessSandBox` (Xbox PDB): `(process, actor)`.
-/// Without sandbox data (`008d0430`) slot +0x288 runs with (actor, 1).
-/// Otherwise decides whether a new path is needed: with a move target
-/// (`0044edb0`) and an anchor (`00639b40`) when the target is farther than
-/// the package radius (`00676280`, as a float) plus 150.0 from the anchor
-/// (the sandbox target is forgotten, `009f4680`); else, when the actor is
-/// not pathing, when it is not at its target (`009f56b0`); else when it is
-/// pathing to a target in the same place as its path's last point and the
-/// target is farther than that radius plus 150.0 from the path location.
-/// A new path (`PathingRequest` through `Actor::BuildRequest` to the target
-/// or the package's location, `Actor::SetPathfindingGoal`) ends the call
-/// with state 1. Otherwise the state machine on the sandbox data's state
-/// (+4): 0 starts (`009f3af0`) and continues as 1; 1 moves the actor
-/// (slot +0x418 in furniture states 4 and 9, `009f4300` to state 2); 2
-/// moves to state 3 by the data's type (`0044ddc0`, the actor's slot +0x214
-/// furniture state) and continues as 3; 3 picks a new procedure when
-/// `ShouldPickNewProcedure` says so (a new path to the next location, the
-/// look-at target cleared, state 1) and runs the type's action (slots
-/// +0x844, +0x7BC, +0x84C, +0x868, +0x850) or forgets the target, then
-/// slot +0x350 runs with (actor, 0x101, 1) while the actor is pathing.
+/// `MiddleHighProcess::ProcessSandBox`: `(process, actor)`.
 pub fn middle_high_process_process_sand_box(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -5429,19 +5199,7 @@ pub fn middle_high_process_process_sand_box(
 const FURNITURE_CAN_SIT_ON: u32 = 0x0050_93f0;
 
 // Typed from 0092a9b0
-/// `MiddleHighProcess::ProcessUseFurniture` (Xbox PDB): `(process, actor,
-/// furniture)`. False when the furniture is not a furniture reference.
-/// When it is not the process's furniture (+0x140) and the actor already is
-/// in a furniture state, that state's slot +0x418 runs (states 4 and 9) and
-/// true is answered; otherwise it becomes the process's furniture
-/// (`0092c680`). The wanted furniture state is 4 when `CanSitOn` says so,
-/// else 9; an actor in another state whose slot +0x218 is true enters it
-/// (slot +0x12C with the furniture when the target (+0x40) is missing, slot
-/// +0x7C8 with (actor, 0)); in the wanted state slot +0x118 runs with 1.
-/// When `fn_00915ef0` accepts the actor the furniture is dropped (heading
-/// cleared, marker cleared, slots +0x294 and +0x288) and false is
-/// answered. In state 9 the actor's face animation data's slot +0xD4
-/// decides whether slot +0xD8 runs with (1, 0).
+/// `MiddleHighProcess::ProcessUseFurniture`: `(process, actor, furniture)`.
 pub fn middle_high_process_process_use_furniture(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -5586,13 +5344,7 @@ const PACKAGE_SET_IS_CREATED: u32 = 0x0067_4d70;
 const ACTOR_STOP_SPECIAL_IDLE: u32 = 0x008b_3ab0;
 
 // Typed from 0092ac10
-/// `MiddleHighProcess::ProcessMovementBlocked` (Xbox PDB): `(process,
-/// actor)`. Takes the time value of the process area (the one at +0xE4 when
-/// slot +0x20C answers non-zero, else the one at +4) and compares the
-/// absolute difference between the calendar's hour and that value with
-/// 0.05: when at least that, slot +0x288 runs with (actor, 1) and the
-/// package behind the area (+4) is marked created (`TESPackage::SetIsCreated`
-/// with 1); otherwise `008b3ab0` runs on the actor.
+/// `MiddleHighProcess::ProcessMovementBlocked`: `(process, actor)`.
 pub fn middle_high_process_process_movement_blocked(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -5812,22 +5564,7 @@ fn patrol_wait(e: &mut Engine, reference: u32) -> f32 {
 }
 
 // Typed from 0092b030
-/// `MiddleHighProcess::ProcessPatrolTravelingToNextRef` (Xbox PDB):
-/// `(process, actor, data)`. When the actor waits on a path (`008b3b90`)
-/// slot +0x858 runs with (actor, data). With a patrol reference the
-/// movement is set: mode 0x101, or, when `0067a480` allows it for the
-/// package and the reference is farther than 64.0, the mode of slot
-/// +0x34C with (actor, distance, the package radius from the actor to its
-/// location (`TESPackage::GetPackageRadiusActorToLocation`, Xbox PDB), twice
-/// that, 0, 0);
-/// then slot +0x350 runs with (actor, mode, running). A furniture
-/// reference (form type 0x27) is used through slot +0x844 and, when it is
-/// the process's furniture in furniture state 3 or 8, slot +0x860 runs; the
-/// call ends. Otherwise the arrival is decided from the horizontal offset
-/// to the reference (against the squared patrol radius, plus 50.0 and a
-/// wait of 0 while the actor still travels) and the height offset (against
-/// 180 squared): slot +0x860 runs on arrival and slot +0x858 while still
-/// travelling.
+/// `MiddleHighProcess::ProcessPatrolTravelingToNextRef`: `(process, actor, data)`.
 pub fn middle_high_process_process_patrol_traveling_to_next_ref(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -6021,18 +5758,7 @@ const AT_REF_HEIGHT_LIMIT: f64 = 180.0;
 const ACTOR_PLAYING_LOWER_BODY_IDLE: u32 = 0x008b_a530;
 
 // Typed from 0092b570
-/// `MiddleHighProcess::ProcessPatrolAtRef` (Xbox PDB): `(process, actor,
-/// data)`. Without a patrol reference: slot +0x858 runs with (actor, data)
-/// when `SetNextReferenceForPatrol(data, 1)` finds another, else slot
-/// +0x284 with -1. With one, when the actor's path is complete and the
-/// actor is farther from the reference than the patrol radius (squared) or
-/// above the height limit (180), slot +0x858 runs and the call ends.
-/// Otherwise the wait value of the reference's extra data decides: when it
-/// is positive for a type 0x30 reference slot +0x868 runs with (actor,
-/// reference); the elapsed time (data +8) grows by the frame time and,
-/// once at least the wait and unless the actor is playing a lower body
-/// special idle (`008ba530`), the next reference is taken (slot +0x858) or
-/// slot +0x288 runs with (actor, 1).
+/// `MiddleHighProcess::ProcessPatrolAtRef`: `(process, actor, data)`.
 pub fn middle_high_process_process_patrol_at_ref(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -6169,13 +5895,7 @@ const BODY_PART_DATA_GET_BODY_PART: u32 = 0x005e_50f0;
 const BODY_PART_NODE_NAME: u32 = 0x0043_b230;
 
 // Typed from 0092b830
-/// `MiddleHighProcess::StoreDamageNodes` (Xbox PDB): `(process, root,
-/// data)`. For each of the 15 body part entries of `data` (`006a9540`, the
-/// array at +0x34) that exists, finds its node under `root` (`004aae30`
-/// with the entry's name, `007fa950`) and stores it at the entry's slot
-/// (`005e5300`, +0x1DC + 4 * slot). The data's body parts 1 and 0
-/// (`BGSBodyPartData::GetBodyPart`) with a node name (`0043b230`) have
-/// their nodes found under `root` and stored at +0x218 and +0x21C.
+/// `MiddleHighProcess::StoreDamageNodes`: `(process, root, data)`.
 pub fn middle_high_process_store_damage_nodes(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -6539,16 +6259,7 @@ const PROJECTILE_CLONE_CONSTRUCT: u32 = 0x004b_0da0;
 const HANDLE_DESTRUCT: u32 = 0x0040_c110;
 
 // Typed from 0092bd00
-/// `MiddleHighProcess::TryReserveProjectileClones` (Xbox PDB): `(process,
-/// actor)`. Does nothing when the word list at +0x120 already has a first
-/// word, or the one at +0x11C has none or fails `0043caa0`. The items
-/// behind slots +0x148 and +0x14C must both exist; the inventory entry of
-/// the first item's form for the actor (`00525a90`) gives a count
-/// (`004fe080`); when positive the entry's object at +0x3C answers (slot
-/// +0x14 with a handle) and `004472a0` runs with the word at `0x011c3b3c`;
-/// with the handle's object having a node name (`0043b230`) a 12 byte
-/// clone object is built (`004b0da0` with the name and the count) and taken
-/// by the list at +0x120 (`0092c8b0`). The handle is destructed.
+/// `MiddleHighProcess::TryReserveProjectileClones`: `(process, actor)`.
 pub fn middle_high_process_try_reserve_projectile_clones(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -6697,10 +6408,7 @@ pub fn middle_high_process_try_reserve_projectile_clones(
 const DEFERRED_HIDE_CONSTRUCT: u32 = 0x0092_c0c0;
 
 // Typed from 0092bff0
-/// `MiddleHighProcess::DeferHideDismemberedLimb` (Xbox PDB): `(process, a,
-/// b, c, d)`. Builds a 0x14 byte entry (`0092c0c0`): float at +0 set to 0.0,
-/// `a` at +4, `b` and `c` assigned to the pointers at +8 and +0xC, byte `d`
-/// at +0x10; the entry is appended to the list at +0x1B0.
+/// `MiddleHighProcess::DeferHideDismemberedLimb`: `(process, a, b, c, d)`.
 pub fn middle_high_process_defer_hide_dismembered_limb(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -6768,15 +6476,7 @@ const ACTOR_FILL_BONE_ARRAY: u32 = 0x008b_6ff0;
 const ACTOR_HIDE_DISMEMBERED_LIMB: u32 = 0x008b_6290;
 
 // Typed from 0092c120
-/// `MiddleHighProcess::UpdateDeferredHideDismemberedLimbs` (Xbox PDB):
-/// `(process, actor, delta)`. Walks the list at +0x1B0 of entries made by
-/// `DeferHideDismemberedLimb`. An entry whose +8 pointer is null or points
-/// at something whose second word is at most 1 (or likewise for its +0xC
-/// pointer) is finished; otherwise, once its float at +0 (grown by `delta`)
-/// exceeds the game setting (the VATS-mode setting while the VATS object's
-/// mode is 4), the actor's bone array is filled and the limb hidden, and
-/// the entry is finished. A finished entry is deleted and removed from the
-/// list.
+/// `MiddleHighProcess::UpdateDeferredHideDismemberedLimbs`: `(process, actor, delta)`.
 pub fn middle_high_process_update_deferred_hide_dismembered_limbs(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -6899,12 +6599,7 @@ pub fn middle_high_process_update_deferred_hide_dismembered_limbs(
 const NOT_EMPTY: u32 = 0x0049_3830;
 
 // Typed from 0092c340
-/// `MiddleHighProcess::HasMovementAnim` (Xbox PDB): `(process, group)`.
-/// Without the object at +0x1C0, or when `00493830` of it is true, or for
-/// a group outside the cached range, the answer is yes. Otherwise a
-/// two-bit cache at +0x22C per group (1 loaded, 2 not loaded) answers,
-/// and a miss asks `Animation::GroupLoaded` of that object, records it and answers its byte
-/// as it is (92c3c3, 92c3ee).
+/// `MiddleHighProcess::HasMovementAnim`: `(process, group)`.
 pub fn middle_high_process_has_movement_anim(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -6985,8 +6680,7 @@ fn make_hit_data(e: &mut Engine, process: u32, offset: u32) -> bool {
 }
 
 // Typed from 0092c4a0
-/// `MiddleHighProcess::ClearLastHitData` (Xbox PDB): makes the `HitData` at
-/// +0x240 when missing (a fresh one is left as constructed), otherwise
+/// `MiddleHighProcess::ClearLastHitData`: makes the `HitData` at +0x240 when missing, otherwise
 /// clears it.
 pub fn middle_high_process_clear_last_hit_data(e: &mut Engine, this: Ptr<MiddleHighProcess>) {
     let p = this.addr();
@@ -7001,8 +6695,7 @@ pub fn middle_high_process_clear_last_hit_data(e: &mut Engine, this: Ptr<MiddleH
 }
 
 // Typed from 0092c5e0
-/// `MiddleHighProcess::ClearLastAttackHitData` (Xbox PDB): as
-/// `ClearLastHitData` for the `HitData` at +0x254.
+/// `MiddleHighProcess::ClearLastAttackHitData`: as `ClearLastHitData` for the `HitData` at +0x254.
 pub fn middle_high_process_clear_last_attack_hit_data(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,
@@ -7019,12 +6712,7 @@ pub fn middle_high_process_clear_last_attack_hit_data(
 }
 
 // Typed from 0092c680
-/// `MiddleHighProcess::ClearFurnitureMarker` (Xbox PDB): unless the
-/// save/load object's flag (`0042ce10`) or the data handler's byte
-/// (`004226e0`) is set, un-reserves the marker slot (byte +0x144) of the
-/// furniture reference at +0x140; then resets the slot to 0x7F, the
-/// furniture mark at +0x148 to heading 0.0, its byte +0xE to 0 and its
-/// origin point.
+/// `MiddleHighProcess::ClearFurnitureMarker`.
 pub fn middle_high_process_clear_furniture_marker(e: &mut Engine, this: Ptr<MiddleHighProcess>) {
     let p = this.addr();
     let save_load = e.global::<u32>(SAVE_LOAD_GAME);
@@ -7099,12 +6787,7 @@ const CACHED_FLAG_SET: u32 = 0x008a_cf70;
 const EXTRA_LIST_BYTE: u32 = 0x0041_8a80;
 
 // Typed from 0092c720
-/// `MiddleHighProcess::CheckCachedValueFlags` (Xbox PDB): `(this, actor)`.
-/// Sets flag 0x20000000 of `this` to whether the value 0x10 read through
-/// slot +0x20 of the object at the actor's +0xA4 exceeds the one read
-/// through slot +0xC (each a float in `ST0`), flag 0x40000000 the same for
-/// the value 0x16, and flag 0x10000000 from `00418a80` of the actor's
-/// extra data list (`005d43c0`), all through `008acf70`.
+/// `MiddleHighProcess::CheckCachedValueFlags`: `(this, actor)`.
 pub fn middle_high_process_check_cached_value_flags(
     e: &mut Engine,
     this: Ptr<MiddleHighProcess>,

@@ -217,16 +217,7 @@ fn load_chance_global(e: &mut Engine, this: Ptr, file: Ptr) {
 }
 
 // Typed from 0050af60
-/// `TESLevCreature`'s load (unnamed in the engine map; the class by the
-/// form type 0x2c and the vtables its constructor sets), `thiscall`,
-/// `RET 4`: the file. Answers false for another record type. Otherwise
-/// `TESForm::LoadForm`, then each chunk: `EDID` (vtable `+0x134`), `OBND`
-/// (vtable `+0xe0`), `LVLD` (chance of none), `LVLF` (the flags byte at
-/// +0x3d, size 0), `LVLG` (the chance global), `LVLO`/`COED` (objects and
-/// their extras), `MODL`/`MODT`/`MODD`/`MOSD` (`TESModel::LoadModelChunk` on
-/// the model at +0x4c) and `MODS` (texture swaps: the chunk into a stack
-/// block of its size, unpacked with `00403570`'s word). At the end
-/// `00484ab0` with 0; answers true.
+/// `TESLevCreature`'s load, `thiscall`, `RET 4`: the file.
 pub fn fn_0050af60(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     if typed_call!(
         crate::forms::FAMILY,
@@ -354,12 +345,7 @@ pub fn fn_0050af60(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 }
 
 // Typed from 0050b560
-/// `TESLevItem`'s load (unnamed in the engine map; the class by the form
-/// type 0x34 and the vtables its constructor sets), `thiscall`, `RET 4`: the
-/// file. As `0050af60` without the model chunks: answers false for another
-/// record type; otherwise `TESForm::LoadForm`, then `EDID`, `OBND`, `LVLD`,
-/// `LVLF`, `LVLG` and `LVLO`/`COED` (remembering the last object in its own
-/// static), `00484ab0` with 0 at the end; answers true.
+/// `TESLevItem`'s load, `thiscall`, `RET 4`: the file.
 pub fn fn_0050b560(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     if typed_call!(
         crate::forms::FAMILY,
@@ -455,11 +441,7 @@ fn new_form_list(e: &mut Engine) -> u32 {
 }
 
 // Typed from 0050ba30
-/// The type-0x4C leveled form's load (`thiscall`, `RET 4`: the file): false for another
-/// record type; otherwise `TESForm::LoadForm`, then each chunk: `EDID` (vtable +0x134),
-/// `OBND` (vtable +0xE0), `LVLD` (chance of none), `LVLF` (the flags byte at +0x3D, size 0),
-/// `LVLG` (the chance global), `LVLO`/`COED` (objects and their extras, the last object
-/// kept in `011c8f98`); at the end `00484ab0` with 0; true.
+/// The type-0x4C leveled form's load.
 pub fn fn_0050ba30(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     if typed_call!(
         crate::forms::FAMILY,
@@ -527,16 +509,7 @@ pub fn fn_0050ba30(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 }
 
 // Typed from 0050bd60
-/// Picks an entry of the leveled list at +0x30 (`RET 0x14`): clears `*form` and the 16-bit
-/// `*count`; when the chance of none (vtable slot 0x10 of the list, a byte) is above a
-/// random number modulo 100 (`00487f50`), nothing. Otherwise walks the entries
-/// (`00717e50`, each entry's level the 16-bit word at +6) while their level is at most
-/// `level` and, for entries whose form casts to `01183140`, the skill `0040ca30` gives for
-/// `004065e0` of its +0xC part is `owner`; the highest level seen (a level above the best
-/// one, kept unless `004877e0` says to use all) starts a new run, an equal or lower one
-/// lengthens it. Among the run a random one (`00487f50` modulo its length) is taken: its
-/// form (+0) and count (+4), and when the form casts to `01187818` and `recurse` is set,
-/// the pick of that list instead (recursively, the count multiplied).
+/// Picks an entry of the leveled list at +0x30.
 #[allow(clippy::too_many_arguments)]
 pub fn fn_0050bd60(
     e: &mut Engine,
@@ -744,11 +717,7 @@ pub fn fn_0050bf90(e: &mut Engine, this: Ptr, owner: u32, level: u16) -> u32 {
 }
 
 // Typed from 0050c1d0
-/// The forms of all six owners (`RET 4`): for each index 0..6, the owner `0040ca10` gives,
-/// `actor`'s +0xA4 part's vtable slot 8 for it (the level), the forms `0050c000` gives,
-/// each new one (`005f65d0` says whether it is in) added to one form list made on the first
-/// (`operator new(8)`, `0096a2d0`); each per-index list is emptied (`00470470`) and deleted
-/// (`004702f0` with 1). Answers the form list, or null.
+/// The forms of all six owners.
 pub fn fn_0050c1d0(e: &mut Engine, this: Ptr, actor: u32) -> u32 {
     let mut result = 0u32;
     e.with_stack(4, |e, local| {

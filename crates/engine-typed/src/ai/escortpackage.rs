@@ -55,12 +55,7 @@ fn node_item(e: &mut Engine, node: u32) -> u32 {
 }
 
 // Typed from 009f0a80
-/// `EscortActorPackageData::GetNumEscortedActorsOfType` (Xbox PDB): first
-/// drops every escorted actor whose `00440d80` flag is set or that could not
-/// be following `leader` (`Actor::CouldBeFollowing`); after a removal the
-/// walk restarts at the head unless the list is now empty (then it goes on
-/// from the node it had read next). Then counts the escorted actors that
-/// match `form` (`0055d3b0`).
+/// `EscortActorPackageData::GetNumEscortedActorsOfType`.
 pub fn escort_actor_package_data_get_num_escorted_actors_of_type(
     e: &mut Engine,
     this: Ptr<EscortActorPackageData>,
@@ -131,9 +126,7 @@ pub fn escort_actor_package_data_get_num_escorted_actors_of_type(
 }
 
 // Typed from 009f0bb0
-/// `EscortActorPackageData::SaveGame` (Xbox PDB): the package's form id,
-/// then the escorted actors' form ids as a variable-sized count followed by
-/// the ids (null items skipped).
+/// `EscortActorPackageData::SaveGame`.
 pub fn escort_actor_package_data_save_game(
     e: &mut Engine,
     this: Ptr<EscortActorPackageData>,
@@ -189,11 +182,7 @@ pub fn escort_actor_package_data_save_game(
 }
 
 // Typed from 009f0cf0
-/// `EscortActorPackageData::InitLoadGame` (Xbox PDB): turns each loaded form
-/// id in the list into its `Actor` (lookup and checked cast); an item that
-/// is null or not an actor is removed (the head through `0063f7b0`, a later
-/// node through `00905330` on the previous node). Then `pActor` is
-/// `owner`'s slot 0x0C.
+/// `EscortActorPackageData::InitLoadGame`.
 pub fn escort_actor_package_data_init_load_game(
     e: &mut Engine,
     this: Ptr<EscortActorPackageData>,

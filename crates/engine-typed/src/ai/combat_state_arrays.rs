@@ -72,12 +72,6 @@ fn simple_array_set_size(
 }
 
 // Typed from 009a32a0
-/// `BSSimpleArray<PathingCoverLocation, 1024>::SetSize` (by its element size 0x54 and its
-/// callers; `thiscall`, `RET 8`): size 0 empties the array (`006dbde0` with `shrink`);
-/// growing past the reservation allocates through slot 4 (empty array) or reallocates
-/// (`006dbfc0`), then constructs the new elements (`006dbe40`); shrinking destroys the
-/// elements past `size` (`006dbee0`) and, with `shrink` and at most a quarter of the
-/// reservation in use, reallocates to `size`.
 pub fn fn_009a32a0(e: &mut Engine, this: Ptr<BSSimpleArray>, size: u32, shrink: u8) {
     let instance = ArrayInstance {
         release: 0x006d_bde0,
@@ -90,9 +84,6 @@ pub fn fn_009a32a0(e: &mut Engine, this: Ptr<BSSimpleArray>, size: u32, shrink: 
 }
 
 // Typed from 009a3480
-/// `BSSimpleArray<..., 1024>::SetSize` for 8-byte elements (the unreachable cover
-/// locations; `thiscall`, `RET 8`): as `009a32a0` with `008454f0`, `006a2770`, `009a3950`
-/// and `0072ba80`.
 pub fn fn_009a3480(e: &mut Engine, this: Ptr<BSSimpleArray>, size: u32, shrink: u8) {
     let instance = ArrayInstance {
         release: 0x0084_54f0,
@@ -105,9 +96,6 @@ pub fn fn_009a3480(e: &mut Engine, this: Ptr<BSSimpleArray>, size: u32, shrink: 
 }
 
 // Typed from 009a3610
-/// `BSSimpleArray<..., 1024>::SetSize` for 0x14-byte elements (the unreachable locations;
-/// `thiscall`, `RET 8`): as `009a32a0` with `008454f0`, `009a3c50`, `009a3a80` and
-/// `0072ba80`.
 pub fn fn_009a3610(e: &mut Engine, this: Ptr<BSSimpleArray>, size: u32, shrink: u8) {
     let instance = ArrayInstance {
         release: 0x0084_54f0,

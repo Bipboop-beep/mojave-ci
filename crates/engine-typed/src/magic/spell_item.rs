@@ -38,11 +38,7 @@ fn as_spell_item(e: &mut Engine, other: u32) -> u32 {
 }
 
 // Typed from 0040e3c0
-/// Unnamed in the engine map (`thiscall` on the `MagicItem` base at +0x18,
-/// `RET 4`): whether `other` (a `MagicItem`) differs from this spell: true
-/// when it is not a `SpellItem`, or when its spell type (the `MagicItem`
-/// virtual slot +0x18), cost override (+0x38), level override (+0x3c; each
-/// `other`'s first) or flags byte (+0x40) differs from this spell's.
+/// Unnamed in the engine map.
 pub fn fn_0040e3c0(e: &mut Engine, this: Ptr, other: u32) -> bool {
     let other = as_spell_item(e, other);
     if other == 0 {

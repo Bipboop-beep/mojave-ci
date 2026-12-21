@@ -24,16 +24,7 @@ const TILE_RELEASE_004459E0: u32 = 0x0044_59e0;
 const FREE: u32 = 0x0040_1030;
 
 // Typed from 007f7380
-/// Unnamed (`thiscall` on a list box, `RET 8`: the node to remove and the node before
-/// it): false without a node. Removes the node's item: when it is the selected tile
-/// (+0x10) the selection moves to the next item's tile (or the previous one's, when not
-/// the same node) and the interface focuses it (`SetCurrentFocusTarget(tile, 0xfc3,
-/// 1)`); with a parent tile (+0xc) and the item's byte +8 set, the parent's
-/// `"_num_filtered"` is lowered by one; the item's tile is deleted (slot 0 with 1), with
-/// flag 1 (`007242c0`) its +4 released (`004459e0`), and the item freed. The node is
-/// unlinked: the list's own head (+4) takes the second node's item and next (the second
-/// node deleted), or becomes empty; any other node is skipped by the previous one and
-/// deleted. With flag 0 the box is synchronised. True.
+/// Unnamed: false without a node.
 pub fn fn_007f7380(e: &mut Engine, this: Ptr, node: u32, previous: u32) -> bool {
     let base = this.addr();
     if node == 0 {

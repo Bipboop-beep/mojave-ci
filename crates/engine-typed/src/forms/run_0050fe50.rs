@@ -63,16 +63,7 @@ const NODE_SET_LIST: u32 = 0x0098_4f60;
 const LIST_HOLDER: u32 = 0x011c_3f2c;
 
 // Typed from 0050fe50
-/// The object's 3D for a reference (thiscall(reference)): with the model
-/// path (`0050fd90`), for a reference that `00444ed0` accepts and whose base
-/// form is not of type 0x1E, the model is looked up (`FindModel`, its
-/// `0092c870` when found) and a new `BSFadeNode` is the result (null when
-/// the 0xE4-byte allocation fails). Otherwise, with the LOD multiplier, a
-/// reference whose scale is not 1.0 (NaN included) looks up the scaled
-/// model (`GetScaledModelFileName` into a stack buffer): when found, its
-/// `0092c870` runs, its node (`0043b230`) is the result and the counter at
-/// `011c90ac` grows. Without a result, `ModelLoader::LoadFile(path, LOD
-/// multiplier, 1, 0, 0, 0)`.
+/// The object's 3D for a reference.
 pub fn fn_0050fe50(e: &mut Engine, this: Ptr, reference: Ptr) -> u32 {
     // The seam at `0x0050FE8B` (JIP LN NVSE's GetModelPath), in place of the model path call: an
     // answer is the reference's own path.
@@ -269,10 +260,7 @@ pub fn fn_0050fe50(e: &mut Engine, this: Ptr, reference: Ptr) -> u32 {
 }
 
 // Typed from 00510130
-/// Unlinks `node` from the list (count `+0`, head `+4`, tail `+8`): the head
-/// moves to its next node and the tail to its previous one when it is
-/// either, its neighbours are linked to each other, its list is cleared
-/// (`00984f60(0)`) and the count drops.
+/// Unlinks `node` from the list.
 pub fn fn_00510130(e: &mut Engine, this: Ptr, node: u32) {
     let base = this.addr();
     if node == e.mem.u32(base + 4) {
@@ -331,13 +319,7 @@ pub fn fn_00510130(e: &mut Engine, this: Ptr, node: u32) {
 }
 
 // Typed from 005101e0
-/// Links `node` into the list after `previous` (null: at the front) and
-/// returns it. When this list is the one `00726070` gives for the object at
-/// `011c3f2c`, `00401170` runs on the node first (its result unused). The
-/// node's previous is `previous`; its next is `previous`'s next (null without
-/// `previous`), which then points back at it, and `previous` points at it;
-/// it becomes the head when it has no previous and the tail when it has no
-/// next; the count grows and the node's list is set (`00984f60(this)`).
+/// Links `node` into the list after `previous` and returns it.
 pub fn fn_005101e0(e: &mut Engine, this: Ptr, previous: u32, node: u32) -> u32 {
     let holder = e.global::<u32>(LIST_HOLDER);
     let list = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, holder));
@@ -418,9 +400,7 @@ pub fn fn_005101e0(e: &mut Engine, this: Ptr, previous: u32, node: u32) -> u32 {
 }
 
 // Typed from 005102e0
-/// Deletes every node from the tail back (each one's virtual `+0x10` with
-/// 1, after reading its previous node), then clears the count, head and
-/// tail.
+/// Deletes every node from the tail back, then clears the count, head and tail.
 pub fn fn_005102e0(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     while e.mem.u32(base + 8) != 0 {

@@ -96,20 +96,7 @@ fn in_range(e: &mut Engine, actor: u32, owner: u32, candidate: u32, range: f32) 
 }
 
 // Typed from 009a60e0
-/// Unnamed in the engine map (`cdecl`, two words; the removed `crates/world/src/melee.rs` traced it):
-/// the actor `actor` should go for within `range`. The object its slot `+0x428` gives
-/// (as a reference, `004030b0`) is answered when `009a6ae0` passes for it and it is within
-/// `range` (`009a64d0` with 1); when it is set but fails, 0. Without one, the actors of the
-/// list `00717e50` gives (count `005be5c0`, elements `00968670`; an element counts when its
-/// slot `+0x100` is true) are searched, skipping one whose slot `+0x22c` is true while the
-/// array at `0x011f2250` holds 4 items: each that passes the filter (`in_range`) and is
-/// reached with a distance no larger than the best so far becomes the best, and so does each
-/// reference in its follower list (`005d43c0`, `00422700`, from `+0xc`) that is set, has
-/// process type 0 (`00931850`) and passes the same filter (the owner's slot `+0x22c` is
-/// asked, not the follower's). The player, when not `actor`, then replaces the best when
-/// within `range` and reached no farther (the best distance is not updated). A best
-/// actor that `actor` must see (slot `+0x360`) but does not (`Actor::LineOfSight` of the
-/// player with 1, it, 1, 0, 0) gives 0.
+/// Unnamed in the engine map: the actor `actor` should go for within `range`.
 pub fn fn_009a60e0(e: &mut Engine, actor: u32, range: f32) -> u32 {
     let target = if e.vcall(actor, 0x428, &[]).u32() == 0 {
         0

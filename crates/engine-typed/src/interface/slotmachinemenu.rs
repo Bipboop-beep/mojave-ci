@@ -111,12 +111,7 @@ fn release_model(e: &mut Engine, path: u32) {
 }
 
 // Typed from 007c0870
-/// The `SlotMachineMenu` destructor (`thiscall`): the vtable `010764dc`; `00969b20` on the
-/// player; the casino's machine model (7) and the three reel models released; the model
-/// node detached from the scene (vtable +0xe8 of `00450b80(1)`), `00b5d180`, `00572160`; the
-/// geometry, camera, model and animation manager cleared, the reels and reel animations
-/// cleared, the eight reel textures dropped; `pCasino` and `pMe` cleared; the reel textures
-/// destroyed (`00ec5fce` with `0045cec0`) and the menu base destroyed.
+/// The `SlotMachineMenu` destructor.
 pub fn fn_007c0870(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
     let base = this.addr();
     e.mem.set_u32(base, SLOT_MENU_VTABLE);

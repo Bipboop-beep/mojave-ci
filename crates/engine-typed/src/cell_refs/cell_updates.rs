@@ -317,19 +317,8 @@ fn place_by_kind(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr, node:
 }
 
 // Typed from 005497c0
-/// Finds the multibound room node of the cell's loaded data whose bound
-/// contains `node` (a reference's 3D) and attaches `node` under it, using
-/// `key`, the room's key in the loaded data's map at `+0x3C` (`ret 0x14`).
-///
-/// The position tested is the center of `node`'s world bound, or the center
-/// of the reference's occlusion plane when it has one. Without
-/// `check_bounds` an entry counts as found as soon as the room's slot `0x108`
-/// test accepts the position; with it the room's slot `0x110` test of the
-/// world bound may accept too. `*found_out` is set (and the result is true
-/// unless `check_bounds` is set and no second room contained the node).
-///
-/// The unreachable frustum test (its flag is never set) and the NiFrustum
-/// copy that only feeds it are left out.
+/// Finds the multibound room node of the cell's loaded data whose bound contains `node` and
+/// attaches `node` under it, using `key`, the room's key in the loaded data's map at `+0x3C`.
 pub fn fn_005497c0(
     e: &mut Engine,
     this: Ptr<TESObjectCELL>,
@@ -674,28 +663,7 @@ fn slot_get(e: &mut Engine, slot: Ptr) -> u32 {
 }
 
 // Typed from 0054a070
-/// Re-parents the loaded 3D of `reference` under the node of the cell's 3D
-/// that fits it (`ret 0xc`). `update_all` forces the search even when the
-/// reference does not need it; `check_bounds` (a byte) tests rooms by bound
-/// instead of looking at the room the reference is keyed to.
-///
-/// Does nothing without a 3D, for the forms at `011ca23c` and `011ca238`,
-/// or when the 3D already hangs under child 4. Otherwise, when the setting
-/// at `011ca118` has text, the reference has no room key (extra data entry
-/// `0x63`) and its base form type is not one of 0x2A..0x2D, 0x33 or 0x51 (it
-/// "needs" a room), or when `update_all` is set, the 3D is placed by
-/// trying, in order:
-///
-/// 1. the room of the reference's key and of the references linked to it
-///    ([`fn_005497c0`]), unless `check_bounds`;
-/// 2. every room of the loaded data's map at `+0x3C` that was not visited
-///    yet (`walk_room_map`);
-/// 3. the portal graph's rooms: the single one whose bound intersects the
-///    3D takes it, several send it under child 4;
-/// 4. child 0 of the cell's 3D for an actor, child 3 otherwise.
-///
-/// Finally a reference with an occlusion plane and no key hands the plane
-/// to the portal graph. The compiler's exception frame is not translated.
+/// Re-parents the loaded 3D of `reference` under the node of the cell's 3D that fits it.
 pub fn fn_0054a070(
     e: &mut Engine,
     this: Ptr<TESObjectCELL>,
@@ -1426,24 +1394,7 @@ fn below_position_limit(e: &mut Engine, address: u32) -> bool {
 }
 
 // Typed from 0054c030
-/// `TESObjectCELL::CalcRefCenterPoint` (Xbox PDB), `ret 4`: writes to `out`
-/// the centre of the box that holds the references of the cell. `out` starts
-/// as the default vector (`011f426c`). Under the reference lock, every
-/// reference with a base form whose type is neither `0x1E` nor in `0x2A..=
-/// 0x2D` takes part: when it lies more than 30000.0 away on x or y, or (from
-/// the second reference on) outside the box scaled by the limit at
-/// `0102efc0`, and has the extra data entry of type `0x0F`, the message at
-/// `0102ef68` is printed and the reference is put back at its start position
-/// (`virtual 0x170`); when it still is out of range afterwards, or has no such
-/// entry, the message at `0102ef18` is printed and the reference is moved to
-/// the placement [`tes_object_cell_get_coc_placement_info`] finds and left
-/// out of the box. Every other reference widens the box by its position.
-/// With at least one reference, the box is checked against the limit (an
-/// error message with the cell's name and extents when it is too large) and
-/// `out` becomes its centre.
-///
-/// The `006815c0` calls the compiler makes on its vector temporaries (they
-/// return `this`) are kept.
+/// `TESObjectCELL::CalcRefCenterPoint`, `ret 4`.
 pub fn tes_object_cell_calc_ref_center_point(e: &mut Engine, this: Ptr<TESObjectCELL>, out: Ptr) {
     copy_vector(e, out.addr(), DEFAULT_VECTOR);
     e.with_stack(0x100, |e, frame| {

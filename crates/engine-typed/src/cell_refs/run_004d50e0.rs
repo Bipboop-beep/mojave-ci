@@ -35,13 +35,7 @@ fn coefficient(e: &Engine, index: u32) -> u32 {
 }
 
 // Typed from 004d50e0
-/// No map name: the lip-sync value of the animation at game frame `frame`:
-/// the strongest scaled phoneme of that frame (weight times its
-/// coefficient; the first of equals), its weight smoothed over the
-/// neighbouring frames (five frames when two exist on each side, else the
-/// frame and the previous one, else the frame and the next one, else the
-/// frame alone), times its coefficient. 0 for a frame before the start
-/// (the difference negative) or past the last.
+/// No map name: the lip-sync value of the animation at game frame `frame`.
 pub fn fn_004d50e0(e: &mut Engine, this: Ptr<LipSynchAnim>, frame: u32) -> f32 {
     let index = frame.wrapping_sub(e.get(this, LipSynchAnim::iStartingFrame) as u32);
     let count = e.get(this, LipSynchAnim::iNumFrames);

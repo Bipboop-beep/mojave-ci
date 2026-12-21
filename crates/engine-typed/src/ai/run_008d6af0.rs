@@ -47,12 +47,7 @@ fn new_object(e: &mut Engine, size: u32, constructor: u32) -> u32 {
 }
 
 // Typed from 008d6bb0
-/// The full set-up for `object` (the engine map has no name): the member
-/// at +8 is given the object (`0041fd00`) and the object's value
-/// (`0045bbe0`, `00a694a0`); a new `BSMultiBoundSphere` (0x1C bytes), a new
-/// `BSMultiBound` (0x10) and a new `BSMultiBoundNode` (0xB4) go into the
-/// pointers at +0xA0, +0x9C and +0x98 (null when an allocation fails); the
-/// bound gets the sphere (`004addc0`) and the node the bound (`00439920`).
+/// The full set-up for `object`.
 pub fn fn_008d6bb0(e: &mut Engine, this: Ptr, target: u32) {
     let object = this.addr();
     typed_call!(

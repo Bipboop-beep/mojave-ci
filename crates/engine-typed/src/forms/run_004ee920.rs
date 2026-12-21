@@ -13,11 +13,7 @@ const POINTER_DESTRUCTOR: u32 = 0x0045_cec0;
 const POINTER_STORE: u32 = 0x006e_5cc0;
 
 // Typed from 004ee920
-/// Unnamed in the engine map (`thiscall`, plain `RET`): deletes the singly linked chain
-/// that starts at `this + 4` (each node unlinked by clearing its next word at `+4`, then
-/// its scalar deleting destructor `004ee360` with flags 1), then constructs a null
-/// `NiPointer` temporary (`00633c90`), passes it to `006e5cc0` on `this` and destroys it
-/// (`0045cec0`).
+/// Unnamed in the engine map.
 pub fn fn_004ee920(e: &mut Engine, this: Ptr) {
     let head = this.addr() + 4;
     while e.mem.u32(head) != 0 {

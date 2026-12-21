@@ -31,15 +31,8 @@ const EDITOR: u32 = 0x34;
 const JIP_TEXT_INPUT_CLOSE: u32 = 0x007e_66a0;
 
 // Typed from 007e66a0
-/// Click handler (a virtual slot, `+0xc`): button 1 stores the editor's
-/// text in the global string at `011daed8` and closes the menu. The second
-/// word (the clicked tile, substituted from the first three tiles when 0)
-/// is not used afterwards.
-///
-/// `0x7E66A0` (JIP LN NVSE's `TextInputClose`, a jump at this function's
-/// start while JIP's text input menu is open): the seam is asked first with
-/// the menu, the button and the tile, and an answer replaces the whole
-/// function. While the hook has no user: one load.
+/// Click handler: button 1 stores the editor's text in the global string at `011daed8` and closes
+/// the menu.
 pub fn fn_007e66a0(e: &mut Engine, this: Ptr<TextEditMenu>, button: i32, tile: u32) {
     if e.hook_users(engine_core::extend::Hook::TextInputClose) != 0
         && e.site(JIP_TEXT_INPUT_CLOSE, &[this.addr(), button as u32, tile])

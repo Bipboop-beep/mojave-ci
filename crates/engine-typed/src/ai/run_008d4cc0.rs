@@ -45,11 +45,7 @@ fn computed_armour_value(e: &mut Engine, this: u32, field: u32, index: u32, slot
 }
 
 // Typed from 008d4cc0
-/// Unnamed in the engine map (`thiscall`, no stack words; answers `ST0`): `fArmorRating`
-/// (+0x1B8, see `fn_008d4e80`) while it is not below 0.0 (ordered; an unordered value
-/// recomputes); otherwise recomputes it for index 0x12: the base value, the overriding
-/// value of vtable slot +0x48C when it sets its flag, plus the values of slots +0x18,
-/// +0x10 and +0x14 of the object at +0xA4, stores it and answers it.
+/// Unnamed in the engine map.
 pub fn fn_008d4cc0(e: &mut Engine, this: u32) -> f32 {
     let stored = e.mem.u32(this + 0x1b8);
     // FCOMP; TEST AH,0x1; JNZ: below or unordered recomputes.
@@ -60,8 +56,7 @@ pub fn fn_008d4cc0(e: &mut Engine, this: u32) -> f32 {
 }
 
 // Typed from 008d4db0
-/// Unnamed in the engine map (`thiscall`, no stack words; answers `ST0`): as `fn_008d4cc0`
-/// for `fArmorThreshold` (+0x1BC) with index 0x4C and the slots +0x18 and +0x14.
+/// Unnamed in the engine map.
 pub fn fn_008d4db0(e: &mut Engine, this: u32) -> f32 {
     let stored = e.mem.u32(this + 0x1bc);
     // FCOMP; TEST AH,0x1; JNZ: below or unordered recomputes.

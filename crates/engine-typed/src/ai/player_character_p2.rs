@@ -760,11 +760,7 @@ fn process_of(e: &Engine, this: Ptr<PlayerCharacter>) -> u32 {
 }
 
 // Typed from 0094c6c0
-/// `PlayerCharacter::SpellLearned` (Xbox PDB): for a spell whose type (slot
-/// `0x18` of its interface at `+0x18`) is 0, 4, 2 or 3, walks the effect list
-/// that starts at `+0x28` (a node whose list head is tested with `008256d0`)
-/// and, for every entry that has an item, calls `00407e00` on the object
-/// `00825c00` gives for that item with `0x200000` and 1. `this` is not used.
+/// `PlayerCharacter::SpellLearned`.
 pub fn player_character_spell_learned(e: &mut Engine, _this: Ptr<PlayerCharacter>, spell: Ptr) {
     let interface = spell.addr().wrapping_add(0x18);
     let kinds = [0i32, 4, 2, 3];
@@ -815,10 +811,7 @@ pub fn player_character_spell_learned(e: &mut Engine, _this: Ptr<PlayerCharacter
 }
 
 // Typed from 0094c800
-/// Calls `008c45e0(this, first, second, &code, flag)`; stores the code it
-/// reports at `out` when `out` is not null. The result is false when that call
-/// failed with code 5; otherwise it is true when
-/// `PlayerCharacter::IsGodMode` is, and else the call's own result.
+/// Calls `008c45e0(this, first, second, &code, flag)`.
 pub fn fn_0094c800(e: &mut Engine, this: Ptr, first: u32, second: u32, out: Ptr, flag: u8) -> u8 {
     // The exe's frame (`SUB ESP,0x10` under `EBP`): the code at +8 (`EBP-0x8`).
     let (ok, reported) = e.with_stack(0x10, |e, frame| {
@@ -861,11 +854,7 @@ pub fn fn_0094c800(e: &mut Engine, this: Ptr, first: u32, second: u32, out: Ptr,
 }
 
 // Typed from 0094c950
-/// Selects a scroll (`pSelectedScroll`, `+0x6f0`). A scroll for which
-/// `00726070(scroll + 0x74)` gives nothing clears the selection without
-/// touching the selected spell. Otherwise a changed selection stores the
-/// scroll and selects the spell `00726070(scroll + 0x74) + 0x18` (or none for
-/// no scroll); removing the scroll also clears the selected spell first.
+/// Selects a scroll.
 pub fn fn_0094c950(e: &mut Engine, this: Ptr<PlayerCharacter>, scroll: Ptr) {
     if !scroll.is_null() && list_next(e, scroll.addr().wrapping_add(0x74)) == 0 {
         e.set(this, PlayerCharacter::pSelectedScroll, Ptr::NULL);
@@ -981,43 +970,7 @@ fn region_data_priority(e: &mut Engine, data: u32) -> u8 {
 }
 
 // Typed from 0094cae0
-/// Handles a change of the player's parent cell: hands the new cell to
-/// `00930700`, then rebuilds the player's region bookkeeping from the cell
-/// (`008d6f30` gives the parent cell the rest of the function works on). Does
-/// nothing when `cell` is already the parent cell.
-///
-/// - Unless `0094dba0` says otherwise, hands the water height of the cell (or
-///   the "no water" constant `-FLT_MAX`) to `0062f8f0`.
-/// - Calls `00421e40(extra list of the player, 0)` and `00930700(player,
-///   cell)`. For no cell it then clears the list at `+0x774`
-///   (`CurrentRegionSoundList`), calls `FalloutAudio::UpdateRegionSounds` and
-///   stops.
-/// - For a cell it stores `005474b0(cell, 0)` in `pLastKnownMusicType`
-///   (`+0x7b4`), passes the cell's `004543c0` object on (`0045cd60`,
-///   `004893c0`), calls virtual slot `0x1fc` of the player, adds decals
-///   (`DecalCaster::Add`) for the values of `00622bb0` and `00622ba0`, and, when
-///   `00822510(+0xdec, 0)` says so, builds the camera body: a `bhkSphereShape`
-///   (`fn_0094dbb0`), a `bhkRigidBodyCinfo` and a `bhkRigidBody` stored in
-///   `spCameraRigidBody`.
-/// - It then walks the cell's region list. For every region that applies and
-///   has an entry containing the player's position it records the region in
-///   the occupied region list (`+0x764`), collects the sounds of the best
-///   region data of kind 7 into `+0x774` and `0x011dd380`, sets
-///   `bInBorderContainedCell` (`+0x79c`) when all four corners of the cell are
-///   inside, updates the occupied region (`+0x760`, through `0093a7a0`) by
-///   the flag and priority of the region data of kind 3, and adds border
-///   regions to `pBorderRegions` (`+0x7b0`).
-/// - It sets `bReturnToLastKnownGoodPosition` (`+0x79d`) when the border check
-///   setting is on, the world space has a border region and no border region
-///   was found, and the last known good location is another cell, another
-///   world space, or too far from the player's position (2048 units).
-/// - Finally it hands the music of the occupied region (kind 4 data, slot
-///   `0x2c`) to `00705420`, calls `00947d80` and `ResetMapMarkerStructList`,
-///   ends the regions that were left (kind 8 data, `004f2480`) and adds the
-///   references of the regions entered to the cell (`AddReference`,
-///   `004f24e0`).
-///
-/// C++ exception unwinding is not translated.
+/// Handles a change of the player's parent cell.
 pub fn fn_0094cae0(e: &mut Engine, this: Ptr<PlayerCharacter>, cell: Ptr) {
     let player = this.addr();
     let cell = cell.addr();
@@ -1565,18 +1518,8 @@ pub fn fn_0094cae0(e: &mut Engine, this: Ptr<PlayerCharacter>, cell: Ptr) {
 }
 
 // Typed from 0094dbe0
-/// `PlayerCharacter::ReturnToLastKnownGoodPosition` (Xbox PDB): does nothing
-/// without a last known good location (`+0x7ac`). It shows the "sad vault
-/// boy" message (`007052f0`), then
-/// - with `use_position_functions`: moves the player to that location with
-///   `PositionPlayer` (`0093c200`, for a cell) or `PositionPlayerExterior`
-///   (`0093cce0`, for a world space), using the position `00430830` gives for
-///   it and the stored position (`fn_0094df30`);
-/// - otherwise: sets the position directly (the water-height check on the
-///   character controller, `SetLocationOnReference`, the controller's
-///   `SetPosition`), re-parents the player into the cell found from the
-///   location (virtual slot `0x228` of the player, twice), resets the
-///   collision objects of both biped bodies and zeroes their velocities.
+/// `PlayerCharacter::ReturnToLastKnownGoodPosition`: does nothing without a last known good
+/// location.
 pub fn player_character_return_to_last_known_good_position(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -1819,27 +1762,7 @@ pub fn player_character_return_to_last_known_good_position(
 }
 
 // Typed from 0094e1d0
-/// `PlayerCharacter::Load3D` (Xbox PDB): loads the player's 3D.
-///
-/// - Opens the debug scope (`00404eb0`, size `0x34`, line `0x2458` of
-///   `PlayerCharacter.cpp`) and closes it at the end.
-/// - Unless `0042ce10(load state)` or the byte at `0x011d8907` say otherwise,
-///   looks for a worn item in the 20 slots of the inventory changes; with
-///   none it calls `006047c0` on the base form, and with items but none worn
-///   in slot 6 it creates the default item for slot 6 (`004c8220`) and
-///   equips it (virtual slot `0x184`).
-/// - Loads the model named by the model-path setting (`ModelLoader::LoadFile`),
-///   stores it in `sp1stPerson3D`, finds the bone root and the two camera
-///   nodes by name (logging an error for a missing one), positions the model,
-///   builds the `BipedAnim` and `Animation` objects (stored at `+0x68c` and
-///   `+0x690`), runs the base `0087e060` with `b3rdPerson` set, clears the
-///   animation group, builds the animation file list (the model's `.kf` list
-///   plus the locomotion idle animations for toddlers and for the sex of the
-///   player), starts the animation, then updates the third person camera
-///   node, process, lighting and character-controller proxy and finally
-///   updates the biped bodies. Returns the node `0087e060` returned.
-///
-/// C++ exception unwinding and the stack cookie are not translated.
+/// `PlayerCharacter::Load3D`.
 pub fn player_character_load_3d(e: &mut Engine, this: Ptr<PlayerCharacter>, flag: u8) -> u32 {
     let player = this.addr();
     // The exe's frame (`SUB ESP,0x204` under the exception record, then `ESI`, `EDI` and the
@@ -2108,15 +2031,7 @@ fn reset_to_quote(e: &mut Engine, text: u32) {
 }
 
 // Typed from 0094ed40
-/// `PlayerCharacter::ExportProgressData` (Xbox PDB): writes a tab-separated
-/// progress line to `"<export directory>ProgressData_1.txt"`: build name,
-/// version, calendar value, the reason (indexed by `reason`), the player's
-/// name and location, sex, level, karma, perks, skills and attributes
-/// (base and current), inventory, weight, reputation values, quest log,
-/// the 43 counters of `005a3370`, the cell, and, for reason 1 (death), the
-/// cause, killer and weapon data. Returns nothing; does nothing when the file
-/// cannot be opened. C++ exception unwinding and the stack cookie are not
-/// translated.
+/// `PlayerCharacter::ExportProgressData`.
 pub fn player_character_export_progress_data(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -2744,13 +2659,7 @@ pub fn player_character_export_progress_data(
 }
 
 // Typed from 0094fd30
-/// `PlayerCharacter::RewardKarma` (Xbox PDB): changes the karma (actor value
-/// `0x17`) by `delta`. The change is first limited so that the new karma stays
-/// within the lower and upper limit settings, a message (a big one when the
-/// change reaches the message threshold setting) is shown and the sound
-/// `UIKarmaUp` or `UIKarmaDown` is played; the actor value is changed (virtual
-/// slot `0x3a8` of the player) unless the karma already sits at the limit in
-/// the direction of the change.
+/// `PlayerCharacter::RewardKarma`: changes the karma by `delta`.
 pub fn player_character_reward_karma(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: i32) {
     let player = this.addr();
     let owner = player + ACTOR_VALUE_OWNER;
@@ -2907,13 +2816,7 @@ fn pointer_target(e: &mut Engine, slot: u32) -> u32 {
 }
 
 // Typed from 00950660
-/// `PlayerCharacter::Resurrect` (Xbox PDB): resets the health modifier,
-/// replaces the player's process by a new `HighProcess` (the old one is
-/// destroyed through its virtual destructor; the process lists are told
-/// twice), rebuilds the character controller's camera caster, and runs
-/// `Actor::Resurrect` (`0089f780`) and `InitAnimation` (`005659f0`). The
-/// three words the caller pushes are not read. C++ exception unwinding is not
-/// translated.
+/// `PlayerCharacter::Resurrect`.
 pub fn player_character_resurrect(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -3089,17 +2992,7 @@ pub fn player_character_resurrect(
 }
 
 // Typed from 00950c20
-/// `PlayerCharacter::CloneInventory3D` (Xbox PDB). With `create` non-zero
-/// and no inventory model yet (the `NiPointer` at `+0x69c`), clones the
-/// player's own 3D into it: removes the forces and controllers, clones with
-/// a `NiCloningProcess`, culls it, gives it the properties and the matrix of
-/// the race, finds the nodes whose names the exe keeps and hides or shows
-/// them, builds an `Animation` (`+0x6a0`) from the idle files found next to
-/// the model (`Meshes` folder, the 11 idle names, plain and torch idles) and
-/// plays the first-person idle. With `create` 0 and a model present, destroys
-/// the animation, hides the two named nodes of the model, clears the pointer
-/// and destroys the object at `+0x6a4` (`00820bf0`). C++ exception unwinding
-/// and the stack cookie are not translated.
+/// `PlayerCharacter::CloneInventory3D`.
 pub fn player_character_clone_inventory_3d(e: &mut Engine, this: Ptr<PlayerCharacter>, create: u8) {
     let player = this.addr();
     let slot = player + 0x69c;
@@ -3829,12 +3722,7 @@ fn clone_inventory_3d_destroy(e: &mut Engine, this: Ptr<PlayerCharacter>) {
 }
 
 // Typed from 00951940
-/// Strips a node tree for the inventory view: for `node` (a `NiNode`) and,
-/// recursively, every child: removes the controllers that `0043b300` does
-/// not accept (the table at `0x011f36ec`), clears the collision object
-/// (`NiAVObject::SetCollisionObject`, `0062bc90` with 0), and un-culls
-/// the child (`00450f90(child, 0)`); recursion goes through the child's
-/// virtual slot `0xc`. `ECX` (`this`) is not used.
+/// Strips a node tree for the inventory view.
 pub fn fn_00951940(e: &mut Engine, _this: Ptr, node: u32) {
     if node == 0 {
         return;
@@ -3922,16 +3810,7 @@ pub fn fn_00951940(e: &mut Engine, _this: Ptr, node: u32) {
 }
 
 // Typed from 00951a10
-/// Switches the player between the first-person model and the player's own
-/// 3D: `hide_first_person` non-zero shows the own 3D. Does nothing unless
-/// both models exist, and (when `hide_first_person` is non-zero) the player
-/// cannot use the temporary camera (slot `0x22c`, `bTemp3rdPerson`).
-/// Culls and un-culls the two models, picks the scope visibility from the
-/// weapon (iron sights), places the first-person model's matrix, moves the
-/// weapon sounds (idle and attack handles) between the two, swaps the
-/// animation controllers' sequences when `008c4560` says so, lets the
-/// lighting follow (`008b0bd0`) and refreshes the process (slot `0x580`).
-/// C++ exception unwinding is not translated.
+/// Switches the player between the first-person model and the player's own 3D.
 pub fn fn_00951a10(e: &mut Engine, this: Ptr<PlayerCharacter>, hide_first_person: u8) {
     let player = this.addr();
     let flag = hide_first_person;
@@ -4423,16 +4302,7 @@ pub fn fn_00951a10(e: &mut Engine, this: Ptr<PlayerCharacter>, hide_first_person
 }
 
 // Typed from 00952290
-/// Moves the first-person zoom factor (`0x011a3b68`) towards its target and
-/// orients the first-person model. The target is the setting `0x011cdcb0`,
-/// or `1.0` when the current animation group's type is in `0x18..=0xa8` (and
-/// the animation action is not 4), the Pipboy is active, or the iron sights
-/// are up. The factor moves by `frame time / duration * (target - factor)`
-/// (duration: setting `0x011cd620`, or `0x011cde38` when the target is
-/// `1.0`) and is clamped to the target. The look angle `0x011e0770` is the
-/// angle between the player's look direction and the horizontal
-/// (`004f6e40` of the clamped dot product), scaled by `1 - target`; the
-/// matrix of the model (or of the node `0x011e07cc`) is rebuilt from it.
+/// Moves the first-person zoom factor towards its target and orients the first-person model.
 pub fn fn_00952290(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     let player = this.addr();
     let at = typed_call!(
@@ -4734,9 +4604,8 @@ fn copy_words(e: &mut Engine, from: u32, to: u32, count: u32) {
 }
 
 // Typed from 009527b0
-/// Adds every item of the list starting at `list` (a `BSSimpleList` node)
-/// to the player's topic list with `00952830(item, 0, 1)` (no refresh each
-/// time), and refreshes once (`0061a5a0(1, list head)`) if any was new.
+/// Adds every item of the list starting at `list` to the player's topic list with `00952830(item,
+/// 0, 1)`.
 pub fn fn_009527b0(e: &mut Engine, this: Ptr<PlayerCharacter>, list: u32) {
     if list == 0 {
         return;
@@ -4770,8 +4639,8 @@ pub fn fn_009527b0(e: &mut Engine, this: Ptr<PlayerCharacter>, list: u32) {
 }
 
 // Typed from 00952b30
-/// Walks the list at `+0x6bc` and returns the first entry whose `0044edb0`
-/// equals the active quest (`+0x6b8`) and whose `007af430` is 1, or 0.
+/// Walks the list at `+0x6bc` and returns the first entry whose `0044edb0` equals the active quest
+/// and whose `007af430` is 1, or 0.
 pub fn fn_00952b30(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
     let active = e.get(this, PlayerCharacter::pActiveQuest).addr();
     let mut node = this.addr() + 0x6bc;
@@ -4813,12 +4682,7 @@ fn jip_placed_marker(e: &mut Engine, site: u32) {
 }
 
 // Typed from 00952c30
-/// `PlayerCharacter::CheckForQuestTargetUpdate` (Xbox PDB): marks the target
-/// list dirty (`+0x206`) when `reference` is the player (after rebuilding the
-/// path to the target at `+0x6f4` into `+0x6f8`), or when it is the
-/// reference of one of the current quest targets (`006101b0(target, 1)`), or
-/// when it holds an inventory (`0055d310`, `004bf220`) for which `004cfe20`
-/// accepts its form id.
+/// `PlayerCharacter::CheckForQuestTargetUpdate`.
 pub fn player_character_check_for_quest_target_update(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -4915,13 +4779,7 @@ pub fn player_character_check_for_quest_target_update(
 }
 
 // Typed from 00952e60
-/// `PlayerCharacter::SetPlayerMapMarker` (Xbox PDB): creates the map marker
-/// reference (`+0x6f4`, a `TESObjectREFR` of `0x68` bytes built by `0055a2f0`
-/// and given the base object stored at `011ca248` by `00575690`) when there
-/// is none, moves it to the position (`0049eea0`), puts it into the cell or
-/// worldspace `place` (`0087ce80`; for a form of type `0x39` directly, for
-/// type `0x41` the object `005f36f0` returns, when not null), and rebuilds
-/// the path to it into `+0x6f8`. The exception frame is not translated.
+/// `PlayerCharacter::SetPlayerMapMarker`.
 pub fn player_character_set_player_map_marker(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -5034,20 +4892,7 @@ pub fn player_character_set_player_map_marker(
 }
 
 // Typed from 00953060
-/// `PlayerCharacter::FocusOnActor` (Xbox PDB): turns the camera and the
-/// player towards the head of `actor` (dialogue). `strength` is clamped to
-/// `0..=1` and stored in `011e0d48` at the end. The blend read back from there
-/// is the previous call's and decides how fast the turn is (every read,
-/// 009533d2 to 009539ce, comes before that one write, 00953bfe): at `0` the
-/// angle limit `011e0d40` is derived from the head's bound; below `1` the step
-/// is the frame time over `(1 - blend) * setting`, capped at 1. Nothing happens without an actor,
-/// or when the actor is in another cell (another world space outside).
-/// The head is the node `008a30f0` names or the node named `Bip01 Speaker`;
-/// an actor with neither logs once. With `skip_turn == 0` the pitch
-/// (`00931e50`) and the yaw (`00931d30`, or `+0x6e4` when slot `0x214` says
-/// so) are turned, then the first-person camera is refreshed. Without
-/// face-gen animation data the field of view is set by `00950610` from the
-/// distance. The exception frame is not translated.
+/// `PlayerCharacter::FocusOnActor`: turns the camera and the player towards the head of `actor`.
 pub fn player_character_focus_on_actor(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -5843,20 +5688,7 @@ fn focus_turn(
 }
 
 // Typed from 00953ff0
-/// The player takes `count` of the reference `item` (pick-up). The base
-/// object (`007af430`) of form type `0x28` must pass `0047bcf0`, one of type
-/// `0x29` must pass `004c94d0`, other types go on. Then: `008aded0(base, 1,
-/// 0)`, `00c6a270(item's slot 0x1d0, 1, 1, 0)`; every actor of the
-/// `ProcessLists` list `0096f450(form id, player)` is told with `00881620`
-/// (the player when its `00881650` is the item, else null) and the list is
-/// freed; unless a menu is visible (`00702680(0x3f1, 0)`, `00705020`,
-/// `00705000`) the ownership is handled (stealing raises the alarm through
-/// `008bfa40`, then the owner is set from or removed from the extra data);
-/// a form of type `0x28` that is the process's current item (slot `0x14c`)
-/// adds `count` to the count of the item in slot `0x148` and `0x14c`;
-/// `00574b30` does the transfer; the weapon's ammo regeneration may start the
-/// reload (slot `0x3ec`); a reference that was fully taken is destroyed
-/// through its slot `0x10`.
+/// The player takes `count` of the reference `item`.
 pub fn fn_00953ff0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32, count: u32, flag: u8) {
     let player = this.addr();
     let mut flag = flag;
@@ -6337,18 +6169,7 @@ pub fn fn_00953ff0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32, count:
 }
 
 // Typed from 00954610
-/// Drops `count` of `item` (a base form) from the player: quits VATS
-/// playback (`009c8950(011f2250, 0, 0)`), then, when `007043c0` says so and
-/// the player has a parent cell, lets slot `0x17c` do the whole drop at the
-/// position `00551110(cell)` or `00551180(cell, player)` gives (returning 0);
-/// otherwise, for ammunition (type `0x29`) that is the current ammo of the
-/// weapon `008a1710` returns, empties the ammo count and hides the two
-/// `##NifRound` nodes of the first-person biped. The remembered item
-/// (`+0x1f0`) is forgotten when it is the dropped one and worn (`00418ab0`).
-/// The reference slot `0x17c` creates (the base form only when slot `0xe4`
-/// of `item` says so) is placed at the physics body (`1d0`) or put on the
-/// player's pending list (`+0x84c`) and flagged (`00954910`, `00564d20`);
-/// `008aded0(base, 0, 0)` closes it. Returns the reference.
+/// Drops `count` of `item` from the player.
 pub fn fn_00954610(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -6680,11 +6501,7 @@ pub fn fn_00954610(
 }
 
 // Typed from 00954a70
-/// Whether the player is the reason `actor` stands in its current package
-/// (`mode` selects the check; see the two branches). False first when slot
-/// `0x22c(0)`, `00440da0`, slot `0x234` or `00437bf0` say so. Tells the
-/// process's holder (`008d8520`) about the actor (slot `0x24(actor, 1)`).
-/// `this` is not used.
+/// Whether the player is the reason `actor` stands in its current package.
 pub fn fn_00954a70(e: &mut Engine, _this: Ptr, actor: u32, mode: u8) -> u8 {
     let player_pointer = e.global::<u32>(PLAYER_POINTER);
     if e.vcall(actor, 0x22c, &args![0u32]).bool()
@@ -6912,15 +6729,8 @@ fn add16(total: u16, amount: u32) -> u16 {
 }
 
 // Typed from 00954d40
-/// The number of bytes the player's save data takes for the save format
-/// version, `flags` being the save flags (its bit `0x10000000` adds the
-/// first-person animation's data, `0049aa20`). Every field of the format is
-/// added with the version that introduced it (`008df040` of the save-load
-/// object `011de45c`), the variable parts by their counts (`005ae380` of the
-/// lists, `0084e3a0`, `008d32b0`, `00805a00`, `008d54e0`, `00609c70`,
-/// `005f6ed0` and the length of the name `0055d520`). With the debug setting
-/// `011de4e8` on, the sizes before and after the base part are logged
-/// ("GetSaveSize(): ..."). The result is a 16-bit sum.
+/// The number of bytes the player's save data takes for the save format version, `flags` being the
+/// save flags.
 pub fn fn_00954d40(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32) -> u16 {
     let player = this.addr();
     let save_load = e.global::<u32>(SAVE_LOAD_GAME);
@@ -7404,19 +7214,7 @@ fn save_form_list(e: &mut Engine, this: u32, head: u32) {
 }
 
 // Typed from 00955620
-/// Writes the player's save data (`SaveGame`, the error text calls it
-/// `SaveGame()`): first the actor value modifiers (`+0x244`, `+0x378`,
-/// `+0x4b0` from version 0x31, `+0x4ac`), then the base class
-/// (`008d32f0(flags)`) and the player's own fields in the order of the
-/// format, each added with the version that introduced it (the sizes are the
-/// ones `fn_00954d40` adds). Bytes go through `TESForm::SaveGameDataOLD`
-/// (`00484ce0`), form ids through `SaveNumericID` (`00484d20`), raw words
-/// through `008579b0`; two blocks (`save_block_begin`) bracket the base part
-/// and the player part when the save game uses blocks. With the debug
-/// setting `011de4e8` on, the sizes are logged. The quest target loop
-/// (`>= 0x63`) is compiled into a loop over a null list, so it writes only
-/// its zero count (the compiler folded the head to zero). The exception
-/// frame is not translated.
+/// Writes the player's save data.
 pub fn fn_00955620(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32) {
     let player = this.addr();
     let formats = (FORMAT_SAVE_GAME_FORM, FORMAT_SAVE_GAME);
@@ -8330,17 +8128,7 @@ fn load_block_end(e: &mut Engine, start: u32, length: u32, line: u32) {
 }
 
 // Typed from 00956f70
-/// Reads the player's save data (`LoadGame`): the mirror of `fn_00955620`.
-/// Actor value modifiers (`+0x244`, `+0x378`, `+0x4b0`; `0x130` bytes each
-/// before version 0x3b, `0x134` after), the base class (`008d3310(flags,
-/// second)`), then the player's fields in the order the save wrote them,
-/// each read when the version is high enough; the fields of versions that
-/// dropped them are skipped (`00857bd0`). Form ids (`LoadNumericID`) are
-/// resolved with `004839c0` and cast with `__RTDynamicCast` to the type the
-/// field holds. Lists are rebuilt with `00905820` / `005ae3d0` after being
-/// cleared (`00470470`). The two blocks are checked for over- and
-/// underruns (line numbers 0x35b6, 0x35ba, 0x37c8). The exception frame is
-/// not translated.
+/// Reads the player's save data: the mirror of `fn_00955620`.
 pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, second: u32) {
     let player = this.addr();
     let (first_start, first_length) = load_block_begin(e, 0x359e);
@@ -8982,21 +8770,8 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
 }
 
 // Typed from 00958990
-/// The second pass of loading the player: turns the form ids that
-/// `fn_00956f70` stored into pointers. After `008d3380(first, second)` the
-/// form at `+0x208`, the global `011e0784`, the selected spell (`+0x6ec`,
-/// cleared first, then set through `SetSelectedSpell` from the spell or
-/// scroll interface of the form), the magic item (`0040a250`) and target
-/// (`00825550`) by numeric id, the selected scroll, the forms at `+0x73c`,
-/// `+0x758`, `+0x638` (from version 0x40) and the global `011e078c` (from
-/// version 0x42) are resolved with `004839c0` and `__RTDynamicCast`. From
-/// version 0x73 the global list `011e0ae8` is resolved the same way and the
-/// entries that do not resolve are removed (`0063f7b0` for the first node,
-/// `00905330` after the previous one). The list loop of version 0x63 and up
-/// walks a list the compiler folded to null and does nothing. Finally
-/// `008060e0`, slot `0x58` of the process, `0060a890`,
-/// `0093a5f0(false)`, `0093a6f0(false)`, `0095f590` (controls disabled
-/// flag, `+0x680`) and `008d0600(first, second)` of the progression.
+/// The second pass of loading the player: turns the form ids that `fn_00956f70` stored into
+/// pointers.
 pub fn fn_00958990(e: &mut Engine, this: Ptr<PlayerCharacter>, first: u32, second: u32) {
     let player = this.addr();
     typed_call!(
@@ -9338,20 +9113,7 @@ fn buffer_write_list(
 }
 
 // Typed from 009590f0
-/// Writes the player's save data into the save game buffer `buffer`
-/// (`BGSSaveGameBuffer`, the PC format): the three actor value modifier
-/// arrays (`0x4d` floats each, `+0x244`, `+0x378`, `+0x4b0`) and `+0x4ac`,
-/// the base class (`008d33a0`), the first-person animation (`0049ab40`) when
-/// the buffer's flags (`00428110`, `004280f0`) ask for it, the player's
-/// fields, `008d5660` of the progression, the form ids the player refers to,
-/// the topic list (skipping the entries `00619410` rejects), the list at
-/// `+0x5e4`, the item array at `+0xdf4` (`004bed60` for each), the lists at
-/// `+0xd48`, `+0x87c`, `+0x60c`, `+0x610`, `+0x614`, `+0x618`, the quest log
-/// (`+0x6b0`), the quest targets (`+0x6bc`), the active effects (`00806a10`),
-/// the combat group count, two floats (`008d1cf0`, `008d1d00`), the list at
-/// `+0xad4`, two bytes (`004d1360`, `005a6050`), `+0x66e`, eight form ids
-/// (`004bfb30`) and the pending script references (`005aa930`). Each counted
-/// list stores its count over a placeholder (`StartVariableSizedValue`).
+/// Writes the player's save data into the save game buffer `buffer`.
 pub fn fn_009590f0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     let player = this.addr();
     for base in [0x244u32, 0x378, 0x4b0] {
@@ -9904,17 +9666,7 @@ fn purge_dead_entries(e: &mut Engine, head: u32) {
 }
 
 // Typed from 0095a3b0
-/// Reads the player's save data from the load buffer `buffer`
-/// (`BGSLoadGameBuffer`, the PC format): the mirror of `fn_009590f0`, with
-/// the buffer's version (slot 0 of its vtable) gating the later additions.
-/// It stops the sound handle at `+0x77c` first, reads the three actor value
-/// arrays and `+0x4ac`, the base class (`008d33f0`), the flagged first-person
-/// data (`0084a810`), the player's fields (a changed byte `+0x7c5` clears the
-/// NPC's head), then form ids resolved with `004839c0` and
-/// `__RTDynamicCast`, and rebuilds the topic list, the lists at `+0x5e4`,
-/// `+0xd48`, `+0x87c`, `+0x60c`, `+0x610`, `+0x614`, `+0x618`, `+0xad4`,
-/// the quest log, the quest targets and the item array (`+0xdf4`).
-/// The exception frame is not translated.
+/// Reads the player's save data from the load buffer `buffer`.
 pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     let player = this.addr();
     typed_call!(
@@ -10737,21 +10489,7 @@ fn play_heartbeat(e: &mut Engine, player: u32, name: u32) {
 }
 
 // Typed from 0095c0a0
-/// The last pass of loading the player in the buffer format (the mirror of
-/// the id resolution of `fn_00958990`): `008d34b0(buffer)`, then the form
-/// ids at `+0x208` and `+0x224` (from version 0x12) go through `0084aa90` of
-/// the object `011ddf38` and a cast, the forms at `+0x638`, `+0x604`,
-/// `+0xd2c`, `+0xd44` are resolved with `004839c0` and a cast (null stays
-/// null), the list at `+0xd48` is resolved and purged of entries that do not
-/// resolve to a base object (`007af430`), the list at `+0x60c` is resolved
-/// and each target flagged (`00564db0(true)`), then `0095f590` (controls
-/// byte `+0x680`), `00806b00(buffer, +0x210)`, the perks (`005eb980`) and the
-/// matrix `011a9448` for the camera node. The ratio of actor value `0x10`
-/// (slots `0xc` and `0x20` of the `ActorValueOwner`) starts the
-/// `UIHealthHeartbeatALP` or `BLP` sound when it is below the two settings.
-/// Finally, when the buffer's flags (`00428110`, `0042ce30`) say so,
-/// `006047c0` on the base object and slot `0x464` of the process.
-/// The exception frame is not translated.
+/// The last pass of loading the player in the buffer format.
 pub fn fn_0095c0a0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     let player = this.addr();
     typed_call!(
@@ -11017,17 +10755,7 @@ pub fn fn_0095c0a0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
 }
 
 // Typed from 0095c9c0
-/// Resets the player to its start state before a revert (`Revert` of the
-/// save game): `008d34f0`, the first-person animation (`0049bb70`) when the
-/// buffer's flags (`0042ce30`) have bit `0x10000000`, the biped
-/// (`00c81db0`), the field of view (`00567490(1.0)`) with bit `0x10`, the
-/// globals (`011e0784`, `011e078c`, vanity, camera values), the player's
-/// bytes and words, the lists (`00470470` on `+0x610`, `+0x614`, `+0x618`,
-/// the global `011e0ae8`, `+0x84c`, `+0x6a8`, `+0x6bc`, `+0x6b0`, `+0x5e4`,
-/// `+0x6c4`), the modifier arrays, the objects of the lists at `+0x60c`,
-/// `+0x87c`, `+0xad4`, the map marker, and finally the quest topics are
-/// rebuilt from the list `004612e0` (`011c3f2c`) with `00619410`.
-/// The exception frame is not translated.
+/// Resets the player to its start state before a revert.
 pub fn fn_0095c9c0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     let player = this.addr();
     typed_call!(

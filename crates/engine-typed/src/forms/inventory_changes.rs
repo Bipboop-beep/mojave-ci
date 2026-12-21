@@ -89,11 +89,7 @@ fn delete_item_change(e: &mut Engine, item: u32) {
 }
 
 // Typed from 004bf4b0
-/// The `ItemChange` (a new copy made by the fast inventory iteration) that
-/// has an extra list with the hot key `hot_key`, 0 when there is none. The
-/// iteration (`StartOEIFastInventoryIteration`/`GetNextOEIFastInventoryItem`)
-/// hands out new items: the ones without a match are deleted, the iterator
-/// too. The C++ exception frame is not translated.
+/// The `ItemChange` that has an extra list with the hot key `hot_key`, 0 when there is none.
 pub fn fn_004bf4b0(e: &mut Engine, this: Ptr<InventoryChanges>, hot_key: i32) -> u32 {
     with_scope_guard(e, 0x76a, |e| {
         let iterator = e.call(START_FAST_ITERATION, &args![this]).u32();
@@ -145,11 +141,7 @@ pub fn fn_004bf4b0(e: &mut Engine, this: Ptr<InventoryChanges>, hot_key: i32) ->
 }
 
 // Typed from 004bf660
-/// A new array of `high - low + 1` `ItemChange` pointers (zeroed) indexed by
-/// hot key minus `low`: for every item of the fast inventory iteration the
-/// extra lists with a hot key in `low..=high` put the item in their slot
-/// (deleting an item already there). Items that were not used are deleted,
-/// the iterator too. 0 when `low > high`.
+/// A new array of `high - low + 1` `ItemChange` pointers indexed by hot key minus `low`.
 pub fn fn_004bf660(e: &mut Engine, this: Ptr<InventoryChanges>, low: i32, high: i32) -> u32 {
     if low > high {
         return 0;

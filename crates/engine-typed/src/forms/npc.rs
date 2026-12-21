@@ -126,13 +126,7 @@ pub(crate) const VSLOT_GET_FORM_NAME: u32 = 0x130;
 pub(crate) const VSLOT_GET_BLOOD_IMPACT_MATERIAL: u32 = 0x58;
 
 // Typed from 00603880
-/// `TESNPC::Compare` (virtual `0x10c`): true when `other` (cast to `TESNPC`
-/// with `__RTDynamicCast`) is not an NPC or differs from this one: in its
-/// components (`TESForm::CompareAllComponents`, `00485270`), the `0x1c`
-/// bytes of NPC data, class, hair, hair length, eye colour, hair colour,
-/// face-gen coordinate (`00652900`), combat style, blood impact material,
-/// head-part count and every head part of this NPC being in `other`'s list
-/// (`005f65d0`), height and weight.
+/// `TESNPC::Compare`: true when `other` is not an NPC or differs from this one.
 pub fn tesnpc_compare(e: &mut Engine, this: Ptr<TESNPC>, other: Ptr) -> bool {
     let cast = typed_call!(
         crate::crt::FAMILY,
@@ -376,14 +370,7 @@ const FORMAT_FACE_MOD_MALE: u32 = 0x0104_a694;
 const FORMAT_FACE_MOD_FEMALE: u32 = 0x0104_a6cc;
 
 // Typed from 00604310
-/// `TESNPC::GetHeadPartModTextureFileName` (Xbox PDB): writes into `buffer`
-/// (`size` bytes) the path of the face-mod texture number `index`:
-/// `data\Textures\Characters\FaceMods\<plugin>\[F|M]<race id>_<npc id>_<index>.dds`
-/// (the race id only for NPCs that can be of any race, with `F` or `M`
-/// by sex; otherwise `<npc id>_<index>.dds`), ids reduced to their low 24
-/// bits and the plugin the form's owner master (`FalloutNV.ESM` when that
-/// file's name starts with `update`). An NPC with a face NPC defers to the
-/// last NPC of its face-NPC chain. False when the form has no master.
+/// `TESNPC::GetHeadPartModTextureFileName`.
 pub fn tesnpc_get_head_part_mod_texture_file_name(
     e: &mut Engine,
     this: Ptr<TESNPC>,
@@ -588,27 +575,7 @@ const MESSAGE_NO_HEAD_PART: u32 = 0x0104_a590;
 const MESSAGE_SPEED_ZERO: u32 = 0x0104_a498;
 
 // Typed from 00602190
-/// `TESNPC::Load` (Xbox PDB, virtual `0x20`): reads an NPC record from
-/// `file`. False without further reading when the file's current record is
-/// not an NPC (form type `0x2a`). Otherwise it stores the record's file
-/// offset, loads the common form header (`TESForm::LoadForm`), clears form
-/// flag `8`, and handles each chunk until there are no more: `EDID`
-/// (editor id, up to `0x200` bytes), `OBND`, `FULL`, `MODL`/`MODT`,
-/// `SCRI`, `CNTO`/`COED` (container items and their extras, the item under
-/// construction kept in the global `011cb7d8`), `ACBS` (`0x18` bytes into
-/// the actor-base data; the template-use flags are cleared for versions
-/// before 8), `SNAM` (factions), `SPLO`, `EITM`, `EAMT`, `AIDT` (`0x14`
-/// bytes, converted for versions before 4, 6 and 7), `PKID`, `VTCK`, `INAM`,
-/// `TPLT`, `RNAM`, `KFFZ`, `DEST`/`DSTD`, `DATA` (`0x1c` bytes of NPC data,
-/// or a shorter old format), `CNAM`, `HNAM`, `ENAM`, `PNAM` (forms looked
-/// up by id and cast), `LNAM` (hair length clamped to `0..=1`), `HCLR`/
-/// `NAM9`, `NAM4`, `NAM6`/`NAM7` (height and weight), `FNAM`, `ZNAM`, and the
-/// face-gen coordinates `FGGS`, `FGGA`, `FGTS` (floats into the matrix of
-/// the race coordinate at `[0][0]`, `[0][1]` and `[1][0]`); `NAM0` to
-/// `NAM3` only log that face textures were found (once). Afterwards the
-/// player's base form (form id 7) is set as the player reference's object
-/// when that has none, and a speed multiplier of zero is logged. Returns
-/// true.
+/// `TESNPC::Load`: reads an NPC record from `file`.
 pub fn tesnpc_load(e: &mut Engine, this: Ptr<TESNPC>, file: Ptr) -> bool {
     let base = this.addr();
     let file_addr = file.addr();
@@ -1662,23 +1629,7 @@ fn process_of(e: &mut Engine, actor: u32) -> u32 {
 }
 
 // Typed from 00606540
-/// Rebuilds the model of an actor (`actor`) with its biped (`biped`). Unless
-/// `force` is set, it stops when any of the 20 entries of the biped's part table
-/// (`fn_00606800`, entries `0x10` bytes apart) is in use. Then, in this order: the
-/// race and sex go to the biped (`004ab250`); the actor's process gets virtual
-/// `0x468(1)` unless the extra data `0042e8c0` has an entry (`00441420`) with the
-/// first byte 0 and the second not; when the actor has no 3D yet or `force` is
-/// set, the default worn items are equipped (`fn_006047c0`) if `005f1590` or
-/// `force` allow it and the player's base form being this NPC has nothing worn;
-/// `fn_00606820` loads the head unless `004abfa0` says not to; `tesnpc_init_worn`
-/// equips the inventory; and `fn_006062e0` runs unless the biped is the player's
-/// first-person one (`00950b00(player, 1)`).
-///
-/// Two seams (ADR-0016) for JIP LN NVSE's LockEquipment hook, which re-equips differently when
-/// `fn_006047c0` is called from here while this call came from the `SetCombatStyle` command (its
-/// hook reads the return addresses): at the entry (`0x606540`, the command's mark at `0x5CD736`
-/// taken: this call is the one it made), and, for such a call only, around the call of
-/// `fn_006047c0` (`0x60678F`, marked by a guard). While the hook has no user: one load.
+/// Rebuilds the model of an actor with its biped.
 pub fn fn_00606540(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Ptr, force: u8) {
     let from_combat_style = e.hook_users(engine_core::extend::Hook::LockEquipment) != 0
         && e.take_caller_mark(0x005c_d736);
@@ -1988,8 +1939,7 @@ fn overload_tag(e: &mut Engine, pointers: &[u32]) -> u32 {
 }
 
 // Typed from 0060bb70
-/// `fill(first, last, &value)` with unchecked iterators: unwraps both ends
-/// (`0065fe40`) and runs `fn_0060be50`.
+/// `fill(first, last, &value)` with unchecked iterators: unwraps both ends and runs `fn_0060be50`.
 pub fn fn_0060bb70(e: &mut Engine, first: u32, last: u32, value: u32) {
     with_argument_words(e, &[first, last], 0, |e, words| {
         let last_unwrapped = unwrap_iterator(e, words + 4);
@@ -2000,9 +1950,7 @@ pub fn fn_0060bb70(e: &mut Engine, first: u32, last: u32, value: u32) {
 }
 
 // Typed from 0060bba0
-/// `copy_backward(first, last, destinationEnd)` with unchecked iterators:
-/// picks the overload tag (`0065e750`, `0065fd70`), unwraps both ends and runs
-/// `fn_0060be80`.
+/// `copy_backward(first, last, destinationEnd)` with unchecked iterators.
 pub fn fn_0060bba0(e: &mut Engine, first: u32, last: u32, destination_end: u32) {
     with_argument_words(e, &[first, last, destination_end], 4, |e, words| {
         let tag = overload_tag(e, &[words + 8]);
@@ -2032,8 +1980,8 @@ pub fn fn_0060bba0(e: &mut Engine, first: u32, last: u32, destination_end: u32) 
 }
 
 // Typed from 0060bc10
-/// `_Uninitialized_fill_n(first, count, &value, allocator)`: takes the overload
-/// tag (`0065e750`) and runs `fn_0060bed0`.
+/// `_Uninitialized_fill_n(first, count, &value, allocator)`: takes the overload tag and runs
+/// `fn_0060bed0`.
 pub fn fn_0060bc10(e: &mut Engine, first: u32, count: u32, value: u32, allocator: u32) {
     with_argument_words(e, &[first], 0, |e, words| {
         let tag = overload_tag(e, &[words, words]);
@@ -2054,9 +2002,7 @@ pub fn fn_0060bc10(e: &mut Engine, first: u32, count: u32, value: u32, allocator
 }
 
 // Typed from 0060be00
-/// `_Uninitialized_copy(first, last, destination, allocator)` with unchecked
-/// iterators: takes the overload tag (`0065e750`), unwraps both ends and runs
-/// `0060c270`; returns its result (the end of the copy).
+/// `_Uninitialized_copy(first, last, destination, allocator)` with unchecked iterators.
 pub fn fn_0060be00(e: &mut Engine, first: u32, last: u32, destination: u32, allocator: u32) -> u32 {
     with_argument_words(e, &[first, last, destination], 0, |e, words| {
         let tag = overload_tag(e, &[words + 8]);
@@ -2081,9 +2027,7 @@ pub fn fn_0060be00(e: &mut Engine, first: u32, last: u32, destination: u32, allo
 }
 
 // Typed from 0060be80
-/// `_Copy_backward(first, last, destinationEnd, ...)` with unchecked iterators:
-/// takes the overload tag (`0065e750(&first, &destinationEnd)`) and runs
-/// `0060c290`. `tag_byte` is read as a byte; the last two words are never read.
+/// `_Copy_backward(first, last, destinationEnd,...)` with unchecked iterators.
 pub fn fn_0060be80(
     e: &mut Engine,
     first: u32,

@@ -75,15 +75,7 @@ const SCALE_MAX_DOUBLE: u32 = 0x0102_0758;
 const SCALE_MAX_FLOAT: u32 = 0x0101_7b78;
 
 // Typed from 00567490
-/// Not named in the Xbox PDB: sets the reference's scale (`fRefScale`) from
-/// `value` rounded through its two decimals as text (`"%.2f"`, then `atof`),
-/// clamped to 0.01 .. 10.0, and applies it to the 3D: the node scale is set
-/// and a zero velocity record given. For an actor the character
-/// controller's two floats at +0x550 / +0x554 are kept across the
-/// virtual `+0x2a0` / `+0x1c4` calls, the saved acquire object is told
-/// (virtual `+0x290` with a one-word handle holding 0) and the player is
-/// refreshed. Returns at once when `00444ed0` holds and the base form is
-/// not of type 4. The 0x20-byte scrap-heap block holds the text.
+/// Not named in the Xbox PDB.
 pub fn fn_00567490(e: &mut Engine, this: Ptr<TESObjectREFR>, value: f32) {
     let me = this.addr();
     if typed_call!(

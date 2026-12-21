@@ -119,13 +119,7 @@ fn init_sound(
 }
 
 // Typed from 0047b6a0
-/// `BGSPickupPutdownSounds::InitItem` (Xbox PDB; `RET 4`, `owner` the form
-/// being loaded, possibly null): the file for the id adjustment is the
-/// owner's (`TESForm::GetFile(-1)`, 0 without an owner), taken once. The
-/// pickup sound, then the putdown sound, are each turned from a form id into
-/// a `TESSound` (adjusted, looked up with `004839c0`, cast), and a sound that
-/// could not be found prints a `MASTERFILE` message naming the owner:
-/// unknown (null owner), by name (when `00474cb0` finds one) or by form id.
+/// `BGSPickupPutdownSounds::InitItem`: the file for the id adjustment is the owner's, taken once.
 pub fn bgs_pickup_putdown_sounds_init_item(
     e: &mut Engine,
     this: Ptr<BGSPickupPutdownSounds>,

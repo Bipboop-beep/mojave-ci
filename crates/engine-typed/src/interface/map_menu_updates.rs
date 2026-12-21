@@ -228,16 +228,7 @@ fn tile_float_bits(e: &mut Engine, tile: u32, id: u32) -> u32 {
 }
 
 // Typed from 00796fd0
-/// `MapMenu::DoClick` (Xbox PDB): with no tile, a click on id 0..0x16 uses
-/// `pTiles[id]`. Then by id: 2 and 4 click the highlighted map marker (id
-/// 0x1a through the vtable); 0xc acts on the current page (sets the player
-/// marker on the world or local map, centres the map on the displayed quest
-/// target, or switches the notes filter or the challenge type); 0x12 toggles
-/// the notes/challenge mode on the notes page; 0x17 makes the highlighted
-/// quest active; 0x18 opens the clicked note (and plays its sound or its
-/// conversation); 0x19 switches the highlighted radio station; 0x1a asks
-/// for a fast travel to the clicked marker (or shows a companion message);
-/// 0x20 to 0x24 switch the page. See the body for the exact order.
+/// `MapMenu::DoClick`: with no tile, a click on id 0..0x16 uses `pTiles[id]`.
 pub fn map_menu_do_click(e: &mut Engine, this: Ptr<MapMenu>, id: i32, tile: u32) {
     let base = this.addr();
     let mut tile = tile;
@@ -2409,18 +2400,7 @@ fn gamepad_sticks(e: &mut Engine, this: Ptr<MapMenu>) -> bool {
 }
 
 // Typed from 00799790
-/// `MapMenu::DoGamepad` (Xbox PDB): false unless the map menu is on top and
-/// the pip-boy is up (`00974d90`). With `00709d40`, the sticks: on the maps
-/// axis 8 beyond its dead zone zooms (`ZoomMap`); axes 9 and 10 beyond
-/// theirs pan the map tile (`0xfea`/`0xfeb` 1.0 and `0xfee`/`0xfef` poked
-/// with the scaled axes; -1.0 when both are still) and the position is
-/// shown; on pages 0x22 and 0x23 axis 10 scrolls the objective list's (or
-/// the text's) scroll bar (see [`gamepad_scroll`]). Then `button` (the
-/// compiler's byte table at `00799da4` maps `button - 3`, 0 to 0xD): 3 and
-/// 4 step the page (wrapping 0x20..=0x24, vtable +0xC); 9 on the local map
-/// clicks the selected marker (id 0x1A); 0xD and 0xE open the inventory or
-/// the stats; 0xF and 0x10 zoom on the maps. Returns whether anything was
-/// handled. `_unused_1` is not read.
+/// `MapMenu::DoGamepad`: false unless the map menu is on top and the pip-boy is up.
 pub fn map_menu_do_gamepad(
     e: &mut Engine,
     this: Ptr<MapMenu>,
@@ -2678,17 +2658,7 @@ fn local_map_player_reference(e: &mut Engine, this: Ptr<MapMenu>) {
 }
 
 // Typed from 0079dbb0
-/// `MapMenu::AddMapIcons` (Xbox PDB): the player icon (tile 5 on page
-/// 0x21, else tile 3) starts at (0.5, 0.5); `pMapPlayerRef` is the player,
-/// or in an interior on page 0x21 the reference of
-/// [`local_map_player_reference`]. With one, the icon shows at its map
-/// position (north-rotated in a rotated cell), with the heading (vtable
-/// +0x2BC of the player with 0, negated, minus `010290d0`, minus the cell's
-/// north rotation in an interior) as trait `0xffa`; without one it is
-/// hidden. The icon gets a fade control `0xff5` when it has none; the map
-/// tile is moved to centre it; then `AddQuestMarkers`,
-/// `AddCompanionMarkers` and, when the player has a map marker
-/// (`00798400`), the player marker is deleted and created again.
+/// `MapMenu::AddMapIcons`: the player icon starts at.
 pub fn map_menu_add_map_icons(e: &mut Engine, this: Ptr<MapMenu>) {
     let base = this.addr();
     let icon = if e.get(this, MapMenu::iCurrentPage) == 0x21 {
@@ -3274,17 +3244,7 @@ fn set_label_traits(e: &mut Engine, label: u32, x: u32, y: u32, companion: u32, 
 }
 
 // Typed from 0079ea30
-/// `MapMenu::AddCompanionMarkers` (Xbox PDB): removes the map tile's
-/// children 0x25 and 0x26, then for each of the player's companions with a
-/// tracked reference (see [`companion_tracked`]) that its vtable +0x22C
-/// (with 0) does not reject and, on page 0x20, in the player's cell or
-/// world space: on page 0x21 a companion nearer than `01016968` is left out;
-/// a companion on page 0x21 outside interiors or on page 0x20 in the
-/// player's cell is used itself. It gets a marker tile (quest marker
-/// template, `"%s Marker"`, the landmark icon, kind 0x1A, depth
-/// `0101712c`, `"_LocationName"` `"Companion"`, its fade following the
-/// player icon's) and a label tile (`Tile::BuildTile(0x387)` under the map
-/// tile, see [`set_label_traits`], following the marker).
+/// `MapMenu::AddCompanionMarkers`.
 pub fn map_menu_add_companion_markers(e: &mut Engine, this: Ptr<MapMenu>) {
     remove_map_children(e, this, 0x25);
     remove_map_children(e, this, 0x26);

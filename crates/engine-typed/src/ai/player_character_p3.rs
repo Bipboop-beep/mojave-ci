@@ -523,10 +523,7 @@ fn dynamic_cast_form(e: &mut Engine, object: u32, target: u32) -> u32 {
 }
 
 // Typed from 0095d0b0
-/// `PlayerCharacter::AddEatDrinkItem` (Xbox PDB): casts the item at once, or
-/// for a form whose virtual at +0x18 answers 7 first queues it on the
-/// eat/drink list when fewer than 100 such items are queued. Then it tells
-/// the `MagicTarget` base to take the item and update. Always true.
+/// `PlayerCharacter::AddEatDrinkItem`.
 pub fn player_character_add_eat_drink_item(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -612,23 +609,7 @@ const EAT_DRINK_TABLE_SIZE: u32 = 100;
 const EAT_DRINK_FRAME_SIZE: u32 = EAT_DRINK_FIXED_LOCALS + 2 * (EAT_DRINK_TABLE_SIZE * 4) + 0x20;
 
 // Typed from 0095d160
-/// Counts the eat/drink items already queued. A first pass counts every
-/// listed item whose virtual at +0x18 answers 7; a second pass walks the
-/// `MagicTarget` base's list (virtual at +8), keeping up to 100 distinct such
-/// items in a table with a per-item count (limited by the item's own stack
-/// limit), and the result is the total of the first pass plus the units the
-/// second pass added.
-///
-/// The frame is the exe's: `EBP` is the top of one `with_stack` block of
-/// [`EAT_DRINK_FRAME_SIZE`] bytes, the fixed locals sit under it (`SUB ESP,0x44`;
-/// the form whose address goes to the list's contains test at `EBP-0x20`) and the
-/// two tables come from `_alloca16` (`00ec5ec0`, twice, with the local count
-/// `[EBP-8]` = 100 times 4): each is placed where the probe puts it,
-/// [`alloca16_esp`] of the `ESP` before the call (first `EBP-0x44`, then the
-/// first table), so their addresses and 16-byte alignment are the exe's. The
-/// block has room for both tables and both alignment pads; the epilogue's
-/// `LEA ESP,[EBP-0x44]` dropping them is the block's end. The `/GS` cookie at
-/// `EBP-0x2c` is not written.
+/// Counts the eat/drink items already queued.
 pub fn fn_0095d160(e: &mut Engine, this: Ptr<PlayerCharacter>) -> i32 {
     e.with_stack(EAT_DRINK_FRAME_SIZE, |e, block| {
         let ebp = block.addr() + EAT_DRINK_FRAME_SIZE;
@@ -814,12 +795,7 @@ fn new_item_change(e: &mut Engine, object: u32, count: u32) -> u32 {
 }
 
 // Typed from 0095d450
-/// Equips `item` for the player through the hot key logic. `mode` 0 queues
-/// the equip, 1 plays the animation group `item`'s attack base minus 0x17
-/// when the actor has it, 2 starts that group and sets animation action
-/// 0x11. Returns false when nothing is done (unknown mode, or the same
-/// item and count are already equipped). The exception frame is not
-/// translated.
+/// Equips `item` for the player through the hot key logic.
 pub fn fn_0095d450(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -1137,13 +1113,8 @@ fn install_item_change(e: &mut Engine, this: Ptr<PlayerCharacter>, object: u32, 
 }
 
 // Typed from 0095d850
-/// Equips `item` like [`fn_0095d450`] but also accepts an item that has no
-/// current-ammo object when its kind (`00446390`) is 0xa to 0xd, then makes
-/// the stack the player carries current and plays or queues the equip.
-/// `mode` 2 first starts the attack animation group when the equipped count
-/// differs, `mode` 1 afterwards plays or blends the group. Returns false
-/// when there is nothing to equip, or the same item and count are already
-/// equipped. The exception frame is not translated.
+/// Equips `item` like [`fn_0095d450`] but also accepts an item that has no current-ammo object when
+/// its kind is 0xa to 0xd.
 pub fn fn_0095d850(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -1537,9 +1508,7 @@ pub fn fn_0095d850(
 }
 
 // Typed from 0095ddc0
-/// Returns 0 without a process or without the process's item change
-/// (virtual at +0x14c); 100 when god mode is on and demigod mode is off;
-/// else whatever `008a89a0` answers for `argument`.
+/// Returns 0 without a process or without the process's item change.
 pub fn fn_0095ddc0(e: &mut Engine, this: Ptr<PlayerCharacter>, argument: u32) -> i32 {
     if process(e, this) == 0 || process_slot(e, this, 0x14c, &args![]) == 0 {
         return 0;
@@ -1623,17 +1592,7 @@ fn approach_reporting(value: f32, target: f32, step: f32) -> (f32, bool) {
 }
 
 // Typed from 0095de30
-/// Per-frame update of the player's two fields of view (`fWorldFOV` at
-/// +0x670, `f1stPersonFOV` at +0x674). Does nothing unless the setting at
-/// `011e097c` is on. With the Pipboy active it resets both to their
-/// defaults. In the normal case it picks target values (the defaults, or
-/// the zoomed ones when an iron sight is raised and the camera state asks
-/// for it) and moves the fields toward them by `delta * 30 / (setting)`
-/// per call; in the camera states 2 and 3 with a camera object present it
-/// drives two `PlayerCharacter` spring objects (created on first use, 0x1a0
-/// bytes each) instead. `011a3b31` is set while the fields are still moving
-/// or settled and cleared while a spring runs. The exception frame is not
-/// translated.
+/// Per-frame update of the player's two fields of view.
 pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
     let enabled = typed_call!(
         crate::game_update::FAMILY,
@@ -2148,13 +2107,7 @@ fn show_skill_failure_message(e: &mut Engine, message_setting: u32) {
 }
 
 // Typed from 0095e6f0
-/// Starts an advance of the item the player holds: with `item` zero nothing
-/// happens. Otherwise the process's held change (virtual at +0x148) must
-/// cast to the type at `01183998`, have a kind of 0x2d or 0x26 and no
-/// poison; if not, a message box with one of the settings texts is shown.
-/// When all holds, `pPendingPoison` (+0x758) is set to `item` and a message
-/// box with two buttons asks for confirmation (its callback is
-/// [`fn_0095e900`]).
+/// Starts an advance of the item the player holds: with `item` zero nothing happens.
 pub fn fn_0095e6f0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32) {
     if item == 0 {
         return;
@@ -2239,12 +2192,7 @@ pub fn fn_0095e6f0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32) {
 }
 
 // Typed from 0095eb10
-/// `PlayerCharacter::RemoveQueuedEnchantment` (Xbox PDB): for a form of
-/// type 0x18 or 0x1a with a queued enchantment list, casts it like
-/// [`fn_0095ea30`]; when the base at +0x94 knows the cast's inner
-/// pointer (`00822b90`), asks it to drop `form` (`008248e0`). Then removes
-/// `form` from the list (`00905330` with the address of the argument) and
-/// frees the list once it is empty.
+/// `PlayerCharacter::RemoveQueuedEnchantment`.
 pub fn player_character_remove_queued_enchantment(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -2341,11 +2289,7 @@ pub fn player_character_remove_queued_enchantment(
 }
 
 // Typed from 0095ec40
-/// `PlayerCharacter::CastQueuedEnchantments` (Xbox PDB): for every queued
-/// enchantment that casts to the type at `011839b4` and yields a pointer,
-/// calls the virtual at +0x14 of the base at +0x88 like [`fn_0095ea30`];
-/// then frees the list's items (`00470470`), deletes the list and clears the
-/// field.
+/// `PlayerCharacter::CastQueuedEnchantments`.
 pub fn player_character_cast_queued_enchantments(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     if e.get(this, PlayerCharacter::QueuedWornEnchantments)
         .is_null()
@@ -2395,9 +2339,8 @@ pub fn player_character_cast_queued_enchantments(e: &mut Engine, this: Ptr<Playe
 }
 
 // Typed from 0095ed80
-/// Zeroes every `TemporaryActorValueModifiers` entry (0x4d floats from
-/// +0x244) that is not 0.0 and whose index the base at +0x94 does not report
-/// as active (`00822f70`).
+/// Zeroes every `TemporaryActorValueModifiers` entry that is not 0.0 and whose index the base at
+/// +0x94 does not report as active.
 pub fn fn_0095ed80(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     let zero: f64 = e.global(ZERO_DOUBLE);
     for index in 0..ACTOR_VALUE_MODIFIER_COUNT {
@@ -2440,22 +2383,7 @@ const CREATE_MOUSE_SPRING_FRAME: u32 = 0x300;
 const CREATE_MOUSE_SPRING_EBP: u32 = 0x2b0;
 
 // Typed from 0095f930
-/// `PlayerCharacter::CreateMouseSpring` (Xbox PDB): starts holding `object`
-/// with a mouse spring of kind `grab_type` at `distance`.
-///
-/// Unless the setting at `011e0b1c` is on it only grabs actors that answer
-/// the virtual at +0x22c, and it refuses an object whose virtuals at +0x224,
-/// +0x304 (3) and +0x318 say so and that `00444d00(.., 0x200)` rejects. With
-/// the object's collision body found (`004b52f0` on its 3D) it records the
-/// grab (grabbed object, grab type, distance, flag 0x80000 on its extra
-/// data), finds where to hold it (a ray cast from the eye position for grab
-/// type 1, or the body's own position), collects the spring settings in the
-/// parameter block at `[EBP - 0x70]` (stiffness and damping settings scaled
-/// by the object's kind and mass), and builds the `bhkMouseSpringAction`
-/// (`004b5040`) into the spring slot. Without a collision body only grab
-/// type 2 is recorded. The exception-unwinding frame is not translated; the
-/// 0x2b0-byte frame is emulated so that the locals the callees receive by
-/// address keep the layout the game gives them.
+/// `PlayerCharacter::CreateMouseSpring`.
 pub fn player_character_create_mouse_spring(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -3412,11 +3340,7 @@ const FUNCTION_005299A0: u32 = 0x0052_99a0;
 const FLOAT_FUNCTION_00648A80: u32 = 0x0064_8a80;
 
 // Typed from 00962290
-/// `PlayerCharacter::PlayImpactBasedHitShader` (Xbox PDB): for a `reference`
-/// with a 3D (virtual `+0x1d0`), takes the distance to it (`00439ef0`
-/// subtraction, `00457990` length, `00648a80`) and, when positive and the
-/// object `011f2250` has no value at `+8`, triggers the image space modifier
-/// `005d2860(distance, 3D)` returns (`005299a0`).
+/// `PlayerCharacter::PlayImpactBasedHitShader`.
 pub fn player_character_play_impact_based_hit_shader(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,
@@ -3486,12 +3410,7 @@ pub fn player_character_play_impact_based_hit_shader(
 }
 
 // Typed from 00962620
-/// Counts the entries of the player's extra data list at `+0xc` of
-/// `00422700` that still qualify: each must have a process (`008d8520`), a
-/// package (`009344a0`) of type 1 (`0041ca90`) and virtual `+0x2c8` equal to
-/// the player. An entry that does not qualify is removed (`00905330`) and
-/// the count restarts from the head of the list. The walk ends at a node
-/// without an item.
+/// Counts the entries of the player's extra data list at `+0xc` of `00422700` that still qualify.
 pub fn fn_00962620(e: &mut Engine, _this: Ptr<PlayerCharacter>) -> u32 {
     let player = e.global::<u32>(PLAYER_CHARACTER);
     let mut count = 0;
@@ -3571,8 +3490,8 @@ pub fn fn_00962620(e: &mut Engine, _this: Ptr<PlayerCharacter>) -> u32 {
 }
 
 // Typed from 00962720
-/// True when `item` is in the list at `+0xc` of the player's extra data
-/// (`005d43c0` +0x44, `00422700`); the walk ends at a node without an item.
+/// True when `item` is in the list at `+0xc` of the player's extra data; the walk ends at a node
+/// without an item.
 pub fn fn_00962720(e: &mut Engine, _this: Ptr<PlayerCharacter>, item: u32) -> bool {
     let player = e.global::<u32>(PLAYER_CHARACTER);
     let list = typed_call!(
@@ -3625,20 +3544,8 @@ fn copy_vector3(e: &mut Engine, source: u32, destination: u32) {
 }
 
 // Typed from 009614b0
-/// Finds where `object` can be dropped in front of the player, writing the
-/// position to the vector at `out`: the object's bound size and the player's
-/// character controller radius give the object_size. With `rotate` set the
-/// drop angle (`fDropAngleMod`, +0x870) is advanced first and remembered in
-/// `fLastDropAngleMod` (+0x874). Then up to `steps` candidate directions
-/// (`steps` is 0xa with `search`, else 0), each rotated a further share of a
-/// turn, are tried: a ray from the eye position, then a sphere shape
-/// swept against the world; the first free spot is stored in `out` and the
-/// function answers true. When none is free and `search` is set, the
-/// player's position raised by a clamped amount is used and the answer is
-/// true; otherwise it answers whether a spot was found. The exception
-/// frame is not translated; the 0x6c0-byte frame is emulated so that the
-/// locals the callees receive by address keep the layout the game gives
-/// them.
+/// Finds where `object` can be dropped in front of the player, writing the position to the vector
+/// at `out`.
 pub fn fn_009614b0(
     e: &mut Engine,
     this: Ptr<PlayerCharacter>,

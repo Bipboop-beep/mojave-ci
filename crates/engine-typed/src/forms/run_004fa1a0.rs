@@ -8,12 +8,7 @@ const ALLOCATE: u32 = 0x0040_1000;
 const STRING_LENGTH: u32 = 0x0044_a670;
 
 // Typed from 004fa500
-/// Adds an entry (no Xbox PDB name; `thiscall`, `RET 0xc`): nothing (null)
-/// for a null or empty `name` or a zero `priority`; otherwise a new
-/// 0x10-byte entry ([`fn_004fa5e0`]; null when the allocation fails, and
-/// then the stores below write at low addresses as in the exe) gets the
-/// priority, a copy of the name ([`fn_004fa670`]) and the flag, and goes
-/// into the list ([`fn_004fa610`]). Returns the entry.
+/// Adds an entry: nothing for a null or empty `name` or a zero `priority`.
 pub fn fn_004fa500(e: &mut Engine, this: Ptr, priority: i8, name: u32, flag: u8) -> u32 {
     if name == 0 || priority == 0 {
         return 0;
@@ -79,16 +74,9 @@ fn node_entry(e: &mut Engine, node: u32) -> u32 {
 }
 
 // Typed from 004fa6f0
-/// Spawns the debris (`RET 0x10`: `target`, the position `point`, `count`, `scale`;
-/// nothing for a null target): for each entry with a model name (+0x4) and a non-zero
-/// percentage (+0x0, signed), `percentage * count / 100` pieces (at least one while fewer
-/// than `count` were made), each with a direction of three `RandomFloat`s between the float
-/// at `01012054` and 1.0, normalised (`004a0c10`): entries with flag bit 0 (`004fa950`) get
-/// a 0x24-byte object (`00aa13e0`, constructor `00682b00` with the target, the float at
-/// `010249d8`, the name, 0, `point`, the direction, the world point `011f426c` twice,
-/// `scale`, 0, 0), the others a model (`006890b0`, cdecl: the target, the float at
-/// `01017b78`, the name, the direction and the point by value, `scale` times the double at
-/// `01020758`, 7, 0).
+/// Spawns the debris: for each entry with a model name and a non-zero percentage, `percentage *
+/// count / 100` pieces, each with a direction of three `RandomFloat`s between the float at
+/// `01012054` and 1.0, normalised.
 pub fn fn_004fa6f0(e: &mut Engine, this: Ptr, target: u32, point: u32, count: u32, scale: f32) {
     if target == 0 {
         return;

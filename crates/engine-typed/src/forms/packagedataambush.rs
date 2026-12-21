@@ -22,12 +22,7 @@ const LOCATION_CONSTRUCT: u32 = 0x0067_f030;
 const LOCATION_COPY: u32 = 0x0067_f4d0;
 
 // Typed from 0067ae50
-/// `TESAmbushPackageData::Copy` (Xbox PDB name in the engine map;
-/// `thiscall`, `RET 4`): nothing unless `other` is a
-/// `TESAmbushPackageData`. The location at +4 is deleted (`00670b30` with
-/// 1) and cleared; when the other has one, a new 0xc-byte location
-/// (`0067f030`; null when the allocation fails) takes a copy of it
-/// (`0067f4d0` with 0).
+/// `TESAmbushPackageData::Copy`: nothing unless `other` is a `TESAmbushPackageData`.
 pub fn tes_ambush_package_data_copy(e: &mut Engine, this: Ptr, other: Ptr) {
     let cast = typed_call!(
         crate::crt::FAMILY,

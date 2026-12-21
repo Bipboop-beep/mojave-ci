@@ -3,9 +3,7 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 // Typed from 004483a0
-/// The loaded file the map at `this + 0x24` has for `name` (virtual
-/// function 8), or 0. (The engine map names this `LoadedFile::IncRefCount`,
-/// a folded name; the body is a map lookup.)
+/// The loaded file the map at `this + 0x24` has for `name`, or 0.
 pub fn fn_004483a0(e: &mut Engine, this: Ptr, name: u32) -> u32 {
     let map = e.mem.u32(this.addr() + 0x24);
     e.with_stack(4, |e, out| {

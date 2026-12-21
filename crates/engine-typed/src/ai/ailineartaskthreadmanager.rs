@@ -21,11 +21,7 @@ const SEMAPHORE_WAIT: u32 = 0x0044_24e0;
 const SEMAPHORE_RELEASE: u32 = 0x0044_2550;
 
 // Typed from 008c7720
-/// `BSLinearTaskThread::ThreadProc` (Xbox PDB): `OnStartup` (slot 8), then
-/// until `bKillThread` is set (checked before and after each wait on
-/// `StartProcessing`) runs `RunLinearTasks` (slot 0x10) and releases
-/// `FinishedProcessing`; finally `OnShutdown` (slot 0xC) and one more
-/// release. Returns 0.
+/// `BSLinearTaskThread::ThreadProc`.
 pub fn bs_linear_task_thread_thread_proc(e: &mut Engine, this: Ptr<BSLinearTaskThread>) -> u32 {
     e.vcall(this.addr(), 0x08, &args![]);
     while !e.get(this, BSLinearTaskThread::bKillThread) {

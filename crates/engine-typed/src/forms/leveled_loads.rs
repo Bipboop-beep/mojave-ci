@@ -49,13 +49,7 @@ fn load_editor_id(e: &mut Engine, object: u32, file: Ptr) {
 }
 
 // Typed from 00509f80
-/// The type-0x24 form's `Load` (`RET 4`: the file): false unless the record
-/// is form type 0x24. Clears the 0x20-byte data block at +0x48 (`memset`),
-/// runs `TESForm::LoadForm`, clears form flag bit 0 (`00484ab0` with 0), then
-/// reads every chunk: `EDID` (vtable slot 0x134), `OBND` (slot 0xE0),
-/// `MODL`/`MODT` (`TESModel::LoadModelChunk` on +0x30, or on 0 when `this` is
-/// null), `DATA` (0x20 bytes to +0x48 through `TESForm::LoadData`, then
-/// byte-swapped by `0050a120` when the file swaps). Returns true.
+/// The type-0x24 form's `Load`.
 pub fn fn_00509f80(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let base = this.addr();
     if typed_call!(
@@ -168,27 +162,7 @@ pub fn fn_00509f80(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 const PENDING_LEVELED_ENTRY: u32 = 0x011c_8e64;
 
 // Typed from 0050a930
-/// The type-0x2D (leveled list) form's `Load` (`RET 4`: the file): false
-/// unless the record is form type 0x2D. `TESForm::LoadForm`, then for each
-/// chunk (the tag is read again for `LVLO`/`COED`):
-/// - `EDID` (slot 0x134) and `OBND` (slot 0xE0) as the other forms;
-/// - `LVLO`: a cleared 12-byte entry read (byte-swapped by `00488510` when the
-///   file swaps) and added through `00487a60` on the list at +0x30 with its
-///   16-bit level (+0), form id (+4), 16-bit count (+8) and 0; the result is
-///   kept in `011c8e64`;
-/// - `COED`: when an entry is kept, a 0xC-byte block (`00401000`) constructed
-///   by `ContainerItemExtra::ContainerItemExtra` (`0040e690`; null if the
-///   allocation fails), loaded from the file (`0040e780`), stored at the
-///   entry's +8; the kept entry is then forgotten;
-/// - `LVLD`: a byte read with size 0, passed to `0042e680` on +0x30;
-/// - `LVLF`: read to +0x3D with size 0; `LVLG`: a word (`TESFile::GetChunkData`)
-///   to +0x40;
-/// - `MODL`/`MODT`/`MODD`/`MOSD`: `TESModel::LoadModelChunk` on +0x4C (0 when
-///   `this` is null); `MODS`: the chunk into a buffer its size, unpacked by
-///   `TESModelTextureSwap::UnpackTextureSwapChunkData` (`0048a7b0`) on +0x4C
-///   with the record version.
-///
-/// At the end clears form flag bit 0 and returns true.
+/// The type-0x2D form's `Load`: false unless the record is form type 0x2D.
 pub fn fn_0050a930(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let base = this.addr();
     if typed_call!(
@@ -456,11 +430,6 @@ pub fn fn_0050a930(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 }
 
 // Typed from 0050a2a0
-/// Whether `other` differs (`RET 4`, `AL`): true unless it casts (`__RTDynamicCast` from
-/// `01183028` to `0118a260`), `TESForm::CompareAllComponents` finds no difference and every
-/// pair of the vtable getters answers the same: the bytes of slots 0x180, 0x188, 0x190, the
-/// 16-bit value of 0x1A0, the word of 0x1A8, the floats of 0x1B0, 0x1B8, 0x1C0, 0x1C8
-/// (`FUCOMPP`, a NaN differs) and the bytes of 0x1D0, 0x1D8, 0x1E0.
 pub fn fn_0050a2a0(e: &mut Engine, this: Ptr, other: u32) -> bool {
     let ours = this.addr();
     let theirs = typed_call!(

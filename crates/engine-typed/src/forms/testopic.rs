@@ -12,14 +12,7 @@ const PLUS_FOUR: u32 = 0x0071_7e50;
 const ENTRY_INFO: u32 = 0x0061_9f20;
 
 // Typed from 00619e10
-/// The topic info with form id `id` in the topic's (`ECX`) per-quest info
-/// lists (two stack words, the second a byte; `RET 8`). The list
-/// (`005d8a70`) is walked node by node until a node with no item; for each
-/// entry with a nonzero info count (`0084e3a0` of `00717e50`), the infos
-/// (`00619f20`) are searched from the last down to index 0 (signed) when
-/// `last_first` is nonzero, else from the first up (unsigned); the first
-/// non-null info whose id (`0084e3a0`) is `id` is returned. 0 if none. The
-/// engine map gives it no name.
+/// The topic info with form id `id` in the topic's per-quest info lists.
 pub fn fn_00619e10(e: &mut Engine, this: Ptr, id: u32, last_first: u8) -> Ptr {
     let mut node = typed_call!(
         crate::forms::FAMILY,
@@ -77,14 +70,7 @@ pub fn fn_00619e10(e: &mut Engine, this: Ptr, id: u32, last_first: u8) -> Ptr {
 }
 
 // Typed from 0061a450
-/// `cdecl` (a, b, by_priority): whether topic `a` sorts before topic `b`;
-/// false when either is null. With `by_priority`, the priority difference
-/// `b - a` (`00526ae0`'s floats, x87, rounded to a `float`) above the
-/// `double` at `01030f28` gives true; a difference that `0040eb10` (with
-/// 0.0 and the `float` at `01017d00`) calls equal falls back to the names;
-/// any other gives false. By name: true when `a`'s first character (vtable
-/// slot 0x130, signed) is below `b`'s, else `00404dc0(name a, name b) > 0`
-/// (signed; the names fetched again, `b`'s first).
+/// `cdecl`: whether topic `a` sorts before topic `b`; false when either is null.
 pub fn fn_0061a450(e: &mut Engine, a: Ptr, b: Ptr, by_priority: u8) -> bool {
     if a.is_null() || b.is_null() {
         return false;

@@ -48,17 +48,6 @@ const CHUNK_OBND: u32 = 0x444e_424f;
 const CHUNK_DNAM: u32 = 0x4d41_4e44;
 
 // Typed from 004fc540
-/// The water's `Load` (`RET 4`: the file): false unless the record is form
-/// type 0x23. Then the slot-0x18 call, `TESForm::LoadForm`, form flag bit 0
-/// cleared (`00484ab0` with 0), and every chunk: `EDID` (a buffer the size of
-/// the chunk, at most 0x200 bytes read, to vtable slot 0x134), `OBND` (slot
-/// 0xE0 with the file), `MODL`/`MODT` (`TESModel::LoadModelChunk` on the
-/// component at +0x30, or on 0 when `this` is null), `DATA` (8 bytes: a
-/// cleared block loaded with `TESForm::LoadData`, swapped when the file
-/// swaps; its word at +4 goes to +0x4C, +0x48 is cleared, flag bits 0x1, 0x4,
-/// 0x8, 0x40, 0x200 and 0x800 are set and 0x4000_0000 cleared), `DNAM` (the
-/// 8 bytes at +0x48; 0x4000_0000 cleared when the record version is below 9;
-/// swapped when the file swaps). Returns true at the end of the chunks.
 pub fn fn_004fc540(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let base = this.addr();
     if u32::from(

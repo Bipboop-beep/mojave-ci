@@ -33,11 +33,8 @@ fn target_reference(e: &mut Engine, target: u32) -> u32 {
 }
 
 // Typed from 00826190
-/// `OpenEffect::Start` (engine map; `thiscall`): when the effect's magic
-/// target is a `NonActorMagicTarget` with a reference that is locked
-/// (`GetLock`), and the lock level of the effect's magnitude (`_ftol2`,
-/// `REFR_LOCK::NumericValueToEnum`) is at least the reference's lock
-/// level, unlocks the reference.
+/// `OpenEffect::Start`: when the effect's magic target is a `NonActorMagicTarget` with a reference
+/// that is locked.
 pub fn open_effect_start(e: &mut Engine, this: Ptr) {
     let target = typed_call!(
         crate::forms::FAMILY,

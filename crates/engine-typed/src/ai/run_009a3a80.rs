@@ -6,11 +6,7 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 const MEMMOVE: u32 = 0x00ec_7230;
 
 // Typed from 009a3b20
-/// Unnamed in the engine map (`thiscall`, `RET 0xc`; `this` is stored but never read): moves
-/// `count` 0x14-byte elements from `source` to `destination` one element at a time (`memmove`
-/// of 0x14 bytes each): forwards from the first element when `destination` is below
-/// `source`, backwards from the last one when it is above, nothing when they are equal or
-/// `count` is 0.
+/// Unnamed in the engine map.
 pub fn fn_009a3b20(e: &mut Engine, _this: Ptr, destination: u32, source: u32, count: u32) {
     if count == 0 {
         return;

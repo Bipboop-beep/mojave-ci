@@ -380,17 +380,7 @@ fn object_by_name(e: &mut Engine, root: u32, name: u32) -> u32 {
 }
 
 // Typed from 007915f0
-/// `LoveTesterMenu::Create_ov2` (engine map; `cdecl`, one word: the points to spend).
-/// Reads the menu file (`Tile::ReadFile` with `"Data\Menus\CharGen\love_tester_menu.xml"`
-/// on `00586150` of `004b7210`) and takes its menu (`Tile::GetMenu`). A love tester menu
-/// (slot +0x34 answering [`fn_00791740`]) gets its tile (`Menu::SetMenuTile`) and becomes
-/// the instance (`011da2c8`); when one of its first eight tiles is missing
-/// ([`fn_00791750`]) the failure is reported with the index (`005b5e40`), the tile deleted
-/// (slot 0 with 1) and all menus closed (`Interface::EmergencyCloseAllMenusAndBreakStuff`).
-/// Otherwise it keeps the points (+0x58), builds the machine (`LoveTesterMenu::InitMachine`,
-/// `007928e0`) and its camera ([`love_tester_menu_init_camera`], kept at `011da2f4`), runs
-/// `005cfcb0(1)` and is prepared for visibility. Any other menu found is deleted when its
-/// word +4 is set.
+/// `LoveTesterMenu::Create_ov2`.
 pub fn love_tester_menu_create(e: &mut Engine, points: u32) {
     let object = typed_call!(
         crate::game_update::FAMILY,
@@ -516,9 +506,7 @@ pub fn love_tester_menu_create(e: &mut Engine, points: u32) {
 }
 
 // Typed from 00791750
-/// Unnamed in the engine map (`thiscall`, `RET 4`: the address of an index word): whether
-/// the first eight tiles (`pTiles`, +0x28) are all set, counting in the word; at a missing
-/// one the word holds its index and the answer is false.
+/// Unnamed in the engine map.
 pub fn fn_00791750(e: &mut Engine, this: Ptr, index: Ptr) -> bool {
     e.mem.set_u32(index.addr(), 0);
     while e.mem.i32(index.addr()) < 8 {
@@ -573,12 +561,7 @@ fn free_page(e: &mut Engine, buttons: u32, texts: u32) {
 }
 
 // Typed from 007917a0
-/// Unnamed in the engine map (no words): closes the machine. With the menu's tile
-/// (`Tile::GetMenuByClass(0x432)`): both machine models are released (`0045a5e0`), the
-/// scene graph (`00450b80(1)`) is reset (`004def90`, `00b5d180`), the menu's models (+0x5c,
-/// +0x60) and the camera cleared, the nine pages' and the global page's buttons and text
-/// items freed, the bulbs and glows cleared, and, while the instance exists, the tile gets
-/// `00700320(0x1772, 1)` and the menu fades out (`Menu::StartFadeOut`).
+/// Unnamed in the engine map: closes the machine.
 pub fn fn_007917a0(e: &mut Engine) {
     let id = engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -677,20 +660,7 @@ pub fn fn_007917a0(e: &mut Engine) {
 }
 
 // Typed from 00791ab0
-/// `LoveTesterMenu::DoIdle` (engine map; `thiscall`). Only while the menu is on top
-/// (`Interface::IsTopMenuID(0x432)`). When the control 0x1e (0x10 when the string of the
-/// `Setting` at `011c3cb4` equals the one at `0101fd00`, `00408b20`) is pressed
-/// (`00a24180` on `00877720` of the object at `011dea0c`), the menu's slot +0xc gets 4 and
-/// 0 and nothing else happens. Otherwise, with the dynamic model's root (`0043b230`): the
-/// page's sequence (see [`page_sequence`]) is advanced to the frame timer (`fFrameAnimTimer`
-/// +0x50 plus `0084d030` on `011f6394`, `NiControllerSequence::Update` with 1);
-/// `bAnimFinished` (+0x54) is set unless the sequence's time (`00508100`) is past its end
-/// (`00508120`) on a state above 0, and set when there is no sequence. The first node up
-/// from the root (`004a8a90`) with a controller manager (`00653270` with `011f36bc`) gets
-/// an update at the timer (its slot +0x94 with a 12-byte block from `0043d410`). Then the
-/// model gets an update at 0.0 (`00a59c60`).
-///
-/// The exception frame (`FS:[0]`) is not translated.
+/// `LoveTesterMenu::DoIdle`.
 pub fn love_tester_menu_do_idle(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     if e.call(IS_TOP_MENU_ID, &args![MENU_ID]).u8() == 0 {
@@ -1073,24 +1043,7 @@ fn pick_buttons(e: &mut Engine, buttons: impl Fn(&Engine) -> u32, x: i32, y: i32
 }
 
 // Typed from 00791e40
-/// `LoveTesterMenu::DoClick` (engine map; `thiscall`, `RET 8`: the clicked id, an unread
-/// word). By id:
-///
-/// - 0, 1: once the page animation is finished, the page turns (forward for 0,
-///   [`love_tester_menu_turn_page`]) and is refreshed;
-/// - 2, 3: the page's value (or the summary's chosen value when hardcore applies on the
-///   summary page) is raised or lowered ([`change_value`]); a value that went down plays
-///   the down sound, one that went up the up sound; the page is refreshed;
-/// - 4: with all points spent the finish sound plays and the machine closes
-///   ([`fn_007917a0`]), else the refused sound;
-/// - 5: on a page (state at most 8) the cursor point (`009a9350` and the float +0x40 of
-///   `004b7210`, truncated; in widescreen the y adjusted by the viewport at `011ad840`)
-///   picks the page's buttons and then the global page's ([`pick_buttons`]);
-/// - 6, 7: on the summary page the chosen value (+0x4c) moves down (above 1) or up (below
-///   7) with the choice sound; the page is refreshed;
-/// - anything else: nothing.
-///
-/// The exception frame (`FS:[0]`) is not translated.
+/// `LoveTesterMenu::DoClick`.
 pub fn love_tester_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _unused_2: u32) {
     let base = this.addr();
     match id {
@@ -1351,21 +1304,7 @@ fn summary_change(e: &mut Engine, this: u32, id: u32, index: u32) -> (i32, i32) 
 }
 
 // Typed from 007945f0
-/// `LoveTesterMenu::InitCamera` (engine map; `thiscall`): makes the machine's camera (0x114
-/// bytes, `00a712f0`; null when the allocation fails) and returns it. Its colour is (0, 1,
-/// 1, 0) (`00414430`), in widescreen the viewport words at `011ad840` (`00712e60`). The
-/// frustum (`00a71b70(0)`): near is the value of the `Setting` at `01203144`, far the main
-/// camera's (`0045c670`) slot +0x100, and their ratio is set (`00507700`); the aspect is
-/// the screen width (`004dc200`, in widescreen the word at `011f9434`) over the height
-/// (`004dc1f0`); from the half angle (the `Setting` at `01203150` times `01023128` and
-/// `01074b98`) through `0057dd70` the sides are `-t*s`, `t*s`, `t*aspect*s`, `-t*aspect*s`
-/// (left, right, top, bottom; `s` the float at `01016264`), not orthographic
-/// (`NiCamera::SetViewFrustum`). It is placed at (0, 0, 1) (`004bc1f0`), updated at 0.0,
-/// looks at the origin with up (0, 1, 0) (`NiCamera::LookAtWorldPoint`), gets
-/// `00733fd0(1.0)` and the name `"Surgery3DCamera"` (`00a5b950`).
-///
-/// x87: each instruction is one helper call, in the exe's operand order.
-/// The exception frame (`FS:[0]`) is not translated.
+/// `LoveTesterMenu::InitCamera`: makes the machine's camera and returns it.
 pub fn love_tester_menu_init_camera(e: &mut Engine, _this: Ptr) -> u32 {
     let block = typed_call!(
         crate::crt::FAMILY,
@@ -1594,18 +1533,7 @@ pub fn love_tester_menu_init_camera(e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 007948d0
-/// Unnamed in the engine map (no words): renders the machine when the instance and its
-/// camera exist: `007148c0(0, 4)` on `0043c4b0`; the scene (`008d80e0` of `0045c670`) gets
-/// `00c4f270(1)`; the camera is set up for rendering to a texture (`00709d50` with the float
-/// at `01023934`); a stack `NiPointer` holds the rendered menu's node (`007fd640` of
-/// `004b7210`), which the scene takes (`004a0fd0`) while the scene is accumulated
-/// (`BSShaderUtil::AccumulateScene` with the scene graph `00450b80(1)`) and rendered
-/// (`00b6c0d0` with 0), then the scene drops it (`004a0fd0(0)`) and is reset (`00c4f2d0`).
-///
-/// The exception frame (`FS:[0]`) is not translated.
-///
-/// Port-added: the whole draw (its clear, its scene) is one native section of a 3D menu when the
-/// run asks for them (`NV_NATIVE_DRAW`; `engine_core::native_draw::pass`).
+/// Unnamed in the engine map.
 pub fn fn_007948d0(e: &mut Engine) {
     engine_core::native_draw::pass(e, engine_core::native_draw::Pass::Menu, fn_007948d0_in);
 }
@@ -1735,17 +1663,7 @@ fn fn_007948d0_in(e: &mut Engine) {
 }
 
 // Typed from 007949f0
-/// `LoveTesterMenu::TurnPage` (engine map; `thiscall`, `RET 4`: forward). Records the
-/// direction (`011a039c`). Forward below the summary (state 8) moves to the next state,
-/// backward above 0 to the previous, each with the page-turn sound (a held handle); a
-/// forward turn on the summary instead plays the finish sound and closes the machine
-/// ([`fn_007917a0`]) when all points are spent, or plays the refused sound, and answers
-/// false; a backward turn at 0 answers false. After a move the dynamic model's controller
-/// manager (`NiObjectNET::GetController` with `011f36ac`) plays the page's sequence (see
-/// [`page_sequence`]): `DeactivateAll(0.0)`, `0047aab0(sequence, 0, 1, 1.0, 0.0, 0)`,
-/// `0047aa40(1)`, `004954c0`. Answers true.
-///
-/// The exception frame (`FS:[0]`) is not translated.
+/// `LoveTesterMenu::TurnPage`.
 pub fn love_tester_menu_turn_page(e: &mut Engine, this: Ptr, forward: bool) -> bool {
     let base = this.addr();
     let moved: bool;
@@ -1852,14 +1770,6 @@ pub fn love_tester_menu_turn_page(e: &mut Engine, this: Ptr, forward: bool) -> b
 }
 
 // Typed from 00794ff0
-/// `LoveTesterMenu::ActorValueButton::ActorValueButton` (engine map; `cdecl` with variable
-/// arguments: the button, the click and refresh functions, the object name, the actor
-/// value, a count, then that many text items): constructs the button part
-/// ([`fn_00794e70`]) and `AffectedFields` (+0x14, `00723fa0`), keeps the actor value
-/// (+0x24) and adds each text item (`007cb2e0` with the address of its argument word).
-/// Returns the button.
-///
-/// The exception frame (`FS:[0]`) is not translated.
 pub fn love_tester_menu_actor_value_button(e: &mut Engine, words: TailWords) -> u32 {
     let button = words[0];
     typed_call!(
@@ -1908,14 +1818,7 @@ pub fn love_tester_menu_actor_value_button(e: &mut Engine, words: TailWords) -> 
 }
 
 // Typed from 007950b0
-/// The `LoveTesterTextItem` setup (unnamed in the engine map; `thiscall`, `RET 0x18`: the
-/// refresh function, two object names, the actor value, a byte choosing the dynamic model
-/// (+0x5c, set) or the cabinet (+0x60), the threshold): keeps the function, actor value and
-/// threshold, takes the first object (`pTextObj[0]`, +0xc) by name and its shader property
-/// (`pText[0]`, +4); with a second name the same for `pTextObj[1]` (+0x10) and `pText[1]`
-/// (+8), else both null. Returns `this`.
-///
-/// The exception frame (`FS:[0]`) is not translated.
+/// The `LoveTesterTextItem` setup.
 #[allow(clippy::too_many_arguments)]
 pub fn fn_007950b0(
     e: &mut Engine,
@@ -1958,11 +1861,7 @@ fn show_texture(e: &mut Engine, property: u32, texture: u32) {
 }
 
 // Typed from 007953f0
-/// The points text's refresh (unnamed in the engine map; `cdecl`, the item, which needs
-/// both `pText` set): the remaining points (+0x58 minus `GetTotalPointsUsed`) as two digits
-/// (tens limited to 9, units 0 for a negative remainder), each shown with the digit's
-/// texture (`spAVValues`) after `00450f90(0)` on its object; the tens digit shows the 0
-/// texture when it is not above 0.
+/// The points text's refresh.
 pub fn fn_007953f0(e: &mut Engine, item: u32) {
     if e.mem.u32(item + 4) == 0 || e.mem.u32(item + 8) == 0 {
         return;
@@ -2045,12 +1944,7 @@ fn call_each(e: &mut Engine, array: impl Fn(&Engine) -> u32, offset: u32) {
 }
 
 // Typed from 00795e20
-/// `LoveTesterMenu::RefreshPage` (engine map; `thiscall`). Nothing past the summary
-/// (state above 8). With an instance: each glow's card (`LightBulbGlows`, +0x74) is hidden
-/// (`00450f90`) while the page's value (the player's value of [`fn_00794d30`], 0 without
-/// one) is below its `m_nValueToGlowAt`; the bulbs (+0x64) are walked, their threshold read.
-/// Then the page's text items and buttons, and the global page's text items and buttons,
-/// get their refresh functions (`pfRefreshField`, `pfRefresh`).
+/// `LoveTesterMenu::RefreshPage`.
 pub fn love_tester_menu_refresh_page(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     if e.mem.i32(base + 0x48) > 8 {
@@ -2151,18 +2045,7 @@ fn load_texture(e: &mut Engine, buffers: u32, format: u32, words: &[u32], slot: 
 }
 
 // Typed from 00796100
-/// `LoveTesterMenu::LoadButtonAndTextImages` (engine map; `thiscall`): loads the machine's
-/// textures (see [`load_texture`]): +0x228 and +0x22c (format `0101996c` with `01074c9c`
-/// and `01074cc0` / `01074c78`), the eleven value digits +0x1c4.. (`01074c4c` with
-/// `01074c58`, `01074c6c` and the index), the four points images +0x1f0.. (`01074c4c` with
-/// `01074c9c`, `01074c40` and 1 to 4), then, with the language suffix (`0101fd1c` when
-/// `00709d40` answers true, else `0101fd24`, copied into five bytes), the button images
-/// +0x204, +0x200, +0x208, +0x210, +0x214 (`01074c2c` with `01074c58`, the suffix and
-/// `01074c38`, `01074c24`, `01074c1c`, `01074c00`, `01074bf8`) and +0x20c, +0x218..+0x224
-/// (`01074c08` with `01074c9c`/`01074c58` and `01074c14`, `01074be8`, `01074bd8`, `01074bc8`,
-/// `01074bb8`).
-///
-/// The /GS stack cookie check (`00ec408c`) is not translated.
+/// `LoveTesterMenu::LoadButtonAndTextImages`.
 pub fn love_tester_menu_load_button_and_text_images(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.with_stack(0x210, |e, locals| {
@@ -3078,29 +2961,7 @@ fn init_glows(e: &mut Engine, frame: Frame) {
 }
 
 // Typed from 007928e0
-/// `LoveTesterMenu::InitMachine` (Xbox PDB; `thiscall`): builds the machine. The models,
-/// their rotation and placement ([`init_models`]), the animation ([`start_machine`]) and the
-/// light ([`init_light`]). The global page (the instance's +0x1a4) gets the value down
-/// (`007958e0`, refresh `00795580`, `"P1_Decrease_Btn:0"`) and up (`00795b30`, `00795630`,
-/// `"P1_Increase_Btn:0"`) buttons without an actor value or text items, and the next
-/// (`LoveTesterMenu::NextPage`, `00795700`, `"P1_RT_Btn:0"`) and previous
-/// (`LoveTesterMenu::PreviousPage`, `00795780`, `"P1_LT_Btn:0"`) buttons; then the glows
-/// ([`init_glows`]). On `this`: the points text (`007953f0`, the two
-/// `"P1_PointsRemainDigit"` names, no actor value) on the global page's texts (+0x1b4), the
-/// look-inside button (`NextPage`, `00795700`, `"LookInside_Btn:0"`) on page 0 (+0x84), and
-/// on the summary page (page 8: texts +0x194, buttons +0x184), for each of the actor values
-/// 5 to 11, its value text (`00795390`), its down (`007957c0`, `00795580`) and up
-/// (`00795a00`, `00795630`) buttons, each with that text and the points text, and finally
-/// the all-done button (`LoveTesterMenu::CloseCallback`, `00795700`, `"AllDone_Btn:0"`).
-/// Every button and text item is allocated with `00401000` and added (null when the
-/// allocation fails) through a stack word (`007cb2e0`). Then `this`'s images are loaded
-/// ([`love_tester_menu_load_button_and_text_images`]), the instance's page refreshed
-/// ([`love_tester_menu_refresh_page`]) and the page turned on
-/// ([`love_tester_menu_next_page`], `cdecl`, pushed a 0 it does not read).
-///
-/// The locals passed by address sit at the exe's own frame offsets ([`Frame`]).
-/// The exception frame (`FS:[0]`) and the /GS stack cookie check (`00ec408c`) are not
-/// translated.
+/// `LoveTesterMenu::InitMachine`: builds the machine.
 pub fn love_tester_menu_init_machine(e: &mut Engine, this: Ptr) {
     let this = this.addr();
     e.with_stack(INIT_FRAME, |e, locals| {
@@ -3220,13 +3081,7 @@ fn lower_page_value(e: &mut Engine, this: u32, index: i32) -> bool {
 }
 
 // Typed from 00791cf0
-/// `LoveTesterMenu::DoGamepad` (engine map). Only while the machine is the
-/// top menu (`Interface::IsTopMenuID(0x432)`); the page value is
-/// [`fn_00794d30`]'s. Buttons 1 and 9 raise the value ([`raise_page_value`]),
-/// 2 and 10 lower it, except on the summary (state 8, where 1 and 2 answer
-/// 0); 3 and 4 answer 0 in every state (their checks for state 8 lead to
-/// the checks of 1 and 2). Buttons that raise or lower answer 1 whether or
-/// not they clicked; other buttons 0.
+/// `LoveTesterMenu::DoGamepad`.
 pub fn love_tester_menu_do_gamepad(e: &mut Engine, this: Ptr, button: u32, _unused_1: u32) -> u8 {
     let base = this.addr();
     if !e.call(IS_TOP_MENU_ID, &args![MENU_ID]).bool() {

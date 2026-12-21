@@ -101,18 +101,7 @@ const WATER_FORCE_B: u32 = 0x011c_7a67;
 const WATER_SCOPE: u32 = 0x011c_7b78;
 
 // Typed from 004e0540
-/// Screen splatter set-up (by the source file its scope guard is given):
-/// copies the enable setting (`011c784c`) to `011c7834`; when it is set,
-/// computes the renderer's aspect ratio (`004dee10` / `004dee70` of
-/// `0043c4b0`'s result), makes the camera (0x114 bytes, `00a712f0`) into
-/// `011c7840`, places it (`00440460` at (0, 0, 1.00001)), gives it two
-/// values (`00a59c60`), points it at `011f426c` (`00a701b0`, up
-/// `011a9478`), sets its view frustum (`00a6faf0`: left/right = aspect *
-/// -0.5/0.5, top 0.5, bottom -0.5, near 1, far 10000, not orthographic),
-/// keeps right and top in `01189550`/`01189554`, makes the second object
-/// (0xAC bytes, `00a5ecb0(0)`) into `011c786c`, clears `011c7828` and loads
-/// the textures (`0063fb70` with the names `00403df0` returns; the third
-/// only when `011f941e` is set).
+/// Screen splatter set-up: copies the enable setting to `011c7834`.
 pub fn fn_004e0540(e: &mut Engine) {
     // The frame from EBP-0x80: the guard at EBP-0x10 (+0x70), the point at
     // EBP-0x60 (+0x20), the frustum at EBP-0x48 (+0x38) and the two values
@@ -427,21 +416,7 @@ fn store_color(e: &mut Engine, slot: u32, rgba: [u32; 4], target: u32) {
 }
 
 // Typed from 004e1650
-/// The water system's constructor (unnamed in the engine map; its object
-/// is the one `004e1bc0` updates): builds the seven pointers at
-/// +0x08..+0x20 (`00633c90(0)`), the members at +0x28 (`006815c0`), +0x3C
-/// (`0048f200`), +0x4C/+0x5C (`004ed7a0(0x25)`), +0x6C (`004ed7d0(0x25)`),
-/// +0x7C (`004ed800(0x25)`) and +0x8C (`0041a250`), clears the float at
-/// +0x24, copies the setting `011c7bbc` to `011ff100`, clears `011ad86e`;
-/// when `004e7ff0` returns 0 it makes an object (0xAC bytes, `00a5ecb0(0)`)
-/// into `011c7c28` and hands it to slot 0xDC of what `0084e3a0` returns for
-/// `011dea10` (with 1). Then sets the three colours at `011ff3b8` ((0,
-/// 0.5, 0.5, 1), (0, 0, 0.1, 1), (1, 1, 1, 1)), clears `011c7a3c`, +0x30,
-/// +0x38 (float), +0x34 (byte) and the pointer at +0x18, copies the pair at
-/// `011f4980` to +0x28, clears +0x00, makes the `"WATER"` object (4 bytes,
-/// `00438170`) into `011c7a54`, clears +0x48, +0x98 (float) and +0x9C
-/// (byte), and copies the first words of `0043d4d0` of `011c7bec` and
-/// `011c7afc` to `011c7a44` and `011c7a40`. Returns `this`.
+/// The water system's constructor.
 pub fn fn_004e1650(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     for offset in (0x08..=0x20).step_by(4) {
@@ -666,14 +641,7 @@ fn return_rendered_texture(e: &mut Engine, pointer: u32) {
 }
 
 // Typed from 004e19c0
-/// The water system's destructor (it undoes `004e1650`): `004e6620(1, 1)`,
-/// clears the pointers `011c7be8` and `011c7cb8`, returns the rendered
-/// textures of `011c7c2c` and `011c7ad4`, clears `011c7b68`, empties the
-/// lists `011c7bcc`, `011c7c30`, `011c7ce4` and `011c7b80` (`004ed900`),
-/// deletes the `"WATER"` object (`004b9900(1)`) and clears `011c7a54`, then
-/// destroys the members in reverse order (+0x8C `00483710`, +0x7C
-/// `004edbd0`, +0x6C `004edad0`, +0x5C/+0x4C `004ed9d0`, +0x3C `004a1a30`,
-/// the pointers +0x20..+0x08 `0045cec0`).
+/// The water system's destructor.
 pub fn fn_004e19c0(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     typed_call!(
@@ -806,31 +774,7 @@ fn water_height(e: &mut Engine) -> f64 {
 }
 
 // Typed from 004e1bc0
-/// The water system's per-frame update (`thiscall(camera, unused)`, `RET 8`;
-/// the second word is never read): clears +0x00/+0x04 and stops unless
-/// `008d6f30` of `011dea3c` gives something and the skip byte `011c7a5b` is
-/// clear (a set skip byte is cleared and the update stops). Then clears
-/// `011f91c4` ([`fn_004e20f0`]), stores the camera's position (`0045bb80`)
-/// as colour 0x1E ([`fn_004e20c0`], alpha 0) and the camera in
-/// `011c7a50`; stops there when `01189624` is clear. Otherwise clears
-/// `011ad7b4`, decides whether the camera is under water (`011c7a58`, or
-/// its height below the cell's water height) into `011c7a59`/`011ff8c4`
-/// (keeping the height in `011ff8a8`) and passes it, the water height
-/// (truncated) and the enable byte to the object at `011dea0c` +0x88
-/// ([`fn_004e2120`], [`fn_004e2140`], [`fn_004e2100`]); copies the sky's
-/// direction (normalized by `004a0c10`) to `011ff398`, a clamped value
-/// (`006428b0` * 100 limited to 0..1) to `011ff3a4` and `011ff3b4` (0 when
-/// it equals 0.0 or under water), the sky's colour to `011ff3a8`, whether
-/// `005f36f0` of `011dea10` is set to `011ff101`; updates the LOD water
-/// (`004e3320`) and, unless `0076b610(this + 0x3C)` holds with both
-/// `011c7a66`/`011c7a67` clear, the placeable water (`004e21b0`), the
-/// displacement simulation (`004e8950`/`004e8a00`/`004e8ec0`, when
-/// `004e2160` is set, `004dc060(0)` is at least 2 and `0076b610` is clear)
-/// and the sounds (`004e6a80`). Finally clears `011c7a66`/`011c7a67` and
-/// sets `011ad7b4`.
-///
-/// Port-added: the whole update is one native section of the water (its groups' reflections and
-/// depth maps) when the run asks for them (`NV_NATIVE_DRAW`; `engine_core::native_draw::pass`).
+/// The water system's per-frame update.
 pub fn fn_004e1bc0(e: &mut Engine, this: Ptr, camera: u32, _unused_2: u32) {
     engine_core::native_draw::pass(e, engine_core::native_draw::Pass::Water, |e| {
         water_update(e, this, camera);
@@ -1277,8 +1221,8 @@ fn water_update(e: &mut Engine, this: Ptr, camera: u32) {
 }
 
 // Typed from 004e2050
-/// `cdecl(float a, double b)`, result in ST0: `b` when `a >= b` or the two
-/// are unordered, otherwise `a` (the smaller of the two).
+/// `cdecl(float a, double b)`, result in ST0: `b` when `a >= b` or the two are unordered, otherwise
+/// `a`.
 pub fn fn_004e2050(_e: &mut Engine, a: f32, b: f64) -> f64 {
     let first = x87_load32(a.to_bits());
     if !(first < b) {
@@ -1289,8 +1233,8 @@ pub fn fn_004e2050(_e: &mut Engine, a: f32, b: f64) -> f64 {
 }
 
 // Typed from 004e2080
-/// `cdecl(float a, double b)`, result in ST0: `b` when `a <= b` or the two
-/// are unordered, otherwise `a` (the larger of the two).
+/// `cdecl(float a, double b)`, result in ST0: `b` when `a <= b` or the two are unordered, otherwise
+/// `a`.
 pub fn fn_004e2080(_e: &mut Engine, a: f32, b: f64) -> f64 {
     let first = x87_load32(a.to_bits());
     if !(first > b) {
@@ -1471,22 +1415,7 @@ fn splatter_triangles(e: &mut Engine, indices: u32, quad: u32, base: u32) {
 }
 
 // Typed from 004e08a0
-/// Builds the screen splatter's geometry for `count` splats (cdecl) and returns its node
-/// (`00aa13e0(0xAC)`, constructor `00a5ecb0` with 0; null when the allocation fails): for
-/// each splat a quad of 4 corners (12 bytes each), texture coordinates (8 bytes each) and 6
-/// 16-bit indices, and with the third texture enabled (`011f941e`) a second set. Each splat's
-/// centre is two random values (`004dfea0`) times the frustum floats `01189550`/`01189554`
-/// (`00416870` with 0.0); its half size, depth and alternative depth are `RandomFloat`
-/// between the settings `011cf9a4`/`011cfaa0`, `011cfae0`/`011cf980` and
-/// `011ceca0`/`011cf920`, the alternative used when `004dff00` passes for the setting
-/// `011cefe4`; its rotation is the local matrix `004dfdd0` fills; the texture offset is 0.5
-/// or 0.0 per axis by two more random values (`00452dc0`), added (`004dfe30`) to (0.5, 0.5),
-/// (0, 0.5), (0.5, 0), (0, 0); the second set's half size is the setting `011cf2c4` and its
-/// coordinates (1, 1), (0, 1), (1, 0), (0, 0). Each set becomes a `NiTriShape` (`00a74410`,
-/// `00aa13e0(0xC4)`) with a texturing property (`00aa13e0(0x70)`, `00b81200`) holding the
-/// textures `011c7864` and `011c7860` (the second set: `011c7868`) through `004dfe80`,
-/// attached (`00439410`), prepared (`00b57e30` with 0, 0) and added to the node (vtable slot
-/// 0xDC with 1).
+/// Builds the screen splatter's geometry for `count` splats and returns its node.
 pub fn fn_004e08a0(e: &mut Engine, count: u32) -> u32 {
     let block = typed_call!(
         crate::crt::FAMILY,

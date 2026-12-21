@@ -360,25 +360,7 @@ fn target_case(kind: u32) -> TargetCase {
 }
 
 // Typed from 009082d0
-/// `LowProcess::GetTargetForPackage` (Xbox PDB; `RET 8`): the target for
-/// the actor and package (0 without a package). With a package target of
-/// type 0 (a reference): none without its reference; a reference whose
-/// slot `+0x22c` (1) holds makes the package never run for it
-/// (`SetNeverRun(reference, 1)`) and gives none; by the package type an
-/// actor target (`006780e0`), the patrol's current or initial reference, or
-/// the target reference, followed through its extra data's reference
-/// pointer for non-actor references `00440d80` holds for. Type 3 gives the
-/// actor's `00569b80`. Other types, for packages `0067efd0` holds for: with
-/// `ObjectList` empty the candidates are found (an actor target, the
-/// patrol's references, or a search: the object, form list entry, faction
-/// or object type to look for into `+0x84`/`+0x88`/`+0x8c`/`+0x90`, then
-/// `EnumReferencesCloseToPoint` around the search location or the actor
-/// with the search, acquire or default radius and the callback `0090dd80`,
-/// then `EvaluateOrderAcquireList`, and the initial target count into
-/// `+0x58`); the first `ObjectList` entry becomes the acquire object and
-/// gives the target (for entries of kind 2 the owner's high-process actor
-/// when the reference is not an actor) and is taken off the list. Last, a
-/// reference `00440d80` holds for is replaced by its reference pointer.
+/// `LowProcess::GetTargetForPackage`: the target for the actor and package.
 pub fn low_process_get_target_for_package(
     e: &mut Engine,
     this: Ptr<LowProcess>,
@@ -1086,28 +1068,7 @@ fn enumerate_doors(e: &mut Engine, actor: u32, callback: u32) {
 }
 
 // Typed from 0090a1a0
-/// `LowProcess::CheckforNewPackage` (Xbox PDB; `RET 8`): whether the actor
-/// changed package. Without `flag` an alarmed actor (or one `00493bb0`
-/// holds for) keeps its package (false). Without a current package the
-/// schedule's (`SetCurrentPackageFromSchedule`) is taken, the target and
-/// target-activated flag cleared. With one, whether it ended: a timed
-/// `0067efd0` package once its action is complete, its procedure is 0x36
-/// or its type is 3, 4, 5 or 0xc (those also set the script action flag
-/// 0x400 and the once-per-day mark) and the hour is outside its schedule
-/// (the end hour wraps by 23, as the exe does); an untimed `0067efd0`
-/// package once complete or at 0x36 (else `flag` is dropped); an
-/// `008b1ff0` package once the actor's slot `+0x26c` holds or it finished
-/// (slot `+0x13c`, or 0x36); any other package always. An ended package
-/// (or with `flag` a non-script one) is replaced from the schedule (a
-/// created package ends its interrupt first and is dropped); getting none
-/// returns false, and an `008840f0` package the player shares a cell with
-/// is kept (continuing, false) when the new one is another non-interrupt
-/// package. On a change: door callbacks for the old and new packages, a
-/// target for actor-target packages, the doors procedure, the locked
-/// location and package start location reset, the continuing flag,
-/// target, run-once package (unless of type 0x1a), action complete, flag
-/// 0x40 and target activated cleared, `ObjectList` emptied,
-/// `StartNewPackage` and the done-once flag cleared.
+/// `LowProcess::CheckforNewPackage`: whether the actor changed package.
 pub fn low_process_check_for_new_package(
     e: &mut Engine,
     this: Ptr<LowProcess>,
@@ -2135,35 +2096,7 @@ fn update_wander(e: &mut Engine, this: Ptr<LowProcess>, actor: u32, package: u32
 }
 
 // Typed from 0090ad40
-/// `LowProcess::Update` (Xbox PDB; `RET 4`): one update of the low process
-/// for the mobile object. Without an actor (`mobile`'s slot `+0x100`) only
-/// the process's `ComputeLastTimeProcessed` runs. With one: a resting
-/// player's combat with it ends (`StopCombat(0)`, when its slot `+0x274`
-/// (1) holds); `CheckforNewPackage(actor, 0)` (vtable `+0x24`) and, on a
-/// change, the current data cleared, `008a8f60`, the package location set
-/// and the items to activate counted. For a current package with a
-/// procedure type and without flag 0x10000 (`008a6290`) the target is
-/// reset and the running procedure number (`0`-`0x33`; the `switch` through
-/// `0090c308`/`0090c28c`, its case for 7 through `0090c344`/`0090c33c`)
-/// runs its step: 0 travels to and uses the package location (doors,
-/// angle), 1 for procedure type 0x1a steps back, 2 and 49 activate (49 for
-/// an actor target whose package's slot `+0x140` holds or with no second
-/// location), 3 acquires, 4 and 5 print the sleeping/eating messages for
-/// the console target, 6 follows, 7 escorts (package types 1, 2, 7, 0x16),
-/// 8 alarms, 10 flees, 12 ends an interrupt package, 13 wanders, 14
-/// activates without acquiring, 15 pursues, 17 escorts a target actor, and
-/// the others their process slots (accompany, use item at, ambush, flee
-/// non-combat, remove worn, summon, sandbox, patrol, guard, movement
-/// blocked, avoid area; 41 steps by 2). After the step, for actors of
-/// process type 3 at the done procedure 0x36: the package is finished
-/// (script flag, `PackageDone`, done once), the aggressor flag cleared, a
-/// type-0 package that fails its slot `+0x13c` steps back and returns, the
-/// once-per-day mark set, an interrupt package ended, the "done" message
-/// printed, the acquire state freed, and an untimed package replaced from
-/// the schedule (the running index reset when it changed). Last, unless the
-/// actor waits on its path with no skipped time stamp (which sets the
-/// flag), the actor's process computes its last time processed and the
-/// flag is cleared.
+/// `LowProcess::Update`: one update of the low process for the mobile object.
 pub fn low_process_update(e: &mut Engine, this: Ptr<LowProcess>, mobile: Ptr) {
     let base = this.addr();
     let current = |e: &mut Engine| e.vcall(base, GET_CURRENT_PACKAGE_SLOT, &args![]).u32();
@@ -2864,19 +2797,7 @@ fn collect_container_items(
 }
 
 // Typed from 00910e20
-/// `LowProcess::BuildMulitTargetObjectList` (engine map; `thiscall`, three stack words: the
-/// actor, a container and an object type, `RET 0xc`). With a container that has inventory
-/// changes (`HasContainer`, `GetInventoryChanges`), by the type (the exe's byte map `0091199c`
-/// and jump table `00911984`): 0xc takes its weapons, 0x13 its armor, weapons and ammo, 0x14
-/// those and clothing, 0x16 the weapons `006450c0` accepts, 0x17 those `004c0c30` accepts
-/// ([`collect_container_items`]). Without one, `eFormType` becomes the type and the references
-/// near the actor go through the acquire callback (`0090dd80`, by
-/// `TESDataHandler::EnumReferencesCloseToPoint`): around the running package's search location
-/// (its radius as a `float`, else `SEARCH_RADIUS_MAX` for an interior cell or the acquire
-/// radius setting; a debug print for a search location without a cell) when the actor has a
-/// cell and the current package one, else around the actor with the package's acquire radius
-/// (`GetAcquireRadius`, else the setting). Then `eFormType`, `pObjecttoAcquire` and
-/// `pFactiontoAcquire` are cleared and the list is ordered (slot `+0x818`).
+/// `LowProcess::BuildMulitTargetObjectList`.
 pub fn low_process_build_mulit_target_object_list(
     e: &mut Engine,
     this: Ptr<LowProcess>,

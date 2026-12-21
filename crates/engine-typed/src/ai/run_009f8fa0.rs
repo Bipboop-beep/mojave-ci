@@ -8,11 +8,7 @@ const MEMMOVE: u32 = 0x00ec_7230;
 const THREAT_SIZE: u32 = 0x34;
 
 // Typed from 009f8fa0
-/// Unnamed in the engine map (the `BSSimpleArray<SpectatorThreatInfo,1024>`
-/// item move; `thiscall`, `RET 0xC`): moves `count` 0x34-byte threats from
-/// `source` to `destination` one by one (`memmove` of 0x34 bytes): forward
-/// when the destination is below the source, backward (the index compared
-/// signed) when above, nothing when they are equal or `count` is 0.
+/// Unnamed in the engine map.
 pub fn fn_009f8fa0(e: &mut Engine, _this: Ptr, destination: Ptr, source: Ptr, count: u32) {
     if count == 0 {
         return;

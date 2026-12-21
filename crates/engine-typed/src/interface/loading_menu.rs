@@ -752,11 +752,7 @@ fn float_to_int(e: &mut Engine, value: f64) -> u32 {
 }
 
 // Typed from 007887a0
-/// The destructor body of `LoadingMenu` (no Xbox PDB name on the map): stops
-/// the background thread, releases the hold textures, stops the loading
-/// music and sounds, clears `pMe` and the loading movie, destroys the
-/// members and runs the `Menu` base destructor. The exception-unwinding
-/// states are not translated.
+/// The destructor body of `LoadingMenu`.
 pub fn fn_007887a0(e: &mut Engine, this: Ptr<LoadingMenu>) {
     e.set(this, LoadingMenu::vtable, LOADING_MENU_VTABLE);
     typed_call!(
@@ -987,8 +983,7 @@ pub fn fn_00788f80(e: &mut Engine, this: Ptr<LoadingMenu>) {
 }
 
 // Typed from 00788fe0
-/// Fills `XPProgressTilesList` with the slots `+0x68`, `+0x98`, `+0x9c`,
-/// `+0x64`, `+0x50` and `+0xa0`.
+/// Fills `XPProgressTilesList` with the slots `+0x68`.
 pub fn fn_00788fe0(e: &mut Engine, this: Ptr<LoadingMenu>) {
     fill_tile_list(
         e,
@@ -1096,13 +1091,7 @@ fn make_audio_multi_threaded(e: &mut Engine, this: Ptr<LoadingMenu>) {
 }
 
 // Typed from 007890e0
-/// `LoadingMenu::_Create` (Xbox PDB): second stage of building the menu.
-/// Fixes the depth value of the menu tile, makes the player's current spell
-/// `2` unless its byte is `3`, sets the HUD mode, closes the `0x3f4` menu,
-/// then either hides everything (initial load or a nonzero value) or lays
-/// out for an interior/exterior chosen from the location's form type, sets up
-/// the wheel and the two slide models, builds the load-screen list and
-/// starts the audio.
+/// `LoadingMenu::_Create`: second stage of building the menu.
 pub fn loading_menu_create_impl(e: &mut Engine, this: Ptr<LoadingMenu>, location: u32) {
     e.set(this, LoadingMenu::uiNextBackgroundSwap, 0);
     let menu_tile = e.get(this, LoadingMenu::pMenu).addr();
@@ -1568,16 +1557,7 @@ fn start_title_music(e: &mut Engine) {
 }
 
 // Typed from 00789820
-/// `LoadingMenu::Update` (Xbox PDB), no arguments: once per frame. Applies
-/// the delayed tip matte copies, cross fades the two background tiles by the
-/// time since `m_TileCrossFadeStartTime`, during the first 3 s starts the
-/// title music on the initial load, afterwards swaps to the next load screen
-/// when its time has come (or plays the next slide sequence), and finally
-/// refreshes the wheel and the audio.
-///
-/// The wait for `0x011dea10` (while the initial load is shown and no swap
-/// time is set) spins on `Sleep(5)`; it ends when the loading thread sets
-/// the word, which a one-thread engine never does by itself.
+/// `LoadingMenu::Update`, no arguments: once per frame.
 pub fn loading_menu_update(e: &mut Engine, this: Ptr<LoadingMenu>) {
     e.mem.set_u8(DO_TILE_UPDATE, 1);
     let pending = e.get(this, LoadingMenu::m_DelayedTipMatteUpdate);
@@ -1942,13 +1922,8 @@ pub fn fn_0078a1c0(e: &mut Engine, this: Ptr<LoadingMenu>, bit: u32) {
 }
 
 // Typed from 0078a280
-/// Sets the description text of the next load screen on one of the two tip
-/// tiles, alternating by `m_SlideCount`, and asks `Update` (bit 0 or 1 of
-/// `m_DelayedTipMatteUpdate`) to copy it to the matte; also sets the
-/// description tile from a setting. The word argument is not used. The name
-/// hash it computes from the screen's name (times 33 plus the converted
-/// character, modulo 100000) is not used either, but the conversion calls
-/// are made.
+/// Sets the description text of the next load screen on one of the two tip tiles, alternating by
+/// `m_SlideCount`.
 pub fn fn_0078a280(e: &mut Engine, this: Ptr<LoadingMenu>, _unused_0: u32) {
     let next = e.get(this, LoadingMenu::pNextLoadScreen).addr();
     let screen = node_item(e, next);
@@ -1996,13 +1971,8 @@ pub fn fn_0078a280(e: &mut Engine, this: Ptr<LoadingMenu>, _unused_0: u32) {
 }
 
 // Typed from 0078a3e0
-/// Loads the texture `Textures\<name of the next load screen>` into the next
-/// ring-buffer slot of `m_pHoldTextures` (releasing the texture that slot
-/// held) and applies it to the fading tile that is next (`+0xa8` for even
-/// `m_SlideCount`, else `+0xac`; virtual slot `0x20` of that tile gives the
-/// shader property). The word argument is overwritten before it is read. The
-/// profiler guard (`00404eb0` with line `0x423`) is created and destroyed
-/// around it.
+/// Loads the texture `Textures\<name of the next load screen>` into the next ring-buffer slot of
+/// `m_pHoldTextures` and applies it to the fading tile that is next.
 pub fn fn_0078a3e0(e: &mut Engine, this: Ptr<LoadingMenu>, _unused_0: u32) {
     e.with_stack(4, |e, guard| {
         typed_call!(
@@ -2171,14 +2141,7 @@ fn add_load_screen(e: &mut Engine, this: Ptr<LoadingMenu>, add: u32, screen: u32
 }
 
 // Typed from 0078a5a0
-/// `LoadingMenu::MakeLoadScreenList` (Xbox PDB): rebuilds `LoadScreens`.
-/// A non-empty list is cleared first. On the initial load (and no XUI) it
-/// builds one screen per setting from `Interface\Loading\<setting>.dds`
-/// (or `Main` for the last), starting at the third when a music path is
-/// set; otherwise it collects the candidates for the location and picks
-/// from them (`BuildCandidateList`, `0078adc0`, once more without a
-/// location when too few were found). An empty list gets one default
-/// screen. Then the first screen becomes current and is shown (`0078b3f0`).
+/// `LoadingMenu::MakeLoadScreenList`: rebuilds `LoadScreens`.
 pub fn loading_menu_make_load_screen_list(e: &mut Engine, this: Ptr<LoadingMenu>) {
     let mut cleared = false;
     if !typed_call!(
@@ -2358,8 +2321,7 @@ fn second_pass_held(e: &mut Engine, this: Ptr<LoadingMenu>) -> bool {
 }
 
 // Typed from 0078a940
-/// Deletes the temporary load screens (flag `0x4000`, `004077c0`) of
-/// `LoadScreens` through their virtual slot `0x10` (argument 1), frees the
+/// Deletes the temporary load screens of `LoadScreens` through their virtual slot `0x10`, frees the
 /// list nodes and resets `pNextLoadScreen` to the list head.
 pub fn fn_0078a940(e: &mut Engine, this: Ptr<LoadingMenu>) {
     let mut node = load_screens(this);
@@ -2396,9 +2358,7 @@ pub fn fn_0078a940(e: &mut Engine, this: Ptr<LoadingMenu>) {
 }
 
 // Typed from 0078a9f0
-/// Advances to the next load screen: the current one becomes the item of
-/// `pNextLoadScreen`, which moves on (wrapping to the list head) and, when
-/// its item is not null, `0078bb60` gets the former current screen.
+/// Advances to the next load screen.
 pub fn fn_0078a9f0(e: &mut Engine, this: Ptr<LoadingMenu>) {
     let next = e.get(this, LoadingMenu::pNextLoadScreen).addr();
     let screen = node_item(e, next);
@@ -2431,9 +2391,8 @@ pub fn fn_0078a9f0(e: &mut Engine, this: Ptr<LoadingMenu>) {
 }
 
 // Typed from 0078abd0
-/// Sets the next swap time to now plus an interval from the settings
-/// (`0x011da190` while an XUI is up, `0x011da158` on the initial load, else
-/// `0x011da1a0`), in seconds times 1000 truncated.
+/// Sets the next swap time to now plus an interval from the settings, in seconds times 1000
+/// truncated.
 pub fn fn_0078abd0(e: &mut Engine, this: Ptr<LoadingMenu>) {
     let interval = if xui_is_up(e) {
         setting_float(e, SETTING_INTERVAL_XUI)
@@ -2518,8 +2477,7 @@ pub fn fn_0078b190(e: &mut Engine, this: Ptr<LoadingMenu>, value: f32, mode: i32
 }
 
 // Typed from 0078b220
-/// With `mode` 1: fades the tiles of `TipTilesList` and then the tile at
-/// `+0xb8`; with `mode` 2 the tiles of `TipTilesList02` and then `+0xbc`.
+/// With `mode` 1: fades the tiles of `TipTilesList` and then the tile at `+0xb8`.
 pub fn fn_0078b220(e: &mut Engine, this: Ptr<LoadingMenu>, value: f32, mode: i32) {
     if mode == 1 {
         fade_tile_list(e, this, LoadingMenu::TipTilesList.off, value);
@@ -2560,12 +2518,8 @@ pub fn fn_0078b360(e: &mut Engine, this: Ptr<LoadingMenu>, value: f32, mode: i32
 }
 
 // Typed from 0078b3f0
-/// With tips enabled (bit 6): shows (`show` nonzero) the tile groups of
-/// the load screen `item` (default as in `0078afc0`) by calling the four
-/// group routines `0078b6a0`, `0078b650`, `0078b6f0` and `0078b7c0`: the
-/// group of the screen's type gets `show`, the others the opposite (screen
-/// type 2: `b6a0`, 4: `b650`, 3: `b6f0`, 1: `b7c0`; any other type hides
-/// all). With `show` 0 all four get `show`.
+/// With tips enabled: shows the tile groups of the load screen `item` by calling the four group
+/// routines `0078b6a0`, `0078b650`, `0078b6f0` and `0078b7c0`.
 pub fn fn_0078b3f0(e: &mut Engine, this: Ptr<LoadingMenu>, item: u32, show: u8) {
     if !flag(e, this, 6) {
         return;
@@ -2775,9 +2729,7 @@ pub fn fn_0078b6a0(e: &mut Engine, this: Ptr<LoadingMenu>, value: u8) {
 }
 
 // Typed from 0078b6f0
-/// Sets value `0xfa3` of every non-null tile of `TipTilesList` and
-/// `TipTilesList02` to `value`, then of the two matte tiles (`+0xb8`,
-/// `+0xbc`, not tested for null).
+/// Sets value `0xfa3` of every non-null tile of `TipTilesList` and `TipTilesList02` to `value`.
 pub fn fn_0078b6f0(e: &mut Engine, this: Ptr<LoadingMenu>, value: u8) {
     for list in [
         LoadingMenu::TipTilesList.off,
@@ -2802,11 +2754,7 @@ pub fn fn_0078b7c0(e: &mut Engine, this: Ptr<LoadingMenu>, value: u8) {
 }
 
 // Typed from 0078b810
-/// Records the placement every attached tile has in the menu file into
-/// `DefaultTileSettings` (one 0x18-byte record per slot): the truncated
-/// values `0xfa1`, `0xfa2`, `0xfb0`, `0xfb1`, `0xfb9` (the last of them as
-/// the word at `+0x10`), and the low byte of the truncated value `0xfb7`.
-/// An empty slot gets `0, 0, 0, 0, 1` and the byte `4`.
+/// Records the placement every attached tile has in the menu file into `DefaultTileSettings`.
 pub fn fn_0078b810(e: &mut Engine, this: Ptr<LoadingMenu>) {
     for index in 0..TILE_COUNT as u32 {
         let (mut origin_x, mut origin_y, mut height, mut width) = (0u32, 0u32, 0u32, 0u32);
@@ -2837,13 +2785,7 @@ pub fn fn_0078b810(e: &mut Engine, this: Ptr<LoadingMenu>) {
 }
 
 // Typed from 0078b9b0
-/// `LoadingMenu::CalcLoadScreenTypeTextWindowFaces` (Xbox PDB): converts the
-/// text window of a load screen type (`data`: a flag word, then left, top,
-/// width and height in the 1280 x 960 design space) into the screen
-/// rectangle `rLoadScreenTypeTextWindowFaces`, clamped to the screen less
-/// its insets. Logs a warning for null `data`. Nothing happens when the
-/// flag word is 0. (The height is divided by the 1280 constant too, as the
-/// code does.)
+/// `LoadingMenu::CalcLoadScreenTypeTextWindowFaces`.
 pub fn loading_menu_calc_load_screen_type_text_window_faces(
     e: &mut Engine,
     this: Ptr<LoadingMenu>,
@@ -2951,15 +2893,7 @@ pub fn loading_menu_calc_load_screen_type_text_window_faces(
 }
 
 // Typed from 0078bc80
-/// `LoadingMenu::InitStatsTilesSettings` (Xbox PDB): lays out the stats
-/// screen from the settings block `data`. Places the stats area tile
-/// (`+0xa4`) at the text window rectangle, sets the font, values and colour
-/// of the two column tiles (`+0x6c`, `+0x70`; the second block of values goes
-/// to `+0x6c` again, as the code does), then walks the children of both
-/// columns together: while the row number is at most the count in `data+0x54`
-/// the two children are put at the running y position (the area height
-/// divided by the count per row) and shown, the others are hidden. Ends by
-/// setting `0xffa` of the area tile and updating its rotation.
+/// `LoadingMenu::InitStatsTilesSettings`: lays out the stats screen from the settings block `data`.
 pub fn loading_menu_init_stats_tiles_settings(e: &mut Engine, this: Ptr<LoadingMenu>, data: u32) {
     let (left, top, right, bottom) = face_rect(e, this);
     let area = tile(e, this, SLOT_STATS_AREA);
@@ -3036,14 +2970,7 @@ pub fn loading_menu_init_stats_tiles_settings(e: &mut Engine, this: Ptr<LoadingM
 }
 
 // Typed from 0078bf80
-/// Lays out the objective screen from the settings block `data`: for each
-/// tile of `ObjectiveTilesList`, the tile at `+0x94` gets the text window's
-/// x (by justification `data+0x28`: 1 left, 2 centre, 4 right), width,
-/// `0xfba` (its own width), y, font `data+0x18`, justification, the block
-/// values and `0xff5 = -1`, and an update; the tile at `+0x34` gets only its
-/// y from the height `CalculateStringDimensions` measures for the text of
-/// the setting `011d40f0` in that font and the window width. The rotation
-/// (`data+0x14`) of the `+0x94` tile is set last.
+/// Lays out the objective screen from the settings block `data`.
 pub fn fn_0078bf80(e: &mut Engine, this: Ptr<LoadingMenu>, data: u32) {
     // The font object of the type (`005bd5b0`'s table indexed by `data+0x18`)
     // is read for its value `00759450` (`float` at +0x2c); the result is not
@@ -3124,16 +3051,8 @@ pub fn fn_0078bf80(e: &mut Engine, this: Ptr<LoadingMenu>, data: u32) {
 }
 
 // Typed from 0078c210
-/// Lays out the experience screen from the settings block `data`, for each
-/// tile of `XPProgressTilesList`: the bar tile (`+0x68`) gets the window's
-/// x, width, `0xfba`, y and height from the rectangle (less its own x and y);
-/// the text tile (`+0x64`) gets x (by justification `data+0x28`: 1 at 0,
-/// 2 half the width, 4 the width), the justification value, the font, the
-/// width, `0xfba` and the height of the text of setting `011d2358`; the
-/// tile at `+0x50` gets the x of the first number (`0x1005` printed with
-/// `%d`) and a width that leaves room for the second (`0x1006`). Every tile
-/// but the bar then gets the block values, `0xff5 = -1` and an update. The
-/// rotation (`data+0x14`) of the bar tile is set last.
+/// Lays out the experience screen from the settings block `data`, for each tile of
+/// `XPProgressTilesList`.
 pub fn fn_0078c210(e: &mut Engine, this: Ptr<LoadingMenu>, data: u32) {
     let bar = tile(e, this, SLOT_XP_BAR);
     let text_tile = tile(e, this, SLOT_XP_TEXT);
@@ -3278,9 +3197,7 @@ fn place_tip_tile(e: &mut Engine, this: Ptr<LoadingMenu>, data: u32, item: u32) 
 }
 
 // Typed from 0078c770
-/// Lays out the tip screen from the settings block `data`: every non-null
-/// tile of `TipTilesList` and then of `TipTilesList02` is placed at the text
-/// window (`place_tip_tile`).
+/// Lays out the tip screen from the settings block `data`.
 pub fn fn_0078c770(e: &mut Engine, this: Ptr<LoadingMenu>, data: u32) {
     for list in [
         LoadingMenu::TipTilesList.off,
@@ -3295,11 +3212,7 @@ pub fn fn_0078c770(e: &mut Engine, this: Ptr<LoadingMenu>, data: u32) {
 }
 
 // Typed from 0078cbd0
-/// `LoadingMenu::HideAllBut` (Xbox PDB): sets value `0xfa3` of every attached
-/// tile slot to 1 for the slot `selected` (and, for `selected` 0, also
-/// slots `0x20` and `0x21`) and to 0 for the others (without the update
-/// flag, and without testing the slots for null), then sets state bit 6 to
-/// `value`.
+/// `LoadingMenu::HideAllBut`.
 pub fn loading_menu_hide_all_but(e: &mut Engine, this: Ptr<LoadingMenu>, selected: i32, value: u8) {
     for index in 0..TILE_COUNT {
         let shown = index == selected || (selected == 0 && (index == 0x20 || index == 0x21));
@@ -3310,14 +3223,7 @@ pub fn loading_menu_hide_all_but(e: &mut Engine, this: Ptr<LoadingMenu>, selecte
 }
 
 // Typed from 0078cc50
-/// One step of the fade-in of the menu tile. The first call computes the fade
-/// duration (value `0xfc1` of the menu tile times 1000) into a function-local
-/// `static float`. While `uiFadeInComplete` is 0 it is set: when the rendered
-/// texture exists or this is the initial load, the texture is given to the
-/// fade image tile and the end is now plus the duration; else the end is now.
-/// Before the end the menu tile is faded (`0078ce10`) by 1 - remaining /
-/// duration; at the end it is set to 1, state bit 4 is cleared and
-/// `m_SlideCount` is incremented.
+/// One step of the fade-in of the menu tile.
 pub fn fn_0078cc50(e: &mut Engine, this: Ptr<LoadingMenu>) {
     if e.global::<u32>(FADE_DURATION_GUARD) & 1 == 0 {
         let guard: u32 = e.global(FADE_DURATION_GUARD);
@@ -3403,12 +3309,7 @@ pub fn fn_0078cc50(e: &mut Engine, this: Ptr<LoadingMenu>) {
 }
 
 // Typed from 0078ce10
-/// Fades `tile` and its children to `value` (clamped to 0..1, through the
-/// min/max helpers). Nothing for a null tile or the tile at `+0xac`. A tile
-/// of type `0x388` (virtual slot `0xc`) is faded through its model
-/// (`0078cf10`); any other gets value `0xfa9` = `value * 255` (inverted
-/// first when it is the tile at `+0x58`), `bDoTileUpdate` is set and the
-/// children are faded the same way.
+/// Fades `tile` and its children to `value`.
 pub fn fn_0078ce10(e: &mut Engine, this: Ptr<LoadingMenu>, item: u32, value: f32) {
     if item == 0 || item == tile(e, this, SLOT_FADE_B) {
         return;
@@ -3475,10 +3376,8 @@ pub fn fn_0078ce10(e: &mut Engine, this: Ptr<LoadingMenu>, item: u32, value: f32
 }
 
 // Typed from 0078cf10
-/// Passes `value` to the shader property of `node` and, first, of every child
-/// when the node's cast (virtual slot `0xc`) gives a node. The property is
-/// looked up (`NiAVObject::GetProperty`) with the id `00438220` when the
-/// object's slot `0x18` answers non-null.
+/// Passes `value` to the shader property of `node` and, first, of every child when the node's cast
+/// gives a node.
 pub fn fn_0078cf10(e: &mut Engine, _this: Ptr<LoadingMenu>, node: u32, value: f32) {
     if node == 0 {
         return;
@@ -3547,15 +3446,7 @@ pub fn fn_0078cf10(e: &mut Engine, _this: Ptr<LoadingMenu>, node: u32, value: f3
 }
 
 // Typed from 0078d080
-/// `LoadingMenu::ShowChanges` (Xbox PDB): redraws the loading menu from the
-/// background thread. Between the decal manager's begin and end calls it
-/// takes the render section (`0044b130` on `00713d70`'s object) and the
-/// redraw critical section `011f4380`; when it cannot, it releases what it
-/// has and stops. When tiles changed (`bDoTileUpdate`) it needs the redraw
-/// lock `011f4480` too (`0078d1f0`). It then updates all tiles (when they
-/// changed), flushes, steps both render stages 1 to 22 of the render
-/// system, renders the scene with the redraw flag set, and releases the
-/// locks.
+/// `LoadingMenu::ShowChanges`: redraws the loading menu from the background thread.
 pub fn loading_menu_show_changes(e: &mut Engine) {
     decals_begin(e);
     let section = typed_call!(
@@ -3730,15 +3621,8 @@ pub fn loading_menu_show_changes(e: &mut Engine) {
 }
 
 // Typed from 0078d490
-/// `LoadingMenuThread::ThreadProc` (Xbox PDB): the loop of the background
-/// thread; returns 0 once `bExit` is set. Each round: sleeps until the
-/// scheduled tick when it is ahead; then, unless asked to suspend, schedules
-/// the next round 0x32 ms ahead. When asked to suspend (`bFlagSuspend`), and
-/// not (during the initial load, with the string setting `011ded5c` empty,
-/// and `0078a1f0` true for the model tile of the menu), it releases the main
-/// semaphore, sets `bFlagSuspended`, waits on its own semaphore, restores
-/// priority -1 and clears `bFlagSuspended`. Every round ends with
-/// `Update` on the menu and `ShowChanges`.
+/// `LoadingMenuThread::ThreadProc`: the loop of the background thread; returns 0 once `bExit` is
+/// set.
 pub fn loading_menu_thread_thread_proc(e: &mut Engine, this: Ptr<LoadingMenuThread>) -> u32 {
     let mut next_round = now(e);
     loop {

@@ -44,18 +44,7 @@ const MODEL_OFFSET: u32 = 0x30;
 const EDITOR_ID_MAXIMUM: u32 = 0x200;
 
 // Typed from 004fe390
-/// `BGSStaticCollection::Load` (Xbox PDB; `thiscall`, `RET 4`, `file`), answers
-/// true. It reads the form header (`TESForm::LoadForm`) and then every chunk of
-/// the record:
-/// - `MODL`, `MODD`, `MOSD`, `MODT`: `TESModel::LoadModelChunk` on `this + 0x30`
-///   (null when `this` is null);
-/// - `MODS`: the chunk is read into a stack buffer of its size and unpacked as a
-///   texture swap on `this + 0x30`;
-/// - `OBND`: virtual slot `0xe0` with the file;
-/// - `EDID`: read into a stack buffer (at most 0x200 bytes) and passed to
-///   virtual slot `0x134`.
-///
-/// Other chunks are skipped. The stack cookie check is not translated.
+/// `BGSStaticCollection::Load`, answers true.
 pub fn bgs_static_collection_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let object = this.addr();
     typed_call!(

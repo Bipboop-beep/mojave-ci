@@ -472,21 +472,7 @@ fn member(this: Ptr<CombatState>, off: u32) -> u32 {
 }
 
 // Typed from 00997cf0
-/// The full per-frame update of the target information:
-/// - whether the target is in another space (and dropping line of sight
-///   when it leaves, `0097f200`);
-/// - without a target: detection level -1, no 360-degree line of sight, the
-///   detection and line-of-sight stamps `-FLT_MAX`, the flush state -1;
-///   with one, a detection update through the group (`009887b0`) when the
-///   controller asks for it or the target changed, the last-seen location
-///   and stamp while the target is in 360-degree view, the flush state;
-/// - the combat items (`0099a530`), the dynamic-cover timer, the location
-///   target (searched through the group when the switch at `011f1ae4` is
-///   on, then kept up to date: its reference's location, whether the
-///   attacker is near it, and what that means for each target type), the
-///   threat score (`009a5670`), the firing stamp, the out-of-range weapon
-///   check, the inventory update (`009993c0`), the confidence (`009a0c50`)
-///   and the flee door, and finally remembers the target.
+/// The full per-frame update of the target information.
 pub fn fn_00997cf0(e: &mut Engine, this: Ptr<CombatState>) {
     let attacker = attacker(e, this);
     let target = target(e, this);
@@ -1270,14 +1256,7 @@ fn update_location_target(
 }
 
 // Typed from 00998a50
-/// The second half of the full update: picks another embedded weapon at
-/// random when the embedded-weapon timer allows it (avoiding the current one
-/// when the timer was cancelled), retries the blocked explosive projectile
-/// through `00992720`, re-evaluates the better-weapon timer (`0099f6d0`),
-/// the combat strength (`009a1010`) and threat ratio (`009a1060`), handles a
-/// queued path check (`spPathCheckQueue`: its message, `009a1400`) or the
-/// target-unreachable timer, updates the permissions (`00999260`), and
-/// starts or ends the flee dialogue state.
+/// The second half of the full update.
 pub fn fn_00998a50(e: &mut Engine, this: Ptr<CombatState>) {
     let attacker = attacker(e, this);
     let target = target(e, this);
@@ -1726,23 +1705,7 @@ const OUT_OF_RANGE_DIVISOR_DOUBLE: u32 = 0x0102_f078;
 const SOURCE_FILE_NAME: u32 = 0x0108_dfb0;
 
 // Typed from 009993c0
-/// Re-evaluates the attacker's inventory for combat (inside a scope guard
-/// `00404eb0`/`00404ee0`, category 0x2b, line 0x346 of the source file):
-/// - clears the weapon arrays and DPS values;
-/// - walks the inventory (`004d4830`): weapons the attacker can use
-///   (`008bc9d0`) go into a local 0x14-byte-entry list with their health
-///   over 100, form type 0x29 entries into a second list (`007cb2e0`), and
-///   form type 0x2f items fill the two usable combat items (effect scores
-///   for types 0x11 and 0x12);
-/// - a weapon the attacker cannot unequip (`ExtraDataList::GetCanNotWear`
-///   on the acquired object) becomes the only weapon, with DPS 9999999;
-/// - otherwise every listed weapon gets its ammunition checked (queueing a
-///   reload or an ammunition change where needed), its DPS (`00646060`;
-///   weapons without DPS leave the list), its optimal range against the
-///   target distance, then the best weapon per type, the maximum DPS
-///   values, the embedded weapons (`0046e8c0`) and the hand-to-hand DPS;
-/// - finally checks the projectile of the first weapon against the target
-///   (`00992720`, else `00442a80`) and restarts the inventory timer.
+/// Re-evaluates the attacker's inventory for combat.
 pub fn fn_009993c0(e: &mut Engine, this: Ptr<CombatState>) {
     e.with_stack(INVENTORY_FRAME, |e, frame| {
         let local = |k: u32| frame.addr() + INVENTORY_FRAME - k;
@@ -2713,20 +2676,7 @@ const INVALID_LOCATION_TYPE_MESSAGE: u32 = 0x0108_e000;
 const FIND_LOCATION_FRAME: u32 = 0x80;
 
 // Typed from 0099ac20
-/// `CombatState::FindCombatLocation` (Xbox PDB): looks for a combat location
-/// of `kind` for the planner (`005e3fc0` on the controller). A location the
-/// planner already has (`00980700`) is reused (`00979f70`); an unreachable
-/// one (`0097bd00` gives `FLT_MAX`) fails at once. Otherwise a new
-/// `CombatLocation` (0x20 bytes, `0097ee20`) and `CombatCoverLocation` (0x78
-/// bytes, `006d3150`) are made, the current combat location of the same kind
-/// is reused, or the kind's search runs (target reference or group location,
-/// cover search `0099b8e0`, dodge, location target, flee, grenade arc, line
-/// of sight, the flag kinds 14 and 15, combat items 17-21). A found location
-/// gets the attacker's space if it has none, is checked for movement
-/// (`CombatState::CheckMovement`), costed (`CombatAction::GetMovementCost`
-/// when the kind's table entry says so) and handed to the planner
-/// (`00995980`, `009959c0`); otherwise both objects are freed and the planner
-/// is told `FLT_MAX`.
+/// `CombatState::FindCombatLocation`: looks for a combat location of `kind` for the planner.
 pub fn combat_state_find_combat_location(
     e: &mut Engine,
     this: Ptr<CombatState>,
@@ -3350,16 +3300,7 @@ fn find_location_of_kind(e: &mut Engine, this: Ptr<CombatState>, context: FindCo
 const GRENADE_FRAME: u32 = 0x68;
 
 // Typed from 0099b5a0
-/// Looks for a spot to throw `weapon`'s projectile at: with a projectile
-/// (`00525a90` on the weapon) and a target, tries first the target's group
-/// location in the attacker's space, then the last seen location (seen
-/// within 10 s); a spot qualifies when it is within the projectile's range
-/// (`009a7f00`) but not closer than 256 units (`65536` squared), the combat
-/// manager accepts the projectile there (`00992720`), the arc reaches it
-/// (`CombatUtilities::CheckProjectileArc`, arc flag in `high_arc`) and, for a
-/// projectile with an explosion, the manager also accepts it at the flight
-/// time (`CombatUtilities::ComputeProjectileTime`). The spot becomes `out`
-/// (`0099b8b0`).
+/// Looks for a spot to throw `weapon`'s projectile at.
 pub fn fn_0099b5a0(
     e: &mut Engine,
     this: Ptr<CombatState>,
@@ -3643,16 +3584,7 @@ const TIMER_OBJECT_011F6394: u32 = 0x011f_6394;
 const COVER_SEARCH_FRAME: u32 = 0x1e0;
 
 // Typed from 0099b8e0
-/// Searches cover for location `kind` (2, 4, 5, 10 or 12) against the
-/// target (inside `00483710` on `011f1a61`): the weapon's optimal ranges
-/// (`CombatUtilities::ComputeOptimalWeaponRanges`, scaled by the setting at
-/// `011ce3f0` and limited by `0040ebd0`) and the kind's parameters give the
-/// search; the current cover location is kept when it still passes
-/// `0099c230`; otherwise a `PathingRequestCover` (built from the attacker's
-/// or the location target's position, the search centre and the kind's
-/// flags) fills `search_info`'s cover locations (`006d62e0`) and the first one
-/// that passes `0099c230` (skipping ones used in the last 3 s) becomes the
-/// cover location. Returns whether a location was found.
+/// Searches cover for location `kind` against the target.
 pub fn fn_0099b8e0(
     e: &mut Engine,
     this: Ptr<CombatState>,
@@ -4405,15 +4337,8 @@ impl engine_core::abi::Arg for CoverCheck {
 const COVER_CHECK_FRAME: u32 = 0x110;
 
 // Typed from 0099c230
-/// Checks one cover location (one or two passes, one per open edge, for an
-/// edge cover outside a long-range search): failure reasons go to `state`
-/// (2 closed edges, 13 blocked from the target's position, 3 a cover the
-/// state rejects `009a0d70`, 9 reserved `009835d0`, 6 ledge angle, 4/5
-/// invalid locations, 16 movement `009a0260`, 7 too far, 8 too close, 10 a
-/// target near it, 11/12 threatened `009a5670`, 13 blocked `0099cc60` /
-/// `0099ca00`, 14 no line of sight); the highest reason of the last two
-/// passes is kept. On success the location is stored into `out`
-/// (`0099b8b0`).
+/// Checks one cover location: failure reasons go to `state`; the highest reason of the last two
+/// passes is kept.
 pub fn fn_0099c230(e: &mut Engine, this: Ptr<CombatState>, check: CoverCheck) -> bool {
     let CoverCheck {
         cover_location,
@@ -4990,26 +4915,7 @@ const EIGHT_DOUBLE: u32 = 0x0102_40b0;
 const UP_VECTOR: u32 = 0x011a_9484;
 
 // Typed from 0099e190
-/// `CombatState::FindBestDodgeLocation` (Xbox PDB; `thiscall`, `RET 0x14`): tries up to four
-/// dodge directions from the attacker and puts one into `out` (`0099b8b0`, space 0); false
-/// when none works.
-/// - The directions come from the unit vector away from the target (`00439ef0`,
-///   `004a0c10`) and its cross product with up (`004b3800` with `011a9484`): bit 0 the cross
-///   product, bit 1 its negation (`004a0bd0`), bit 2 the negated away vector, bit 3 the
-///   away vector (the exe's jump table at `0099e820`, here a `match`); only the bits set in
-///   `directions` are tried.
-/// - A direction's point is the attacker's position plus `distance` along it; with the
-///   attacker's radius plus 8 further on as the probe. A point threatened by the combat
-///   manager's threat map (`009a5670`) is skipped. When the probe is blocked
-///   (`Pathing::CheckLineOfSight` `006d7490` false) the point is pulled back to the hit
-///   (`005c3420`) less that margin, provided both `distance` and that pulled-back length
-///   exceed `minimum`.
-/// - Directions in `check_los` also need a line of fire from the point to the target
-///   (`CombatUtilities::CalculateLOS` `009a7940` with 0, -1); every point must pass
-///   `009a0260` (with the attacker's space, 1, 0).
-/// - The previous direction (`cLastDodgeDirection`) is kept while it is less than 10 old
-///   (`fLastDodgeSearch`) and still possible; otherwise a random one of the possible ones
-///   (`005a00a0`) is chosen and the time stamped.
+/// `CombatState::FindBestDodgeLocation`.
 pub fn combat_state_find_best_dodge_location(
     e: &mut Engine,
     this: Ptr<CombatState>,
@@ -5412,20 +5318,7 @@ pub fn combat_state_find_best_dodge_location(
 const RANGE_LOCATION_FRAME: u32 = 0x118;
 
 // Typed from 0099e840
-/// Unnamed in the engine map (`thiscall`, `RET 0x18`): finds a location between `near` and
-/// `far` from the target and puts it into `out` (`0099b8b0`, space 0).
-/// - The goal is the target's position less `(near + far) / 2` along the unit vector from
-///   the attacker to the target (`00439ef0`, `00457910`, `0045bb20`); the tolerance is
-///   `|(near + far) / 2 - distance|` (`00408840`).
-/// - The closest navmesh point to the goal (`006d6f80` with the attacker location's
-///   worldspace `00441110` and cell `006dd4f0`) must lie within the tolerance of it; then the
-///   closest location reachable from the attacker within twice the tolerance
-///   (`006d7a40`) is taken, and its squared distance to the target must lie between
-///   `minimum` and `maximum` squared.
-/// - With `check_los`, the location also needs a line of fire to the target
-///   (`CombatUtilities::CalculateLOS` `009a7940` with 0, -1).
-///
-/// The pathing locations are destroyed (`004ff7e0`) on every exit.
+/// Unnamed in the engine map.
 #[allow(clippy::too_many_arguments)]
 pub fn fn_0099e840(
     e: &mut Engine,

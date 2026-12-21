@@ -410,14 +410,8 @@ fn new_entry(e: &mut Engine) -> Ptr<MessageMenuEntry> {
 }
 
 // Typed from 007a8ba0
-/// `MessageMenu::Create` (Xbox PDB): builds the menu from
-/// `Data\Menus\message_menu.xml`, shows the first queued message and
-/// returns whether the menu was created.
-///
-/// An existing menu of the class is deleted first. When the file does not
-/// give a message menu the new object is deleted (if it exists) and the
-/// result is false; a menu failing its check prints an error and returns
-/// false.
+/// `MessageMenu::Create`: builds the menu from `Data\Menus\message_menu.xml`, shows the first
+/// queued message and returns whether the menu was created.
 pub fn message_menu_create(e: &mut Engine) -> bool {
     let singleton = typed_call!(
         crate::game_update::FAMILY,
@@ -603,19 +597,7 @@ fn create_finish(e: &mut Engine, root: u32, top_menu_set: bool) -> bool {
 }
 
 // Typed from 007a8e60
-/// Queues a message (not named in the engine map; by its body the message
-/// box adder). A cdecl function of 15 words: message text, icon file, title
-/// (copied), audio override, result callback, first button's result,
-/// warning context, first button text, the address of a cursor into the
-/// array of further button texts (advanced by 4 for each text read), modal
-/// flag, x and y override, seconds visible, background opacity and width
-/// override.
-///
-/// Button texts are `;`-terminated entries with `&` marking a hotkey
-/// (moved into the hotkey string). A modal entry goes in front of the first
-/// non-modal one, else at the end. Without an open menu (and when not
-/// disabled) the menu is created now or queued; otherwise the deferred
-/// creation flag is set. Returns true.
+/// Queues a message.
 #[allow(clippy::too_many_arguments)]
 pub fn fn_007a8e60(
     e: &mut Engine,
@@ -1019,14 +1001,7 @@ fn queue_entry(e: &mut Engine, entry: Ptr<MessageMenuEntry>, slot: u32) {
 }
 
 // Typed from 007a92e0
-/// `MessageMenu::LoadNextMessage` (Xbox PDB): lays out the current entry:
-/// plays its sound, sets the title, message, icon and button texts, builds
-/// the button list, measures the texts to size the tiles, places the menu
-/// (at the entry's override or centered) and sets the background opacity.
-///
-/// Measured widths come from `FontManager::CalculateStringDimensions`
-/// (first float of its 3-float result); the modal entries are put on the
-/// enter stack, the others taken off it.
+/// `MessageMenu::LoadNextMessage`.
 pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
     let cur = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -1855,11 +1830,7 @@ fn place_message(e: &mut Engine, this: u32, cur: Ptr<MessageMenuEntry>) {
 }
 
 // Typed from 007aa070
-/// `MessageMenu::DoClick` (Xbox PDB): a click on button `id` (a tile pointer
-/// is taken from `pTiles[id]` for ids 0..6 when none is given). Id 7 is a
-/// button of the list: its value goes to the interface's message menu
-/// result, the current entry's callback runs and the queue head is cleared
-/// (unless the callback deleted the menu).
+/// `MessageMenu::DoClick`: a click on button `id`.
 pub fn message_menu_do_click(e: &mut Engine, this: Ptr<MessageMenu>, id: i32, tile: u32) {
     let mut tile = tile;
     if tile == 0 && (0..6).contains(&id) {
@@ -1921,12 +1892,8 @@ pub fn message_menu_do_click(e: &mut Engine, this: Ptr<MessageMenu>, id: i32, ti
 }
 
 // Typed from 007aa2a0
-/// `MessageMenu::DoIdle` (Xbox PDB): every 200 ms of the menu timer, when
-/// the current entry is not modal and the outer tile is visible: fully
-/// faded-out menus move on to the next message (or fade in when no start
-/// time is set); fully faded-in ones record the start time and, once the
-/// entry's visible time has passed, clear the queue head (last entry) or
-/// start fading out.
+/// `MessageMenu::DoIdle`: every 200 ms of the menu timer, when the current entry is not modal and
+/// the outer tile is visible.
 pub fn message_menu_do_idle(e: &mut Engine, this: Ptr<MessageMenu>) {
     let timer = this.addr() + 0x70;
     typed_call!(
@@ -2084,10 +2051,8 @@ pub fn message_menu_do_idle(e: &mut Engine, this: Ptr<MessageMenu>) {
 }
 
 // Typed from 007aa5c0
-/// Removes the queued entries from the current one on that have the same
-/// warning context as the current entry (not named in the engine map; the
-/// object behind `01202d74` is told the context first and `fn_007aa6a0`
-/// sets its flag).
+/// Removes the queued entries from the current one on that have the same warning context as the
+/// current entry.
 pub fn fn_007aa5c0(e: &mut Engine) {
     if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -2166,15 +2131,7 @@ pub fn fn_007aa5c0(e: &mut Engine) {
 }
 
 // Typed from 007aa720
-/// Queues the activation choices of a reference (not named in the engine
-/// map): `choices` is a list of items (item kind 4 gives a text and a
-/// script, each kept as a `PerkActivation` with the activated object) and
-/// `object` the reference being activated. An extra choice with the
-/// reference's own activation text (chosen by its target type) is added
-/// last. The entry's callback is `fn_007aae70`. Returns true.
-///
-/// The last choice's display text points at a buffer of the original's
-/// stack frame; here it is a block freed on return, the same lifetime.
+/// Queues the activation choices of a reference.
 pub fn fn_007aa720(e: &mut Engine, choices: u32, object: u32) -> bool {
     // The exe's frame (`SUB ESP,0x1dc` under the exception record, then the record link): the
     // text buffer at `EBP-0x124` (+0xc8), the queued words at `EBP-0x138` (+0xb4, a choice),
@@ -2696,11 +2653,7 @@ fn transfer_chars(
 }
 
 // Typed from 007ab250
-/// `std::string::replace(pos, n, const string &, pos2, n2)` (by its body):
-/// makes room for the new characters (growing when the result is longer)
-/// and moves the tail and the inserted characters in the order that is safe
-/// when the source is the string itself. Throws for a position past the end
-/// or a result that is too long.
+/// `std::string::replace(pos, n, const string &, pos2, n2)`.
 pub fn fn_007ab250(
     e: &mut Engine,
     this: u32,

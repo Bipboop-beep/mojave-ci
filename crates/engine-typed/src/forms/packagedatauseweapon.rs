@@ -54,12 +54,7 @@ const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_OBJECT_WEAP: u32 = 0x0118_3998;
 
 // Typed from 0067cb70
-/// A `TESUseWeaponPackageData` constructor from the record's data
-/// (`PACK_USE_WEAPON_DATA_PKW3`, Xbox PDB, 0x18 bytes, passed by value as
-/// six words; `RET 0x18`): the `TESPackageData` base (`0067ad20`), the
-/// vtable, no target or location, then the flag bytes, the three counts,
-/// the two waits (`FLD`/`FSTP`) and the weapon word copied as they are.
-/// Returns `this`.
+/// A `TESUseWeaponPackageData` constructor from the record's data.
 pub fn fn_0067cb70(
     e: &mut Engine,
     this: Ptr<TESUseWeaponPackageData>,
@@ -189,14 +184,7 @@ const FLAG_BYTES: [u32; 6] = [0xc, 0xd, 0xe, 0xf, 0x10, 0x11];
 const COUNTS: [u32; 3] = [0x12, 0x14, 0x16];
 
 // Typed from 0067cc20
-/// `TESUseWeaponPackageData`'s constructor from values (`thiscall`, `RET
-/// 0x14`; the engine map gives it no name): the `TESPackageData` base
-/// (`0067ad20`), the vtable `01068a64`, no target, location or weapon; the
-/// four bytes of `flags` into +0xc to +0xf; the low byte of `fire` into
-/// `bVolleyFire` and its high 16 bits into `sBurstCount`, `bRepeatFire`
-/// being whether those are 0; the two halves of `shots` into
-/// `sVolleyShotsMin` and `sVolleyShotsMax`; the two waits (`float`s,
-/// loaded and stored through the x87). Returns `this`.
+/// `TESUseWeaponPackageData`'s constructor from values.
 pub fn fn_0067cc20(
     e: &mut Engine,
     this: Ptr<TESUseWeaponPackageData>,
@@ -246,14 +234,7 @@ pub fn fn_0067cc20(
 }
 
 // Typed from 0067cd90
-/// `TESUseWeaponPackageData::Copy` (Xbox PDB name in the engine map;
-/// `thiscall`, `RET 4`): nothing unless `other` is a
-/// `TESUseWeaponPackageData`. The target is deleted (`007b3fa0` with 1) and
-/// cleared, and, when the other has one, a new 0x10-byte target
-/// (`0067ff70`) takes a copy of it (`006801a0`); the weapon is copied; the
-/// location likewise (`00670b30`; a new 0xc-byte one, `0067f030`,
-/// `0067f4d0` with 0); then the flags, counts and waits (the waits through
-/// the x87).
+/// `TESUseWeaponPackageData::Copy`: nothing unless `other` is a `TESUseWeaponPackageData`.
 pub fn tes_use_weapon_package_data_copy(
     e: &mut Engine,
     this: Ptr<TESUseWeaponPackageData>,
@@ -334,13 +315,6 @@ pub fn tes_use_weapon_package_data_copy(
 }
 
 // Typed from 0067d350
-/// `TESUseWeaponPackageData::Save` (Xbox PDB name in the engine map; no
-/// stack word): a 0x18-byte `PKW3` record (`00485990`; a stack block
-/// cleared by `00403d30`) of the six flag bytes, the three counts, the two
-/// waits (through the x87) and the weapon's id (`0084e3a0`, 0 without
-/// one), byte-swapped before and after (`0067ca10`) when `00401500` says
-/// so; then the target as `PTD2` (`006802f0`) and the location as `PLD2`
-/// (`0067f6c0`) when there are.
 pub fn tes_use_weapon_package_data_save(e: &mut Engine, this: Ptr<TESUseWeaponPackageData>) {
     e.with_stack(0x18, |e, record| {
         let record = record.addr();
@@ -439,11 +413,6 @@ pub fn tes_use_weapon_package_data_save(e: &mut Engine, this: Ptr<TESUseWeaponPa
 }
 
 // Typed from 0067d470
-/// `TESUseWeaponPackageData::SetAttackTarget` (Xbox PDB name in the engine
-/// map; `thiscall`, `RET 4`): a null `target` deletes the target
-/// (`007b3fa0` with 1) and clears it; otherwise the target, made when
-/// missing (0x10 bytes, `0067ff70`), takes a copy of `target`
-/// (`006801a0`).
 pub fn tes_use_weapon_package_data_set_attack_target(
     e: &mut Engine,
     this: Ptr<TESUseWeaponPackageData>,
@@ -493,13 +462,6 @@ const SAVED_FIELDS: [(u32, u32); 11] = [
 ];
 
 // Typed from 0067d6b0
-/// `TESUseWeaponPackageData::LoadGame` (Xbox PDB name in the engine map;
-/// `thiscall`, `RET 4`, the load buffer): the fields from +0xc to +0x1f
-/// (`00864980`, each its own size), the weapon (`LoadFormID`, the form
-/// looked up, `004839c0`, and cast to `TESObjectWEAP`), then a byte (from
-/// 0) saying whether a target follows: a new 0x10-byte target (`0067ff70`)
-/// loads it (`006807b0`); and the same for the location (0xc bytes,
-/// `0067f030`, `0067fbe0`).
 pub fn tes_use_weapon_package_data_load_game(
     e: &mut Engine,
     this: Ptr<TESUseWeaponPackageData>,

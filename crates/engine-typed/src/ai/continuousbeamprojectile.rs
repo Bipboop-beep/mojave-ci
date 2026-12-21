@@ -48,33 +48,7 @@ const SHOOTER_SPREAD: u32 = 0x008b_0dd0;
 const SET_LOCATION: u32 = 0x0057_5830;
 
 // Typed from 009ab390
-/// The beam's per-frame update (thiscall(`time`, a `float`), `RET 4`; no
-/// Xbox PDB name). Nothing when `00440d80` answers true. Otherwise:
-/// `Projectile::CheckExplosion(time)`; the shooter (`00874480`) counts
-/// only when its virtual +0x100 answers true, and its node is its virtual
-/// +0x20C (any shooter); a projectile with flag 0x20 whose `00644660` is
-/// below 0.01 is ended (`009bc8f0`).
-///
-/// With a shooter, the beam is aimed: from the player's +0xD30 point
-/// (`009ab970`) toward this one (+0x30: `00439ef0`, `004a0c10`, z angle
-/// `004b13c0`, x angle the negated `004b5530` of the offset's z) for the
-/// player, from the node's transform (`NiMatrix3::ToEulerAnglesZXY`) for
-/// others, after the shooter's own look angles (`00931d70`, virtual
-/// +0x2BC(0)). Unless the use-weapon package data (`009344a0`,
-/// `006758f0`, `00424940`) or, without a package, flag 0x1000 says so, a
-/// random spread is added: the cone (degrees, `00524b80` + `00524be0` x the
-/// shooter's `008b0dd0(1)` or the setting at `011ce23c`, the mod flag from
-/// the process's virtual +0x148 and `004bda70(3)`) plus the process's
-/// virtual +0x42C, a random radius in it and a random direction in `2 pi`
-/// (`RandomFloat`, `004e44b0`, `004e4470`). The angles go to
-/// `005757d0` (z), `00575770` (x) and `005757a0` (y = 0).
-///
-/// With a node and virtual +0x1D0, the beam starts at the node's point
-/// (`0045bb80`) or, for the player in iron sights with `00524c90`'s node,
-/// at that node's transform applied to the static offset (0, -15, 0)
-/// (`00524c40`). Then `Projectile::Sync3DWithReference(1, 0)`,
-/// `009795c0(10000.0)`, virtual +0x328 and +0x30C, and the +0x150 object
-/// gets `00644660` (`0051b840`) and `00979260` (`005bfbd0`).
+/// The beam's per-frame update.
 pub fn fn_009ab390(e: &mut Engine, this: Ptr, time: f32) {
     let base = this.addr();
     if typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, this)) {

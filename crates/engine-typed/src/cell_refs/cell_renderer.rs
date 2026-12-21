@@ -115,8 +115,8 @@ fn place_window(e: &mut Engine, window: u32, right: i32, bottom: i32) {
 }
 
 // Typed from 004dc120
-/// `004dc160(selector)` followed by `00717e50` (`+4`) when it found a
-/// device information object, null otherwise.
+/// `004dc160(selector)` followed by `00717e50` when it found a device information object, null
+/// otherwise.
 pub fn fn_004dc120(e: &mut Engine, this: Ptr, selector: u32) -> Ptr {
     let info = e
         .inline_helper()
@@ -130,10 +130,7 @@ pub fn fn_004dc120(e: &mut Engine, this: Ptr, selector: u32) -> Ptr {
 }
 
 // Typed from 004dc360
-/// Changes the display mode to `011c70e0` x `011c70e4` on a running
-/// renderer: stops the movie, resizes the renderer through `00e73eb0`, moves
-/// the window (or records the failure with `004dc330`) and re-initializes
-/// the interface. Does nothing without a renderer or a requested size.
+/// Changes the display mode to `011c70e0` x `011c70e4` on a running renderer.
 pub fn fn_004dc360(e: &mut Engine) {
     if typed_call!(
         crate::forms::FAMILY,
@@ -324,21 +321,7 @@ const CAPS_VERTEX_SHADER_OFFSET: u32 = 0xc4;
 const CAPS_PIXEL_SHADER_OFFSET: u32 = 0xcc;
 
 // Typed from 004dc710
-/// Prepares the display mode for `Renderer::Init` (cdecl; its argument is
-/// not read). Needs the adapter list and the adapter of `iAdapter`
-/// (otherwise an error text through `004dc330` and false); a windowed game
-/// needs a windowed-capable adapter (`004dcd30(1)`). Full screen, it walks
-/// the adapter's display modes from the last: a mode of at least 32 bits in
-/// the display format is taken at once when windowed, or when it matches
-/// the requested size with an aspect ratio within 0.01 of the screen's
-/// (or the screen is 5:4 and the mode 4:3); else the nearest larger mode is
-/// remembered, whose size then becomes the render size (`OFFSCREEN_ENABLED`
-/// set), or an error text when there is none. Then the hardware device
-/// information must offer hardware T&L and the shader versions the shader
-/// manager needs (`004dcd90`, `004dcd80`), whose versions it stores; with
-/// shaders off (`bUse Shaders:Display`) or no device information the
-/// versions are 0 and the shader manager is configured directly
-/// (`00b4f710`). Returns whether the mode can be used.
+/// Prepares the display mode for `Renderer::Init`.
 pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
     let mut found = 0u8;
     let screen_width = e.call(IMPORT_GET_SYSTEM_METRICS, &args![SM_CXSCREEN]).u32();
@@ -762,8 +745,7 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
 }
 
 // Typed from 004dd150
-/// `powf` (Ghidra's name; no map name; cdecl): both `float`s widened to
-/// `double` for `_pow` (`00ec9ac0`), the result stored to a `float` and
+/// `powf`: both `float`s widened to `double` for `_pow`, the result stored to a `float` and
 /// returned in ST0.
 pub fn fn_004dd150(e: &mut Engine, base: f32, exponent: f32) -> f32 {
     let base = x87_load32(base.to_bits());
@@ -839,40 +821,7 @@ fn target_bit(target: i32) -> u32 {
 }
 
 // Typed from 004dd2c0
-/// Unnamed in the engine map (`renderer.cpp`): the Eyefinity (ADL) query for
-/// one display, `cdecl`: display index, a 6-word description, the target
-/// count word and the word that receives the entry array. Answers 1 or 0.
-///
-/// A null description, count or array word answers 0. The ADL library
-/// (`atiadlxx.dll`, else `atiadlxy.dll`) is loaded and its eight entry
-/// points looked up; a missing library or entry point, a failing
-/// `ADL_Main_Control_Create` (given `004dd240` and 1),
-/// `ADL_Adapter_NumberOfAdapters_Get` or `ADL_Adapter_AdapterInfo_Get`, no
-/// adapters or no adapter block answer 0 at once (nothing released). The
-/// adapter whose record has the display index gets its display map
-/// (`ADL_Display_DisplayMapConfig_Get`, failing: result 0); with at least two
-/// targets its SLS map (`ADL_Display_SLSMapIndex_Get`; failing, or fewer
-/// targets, ends the search keeping result 1) and the map's configuration
-/// (`ADL_Display_SLSMapConfig_Get`, failing: 0). The target count must be the
-/// map's rows times columns (else 0). Per target, its modes
-/// (`ADL_Display_Modes_Get`; failing marks the target failed) are matched
-/// against the native modes, then the bezel modes (which sets the bezel
-/// flag); a matched target gets its entry (the array allocated and cleared on
-/// first use): its SLS column and row, its size (the mode's size divided by
-/// columns and rows, swapped when the mode's orientation is neither 0 nor
-/// 180), its position, its visible rectangle (from the SLS offsets for bezel
-/// modes, else the same), and +0x28 set for the target at the middle-left
-/// column (1 for 3 or 4 columns, 2 for 5 or 6, else 0) of the last row. Then
-/// the description (1, columns, rows, the width and height, 1 at +0x14 for
-/// bezel modes) and the count are written. Failed targets get entries
-/// derived from the first target that did not fail. Every ADL block is
-/// released (`004dd270`), `ADL_Main_Control_Destroy` runs (looked up again)
-/// and the library is freed; on failure the array is released, the count
-/// cleared and the description's first word cleared.
-///
-/// The "found" word (`EBP-4`), the rotated and bezel flags are never reset
-/// between targets, and the SLS-target and bezel-mode indexes keep their
-/// last values, as in the exe.
+/// Unnamed in the engine map.
 pub fn fn_004dd2c0(
     e: &mut Engine,
     display_index: u32,
@@ -1461,19 +1410,8 @@ const SETUP_COUNT: u32 = 0x08;
 const SETUP_ENTRIES: u32 = 0x0c;
 
 // Typed from 004de100
-/// Unnamed in the engine map (`renderer.cpp`): the Eyefinity set-up
-/// `Renderer::Init` runs when `bEnableEyefinity` is set. The display index
-/// starts at -1 and, being -1, is replaced by the first display device
-/// (`EnumDisplayDevicesA(NULL, index, &device, 0)`, `cb` 0x1a8) whose state
-/// flags have bit 2, or stays -1 when the enumeration ends first. Then the
-/// query [`fn_004dd2c0`] runs for it. On success, when the description's
-/// first word is 1 and the byte at `01189484` is set: width and height as
-/// `float`s (`FILD`/`FSTP`), their copies, the ratio width / height, the flag
-/// `011c70ed`, `011c70ef` when the first entry is taller than wide else
-/// `011c70ee`, and with `011c70ee` set and a grid of 3 columns and 1 row the
-/// view width becomes width / 3.0 (also stored at `011c70f0`) and the view
-/// height is copied again. The entry array is released ([`fn_004dd2a0`]).
-/// On failure `printf` reports the display index.
+/// Unnamed in the engine map: the Eyefinity set-up `Renderer::Init` runs when `bEnableEyefinity` is
+/// set.
 pub fn fn_004de100(e: &mut Engine) {
     e.with_stack(SETUP_FRAME, |e, frame| {
         let at = |offset: u32| frame.addr() + SETUP_FRAME - offset;
@@ -1600,12 +1538,7 @@ fn gamma_ramp_entry(e: &mut Engine, index: u16) -> u16 {
 }
 
 // Typed from 004dcef0
-/// No map name: applies the gamma. Clears the gamma-changed byte (`011c6fb8`), hands the
-/// gamma (`0118945c`) to the `fGamma:Display` setting (`004ed780`), builds the 256-entry
-/// red, green and blue ramps on its stack (each entry computed three times, once per
-/// colour, by the same expression), then gives the ramp to the renderer's Direct3D device
-/// (`004dc020` of the renderer in `011c73b4`) through its vtable +0x54 with (0, 1, ramp),
-/// in the COM form (the device is also the first stack word).
+/// No map name: applies the gamma.
 pub fn fn_004dcef0(e: &mut Engine) {
     e.set_global(GAMMA_CHANGED, 0u8);
     let gamma = x87_quiet_bits(e.global::<u32>(GAMMA));

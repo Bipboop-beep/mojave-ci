@@ -1174,11 +1174,7 @@ fn player_value_08(e: &mut Engine, index: u32) -> i32 {
 }
 
 // Typed from 007eb7f0
-/// cdecl (point): the length of a 3D vector through the fast square root:
-/// the squared length (`z*z + y*y + x*x` stored as a float) is 0 when its
-/// bits are 0, otherwise the exponent is halved and the mantissa's top
-/// byte (with bit 23 for an odd exponent) indexes the table at
-/// `*011f4aa8`.
+/// cdecl: the length of a 3D vector through the fast square root.
 pub fn fn_007eb7f0(e: &mut Engine, point: u32) -> f32 {
     let x = e.mem.f32(point) as f64;
     let y = e.mem.f32(point + 4) as f64;
@@ -1201,9 +1197,7 @@ pub fn fn_007eb7f0(e: &mut Engine, point: u32) -> f32 {
 }
 
 // Typed from 007eb8d0
-/// thiscall on the menu: (index out): looks for a missing tile among
-/// `pTiles[1..=31]`. Writes the index of the first null one and answers
-/// false, or answers true when all are set (the index ends at 32).
+/// thiscall on the menu:: looks for a missing tile among `pTiles[1..=31]`.
 pub fn fn_007eb8d0(e: &mut Engine, this: Ptr<VatsMenu>, index: u32) -> bool {
     e.mem.set_i32(index, 1);
     loop {
@@ -1296,30 +1290,7 @@ fn special_entry_point(e: &mut Engine, form: u32, value: u32) {
 }
 
 // Typed from 007eb920
-/// cdecl (form): sets up the special attack buttons (`pTiles[30]` at
-/// `+0xA0`, `pTiles[31]` at `+0xA4`) for the form (the weapon, by its use:
-/// unconfirmed).
-///
-/// - A form whose `+0x37C` float is above 0.0 (`TEST AH,0x41`) and whose
-///   player value (slot `0x08` of the player at `+0xA4`, for the form's
-///   `+0x15C` word) is at least the `+0x374` float (`TEST AH,1`, NaN fails)
-///   gets the first button with the text at its `+0x368`, flag
-///   `011db0cf` set, the second button hidden, `011db0bc` = its `+0x378`
-///   float, `011db0b8` = its `+0x37C` float and the entry point `0x28` on
-///   `011db0b8`.
-/// - Otherwise, with no form or a form whose `+0x15C` word is `0x2d`: when
-///   `fUpperCutThreshold` is at most the player value `0x2d` (`TEST
-///   AH,0x41; JP`: less or equal), the first button shows
-///   `sVatsUnarmedAttackGround` when the reference at `011f21cc` answers its
-///   slot `0x230`, or its slot `0x100` and `00437bd0`, and
-///   `sVatsUnarmedAttack1` otherwise; `011db0cf` = 1, `011db0bc` = 1.0,
-///   `011db0b8` = `fUpperCutAPCost`, entry point `0x28`. Without the ground
-///   text, when `fCrossThreshold` is at most the same value, the second
-///   button shows `sVatsUnarmedAttack2`, `011db0d8` = 1, `011db0c4` = 1.0,
-///   `011db0c0` = `fCrossAPCost`, entry point `0x28` on `011db0c0`;
-///   otherwise the second button is hidden and `011db0d8` cleared.
-/// - In every other case both buttons are hidden and `011db0cf` cleared
-///   (twice, as the code does).
+/// cdecl: sets up the special attack buttons for the form.
 pub fn fn_007eb920(e: &mut Engine, form: u32) {
     if form != 0 {
         let threshold = e.global::<f64>(DOUBLE_ZERO);
@@ -1647,23 +1618,7 @@ fn release_global(e: &mut Engine, slot: u32) {
 }
 
 // Typed from 007ebd50
-/// `VATSMenu::Close` (Xbox PDB): closes the menu. Runs only with a menu
-/// whose `+0x24` word (`0059bb30`) is 1. Unless already closing, resumes
-/// the paused sounds (`007ec380` on `BSAudio::QInstance`); sets `bClosing`.
-/// Without a tile of menu class `0x420`, the VATS object goes to mode 0
-/// and `011a3b31` is cleared. Otherwise, with the menu open: the list at
-/// `011db124` is cleared when not empty, `0070bc20` runs on `004b7210`'s
-/// object, sounds of type `0x100` end, and unless the save/load object at
-/// `011ddf38` has its `+0x244` bit 2 (`0042ce10`), `UIVATSExit` (or
-/// `UIVATSEnterFail` when the list at `011db150` is empty) plays; trait
-/// `0x1772` of the menu tile is set to 1 and the fade out starts. Then,
-/// when the VATS object has no queued action (`VATS::GetCount`), mode 0,
-/// `011a3b31` cleared and both perk actors released; otherwise
-/// `UIVATSReady` plays, `fVATSFortuneOdds`/`fVATSStrangerOdds` go through
-/// the entry point `0x43`, the perk strikes are queued when they apply
-/// (the stranger also needs the reference outside the faction of default
-/// object 8) and the VATS object goes to mode 4. Finally `00800ac0(0, -1,
-/// 0)` and `00800ed0` on `00705910`'s object, and `011db0cd` is cleared.
+/// `VATSMenu::Close`: closes the menu.
 pub fn vats_menu_close(e: &mut Engine) {
     let menu = vats_menu(e);
     if menu == 0
@@ -1911,25 +1866,7 @@ fn set_00800ac0(e: &mut Engine, first: u32, second: u32, flag: u32) {
 }
 
 // Typed from 007ec3a0
-/// `VATSMenu::ShowTargetLimb` (Xbox PDB), cdecl (forced): shows the current
-/// limb (`pCurrentLimb`) of the target reference (`011f21cc`).
-///
-/// Unless forced, nothing happens when the VATS object's `+8` word is not
-/// 2, or when the limb's actor value matches the last one shown
-/// (`011a0b70`) on the same reference (`011db0d0`); on the same reference,
-/// `UIVATSSelectTargetPart` plays unless the player's `+0x68` object
-/// answers its slot `0x1a8`. Then `fProbableEnemyDamage` = `007f48e0`.
-/// With a target (`GetVatsTarget`) that is not a destructible object
-/// (type 2) and the process check failing (slot `0x1a8` false, a slot
-/// `0x148` object with a `+8` word that `006450c0` rejects), or without a
-/// target, the limb is shown on the reference through `00800ac0` when its
-/// target reference is an actor (slot `0x100`) with a `+0x68` object
-/// (flag 1 when the VATS object's word is 3 and `bFirstTimeShown` is
-/// clear), every other part of the target with the same actor value is
-/// passed to `00800d10`, and the shown limb and reference are remembered.
-/// Otherwise, when forced or (word 2 and another reference), the target's
-/// reference gets `00800ac0` (limb, 1 for word 3; 0xF, 0 otherwise) and
-/// becomes the remembered reference; the limb is always remembered.
+/// `VATSMenu::ShowTargetLimb`, cdecl: shows the current limb of the target reference.
 pub fn vats_menu_show_target_limb(e: &mut Engine, forced: u8) {
     let menu = vats_menu(e);
     if menu == 0 {
@@ -2372,22 +2309,7 @@ fn target_damage_threshold(e: &mut Engine, player: u32, target: u32) -> f32 {
 }
 
 // Typed from 007ec810
-/// `VATSMenu::DoIdle` (Xbox PDB): the menu's frame update. Every branch
-/// of the code is kept in order; the comments name the code's blocks.
-///
-/// Leaves at once while closing or with a menu of class `0x423` open;
-/// closes the menu (`VATSMenu::Close`) when the target reference is gone,
-/// answers 0 in its slot `0x1d0`, or it or the player answers its slot
-/// `0x22c(0)`. Without the menu on top (or with the VATS object's mode 0
-/// or 4) the meters lose their fade controls. Otherwise it builds the
-/// target's meters, shows the limb, updates the chance to hit, reads the
-/// gamepad stick (switching targets), updates the target's and the
-/// player's health meters, the compass, the VATS mode from the controls,
-/// the queued actions and the special attack buttons, then handles the
-/// attack control: it queues a `VATS_COMMAND` for the current part (the
-/// action, shots, limb, paralyzing palm, success roll) when the action
-/// points, ammo and chance allow it, or plays the failure sound and
-/// message.
+/// `VATSMenu::DoIdle`: the menu's frame update.
 pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
     let m = this.addr();
     if e.mem.u8(m + 0xfb) != 0 {
@@ -4419,17 +4341,7 @@ fn do_click_switch_target(e: &mut Engine, this: Ptr<VatsMenu>, handle: u32, forw
 }
 
 // Typed from 007eecb0
-/// `VATSMenu::DoClick` (Xbox PDB): (tile id, tile). A held stick (`+0x10F`
-/// or `+0x110`) whose time is up (`007f4bb0`/`007f4c00`) turns into
-/// `007f4c50(1)`/`007f4c50(0)` and ends the click; the flag is cleared
-/// either way. With the gamepad and no `bTargetStickReset`, nothing else
-/// happens. Ids: 2 and 3 switch to the previous or next target, 4 closes
-/// the menu, 5 clears the queue (`UpdateQueuedActionList(0, 0, 0)` in mode
-/// 2 with `bHeadingReached`), `0x1e`/`0x1f` set the special attack flags
-/// `011db0b2`/`011db0b3`; all of them only while not closing. Then
-/// `011a59f0` = 0x19 for an actor target, the special buttons are set up
-/// for the equipped weapon (`007eb920`), `007f3070` runs and
-/// `009c9ae0(target)` when the VATS object answers `005d8710`.
+/// `VATSMenu::DoClick`.
 pub fn vats_menu_do_click(e: &mut Engine, this: Ptr<VatsMenu>, id: u32, _unused_2: u32) {
     let m = this.addr();
     let player = e.global::<u32>(PLAYER);
@@ -4572,9 +4484,7 @@ pub fn vats_menu_do_click(e: &mut Engine, this: Ptr<VatsMenu>, id: u32, _unused_
 }
 
 // Typed from 007ef760
-/// `VATSMenu::DoWheelMove` (Xbox PDB): (two words it does not read). The
-/// wheel value of `0070ec70` (on `004b7210`'s object) divided by -120
-/// (`IDIV`): 1 clicks id 2 (`DoClick`, slot `0x0C`), anything else id 3.
+/// `VATSMenu::DoWheelMove`.
 pub fn vats_menu_do_wheel_move(
     e: &mut Engine,
     this: Ptr<VatsMenu>,
@@ -4602,8 +4512,8 @@ pub fn vats_menu_do_wheel_move(
 }
 
 // Typed from 007ef7b0
-/// thiscall on the menu: (tile id, tile): without the gamepad, ids 2 to 5,
-/// `0x1e` and `0x1f` set `bMouseOverButton` (the code's jump table).
+/// thiscall on the menu:: without the gamepad, ids 2 to 5, `0x1e` and `0x1f` set
+/// `bMouseOverButton`.
 pub fn fn_007ef7b0(e: &mut Engine, this: Ptr<VatsMenu>, id: u32, _unused_2: u32) {
     if gamepad_in_use(e) {
         return;
@@ -4614,8 +4524,8 @@ pub fn fn_007ef7b0(e: &mut Engine, this: Ptr<VatsMenu>, id: u32, _unused_2: u32)
 }
 
 // Typed from 007ef830
-/// thiscall on the menu: (tile id, tile): without the gamepad, ids 2 to 5,
-/// `0x1e` and `0x1f` clear `bMouseOverButton` (the code's jump table).
+/// thiscall on the menu:: without the gamepad, ids 2 to 5, `0x1e` and `0x1f` clear
+/// `bMouseOverButton`.
 pub fn fn_007ef830(e: &mut Engine, this: Ptr<VatsMenu>, id: u32, _unused_2: u32) {
     if gamepad_in_use(e) {
         return;
@@ -4626,10 +4536,8 @@ pub fn fn_007ef830(e: &mut Engine, this: Ptr<VatsMenu>, id: u32, _unused_2: u32)
 }
 
 // Typed from 007ef930
-/// thiscall on the menu: how many queued commands in a row (the VATS
-/// object's list, from its start) repeat the target (`+0xC`) and limb
-/// (`+0x10`) of the one before them; the count restarts at 0 on a
-/// different command and is answered at the last node.
+/// thiscall on the menu: how many queued commands in a row repeat the target and limb of the one
+/// before them.
 pub fn fn_007ef930(e: &mut Engine, _this: Ptr<VatsMenu>) -> i32 {
     let mut count = 0i32;
     let mut node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, VATS));
@@ -4719,25 +4627,7 @@ fn add_action_item(e: &mut Engine, this: u32, text: u32) {
 }
 
 // Typed from 007efa10
-/// `VATSMenu::UpdateQueuedActionList` (Xbox PDB): (command, with reload,
-/// with special name).
-///
-/// Without a command it removes the last queued action: `pLastLimb`
-/// cleared, the VATS object drops its last command (`009c88a0`, which
-/// answers its action, preset `0x16`) whose action points (`+0x20` of
-/// `009c71f0`'s command) go back to `fActionPoints` (unless god mode),
-/// capped at `fActionPointsBase`; the menu closes when nothing was queued
-/// in mode 2; the last list item goes (and the one before when the dropped
-/// action was not a reload and the last item reads the reload text), and
-/// `UIMenuCancel` plays.
-///
-/// With a command it adds it: `UIVATSMove` plays, its action points are
-/// taken, and a list item reads the action's name (`0066ddc0`) or, for an
-/// attack, the target's name with the part (body part data `006838b0`, or
-/// `---`), the special attack's name, and a reload item before it.
-/// Finally trait `0xfaf` of `pTiles[4]` (`+0x38`) says whether the list
-/// has items, except when the attacked part is missing (the function ends
-/// there).
+/// `VATSMenu::UpdateQueuedActionList`.
 pub fn vats_menu_update_queued_action_list(
     e: &mut Engine,
     this: Ptr<VatsMenu>,
@@ -5292,15 +5182,7 @@ fn headings_from_player(e: &mut Engine, first: u32, second: u32) -> (f32, f32) {
 }
 
 // Typed from 007f0380
-/// cdecl (first, second): orders two targets by how far their heading from
-/// the player is from the player's facing (slot `0x2BC(0)` times
-/// `57.2957763671875`): the absolute difference (`00408840`) is folded
-/// to `360 - d` above 180 (`TEST AH,0x41`) and made absolute
-/// again. -1 when the second is farther, 1 when nearer, 0 otherwise
-/// (equal or unordered).
-///
-/// The player's heading is read before the targets'; the three player calls
-/// (`0x1F4`, `0x2BC`) come first as in the code.
+/// cdecl: orders two targets by how far their heading from the player is from the player's facing.
 pub fn fn_007f0380(e: &mut Engine, first: u32, second: u32) -> i32 {
     e.with_stack(0xc, |e, local| {
         let local = local.addr();
@@ -5364,10 +5246,7 @@ pub fn fn_007f0380(e: &mut Engine, first: u32, second: u32) -> i32 {
 }
 
 // Typed from 007f0500
-/// cdecl (first, second): orders two targets by their heading from the
-/// player (`HeadingBetweenLocations` from the player's position): -1 when
-/// the second's is above the first's, 1 when below, 0 otherwise (`TEST
-/// AH,0x41` both ways).
+/// cdecl: orders two targets by their heading from the player.
 pub fn fn_007f0500(e: &mut Engine, first: u32, second: u32) -> i32 {
     let (first, second) = headings_from_player(e, first, second);
     if above(second as f64, first as f64) {
@@ -5431,8 +5310,8 @@ fn point_on_screen(e: &mut Engine, point: u32) -> bool {
 }
 
 // Typed from 007f05b0
-/// thiscall on the menu: whether a part of the current target that is not
-/// marked on screen (`bOnScreen`) projects inside the screen.
+/// thiscall on the menu: whether a part of the current target that is not marked on screen projects
+/// inside the screen.
 pub fn fn_007f05b0(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
     let reference = e.global::<u32>(TARGET_REFERENCE);
     let mut node = target_parts(e, this, reference);
@@ -5451,8 +5330,7 @@ pub fn fn_007f05b0(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
 }
 
 // Typed from 007f06d0
-/// thiscall on the menu: (part): whether the part's `WorldCoord` projects
-/// inside the screen; stores the answer in its `bOnScreen`.
+/// thiscall on the menu:: whether the part's `WorldCoord` projects inside the screen.
 pub fn fn_007f06d0(e: &mut Engine, _this: Ptr<VatsMenu>, part: u32) -> bool {
     let inside = point_on_screen(e, part + 0x14);
     e.mem.set_u8(part + 0x2c, u8::from(inside));
@@ -5526,24 +5404,7 @@ fn player_process_1a8(e: &mut Engine) -> bool {
 }
 
 // Typed from 007f07a0
-/// `VATSMenu::UpdateChanceToHit` (Xbox PDB): fades the target's part
-/// meters. Registers the user traits `_MeterPercent`, `_LimbName`,
-/// `_LimbNameVisible` and `_Brightness` once (statics guarded by
-/// `011db1ac`).
-///
-/// In VATS modes 1 and 3, or 2 without `bHeadingReached`, every meter
-/// with trait `0xfa9` above 0.0 loses its fade control and gets 0.0, and
-/// `bMetersShown` is cleared. Otherwise the first call after that only
-/// sets `bMetersShown` and runs `007f1840`. Then, unless the target is a
-/// destructible object or the player's weapon check fails, a part that
-/// projects on screen without being marked (`007f05b0`), or a marked,
-/// recalculation-needing part without a chance, sets `011db0ce`, clears
-/// the target's `bChancesCalculated`, switches to mode 3 (keeping the
-/// time at `011db0dc`) and ends. Finally each meter fades: off-screen ones
-/// out (to 0.0 over 0.5), on-screen ones in to 255.0 (the current or the
-/// first-limb part over 1.0, a part with another actor value than the
-/// current limb over 0.2), and `_LimbNameVisible` says whether the part has
-/// the current limb's actor value.
+/// `VATSMenu::UpdateChanceToHit`: fades the target's part meters.
 pub fn vats_menu_update_chance_to_hit(e: &mut Engine, this: Ptr<VatsMenu>) {
     let m = this.addr();
     init_static_trait(
@@ -5949,18 +5810,7 @@ fn format_percent(e: &mut Engine, buffer: u32, value: u32) {
 }
 
 // Typed from 007f0ea0
-/// thiscall on the menu: writes the chance to hit into the target's part
-/// meters. For each part with a limb from 1 to 12, every later part with
-/// the same actor value (`GetActorValueFromBodyPart`) gets its meter built
-/// if missing, one of the two meters hidden (trait `0xfa3` = 0: the
-/// part's own when the later one is limb 1, else the later one's), the
-/// part's `_MeterPercent` lowered to the later one's when above it (`TEST
-/// AH,0x41`) and the part's chance raised to the later one's when below
-/// (`TEST AH,5; JP`). The text is `%i%%` of `fChance * 100`
-/// (plus `iVATSConcentratedFireBonus` times the repeated shots at the same
-/// limb with the concentrated fire perk), limited by `004a8f20(.., 0x5f)`
-/// and `INT_MAX(0, ..)`, or 0 with `fChance` = 0 when the player has no
-/// usable weapon and the target's base answers slot `0x14` of its `+0x30`.
+/// thiscall on the menu: writes the chance to hit into the target's part meters.
 pub fn fn_007f0ea0(e: &mut Engine, this: Ptr<VatsMenu>) {
     let m = this.addr();
     e.with_stack(8, |e, buffer| {
@@ -6239,20 +6089,7 @@ pub fn fn_007f0ea0(e: &mut Engine, this: Ptr<VatsMenu>) {
 }
 
 // Typed from 007f1290
-/// thiscall on the menu: (part node): the chance to hit the part of the
-/// list node (0.0 without one). Gathers the player's weapon, the target's
-/// equipped item (its health from `ItemChange::GetItemHealth(1) / 100`,
-/// 1.0 without), the body part of the part's limb (actors only), the
-/// bound size (doubled; 128.0 below 1.0), the weapon factor `008b0dd0(3)`
-/// and asks `CombatFormulas::GetVATSChanceToHit` with the distance
-/// (`GetDistanceBetweenFacingActors`) and reach (`GetWeaponReach`); the
-/// target's item and body part count only when the target is not a
-/// destructible object. Without a usable weapon the chance is 0 when the
-/// path to the target (`006d5490` between two `PathingLocation`s) is
-/// longer than twice the straight distance. Fills the menu's temporary
-/// `VATS_COMMAND` (`+0x11C`: hit data, limb, target), runs the entry
-/// points 8 (the chance) and `0x21` (`bConcentratedFirePerk`), keeps the
-/// larger chance and stores it in the part when its chance is 0.0.
+/// thiscall on the menu:: the chance to hit the part of the list node.
 pub fn fn_007f1290(e: &mut Engine, this: Ptr<VatsMenu>, node: u32) -> f32 {
     let m = this.addr();
     if node == 0 {
@@ -6771,24 +6608,6 @@ fn push_from_middle(e: &mut Engine, point: u32, middle: u32, limits: u32, scratc
 
 // Typed from 007f1840
 /// thiscall on the menu: lays out the meters of the target's parts.
-///
-/// Sets the screen bounds once (statics guarded by `011db1c8`: half the
-/// width and height, the left and top margins `2 * 007177c0 + 100` and
-/// `2 * 00717820 + 100`, the right edge `width - left - 50` and the bottom
-/// edge `height - 2 * 00717820 - trait 0xfb0 of pTiles[17] + 50`). For each
-/// part it finds the scene object (the target's slot `0x1D0` for a
-/// destructible object, the `0x190` lookup for limb 14, the body part's
-/// node `004aae30` otherwise; kept from the part before when there is
-/// none), stores its world position (`+0x8C`) and screen position
-/// (`WorldPtToScreenPt`, scaled to the screen with y flipped), the plane
-/// position (`007f51b0`'s matrix times the world position), the meter's
-/// `_LimbName` and `_MeterPercent` (the target's name and health, the body
-/// part's name and actor value, or the item's name and condition), and
-/// `bOnScreen` (off screen: the meter fades out over 0.5). Then each meter
-/// on screen is placed beside its point (100 or 50 pixels off the screen
-/// centre for most limbs), kept inside the bounds and told its side (trait
-/// `0xfb7`), and overlapping meters (closer than 150 by 100) are pushed
-/// apart from their middle, up to 31 passes.
 pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
     let m = this.addr();
     let reference = e.global::<u32>(TARGET_REFERENCE);
@@ -7605,19 +7424,8 @@ fn float_min(e: &mut Engine, a: f32, b: f32) -> f32 {
 }
 
 // Typed from 007f28d0
-/// `VATSMenu::UpdateAmmo` (Xbox PDB): counts the ammo of the equipped
-/// weapon into `fClipAmmo`/`fTotalAmmo` (thrown and placed kinds 10, 11,
-/// 13: the weapon's `+0x102` byte and the rest of the inventory count;
-/// the Rock-It Launcher: its ammo count; others: the loaded ammo `+4` of
-/// the player's ammo list, or the inventory count up to the clip size,
-/// the rest in reserve, or a full clip in reserve with ammo
-/// regeneration), copies them to the queued counts and replays the queued
-/// commands on them (attacks 3 to 6 use their shots and reload when the
-/// clip runs empty, 7 and 8 use one, 9 reloads). The ammo, condition and
-/// count tiles (`pTiles[13..=16]`) show or hide with the weapon's
-/// ammunition, the condition meter (`pTiles[15]`) gets the item's health
-/// fraction, and `pTiles[13]` reads `%i/%i` of the queued clip and total.
-/// Answers whether the last queued attack emptied the clip (and reloaded).
+/// `VATSMenu::UpdateAmmo`: counts the ammo of the equipped weapon into `fClipAmmo`/`fTotalAmmo`,
+/// copies them to the queued counts and replays the queued commands on them.
 pub fn vats_menu_update_ammo(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
     let m = this.addr();
     let player = e.global::<u32>(PLAYER);
@@ -8056,20 +7864,6 @@ fn same_part(e: &mut Engine, first: u32, second: u32) -> bool {
 
 // Typed from 007f3070
 /// thiscall on the menu: picks the current limb from the controls.
-///
-/// Outside VATS mode 3, without a usable weapon or against a destructible
-/// object only `011a59f0` is set (-1 for a destructible object or when
-/// the target's body part data has no second part, else 0x19). With the
-/// gamepad the left stick (axes 7 and 8, turned by the camera's rotation
-/// at `+0x68`) picks the part whose plane position lies within 45 degrees
-/// of the stick and nearest to the current one, or else the one with the
-/// smallest angle (the parts' `fAngleToStick`), once the stick has been
-/// centred (`bStickReset`, a quarter of `0x7fff`) and pushed beyond three
-/// quarters. Otherwise control `0x11` or the wheel forward moves to the
-/// next part and control `0x1f` or the wheel back to the previous one,
-/// skipping parts whose meter is hidden (trait `0xfa3`), and the limb is
-/// shown (`ShowTargetLimb(0)`). `011a59f0` keeps the chosen limb's actor
-/// value.
 pub fn fn_007f3070(e: &mut Engine, this: Ptr<VatsMenu>) {
     let m = this.addr();
     let holder = e.global::<u32>(CONTROLS_HOLDER);
@@ -8611,23 +8405,8 @@ fn scan_pick_limb(e: &mut Engine, this: Ptr<VatsMenu>, item: u32, limb_zero: u32
 }
 
 // Typed from 007f3e00
-/// thiscall on the menu: the scan of the target's parts before VATS
-/// mode 2. Answers false without a target reference, while closing,
-/// when leaving mode 1 (the scene goes back: `00800ac0(0, 0, 0)`,
-/// `00800ed0`, `0044ac20(0)`, `ShowTargetLimb(1)`) or without a target.
-///
-/// In mode 1 the scene is prepared once (`0044ac20(1)`, `00800d50` for
-/// each target, `bTargetsLit`) and `00800e50(target)` runs. A target whose
-/// chances are calculated only leaves mode 3 for mode 2. Otherwise the
-/// target is lit (`00800700`, and `00800ac0(target, 1, 1)`/`008009d0` for
-/// a non-actor) unless `007f4810` or `011db0ce` say so, mode 3 starts (its
-/// time at `011db0dc`; after 2000 ms the parts without a chance get the
-/// average of the calculated ones), the ammo is updated, and the parts
-/// are measured one by one (`00800a00` gives the screen percent, the meters
-/// are laid out again when a part has no world position yet, `007f06d0`
-/// says whether it is on screen, `007f1290` its chance). When every part
-/// on screen is measured the limb is picked (`scan_pick_limb`), the
-/// target's chances are marked calculated and mode 2 starts.
+/// thiscall on the menu: the scan of the target's parts before VATS mode 2. Answers false without a
+/// target reference, while closing, when leaving mode 1 or without a target.
 pub fn fn_007f3e00(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
     scan(e, this)
 }
@@ -9127,13 +8906,7 @@ fn subtract_adjusted_damage(e: &mut Engine, damage: f32, command: u32) -> f32 {
 }
 
 // Typed from 007f48e0
-/// thiscall on the menu: the probable damage to an actor target as a
-/// fraction of its base health (0.0 for other targets): the damage of the
-/// queued commands at the target (`009b4fe0`, adjusted by the difficulty,
-/// negated) plus that of a command built for the current limb with the
-/// weapon's attack action. With no health (actor value `0x10` is 0) the
-/// answer is 0.0; above the health (`TEST AH,0x41`) it is the health
-/// itself; otherwise the damage over slot 0's value of `0x10`.
+/// thiscall on the menu: the probable damage to an actor target as a fraction of its base health.
 pub fn fn_007f48e0(e: &mut Engine, this: Ptr<VatsMenu>) -> f32 {
     let m = this.addr();
     let reference = e.global::<u32>(TARGET_REFERENCE);
@@ -9231,13 +9004,8 @@ pub fn fn_007f48e0(e: &mut Engine, this: Ptr<VatsMenu>) -> f32 {
 }
 
 // Typed from 007f4c50
-/// thiscall on the menu: (left): turns to the target nearest the player's
-/// facing on the right (left false: the smallest positive heading
-/// difference below 360) or on the left (the largest negative one above
-/// -360), the differences folded above 180 (`TEST AH,0x41`); each better
-/// one becomes the target reference, gets the special buttons
-/// (`007eb920`) and its first part (or its limb-1 part on an NPC) as the
-/// current limb. `UIVATSSelectTarget` plays first.
+/// thiscall on the menu:: turns to the target nearest the player's facing on the right or on the
+/// left, the differences folded above 180.
 pub fn fn_007f4c50(e: &mut Engine, _this: Ptr<VatsMenu>, left: u8) {
     play_sound_then(
         e,
@@ -9344,13 +9112,7 @@ fn fistp_truncate(value: f64) -> i32 {
 }
 
 // Typed from 007f5050
-/// `VATSMenu::GetShotBurstCount` (Xbox PDB), cdecl (action, long burst):
-/// the number of shots of one attack: the weapon's `+0x102` byte (at least
-/// 1); for an attack action with a weapon whose `+0x100` bit 2 is set (or
-/// no weapon), the truncated product of `GetAttackSpeed` (mod effect 8),
-/// `00821640` and `fVATSShotBurstTime` (`fVATSShotLongBurstTime` with
-/// `long burst` and a weapon whose `+0x12C` bit `0x800` is set), its low
-/// byte, 1 when that is 0.
+/// `VATSMenu::GetShotBurstCount`, cdecl.
 pub fn vats_menu_get_shot_burst_count(e: &mut Engine, action: u32, long_burst: u8) -> u8 {
     let player = e.global::<u32>(PLAYER);
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
@@ -9431,10 +9193,7 @@ pub fn vats_menu_get_shot_burst_count(e: &mut Engine, action: u32, long_burst: u
 }
 
 // Typed from 007f51b0
-/// thiscall on the menu: (matrix out): the projection that removes the
-/// camera's direction `v` (`0045bba0` of the camera): rows `(y*y + z*z,
-/// -x*y, -x*z)`, `(-x*y, x*x + z*z, -y*z)`, `(-x*z, -y*z, x*x + y*y)`, each
-/// stored through `005df510`.
+/// thiscall on the menu:: the projection that removes the camera's direction `v`.
 pub fn fn_007f51b0(e: &mut Engine, _this: Ptr<VatsMenu>, matrix: u32) {
     e.with_stack(0x18, |e, block| {
         let direction = block.addr();
@@ -9855,28 +9614,7 @@ fn vats_target_seam(e: &mut Engine, reference: u32, seen: bool) -> bool {
 }
 
 // Typed from 007f52c0
-/// cdecl: builds the target list (`011db150`) when it is empty; answers
-/// true at once when it is not, else whether a target can be seen.
-///
-/// Actors: every entry of the player's list (`00595d10`) whose reference
-/// is alive (slot `0x22c(0)` false), has 3D, a process type 0, is not
-/// in slot `0x1a0(0)`, is not a destroyed destructible, lies between 2 and
-/// `fVATSMaxEngageDistance` and is in the player's line of sight becomes
-/// a target (type 1, `bHostile` from the entry's `+4` byte) with a part per
-/// body part, a limb-14 part when its `0x190` lookup and weapon allow,
-/// or type 2 with one part (limb -1) when it has no part; targets beyond
-/// the sneak distance are taken only when seen on screen (themselves or a
-/// body part node). The farthest kept distance (plus 128) bounds the
-/// destructible objects found around the player (`005885f0` in a
-/// worldspace, `0054da20` in an interior, with the callback `007f4f30`
-/// filling `011db124`); each one not an actor, not slot `0x220`, within
-/// the distances, not `00477ba0`/`00440da0`/`00440d80`, destructible
-/// (`00576070`) and not the player's own (slot `0x224` and `00874480`)
-/// becomes a type 2 target; while nothing is seen yet a ray from the
-/// camera to it tells whether it is visible. Without a visible target a
-/// ray along the camera's view looks for a destructible reference
-/// (`BGSDestructibleObjectForm::IsDestructible` and slot `0x224`), and when
-/// none is found `007f6920` runs.
+/// cdecl: builds the target list when it is empty.
 pub fn fn_007f52c0(e: &mut Engine) -> bool {
     if !typed_call!(
         leaf::FAMILY,
@@ -10316,9 +10054,7 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
 }
 
 // Typed from 007f6920
-/// Empties the target list at `011db150`: for each first target, frees its
-/// parts (the deallocator, then `0063f7b0` on its part list), destroys and
-/// frees it (`007f69d0(1)`) and runs `0063f7b0` on the list.
+/// Empties the target list at `011db150`.
 pub fn fn_007f6920(e: &mut Engine) {
     loop {
         let head = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, LIST_011DB150));
@@ -10365,11 +10101,7 @@ pub fn fn_007f6920(e: &mut Engine) {
 }
 
 // Typed from 007f6a20
-/// cdecl (reference): removes every target of the list at `011db150`
-/// whose `pTarget` is the reference (`00905330` on the list). When the
-/// reference is the target reference and the menu is open, the menu's
-/// slot `0x0C` runs with (2, 0) first; when the list is then empty and the
-/// menu is open, `VATSMenu::Close` runs. Nothing when the list is empty.
+/// cdecl: removes every target of the list at `011db150` whose `pTarget` is the reference.
 pub fn fn_007f6a20(e: &mut Engine, reference: u32) {
     if typed_call!(
         leaf::FAMILY,
@@ -10424,19 +10156,7 @@ fn pick_slot(frame: u32, offset: u32) -> u32 {
 }
 
 // Typed from 007f6af0
-/// thiscall on the menu: picks a target under the pointer. False when
-/// `bMouseOverButton` is set. Otherwise a ray is built from the camera
-/// (`00a71080` with the truncated floats of `009a9350` and `00792760` on
-/// `004b7210`'s object, into an origin and a direction), with the query of
-/// `004a3c20` filtered like `007f52c0`'s casts but with layer `0x27`
-/// (`bhkCollisionFilter::SetMultiLayerCollision(0x27, 0x140, 0)` first),
-/// its end the direction scaled by the float at `011a0b74` (`0045bb20`,
-/// `007f68a0`), and cast into an `hkpAllRayHitCollector`. The hits are
-/// walked in order: a hit whose reference (`FindReferenceFor3D` of its
-/// scene object) has a target node (`GetVatsTarget`) ends the walk: false
-/// when that target is the current target reference, else `007f3bd0(0)`,
-/// `UpdateChanceToHit`, the target reference becomes that target's and
-/// the answer is true. False when no hit has a target.
+/// thiscall on the menu: picks a target under the pointer.
 pub fn fn_007f6af0(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
     if e.get(this, VatsMenu::bMouseOverButton) {
         return false;
@@ -10670,13 +10390,7 @@ pub fn fn_007f6af0(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
 }
 
 // Typed from 007f6e50
-/// `VATSMenu::BuildMetersForTarget` (Xbox PDB): (target node): renders a
-/// `body_part_percent` meter (`Menu::RenderTemplate` of the open menu
-/// under the `GlowBranch` tile of menu class `0x420`) into `pMeter` of
-/// each part of the node's target, and sets trait `0xfb7` of each meter
-/// that was made by the part's `eLimb` (the jump table at `007f6f90`): 5
-/// for -1, 1, 2 and 13; 6 for 0; 1 for 3, 4, 7, 8, 9 and 14; 4 for 5, 6,
-/// 10, 11 and 12; nothing for other values. `this` is not read.
+/// `VATSMenu::BuildMetersForTarget`.
 pub fn vats_menu_build_meters_for_target(e: &mut Engine, _this: Ptr<VatsMenu>, target: u32) {
     let menu_tile = typed_call!(
         crate::dispatch::FAMILY,
@@ -10742,20 +10456,7 @@ pub fn vats_menu_build_meters_for_target(e: &mut Engine, _this: Ptr<VatsMenu>, t
 }
 
 // Typed from 007f6fe0
-/// `ListBox<unsigned_int>::AddItem` (Xbox PDB): (item, text, position,
-/// template). Renders the template (`template`, else `pTemplateName`)
-/// under `pContainerRect` (`Menu::RenderTemplate` of the container's
-/// menu), gives the new tile trait `0xfaa` -1 when it has no such value,
-/// its text (trait `0xfc4`) when `text` is set, and links a new list box
-/// item (0x0C bytes, `007a62e0` with the address of `item`): after
-/// `position` when it is set (`007a7eb0`, then `Synchronize` when the flag
-/// test `007242c0(0)` answers true), else at the end (`00905820`, then
-/// `InitTilePosition` and `SetTotalListHeight` when the flag test answers
-/// true; trait `0xfac` gets `usNextIndex`, which goes up by one). When the
-/// list then has one item and the container's `_number_of_visible_items`
-/// is above 0.0, the container's value `0xfb0` gets the actions `0x7d0`
-/// (the new tile, `0xfb0`) and `0x7d3` (that count) and is recalculated.
-/// Returns the new tile; 0 when there is no container, or neither template.
+/// `ListBox<unsigned_int>::AddItem`.
 pub fn list_box_unsigned_int_add_item(
     e: &mut Engine,
     this: Ptr<ListBox>,
@@ -11039,13 +10740,7 @@ pub fn list_box_unsigned_int_add_item(
 }
 
 // Typed from 007f7280
-/// thiscall on a `ListBox<unsigned int>`: (value, by_index). Finds a node
-/// of the list at `+4`: with `by_index` set, the `value`th node (counting
-/// from 0); else the first whose item tile's trait `0xfac` equals `value`
-/// (`FILD` of the zero-extended value, `FUCOMPP`, `TEST AH,0x44; JNP`:
-/// only an ordered equal stops). Then `007f7380(node, node before it)`
-/// (the head is its own predecessor; the node is 0 when none matched) and
-/// answers its bool. False when the list is empty.
+/// thiscall on a `ListBox<unsigned int>`.
 pub fn fn_007f7280(e: &mut Engine, this: Ptr<ListBox>, value: u32, by_index: u8) -> bool {
     let list = this.addr().wrapping_add(4);
     if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
@@ -11361,23 +11056,7 @@ fn frame_slot_create(frame: u32, offset: u32) -> u32 {
 }
 
 // Typed from 007e9200
-/// `VATSMenu::Create` (Xbox PDB): opens the VATS menu; answers whether it
-/// opened.
-///
-/// Refuses when the menu is open or menu `0x3f4` is on top. Builds the
-/// targets (`007f52c0`) and drops the actors answering slot `0x22c(0)`, the
-/// bases `005f65d0` finds in the form `001770bc`, the actors `005a2030` refuses and the
-/// references with slot `0x304` = 4 and `00472380` 3 or 4; with none left it gives up (`SetFirstPerson(1)` when
-/// `011f21d1` asks). Refuses with a weapon in the form `00174256` (found the same way) or
-/// when the player's process answers slot `0x1ac`. Reads
-/// `Data\Menus\VATS_menu.xml`, makes its menu the open one and runs the
-/// entry points `0x1c` and `0x29` (the stranger and fortune perks may
-/// place a companion), `0x1d` (paralyzing palm). Sorts the targets by
-/// desirability, picks the best (hostile ones within `iVatsTargetAngle`
-/// first), sorts them by heading, starts VATS mode 1 and builds the
-/// action point, hit point, compass and enemy health tiles from their
-/// templates, the compass texture, the action list box, the `UIVATSEnter`
-/// sound, the button texts and the special attack buttons.
+/// `VATSMenu::Create`: opens the VATS menu; answers whether it opened.
 pub fn vats_menu_create(e: &mut Engine) -> bool {
     e.with_stack(CREATE_FRAME, create_body)
 }

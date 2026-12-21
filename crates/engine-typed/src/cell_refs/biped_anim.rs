@@ -788,9 +788,7 @@ fn reload_targets_unless_blocked(
 }
 
 // Typed from 004aad00
-/// `BipedAnim::InitRoot` (Xbox PDB): stores the node named `Bip01` under
-/// `root`, then looks up the five bones by name; a bone found (and a node)
-/// gets flag bit 0 and its node stored, one that is missing is logged.
+/// `BipedAnim::InitRoot`: stores the node named `Bip01` under `root`.
 pub fn biped_anim_init_root(e: &mut Engine, this: Ptr<BipedAnim>, root: Ptr) {
     let root_node = typed_call!(
         crate::dispatch::FAMILY,
@@ -842,12 +840,7 @@ pub fn biped_anim_init_root(e: &mut Engine, this: Ptr<BipedAnim>, root: Ptr) {
 }
 
 // Typed from 004ab130
-/// `BipedAnim::RecursivelyRemoveAllDecalPlacementVectorDataFromWeaponBone`
-/// (Xbox PDB): looks up the extra data the weapon bone (bone 1) keeps under
-/// the key at `011c61e4`; for a geometry node (virtual slot 0x1c) that has
-/// data (`0043fad0`) and is found in that extra data's list (at `+0x34`),
-/// removes the extra data from the bone; otherwise recurses through the
-/// node's children (virtual slot 0xc gives the node).
+/// `BipedAnim::RecursivelyRemoveAllDecalPlacementVectorDataFromWeaponBone`.
 pub fn biped_anim_recursively_remove_all_decal_placement_vector_data_from_weapon_bone(
     e: &mut Engine,
     this: Ptr<BipedAnim>,
@@ -932,13 +925,7 @@ pub fn biped_anim_recursively_remove_all_decal_placement_vector_data_from_weapon
 }
 
 // Typed from 004ab250
-/// Resets the slots and puts `form` into the three skin slots. When no
-/// buffered slot is in use the slots are first copied to the buffered ones
-/// (slot by slot for an actor whose virtual slot 0x1d0 is non-zero, the
-/// slots are then cleared one by one; otherwise both arrays are cleared at
-/// once). For each of the three skin slots that has no bone or whose bone
-/// was found, the item `006151f0` gives for `form` is assigned by
-/// `004abad0`.
+/// Resets the slots and puts `form` into the three skin slots.
 pub fn fn_004ab250(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, argument: u32) {
     if form.is_null() {
         return;
@@ -992,9 +979,8 @@ pub fn fn_004ab250(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, argument: u3
 }
 
 // Typed from 004ab500
-/// The word of the weapon form `form` that the low three bits of `flags`
-/// select among the eight words from `+0x250` to `+0x26c` (bit 0 and bit 1
-/// and bit 2 each pick a variant).
+/// The word of the weapon form `form` that the low three bits of `flags` select among the eight
+/// words from `+0x250` to `+0x26c`.
 pub fn fn_004ab500(e: &mut Engine, form: Ptr, flags: u8) -> u32 {
     let offset = match (flags & 1 != 0, flags & 2 != 0, flags & 4 != 0) {
         (false, false, false) => 0x250,
@@ -1010,13 +996,7 @@ pub fn fn_004ab500(e: &mut Engine, form: Ptr, flags: u8) -> u32 {
 }
 
 // Typed from 004ab750
-/// Loads the weapon `form` into slot 5: for a weapon form not already
-/// loaded, chooses the form and model (`004ab400`), loads and attaches it
-/// (`004aeed0`; for the player's own actor with the node `00950bb0` gives),
-/// names the loaded node `"<slot name> <form name> (<form id>)"`, applies
-/// the weapon flag and, for an actor, reloads its targets, blends out the
-/// animation and tells the middle-high process the weapon state (virtual
-/// slot 0x1cc).
+/// Loads the weapon `form` into slot 5.
 pub fn fn_004ab750(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, flags: u8) {
     if form.is_null() {
         return;
@@ -1163,13 +1143,7 @@ pub fn fn_004ab750(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, flags: u8) {
 }
 
 // Typed from 004abad0
-/// Assigns `form` (with its item `item`) to biped slots. A form that is a
-/// biped model (`GetFormAsBipedModel`) is put into the first slot it fills
-/// (`FillsBipedSlot(slot, 1, 0)`), after the slots it fills that hold a
-/// different form are emptied (by slot for a race, by form otherwise); a
-/// race (`TESRace`) goes into slot `slot` alone. For the player's first
-/// person biped the item may be replaced by the one `004afa20` gives for the
-/// slot (when `004af950` says so).
+/// Assigns `form` to biped slots.
 pub fn fn_004abad0(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, item: Ptr, slot: u32) {
     let mut item = item;
     let biped_model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -1308,15 +1282,7 @@ pub fn fn_004abad0(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, item: Ptr, s
 }
 
 // Typed from 004abd30
-/// Queues the models and textures of the parts with the model loader. For
-/// each slot with a part, adds its part flags (`004abf80`) to a mask; when
-/// the slot is a FaceGen slot (`004ae8a0`) and the settings ask for it the
-/// FaceGen files are queued (`004aee60`), otherwise the part's model (and
-/// the player's alternative `004afa50` gives) and the biped model's own path
-/// are queued. Finally the object `0092c820` is told and the skin textures
-/// of the mask are queued (`004abfe0`). `first` and `third` are the two
-/// arguments passed on to every queueing call, `second` the object told at
-/// the end.
+/// Queues the models and textures of the parts with the model loader.
 pub fn fn_004abd30(e: &mut Engine, this: Ptr<BipedAnim>, first: u32, second: Ptr, third: u32) {
     let object_state = stack_alloc(e, 4);
     typed_call!(
@@ -1473,10 +1439,7 @@ pub fn fn_004abd30(e: &mut Engine, this: Ptr<BipedAnim>, first: u32, second: Ptr
 }
 
 // Typed from 004ac130
-/// `BipedAnim::QueueSkinTexture` (Xbox PDB): when the NPC's race has a skin
-/// texture for `slot` (`00614640`), queues it with the model loader and the
-/// matching normal map (the path `GetModifiedTextureFilename` gives for the
-/// suffix `_n`, when it is not empty).
+/// `BipedAnim::QueueSkinTexture`.
 pub fn biped_anim_queue_skin_texture(
     e: &mut Engine,
     _this: Ptr<BipedAnim>,
@@ -1550,15 +1513,7 @@ pub fn biped_anim_queue_skin_texture(
 }
 
 // Typed from 004ac1e0
-/// `BipedAnim::LoadBipedParts` (Xbox PDB): for each of the 20 slots, brings
-/// the loaded 3D in line with the slot's form and model. A slot whose form
-/// and part equal the buffered slot's (and that has a buffered clone) takes
-/// the buffered clone over; the other slots are loaded: the file is loaded
-/// with the model loader and cloned, textures swapped, skinned or attached
-/// to its bone or the root, named, its add-on nodes added and limbs hidden
-/// as dismembered. Slot 5 (the weapon) is loaded through `004ab750`
-/// instead. With `flag` zero a FaceGen slot may be handled by `004aede0`.
-/// The actor's 3D properties are updated at the end.
+/// `BipedAnim::LoadBipedParts`.
 pub fn biped_anim_load_biped_parts(e: &mut Engine, this: Ptr<BipedAnim>, flag: u8) {
     let requester = e.get(this, BipedAnim::m_pRequester);
     let player = e.global::<u32>(PLAYER);
@@ -2390,14 +2345,7 @@ fn finish_part(
 }
 
 // Typed from 004ad290
-/// `BipedAnim::ApplySkinnedObjects` (Xbox PDB): for the loaded node `node`
-/// of slot `slot`, records whether it holds skinned nodes (`FindSkinnedNode`)
-/// in the slot's skinned flag and, when it does and the biped has a root,
-/// attaches them under the root's `SkinAttachment` node (or the root's
-/// parent) with [`biped_anim_attach_skinned_object`]: once for `node`, or for
-/// each child when `00653270` says the object is of the skinned class.
-/// Returns the attached node; 0 when the node is not skinned, `node` itself
-/// when the biped has no root (or `node` is null).
+/// `BipedAnim::ApplySkinnedObjects`.
 pub fn biped_anim_apply_skinned_objects(
     e: &mut Engine,
     this: Ptr<BipedAnim>,
@@ -2519,17 +2467,7 @@ pub fn biped_anim_apply_skinned_objects(
 }
 
 // Typed from 004ad4a0
-/// `BipedAnim::AttachSkinnedObject` (Xbox PDB): attaches the skinned parts
-/// of `node`. A node `parent_object` is given: when `node`'s second child
-/// has a geometry (virtual slot 0x18), a new `NiNode` is made, added to
-/// `parent_object` (virtual slot 0xdc) and becomes the node the parts go
-/// to. The weapon bone keeps the node's extra data (`011c61e4`) and the
-/// list of its geometries. Children without a geometry (and, per the flags,
-/// those named like the pip-boy or the third slot) are collected and
-/// removed from `node`; each child with data has its FaceGen data prepared,
-/// its skin copied, its body part lights bound to the skeleton's bones by
-/// name and is added to the node. Returns the node made, else the first
-/// child with data, else 0.
+/// `BipedAnim::AttachSkinnedObject`: attaches the skinned parts of `node`.
 #[allow(clippy::too_many_arguments)]
 pub fn biped_anim_attach_skinned_object(
     e: &mut Engine,
@@ -3147,13 +3085,7 @@ fn attach_face_gen(e: &mut Engine, requester: Ptr, face: Ptr, child: Ptr, handle
 }
 
 // Typed from 004ade40
-/// `BipedAnim::AttachToSkeleton` (Xbox PDB): binds the bone table of the
-/// geometry `node` to the objects named in it under `skeleton` (a bone not
-/// found is replaced by `skeleton` itself and, with `flag`, logged), attaches
-/// the geometry to `parent` (virtual slot 0xdc) when given and, for a `node`
-/// with children, attaches every child the same way (a child that is not a
-/// geometry is moved out of `node`, after an incorrect export is logged once).
-/// The children of the skinned class are attached with `flag` 1.
+/// `BipedAnim::AttachToSkeleton`.
 pub fn biped_anim_attach_to_skeleton(
     e: &mut Engine,
     skeleton: Ptr,
@@ -3436,17 +3368,7 @@ pub fn biped_anim_attach_to_skeleton(
 }
 
 // Typed from 004ae250
-/// `BipedAnim::AttachToParent` (Xbox PDB): attaches the part `node` to the
-/// node its parent-node extra data (`Prn`, a string extra data, from
-/// `source` or else from `node`) names under `root`; logs when the extra data
-/// or the parent is missing (for form type `0x2b`, `RemoveScabard` instead).
-/// With a parent: takes its scale, attaches `node`, records it with the
-/// shadow scene and attaches the `Scb` child. Then handles the `Backpack`
-/// child (the player's first person node gets the weapon flag, the others
-/// the scale and an `UPB` parent), and finally either kills the Havok of the
-/// first person biped or checks a weapon's collision (slot 5: data, shape
-/// and layer, each logged when wrong) and sets the motion of `node`.
-/// `_unused_5` is a word the callers pass and the function never reads.
+/// `BipedAnim::AttachToParent`.
 pub fn biped_anim_attach_to_parent(
     e: &mut Engine,
     root: Ptr,
@@ -3853,14 +3775,7 @@ pub fn biped_anim_attach_to_parent(
 }
 
 // Typed from 004aeb20
-/// `BipedAnim::AttachHelmet` (Xbox PDB): for `node` (given `face_model`),
-/// applies the skinned objects like `LoadBipedParts` does (the first person
-/// player flags as there) or else attaches it with
-/// [`biped_anim_attach_to_parent`]; the result is named after the slot and
-/// the form, gets its add-on nodes and, when the slot is not skinned, is
-/// attached to the bone of the slot (the root when there is no such bone and
-/// the result has a parent). Stored as the slot's clone. At the end the
-/// actor's 3D properties are updated.
+/// `BipedAnim::AttachHelmet`.
 pub fn biped_anim_attach_helmet(
     e: &mut Engine,
     this: Ptr<BipedAnim>,
@@ -4008,15 +3923,7 @@ pub fn biped_anim_attach_helmet(
 }
 
 // Typed from 004aeed0
-/// `BipedAnim::LoadAndAttachAddOn` (Xbox PDB): loads the model `model` (not
-/// null, with a path) for `requester` and clones it (like `LoadBipedParts`),
-/// swaps its textures (the model's and, when `form` asks, the platform
-/// ones), adds the add-on nodes, puts back the extra data of the clone under
-/// the key `004ab220` gives after removing all of it, resets its
-/// translation and rotation and, unless it is skinned (then logged),
-/// attaches it with [`biped_anim_attach_to_parent`] and, when it has no
-/// parent yet, under the bone of `slot` or the root (`root_override`, else
-/// the actor's 3D root). Returns the clone, or 0.
+/// `BipedAnim::LoadAndAttachAddOn`.
 pub fn biped_anim_load_and_attach_add_on(
     e: &mut Engine,
     form: Ptr,
@@ -4320,12 +4227,7 @@ pub fn biped_anim_load_and_attach_add_on(
 }
 
 // Typed from 004af360
-/// `BipedAnim::GetSkinBipedObject` (Xbox PDB): the slot a geometry's skin
-/// belongs to, or -1. Takes the lighting property (`property`, or
-/// [`biped_anim_get_lighting_property`] when null); without one, or without
-/// its bit 10, -1. Otherwise the geometry's name is compared (case
-/// insensitively, by prefix) with the five skin part names: 0, 1 and 4 give
-/// slot 2, 2 gives 3 and 3 gives 4; no match logs the name and gives 2.
+/// `BipedAnim::GetSkinBipedObject`.
 pub fn biped_anim_get_skin_biped_object(e: &mut Engine, node: Ptr, property: Ptr) -> u32 {
     let mut property = property;
     if property.is_null() {
@@ -4401,15 +4303,7 @@ pub fn biped_anim_get_skin_biped_object(e: &mut Engine, node: Ptr, property: Ptr
 }
 
 // Typed from 004af490
-/// `BipedAnim::AdjustSkinComplexion` (Xbox PDB): for a geometry `node` with a
-/// lighting property and a skin slot, fetches the requester's NPC (its face
-/// coordinates are read but not used further) and the race's body textures
-/// for that slot (`GetBodyTexture`, with `flag` as the first person
-/// argument). Missing race textures are logged. Otherwise the property gets
-/// the textures: the base one in slot 0 of virtual method 0xfc (and a normal
-/// map, from the base texture's path with `_n`, in slot 0 of method 0x100),
-/// the second in slot 1 of method 0xfc, [`fn_004af8a0`] in slot 1 of method
-/// 0x100, and its shader flag 10 is set.
+/// `BipedAnim::AdjustSkinComplexion`.
 pub fn biped_anim_adjust_skin_complexion(
     e: &mut Engine,
     this: Ptr<BipedAnim>,
@@ -4621,13 +4515,6 @@ pub fn biped_anim_adjust_skin_complexion(
 }
 
 // Typed from 004afc80
-/// `NiTArray<NiPointer<NiAVObject>,NiTNewInterface<NiPointer<NiAVObject>>>::
-/// Compact` (Xbox PDB): when the number of non-null elements (`+0xc`) differs
-/// from the size (`+0xa`), moves the non-null elements to the front, then
-/// reallocates the block to exactly that many elements (copying them
-/// `NiPointer` by `NiPointer`) and releases the old block (`004b0220`). With
-/// no elements, the block becomes null. The exception frame is not
-/// translated.
 pub fn fn_004afc80(e: &mut Engine, this: Ptr) {
     let block_at = this.addr().wrapping_add(4);
     let size_at = this.addr().wrapping_add(0x0a);
@@ -4720,11 +4607,7 @@ pub fn fn_004afc80(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 005e0ba0
-/// `NiTNewInterface<NiPointer<NiAVObject>>::Allocate` (Xbox PDB): a block of
-/// `count` `NiPointer`s. `operator new` gets `4 * count + 4` bytes (all ones
-/// when that overflows); the block stores `count` at its start and its
-/// elements are constructed after it (`__ehvec_ctor`). Returns the address of
-/// the first element, or null when the allocation failed.
+/// `NiTNewInterface<NiPointer<NiAVObject>>::Allocate`: a block of `count` `NiPointer`s.
 pub fn fn_005e0ba0(e: &mut Engine, count: u32) -> Ptr {
     let (bytes, overflow) = count.overflowing_mul(4);
     let bytes = if overflow { u32::MAX } else { bytes };

@@ -26,11 +26,7 @@ fn rounded_byte(e: &mut Engine, value: u32) -> u8 {
 }
 
 // Typed from 00982630
-/// Splits the distance between the points at +0x28 and +0x34 of `source`
-/// (`00439ef0`, `00457990`) into a count (byte 0) and a step (byte 1): up to
-/// 256 the step is `00404040(d / 8)` and the count `00404040(d / step)`;
-/// beyond (or for a NaN) the step is 32 and the count `00404040(d / 32)`,
-/// or 255 when that quotient is above 255 (`RET 4`).
+/// Splits the distance between the points at +0x28 and +0x34 of `source` into a count and a step.
 pub fn fn_00982630(e: &mut Engine, this: Ptr, source: Ptr) {
     let at = this.addr();
     let distance = e.with_stack(0xc, |e, difference| {

@@ -357,32 +357,7 @@ fn disable_mask(e: &mut Engine) {
 }
 
 // Typed from 004baf10
-/// Builds the mask texture of the grid (the source file the scope guard
-/// names is `GridCell.cpp`, line 0x220). The engine map has no name for it.
-///
-/// `this` (`ECX`, no stack words) is the grid object. When the mask can be
-/// built (`004bc400`) the function sets the mask origin and size from the
-/// grid, sets bit 5 of the mask flags, and, if the grid has cells and a
-/// renderer exists, builds a unit quad (four points, normals, texture
-/// coordinates and a four-vertex strip) and, for every cell, asks
-/// `005477f0` for its texture state: state 1 with a texture makes a
-/// `BSShaderNoLightingProperty` for the cell (after unlocking the cell's
-/// Direct3D texture when its info word is set), which is attached to a
-/// `NiTriStrips` placed at the cell's position under a root node; state 2
-/// only counts as a texture state. Afterwards: if the first flag is still set
-/// (every cell kept the defaults; the code clears it for every cell of a
-/// grid that has cells, so this branch cannot run) the default mask
-/// property is used (`004f2ee0`, `004bc240`, `00451570`); if no cell had a
-/// texture state of 1 (with a texture) or 2 the mask is cleared; otherwise the scene is rendered offscreen: a camera
-/// looking at the origin with an orthographic frustum of the grid's size, a
-/// directional light, a material and a second property are attached to the
-/// root, the renderer's background colour is saved and set, the scene is
-/// accumulated and rendered into the grid's texture (created at `+0x24` when
-/// empty), and the background colour and accumulator flag are restored.
-///
-/// The smart pointers and the scope guard are released on every exit. The
-/// exception-unwinding frame is not translated. The decompiler hangs the
-/// words pushed for `00b6e110` on `0043c4b0`/`004a0ea0`, which take none.
+/// Builds the mask texture of the grid.
 pub fn fn_004baf10(e: &mut Engine, this: Ptr) {
     let this = this.addr();
     let frame = e.mem.alloc(0x200);
@@ -1098,11 +1073,7 @@ fn render_mask(e: &mut Engine, this: u32, ebp: u32) {
 }
 
 // Typed from 004bc1f0
-/// Sets the three floats at `+0x58` of `this` (the engine map has no name; on
-/// a scene node that is its local translation): builds a point with
-/// `00416870` from the three arguments, which the game copies through the
-/// x87 stack (a signalling NaN comes out quiet), and copies its three words.
-/// `__thiscall`, three stack words (`RET 0xc`).
+/// Sets the three floats at `+0x58` of `this`.
 pub fn fn_004bc1f0(e: &mut Engine, this: Ptr, x: f32, y: f32, z: f32) {
     let scratch = e.mem.alloc(12);
     let point = typed_call!(

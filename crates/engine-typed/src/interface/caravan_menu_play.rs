@@ -1058,33 +1058,7 @@ fn gamepad_accept(e: &mut Engine, this: Ptr<CaravanMenu>, handled: &mut bool) ->
 }
 
 // Typed from 00747d30
-/// `CaravanMenu::DoGamepad` (vtable slot +0x38, Xbox PDB). With the
-/// controls disabled, a tutorial up or the menu not on top
-/// (`CAF_ISONTOP`) it answers whether the state is
-/// `CA_CAMERA_TO_RESULTS_ANIM`; during the AI's turn or any animation it
-/// answers 0. Otherwise by button (each refused, answering 0, while its
-/// disable flag is set; the results menu closes when on top for every
-/// handled button):
-/// - 9 (A): ante: bet up to the opponent's ante (at most the funds) and show
-///   the pile; deck: add the meter's card to the deck; game: start the track
-///   set-up selection, start selecting a track, discard the selected track
-///   (answers at once), or place the selected hand card on the selected
-///   track row (drawing the next deck card into the hand);
-/// - 11 (X): ante: disable the controls and ask for an amount
-///   (`QuantityMenu`, `ItemSelectCallback`) when there are funds left above
-///   the bet; deck: take the meter's card out of the deck;
-/// - 12 (Y): ante: go to the deck menu (with a bet, or when the opponent
-///   bet nothing) and play `UIMenuOK`; deck: wipe with 30 cards or more;
-/// - 15 (LB), 16 (RB): deck: handled; RB also deals a random caravan deck
-///   (30 cards, or a random number from 30 up to all of them);
-/// - 13 (LT): game, not selecting a track and with cards in the deck:
-///   discard the selected hand card (state `0xc` while setting up, else
-///   `0xe`), drawing the next card when there is one;
-/// - 14 (RT): game, not selecting and not setting up: select the first
-///   track for destroying;
-/// - 5, 6, 17, 18: only the results test.
-///
-/// Then the tile alphas are updated. The float word is not read.
+/// `CaravanMenu::DoGamepad`.
 pub fn caravan_menu_do_gamepad(
     e: &mut Engine,
     this: Ptr<CaravanMenu>,
@@ -1715,24 +1689,7 @@ fn detach_last_child(e: &mut Engine) {
 }
 
 // Typed from 0073ea90
-/// `CaravanMenu::PrepareGameMenu` (Xbox PDB): saves the deck building
-/// (the player's two card lists emptied and refilled from `pDeckArray`, the
-/// caravan-deck cards also appended to `pPlayerDeck`), fills `pNPCDeck`
-/// from the deck parameter's list, deals eight random cards to each hand,
-/// picks each side's next card, clears `pDeckArray`, the face shaders and
-/// the deck managers and sequences, detaches the deck models and releases
-/// them, loads and attaches the 42 track row models, the six track grids
-/// (culled), the two cursors (moved to the height at `0102caf8`) and the
-/// two hands, keeps the hand and track controller managers with their
-/// sequences (the track rows' first four pairs set to cycle type 2 through
-/// `007408d0`, their card arrays released), updates the root, resets and
-/// updates the six track values, starts the track set-up
-/// (`CAF_TRACK_SETUP`), shows both hands, clears the selection, sets the
-/// flags (cleared, then `CAF_AI` and `CAF_DISABLE_ALLCONTROLS`), shows the
-/// pot (twice `iAnte`), the net winnings, the won/lost games, the six
-/// track totals (0) and the deck sizes, makes the game menu active (state
-/// `CA_CAMERA_TO_GAME_ANIM`), grows the info rectangle, sets the captions,
-/// shows only the game tile set and updates the flags.
+/// `CaravanMenu::PrepareGameMenu`.
 pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let menu = this.addr();
     let player = e.global::<u32>(PLAYER);
@@ -2504,31 +2461,7 @@ fn setup_move(e: &mut Engine, this: Ptr<CaravanMenu>, package: u32) {
 }
 
 // Typed from 0074fdc0
-/// The opponent's next move (no Xbox PDB name; returns a `CaravanAIPackage`
-/// by value through `out`, which it answers). The six track values are
-/// updated first.
-///
-/// While setting up the tracks the package says which hand card to lay
-/// (`SETUPTRACK`) or to discard (`DISCARDCARD`) by the AI level
-/// ([`setup_move`]). The exe fills only those two fields of its stack
-/// package; the rest is copied out as the stack held it (the model's stack
-/// block is zeroed).
-///
-/// Otherwise it collects candidate packages (each a new zeroed 0x1c-byte
-/// block appended to a new `BSSimpleArray<CaravanAIPackage *>`) for every
-/// opponent track (3 to 5) by its value: below 21 (kings doubling a row,
-/// number cards on the first empty row, when the result is not over 26),
-/// sold with the facing player track ahead (jacks against it, jokers
-/// scored from the per-track joker sums `0074f600`/`00752cb0`/`00752d40`
-/// by the AI level, number cards that beat or match it), sold otherwise
-/// (kings, number cards), or over 26 (jacks taking a row off); then for
-/// every player track (jacks and kings against the player, queens
-/// reversing a two-row run). Without candidates it discards its highest
-/// card and adds a track discard (`DESTROYTRACK`) for each opponent track
-/// that is not sold, prioritised by the AI level. The candidates are
-/// sorted (`0073b6e0`), the first one's priority counted among the
-/// leaders, the first copied to `out`, every candidate freed and the array
-/// deleted.
+/// The opponent's next move.
 pub fn fn_0074fdc0(e: &mut Engine, this: Ptr<CaravanMenu>, out: u32) -> u32 {
     for track in 0..6 {
         typed_call!(
@@ -4235,36 +4168,7 @@ fn idle_step_down(e: &mut Engine, this: Ptr<CaravanMenu>) {
 }
 
 // Typed from 00741500
-/// `CaravanMenu::DoIdle` (vtable slot +0x2c, Xbox PDB): the menu's frame.
-///
-/// While a tutorial message is up (`bTutorial`) nothing runs unless the
-/// menu is on top and the tutorial (`iTutorial`) has been shown, which
-/// clears it. The idle timer (`011d9208`) adds the ticks since
-/// `uiPrevIdleTick` (the word +0x14 of `011f6394`) over 1000.0 while the
-/// game state stays the one it was counted for (`011d9204`), else restarts
-/// at 0.0; off top the menu clears `CAF_ISONTOP` and stops (on top it sets
-/// it). When the controls are read (`004b71d0`), the stick (controls
-/// `00a23390` with 7 and 8) gives the x and y steps, zero within 7849.0, as
-/// floats over 32767.0 (y negated). Off top or in the deck menu the
-/// interface tile's trait `0xfa9` is set to 255.0. `CAF_MARKFORCLOSE`
-/// moves an on-top menu to state 0x16 and stops; in the results menu a
-/// timer past 1.0 in state 0 clears `CAF_DISABLE_ALLCONTROLS`.
-///
-/// Then each `eGameState` runs its step: 0 the input of the active menu
-/// (deck meter steps, the hand card and track selection by keys and stick,
-/// the results menu's buttons), 1 to 3 the camera intros (deck, game with
-/// the track rectangles placed on screen, results), 4 the money drop, 5 to
-/// 10 the deck building animations (navigate, add and remove, change deck,
-/// wipe into the game), 11 to 14 dealing, discarding and placing cards,
-/// 15, 17 and 18 track discards and jokers, 19 the next joker, 21 the turn
-/// change (the opponent's move from `0074fdc0`), 22 the results, 23 the
-/// closing fade. Each animation state starts its sequences when the timer
-/// is 0.0, updates the animated objects with the timer, and ends when the
-/// timer reaches the sequence's float (`00508100`).
-///
-/// The compiler left one block that never runs in state 0's deck meter
-/// (behind `XOR EDX,EDX; JZ`); it is translated behind a constant
-/// condition.
+/// `CaravanMenu::DoIdle`: the menu's frame.
 pub fn caravan_menu_do_idle(e: &mut Engine, this: Ptr<CaravanMenu>) {
     e.with_stack(DO_IDLE_FRAME, |e, frame| {
         do_idle_frame(e, this, frame.addr() + DO_IDLE_FRAME);

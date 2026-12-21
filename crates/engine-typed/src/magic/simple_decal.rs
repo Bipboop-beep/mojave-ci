@@ -144,21 +144,7 @@ fn copy_words(e: &mut Engine, dest: u32, source: u32, words: u32) {
 const DECAL_VERTEX_CONSTRUCT: u32 = 0x0062_40d0;
 
 // Typed from 0068cb60
-/// Adds one clipped polygon to the decal (no name in the engine map; called
-/// by `ClipMesh`). `indices` holds `count` 32-bit entries, `-1` for a vertex
-/// the clipping created and an index of the target's vertex otherwise;
-/// `vertices` and `normals` are the polygon's points. Returns false when the
-/// decal would reach 0x200 vertices.
-///
-/// The first time it allocates the five scrap-heap arrays (0x1800, 0x1800,
-/// 0x1000, 0x2000 and 0x1800 bytes) and the old-to-new index array (`i16`,
-/// three per triangle of the target, filled with -1). Each entry is mapped to
-/// a decal vertex: an existing mapping is reused; a new clipping vertex is
-/// first looked up among the created `DecalVertex`es by position (within
-/// the weld distance), then appended with a new `DecalVertex`; either way a
-/// new vertex gets position, normal and a colour whose alpha is
-/// `max(0, (dot(decal normal, normal) / |normal| - limit) / (1 - limit))`.
-/// Finally the polygon is added as a triangle fan.
+/// Adds one clipped polygon to the decal.
 pub fn fn_0068cb60(
     e: &mut Engine,
     this: Ptr<Decal>,

@@ -16,15 +16,7 @@ const CONTROLLER_CALLBACK: u32 = 0x0051_8f80;
 const BSX_NAME: u32 = 0x0044_8a80;
 
 // Typed from 00519040
-/// Unnamed in the engine map: makes the object's 3D for `reference`
-/// (`0050ee20`) and returns it. Precaches the object's sound first when it
-/// has one and the audio system does not skip it. When there is a node:
-/// for an object with flag 2 at +0x84 (`00517fa0`) and a reference without flag
-/// 0x00800000, adds a new controller (0x3C bytes, `008d15d0`, the value of the
-/// setting at `011c93c4`, callback `00518f80`, attached through its vtable +0x98) if
-/// the node has none of the RTTI at `011dfeac`, and makes sure the node has
-/// `BSXFlags` extra data with bit 1 set; otherwise removes that controller
-/// if the node has one.
+/// Unnamed in the engine map: makes the object's 3D for `reference` and returns it.
 pub fn fn_00519040(e: &mut Engine, this: Ptr, reference: u32) -> u32 {
     let node = typed_call!(
         crate::forms::FAMILY,

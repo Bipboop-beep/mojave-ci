@@ -793,8 +793,7 @@ fn debug_box(e: &mut Engine, decal: u32, slot: u32, rgba: [f32; 4], solid: bool)
 }
 
 // Typed from 004a03f0
-/// Walks the `DecalEmitterList` (`this + 0x14`): updates every emitter and
-/// removes and destroys the ones that report they are finished.
+/// Walks the `DecalEmitterList`.
 pub fn fn_004a03f0(e: &mut Engine, this: Ptr<BGSDecalManager>) {
     let emitters = this.at(BGSDecalManager::DecalEmitterList);
     e.with_stack(8, |e, frame| {
@@ -860,18 +859,7 @@ pub fn fn_004a03f0(e: &mut Engine, this: Ptr<BGSDecalManager>) {
 }
 
 // Typed from 004a04c0
-/// `BGSDecalManager::IssueDecalOcclusionQuery` (Xbox PDB): renders the decal's
-/// target from a camera placed near the decal, into the query texture,
-/// between `BSOcclusionQuery::Begin` and `End`, and stores the query on the
-/// decal.
-///
-/// The camera sits at `pOrigin + normalized(pVector) * 50`; its rotation is
-/// `GetRotationZToVector` of the negated scaled direction, turned by the
-/// decal's rotation about Z, with its columns
-/// permuted. The frustum is orthographic: near plane 0.1, far plane the
-/// decal depth + 50, half width and half height scaled by the target's
-/// scale. Debug draw (flag bit 2) and the log lines are included. The
-/// stack-unwinding frame is not translated.
+/// `BGSDecalManager::IssueDecalOcclusionQuery`.
 pub fn bgs_decal_manager_issue_decal_occlusion_query(
     e: &mut Engine,
     this: Ptr<BGSDecalManager>,
@@ -1531,8 +1519,7 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
 }
 
 // Typed from 004a0c90
-/// Writes the 3x3 rotation about Z by `angle` into the matrix at `this`:
-/// `[cos sin 0; -sin cos 0; 0 0 1]`.
+/// Writes the 3x3 rotation about Z by `angle` into the matrix at `this`.
 pub fn fn_004a0c90(e: &mut Engine, this: Ptr, angle: f32) {
     let (sine, cosine) = e.with_stack(8, |e, slot| {
         typed_call!(
@@ -1560,9 +1547,7 @@ pub fn fn_004a0c90(e: &mut Engine, this: Ptr, angle: f32) {
 }
 
 // Typed from 004a1060
-/// Whether a decal may be placed on the reference: false when its base
-/// form's type byte (`+4`) is `0x23`, `0x2a`, `0x2b` or `0x33`, true
-/// otherwise. The second parameter is not read.
+/// Whether a decal may be placed on the reference.
 pub fn fn_004a1060(e: &mut Engine, reference: Ptr, _unused_1: u32) -> bool {
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
     let form_type = typed_call!(
@@ -1576,27 +1561,7 @@ pub fn fn_004a1060(e: &mut Engine, reference: Ptr, _unused_1: u32) -> bool {
 }
 
 // Typed from 004a10d0
-/// `BGSDecalManager::AddDecal` (Xbox PDB): marks the query texture to be
-/// cleared and, by `decal_type` (the Xbox PDB `DECAL_TYPE`: 1 simple, 2
-/// projected, 4 permanent simple), adds the decal described by `placement`:
-///
-/// - types 1 and 4: with the geometry-decal setting on, a target, and a
-///   target that passes `fn_004a19d0` (flag `0x400` clear), adds a
-///   geometry decal. Type 1 does it when the distance from the camera is
-///   within the limit (`fn_004a19f0`), or `skip_distance_limit` or `force`
-///   is set, and times the call when the profile setting is on; type 4 sets
-///   `flag_71` first and has no distance test.
-/// - type 2: with the projected-decal setting on, projects onto the
-///   target's world bound (when it passes `fn_004a19d0`), or onto the node
-///   `source_object` returns, in both cases only when the distance from
-///   the camera to the bound is within the limit (`fn_004a1a00`) and under
-///   the skinned-decal cap, or `force` is set. Otherwise, with the
-///   geometry-decal setting on, casts probes with the decal caster and
-///   adds a geometry decal at every hit that is a reference accepted by
-///   `fn_004a1060`.
-///
-/// The profiling scope's begin and end calls are made; the
-/// stack-unwinding frame is not translated.
+/// `BGSDecalManager::AddDecal`.
 pub fn bgs_decal_manager_add_decal(
     e: &mut Engine,
     this: Ptr<BGSDecalManager>,
@@ -2175,21 +2140,7 @@ pub fn fn_004a19d0(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 004a1a70
-/// `BGSDecalManager::AddGeometryDecalRecurse` (Xbox PDB): adds a decal on
-/// the placement's target node, or recurses into its children. Returns
-/// false when the per-frame limit is reached or a reach test fails, true
-/// otherwise.
-///
-/// A target whose name starts with one of `SKIPPED_NAME_PREFIXES` gets no
-/// decal. A target that is a model node and not hidden gets one: the first
-/// accepted geometry of its geometry list becomes the decal's geometry;
-/// when `value_5c` is positive, every entry of that geometry's bound list
-/// is tested, and the decal is refused when `(max(size_a, size_b) +
-/// entry width)^2 / value_5c` is not below the squared offset to the
-/// entry's origin summed over the axes. The new `BSTempEffectSimpleDecal`
-/// is flagged for an occlusion query when the occlusion setting is on,
-/// `fn_004a1ff0` of the target is above 1000 and `occlusion_query_wanted`
-/// is set, and is queued on the pending list when `object_48` is set.
+/// `BGSDecalManager::AddGeometryDecalRecurse`.
 pub fn bgs_decal_manager_add_geometry_decal_recurse(
     e: &mut Engine,
     this: Ptr<BGSDecalManager>,
@@ -2537,8 +2488,7 @@ pub fn bgs_decal_manager_add_geometry_decal_recurse(
 }
 
 // Typed from 004a1f90
-/// Component-wise product of the vectors `a` and `b` into `result` (through
-/// the `NiPoint3` constructor); returns `result`.
+/// Component-wise product of the vectors `a` and `b` into `result`; returns `result`.
 pub fn fn_004a1f90(e: &mut Engine, result: Ptr, a: Ptr, b: Ptr) -> Ptr {
     let z = e.mem.f32(a.addr() + 8) * e.mem.f32(b.addr() + 8);
     let y = e.mem.f32(a.addr() + 4) * e.mem.f32(b.addr() + 4);
@@ -2552,25 +2502,7 @@ pub fn fn_004a1f90(e: &mut Engine, result: Ptr, a: Ptr, b: Ptr) -> Ptr {
 }
 
 // Typed from 004a2070
-/// `BGSDecalManager::AddProjectedDecalRecurse` (Xbox PDB): adds the
-/// skinned (projected) decals for the placement's target, or recurses into
-/// the children of a node target. Returns false when the target was
-/// handled and the caller should stop, true when it should go on.
-///
-/// Nothing happens (false) while the decal lifetime setting is not
-/// positive, and the per-frame limit of skinned decals ends the call with
-/// true. The node `owner_object` returns (when it passes the model filter)
-/// is held in a `NiPointer`; without one the call returns false. A target
-/// whose name starts with one of `PROJECTED_SKIPPED_NAME_PREFIXES`, or
-/// that is hidden, gets no decal (true). A geometry target first spends
-/// `skip_count`; otherwise it needs a skin property and geometry data,
-/// finds or creates the `BGSDecalNode` among its parent's children (full
-/// nodes end the call with true), creates the skinned decal temp effect
-/// (and the placement's `skin_node` on first use), attaches it and hands it
-/// to `ProcessLists::AddTempEffect`; a first geometry found in
-/// `second_node` gets a second decal the same way. A node target
-/// recurses into its children, hanging the skin node on the first accepted
-/// child of the failing one.
+/// `BGSDecalManager::AddProjectedDecalRecurse`.
 pub fn bgs_decal_manager_add_projected_decal_recurse(
     e: &mut Engine,
     this: Ptr<BGSDecalManager>,
@@ -3321,19 +3253,7 @@ fn ray_hit(e: &mut Engine, command: u32, index: u32) -> u32 {
 }
 
 // Typed from 004a2d50
-/// Updates one `BGSDecalEmitter`: while its particle effect runs, casts a
-/// ray from the effect's node (along its Z column, jittered, and lowered
-/// as the effect progresses) with a decal caster, and for the first hit
-/// builds a `DecalPlacement` (the hit point, the hit normal, a random size
-/// from the impact data, the hit object and the impact data's colour and
-/// flags) and hands it to the cell at the hit through `004a3fe0`; one
-/// decal done counts `iDecalsToEmit` down.
-///
-/// Nothing happens while the console is up or the game state blocks
-/// decals. The emitter is marked finished when the effect has no parent or
-/// node, when it has no decals left or no impact data, or when the effect's
-/// time (`+8`) is below its end time (`+0x10`). With the draw setting on, a
-/// debug line shows the ray.
+/// Updates one `BGSDecalEmitter`.
 pub fn fn_004a2d50(e: &mut Engine, this: Ptr<BGSDecalEmitter>) {
     let t = this.addr();
     let console = typed_call!(
@@ -4180,10 +4100,7 @@ fn emit_decal(
 }
 
 // Typed from 004a37b0
-/// `DecalPlacement` constructor: empty vectors at `+0`, `+0xc` and `+0x18`
-/// (then each set to the global point `0x011f426c`), a zero point at
-/// `+0x60` (then set to (1, 1, 1)), and the defaults of the other fields.
-/// Returns `this`.
+/// `DecalPlacement` constructor.
 pub fn fn_004a37b0(e: &mut Engine, this: Ptr<DecalPlacement>) -> Ptr<DecalPlacement> {
     let t = this.addr();
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, t));

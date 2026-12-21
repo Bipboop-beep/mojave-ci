@@ -43,18 +43,7 @@ const GET_CHUNK_DATA: u32 = 0x0047_2890;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 
 // Typed from 005ec370
-/// `BGSQuestObjective::Load` (Xbox PDB; `ECX`, one stack word: the file,
-/// `RET 4`): reads chunks until the file has none left. `QOBJ` reads the
-/// index into `iIndex` (`004727f0`) and goes on to the next chunk; `NNAM`
-/// ends the loop after setting the display text (`005ec440`): with a
-/// nonzero data size (`00401660`) the data is read (`00472890`, size
-/// argument 0) into a stack buffer of that size (`_alloca_probe_16`) and
-/// that buffer is the text, otherwise the text is null. Any other chunk is
-/// skipped. The loop also ends when `004726f0` answers false.
-///
-/// The alloca block is a fresh block of the data size (the exe's is
-/// 16-byte aligned on its stack; the block's contents are what
-/// `00472890` writes).
+/// `BGSQuestObjective::Load`: reads chunks until the file has none left.
 pub fn bgs_quest_objective_load(e: &mut Engine, this: Ptr<BGSQuestObjective>, file: Ptr) {
     loop {
         let tag = typed_call!(
@@ -151,10 +140,7 @@ const TARGET_DELETE: u32 = 0x005e_c4d0;
 const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 
 // Typed from 005ec460
-/// Unnamed in the engine map (unit `bgsquestobjective.cpp`, `thiscall`, no stack word):
-/// empties the objective's target list (`007d6bb0`): while the list is not null and its node
-/// is not the end (`008256d0`), the target in the node (`006815c0`) is deleted
-/// (`005ec4d0(1)`, skipped for null) and `0063f7b0` runs on the list.
+/// Unnamed in the engine map.
 pub fn fn_005ec460(e: &mut Engine, this: Ptr<BGSQuestObjective>) {
     let list = typed_call!(
         crate::scene::FAMILY,

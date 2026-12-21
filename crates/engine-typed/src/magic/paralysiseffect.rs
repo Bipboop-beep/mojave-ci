@@ -44,9 +44,6 @@ fn target_actor(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 008263c0
-/// `ParalysisEffect::Start` (engine map; `thiscall`): with a target actor,
-/// stops its dialogue (`MobileObject::StopCurrentDialogue`), calls its
-/// slot +0x234 (the answer is not used) and `ValueModifierEffect::Start`.
 pub fn paralysis_effect_start(e: &mut Engine, this: Ptr) {
     let actor = target_actor(e, this);
     if actor == 0 {
@@ -66,10 +63,7 @@ pub fn paralysis_effect_start(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00826430
-/// `ParalysisEffect::Update` (engine map; `thiscall`, `RET 4`: the elapsed
-/// seconds): `ValueModifierEffect::Update` with the seconds, then the
-/// effect is dispelled (with 1) when the target actor's slot +0x22C (with
-/// 0) answers true.
+/// `ParalysisEffect::Update`.
 pub fn paralysis_effect_update(e: &mut Engine, this: Ptr, seconds: f32) {
     let seconds = x87_quiet_bits(seconds.to_bits());
     typed_call!(

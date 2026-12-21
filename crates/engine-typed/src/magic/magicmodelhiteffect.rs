@@ -317,16 +317,7 @@ fn queue_effect_model(e: &mut Engine, effect: u32) {
 }
 
 // Typed from 0081cc70
-/// `MagicModelHitEffect::Update` (engine map; `thiscall`, `RET 4`: the
-/// elapsed seconds; answers a byte): false without a target whose slot
-/// +0x1D0 answers, or when `MagicHitEffect::Update` answers false. With
-/// `spObject`: this effect's slot +0xCC, then, when the object's
-/// controller manager has the `"SpecialIdle_HitEffect"` sequence and the
-/// sequence's `00508100` time is below its `00508120` time, `008041a0` is
-/// set and either `0059bb30` is 2 or `bFinished` is already set:
-/// `bFinished` is set, the sequence's slot +0x8C runs with (0.0, 0) and
-/// the lifetime takes `fAge`. A finished effect answers false once `fAge`
-/// is past the lifetime plus 2; otherwise true.
+/// `MagicModelHitEffect::Update`.
 pub fn magic_model_hit_effect_update(
     e: &mut Engine,
     this: Ptr<MagicModelHitEffect>,
@@ -423,15 +414,7 @@ pub fn magic_model_hit_effect_update(
 }
 
 // Typed from 0081ce20
-/// `MagicModelHitEffect::UpdatePosition` (engine map; `thiscall`): the
-/// target's 3D (the player's through `00950bb0` with 0, `b3rdPerson`
-/// taking `004eaf60`; others' slot +0x1D0), `0081bc70` with `spObject`,
-/// then, with 3D, the position: for an actor whose slot +0x22C (with 0)
-/// answers true, or whose slot +0x230 does, the 3D's position, 64 lower
-/// unless the node's third level of children passes `00439090` (with
-/// `011f426c`); otherwise the 3D's position, or for a base form of type
-/// 0x1C its world bound's centre at the 3D's height. `spObject` takes that
-/// translation and the 3D's rotation.
+/// `MagicModelHitEffect::UpdatePosition`.
 pub fn magic_model_hit_effect_update_position(e: &mut Engine, this: Ptr<MagicModelHitEffect>) {
     let base = this.addr();
     let player = e.mem.u32(PLAYER);
@@ -653,9 +636,7 @@ pub fn magic_model_hit_effect_update_position(e: &mut Engine, this: Ptr<MagicMod
 }
 
 // Typed from 0081d0b0
-/// `MagicModelHitEffect::GetSaveSize` (engine map; `thiscall`, `RET 8`):
-/// the base's size plus 2, plus the controller manager's save size
-/// (`0055fdb0`) when `spObject` has one (16-bit sums).
+/// `MagicModelHitEffect::GetSaveSize`.
 pub fn magic_model_hit_effect_get_save_size(
     e: &mut Engine,
     this: Ptr<MagicModelHitEffect>,
@@ -693,11 +674,7 @@ pub fn magic_model_hit_effect_get_save_size(
 }
 
 // Typed from 0081d150
-/// `MagicModelHitEffect::SaveGame` (engine map; `thiscall`, `RET 8`: the
-/// active effect and the reference): the base's save, then the controller
-/// manager's save size as a 16-bit word (0 without one), and with a size
-/// the manager's state (`0055fe70`) at the reference's animation time
-/// (-1.0 unless an actor with a middle-high process gives one).
+/// `MagicModelHitEffect::SaveGame`.
 pub fn magic_model_hit_effect_save_game(
     e: &mut Engine,
     this: Ptr<MagicModelHitEffect>,
@@ -759,11 +736,7 @@ pub fn magic_model_hit_effect_save_game(
 }
 
 // Typed from 0081d2a0
-/// `MagicModelHitEffect::LoadGame` (engine map; `thiscall`, `RET 8`: the
-/// active effect and a word): the base's load, the effect setting's model
-/// queued (`queue_effect_model`) when there is an active effect, then a
-/// 16-bit length and, when it is not 0, a new block of the length plus 2
-/// holding the length and the bytes read after it, kept in `pFilename`.
+/// `MagicModelHitEffect::LoadGame`.
 pub fn magic_model_hit_effect_load_game(
     e: &mut Engine,
     this: Ptr<MagicModelHitEffect>,
@@ -834,15 +807,7 @@ pub fn magic_model_hit_effect_load_game(
 }
 
 // Typed from 0081d3b0
-/// `MagicModelHitEffect::FinishInitLoadGame` (engine map; `thiscall`,
-/// `RET 0xC`: the active effect, the reference, a file name): the base's
-/// (`008d05e0` with the two words and 0); `pFilename` becomes the effect
-/// setting's model path (with an active effect) or the third word; this
-/// effect's slot +0xC4 runs with `fAge` and `bFinished` kept; the save
-/// position is moved to the old `pFilename` word (`00600ab0`) for a 16-bit
-/// read and, when `spObject` has a controller manager, its state is loaded
-/// (`0055ffa0`) at the reference's animation time; then the position is
-/// restored, the old word freed and slot +0x94 runs with 0.0.
+/// `MagicModelHitEffect::FinishInitLoadGame`.
 pub fn magic_model_hit_effect_finish_init_load_game(
     e: &mut Engine,
     this: Ptr<MagicModelHitEffect>,
@@ -951,9 +916,8 @@ pub fn magic_model_hit_effect_finish_init_load_game(
 }
 
 // Typed from 0081d5d0
-/// `MagicModelHitEffect::GetSaveSize_ov2` (engine map; `thiscall`): 5 plus
-/// the file name's length plus this effect's slot +0xD0 with (0, target)
-/// (16-bit sums).
+/// `MagicModelHitEffect::GetSaveSize_ov2`: 5 plus the file name's length plus this effect's slot
+/// +0xD0 with.
 pub fn magic_model_hit_effect_get_save_size_ov2(
     e: &mut Engine,
     this: Ptr<MagicModelHitEffect>,
@@ -975,12 +939,7 @@ pub fn magic_model_hit_effect_get_save_size_ov2(
 }
 
 // Typed from 0081d800
-/// `MagicModelHitEffect::SaveGame_ov3` (engine map; `thiscall`, `RET 4`:
-/// the save buffer): the base's save, the file name
-/// (`BGSSaveGameBuffer::SaveString` with 0), then a variable-sized value
-/// holding, when `spObject` has a controller manager, its state
-/// (`TESObjectREFR::SaveControllerManager` with the buffer and -1.0; the
-/// buffer's slot +8 biped time is computed and not used).
+/// `MagicModelHitEffect::SaveGame_ov3`.
 pub fn magic_model_hit_effect_save_game_ov3(
     e: &mut Engine,
     this: Ptr<MagicModelHitEffect>,
@@ -1043,11 +1002,7 @@ pub fn magic_model_hit_effect_save_game_ov3(
 }
 
 // Typed from 0081d920
-/// `MagicModelHitEffect::LoadGame_ov3` (engine map; `thiscall`, `RET 4`:
-/// the load buffer): the base's load, the file name
-/// (`BGSLoadGameBuffer::LoadString` with 0) with `bOwnPath` set, the
-/// sub-buffer loaded, and the effect setting's model queued when there is
-/// an active effect.
+/// `MagicModelHitEffect::LoadGame_ov3`.
 pub fn magic_model_hit_effect_load_game_ov3(
     e: &mut Engine,
     this: Ptr<MagicModelHitEffect>,
@@ -1092,14 +1047,7 @@ pub fn magic_model_hit_effect_load_game_ov3(
 }
 
 // Typed from 0081d9f0
-/// `MagicModelHitEffect::FinishLoadGame` (engine map; `thiscall`, `RET 4`:
-/// the load buffer): the base's (`009dace0`), this effect's slot +0xC4
-/// with `fAge` and `bFinished` kept, then, when the sub-buffer holds data
-/// and `spObject` has a controller manager, its state is loaded
-/// (`00564010`) from a load form buffer (`CreateLoadFormBuffer` with 0) at
-/// the buffer's biped time (slot +0xC) and the form buffer released
-/// (`0081db60` with 1); the sub-buffer is freed (`00435b20`) and slot +0x94
-/// runs with 0.0.
+/// `MagicModelHitEffect::FinishLoadGame`.
 pub fn magic_model_hit_effect_finish_load_game(
     e: &mut Engine,
     this: Ptr<MagicModelHitEffect>,

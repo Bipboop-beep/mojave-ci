@@ -307,14 +307,7 @@ const RESOLVED_FORMS: [(u32, u32, u32); 7] = [
 ];
 
 // Typed from 004fd0c0
-/// `BGSProjectile::InitItem` (Xbox PDB), vtable slot `0x88`: unless bit 3 of
-/// the form flags is set, initializes the destructible component, then turns
-/// the form ids in the data block (light, muzzle flash light, explosion,
-/// active sound loop, countdown sound, deactivate sound, default weapon
-/// source) into forms of the expected class (the id is moved to the running
-/// game's load order with the projectile's file first; one that does not
-/// resolve becomes null, nothing is logged). A projectile without data flag
-/// `2` loses its explosion. Marks the form initialized.
+/// `BGSProjectile::InitItem`, vtable slot `0x88`.
 pub fn bgs_projectile_init_item(e: &mut Engine, this: Ptr<BGSProjectile>) {
     if typed_call!(
         crate::dispatch::FAMILY,
@@ -613,19 +606,8 @@ fn component(object: u32, offset: u32) -> u32 {
 }
 
 // Typed from 004fd6f0
-/// `BGSProjectile::Load` (Xbox PDB), vtable slot `0x20`: reads a projectile
-/// record (form type `0x33`) from `file` and returns whether it did. Clears
-/// the data (virtual slot `0x18`), reads the form header
-/// (`TESForm::LoadForm`), clears bit 3 of the form flags and loops over the
-/// chunks: `EDID` (editor id, virtual slot `0x134`), `OBND` (object bound,
-/// slot `0xE0`), `FULL` (name), `MODL`/`MODT` (model), `DEST`/`DSTD`
-/// (destruction data), `DATA` (the 0x54-byte data block, byte-swapped when
-/// the file is), `NAM1` (the muzzle flash model path, when not empty), `NAM2`
-/// (its texture chunk, when not empty) and `VNAM` (the sound level: the
-/// word when it is 0 to 3, else 1). Unknown chunks are skipped.
-///
-/// Not translated: the stack-protector cookie of the compiled function. The
-/// `alloca` buffers are heap blocks here.
+/// `BGSProjectile::Load`, vtable slot `0x20`: reads a projectile record from `file` and returns
+/// whether it did.
 pub fn bgs_projectile_load(e: &mut Engine, this: Ptr<BGSProjectile>, file: Ptr) -> bool {
     let object = this.addr();
     if typed_call!(
@@ -855,12 +837,7 @@ pub fn bgs_projectile_load(e: &mut Engine, this: Ptr<BGSProjectile>, file: Ptr) 
 }
 
 // Typed from 004fda00
-/// `BGSProjectile::Save` (Xbox PDB), vtable slot `0x2C`: writes the record:
-/// the name (`FULL`), the model (`MODL`/`MODT`), the destruction data, the
-/// 0x54-byte data block (with the seven form pointers replaced by their form
-/// ids while it is written and the numbers byte-swapped around the write when
-/// the save swaps), then the muzzle flash model (`NAM1`/`NAM2`; an empty path
-/// is written as a one-byte `NAM1`) and the sound level (`VNAM`).
+/// `BGSProjectile::Save`, vtable slot `0x2C`.
 pub fn bgs_projectile_save(e: &mut Engine, this: Ptr<BGSProjectile>) {
     let object = this.addr();
     typed_call!(
@@ -997,9 +974,7 @@ pub fn bgs_projectile_save(e: &mut Engine, this: Ptr<BGSProjectile>) {
 }
 
 // Typed from 004fdf60
-/// The tracer roll: true when a random number modulo 100 is below
-/// `fTracerChance * 100` (the product truncated to an integer, compared as
-/// unsigned).
+/// The tracer roll: true when a random number modulo 100 is below `fTracerChance * 100`.
 pub fn fn_004fdf60(e: &mut Engine, this: Ptr<BGSProjectile>) -> bool {
     let chance = typed_call!(
         crate::pathing::FAMILY,
@@ -1025,12 +1000,7 @@ pub fn fn_004fdf60(e: &mut Engine, this: Ptr<BGSProjectile>) -> bool {
 }
 
 // Typed from 004fe080
-/// `BGSProjectile::GetPreCloneCount` (Xbox PDB): how many clones of the
-/// projectile's model to prepare for `weapon`. 0 for projectile types
-/// `0x40000`, `0x100000` and `0x80000`; 5 without a weapon. Otherwise the
-/// weapon's float at `+0x134` truncated, times its projectile count, times
-/// 3; limited to the weapon's clip rounds unless the type is `0x20000`;
-/// times 4 when data flag `0x100` is set.
+/// `BGSProjectile::GetPreCloneCount`.
 pub fn bgs_projectile_get_pre_clone_count(
     e: &mut Engine,
     this: Ptr<BGSProjectile>,
@@ -1126,10 +1096,7 @@ pub fn bgs_projectile_get_pre_clone_count(
 }
 
 // Typed from 004fe160
-/// `TESObjectWEAP::GetFormClipRounds` (Xbox PDB; the body reads the
-/// `BGSClipRoundsForm` at `+0xAC` of the weapon, `cClipRounds`): the clip
-/// rounds, plus when `with_mod` the weapon's mod effect value `2` truncated
-/// to an integer and to its low byte.
+/// `TESObjectWEAP::GetFormClipRounds`.
 pub fn tes_object_weap_get_form_clip_rounds(e: &mut Engine, this: Ptr, with_mod: u8) -> i32 {
     let clip_rounds_form = this.addr() + 0xac;
     if with_mod != 0 {

@@ -42,14 +42,7 @@ const SIG_TNAM: u32 = 0x4d41_4e54;
 const SIG_WMI1: u32 = 0x3149_4d57;
 
 // Typed from 00438ca0
-/// `MapMarkerData::Load` (Xbox PDB): reads a map marker from `file` in a
-/// fixed order: `XMRK`, an optional `FNAM` (one byte into `cFlags`, copied
-/// to `cOriginalFlags`), `FULL` (the name, `00487050`), `TNAM` (`sType`,
-/// `TESFile::GetChunkData_ov2`), then an optional `WMI1` (a reputation
-/// word, stored only when not 0); without `WMI1` the file goes back to the
-/// chunk offset taken after `TNAM` (`TESFile::SetOffsetChunk`). False for
-/// no file, a missing required chunk or a missing next chunk; true at the
-/// end.
+/// `MapMarkerData::Load`: reads a map marker from `file` in a fixed order.
 pub fn map_marker_data_load(e: &mut Engine, this: Ptr<MapMarkerData>, file: Ptr) -> bool {
     if file.is_null() {
         return false;

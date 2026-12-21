@@ -1204,15 +1204,7 @@ pub(crate) fn report_init_item_errors(e: &mut Engine, this: Ptr<TESObjectREFR>) 
 }
 
 // Typed from 0055a430
-/// The body of `~TESObjectREFR` (the destructor `0055a3d0` calls). Resets the
-/// vtables, takes the reference out of everything that tracks it (furniture
-/// users, the garbage collector, the terrain tree, water lists, process
-/// lists, the player's follower and enemy slots, `ExtraDataList`
-/// cross-links, the parent and persistent cells and the navmesh obstacle
-/// manager), clears the data (`0055ad20`) and runs the `ExtraDataList` and
-/// `TESForm` destructors.
-///
-/// The compiler's exception-unwinding frame is not translated.
+/// The body of `~TESObjectREFR`.
 pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     let me = this.addr();
     e.mem.set_u32(me, REFR_VTABLE);
@@ -2104,13 +2096,7 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
 }
 
 // Typed from 0055ae70
-/// `TESObjectREFR::Save` (Xbox PDB), virtual at +0x2c: writes the reference
-/// into the open save record. A form flagged deleted (`iFormFlags & 0x20`)
-/// is just closed. Otherwise it writes `NAME` (the base object's form ID),
-/// the extra data (`00412970`), `XSCL` when the scale is not 1.0, `ONAM` when
-/// the extra-data test `00572d30(8)` says so, and `DATA`: position then
-/// rotation (24 bytes, byte-swapped around the write when the build swaps
-/// endianness).
+/// `TESObjectREFR::Save`, virtual at +0x2c: writes the reference into the open save record.
 pub fn tes_object_refr_save(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     let me = this.addr();
     typed_call!(
@@ -2235,25 +2221,7 @@ pub fn tes_object_refr_save(e: &mut Engine, this: Ptr<TESObjectREFR>) {
 }
 
 // Typed from 0055af90
-/// `TESObjectREFR::Load` (Xbox PDB), virtual at +0x20: reads the reference
-/// record from `file`.
-///
-/// After `TESForm::LoadForm`, a form flagged deleted just drops its extras
-/// (keeping the persistent cell) and returns whether it has a base object.
-/// Otherwise it reads chunks until the record ends: `NAME` (base object,
-/// looked up through the compile index; refused while loading when the
-/// existing base is already known; a bad one logs `MASTERFILE: Missing/Invalid
-/// base object` and ignores the `DATA` chunk), `XSCL` (scale), `ONAM`,
-/// `DATA` (position then rotation, byte-swapped when the build does), `EDID`
-/// (editor ID via the virtual at +0x134), `OBND` (virtual at +0xe0) and 76
-/// extra-data chunk kinds ([`EXTRA_DATA_CHUNKS`]), which go to
-/// `ExtraDataList::Load`. `RCLR` is skipped; an unknown chunk logs `abnormally
-/// terminated`. Afterwards a patrol point script that has text but is not
-/// compiled is reported. Returns whether the reference has a base object.
-///
-/// The compiler's exception-unwinding frame is not translated; a local the
-/// code sets after `NAME` but never reads is left out. The body is
-/// [`load_record`] (a helper kept at the top of the file).
+/// `TESObjectREFR::Load`, virtual at +0x20: reads the reference record from `file`.
 pub fn tes_object_refr_load(e: &mut Engine, this: Ptr<TESObjectREFR>, file: Ptr) -> bool {
     e.with_stack(4, |e, id_slot| {
         load_record(e, this, file.addr(), id_slot.addr())
@@ -2261,15 +2229,8 @@ pub fn tes_object_refr_load(e: &mut Engine, this: Ptr<TESObjectREFR>, file: Ptr)
 }
 
 // Typed from 0055b9c0
-/// Virtual at +0x44 (`PostDuplicateProcess` in the Xbox PDB order): after a
-/// reference has been duplicated through the save/load references map `map`
-/// (`BGSSaveLoadReferencesMap`), rewires the duplicate's cross references.
-/// For this reference's duplicate `target`: its enable parent (and the
-/// parent's children), its other linked reference, the two sets of extra
-/// references by slot (0 and 1; 0 to 3), the activate-ref children (with
-/// their float), the decal refs, the multi-bound reference, and finally the
-/// teleport data (door link), whose destination position is the linked
-/// door's position plus the offset of this door's teleport point.
+/// Virtual at +0x44: after a reference has been duplicated through the save/load references map
+/// `map`, rewires the duplicate's cross references.
 pub fn fn_0055b9c0(e: &mut Engine, this: Ptr<TESObjectREFR>, map: Ptr) {
     let me = this.addr();
     let map = map.addr();
@@ -2689,13 +2650,7 @@ pub fn fn_0055b9c0(e: &mut Engine, this: Ptr<TESObjectREFR>, map: Ptr) {
 }
 
 // Typed from 0055c050
-/// `TESObjectREFR::CreateDuplicateForm` (Xbox PDB), virtual at +0x40: sets
-/// aside eight of the reference's extras (teleport, enable-state parent,
-/// random teleport marker, two kinds of type 0x51, decal refs, merchant
-/// container and multi-bound ref), clears its parent cell, duplicates the
-/// form through `TESForm::CreateDuplicateForm` (`004867a0`, with the second
-/// argument `map`) and puts the extras and the parent cell back. The copy
-/// gets its 3D dropped (`Set3D(0, 1)`) and is made non-persistent.
+/// `TESObjectREFR::CreateDuplicateForm`, virtual at +0x40.
 pub fn tes_object_refr_create_duplicate_form(
     e: &mut Engine,
     this: Ptr<TESObjectREFR>,
@@ -2801,23 +2756,7 @@ pub fn tes_object_refr_create_duplicate_form(
 }
 
 // Typed from 0055c3e0
-/// `TESObjectREFR::Copy` (Xbox PDB), virtual at +0x108: makes this
-/// reference a copy of the form `source` (cast to `TESObjectREFR`; anything
-/// else does nothing).
-///
-/// It copies the form components, the 0x1c bytes of `OBJ_REFR` data, the
-/// persistence flag and the extra-data list (`ExtraDataList::CopyList`),
-/// sets the scale, moves the cell registration (`AddReference` to the
-/// source's cell, `RemoveReference` from the old one), rebuilds the links
-/// the extras hold (enable parent, linked refs, activate-ref children, the
-/// water lights, the teleport door pair), and rebuilds the 3D when the
-/// copied data differs (`dirty`: another base object, a different scale
-/// for a non-actor, a different stack count for ammo, a different radius
-/// or another `00569580`).
-///
-/// `Set3D` (virtual at +0x1cc) is called at `0055cde0` with only one
-/// argument pushed: the exe lets the second argument be whatever lay in the
-/// stack (the caller's saved `ESI`); the translation passes 0.
+/// `TESObjectREFR::Copy`, virtual at +0x108: makes this reference a copy of the form `source`.
 pub fn tes_object_refr_copy(e: &mut Engine, this: Ptr<TESObjectREFR>, source: Ptr) {
     let me = this.addr();
     let data = this.at(TESObjectREFR::data);
@@ -3889,13 +3828,7 @@ pub fn tes_object_refr_copy(e: &mut Engine, this: Ptr<TESObjectREFR>, source: Pt
 }
 
 // Typed from 0055d480
-/// Virtual at +0x130 (`GetObjectTypeName` in the Xbox PDB order): the name of
-/// the reference. A reference for which `00474cb0` is true gives
-/// `BaseProcess::GetCurrentHeadTrackTypeString`'s body (`00401280`). One
-/// without a base object, or while the data handler says so (`004226e0`),
-/// gives the empty string. Otherwise it is the base object's own name
-/// (virtual +0x130), or, when that is empty, the leveled creature's original
-/// base's.
+/// Virtual at +0x130: the name of the reference.
 pub fn fn_0055d480(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u32 {
     if e.call(0x0047_4cb0, &args![this]).u32() != 0 {
         // JohnnyGuitar NVSE's getter seam at the call `0x55D498`.
@@ -3968,15 +3901,7 @@ pub fn fn_0055d520(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u32 {
 }
 
 // Typed from 0055d540
-/// `TESObjectREFR::GetFormDetailedString` (Xbox PDB), virtual at +0x90:
-/// writes `"<kind> Form '<name>' (<id>)<to base...> in Cell <cell string>"`
-/// into the `BSStringT` `out`. It builds a first fragment describing the base
-/// object (`" to %s form '%s' (%08X)"`), a second describing the world space
-/// (`" in WorldSpace '%s' (%08X)"`; formatted but not used in the final
-/// text), asks the parent cell (virtual +0x90) for its own string, and
-/// formats the lot with `BSStringT::Format`.
-///
-/// The compiler's exception-unwinding frame is not translated.
+/// `TESObjectREFR::GetFormDetailedString`, virtual at +0x90.
 pub fn tes_object_refr_get_form_detailed_string(
     e: &mut Engine,
     this: Ptr<TESObjectREFR>,
@@ -4086,25 +4011,7 @@ pub fn tes_object_refr_get_form_detailed_string(
 }
 
 // Typed from 0055d760
-/// `TESObjectREFR::InitItem` (Xbox PDB), virtual at +0x88: finishes loading
-/// a reference. Unless `004013e0` says to skip: radio-station activators
-/// get their station set up, warnings are counted (`MessageHandler::
-/// IncDisableWarningCount`) while it runs, a leveled actor base is reported,
-/// a deleted base marks the reference deleted, a corrupt position or rotation
-/// (infinite or NaN) is reported and reset to the zero vector, and the
-/// `ExtraDataList` is initialized (`00416be0`) with health scaled by the
-/// base's health, ammo stacks of one counted from the base, a multi-bound
-/// marker kept in step with a non-unit scale (and `TESWorldSpace::
-/// AddMultiBoundRef`), actors given their life state, process-list entry,
-/// guard flag and the player the camera-speed hook, non-actors told their
-/// starting position, the enable-state parent propagated, the rotation
-/// clamped, and the `MASTERFILE: Errors were encountered during InitItem`
-/// message written (three shapes: with a cell and a world, a cell only, no
-/// cell) when warnings were raised meanwhile. Finally it initializes the
-/// inventory changes of a container, the script (`InitScript`) and hides the
-/// terrain tree of a disabled landscape object.
-///
-/// The compiler's exception-unwinding frame is not translated.
+/// `TESObjectREFR::InitItem`, virtual at +0x88: finishes loading a reference.
 pub fn tes_object_refr_init_item(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     let me = this.addr();
     let data = this.at(TESObjectREFR::data);
@@ -4894,16 +4801,7 @@ pub fn tes_object_refr_init_item(e: &mut Engine, this: Ptr<TESObjectREFR>) {
 }
 
 // Typed from 0055e250
-/// Virtual at +0x3c (`SavesBefore` in the Xbox PDB order): whether this
-/// reference's record is written before `form`'s in a save.
-///
-/// A form whose type `005548a0` rejects is left to the parent cell's own
-/// virtual +0x3c. Otherwise `form` is cast to the child-cell interface and
-/// asked for its cell: if that differs from this reference's cell, the cell
-/// decides (virtual +0x3c on this reference's cell, given the other cell).
-/// With the same cell, form types 0x3a to 0x40 and 0x69 are before only when
-/// this reference persists and `form` (as a reference) does not; types 0x42
-/// and 0x43 whenever this one persists; other types never.
+/// Virtual at +0x3c: whether this reference's record is written before `form`'s in a save.
 pub fn fn_0055e250(e: &mut Engine, this: Ptr<TESObjectREFR>, form: Ptr) -> bool {
     let kind = typed_call!(
         crate::dispatch::FAMILY,
@@ -4972,12 +4870,7 @@ pub fn fn_0055e250(e: &mut Engine, this: Ptr<TESObjectREFR>, form: Ptr) -> bool 
 }
 
 // Typed from 0055e5e0
-/// Virtual at +0x114 (`CreateGroupData` in the Xbox PDB order): fills the
-/// group-data record `out` (0x14 bytes: vtable, +4, form ID +8, kind +0xc,
-/// +0x10) for the group record `parent`. `out[0]` is cleared first. A parent
-/// of kind 1 (when `005516c0` holds), 1, 3 or 5 whose form is the parent
-/// cell's `00544210` gives kind 6; a parent of kind 6 whose form is this
-/// reference's parent cell gives kind 8 when this reference persists, else 9.
+/// Virtual at +0x114: fills the group-data record `out` for the group record `parent`.
 pub fn fn_0055e5e0(e: &mut Engine, this: Ptr<TESObjectREFR>, out: Ptr, parent: Ptr) {
     if out.is_null() {
         return;
@@ -5045,14 +4938,7 @@ pub fn fn_0055e5e0(e: &mut Engine, this: Ptr<TESObjectREFR>, out: Ptr, parent: P
 }
 
 // Typed from 0055e730
-/// `TESObjectREFR::GetSaveSize` (Xbox PDB), virtual at +0x50: the number of
-/// bytes `Save` writes for the change flags `flags` (16 bits, wrapping).
-/// Starts from `TESForm`'s size (`00484bf0`) and adds: 6 when the game uses
-/// save-game blocks, the container changes' size (flag 0x20), the actor
-/// extras' size (for an actor), `2 +` `0055f880` (flag 0x10000000 on a
-/// non-actor), `2 +` `00560350` (flag 4) and 4 (flag 0x10 with a save
-/// version of 0x43 or more). With the debug switch (`011de4e8`'s byte) set it
-/// logs the size it computed (`GetSaveSize(): ...`).
+/// `TESObjectREFR::GetSaveSize`, virtual at +0x50.
 pub fn fn_0055e730(e: &mut Engine, this: Ptr<TESObjectREFR>, flags: u32) -> u16 {
     let me = this.addr();
     let base = typed_call!(
@@ -5660,18 +5546,8 @@ pub(crate) fn copy_open_state_flag(e: &mut Engine, me: u32) {
 }
 
 // Typed from 0055e940
-/// `TESObjectREFR::SaveGame` (Xbox PDB), virtual: writes the change flags
-/// `flags` of the reference into the save game.
-///
-/// Starts with the form's own step (`00484c20`). With save blocks
-/// (`TESSaveLoadGame::UseSaveGameBlocks`) it frames its data in a block:
-/// the tag `BLOK`, then a 16-bit size that it patches at the end (and
-/// reports, as a message, when the block is larger than 0xFFFF bytes).
-/// In the block: the container changes (flag 0x20), the extra data of an
-/// actor, the controller data (flag 0x10000000, non-actors) with its
-/// 16-bit size, the Havok record (flag 4) with its size, and the scale
-/// (flag 0x10, version 0x43 or later). With the debug switch set it logs
-/// the size it wrote (`SaveGame(): ...`).
+/// `TESObjectREFR::SaveGame`, virtual: writes the change flags `flags` of the reference into the
+/// save game.
 pub fn tes_object_refr_save_game(e: &mut Engine, this: Ptr<TESObjectREFR>, flags: u32) {
     let me = this.addr();
     let save_load = global_ptr(e, GLOBAL_SAVE_LOAD);
@@ -5759,18 +5635,8 @@ pub fn tes_object_refr_save_game(e: &mut Engine, this: Ptr<TESObjectREFR>, flags
 }
 
 // Typed from 0055ec40
-/// `TESObjectREFR::LoadGame` (Xbox PDB), virtual: reads the change flags
-/// `flags` of the reference back from the save game (`flags2` is the
-/// second flag word the callers pass).
-///
-/// Reads and checks the `BLOK` block header when save blocks are in use
-/// (messages `SAVELOAD: (LoadGame Buffer error) ...` on a bad tag), then
-/// follows the order of `SaveGame`: the base form step, the disabled
-/// state from the enable-state parent, the container changes, the extra
-/// data, the controller data, the Havok record, the scale and the
-/// open/close flags. It ends by clearing the loaded water data and, with
-/// blocks, reports a read that ended before (underrun) or after (overrun)
-/// the block's recorded size.
+/// `TESObjectREFR::LoadGame`, virtual: reads the change flags `flags` of the reference back from
+/// the save game.
 pub fn tes_object_refr_load_game(
     e: &mut Engine,
     this: Ptr<TESObjectREFR>,
@@ -6222,15 +6088,7 @@ pub fn tes_object_refr_load_game(
 }
 
 // Typed from 0055f240
-/// The second step of loading a reference (`flags` as in `LoadGame`),
-/// virtual: the form's own step (`004534f0`), the controller data
-/// (`fn_0055f970`, flag 0x10000000, non-actors), the actor extras
-/// (`fn_004267d0`), the weapon and state reset after a container change
-/// (flag 0x20), and, for open/close forms, the open state; then the
-/// ragdoll data, and the disabled/deleted fix for three form types.
-///
-/// Branches that test `flags & 0` are compiled out and not translated;
-/// the call to `0047c850`, whose result only feeds them, is kept.
+/// The second step of loading a reference, virtual.
 pub fn fn_0055f240(e: &mut Engine, this: Ptr<TESObjectREFR>, flags: u32) {
     let me = this.addr();
     let save_load = global_ptr(e, GLOBAL_SAVE_LOAD);
@@ -6418,11 +6276,7 @@ pub fn fn_0055f240(e: &mut Engine, this: Ptr<TESObjectREFR>, flags: u32) {
 }
 
 // Typed from 0055f5f0
-/// The load step after the references exist (`flags`, `flags2` as in
-/// `LoadGame`): the base step (`008d0600`), the disabled state from the
-/// enable-state parent, the container changes' step (flag 0x20), the
-/// virtual at +0xfc (whose result only feeds compiled-out code), and, for
-/// an actor, the extra-data handler `00426020`.
+/// The load step after the references exist.
 pub fn fn_0055f5f0(e: &mut Engine, this: Ptr<TESObjectREFR>, flags: u32, flags2: u32) {
     let me = this.addr();
     typed_call!(
@@ -6502,11 +6356,7 @@ pub fn fn_0055f5f0(e: &mut Engine, this: Ptr<TESObjectREFR>, flags: u32, flags2:
 }
 
 // Typed from 0055f780
-/// `TESObjectREFR::FinishInitLoadGame` (Xbox PDB): the base step
-/// (`008d0600`), the container changes' step (flag 0x20), moves the
-/// loaded 3D to the reference's location and orientation, updates its
-/// Havok position and gives it a zero velocity, runs `SetUnderwater` for
-/// actors, and ends with `0046a010(this, 0)`.
+/// `TESObjectREFR::FinishInitLoadGame`.
 pub fn tes_object_refr_finish_init_load_game(
     e: &mut Engine,
     this: Ptr<TESObjectREFR>,
@@ -6622,19 +6472,7 @@ pub fn tes_object_refr_finish_init_load_game(
 }
 
 // Typed from 0055f970
-/// Puts the animation of a freshly loaded reference back in its rest
-/// state. If the last finished sequence of the reference is not named
-/// "Unequip", or its controller manager has a sequence named "Unequip"
-/// that is a generic-location one, or its 3D has a morpher controller, the
-/// reference's location is set from its base object (virtual +0x178) and
-/// the virtuals +0x1cc and +0x1c4 run. Then the two table entries 0 and 2
-/// are looked up in the manager: the manager is deactivated and the found
-/// sequences are restarted with the offset `-FLT_MAX`, their offset time
-/// as the 3D's velocity record; with neither found the manager's
-/// sequence 0 is restarted instead. It ends by deactivating the manager
-/// again.
-///
-/// The compiler's exception-unwinding frame is not translated.
+/// Puts the animation of a freshly loaded reference back in its rest state.
 pub fn fn_0055f970(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     let me = this.addr();
     let obj3d = loaded_3d(e, me);
@@ -6843,18 +6681,8 @@ pub(crate) fn restart_offset(e: &mut Engine, obj3d: u32, sequence: u32) {
 }
 
 // Typed from 0055ffa0
-/// Loads what `fn_0055fe70` saved: a 16-bit count (0 when above 65000)
-/// and, per entry, the name (an index into the table at `011977d8` in
-/// saves of versions 0x15 and 0x16, a length-prefixed text otherwise) and
-/// the sequence's own data. The entry's sequence is found in `manager` by
-/// name (`00408b20`), restarted if it is a generic-location one, loaded
-/// (`004efbc0(blend)`), and, when `object` passes `004b5c80`, the object is
-/// given a run of velocity records stepping through the sequence's
-/// duration; an entry without a sequence is skipped in the stream
-/// (`004efaa0` bytes). `blend` of `-1.0` stands for `011c3c08`. After the
-/// entries the object gets one more record with the blend time.
-///
-/// The stack-protector cookie of the compiled function is not translated.
+/// Loads what `fn_0055fe70` saved: a 16-bit count and, per entry, the name and the sequence's own
+/// data.
 pub fn fn_0055ffa0(e: &mut Engine, manager: Ptr, object: Ptr, blend: f32) {
     let manager = manager.addr();
     let object = object.addr();
@@ -6961,14 +6789,7 @@ pub fn fn_0055ffa0(e: &mut Engine, manager: Ptr, object: Ptr, blend: f32) {
 }
 
 // Typed from 00560350
-/// The size of the Havok record `fn_005604b0` saves for the reference
-/// (16-bit sum), and a fill of `out` (a [`HavokSaveData`], or a local one
-/// when `out` is null): 0 when the reference has no loaded 3D. Otherwise
-/// 3, plus per active body `0x18` (when any) and `0x1c` per body, with the
-/// counts and flags `fn_00560870` collects while it walks the 3D's
-/// collision nodes; the root's own body is not counted twice (flag 2).
-/// `out`'s flags get 4 when there are active and inactive bodies, or 1 when
-/// only active ones.
+/// The size of the Havok record `fn_005604b0` saves for the reference.
 pub fn fn_00560350(e: &mut Engine, this: Ptr<TESObjectREFR>, out: Ptr<HavokSaveData>) -> u16 {
     let mut total: u16 = 0;
     let obj3d = loaded_3d(e, this.addr());
@@ -7032,17 +6853,7 @@ pub fn fn_00560350(e: &mut Engine, this: Ptr<TESObjectREFR>, out: Ptr<HavokSaveD
 }
 
 // Typed from 00560530
-/// Loads the Havok record of the reference (`size` is the record's size in
-/// the save game). Saves older than version 0x51 go to `00561860`. Without
-/// a loaded 3D the record is skipped (with a message). Otherwise it reads
-/// the flag byte and the saved body count, tells an actor whether it had
-/// its weapon bone (flag 8), and compares the saved count with the
-/// current one (`fn_00560350`): a different count skips the rest of the
-/// record (`size - 3` bytes), logs why, and knocks an actor down
-/// (disabling its ragdoll animation first); the same count walks the
-/// collision nodes with `fn_00560e70`, which reads each body, freezes an
-/// actor's rigid bodies when it is fixed, and gives the 3D a zero velocity
-/// record.
+/// Loads the Havok record of the reference.
 pub fn fn_00560530(e: &mut Engine, this: Ptr<TESObjectREFR>, size: u16) {
     let me = this.addr();
     let save_load = global_ptr(e, GLOBAL_SAVE_LOAD);
@@ -7398,12 +7209,7 @@ pub(crate) fn node_rigid_body(e: &mut Engine, body_ref: u32) -> u32 {
 }
 
 // Typed from 00560870
-/// The callback `fn_00560350` hands to the collision walker (`00c68900`)
-/// to count the bodies: for each collision node `node` (with the walk's
-/// context, whose user data is the [`HavokSaveData`]) that is not skipped,
-/// finds its rigid body and counts it as active or inactive. Sets flag 8
-/// when the node is of the type at `0126817c`, and flag 2 when it is the
-/// collision root.
+/// The callback `fn_00560350` hands to the collision walker to count the bodies.
 pub fn fn_00560870(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
     let state: Ptr<HavokSaveData> = e.get(walk, CollisionWalkContext::pUserData).cast();
     if typed_call!(
@@ -7464,12 +7270,7 @@ pub fn fn_00560870(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
 }
 
 // Typed from 00560a10
-/// The callback `fn_005604b0` hands to the collision walker to save the
-/// bodies: for each collision node that is not skipped and has a rigid
-/// body it writes (except for the collision root) the body's position (12
-/// bytes) and rotation (16), then, if flag 4 of the record is set, a byte
-/// telling whether the body is active, and for an active body its two
-/// velocity vectors (12 bytes each).
+/// The callback `fn_005604b0` hands to the collision walker to save the bodies.
 pub fn fn_00560a10(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
     let save_load = global_ptr(e, GLOBAL_SAVE_LOAD);
     let state: Ptr<HavokSaveData> = e.get(walk, CollisionWalkContext::pUserData).cast();
@@ -7586,11 +7387,7 @@ pub fn fn_00560a10(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
 }
 
 // Typed from 00560bc0
-/// `bhkRigidBody::GetPosition` (Xbox PDB): the body's position (the
-/// virtual at +0xd4 fills an `hkVector4`) converted to the `NiPoint3` at
-/// `result`.
-///
-/// The stack-protector cookie of the compiled function is not translated.
+/// `bhkRigidBody::GetPosition`: the body's position converted to the `NiPoint3` at `result`.
 pub fn bhk_rigid_body_get_position(e: &mut Engine, this: Ptr, result: Ptr) {
     e.with_stack(0x18, |e, vector| {
         e.call(VECTOR_CONSTRUCT, &args![vector]);
@@ -7608,13 +7405,8 @@ pub fn bhk_rigid_body_get_position(e: &mut Engine, this: Ptr, result: Ptr) {
 }
 
 // Typed from 00560e70
-/// The callback `fn_00560530` hands to the collision walker to load the
-/// bodies, the reverse of `fn_00560a10`: for each collision node that is
-/// not skipped and has a rigid body, sets the body's position and rotation
-/// from the stream (for the collision root, from the reference's own
-/// location and orientation, clearing flag 2), then reads the active byte
-/// (flag 4) and, for an active body, the two velocity vectors; an
-/// inactive one gets zero velocities.
+/// The callback `fn_00560530` hands to the collision walker to load the bodies, the reverse of
+/// `fn_00560a10`.
 pub fn fn_00560e70(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
     let save_load = global_ptr(e, GLOBAL_SAVE_LOAD);
     let state: Ptr<HavokSaveData> = e.get(walk, CollisionWalkContext::pUserData).cast();
@@ -7838,10 +7630,7 @@ pub fn fn_00560e70(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
 }
 
 // Typed from 005610f0
-/// Sets the body's position (virtual +0xdc) from the `NiPoint3` at
-/// `vector`, converted to an `hkVector4` (`004a3e00`).
-///
-/// The stack-protector cookie of the compiled function is not translated.
+/// Sets the body's position from the `NiPoint3` at `vector`, converted to an `hkVector4`.
 pub fn fn_005610f0(e: &mut Engine, this: Ptr, vector: Ptr) {
     e.with_stack(0x18, |e, scratch| {
         e.call(VECTOR_CONSTRUCT, &args![scratch]);
@@ -7856,17 +7645,7 @@ pub fn fn_005610f0(e: &mut Engine, this: Ptr, vector: Ptr) {
 }
 
 // Typed from 005612a0
-/// The factor that normalizes the four-lane vector at `this`: with `s` the
-/// squared length (the first lane of `00561440(this, out, this)`, whose
-/// four lanes all hold the dot product), `r = rsqrt(s)` (the `RSQRTSS`
-/// estimate; 0 when `s` is 0) and `r * 0.5 * (3 - s * r * r)`, one Newton
-/// step. Written to the first lane of `out` (the others are zero) through
-/// `004a3c90`; returns `out`. All in single precision (SSE).
-///
-/// `RSQRTSS` is an estimate that differs between CPUs: the translation
-/// uses the host's instruction on x86_64 (exact elsewhere).
-///
-/// The stack-protector cookie of the compiled function is not translated.
+/// The factor that normalizes the four-lane vector at `this`.
 pub fn fn_005612a0(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
     let half: f32 = e.global(HALF);
     let three: f32 = e.global(THREE);
@@ -8161,12 +7940,8 @@ pub(crate) fn update_damage_stage(e: &mut Engine, this: Ptr<TESObjectREFR>, flag
 }
 
 // Typed from 00561440
-/// The dot product of the two four-lane vectors `this` and `other`
-/// (`MULPS`, then two shuffle-and-add steps), written to all four lanes of
-/// the vector at `out` through `004a3c90` (the 16-byte copy); returns `out`.
-/// The sums are added in the order `(p3 + p1) + (p2 + p0)` the shuffles give.
-///
-/// The stack-protector cookie of the compiled function is not translated.
+/// The dot product of the two four-lane vectors `this` and `other`, written to all four lanes of
+/// the vector at `out` through `004a3c90`.
 pub fn fn_00561440(e: &mut Engine, this: Ptr, out: Ptr, other: Ptr) -> Ptr {
     let mut products = [0f32; 4];
     for (lane, product) in products.iter_mut().enumerate() {
@@ -8190,10 +7965,7 @@ pub fn fn_00561440(e: &mut Engine, this: Ptr, out: Ptr, other: Ptr) -> Ptr {
 }
 
 // Typed from 00561500
-/// Converts the `NiQuaternion` at `source` into the `hkQuaternion` at
-/// `dest` (cdecl): the component getters of [`QUATERNION_COMPONENTS`]
-/// (`ST0`, rounded to `float`) are stored into elements 0 to 3 of `dest`;
-/// returns `dest`.
+/// Converts the `NiQuaternion` at `source` into the `hkQuaternion` at `dest`.
 pub fn fn_00561500(e: &mut Engine, dest: Ptr, source: Ptr) -> Ptr {
     for (index, getter) in QUATERNION_COMPONENTS.iter().enumerate() {
         let value = e.call(*getter, &args![source]).f32();
@@ -8210,10 +7982,7 @@ pub fn fn_00561500(e: &mut Engine, dest: Ptr, source: Ptr) -> Ptr {
 }
 
 // Typed from 005615d0
-/// Sets the body's linear velocity from the `NiPoint3` at `vector`:
-/// converted to an `hkVector4` (`004a3e00`) and handed to `fn_00561690`.
-///
-/// The stack-protector cookie of the compiled function is not translated.
+/// Sets the body's linear velocity from the `NiPoint3` at `vector`.
 pub fn fn_005615d0(e: &mut Engine, this: Ptr, vector: Ptr) {
     e.with_stack(0x10, |e, converted| {
         e.call(VECTOR_CONSTRUCT, &args![converted]);
@@ -8240,11 +8009,7 @@ pub fn fn_005615d0(e: &mut Engine, this: Ptr, vector: Ptr) {
 }
 
 // Typed from 00561630
-/// Sets the body's angular velocity from the `NiPoint3` at `vector`:
-/// converted to an `hkVector4` with a zero fourth lane (`00553fc0`) and
-/// handed to `fn_005617c0`.
-///
-/// The stack-protector cookie of the compiled function is not translated.
+/// Sets the body's angular velocity from the `NiPoint3` at `vector`.
 pub fn fn_00561630(e: &mut Engine, this: Ptr, vector: Ptr) {
     e.with_stack(0x10, |e, converted| {
         e.call(VECTOR_CONSTRUCT, &args![converted]);
@@ -8271,19 +8036,8 @@ pub fn fn_00561630(e: &mut Engine, this: Ptr, vector: Ptr) {
 }
 
 // Typed from 00561860
-/// Loads the Havok record of a reference from a save older than version
-/// 0x51 (`fn_00560530` sends them here); `size` is the record's size.
-///
-/// Without a loaded 3D the record is skipped, with a message. Otherwise it
-/// reads the flags: saves before version 0x16 and 0x16 to 0x2a read a single
-/// byte that sets bit 0 when it is non-zero (before 0x16 it is read before
-/// the 3D is looked up), 0x2b and later read the flags byte itself. From
-/// version 0x18 it reads the saved bone count and compares it with the
-/// current one (`fn_00560350`): a different count skips the rest of the
-/// record (`size - 2`), logs why and knocks an actor down. The same count
-/// walks the collision nodes with `fn_00561b40`, freezes an actor's rigid
-/// bodies when it is fixed (virtual +0x234) and gives the 3D a zero
-/// velocity record.
+/// Loads the Havok record of a reference from a save older than version 0x51; `size` is the
+/// record's size.
 pub fn fn_00561860(e: &mut Engine, this: Ptr<TESObjectREFR>, size: u16) {
     let me = this.addr();
     let save_load = global_ptr(e, GLOBAL_SAVE_LOAD);
@@ -8523,18 +8277,7 @@ pub fn fn_00561860(e: &mut Engine, this: Ptr<TESObjectREFR>, size: u16) {
 }
 
 // Typed from 00561b40
-/// The callback `fn_00561860` hands to the collision walker (`walk` is its
-/// [`OldHavokLoadWalk`]): for each collision node `node` that is not skipped
-/// and has a rigid body it reads the pose and the velocities from the save
-/// game. A node whose object is named "Arrow" is skipped, and for an
-/// actor so is one of the type at `011f9140`; an actor otherwise gets the
-/// node's virtual +0xb0 (1, 0, 0) first.
-///
-/// The pose comes from the stream, unless flag 2 is set (saves from
-/// version 0x2b) or, in older saves, the node is the collision root: then
-/// it is the reference's own location and orientation and flag 2 is
-/// cleared. The velocities are the two vectors of the stream and the body
-/// is activated when bit 0 of the flags is set, else zero vectors.
+/// The callback `fn_00561860` hands to the collision walker.
 pub fn fn_00561b40(e: &mut Engine, node: Ptr, walk: Ptr<OldHavokLoadWalk>) {
     let save_load = global_ptr(e, GLOBAL_SAVE_LOAD);
     let body_ref = typed_call!(
@@ -8754,14 +8497,7 @@ pub fn fn_00561b40(e: &mut Engine, node: Ptr, walk: Ptr<OldHavokLoadWalk>) {
 }
 
 // Typed from 00561ef0
-/// `TESObjectREFR::MoveToEditorLocation` (Xbox PDB): puts the reference
-/// back where the editor placed it. Asks the editor location (virtual
-/// +0x138) and resolves the cell it is in (`GetLocationCellOrWorld`, and
-/// `GetCellFromWorldCoord` for an exterior). A reference that does not
-/// persist needs that cell to be loaded. Sets the location, then the
-/// rotation, moves the reference to its cell (an interior one, by
-/// `00425fd0`) or world space and updates its 3D position. False when the
-/// reference has no editor location or its cell is not loaded.
+/// `TESObjectREFR::MoveToEditorLocation`: puts the reference back where the editor placed it.
 pub fn tes_object_refr_move_to_editor_location(
     e: &mut Engine,
     this: Ptr<TESObjectREFR>,
@@ -8902,11 +8638,7 @@ pub fn tes_object_refr_move_to_editor_location(
 }
 
 // Typed from 005620e0
-/// `bhkCharacterController::SetPosition` (Xbox PDB): converts the `NiPoint3`
-/// at `position` to an `hkVector4` (`004a3e00`) and sets it as the
-/// controller's position (`SetPosition_ov2`, `00c6e390`).
-///
-/// The stack-protector cookie of the compiled function is not translated.
+/// `bhkCharacterController::SetPosition`.
 pub fn bhk_character_controller_set_position(e: &mut Engine, this: Ptr, position: Ptr) {
     e.with_stack(0x10, |e, converted| {
         e.call(VECTOR_CONSTRUCT, &args![converted]);
@@ -8933,11 +8665,9 @@ pub fn bhk_character_controller_set_position(e: &mut Engine, this: Ptr, position
 }
 
 // Typed from 00562140
-/// After the empty step `004534f0`, when the buffer's change flags have
-/// `0x10000000`, the reference is not an actor, has a loaded 3D, the
-/// save-load game's global flags do not have bit 4 (`fn_005621d0`) and
-/// `fn_00563530` is false: clears `0x10000000` from the buffer's change
-/// flags (`fn_005621f0`).
+/// After the empty step `004534f0`, when the buffer's change flags have `0x10000000`, the reference
+/// is not an actor, has a loaded 3D, the save-load game's global flags do not have bit 4 and
+/// `fn_00563530` is false.
 pub fn fn_00562140(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
     let me = this.addr();
     typed_call!(
@@ -8983,14 +8713,7 @@ pub fn fn_00562140(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
 }
 
 // Typed from 00562230
-/// `TESObjectREFR::SaveGame` (Xbox PDB, the overload taking the save
-/// buffer): after the form's own step (`00484d60`) writes, for the change
-/// flags of `buffer`: the scale (flag 0x10, 4 bytes at +0x3c), the extra data
-/// (`0xa4021c40`, plus `0x3fc00` for an actor), the inventory changes
-/// (`0x8000020`) and, for a non-actor with flag 0x10000000, the animation:
-/// the saved animation of the extra data is either handed to a sub buffer
-/// when the reference has no 3D (`00865510`) or written as a sized value
-/// around `SaveAnimation` (`tes_object_refr_save_animation`).
+/// `TESObjectREFR::SaveGame`.
 pub fn tes_object_refr_save_game_ov2(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
     let me = this.addr();
     typed_call!(
@@ -9112,15 +8835,7 @@ pub fn tes_object_refr_save_game_ov2(e: &mut Engine, this: Ptr<TESObjectREFR>, b
 }
 
 // Typed from 005623d0
-/// `TESObjectREFR::LoadGame` (the overload taking the load buffer; the map
-/// has no name for it): after the form's own step (`00484da0`), for the
-/// change flags of `buffer`: 0x200000 empties a non-actor form, 0x10 reads
-/// the scale (4 bytes at +0x3c) and applies it (`00567490`), the extra data
-/// (`0xa4021c40`, plus `0x3fc00` for an actor), the inventory changes
-/// (`0x8000020`), a queued sub buffer (0x10000000, non-actors) and the
-/// open-state flag (0x400000, non-actors). It then applies a destruction
-/// stage when the reference has loaded data and its health is not -1, and
-/// ends with `fn_0055d6d0` on the loaded 3D.
+/// `TESObjectREFR::LoadGame`.
 pub fn fn_005623d0(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
     let me = this.addr();
     typed_call!(
@@ -9244,12 +8959,7 @@ pub fn fn_005623d0(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
 }
 
 // Typed from 00562660
-/// After the empty step (`004534f0`): takes the disabled state from the
-/// enable-state parent (`follow_enable_parent`); loads the extra data
-/// (`0042ceb0`, flags `0xa4021c40` plus `0x3fc00` for an actor, with the
-/// base object) and the inventory changes (`0x8000020`, `004d42f0`); and
-/// hides the terrain tree of a disabled exterior object whose base form
-/// passes `00549580`.
+/// After the empty step: takes the disabled state from the enable-state parent.
 pub fn fn_00562660(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
     let me = this.addr();
     typed_call!(
@@ -9349,17 +9059,7 @@ pub fn fn_00562660(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
 }
 
 // Typed from 005627c0
-/// `TESObjectREFR::FinishLoadGame` (Xbox PDB): after the empty step
-/// (`004534f0`), finishes the extra data (`0xa4021c40`, plus `0x3fc00` for an
-/// actor); for a non-actor with change flag 0x800000 puts the open/close
-/// state back (`tes_object_refr_get_original_open_by_default_state` picks
-/// which way: `ClearAction(4)` or `00572d50(4)`, then `SnapHavokTo3D` and
-/// the navmesh obstacle manager's `OnDoorClose` or its open counterpart);
-/// adds the reference to its cell's activating references (flag
-/// 0x4000000); and, unless the save-load game says so (`0042ce10`), either
-/// runs the virtual +0x1cc (when `00437b90` holds) or queues the reference
-/// for loading (`ModelLoader::QueueReference`) when it has no 3D and its
-/// cell passes `00450ff0`.
+/// `TESObjectREFR::FinishLoadGame`.
 pub fn tes_object_refr_finish_load_game(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
     let me = this.addr();
     typed_call!(
@@ -9544,20 +9244,7 @@ pub fn tes_object_refr_finish_load_game(e: &mut Engine, this: Ptr<TESObjectREFR>
 }
 
 // Typed from 005629a0
-/// The second step of loading a reference from the buffer, with the
-/// buffer's old change flags (`BGSLoadFormBuffer::iOldChangeFlags`). After
-/// the empty step (`004534f0`) it resets the loaded data's cached radius
-/// to -1.0 (+0xc); empties a non-actor form for flag 0x200000
-/// (`SetEmpty(0)`); remembers whether the extra data has a health other
-/// than -1; loads the extra data (`0042dae0`); applies the destruction
-/// stage when it had a health; runs `fn_00563890` for flag 0x10000000 on a
-/// non-actor; runs `0042dd90`; for flag 0x8000020 either calls the virtual
-/// +0x208 (when the buffer has bit 4 in its `iFlags`, `fn_00562d00`) or
-/// resets the state (`00574920`, with 0 when flag 0x20 is set, else 1); for
-/// a non-actor copies the open-state flag (0x400000) and sets the open
-/// state; restores the rag doll data of a non-actor whose 3D should be a
-/// rag doll; adds the reference to its cell's activating references
-/// (0x4000000) and ends with `fn_0055d6d0`.
+/// The second step of loading a reference from the buffer, with the buffer's old change flags.
 pub fn fn_005629a0(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
     let me = this.addr();
     typed_call!(
@@ -9727,15 +9414,7 @@ pub fn fn_005629a0(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
 }
 
 // Typed from 00562ed0
-/// `TESObjectREFR::LoadHavokData` (Xbox PDB): reads the Havok record
-/// `tes_object_refr_save_havok_data` wrote. Without a loaded 3D only warns
-/// (`SaveGameWarning`). Otherwise reads the flags byte and the saved body
-/// count and compares it with the current one (`fn_00562d20`): a different
-/// count warns and knocks an actor down (disabling its ragdoll animation
-/// first); the same count sets the 3D's motion (`SetMotion`, kind 4 for an
-/// actor that fails all four of `00437bd0`, virtual +0x22c(0), +0x2e8 and
-/// +0x230, else 1), gives it a zero velocity record and walks the collision
-/// nodes with `fn_00563380`, ending with the zero velocity record again.
+/// `TESObjectREFR::LoadHavokData`: reads the Havok record `tes_object_refr_save_havok_data` wrote.
 pub fn tes_object_refr_load_havok_data(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
     let me = this.addr();
     let obj3d = loaded_3d(e, me);
@@ -9880,12 +9559,8 @@ pub fn tes_object_refr_load_havok_data(e: &mut Engine, this: Ptr<TESObjectREFR>,
 }
 
 // Typed from 00563120
-/// The callback `fn_00562d20` hands to the collision walker to count the
-/// bodies into the [`BGSHavokSaveData`] in the walk's user data: for each
-/// collision node with a rigid body it sets flag 2 when the node is the
-/// collision root, counts the body as active or inactive and, when its
-/// motion kind (`00517630`) is 4 and `fn_005631e0(0x200)` is false, as a
-/// keyframed one.
+/// The callback `fn_00562d20` hands to the collision walker to count the bodies into the
+/// [`BGSHavokSaveData`] in the walk's user data.
 pub fn fn_00563120(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
     let state: Ptr<BGSHavokSaveData> = e.get(walk, CollisionWalkContext::pUserData).cast();
     let body_ref = typed_call!(
@@ -9954,13 +9629,8 @@ pub fn fn_00563120(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
 }
 
 // Typed from 00563220
-/// The callback `tes_object_refr_save_havok_data` hands to the collision
-/// walker to write the bodies into the buffer of the [`BGSHavokSaveData`]
-/// in the walk's user data: for each collision node with a rigid body it
-/// writes (except for the collision root) the position (12 bytes) and
-/// rotation (16); if flag 4 is set a kind byte (bit 0: active; bit 1:
-/// motion kind 4 and `fn_005631e0(0x200)` false); and for an active body
-/// its two velocity vectors (12 bytes each).
+/// The callback `tes_object_refr_save_havok_data` hands to the collision walker to write the bodies
+/// into the buffer of the [`BGSHavokSaveData`] in the walk's user data.
 pub fn fn_00563220(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
     let state: Ptr<BGSHavokSaveData> = e.get(walk, CollisionWalkContext::pUserData).cast();
     let buffer = e.get(state, BGSHavokSaveData::pSaveLoadBuffer).addr();
@@ -10098,14 +9768,8 @@ pub fn fn_00563220(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
 }
 
 // Typed from 00563380
-/// The callback `tes_object_refr_load_havok_data` hands to the collision
-/// walker to read the bodies, the reverse of `fn_00563220`: for each
-/// collision node with a rigid body it sets the pose from the buffer (for
-/// the collision root, when flag 2 is set, from the reference's own location
-/// and orientation, clearing the flag), then reads the kind byte if flag 4
-/// is set (bit 0 makes the body active, bit 1 calls the body's virtual
-/// +0xe4 with 4) and, for an active body (flag 1 or bit 0), the two
-/// velocity vectors, and activates the body.
+/// The callback `tes_object_refr_load_havok_data` hands to the collision walker to read the bodies,
+/// the reverse of `fn_00563220`.
 pub fn fn_00563380(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
     let state: Ptr<BGSHavokSaveData> = e.get(walk, CollisionWalkContext::pUserData).cast();
     let buffer = e.get(state, BGSHavokSaveData::pSaveLoadBuffer).addr();
@@ -10277,22 +9941,8 @@ pub fn fn_00563380(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
 }
 
 // Typed from 00563890
-/// Puts the animation of a freshly loaded reference back in its rest
-/// state, like `fn_0055f970` with a different second half. If the last
-/// finished sequence of the reference is "Unequip", or its controller
-/// manager has a generic-location sequence named "Unequip", or its 3D has
-/// a morpher controller, the reference's location is set from its base
-/// object (virtual +0x178), the virtuals +0x1cc and +0x1c4 run, and a
-/// loaded parent cell re-attaches the 3D (`AttachReference3D`). Then, for
-/// the manager: each generic sequence is handled by `0047ab40`, the manager
-/// is deactivated, its sequence 0 is restarted with the offset -`FLT_MAX`
-/// (its offset time is the 3D's velocity record), the manager is deactivated
-/// again and the two table sequences (`011977d8`, `01197820`) found by name
-/// are restarted the same way. It ends by deactivating the manager once
-/// more and, for a reference reset in the first part, adding its 3D to the
-/// shadow scene (`ShadowSceneNode::AddObject`).
-///
-/// The compiler's exception-unwinding frame is not translated.
+/// Puts the animation of a freshly loaded reference back in its rest state, like `fn_0055f970` with
+/// a different second half.
 pub fn fn_00563890(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     let me = this.addr();
     let mut reset = false;

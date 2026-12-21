@@ -33,16 +33,14 @@ fn timer_and_setting(e: &mut Engine, this: Ptr, setting: u32) -> (f64, f64) {
 }
 
 // Typed from 0097ee90
-/// Whether the `011ce9b4` setting is above the timer at +0x94 (`FCOMP;
-/// TEST AH,0x41; JNZ`: ordered and greater).
+/// Whether the `011ce9b4` setting is above the timer at +0x94.
 pub fn fn_0097ee90(e: &mut Engine, this: Ptr) -> bool {
     let (setting, timer) = timer_and_setting(e, this, 0x011c_e9b4);
     setting > timer
 }
 
 // Typed from 0097eee0
-/// Whether the `011ce528` setting is at or below the timer at +0x94
-/// (`FCOMP; TEST AH,0x41; JP`: ordered and not greater).
+/// Whether the `011ce528` setting is at or below the timer at +0x94.
 pub fn fn_0097eee0(e: &mut Engine, this: Ptr) -> bool {
     let (setting, timer) = timer_and_setting(e, this, 0x011c_e528);
     setting <= timer

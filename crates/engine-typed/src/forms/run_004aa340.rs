@@ -125,21 +125,7 @@ fn for_each_entry(e: &mut Engine, map: Ptr, mut visit: impl FnMut(&mut Engine, u
 }
 
 // Typed from 004aa3d0
-/// Walks the scene graph below `node` and records which form uses which
-/// texture.
-///
-/// Nothing happens for a null node or one whose flag bit 0 is set. A node
-/// (virtual `IsNode`) is a fade node (`IsFadeNode`) of a reference: that
-/// reference's form is looked up in the global filter table; unless it is
-/// listed there, a base form of type `0x2a..=0x2d` is only followed when
-/// `flag` is set, a reference for which `00444ed0` answers true is skipped,
-/// and otherwise the reference becomes the current user while its children
-/// are walked (the global is cleared afterwards). A node without a fade
-/// reference walks its children. Anything that is not a node but is
-/// geometry (`IsGeometry`) with a shader property (property type 3) whose
-/// field `+0x1C` is not -1 gets its `GetTextureUse` (virtual `0xBC`) called
-/// with `fn_004aa6f0` and a `TexUseCBParam` of this map and the current
-/// user (the default user when there is none).
+/// Walks the scene graph below `node` and records which form uses which texture.
 pub fn fn_004aa3d0(e: &mut Engine, this: Ptr<BGSTextureUseMap>, node: Ptr, flag: u8) {
     if node.is_null() {
         return;
@@ -305,8 +291,7 @@ pub fn fn_004aa3d0(e: &mut Engine, this: Ptr<BGSTextureUseMap>, node: Ptr, flag:
 }
 
 // Typed from 004aa5d0
-/// Deletes every `TEX_USER_DATA` of the map (scalar deleting destructor with
-/// the delete flag) and removes all entries.
+/// Deletes every `TEX_USER_DATA` of the map and removes all entries.
 pub fn fn_004aa5d0(e: &mut Engine, this: Ptr<BGSTextureUseMap>) {
     let map = this.at(BGSTextureUseMap::UserMap);
     for_each_entry(e, map.cast(), |e, _, value| {
@@ -330,10 +315,7 @@ pub fn fn_004aa5d0(e: &mut Engine, this: Ptr<BGSTextureUseMap>) {
 }
 
 // Typed from 004aa720
-/// Records that `form` uses `texture` (of `size`) in the map. Nothing happens
-/// for a null texture or form. A texture without an entry gets a new
-/// `TEX_USER_DATA` (0x10 bytes) that holds the texture and its size; then the
-/// form is added to the entry's user list unless it is there already.
+/// Records that `form` uses `texture` in the map.
 pub fn fn_004aa720(
     e: &mut Engine,
     this: Ptr<BGSTextureUseMap>,

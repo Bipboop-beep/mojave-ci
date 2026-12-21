@@ -3,16 +3,7 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 // Typed from 0050c6c0
-/// Constructor of the form `CreateFormOfType` (`00465110`) makes for form
-/// type 0x1e (0xc8 bytes; `tesdatahandler.rs` lists it); the RTTI name of the
-/// vtable it stores at `+0` (`01028ee4`) is `.?AVTESObjectLIGH@@`. It runs
-/// the base constructor (`0050f6f0`) and the component constructors by
-/// address (`00402d00` at `+0x30`, `0048a3d0` at `+0x3c`, `00402c20` at
-/// `+0x5c`, `0047a130` at `+0x68`, `0048cc50` at `+0x78`, `0048eac0` at
-/// `+0x84`, `0048e7a0` at `+0x8c`, `00475350` at `+0x94`), stores the nine
-/// vtable pointers, runs `00416870` on `+0xbc` with three `float` zeros,
-/// registers the form type 0x1e (`004f15a0`) and calls `0050c990`. Returns
-/// `this`. The exception-unwinding frame is not translated.
+/// Constructor of the form `CreateFormOfType` makes for form type 0x1e.
 pub fn fn_0050c6c0(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     typed_call!(

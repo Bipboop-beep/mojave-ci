@@ -155,10 +155,7 @@ fn clear_debug_geometry(e: &mut Engine, manager: u32) {
 }
 
 // Typed from 00990f20
-/// Creates the combat manager when there is none: allocates and constructs
-/// the 0x3C-byte object (`00991080`), stores it at `011f1958`, then runs the
-/// initializers `0097a990`, `00984a50`, `00990070`, `009a6050` and
-/// `00983910`. The whole body runs inside a scope guard.
+/// Creates the combat manager when there is none.
 pub fn fn_00990f20(e: &mut Engine) {
     if e.global::<u32>(COMBAT_MANAGER) != 0 {
         return;
@@ -212,10 +209,7 @@ pub fn fn_00990f20(e: &mut Engine) {
 }
 
 // Typed from 009911c0
-/// Creates the four sub-objects of the manager: the 0x1C-byte object
-/// (`00983080`) into +0x18, the 0x18-byte object (`009a4fb0`) into +0x14,
-/// the 0x10-byte object (`009a3e90`) into +0x1C and the 0x10-byte object
-/// (`00993820(0x25)`) into +0x10. Each stays 0 when its allocation fails.
+/// Creates the four sub-objects of the manager.
 pub fn fn_009911c0(e: &mut Engine, this: Ptr<CombatManager>) {
     let cover_map = new_object(e, 0x1c, 0x0098_3080, &[]);
     e.set(this, CombatManager::pCoverMap, Ptr::new(cover_map));
@@ -232,13 +226,7 @@ pub fn fn_009911c0(e: &mut Engine, this: Ptr<CombatManager>) {
 }
 
 // Typed from 00991600
-/// Removes the groups for which `00986c40` is true: each is deleted
-/// (`009914d0`, flag 1) and its slot set to null (`0096ae90(index, &0)`);
-/// when `009938b0` (the word at +0xC) is then 0 the array is compacted
-/// (`00600bc0`) and `00438af0` runs on the object at +0x10. Unless
-/// `skip_member_pass` is nonzero, every member of every remaining group
-/// then gets its virtual slot +0x428 called and `0097ef50` runs on a
-/// nonzero result. Ends with `00991770`.
+/// Removes the groups for which `00986c40` is true.
 pub fn fn_00991600(e: &mut Engine, this: Ptr<CombatManager>, skip_member_pass: u8) {
     let manager = this.addr();
     let count = group_count(e, manager);
@@ -339,23 +327,7 @@ pub fn fn_00991600(e: &mut Engine, this: Ptr<CombatManager>, skip_member_pass: u
 }
 
 // Typed from 00991770
-/// Rebuilds the manager's debug drawing. Runs `00483710` on the threat map,
-/// cover map and target map; for every group runs `009878b0(group, 0)` and
-/// calls the members' virtual slot +0x428, passing a nonzero result to
-/// `004534f0(result, 0)`; clears the debug geometry node. When the player
-/// character has a process whose `00524cf0` answers nonzero and the setting
-/// byte at `011f197c` is set, it creates the node (`NiNode`, 0xAC bytes,
-/// `00a5ecb0(0)`) when missing, and for the player and every actor of the
-/// process lists for which virtual slot +0x100 answers true it adds a sphere
-/// (`00c56680`, radius = the target's first word + 32.0) at the target's
-/// position and an arrow (`00c5a0f0`) from the actor's location (virtual
-/// slot +0x1F4) to it. Finally, with a node present, it attaches a property
-/// (0x1C bytes, `004391c0`), prepares the node and attaches it to the object
-/// of the player's process, and updates it.
-///
-/// The three color objects (`00414430` RGBA): A (0, 0.25, 0.25, 0.5) for the
-/// arrow's first color, B (0, 0.75, 0.75, 0.5) for the sphere and the arrow's
-/// second color, and a third color (1.0, ...) that is built but never used.
+/// Rebuilds the manager's debug drawing.
 pub fn fn_00991770(e: &mut Engine, this: Ptr<CombatManager>) {
     let manager = this.addr();
     // The threat map (+0x14), the cover map (+0x18) and the target map (+0x1C).

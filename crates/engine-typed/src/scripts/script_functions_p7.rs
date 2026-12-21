@@ -284,20 +284,7 @@ fn parse_values<const N: usize>(e: &mut Engine, a: ScriptArgs, init: [u32; N]) -
 }
 
 // Typed from 005d9810
-/// A function command that makes a new actor from an actor base form
-/// (parameters: base form, count default 4, encounter zone). The result
-/// double starts at 0.0. With a base form that passes the virtual test `0xf8`
-/// and a `thisObj`, a form of type `0x2a` is built as a `Character`
-/// (`0x1c8` bytes) and one of type `0x2b` as a `Creature` (`0x1c0` bytes);
-/// any other type makes nothing. The new reference gets the encounter zone
-/// (when given), the count in its extra data list, the flags `0x40000000`
-/// (virtual slot `0x48`), the parent cell of `thisObj` (slot `0x228`) and the
-/// base form (`SetObjectReference`); the actor base data of `form + 0x30` is
-/// applied when its test holds. It is then placed through the data handler
-/// (`004698a0`) using `thisObj`'s parent cell (dropped when bit 0 of its flag
-/// byte is clear), world space and virtual slot `0x1f4`, and its numeric form
-/// id goes to the result double. Returns the parse result. The
-/// exception-unwinding frame is not translated.
+/// A function command that makes a new actor from an actor base form.
 pub fn fn_005d9810(e: &mut Engine, a: ScriptArgs) -> bool {
     e.mem.set_f64(a.result.addr(), 0.0);
     let Some([form, count, zone]) = parse_params(e, a, [0, 4, 0]) else {
@@ -478,10 +465,7 @@ pub fn fn_005d9810(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005d9b20
-/// Parses two integers. When the signed word that `0043d4d0` returns the
-/// address of for the object at `011c3ea4` is above 1, sends the task queue
-/// the message `0x11df` with `thisObj` and the two integers; otherwise runs
-/// [`fn_005d9bc0`] with them directly. Returns the parse result.
+/// Parses two integers.
 pub fn fn_005d9b20(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([first, second]) = parse_params(e, a, [0, 0]) else {
         return false;
@@ -549,14 +533,7 @@ fn raise_alarm(e: &mut Engine, alarmed: u32, process_owner: u32, target: u32) {
 }
 
 // Typed from 005da2a0
-/// A command run on an actor (`thisObj`, virtual test `0x100`; the parse
-/// result is ignored): parses an actor and an id. Without either, `thisObj`
-/// raises the alarm against the player. Otherwise an actor that is not the
-/// player and has a process raises it; failing that, the id is looked up in
-/// the process lists: a found reference that fails the virtual test `0x21c`
-/// raises it, one that passes it hands it to the owner's actor (found by the
-/// owner's form type 8 through the id lookup, else `GetActorRefInHigh`).
-/// Always succeeds.
+/// A command run on an actor: parses an actor and an id.
 pub fn fn_005da2a0(e: &mut Engine, a: ScriptArgs) -> bool {
     let [target, id] = parse_values(e, a, [0, 0]);
     let this_obj = a.this_obj.addr();
@@ -654,9 +631,8 @@ pub fn fn_005da2a0(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005da540
-/// Closes the console (`Interface::CloseConsole`) and queues the creation of
-/// menu 9 for the player: `QueueMenuCreate(9, player, 0, 0, 1, 0)`. Always
-/// succeeds; none of the eight words is read.
+/// Closes the console and queues the creation of menu 9 for the player: `QueueMenuCreate(9, player,
+/// 0, 0, 1, 0)`.
 pub fn fn_005da540(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
     e.call(CLOSE_CONSOLE, &args![]);
     let player = player(e);
@@ -668,10 +644,8 @@ pub fn fn_005da540(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
 }
 
 // Typed from 005da630
-/// `Script::ShowTutorialMenu` (Xbox PDB): when `005d4a40` holds (it always
-/// returns 1), parses an integer (the parse result is ignored; the local
-/// keeps 0 when it fails) and creates the tutorial menu for it
-/// (`TutorialMenu::Create(value, 0)`). Always succeeds.
+/// `Script::ShowTutorialMenu`: when `005d4a40` holds, parses an integer and creates the tutorial
+/// menu for it.
 pub fn script_show_tutorial_menu(e: &mut Engine, a: ScriptArgs) -> bool {
     if typed_call!(
         crate::scripts::FAMILY,
@@ -696,16 +670,7 @@ pub fn script_show_tutorial_menu(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005da690
-/// Parses a signed integer (default 0) and moves a selection along the chain
-/// of an actor's base form. With a non-zero count and a `thisObj` whose
-/// virtual test `0x218` holds, the chain starts at the node `00726070` gives
-/// for `base + 0x10c` (`base` being the word `007af430` gives for `thisObj`):
-/// a negative count follows [`fn_005da7d0`] links (adding one per step), a
-/// positive count follows [`fn_005da7f0`] links (subtracting one per step),
-/// and a missing link ends the walk. When the walk ended elsewhere than the
-/// start, `0060b240(base; node, thisObj or 0)` selects that node (the
-/// reference is passed only if the virtual test `0x100` holds) and
-/// `Character::Reset3D(thisObj)` runs. Succeeds once the parameters parse.
+/// Parses a signed integer and moves a selection along the chain of an actor's base form.
 pub fn fn_005da690(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([count]) = parse_params(e, a, [0]) else {
         return false;
@@ -783,17 +748,7 @@ pub fn fn_005da690(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005da810
-/// Parses a reference (default 0) and copies its selection position onto
-/// `thisObj`'s. Both references need a non-zero value and a true virtual
-/// test `0x218` (tested in that order), and the chain starts of their base
-/// forms (`00726070(base + 0x10c)`) must differ. Then the number of links
-/// `thisObj`'s start has through [`fn_005da7d0`] is counted, the source's
-/// start is walked to the end of the same links and back by that many
-/// [`fn_005da7f0`] links (fewer if the chain ends), the face-gen body
-/// textures of `thisObj`'s base are cleared
-/// (`BSFaceGenManager::ClearBodyTexturesFromPalette`), the node reached is
-/// selected for `thisObj`'s base (`0060b240(base; node, 0)`) and
-/// `Character::Reset3D(thisObj)` runs. Succeeds once the parameters parse.
+/// Parses a reference and copies its selection position onto `thisObj`'s.
 pub fn fn_005da810(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([source]) = parse_params(e, a, [0]) else {
         return false;
@@ -896,10 +851,7 @@ pub fn fn_005da810(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005dab90
-/// Parses a reference and an integer (both default 0). With a reference,
-/// [`fn_005dac10`] sets or clears its bit 0 of the byte at `+0x1e`
-/// (`integer == 0` sets it) and its virtual slot `0x48` is called with 2.
-/// Succeeds once the parameters parse.
+/// Parses a reference and an integer.
 pub fn fn_005dab90(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([reference, flag]) = parse_params(e, a, [0, 0]) else {
         return false;
@@ -920,14 +872,7 @@ pub fn fn_005dab90(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005dac80
-/// Without a `thisObj` it succeeds at once, without parsing. Otherwise it
-/// parses a reference, an integer (both default 0) and an integer (default
-/// 3). When the reference passes the virtual test `0x100` and has a process
-/// (`GetSavedAcquireObject`), `thisObj`'s virtual slot `0x1f4` is called with
-/// `(second integer, third integer, thisObj)`; it returns a pointer to three
-/// words, which the process's virtual slot `0xfc` receives after the
-/// reference: `(reference, word 0, word 1, word 2)`. Succeeds once the
-/// parameters parse.
+/// Without a `thisObj` it succeeds at once, without parsing.
 pub fn fn_005dac80(e: &mut Engine, a: ScriptArgs) -> bool {
     if a.this_obj.is_null() {
         return true;
@@ -956,10 +901,7 @@ pub fn fn_005dac80(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005dad70
-/// Sets the byte at `player + 0xdf2` to 1 ([`fn_005dadd0`]), then, when the
-/// `TES` singleton has a world space with a terrain manager, calls
-/// `006fd060` on the terrain manager. Always succeeds; none of the eight
-/// words is read.
+/// Sets the byte at `player + 0xdf2` to 1.
 pub fn fn_005dad70(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
     let player = player(e);
     typed_call!(
@@ -1115,12 +1057,7 @@ fn change_item_health(e: &mut Engine, this_obj: u32, item: u32, target: f32, cei
 }
 
 // Typed from 005dae10
-/// Parses a float (default 1.0), a percentage. For the equipped item
-/// ([`equipped_item`]) the target health is the item form's maximum health
-/// (`TESObjectWEAP::GetFormHealth(form; has mod effect 10)`) times the
-/// percentage divided by 100; [`change_item_health`] brings the item to it,
-/// a raise being limited to the maximum minus 1. Succeeds once the
-/// parameters parse.
+/// Parses a float, a percentage.
 pub fn fn_005dae10(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([percent]) = parse_params(e, a, [1.0f32.to_bits()]) else {
         return false;
@@ -1150,12 +1087,7 @@ pub fn fn_005dae10(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005daf90
-/// Parses a float (default 1.0), a percentage change. For the equipped item
-/// ([`equipped_item`]) the new fraction is (`GetItemHealth(1)` + percentage)
-/// / 100, at least 0; the target health is the maximum health of the item's
-/// form (`TESHealthForm::GetFormHealth`, unsigned) times the fraction, and
-/// [`change_item_health`] brings the item to it (no limit on a raise).
-/// Succeeds once the parameters parse.
+/// Parses a float, a percentage change.
 pub fn fn_005daf90(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([percent]) = parse_params(e, a, [1.0f32.to_bits()]) else {
         return false;
@@ -1194,8 +1126,7 @@ pub fn fn_005daf90(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005db270
-/// Clears the word at `011dcfa8` ([`fn_005db280`]) and succeeds; none of
-/// the eight words is read.
+/// Clears the word at `011dcfa8` and succeeds; none of the eight words is read.
 pub fn fn_005db270(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
     engine_core::typed_call!(
         crate::scripts::FAMILY,
@@ -1206,13 +1137,7 @@ pub fn fn_005db270(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
 }
 
 // Typed from 005db290
-/// `Script::DrawSkeleton` (Xbox PDB): parses three integers (default 0). A
-/// `thisObj` that casts to an actor (`TESObjectREFR` to `Actor`) with a
-/// non-zero word at `+0xac` has its skins faded
-/// (`Actor::FadeSkins(node from 0043fcd0, strength)`, strength 0.5 (the float
-/// at `01016248`) when any integer is non-zero, else 1.0), then
-/// `00c79d60(word at +0xac; first != 0, second != 0, third != 0)` is called.
-/// Succeeds once the parameters parse.
+/// `Script::DrawSkeleton`: parses three integers.
 pub fn script_draw_skeleton(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([first, second, third]) = parse_params(e, a, [0, 0, 0]) else {
         return false;
@@ -1273,9 +1198,7 @@ pub fn script_draw_skeleton(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005db490
-/// When the Pipboy exists (`Interface::GetPipboy`), sets its byte at
-/// `+0x16c` to 1 ([`fn_005db4c0`]). Always succeeds; none of the eight
-/// words is read.
+/// When the Pipboy exists, sets its byte at `+0x16c` to 1.
 pub fn fn_005db490(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
     let pipboy = e.call(INTERFACE_GET_PIPBOY, &args![]).u32();
     if pipboy != 0 {
@@ -1293,8 +1216,7 @@ pub fn fn_005db490(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
 }
 
 // Typed from 005db6c0
-/// Stores 1 in the byte at `011f5af1` ([`fn_005db6e0`]), closes the console
-/// (`Interface::CloseConsole`) and succeeds; none of the eight words is
+/// Stores 1 in the byte at `011f5af1`, closes the console and succeeds; none of the eight words is
 /// read.
 pub fn fn_005db6c0(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
     typed_call!(

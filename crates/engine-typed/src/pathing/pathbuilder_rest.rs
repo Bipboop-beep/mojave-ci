@@ -434,17 +434,7 @@ fn copy_node_locations(e: &mut Engine, near: u32, far: u32, near_copy: u32, far_
 }
 
 // Typed from 006ca0e0
-/// Builds the detailed path of the loaded run of virtual nodes from
-/// `index`: resets the solution (`006c93a0`), finds the run
-/// (`fn_006c9fc0`; none: returns true), stores it as the first and last
-/// loaded virtual node, builds the nodes (`fn_006ca850`). With the
-/// request's first tangent flag (`fn_006ca4c0`) on a run that starts at 0
-/// the first current node gets the start tangent (`006d99a0`); when the
-/// build succeeded, the request's byte +0x99 is set and the run ends at the
-/// last virtual node, the last current node gets the end tangent
-/// (`006da420`). `segment_word` is passed on to `fn_006ca850`, which does
-/// not read it. Returns whether the nodes were built (false also when
-/// nothing was and there are no current nodes).
+/// Builds the detailed path of the loaded run of virtual nodes from `index`.
 pub fn fn_006ca0e0(e: &mut Engine, this: Ptr<PathBuilder>, segment_word: u32, index: i32) -> bool {
     with_frame(e, 0x160, |e, f| {
         let sol = solution(e, this);
@@ -662,13 +652,6 @@ pub fn fn_006ca0e0(e: &mut Engine, this: Ptr<PathBuilder>, segment_word: u32, in
 }
 
 // Typed from 006ca500
-/// Splits the loaded virtual nodes (first to last loaded index) into
-/// `PathBuilder::VirtualNodeSegment`s appended to `segments` (cleared
-/// first): runs of nodes without bit 0 (`fn_006ca830`) are segments without
-/// navmeshes; a run with it is cut wherever two neighbouring nodes have
-/// different navmesh infos that do not list each other (the arrays at
-/// +0x24 and +0x34 of the info, `00719b20`). False when a node of such a
-/// run has no navmesh info.
 pub fn fn_006ca500(e: &mut Engine, this: Ptr<PathBuilder>, segments: u32) -> bool {
     with_frame(e, 0x98, |e, f| {
         engine_core::typed_call!(
@@ -825,14 +808,7 @@ pub fn fn_006ca500(e: &mut Engine, this: Ptr<PathBuilder>, segments: u32) -> boo
 }
 
 // Typed from 006ca850
-/// Builds the current nodes of the loaded virtual nodes segment by segment
-/// (`fn_006ca500`): a segment with navmeshes through `fn_006cb950`, one
-/// without (or one whose build failed) through `fn_006cec40`. Unless the
-/// request's byte +0xA1 is set (`fn_006caa20`), two navmesh segments in a
-/// row mark the solution incomplete and fail, and so does a failed navmesh
-/// segment. The code also compares the segment count with 0x100063 and
-/// then only clears a local nothing reads; the comparison's array size call
-/// is kept. The word argument is not read.
+/// Builds the current nodes of the loaded virtual nodes segment by segment.
 pub fn fn_006ca850(e: &mut Engine, this: Ptr<PathBuilder>, _unused_1: u32) -> bool {
     with_frame(e, 0x48, |e, f| {
         let segments = f.at(-0x24);
@@ -1025,14 +1001,8 @@ fn add_resolved_location(
 }
 
 // Typed from 006caa40
-/// Finds the start location of the segment that begins at virtual node
-/// `index` and appends it to `out`: when the path is not an update and the
-/// node is not the first, a location on the edge between the previous node
-/// and this one (`fn_006cde50`; for the first loaded node only when the
-/// previous one has bit 1, otherwise when this one lacks it); otherwise the
-/// node's own location (`add_resolved_location`), with `edges` for the
-/// edge search. Returns 1 on success, 2 on failure, or what
-/// `PathBuilder::BuildPathToValidNavMeshTriangle` returns.
+/// Finds the start location of the segment that begins at virtual node `index` and appends it to
+/// `out`.
 pub fn fn_006caa40(
     e: &mut Engine,
     this: Ptr<PathBuilder>,
@@ -1130,15 +1100,7 @@ pub fn fn_006caa40(
 }
 
 // Typed from 006cac90
-/// Finds the end location of the segment that ends at virtual node `index`
-/// and appends it to `out`: unless the node is the last virtual node, a
-/// location on the edge to the next node (`fn_006ce2d0`, also stored in
-/// the node; before the last loaded node only when the next one has bit 1,
-/// otherwise when this one is not a door node). Otherwise the node's own
-/// location; when the edge search (`006d4120`) returns 2, the first edge
-/// point within the target radius (planar) and the height limits becomes
-/// the location, and without one the path to a valid triangle is built.
-/// Returns 1 on success, 2 on failure.
+/// Finds the end location of the segment that ends at virtual node `index` and appends it to `out`.
 pub fn fn_006cac90(
     e: &mut Engine,
     this: Ptr<PathBuilder>,
@@ -1376,15 +1338,7 @@ pub fn fn_006cac90(
 }
 
 // Typed from 006cb050
-/// `PathBuilder::BuildPathToValidNavMeshTriangle` (Xbox PDB): with the
-/// ray-cast setting (`011d7404`) on, runs the edge search (`006d4120`):
-/// 0 fails (2), 1 appends `location` (1), 2 ray-casts from the edges to
-/// the location, queued on the path manager when on the tasklet thread,
-/// otherwise with a local `RayCastPathRequest` (type `!flag`) run until the
-/// search stops returning 0; 1 copies the path's nodes into `out`. With the
-/// setting off, the closest point on a navmesh triangle (`fn_006cdb40`) is
-/// appended after `location`. Returns 1 or 2 (or the path manager's
-/// result).
+/// `PathBuilder::BuildPathToValidNavMeshTriangle`.
 pub fn path_builder_build_path_to_valid_nav_mesh_triangle(
     e: &mut Engine,
     this: Ptr<PathBuilder>,
@@ -1699,17 +1653,7 @@ fn edge_gap(
 }
 
 // Typed from 006cb950
-/// Builds the current nodes of a navmesh segment from virtual node `first`
-/// to `last`: the start locations (`fn_006caa40`) and end locations
-/// (`fn_006cac90`); with a short span (shorter than the end gaps times a
-/// factor, or a failed end that is closer than the short-span limit) a
-/// straight ray-cast path is tried first. Otherwise the start locations,
-/// the navmesh path (`fn_006cc5e0`) and the end locations (reversed) are
-/// appended, with a pulled end point (`fn_006cb6a0`) when the end failed;
-/// a navmesh path that fails with 2 retries the straight path when the
-/// span is short and the radius setting (`011d6ef0`) is above the actor
-/// radius and the line of sight is blocked. Returns whether the solution
-/// is complete.
+/// Builds the current nodes of a navmesh segment from virtual node `first` to `last`.
 pub fn fn_006cb950(e: &mut Engine, this: Ptr<PathBuilder>, first: u32, last: u32) -> bool {
     with_frame(e, 0x160, |e, f| {
         let arrays = SegmentArrays {
@@ -2264,16 +2208,7 @@ fn reaches_goal_node(
 }
 
 // Typed from 006cc5e0
-/// Builds the navmesh part of a segment between the locations `start` and
-/// `goal` (virtual nodes `first` to `last`). With the direct-line setting
-/// (`011d73d8`) on, no avoid nodes and the request bytes +0x99 and +0xA2
-/// clear, a free straight line (`fn_006cd1f0`) ends it (0). Otherwise the
-/// navmeshes of the path are collected and up to the request's word +0xA8
-/// (clamped to 1..10) attempts are made: the navmesh search
-/// (`fn_006cd670`; on failure the end of the triangles found becomes the
-/// goal, when it reaches the goal node or later attempts allow it), then
-/// the smoothing (`fn_006cd8a0`). Returns 1 when the solution was marked
-/// incomplete, 0 when not, 2 on failure.
+/// Builds the navmesh part of a segment between the locations `start` and `goal`.
 pub fn fn_006cc5e0(
     e: &mut Engine,
     this: Ptr<PathBuilder>,
@@ -2894,13 +2829,8 @@ fn closest_portal_triangle(
 }
 
 // Typed from 006cde50
-/// Finds the location where the path enters the navmesh of virtual node
-/// `node` coming from `previous` and stores it in `out`: for a node with
-/// bit 1, the edge point (`edge_point`) of the edge near `previous`
-/// (`00697010` with flag 1); otherwise the centre of the portal triangle
-/// towards `previous`'s navmesh info that `closest_portal_triangle` picks
-/// (measured from the request's origin). False when the node's navmesh
-/// does not load or nothing is found.
+/// Finds the location where the path enters the navmesh of virtual node `node` coming from
+/// `previous` and stores it in `out`.
 pub fn fn_006cde50(
     e: &mut Engine,
     this: Ptr<PathBuilder>,
@@ -3126,13 +3056,8 @@ fn lift_to_ground(e: &mut Engine, holder: u32, point: u32, height_slot: u32) {
 }
 
 // Typed from 006ce2d0
-/// Finds the location where the path leaves the navmesh of virtual node
-/// `node` towards `next` and stores it in `out`: for a node with bit 1,
-/// the edge point of the edge near `next` (`00697010` with flag 0);
-/// otherwise the centre of the portal triangle towards `next`'s navmesh
-/// info picked by `closest_portal_triangle` (measured from the request's
-/// destination). Either point is lifted to the ground height when below
-/// it. False when the node's navmesh does not load or nothing is found.
+/// Finds the location where the path leaves the navmesh of virtual node `node` towards `next` and
+/// stores it in `out`.
 pub fn fn_006ce2d0(e: &mut Engine, this: Ptr<PathBuilder>, node: u32, next: u32, out: u32) -> bool {
     with_frame(e, 0x168, |e, f| {
         let location = node_location(e, node);

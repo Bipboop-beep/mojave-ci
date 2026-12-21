@@ -3,11 +3,7 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 // Typed from 004da3f0
-/// Loads a counted array from the save (`ECX` is the object, no stack words): the count byte
-/// at +0x0 through the load buffer (`008579e0` on the object at `011de45c`, one byte), then a
-/// block of that many 0x1C-byte entries (`operator new`, a size of `0xFFFFFFFF` when the
-/// multiplication overflows; each entry built by `0055a400` through the vector constructor
-/// `00401050`, or null when the allocation fails) into +0x4, and the entries' bytes into it.
+/// Loads a counted array from the save.
 pub fn fn_004da3f0(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let buffer = e.global::<u32>(0x011d_e45c);

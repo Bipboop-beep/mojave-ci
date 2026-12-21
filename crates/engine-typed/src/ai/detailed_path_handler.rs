@@ -321,26 +321,6 @@ fn door_filter_hit(e: &Engine, filter: Ptr) -> bool {
 }
 
 // Typed from 009e8000
-/// `DetailedActorPathHandler::CheckGoalReached` (Xbox PDB): 5 when the
-/// actor has reached the goal, 2 when the path failed on the goal's height,
-/// otherwise 0.
-///
-/// While `bEndUpdatePath` is set the path's end is still being updated:
-/// near the end (the current node two before the last and within 160 units
-/// of the next one, or past it) the check `006d5340` decides (1: the goal;
-/// 2 or 3: `bEndUpdatePath` from the end node's flag 4 and the mover's
-/// `iNextNode` from the path's dword at +0x1C; else `bEndUpdatePath` ends).
-///
-/// Otherwise the goal is the end node's point (or, when the path's byte at
-/// +0x40 is clear and its dword at +0x1C names its last node, that node's
-/// point); it is reached within `fGoalRadiusSqr` (horizontal, squared).
-/// With the request's byte at +0x9C set and both the radius and the
-/// distance above 25, a tether point that has stopped moving towards the
-/// goal while there is no avoidance and no block does not count. Then the
-/// height difference decides: against the request's float at +0x70, or,
-/// with the actor's byte at +0x14D set, against the smaller of that and
-/// the actor's height. An actor two nodes or less from the end with too
-/// large a difference fails (and the reason is logged).
 pub fn detailed_actor_path_handler_check_goal_reached(e: &mut Engine, this: Ptr<H>) -> u32 {
     if e.get(this, H::bEndUpdatePath) {
         return check_goal_while_updating_end(e, this);
@@ -762,9 +742,7 @@ fn check_goal_while_updating_end(e: &mut Engine, this: Ptr<H>) -> u32 {
 }
 
 // Typed from 009e8790
-/// Resets the movement of this frame: `MoveMode` from the mover
-/// (`009dd130`), `MoveDelta` and `LastFrameMinMoveDelta` to the "no point"
-/// value, `fLastFrameMinMoveDelta` 0.
+/// Resets the movement of this frame.
 pub fn fn_009e8790(e: &mut Engine, this: Ptr<H>) {
     let mover = mover_of(e, this);
     let mode = typed_call!(
@@ -779,16 +757,8 @@ pub fn fn_009e8790(e: &mut Engine, this: Ptr<H>) {
 }
 
 // Typed from 009e8800
-/// `DetailedActorPathHandler::WarpToNextNode` (Xbox PDB): moves the actor
-/// straight to the tether point when that is safe. Not with a request whose
-/// float at +0x68 is above 100 or a path without nodes. A tether point less
-/// than 128 units away (horizontally) is pushed further first; then the
-/// tether point must be at least 64 away, and the path's end at least the
-/// actor's `008be350` float times 0.6 from it when the path's byte at +0x40
-/// is set (else 0). The line from the actor to the tether point is checked
-/// with a `DoorInPathFilter` for no door (`Pathing::CheckLineOfSight`);
-/// without a hit the mover moves the actor there
-/// (`ActorMover::MoveActorToLocation`) and the result is `true`.
+/// `DetailedActorPathHandler::WarpToNextNode`: moves the actor straight to the tether point when
+/// that is safe.
 pub fn detailed_actor_path_handler_warp_to_next_node(e: &mut Engine, this: Ptr<H>) -> bool {
     if request_of(e, this) != 0 {
         let request = request_of(e, this);
