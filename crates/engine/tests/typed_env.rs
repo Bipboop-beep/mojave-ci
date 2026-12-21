@@ -2672,3 +2672,6 @@ mod collision_tests;
 
 #[path = "typed_env/balance.rs"]
 mod balance_tests;
+
+#[path = "typed_env/picker.rs"]
+mod picker_tests;

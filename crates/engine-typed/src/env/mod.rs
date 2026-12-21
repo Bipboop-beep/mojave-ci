@@ -26,6 +26,7 @@ pub mod havokstream;
 pub mod impact;
 pub mod loadedareabound;
 pub mod material;
+pub mod picker;
 pub mod shape;
 pub mod trap;
 pub mod vector;
@@ -58,6 +59,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         .chain(impact::funcs())
         .chain(loadedareabound::funcs())
         .chain(material::funcs())
+        .chain(picker::funcs())
         .chain(shape::funcs())
         .chain(trap::funcs())
         .chain(vector::funcs())
