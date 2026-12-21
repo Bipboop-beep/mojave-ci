@@ -424,8 +424,9 @@ pub fn fn_004a7cf0(e: &mut Engine, this: Ptr<BGSSceneInfo>, index: i32) -> u32 {
 /// of each object whose model has geometry data to `counter_2c`
 /// (`this + 0x30`).
 ///
-/// Two `NiTMap`s with 0x25 buckets are built on the stack and destroyed at
-/// the end (the exception frame is not translated). The compiler kept two
+/// Two `NiTMap`s with 0x25 buckets are built on the stack (with the found
+/// flag, at the exe's offsets) and destroyed at the end (the exception frame
+/// is not translated). The compiler kept two
 /// dead stores (a counter of references not yet in the cell map and a flag
 /// after the final lookup of `cell`); only the lookups remain.
 pub fn fn_004a7d20(e: &mut Engine, this: Ptr<BGSSceneInfo>, cell: u32) {
@@ -468,35 +469,31 @@ pub fn fn_004a7d20(e: &mut Engine, this: Ptr<BGSSceneInfo>, cell: u32) {
                     e.mem.set_u32(this.addr() + 0x24, count);
                     e.call(MAP_SET_AT, &args![reference_map, reference, 1u32]);
                 }
-                let parent = e.call(0x008d_6f30, &args![reference]).u32();
-                e.call(MAP_SET_AT, &args![cell_map, parent, 1u32]);
-                inner = inner_next;
+                e.call(MAP_GET_AT, &args![cell_map, cell, flag]);
             }
-            e.call(MAP_GET_AT, &args![cell_map, cell, flag]);
+            e.call(MAP_REMOVE_ALL, &args![cell_map]);
+            node = next;
         }
-        e.call(MAP_REMOVE_ALL, &args![cell_map]);
-        node = next;
-    }
 
-    let mut object_node = e.call(0x0054_5710, &args![cell]).u32();
-    while object_node != 0 {
-        let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, object_node));
-        let form = e.mem.u32(slot);
-        if form == 0 {
-            break;
-        }
-        let owner_object = e.vcall(form, SLOT_FORM_OWNER_OBJECT, &[]).u32();
-        if owner_object != 0 && e.vcall(owner_object, SLOT_AS_REFERENCE_NODE, &[]).u32() != 0 {
-            let model = e.call(0x0043_b4a0, &args![owner_object, 0u32]).u32();
-            let geometry_data = e.vcall(model, SLOT_GEOMETRY_DATA, &[]).u32();
-            if geometry_data != 0 {
-                let estimate = geometry_memory_estimate(e, Ptr::new(geometry_data));
-                let total = e.mem.u32(this.addr() + 0x30).wrapping_add(estimate);
-                e.mem.set_u32(this.addr() + 0x30, total);
+        let mut object_node = e.call(0x0054_5710, &args![cell]).u32();
+        while object_node != 0 {
+            let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, object_node));
+            let form = e.mem.u32(slot);
+            if form == 0 {
+                break;
             }
+            let owner_object = e.vcall(form, SLOT_FORM_OWNER_OBJECT, &[]).u32();
+            if owner_object != 0 && e.vcall(owner_object, SLOT_AS_REFERENCE_NODE, &[]).u32() != 0 {
+                let model = e.call(0x0043_b4a0, &args![owner_object, 0u32]).u32();
+                let geometry_data = e.vcall(model, SLOT_GEOMETRY_DATA, &[]).u32();
+                if geometry_data != 0 {
+                    let estimate = geometry_memory_estimate(e, Ptr::new(geometry_data));
+                    let total = e.mem.u32(this.addr() + 0x30).wrapping_add(estimate);
+                    e.mem.set_u32(this.addr() + 0x30, total);
+                }
+            }
+            object_node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, object_node));
         }
-        object_node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, object_node));
-    }
 
     e.call(MAP_REMOVE_ALL, &args![reference_map]);
     e.call(REFERENCE_FLAG_MAP_DESTROY, &args![reference_map]);
@@ -597,11 +594,34 @@ pub fn bgs_scene_info_collect_scene_data_from_addon_nodes(e: &mut Engine, this: 
                     Ptr::NULL,
                 );
             }
+            e.call(STRING_COPY, &args![path, 0x104u32, MESHES_PREFIX]);
+            let file_name = e.vcall(name_holder, 0x14, &[]).u32();
+            e.call(STRING_APPEND, &args![path, 0x104u32, file_name]);
             let loader = e.global::<u32>(MODEL_LOADER);
-            e.call(0x0045_a5e0, &args![loader, path]);
+            let model = e
+                .call(
+                    0x0044_7080,
+                    &args![loader, path, 0u32, 1u32, 0u32, 0u32, 0u32],
+                )
+                .u32();
+            if model != 0 {
+                if !e.call(0x00c5_11f0, &args![model]).bool() {
+                    let element = e
+                        .call(0x004a_95b0, &args![SCENE_DATA_ADDON_NODES, index])
+                        .u32();
+                    let root = e
+                        .call(0x0065_3270, &args![TYPE_ADDON_MODEL_ROOT, model])
+                        .u32();
+                    e.call(
+                        0x004a_82d0,
+                        &args![this, Ptr::<()>::new(root), element, false, 0u32],
+                    );
+                }
+                let loader = e.global::<u32>(MODEL_LOADER);
+                e.call(0x0045_a5e0, &args![loader, path]);
+            }
         }
-        e.mem.free(path);
-    }
+    });
 }
 
 // Translated from 004a8230 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -627,7 +647,7 @@ pub fn bgs_scene_info_collect_scene_data_from_node(
             leaf::word_at_8(e, SCENE_DATA_ADDON_NODES)
         ) == 0
     {
-        bgs_scene_info_collect_scene_data_from_addon_nodes(e, this);
+        e.call(0x004a_80c0, &args![this]);
     }
     let data = this.byte_add(4);
     e.call(MEMSET, &args![data, 0u32, SCENE_DATA_SIZE]);
@@ -801,7 +821,7 @@ pub fn bgs_scene_info_collect_scene_data_recursive(
                             0
                         };
                         if model != 0 {
-                            let sum = fn_004a9240(e, Ptr::new(model));
+                            let sum = e.call(0x004a_9240, &args![model]).u32();
                             bump(e, data, SceneInfoDataStruct::counter_3c, sum);
                         }
                     }
@@ -813,13 +833,9 @@ pub fn bgs_scene_info_collect_scene_data_recursive(
             let children = e.call(0x0043_b480, &args![as_node]).u32();
             for child_index in 0..children {
                 let child = e.call(0x0043_b4a0, &args![as_node, child_index]).u32();
-                bgs_scene_info_collect_scene_data_recursive(
-                    e,
-                    this,
-                    Ptr::new(child),
-                    data_param,
-                    false,
-                    Ptr::new(as_node),
+                e.call(
+                    0x004a_82d0,
+                    &args![this, Ptr::<()>::new(child), data_param, false, as_node],
                 );
             }
         } else {
@@ -889,17 +905,16 @@ fn collect_geometry(e: &mut Engine, data: Ptr<SceneInfoDataStruct>, geometry: u3
         }
     }
 
-    // The same property, kept only if its word at +0x1c is 8 to 12: its
-    // active lights are counted per light.
-    let lit = if property == 0 {
-        0
+    // The same property, kept only if its word at +0x1c is 8 to 12 (the
+    // exe reads the word again for the upper bound): its active lights are
+    // counted per light.
+    let lit = if property != 0
+        && e.call(0x0044_1110, &args![property]).i32() >= 8
+        && e.call(0x0044_1110, &args![property]).i32() <= 0x0c
+    {
+        property
     } else {
-        let range = e.call(0x0044_1110, &args![property]).i32();
-        if (8..=0x0c).contains(&range) {
-            property
-        } else {
-            0
-        }
+        0
     };
     if lit != 0 {
         e.call(0x00b7_0790, &args![lit]);
@@ -1000,8 +1015,8 @@ pub fn fn_004a9100(e: &mut Engine) -> u32 {
 /// memory budget [`fn_004a9100`] if `actor_budget`, else the area budget
 /// [`fn_004a9050`]) as `"%.2f%% (<amount> / %.2f MB)"`, where the amount is
 /// in bytes up to 1024, in KB up to 1048576 and in MB above (the budget is
-/// always shown in MB). x87 `float` stores are modelled by rounding the
-/// intermediate results to `f32`.
+/// always shown in MB). The arithmetic is the exe's x87 code under the
+/// thread's control word: each result stored as a `float` is rounded there.
 pub fn bgs_scene_info_build_m_number_string(
     e: &mut Engine,
     value: f32,
@@ -1013,17 +1028,27 @@ pub fn bgs_scene_info_build_m_number_string(
     } else {
         e.inline_helper().call(0x004a_9050, &args![]).u32()
     };
-    // `FILD` of the unsigned budget, stored as a `float`.
-    let mut budget_bytes = budget as f32;
+    // `FILD` of the budget zero-extended to 64 bits, stored as a `float`.
+    let budget_bytes = x87_store32(f64::from(budget));
     let hundred: f64 = e.global(HUNDRED);
     let megabyte: f64 = e.global(MEGABYTE);
     let kilobyte: f64 = e.global(KILOBYTE);
-    let percent = ((value as f64 * hundred) / budget_bytes as f64) as f32;
-    budget_bytes = (budget_bytes as f64 / megabyte) as f32;
-    let (format, shown) = if value as f64 > megabyte {
-        (FORMAT_MEGABYTES, (value as f64 / megabyte) as f32)
-    } else if value as f64 > kilobyte {
-        (FORMAT_KILOBYTES, (value as f64 / kilobyte) as f32)
+    let value = value.to_bits();
+    let percent = x87_store32(x87_div(
+        x87_mul(x87_load32(value), hundred),
+        x87_m32(budget_bytes),
+    ));
+    let budget_megabytes = x87_store32(x87_div(x87_load32(budget_bytes), megabyte));
+    let (format, shown) = if x87_load32(value) > megabyte {
+        (
+            FORMAT_MEGABYTES,
+            x87_store32(x87_div(x87_load32(value), megabyte)),
+        )
+    } else if x87_load32(value) > kilobyte {
+        (
+            FORMAT_KILOBYTES,
+            x87_store32(x87_div(x87_load32(value), kilobyte)),
+        )
     } else {
         (FORMAT_BYTES, value)
     };
@@ -1032,9 +1057,9 @@ pub fn bgs_scene_info_build_m_number_string(
         &args![
             text,
             format,
-            percent as f64,
-            shown as f64,
-            budget_bytes as f64
+            x87_load32(percent),
+            x87_load32(shown),
+            x87_load32(budget_megabytes)
         ],
     );
 }
@@ -1066,7 +1091,7 @@ pub fn fn_004a9240(e: &mut Engine, object: Ptr) -> u32 {
                     if child == 0 {
                         break;
                     }
-                    total = total.wrapping_add(fn_004a9240(e, Ptr::new(child)));
+                    total = total.wrapping_add(e.call(0x004a_9240, &args![child]).u32());
                     position = e.vcall(container, 0x0c, &args![position]).u32() as i32;
                 }
             });
@@ -1143,7 +1168,7 @@ pub fn ni_t_map_tes_object_cell_p_bool_scalar_deleting_destructor(
 pub fn fn_004a9690(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, element: Ptr) {
     let size = e.get(this, BSSimpleArray::iSize);
     if index == size {
-        fn_004a9a60(e, this, element);
+        e.call(0x004a_9a60, &args![this, element]);
         return;
     }
     if e.call(ARRAY_IS_FULL, &args![this]).bool() {
@@ -1159,12 +1184,14 @@ pub fn fn_004a9690(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, element
         );
         let size = e.get(this, BSSimpleArray::iSize);
         let old_buffer = e.get(this, BSSimpleArray::pBuffer);
-        fn_004a9b50(
-            e,
-            this,
-            element_address(new_buffer, index + 1),
-            element_address(old_buffer, index),
-            size.wrapping_sub(index),
+        e.call(
+            0x004a_9b50,
+            &args![
+                this,
+                element_address(new_buffer, index + 1),
+                element_address(old_buffer, index),
+                size.wrapping_sub(index)
+            ],
         );
         e.call(ARRAY_FREE_BUFFER, &args![this]);
         e.set(this, BSSimpleArray::pBuffer, new_buffer);
@@ -1172,12 +1199,14 @@ pub fn fn_004a9690(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, element
     } else {
         let size = e.get(this, BSSimpleArray::iSize);
         let buffer = e.get(this, BSSimpleArray::pBuffer);
-        fn_004a9b50(
-            e,
-            this,
-            element_address(buffer, index + 1),
-            element_address(buffer, index),
-            size.wrapping_sub(index),
+        e.call(
+            0x004a_9b50,
+            &args![
+                this,
+                element_address(buffer, index + 1),
+                element_address(buffer, index),
+                size.wrapping_sub(index)
+            ],
         );
         let buffer = e.get(this, BSSimpleArray::pBuffer);
         e.inline_helper().call(
@@ -2488,8 +2517,8 @@ mod tests {
         assert_eq!(*inserted.borrow(), vec![(ANIMATED_3D_LIST, 0x1234_5678)]);
         // Two children plus this call each end with the TES call.
         assert_eq!(calls_to(&e, 0x0045_a1c0).len(), 3);
-        let top_level = calls_to(&e, 0x004a_82d0);
-        assert_eq!(top_level.len(), 1, "the children are direct calls");
+        let walks = calls_to(&e, 0x004a_82d0);
+        assert_eq!(walks.len(), 3, "this call and the two children");
     }
 
     #[test]
@@ -2635,6 +2664,24 @@ mod tests {
         assert_eq!(e.mem.u32(info.addr() + 4 + 0x38), 0);
         assert!(calls_to(&e, 0x004a_2020).is_empty());
         assert!(calls_to(&e, 0x00b7_0590).is_empty());
+    }
+
+    #[test]
+    fn the_lit_range_reads_the_property_word_again_for_its_upper_bound() {
+        // The visited test reads the word once; the range 8 to 12 reads it
+        // twice when the lower bound holds, once when it doesn't.
+        for (word, reads) in [(9u32, 3usize), (5, 2)] {
+            let mut e = recursion_engine();
+            let info: Ptr<BGSSceneInfo> = e.new_object();
+            let geometry = object_with(&mut e, &[(SLOT_GEOMETRY_DATA, 0)]);
+            let node = object_with(&mut e, &[(SLOT_AS_NODE, 0), (SLOT_AS_GEOMETRY, geometry)]);
+            let property = object_with(&mut e, &[(SLOT_VISIT, 0)]);
+            e.register_double(0x00a5_9d30, move |_, _| eax(property));
+            e.register_double(0x0044_1110, move |_, _| eax(word));
+            e.call_log = Some(vec![]);
+            collect(&mut e, info, node, false);
+            assert_eq!(calls_to(&e, 0x0044_1110).len(), reads, "word {word}");
+        }
     }
 
     #[test]
@@ -2810,6 +2857,25 @@ mod tests {
         let call = calls.borrow()[0];
         assert_eq!(call.1, FORMAT_MEGABYTES);
         assert_eq!(call.2, [50.0, 1.5, 3.0]);
+    }
+
+    #[test]
+    fn m_number_string_rounds_each_x87_step_to_the_control_words_precision() {
+        // 672.6868... * 100 / 3: at 24-bit precision the product is rounded
+        // before the divide, which moves the stored float one step down.
+        let value = f32::from_bits(0x4428_2bf5);
+        for (word, percent) in [
+            (engine_core::x87::DEFAULT_CONTROL_WORD, 22422.89453125),
+            (0x007f, 22422.892578125),
+        ] {
+            let mut e = budget_engine(0);
+            e.mem.set_u32(SETTING_ACTOR_MEMORY_BUDGET + 4, 3);
+            let calls = capture_format(&mut e);
+            engine_core::x87::set_control_word(word);
+            e.call(0x004a_9120, &args![value, Ptr::<()>::new(0x5000), true]);
+            engine_core::x87::set_control_word(engine_core::x87::DEFAULT_CONTROL_WORD);
+            assert_eq!(calls.borrow()[0].2[0], percent, "control word {word:#06x}");
+        }
     }
 
     // ---- Model score ---------------------------------------------------

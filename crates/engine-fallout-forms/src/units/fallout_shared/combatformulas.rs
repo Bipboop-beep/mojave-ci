@@ -7,12 +7,14 @@
 //! - Every function is `cdecl` (arguments on the stack, `this`-less) unless
 //!   it takes `this`: the thiscall ones are the plain field getters and
 //!   flag tests (`fn_00644640`, `fn_006450c0`, ...), which take `ECX`.
-//! - The float code is x87: intermediate results are computed in `f64`
-//!   (the game's x87 control word rounds to 53 bits) and rounded to `f32`
-//!   wherever the code stores a `float` (`FSTP dword`). A `FLD`/`FSTP` copy of
-//!   a `float` turns a signalling NaN into a quiet one ([`x87_quiet_bits`]).
-//!   Comparisons use the status word the exe tests ([`x87_compare`] and
-//!   [`parity_even`], which `JP`/`JNP` read), so NaN behaves as in the game.
+//! - The float code is x87: each `FADD`/`FSUB`/`FMUL`/`FDIV` goes through
+//!   `x87_add`/`x87_sub`/`x87_mul`/`x87_div`, which round to the thread's
+//!   control word (53 bits on the main thread, 24 on the AI threads), and the
+//!   result is rounded to `f32` wherever the code stores a `float`
+//!   (`FSTP dword`). A `FLD`/`FSTP` copy of a `float` turns a signalling NaN
+//!   into a quiet one ([`x87_quiet_bits`]). Comparisons use the status word
+//!   the exe tests ([`x87_compare`] and [`parity_even`], which `JP`/`JNP`
+//!   read), so NaN behaves as in the game.
 //! - Game settings are read through `00403e20` (a pointer to the setting's
 //!   value), named after the strings their static initializers register
 //!   (`SETTING_*`; the integer ones go through `0043d4d0`).
@@ -459,7 +461,7 @@ pub fn fn_00644540(e: &mut Engine, value: f32, _unused_1: u32, hand: bool) -> f3
     } else {
         setting(e, SETTING_AI_MELEE_WEAPON_MULT)
     };
-    (value as f64 * multiplier as f64) as f32
+    x87_mul(value as f64, multiplier as f64) as f32
 }
 
 // Translated from 00644580 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -484,7 +486,7 @@ pub fn fn_00644580(
     let skill_base = e.call(0x0064_4660, &engine_core::args![style]).f32();
     let base_and_chance = skill_base as f64 + block_chance_double;
     let skill_mult = e.call(COMBAT_STYLE_BLOCK_SKILL_MULT, &args![style]).f64();
-    let mut score = (skill_mult * skill_fraction as f64 + base_and_chance) as f32;
+    let mut score = x87_add(x87_mul(skill_mult, skill_fraction as f64), base_and_chance) as f32;
     let situation_mult = if attacking {
         e.call(COMBAT_STYLE_BLOCK_DURING_ATTACK_MULT, &args![style])
             .f32()
@@ -492,7 +494,7 @@ pub fn fn_00644580(
         e.call(COMBAT_STYLE_BLOCK_NO_ATTACK_MULT, &args![style])
             .f32()
     };
-    score = (score as f64 * situation_mult as f64) as f32;
+    score = x87_mul(score as f64, situation_mult as f64) as f32;
     let result = if flag_14 {
         score as f64
     } else {
@@ -502,7 +504,10 @@ pub fn fn_00644580(
             e.global::<f32>(QUARTER_FLOAT)
         };
         let no_shield = setting(e, SETTING_BLOCK_SCORE_NO_SHIELD_MULT);
-        score as f64 * no_shield as f64 * attack_factor as f64
+        x87_mul(
+            x87_mul(score as f64, no_shield as f64),
+            attack_factor as f64,
+        )
     };
     result as f32
 }
@@ -539,7 +544,7 @@ pub fn fn_00644680(
     blocking: bool,
 ) -> f32 {
     let hundred: f64 = e.global(HUNDRED_DOUBLE);
-    let skill_fraction = (skill as f64 / hundred) as f32;
+    let skill_fraction = x87_div(skill as f64, hundred) as f32;
     let recoil_stagger_bonus = if recoil_stagger {
         x87_quiet(e.call(0x0064_4790, &engine_core::args![style]).f32())
     } else {
@@ -557,25 +562,31 @@ pub fn fn_00644680(
     };
     let skill_base = e.call(COMBAT_STYLE_ATTACK_SKILL_BASE, &args![style]).f64();
     let skill_mult = e.call(COMBAT_STYLE_ATTACK_SKILL_MULT, &args![style]).f64();
-    let skill_term = (skill_mult * skill_fraction as f64 + skill_base) as f32;
+    let skill_term = x87_add(x87_mul(skill_mult, skill_fraction as f64), skill_base) as f32;
     let attack_chance = e.call(COMBAT_STYLE_ATTACK_CHANCE, &args![style]).u8() as i8;
-    let mut score = (((attack_chance as f64 + recoil_stagger_bonus as f64)
-        + unconscious_bonus as f64)
-        + hand_bonus as f64
-        + skill_term as f64) as f32;
+    let mut score = x87_add(
+        x87_add(
+            x87_add(
+                x87_add(attack_chance as f64, recoil_stagger_bonus as f64),
+                unconscious_bonus as f64,
+            ),
+            hand_bonus as f64,
+        ),
+        skill_term as f64,
+    ) as f32;
     let situation_mult = if attacking {
         e.call(0x0064_47d0, &engine_core::args![style]).f32()
     } else {
         e.call(COMBAT_STYLE_ATTACK_NO_ATTACK_MULT, &args![style])
             .f32()
     };
-    score = (score as f64 * x87_quiet(situation_mult) as f64) as f32;
+    score = x87_mul(score as f64, x87_quiet(situation_mult) as f64) as f32;
     let blocking_mult = if blocking {
         x87_quiet(e.call(0x0064_47f0, &engine_core::args![style]).f32())
     } else {
         1.0
     };
-    (score as f64 * blocking_mult as f64) as f32
+    x87_mul(score as f64, blocking_mult as f64) as f32
 }
 
 // Translated from 00644790 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -689,12 +700,12 @@ pub fn fn_00644970(e: &mut Engine, this: Ptr) -> f32 {
 pub fn fn_00644990(e: &mut Engine, style: Ptr, skill: i32, fatigue: f32, attacking: bool) -> f32 {
     let skill_double = skill as f64;
     let speed_mult = e.call(COMBAT_STYLE_DODGE_SPEED_MULT, &args![style]).f64();
-    let speed_term = speed_mult * skill_double;
+    let speed_term = x87_mul(speed_mult, skill_double);
     let speed_base = e.call(COMBAT_STYLE_DODGE_SPEED_BASE, &args![style]).f64();
-    let speed = (speed_base + speed_term) as f32;
-    let one_minus_fatigue = 1.0 - fatigue as f64;
+    let speed = x87_add(speed_base, speed_term) as f32;
+    let one_minus_fatigue = x87_sub(1.0, fatigue as f64);
     let fatigue_mult = e.call(COMBAT_STYLE_DODGE_FATIGUE_MULT, &args![style]).f64();
-    let fatigue_term = fatigue_mult * one_minus_fatigue;
+    let fatigue_term = x87_mul(fatigue_mult, one_minus_fatigue);
     let fatigue_base = e.call(COMBAT_STYLE_DODGE_FATIGUE_BASE, &args![style]).f64();
     let fatigue_part = (fatigue_base + fatigue_term) as f32;
     let dodge_chance = e.call(0x0064_4a30, &engine_core::args![style]).u8() as i8;
@@ -705,7 +716,7 @@ pub fn fn_00644990(e: &mut Engine, style: Ptr, skill: i32, fatigue: f32, attacki
         e.call(COMBAT_STYLE_DODGE_NO_ATTACK_MULT, &args![style])
             .f32()
     };
-    score = (score as f64 * x87_quiet(situation_mult) as f64) as f32;
+    score = x87_mul(score as f64, x87_quiet(situation_mult) as f64) as f32;
     score
 }
 
@@ -753,9 +764,9 @@ pub fn fn_00644a70(
             .f32()
     };
     let decision_base = setting(e, SETTING_AI_DODGE_DECISION_BASE);
-    let scale = decision_base as f64 * first_mult as f64;
+    let scale = x87_mul(decision_base as f64, first_mult as f64);
     let roll = (random(e) % 5 + 1) as f64;
-    let mut first_score = (roll * scale) as f32;
+    let mut first_score = x87_mul(roll, scale) as f32;
 
     let second_mult = if flag_0c {
         e.call(
@@ -768,9 +779,9 @@ pub fn fn_00644a70(
             .f32()
     };
     let decision_base = setting(e, SETTING_AI_DODGE_DECISION_BASE);
-    let scale = decision_base as f64 * second_mult as f64;
+    let scale = x87_mul(decision_base as f64, second_mult as f64);
     let roll = (random(e) % 5 + 1) as f64;
-    let mut second_score = (roll * scale) as f32;
+    let mut second_score = x87_mul(roll, scale) as f32;
 
     if mask_24 & 2 != 0 || flag_20 {
         first_score = 0.0;
@@ -785,9 +796,9 @@ pub fn fn_00644a70(
         1.0
     };
     let decision_base = setting(e, SETTING_AI_DODGE_DECISION_BASE);
-    let scale = decision_base as f64 * favor as f64;
+    let scale = x87_mul(decision_base as f64, favor as f64);
     let roll = (random(e) % 5 + 1) as f64;
-    let third_score = (roll * scale) as f32;
+    let third_score = x87_mul(roll, scale) as f32;
 
     let half: f64 = e.global(HALF_DOUBLE);
     let one_and_a_half: f64 = e.global(ONE_AND_A_HALF_DOUBLE);
@@ -805,13 +816,13 @@ pub fn fn_00644a70(
         return 2;
     }
     // 00644bc4: `FCOMPP value_18 * 0.5, value_14`, `TEST AH, 0x41`, `JNZ 00644be7`.
-    if x87_compare(value_18 * half, value_14) & 0x41 == 0 {
+    if x87_compare(x87_mul(value_18, half), value_14) & 0x41 == 0 {
         return 2;
     }
     // 00644be7: three tests that each jump to the random section (`JP`) unless they pass.
     let random_section = parity_even(x87_compare(first, second) & 0x05)
         || parity_even(x87_compare(third, second) & 0x05)
-        || parity_even(x87_compare(value_18 * one_and_a_half, value_14) & 0x05);
+        || parity_even(x87_compare(x87_mul(value_18, one_and_a_half), value_14) & 0x05);
     if !random_section {
         return 1;
     }
@@ -867,7 +878,7 @@ pub fn combat_formulas_calc_weapon_damage(
         (skill, quality as f32)
     };
     let damage_mult = setting(e, SETTING_DAMAGE_WEAPON_MULT);
-    let weapon_damage = (damage_mult as f64 * quality as f64) as f32;
+    let weapon_damage = x87_mul(damage_mult as f64, quality as f64) as f32;
 
     let mut attack_bonus = 0.0f32;
     if !item_change.is_null() {
@@ -893,7 +904,7 @@ pub fn combat_formulas_calc_weapon_damage(
     if let Some(index) = bonus_index {
         if !owner.is_null() {
             let value = e.vcall(owner.addr(), 0xc, &args![index]).f64();
-            attack_bonus = (value + attack_bonus as f64) as f32;
+            attack_bonus = x87_add(value, attack_bonus as f64) as f32;
         }
     }
 
@@ -910,7 +921,7 @@ pub fn combat_formulas_calc_weapon_damage(
             .f32();
         let mult = setting(e, SETTING_DAMAGE_ARM_CONDITION_MULT);
         let base = setting(e, SETTING_DAMAGE_ARM_CONDITION_BASE);
-        arm_factor = (base as f64 + mult as f64 * arms as f64) as f32;
+        arm_factor = x87_add(base as f64, x87_mul(mult as f64, arms as f64)) as f32;
     }
 
     let skill_value = if owner.is_null() {
@@ -925,10 +936,12 @@ pub fn combat_formulas_calc_weapon_damage(
         let hundredth: f64 = e.global(ONE_HUNDREDTH_DOUBLE);
         let skill_mult = e.mem.f32(skill_mult_pointer);
         let skill_base = e.mem.f32(skill_base_pointer);
-        skill_factor = (skill_value as f64 * hundredth * skill_mult as f64 * arm_factor as f64
-            + skill_base as f64) as f32;
+        let product = x87_mul(skill_value as f64, hundredth);
+        let product = x87_mul(product, skill_mult as f64);
+        let product = x87_mul(product, arm_factor as f64);
+        skill_factor = x87_add(product, skill_base as f64) as f32;
     }
-    let scaled = (skill_factor as f64 * scale as f64) as f32;
+    let scaled = x87_mul(skill_factor as f64, scale as f64) as f32;
 
     let mut ammo_bonus = 0.0f32;
     if !flag_1c && !weapon.is_null() {
@@ -967,13 +980,13 @@ pub fn combat_formulas_calc_weapon_damage(
                         &args![weapon, mod_active as u32, 0u32, actor],
                     )
                     .u8();
-                ammo_bonus = (projectiles as f64 * factor) as f32;
+                ammo_bonus = x87_mul(projectiles as f64, factor) as f32;
             }
         }
     }
 
     // By address: JIP LN NVSE replaces `00646d00` (its G84; `overridable.tsv`).
-    let condition_mult = e.call(0x0064_6d00, &args![health_ratio]).f32();
+    let condition_mult = e.call(0x0064_6d00, &args![x87_quiet(health_ratio)]).f32();
     let mut perk_mult = 1.0f32;
     let attacker = dynamic_cast(e, owner, TYPE_ACTOR_VALUE_OWNER, TYPE_ACTOR);
     if !attacker.is_null() && e.call(ACTOR_GET_FLAG_566950, &args![attacker]).bool() {
@@ -982,7 +995,7 @@ pub fn combat_formulas_calc_weapon_damage(
             .call(ACTOR_VALUE_GET_BY_INDEX, &args![player_owner, 8u32])
             .f32();
         let five_hundredths: f64 = e.global(FIVE_HUNDREDTHS_DOUBLE);
-        perk_mult = (value as f64 * five_hundredths + 1.0) as f32;
+        perk_mult = x87_add(x87_mul(value as f64, five_hundredths), 1.0) as f32;
     }
     let mut weapon_mult = 1.0f32;
     if !weapon.is_null()
@@ -995,10 +1008,12 @@ pub fn combat_formulas_calc_weapon_damage(
         }
     }
 
-    ((((weapon_damage as f64 + ammo_bonus as f64) * scaled as f64 + attack_bonus as f64)
-        * condition_mult as f64)
-        * weapon_mult as f64
-        * perk_mult as f64) as f32
+    let damage = x87_mul(
+        x87_add(weapon_damage as f64, ammo_bonus as f64),
+        scaled as f64,
+    );
+    let damage = x87_mul(x87_add(damage, attack_bonus as f64), condition_mult as f64);
+    x87_mul(x87_mul(damage, weapon_mult as f64), perk_mult as f64) as f32
 }
 
 /// `player + 0xa4` without the null test (the exe adds the offset to the global directly).
@@ -1029,7 +1044,7 @@ pub fn combat_formulas_calc_weapon_damage_for_display(
 ) -> f32 {
     let holder = actor_value_owner(player(e));
     let condition_copy = x87_quiet(condition);
-    let ammo_word = 0;
+    let ammo_word = 0u32;
     // The damage figure's own result is overwritten below; only its call matters.
     e.call(
         WEAPON_DAMAGE_FIGURE,
@@ -1117,7 +1132,7 @@ pub fn combat_formulas_calc_weapon_damage_for_display(
         .bool()
     {
         let split_beam: f64 = e.global(SPLIT_BEAM_MULT_DOUBLE);
-        result = (result as f64 * split_beam) as f32;
+        result = x87_mul(result as f64, split_beam) as f32;
     }
     let first_player = player(e);
     let second_player = player(e);
@@ -1178,7 +1193,7 @@ pub fn combat_formulas_get_weapon_rate_of_fire(
             &args![weapon, mod_active as u32, 0u32, holder],
         )
         .u8();
-    (projectiles as f64 * rate as f64) as f32
+    x87_mul(projectiles as f64, rate as f64) as f32
 }
 
 // Translated from 00645dc0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1247,7 +1262,7 @@ pub fn combat_formulas_get_weapon_shots_per_second(
             if !sequence.is_null() {
                 let action_time = e.call(ANIM_GROUP_ACTION_TIME, &args![sequence, 1u32]).f64();
                 let speed = e.call(FUNCTION_004E4620, &args![weapon]).f64();
-                reload_time = (speed * action_time) as f32;
+                reload_time = x87_mul(speed, action_time) as f32;
             }
         }
     }
@@ -1283,7 +1298,7 @@ pub fn combat_formulas_get_weapon_shots_per_second(
                 .call(ANIMATIONS_GET_SEQUENCE, &args![animations, found as u32])
                 .ptr();
             let action_time = e.call(ANIM_GROUP_ACTION_TIME, &args![sequence, 3u32]).f64();
-            shots_per_second = (1.0 / action_time) as f32;
+            shots_per_second = x87_div(1.0, action_time) as f32;
         }
     }
     if use_animations {
@@ -1297,9 +1312,9 @@ pub fn combat_formulas_get_weapon_shots_per_second(
                 e.call(WEAPON_GET_CLIP_ROUNDS, &args![weapon, mod_flag_2 as u32])
                     .i32()
             };
-            let per_clip = (reload_time as f64 / clip as f64) as f32;
-            let combined = ((1.0 / shots_per_second as f64) + per_clip as f64) as f32;
-            shots_per_second = (1.0 / combined as f64) as f32;
+            let per_clip = x87_div(reload_time as f64, clip as f64) as f32;
+            let combined = x87_add(x87_div(1.0, shots_per_second as f64), per_clip as f64) as f32;
+            shots_per_second = x87_div(1.0, combined as f64) as f32;
         }
     }
     let speed = e.call(FUNCTION_004E4620, &args![weapon]).f64();
@@ -1320,7 +1335,7 @@ pub fn tes_object_weap_get_attack_speed(e: &mut Engine, this: Ptr, with_mod: boo
             .call(WEAPON_GET_MOD_EFFECT_VALUE, &args![this, 8u32, 0u32])
             .f64();
         let base = e.mem.f32(this.addr() + WEAPON_FIELD_130);
-        (base as f64 + mod_value) as f32
+        x87_add(base as f64, mod_value) as f32
     } else {
         e.mem.f32(this.addr() + WEAPON_FIELD_130)
     }
@@ -1398,7 +1413,7 @@ pub fn fn_00646060(
     };
     let ten: f64 = e.global(TEN_DOUBLE);
     if weapon_class == 3 {
-        figure = (figure as f64 / ten) as f32;
+        figure = x87_div(figure as f64, ten) as f32;
     } else if weapon_class == 4 {
         figure = 0.0;
     }
@@ -1407,11 +1422,11 @@ pub fn fn_00646060(
         let ten_thousand: f64 = e.global(TEN_THOUSAND_DOUBLE);
         if ammo_class == 1 && !weapon.is_null() && e.call(WEAPON_IS_GUN_TYPE, &args![weapon]).bool()
         {
-            figure = (figure as f64 / ten_thousand) as f32;
+            figure = x87_div(figure as f64, ten_thousand) as f32;
         } else if ammo_class == 2
             && (weapon.is_null() || !e.call(WEAPON_IS_GUN_TYPE, &args![weapon]).bool())
         {
-            figure = (figure as f64 / ten_thousand) as f32;
+            figure = x87_div(figure as f64, ten_thousand) as f32;
         }
     }
     figure
@@ -1461,9 +1476,9 @@ pub fn fn_00646260(e: &mut Engine, holder: Ptr) -> f32 {
 // Translated from 006462e0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the engine map: `fDamageToArmorPercentage * (first * second)`.
 pub fn fn_006462e0(e: &mut Engine, first: f32, second: f32) -> f32 {
-    let product = first as f64 * second as f64;
+    let product = x87_mul(x87_load32(first.to_bits()), x87_m32(second.to_bits()));
     let percentage = setting(e, SETTING_DAMAGE_TO_ARMOR_PERCENTAGE);
-    (percentage as f64 * product) as f32
+    x87_mul(percentage as f64, product) as f32
 }
 
 // Translated from 00646310 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1495,7 +1510,7 @@ pub fn combat_formulas_calc_hand_to_hand_damage(
         let half: f64 = e.global(HALF_DOUBLE);
         let stored = e.mem.f32(damage.addr());
         e.mem
-            .set_f32(second_damage.addr(), (stored as f64 * half) as f32);
+            .set_f32(second_damage.addr(), x87_mul(stored as f64, half) as f32);
     }
 }
 
@@ -1516,14 +1531,14 @@ pub fn fn_006463a0(e: &mut Engine, value: i32) -> f32 {
     let mult_pointer = setting_pointer(e, SETTING_BLOCK_SKILL_MULT);
     let mult = e.mem.f32(mult_pointer);
     let base = e.mem.f32(base_pointer);
-    (mult as f64 * as_float as f64 + base as f64) as f32
+    x87_add(x87_mul(mult as f64, as_float as f64), base as f64) as f32
 }
 
 // Translated from 006463e0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `CombatFormulas::CalcWeaponReach` (Xbox PDB, `cdecl`): `reach * fCombatDistance`.
 pub fn combat_formulas_calc_weapon_reach(e: &mut Engine, reach: f32) -> f32 {
     let distance = setting(e, SETTING_COMBAT_DISTANCE);
-    (reach as f64 * distance as f64) as f32
+    x87_mul(reach as f64, distance as f64) as f32
 }
 
 // Translated from 00646400 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1542,20 +1557,20 @@ pub fn fn_00646400(e: &mut Engine, target: Ptr, amount: i32) -> bool {
     if x87_compare(health as f64, zero) & 0x41 != 0 {
         return false;
     }
-    let remaining = (health as f64 - amount as f64) as f32;
+    let remaining = x87_sub(health as f64, amount as f64) as f32;
     if x87_compare(remaining as f64, zero) & 0x41 != 0 {
         return false;
     }
     let amount_double = amount as f64;
     let maximum = e.vcall(target.addr(), 0x4, &args![0x10u32]).f64();
-    let fraction = (amount_double / maximum) as f32;
-    let percent_of_maximum = (fraction as f64 * hundred) as f32;
+    let fraction = x87_div(amount_double, maximum) as f32;
+    let percent_of_maximum = x87_mul(fraction as f64, hundred) as f32;
     let base_threshold = setting(e, SETTING_KNOCKDOWN_BASE_HEALTH_THRESHOLD);
     if !parity_even(x87_compare(base_threshold as f64, percent_of_maximum as f64) & 0x05) {
         return true;
     }
-    let fraction = (amount_double / health as f64) as f32;
-    let percent_of_health = (fraction as f64 * hundred) as f32;
+    let fraction = x87_div(amount_double, health as f64) as f32;
+    let percent_of_health = x87_mul(fraction as f64, hundred) as f32;
     let current_threshold = setting(e, SETTING_KNOCKDOWN_CURRENT_HEALTH_THRESHOLD);
     if parity_even(x87_compare(current_threshold as f64, percent_of_health as f64) & 0x05) {
         return false;
@@ -1564,24 +1579,30 @@ pub fn fn_00646400(e: &mut Engine, target: Ptr, amount: i32) -> bool {
         .call(ACTOR_VALUE_GET_BY_INDEX, &args![target, 0xau32])
         .f64();
     let ten: f64 = e.global(TEN_DOUBLE);
-    let agility_scaled = (agility * ten) as f32;
+    let agility_scaled = x87_mul(agility, ten) as f32;
     let agil_base_pointer = setting_pointer(e, SETTING_KNOCKDOWN_AGIL_BASE);
     let agil_mult_pointer = setting_pointer(e, SETTING_KNOCKDOWN_AGIL_MULT);
     let agil_mult = e.mem.f32(agil_mult_pointer);
     let agil_base = e.mem.f32(agil_base_pointer);
-    let resistance = (agil_mult as f64 * agility_scaled as f64 + agil_base as f64) as f32;
+    let resistance = x87_add(
+        x87_mul(agil_mult as f64, agility_scaled as f64),
+        agil_base as f64,
+    ) as f32;
     let damage_base_pointer = setting_pointer(e, SETTING_KNOCKDOWN_DAMAGE_BASE);
     let damage_mult_pointer = setting_pointer(e, SETTING_KNOCKDOWN_DAMAGE_MULT);
     let damage_mult = e.mem.f32(damage_mult_pointer);
     let damage_base = e.mem.f32(damage_base_pointer);
-    let force = (amount_double * damage_mult as f64 + damage_base as f64) as f32;
-    let mut chance = (force as f64 / resistance as f64) as f32;
+    let force = x87_add(
+        x87_mul(amount_double, damage_mult as f64),
+        damage_base as f64,
+    ) as f32;
+    let mut chance = x87_div(force as f64, resistance as f64) as f32;
     let chance_limit = setting(e, SETTING_KNOCKDOWN_CHANCE);
     if !parity_even(x87_compare(chance_limit as f64, chance as f64) & 0x41) {
         chance = setting(e, SETTING_KNOCKDOWN_CHANCE);
     }
     let thousand: f64 = e.global(THOUSAND_DOUBLE);
-    chance = (chance as f64 * thousand) as f32;
+    chance = x87_mul(chance as f64, thousand) as f32;
     let roll = random(e) % 1000;
     let threshold = float_to_int(e, chance as f64);
     (roll as i32) < threshold
@@ -1596,18 +1617,24 @@ pub fn combat_formulas_get_knockback_speed(e: &mut Engine, target: Ptr, amount: 
         .call(ACTOR_VALUE_GET_BY_INDEX, &args![target, 0xau32])
         .f64();
     let ten: f64 = e.global(TEN_DOUBLE);
-    let agility_scaled = (agility * ten) as f32;
+    let agility_scaled = x87_mul(agility, ten) as f32;
     let agil_base_pointer = setting_pointer(e, SETTING_KNOCKBACK_AGIL_BASE);
     let agil_mult_pointer = setting_pointer(e, SETTING_KNOCKBACK_AGIL_MULT);
     let agil_mult = e.mem.f32(agil_mult_pointer);
     let agil_base = e.mem.f32(agil_base_pointer);
-    let from_agility = (agil_mult as f64 * agility_scaled as f64 + agil_base as f64) as f32;
+    let from_agility = x87_add(
+        x87_mul(agil_mult as f64, agility_scaled as f64),
+        agil_base as f64,
+    ) as f32;
     let damage_base_pointer = setting_pointer(e, SETTING_KNOCKBACK_DAMAGE_BASE);
     let damage_mult_pointer = setting_pointer(e, SETTING_KNOCKBACK_DAMAGE_MULT);
     let damage_mult = e.mem.f32(damage_mult_pointer);
     let damage_base = e.mem.f32(damage_base_pointer);
-    let from_damage = (amount as f64 * damage_mult as f64 + damage_base as f64) as f32;
-    (from_agility as f64 * from_damage as f64) as f32
+    let from_damage = x87_add(
+        x87_mul(amount as f64, damage_mult as f64),
+        damage_base as f64,
+    ) as f32;
+    x87_mul(from_agility as f64, from_damage as f64) as f32
 }
 
 // Translated from 006465f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1636,11 +1663,11 @@ pub fn fn_00646660(e: &mut Engine, first: f32, second: f32) -> f32 {
     let mult_pointer = setting_pointer(e, SETTING_ARROW_GRAVITY_MULT);
     let mult = e.mem.f32(mult_pointer);
     let base = e.mem.f32(base_pointer);
-    let gravity = (base as f64 - second_copy as f64 * mult as f64) as f32;
-    let strong = first as f64 * gravity as f64;
-    let one_minus_first = 1.0 - first as f64;
+    let gravity = x87_sub(base as f64, x87_mul(second_copy as f64, mult as f64)) as f32;
+    let strong = x87_mul(first as f64, gravity as f64);
+    let one_minus_first = x87_sub(1.0, first as f64);
     let weak = setting(e, SETTING_ARROW_WEAK_GRAVITY);
-    let mut result = (weak as f64 * one_minus_first + strong) as f32;
+    let mut result = x87_add(x87_mul(weak as f64, one_minus_first), strong) as f32;
     let zero: f64 = e.global(ZERO_DOUBLE);
     if !parity_even(x87_compare(result as f64, zero) & 0x05) {
         result = 0.0;
@@ -1677,13 +1704,21 @@ pub fn fn_006466e0(e: &mut Engine, value: f32, ranged: bool) -> f32 {
     let mapped = e
         .call(FLOAT_FUNCTION_00408840, &args![x87_quiet(value)])
         .f32();
-    let fraction =
-        ((mapped as f64 - damage_min as f64) / (damage_max as f64 - damage_min as f64)) as f32;
+    let fraction = x87_div(
+        x87_sub(mapped as f64, damage_min as f64),
+        x87_sub(damage_max as f64, damage_min as f64),
+    ) as f32;
     let at_least_zero = e.call(FLOAT_MAX, &args![x87_quiet(fraction), 0.0f32]).f32();
     let parameter = e
         .call(FLOAT_MIN, &args![1.0f32, x87_quiet(at_least_zero)])
         .f32();
-    (((force_max as f64 - force_min as f64) * parameter as f64) + force_min as f64) as f32
+    x87_add(
+        x87_mul(
+            x87_sub(force_max as f64, force_min as f64),
+            parameter as f64,
+        ),
+        force_min as f64,
+    ) as f32
 }
 
 // Translated from 00646800 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1730,7 +1765,7 @@ pub fn fn_00646880(e: &mut Engine, owner: Ptr, kind: i32) -> f32 {
                 .call(0x0064_6800, &args![owner, 0x1cu32, false])
                 .f32();
             let two: f64 = e.global(TWO_DOUBLE);
-            ((second as f64 + first as f64) / two) as f32
+            x87_div(x87_add(second as f64, first as f64), two) as f32
         }
         _ => e
             .inline_helper()
@@ -1777,18 +1812,24 @@ pub fn fn_00646910(
     }
     if !flag_18 {
         let standing = setting(e, SETTING_STANDING_SPREAD_PENALTY);
-        spread = (spread as f64 + standing as f64) as f32;
+        spread = x87_add(spread as f64, standing as f64) as f32;
     }
     if walking {
         let walking_penalty = setting(e, SETTING_WALKING_SPREAD_PENALTY);
-        spread = (walking_penalty as f64 / perk_factor as f64 + spread as f64) as f32;
+        spread = x87_add(
+            x87_div(walking_penalty as f64, perk_factor as f64),
+            spread as f64,
+        ) as f32;
     } else if running {
         let running_penalty = setting(e, SETTING_RUNNING_SPREAD_PENALTY);
-        spread = (running_penalty as f64 / perk_factor as f64 + spread as f64) as f32;
+        spread = x87_add(
+            x87_div(running_penalty as f64, perk_factor as f64),
+            spread as f64,
+        ) as f32;
     }
     if !aimed {
         let unaimed = setting(e, SETTING_UNAIMED_SPREAD_PENALTY);
-        spread = (spread as f64 + unaimed as f64) as f32;
+        spread = x87_add(spread as f64, unaimed as f64) as f32;
     }
     let owner = actor_value_owner(actor);
     let first_arm = e
@@ -1811,20 +1852,20 @@ pub fn fn_00646910(
     let owner_state = e.vcall(owner_pointer, 0x8, &args![0x48u32]).u32();
     if owner_state == 0 {
         if is_zero(first_arm) && is_zero(second_arm) {
-            let two_handed = fn_00646cb0(e, weapon);
+            let two_handed = e.call(0x0064_6cb0, &args![weapon]).bool();
             let penalty = if two_handed {
                 setting(e, SETTING_CRIPPLED_ARMS_2H_SPREAD_PENALTY)
             } else {
                 setting(e, SETTING_CRIPPLED_ARMS_1H_SPREAD_PENALTY)
             };
-            spread = (spread as f64 + penalty as f64) as f32;
+            spread = x87_add(spread as f64, penalty as f64) as f32;
         } else if is_zero(first_arm) || is_zero(second_arm) {
-            if fn_00646cb0(e, weapon) {
+            if e.call(0x0064_6cb0, &args![weapon]).bool() {
                 let penalty = setting(e, SETTING_CRIPPLED_ARM_2H_SPREAD_PENALTY);
-                spread = (spread as f64 + penalty as f64) as f32;
+                spread = x87_add(spread as f64, penalty as f64) as f32;
             } else if is_zero(second_arm) {
                 let penalty = setting(e, SETTING_CRIPPLED_ARM_1H_SPREAD_PENALTY);
-                spread = (spread as f64 + penalty as f64) as f32;
+                spread = x87_add(spread as f64, penalty as f64) as f32;
             }
         }
     }
@@ -1867,8 +1908,9 @@ pub fn fn_00646910(
     spread = (spread as f64 + skill_penalty as f64) as f32;
     let wobble = setting(e, SETTING_WOBBLE_TO_SKILL_CONVERSION);
     let hundredth: f64 = e.global(ONE_HUNDREDTH_DOUBLE);
-    let skill_scale = (1.0 - skill_float as f64 * wobble as f64 * hundredth) as f32;
-    spread = (spread as f64 * skill_scale as f64) as f32;
+    let wobble_term = x87_mul(x87_mul(skill_float as f64, wobble as f64), hundredth);
+    let skill_scale = x87_sub(1.0, wobble_term) as f32;
+    spread = x87_mul(spread as f64, skill_scale as f64) as f32;
     let minimum = setting(e, SETTING_MIN_GUN_SPREAD_VALUE);
     if x87_compare(minimum as f64, spread as f64) & 0x41 == 0 {
         spread = setting(e, SETTING_MIN_GUN_SPREAD_VALUE);
@@ -1891,7 +1933,7 @@ pub fn fn_00646d00(e: &mut Engine, condition: f32) -> f32 {
     let threshold: f64 = e.global(THREE_QUARTERS_DOUBLE);
     if x87_compare(condition as f64, threshold) & 0x41 != 0 {
         let scale: f64 = e.global(CONDITION_CURVE_SCALE_DOUBLE);
-        (1.0 - (threshold - condition as f64) * scale) as f32
+        x87_sub(1.0, x87_mul(x87_sub(threshold, condition as f64), scale)) as f32
     } else {
         1.0
     }
@@ -1903,7 +1945,7 @@ pub fn fn_00646d40(e: &mut Engine, condition: f32) -> f32 {
     let threshold: f64 = e.global(HALF_DOUBLE);
     if x87_compare(condition as f64, threshold) & 0x41 != 0 {
         let one: f64 = e.global(ONE_DOUBLE);
-        (1.0 - (threshold - condition as f64) * one) as f32
+        x87_sub(1.0, x87_mul(x87_sub(threshold, condition as f64), one)) as f32
     } else {
         1.0
     }
@@ -1931,12 +1973,12 @@ pub fn fn_00646d80(e: &mut Engine, owner: Ptr, weapon: Ptr) -> f32 {
     } else {
         e.vcall(owner.addr(), 0xc, &args![0xeu32]).f32()
     };
-    let mut result = (value as f64 / divisor as f64) as f32;
+    let mut result = x87_div(value as f64, divisor as f64) as f32;
     if !weapon.is_null() {
         let factor = e.call(FUNCTION_008D1EB0, &args![weapon]).f64();
         if x87_compare(factor, zero) & 0x01 == 0 {
             let factor = e.call(FUNCTION_008D1EB0, &args![weapon]).f64();
-            result = (factor * result as f64) as f32;
+            result = x87_mul(factor, result as f64) as f32;
         }
     }
     result
@@ -1970,7 +2012,7 @@ pub fn fn_00646e50(
         let explode_chance = integer_setting(e, SETTING_INTEGER_COMBAT_EXPLODE_PART_CHANCE);
         let sum = base_c.wrapping_add(explode_chance);
         let hundredth: f64 = e.global(ONE_HUNDREDTH_DOUBLE);
-        float_to_int(e, sum as f64 * (base_a as f64 * hundredth))
+        float_to_int(e, x87_mul(sum as f64, x87_mul(base_a as f64, hundredth)))
     };
     let dismember_chance = integer_setting(e, SETTING_INTEGER_COMBAT_DISMEMBER_PART_CHANCE);
     let chance_b = base_b.wrapping_add(dismember_chance);
@@ -2093,8 +2135,10 @@ pub fn combat_formulas_get_vats_chance_to_hit(
     let visible_factor = e
         .call(FLOAT_MIN, &args![x87_quiet(screen_percent), 1.0f32])
         .f32();
-    let visible =
-        (visible_factor as f64 * base_chance as f64 + (1.0 - visible_factor as f64)) as f32;
+    let visible = x87_add(
+        x87_mul(visible_factor as f64, base_chance as f64),
+        x87_sub(1.0, visible_factor as f64),
+    ) as f32;
 
     if !weapon.is_null() && !e.call(0x0064_50c0, &args![weapon]).bool() {
         let ammo_object_first: Ptr = e
@@ -2121,7 +2165,7 @@ pub fn combat_formulas_get_vats_chance_to_hit(
         if e.call(WEAPON_IS_THROWN_TYPE, &args![weapon]).bool() {
             let range = e.call(0x0064_6f50, &engine_core::args![weapon]).f32();
             let thrown_mult = setting(e, SETTING_VATS_THROWN_WEAPON_RANGE_MULT);
-            let max_range = range as f64 * thrown_mult as f64;
+            let max_range = x87_mul(range as f64, thrown_mult as f64);
             if x87_compare(distance as f64, max_range) & 0x41 == 0 {
                 if !log.is_null() {
                     e.vcall(
@@ -2133,15 +2177,15 @@ pub fn combat_formulas_get_vats_chance_to_hit(
                 return 0.0;
             }
             let range_mult = setting(e, SETTING_VATS_GRENADE_RANGE_MULT);
-            let mod_max_range = (range as f64 * range_mult as f64) as f32;
+            let mod_max_range = x87_mul(range as f64, range_mult as f64) as f32;
             let range_min_pointer = setting_pointer(e, SETTING_VATS_GRENADE_RANGE_MIN);
             let range_min = e.mem.f32(range_min_pointer);
-            let range_gap = (mod_max_range as f64 - range_min as f64) as f32;
+            let range_gap = x87_sub(mod_max_range as f64, range_min as f64) as f32;
             let range_min_pointer = setting_pointer(e, SETTING_VATS_GRENADE_RANGE_MIN);
             let range_min = e.mem.f32(range_min_pointer);
-            let beyond = (distance as f64 - range_min as f64) as f32;
+            let beyond = x87_sub(distance as f64, range_min as f64) as f32;
             let beyond_clamped = e.call(FLOAT_MAX, &args![beyond, 0.0f32]).f64();
-            let range_odds = (1.0 - beyond_clamped / range_gap as f64) as f32;
+            let range_odds = x87_sub(1.0, x87_div(beyond_clamped, range_gap as f64)) as f32;
             // The exe tests the weapon again here (it is not null in this branch).
             let weapon_kind = weapon_type(e, weapon);
             let arms = e
@@ -2152,20 +2196,22 @@ pub fn combat_formulas_get_vats_chance_to_hit(
                 1.0f32
             } else {
                 let penalty = setting(e, SETTING_CRIPPLED_ARM_1H_SPREAD_PENALTY);
-                (1.0 - penalty as f64) as f32
+                x87_sub(1.0, penalty as f64) as f32
             };
             let weapon_skill = e.call(WEAPON_GET_SKILL, &args![weapon]).u32();
             let skill = e
                 .call(ACTOR_VALUE_GET_BY_INDEX, &args![shooter, weapon_skill])
                 .f64();
             let grenade_skill_factor = setting(e, SETTING_VATS_GRENADE_SKILL_FACTOR);
-            let skill_term = grenade_skill_factor as f64 * skill / hundred;
+            let skill_term = x87_div(x87_mul(grenade_skill_factor as f64, skill), hundred);
             let skill_factor = setting(e, SETTING_VATS_SKILL_FACTOR);
-            let skill_calc =
-                (((1.0 - skill_factor as f64) + skill_term) * arm_condition as f64) as f32;
+            let skill_calc = x87_mul(
+                x87_add(x87_sub(1.0, skill_factor as f64), skill_term),
+                arm_condition as f64,
+            ) as f32;
             let grenade_chance_mult = setting(e, SETTING_VATS_GRENADE_CHANCE_MULT);
-            chance = (((range_odds as f64 + skill_calc as f64) * grenade_chance_mult as f64)
-                * hundred) as f32;
+            let sum = x87_add(range_odds as f64, skill_calc as f64);
+            chance = x87_mul(x87_mul(sum, grenade_chance_mult as f64), hundred) as f32;
             if !log.is_null() {
                 e.vcall(
                     log.addr(),
@@ -2204,41 +2250,45 @@ pub fn combat_formulas_get_vats_chance_to_hit(
             let mut spread_factor = 1.0f32;
             if e.call(WEAPON_IS_GUN_TYPE_3_TO_9, &args![weapon]).bool() {
                 let weapon_spread = e.call(WEAPON_GET_SPREAD, &args![weapon, 0u32]).f64();
-                spread_factor = (weapon_spread + spread_bonus as f64) as f32;
+                spread_factor = x87_add(weapon_spread, spread_bonus as f64) as f32;
             }
             let spread_mult = setting(e, SETTING_VATS_SPREAD_MULT);
             let degrees_to_radians: f64 = e.global(DEGREES_TO_RADIANS_DOUBLE);
-            let angle = (spread_factor as f64 * spread_mult as f64 * degrees_to_radians) as f32;
+            let angle = x87_mul(
+                x87_mul(spread_factor as f64, spread_mult as f64),
+                degrees_to_radians,
+            ) as f32;
             let tangent = e.call(FUNCTION_0057DD70, &args![x87_quiet(angle)]).f64();
-            let radius = (tangent * distance as f64) as f32;
+            let radius = x87_mul(tangent, distance as f64) as f32;
             let pi: f64 = e.global(PI_DOUBLE);
-            let area = (radius as f64 * radius as f64 * pi) as f32;
+            let area = x87_mul(x87_mul(radius as f64, radius as f64), pi) as f32;
             let three: f64 = e.global(THREE_DOUBLE);
-            let mut target_area = ((bound_size as f64 / three) * bound_size as f64) as f32;
+            let mut target_area =
+                x87_mul(x87_div(bound_size as f64, three), bound_size as f64) as f32;
             if grenade {
                 target_area = x87_quiet(setting(e, SETTING_VATS_GRENADE_TARGET_AREA));
             } else {
-                let diameter = radius as f64 + radius as f64;
+                let diameter = x87_add(radius as f64, radius as f64);
                 if x87_compare(bound_size as f64, diameter) & 0x41 == 0 {
-                    target_area = ((diameter / bound_size as f64) * target_area as f64) as f32;
+                    target_area =
+                        x87_mul(x87_div(diameter, bound_size as f64), target_area as f64) as f32;
                 }
                 if destructible {
                     let destructible_mult = setting(e, SETTING_VATS_DESTRUCTIBLE_MULT);
-                    target_area = (target_area as f64 * destructible_mult as f64) as f32;
+                    target_area = x87_mul(target_area as f64, destructible_mult as f64) as f32;
                 }
             }
             let mut range_spread = 0.0f32;
             if x87_compare(area as f64, zero) & 0x41 == 0 {
                 let spread_max = setting(e, SETTING_VATS_RANGE_SPREAD_MAX);
-                let ratio = (target_area as f64 / area as f64) as f32;
+                let ratio = x87_div(target_area as f64, area as f64) as f32;
                 range_spread = e
                     .call(FLOAT_MIN, &args![x87_quiet(ratio), x87_quiet(spread_max)])
                     .f32();
             }
             let hit_chance_mult = setting(e, SETTING_VATS_HIT_CHANCE_MULT);
-            chance =
-                (hit_chance_mult as f64 * visible as f64 * range_spread as f64 * base_value as f64)
-                    as f32;
+            let product = x87_mul(hit_chance_mult as f64, visible as f64);
+            chance = x87_mul(x87_mul(product, range_spread as f64), base_value as f64) as f32;
             if !log.is_null() {
                 e.vcall(
                     log.addr(),
@@ -2278,7 +2328,7 @@ pub fn combat_formulas_get_vats_chance_to_hit(
             }
         }
         if destructible || grenade {
-            chance = (chance as f64 * hundred) as f32;
+            chance = x87_mul(chance as f64, hundred) as f32;
             let one: f64 = e.global(ONE_DOUBLE);
             if x87_compare(chance as f64, zero) & 0x41 == 0
                 && !parity_even(x87_compare(chance as f64, one) & 0x05)
@@ -2318,7 +2368,7 @@ pub fn combat_formulas_get_vats_chance_to_hit(
                         3u32,
                         LOG_STEALTH_BONUS,
                         chance as f64,
-                        chance as f64 * stealth_mult as f64
+                        x87_mul(chance as f64, stealth_mult as f64)
                     ],
                 );
             }
@@ -2330,7 +2380,7 @@ pub fn combat_formulas_get_vats_chance_to_hit(
             });
             if !parity_even(x87_compare(player_perk as f64, zero) & 0x41) {
                 let stealth_mult = setting(e, SETTING_VATS_STEALTH_MULT);
-                chance = (chance as f64 * stealth_mult as f64) as f32;
+                chance = x87_mul(chance as f64, stealth_mult as f64) as f32;
             }
         }
     }
@@ -2338,7 +2388,7 @@ pub fn combat_formulas_get_vats_chance_to_hit(
     let limited = e
         .call(FLOAT_MIN, &args![x87_quiet(chance), x87_quiet(max_chance)])
         .f32();
-    (limited as f64 / hundred) as f32
+    x87_div(limited as f64, hundred) as f32
 }
 
 // Translated from 00647730 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2402,7 +2452,7 @@ pub fn fn_00647810(e: &mut Engine, required: u32, strength: u32, bonus: u32) -> 
         e.mem.i32(slot.addr())
     });
     let penalty = setting(e, SETTING_WEAP_STRENGTH_REQ_PENALTY);
-    (penalty as f64 * clamped as f64) as f32
+    x87_mul(penalty as f64, clamped as f64) as f32
 }
 
 // Translated from 00647870 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2415,7 +2465,7 @@ pub fn fn_00647870(e: &mut Engine, required: u32, skill: u32, bonus: u32) -> f32
         let shortfall = required.wrapping_sub(skill).wrapping_sub(bonus);
         let shortfall_float = shortfall as f64 as f32;
         let ten: f64 = e.global(TEN_DOUBLE);
-        let tenths = (shortfall_float as f64 / ten) as f32;
+        let tenths = x87_div(shortfall_float as f64, ten) as f32;
         let rounded = e.call(ROUND_FLOAT, &args![x87_quiet(tenths)]).f32();
         steps = x87_truncate_to_u32_via_i64(rounded as f64);
         e.with_stack(4, |e, slot| {
@@ -2425,7 +2475,7 @@ pub fn fn_00647870(e: &mut Engine, required: u32, skill: u32, bonus: u32) -> f32
         });
     }
     let penalty = setting(e, SETTING_WEAP_STRENGTH_REQ_PENALTY);
-    (penalty as f64 * steps as f64) as f32
+    x87_mul(penalty as f64, steps as f64) as f32
 }
 
 // Translated from 00647920 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2434,9 +2484,9 @@ pub fn fn_00647870(e: &mut Engine, required: u32, skill: u32, bonus: u32) -> f32
 pub fn combat_formulas_calc_explosion_power(_e: &mut Engine, first: f32, second: f32) -> f32 {
     let mut power = 0.0f32;
     if !parity_even(x87_compare(second as f64, first as f64) & 0x41) {
-        power = (second as f64 / first as f64) as f32;
-        power = (power as f64 * power as f64) as f32;
-        power = (1.0 - power as f64) as f32;
+        power = x87_div(second as f64, first as f64) as f32;
+        power = x87_mul(power as f64, power as f64) as f32;
+        power = x87_sub(1.0, power as f64) as f32;
     }
     power
 }
@@ -3356,6 +3406,24 @@ mod tests {
         e.set_global(SETTING_BLOCK_SKILL_BASE, 10.0f32);
         e.set_global(SETTING_BLOCK_SKILL_MULT, 0.5f32);
         assert_eq!(e.call(0x0064_63a0, &args![30i32]).f32(), 25.0);
+    }
+
+    /// The product is rounded to the control word's precision before the add: 0.1 * 6 + 0.1
+    /// stores 0x3f333333 under the main thread's word and 0x3f333334 under the AI threads' (24
+    /// bits), where plain double math gives 0x3f333333 for both.
+    #[test]
+    fn fn_006463a0_rounds_to_the_threads_control_word() {
+        let mut e = engine();
+        e.set_global(SETTING_BLOCK_SKILL_BASE, 0.1f32);
+        e.set_global(SETTING_BLOCK_SKILL_MULT, 0.1f32);
+        assert_eq!(
+            e.call(0x0064_63a0, &args![6i32]).f32().to_bits(),
+            0x3f33_3333
+        );
+        engine_core::x87::set_control_word(0x007f);
+        let on_ai_thread = e.call(0x0064_63a0, &args![6i32]).f32().to_bits();
+        engine_core::x87::set_control_word(engine_core::x87::DEFAULT_CONTROL_WORD);
+        assert_eq!(on_ai_thread, 0x3f33_3334);
     }
 
     #[test]

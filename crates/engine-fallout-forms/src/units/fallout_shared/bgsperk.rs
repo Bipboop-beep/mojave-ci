@@ -804,7 +804,7 @@ pub fn bgs_perk_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 let added = e.with_stack(4, |e, header| {
                     e.call(GET_CHUNK_DATA, &args![file, header, size]);
                     let kind = u32::from(e.mem.u8(header.addr()));
-                    let entry = fn_005e96e0(e, kind);
+                    let entry: Ptr = Ptr::new(e.call(0x005e_96e0, &args![kind]).u32());
                     if entry.is_null() {
                         return false;
                     }

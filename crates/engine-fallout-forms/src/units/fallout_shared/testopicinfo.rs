@@ -157,7 +157,7 @@ pub fn fn_0061cb30(e: &mut Engine, this: Ptr<TesResponse>, flags: u32) -> Ptr<Te
 /// (`0061cc40`), the first appended to the list (`0061cc60`). The engine
 /// map gives it no name. The exception-unwinding frame is not translated.
 pub fn fn_0061cb60(e: &mut Engine, this: Ptr, first: u32) {
-    fn_0061cad0(e, this);
+    e.call(0x0061_cad0, &args![this]);
     let mut previous = 0u32;
     let mut source = first;
     while source != 0 {
@@ -241,7 +241,7 @@ pub fn tes_topic_info_get_info_display_text(
     first_only: u8,
 ) {
     e.call(STRING_SET, &args![string, 0u32, 0u32]);
-    let list = tes_topic_info_get_response_list(e, this, Ptr::NULL);
+    let list = e.call(0x0061_e780, &args![this, 0u32]).u32();
     let mut response = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, list));
     while response != 0 {
         let text = e.call(GET_RESPONSE_TEXT, &args![response]).u32();
@@ -297,7 +297,7 @@ pub fn tes_topic_info_get_response_list(e: &mut Engine, this: Ptr, list: Ptr) ->
             0x0055_9450,
             leaf::word_at_0(e, SHARED_RESPONSES)
         );
-        fn_0061cb60(e, list, first);
+        e.call(0x0061_cb60, &args![list, first]);
         return list;
     }
     if list.is_null() {
@@ -695,7 +695,7 @@ fn warn_with_description(e: &mut Engine, info: Ptr, id: u32, format: u32, size: 
     e.with_stack(size, |e, buffer| {
         e.with_stack(8, |e, text| {
             e.call(STRING_CONSTRUCT, &args![text]);
-            tes_topic_info_get_info_display_text(e, info, text, 1);
+            e.call(0x0061_e2b0, &args![info, text, 1u32]);
             if topic != 0 && quest != 0 {
                 let topic_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, topic));
                 let topic_name = e.vcall(topic, 0x130, &[]).u32();
@@ -905,7 +905,7 @@ pub fn fn_0061ce40(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn fn_0061ceb0(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, TOPIC_INFO_VTABLE);
-    tes_topic_info_clear_data(e, this);
+    e.call(0x0061_cff0, &args![this]);
     // The port-side record of JIP LN NVSE's parent topic (step 3.9a) goes with the info (`0x61CEEE`,
     // after `ClearData`, which reads it); JIP's word goes with the object. One load while off.
     if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
@@ -973,7 +973,7 @@ pub fn tes_topic_info_clear_data(e: &mut Engine, this: Ptr) {
                 None => e.call(GET_OWNER_TOPIC, &args![this]).u32(),
             };
             if topic != 0 {
-                fn_0061d140(e, this, Ptr::new(topic));
+                e.call(0x0061_d140, &args![this, topic]);
             }
         }
         let conditions = e.call(AT_0X18, &args![this]).u32();
@@ -1130,7 +1130,7 @@ pub fn tes_topic_info_init_item(e: &mut Engine, this: Ptr) {
     }
     if e.call(CONVERSATION_DATA, &args![this]).u32() != 0 {
         let data = e.call(CONVERSATION_DATA, &args![this]).u32();
-        tes_conversation_data_init_item(e, Ptr::new(data), this);
+        e.call(0x0061_c360, &args![data, this]);
     }
     let mut response = typed_call!(
         leaf::FAMILY,
@@ -1186,7 +1186,7 @@ fn chunk_word(e: &mut Engine, file: Ptr) -> u32 {
 /// for the data.
 fn load_conversation_link(e: &mut Engine, this: Ptr, file: Ptr, getter: u32) {
     if e.call(CONVERSATION_DATA, &args![this]).u32() == 0 {
-        fn_0061e180(e, this, 0);
+        e.call(0x0061_e180, &args![this, 0u32]);
     }
     let value = chunk_word(e, file);
     e.with_stack(4, |e, copy| {
@@ -1257,7 +1257,7 @@ pub fn tes_topic_info_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         e.vcall(base, 0xc4, &args![1u32]);
                     }
                     if e.mem.u8(base + 0x23) as i8 == 1 {
-                        fn_0061e180(e, this, 0);
+                        e.call(0x0061_e180, &args![this, 0u32]);
                     }
                 }
                 CHUNK_NAME => {
@@ -1626,7 +1626,7 @@ pub fn tes_topic_info_run_result(e: &mut Engine, this: Ptr, index: u32, referenc
     if e.hook_users(engine_core::extend::Hook::RunResultScript) != 0 {
         e.site(0x0061_f184, &[this.addr(), index, reference.addr()]);
     }
-    let script = tes_topic_info_get_result_script(e, this, index);
+    let script = e.call(0x0061_eb60, &args![this, index]).u32();
     if e.call(PROCESS_SCRIPTS, &[]).bool() && script != 0 {
         let header = e.call(AT_0X18, &args![script]).u32();
         if e.mem.u32(header + 8) != 0 {
@@ -1915,7 +1915,7 @@ pub fn tes_topic_info_get_form_detailed_string(e: &mut Engine, this: Ptr, string
             }
         }
         e.mem.set_u8(text_part, 0);
-        let list = tes_topic_info_get_response_list(e, this, Ptr::NULL).addr();
+        let list = e.call(0x0061_e780, &args![this, 0u32]).u32();
         let response = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, list));
         if response != 0 {
             let text = e.call(GET_RESPONSE_TEXT, &args![response]).u32();
@@ -2041,7 +2041,7 @@ pub fn fn_0061e330(e: &mut Engine, this: Ptr, form: u32) {
         .u32();
     let word = e.mem.u32(at);
     e.mem.set_u32(base.wrapping_add(0x23), word);
-    fn_0061d250(e, this);
+    e.call(0x0061_d250, &args![this]);
     e.with_stack(4, |e, slot| {
         let node = e.call(ADD_TOPICS, &args![source]).u32();
         append_items(
@@ -2087,17 +2087,17 @@ pub fn fn_0061e330(e: &mut Engine, this: Ptr, form: u32) {
     let speaker = e.call(SPEAKER, &args![source]).u32();
     e.call(INFO_SET_00409480, &args![this, speaker]);
     for index in 0..2u32 {
-        let from = tes_topic_info_get_result_script(e, Ptr::new(source), index);
-        let to = tes_topic_info_get_result_script(e, this, index);
+        let from = e.call(0x0061_eb60, &args![source, index]).u32();
+        let to = e.call(0x0061_eb60, &args![this, index]).u32();
         e.call(SCRIPT_COPY, &args![to, from]);
     }
     let info_index = u32::from(e.call(INFO_INDEX, &args![source]).u16());
     e.call(SET_INFO_INDEX, &args![this, info_index]);
     let conditions = e.call(AT_0X18, &args![source]).u32();
-    fn_0061e0f0(e, this, conditions);
+    e.call(0x0061_e0f0, &args![this, conditions]);
     if e.call(CONVERSATION_DATA, &args![source]).u32() != 0 {
         let data = e.call(CONVERSATION_DATA, &args![source]).u32();
-        fn_0061e180(e, this, data);
+        e.call(0x0061_e180, &args![this, data]);
     }
     let location = e.call(GET_SECOND_GENERIC_LOCATION, &args![source]).u32();
     e.call(SET_SECOND_GENERIC_LOCATION, &args![this, location]);
@@ -2730,7 +2730,7 @@ mod b027_tests {
         assert_eq!(e.mem.u32(info), TOPIC_INFO_VTABLE);
         let tail: Log = log
             .into_iter()
-            .filter(|(a, _)| *a != FORM_004077C0)
+            .filter(|(a, _)| ![FORM_004077C0, 0x0061_ceb0, 0x0061_cff0].contains(a))
             .collect();
         assert_eq!(
             tail,

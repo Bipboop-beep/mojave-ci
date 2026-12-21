@@ -224,8 +224,8 @@ pub fn tes_idle_manager_get_root_idle_array_ov2(e: &mut Engine, this: Ptr, model
     }
     e.with_stack(0x108, |e, directory| {
         let path = e.call(MODEL_GET_MODEL, &args![model]).u32();
-        tes_idle_manager_get_idle_dir_name(e, Ptr::new(path), directory);
-        tes_idle_manager_get_root_idle_array(e, this, directory)
+        e.call(0x0060_07f0, &args![Ptr::<()>::new(path), directory]);
+        e.call(0x0060_0560, &args![this, directory]).u32()
     })
 }
 
@@ -833,7 +833,7 @@ pub fn tes_idle_manager_rebuild_root_filename_lists(e: &mut Engine, this: Ptr) {
                 &args![loader, name, 1u32, 0u32, 0u32],
             )
             .ptr::<()>();
-        idle_anim_root_add_root_filename_list(e, Ptr::new(root), list);
+        e.call(0x005f_f950, &args![root, list]);
     });
 }
 
@@ -849,8 +849,8 @@ pub fn tes_idle_manager_add_root_idle_array_ov2(e: &mut Engine, this: Ptr, model
     }
     e.with_stack(PATH_SIZE, |e, name| {
         let path = e.call(MODEL_GET_MODEL, &args![model]).ptr::<()>();
-        tes_idle_manager_get_idle_dir_name(e, path, name);
-        tes_idle_manager_add_root_idle_array(e, this, name, Ptr::NULL, 0)
+        e.call(0x0060_07f0, &args![path, name]);
+        e.call(0x0060_0170, &args![this, name, 0u32, 0u32]).u32()
     })
 }
 
@@ -902,8 +902,8 @@ pub fn tes_idle_manager_get_loose_idle_array_ov2(e: &mut Engine, this: Ptr, mode
     }
     e.with_stack(PATH_SIZE, |e, name| {
         let path = e.call(MODEL_GET_MODEL, &args![model]).ptr::<()>();
-        tes_idle_manager_get_idle_dir_name(e, path, name);
-        tes_idle_manager_get_loose_idle_array(e, this, name)
+        e.call(0x0060_07f0, &args![path, name]);
+        e.call(0x0060_0630, &args![this, name]).u32()
     })
 }
 
@@ -969,9 +969,9 @@ pub fn tes_idle_manager_get_idle_to_play(e: &mut Engine, this: Ptr, actor: Ptr, 
     if !actor.is_null() {
         e.with_stack(PATH_SIZE, |e, name| {
             let path = e.call(REFERENCE_GET_MODEL, &args![actor]).ptr::<()>();
-            tes_idle_manager_get_idle_dir_name(e, path, name);
+            e.call(0x0060_07f0, &args![path, name]);
             let process = e.vcall(actor.addr(), 0x1e4, &args![]).u32();
-            let root = tes_idle_manager_get_root_idle_array(e, this, name);
+            let root = e.call(0x0060_0560, &args![this, name]).u32();
             if root != 0 {
                 let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, root));
                 let mut index = 0u32;

@@ -486,11 +486,11 @@ pub fn fn_005060f0(e: &mut Engine, this: Ptr) {
     };
     e.mem.set_u32(base + 0x10c, id);
     if e.call(SAVE_SWAPS, &args![]).u8() != 0 {
-        fn_00506850(e, Ptr::new(base + 0x18));
+        e.call(0x0050_6850, &args![base + 0x18]);
     }
     e.call(FORM_SAVE_DATA, &args![this, base + 0x18, SHADER_DATA_SIZE]);
     if e.call(SAVE_SWAPS, &args![]).u8() != 0 {
-        fn_00506850(e, Ptr::new(base + 0x18));
+        e.call(0x0050_6850, &args![base + 0x18]);
     }
     e.mem.set_u32(base + 0x10c, saved);
     e.call(FORM_CLOSE, &args![this]);
@@ -626,7 +626,7 @@ fn color_from_bytes(e: &mut Engine, color: u32, scratch: u32, out: u32) -> u32 {
     let made = e
         .call(COLOR_CTOR, &args![scratch, red, green, blue, 0u32])
         .u32();
-    fn_005074e0(e, Ptr::new(made), out, divisor)
+    e.call(0x0050_74e0, &args![made, out, divisor]).u32()
 }
 
 // Translated from 00507060 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -714,11 +714,11 @@ pub fn tes_effect_shader_setup_particle_shader(e: &mut Engine, this: Ptr, target
             ]
         };
         let [r, g, b, a] = color(e, 0);
-        fn_00507630(e, Ptr::new(target), r, g, b, a);
+        e.call(0x0050_7630, &args![target, r, g, b, a]);
         let [r, g, b, a] = color(e, 1);
-        fn_00507660(e, Ptr::new(target), r, g, b, a);
+        e.call(0x0050_7660, &args![target, r, g, b, a]);
         let [r, g, b, a] = color(e, 2);
-        fn_00507690(e, Ptr::new(target), r, g, b, a);
+        e.call(0x0050_7690, &args![target, r, g, b, a]);
     });
     let value = float_copy(e, base + 0xec);
     e.call(TARGET_006E4EF0, &args![target, value]);
@@ -1035,7 +1035,7 @@ pub fn tes_effect_shader_start_texture_shader(e: &mut Engine, this: Ptr, node: u
         let mut index = 0u32;
         while index < e.call(CHILD_COUNT, &args![children]).u32() {
             let child = e.call(CHILD_AT, &args![children, index]).u32();
-            tes_effect_shader_start_texture_shader(e, this, child, data);
+            e.call(0x0050_7b40, &args![this, child, data]);
             index += 1;
         }
     }
@@ -1063,7 +1063,7 @@ pub fn tes_effect_shader_stop_texture_shader(e: &mut Engine, this: Ptr, node: u3
         let mut index = 0u32;
         while index < e.call(CHILD_COUNT, &args![children]).u32() {
             let child = e.call(CHILD_AT, &args![children, index]).u32();
-            tes_effect_shader_stop_texture_shader(e, this, child, data);
+            e.call(0x0050_7c90, &args![this, child, data]);
             index += 1;
         }
     }

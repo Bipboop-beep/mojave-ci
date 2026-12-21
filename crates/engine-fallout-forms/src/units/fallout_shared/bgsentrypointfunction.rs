@@ -167,16 +167,21 @@ pub fn fn_005e5d20(
     arguments: Ptr,
     data: Ptr,
 ) {
-    if !bgs_entry_point_function_check_function_arguments(
-        e,
-        0,
-        1,
-        first,
-        function_type,
-        argument_count,
-        arguments,
-        data,
-    ) {
+    if !e
+        .call(
+            0x005e_5b80,
+            &args![
+                0u32,
+                1u32,
+                first,
+                function_type,
+                u32::from(argument_count),
+                arguments,
+                data
+            ],
+        )
+        .bool()
+    {
         return;
     }
     let target = e.mem.u32(arguments.addr());
@@ -188,10 +193,10 @@ pub fn fn_005e5d20(
 // Translated from 005e6280 (decompiled, FalloutNV.exe 1.4.0.525)
 // Translation incomplete: 005e6280 - the exception-unwinding frame (FS:[0]) and the security-cookie word it pushes are not translated.
 /// Creates the function data object for a data type (cdecl, one word):
-/// 1 a one-value data (8 bytes, [`fn_005e63f0`]), 2 a two-value data (12
+/// 1 a one-value data (8 bytes, `005e63f0`), 2 a two-value data (12
 /// bytes, `005e64b0`, vtable `01046300`, RTTI
-/// `BGSEntryPointFunctionDataTwoValue`), 3 a leveled-list data (8 bytes, [`fn_005e6510`]), 4 an
-/// activate-choice data (0x60 bytes, [`fn_005e6540`]); null for any other
+/// `BGSEntryPointFunctionDataTwoValue`), 3 a leveled-list data (8 bytes, `005e6510`), 4 an
+/// activate-choice data (0x60 bytes, `005e6540`); null for any other
 /// type or when the allocation fails.
 pub fn fn_005e6280(e: &mut Engine, data_type: u32) -> Ptr {
     let (size, construct): (u32, u32) = match data_type.wrapping_sub(1) {
@@ -405,7 +410,7 @@ pub fn bgs_entry_point_function_data_activate_choice_set_label(
 ///   when the file needs it; `SCDA`: the compiled data, zeroed then read
 ///   into a stack buffer, given to `Script::SetCompileData`;
 /// - `EPF2`: the label ([`bgs_entry_point_function_data_activate_choice_set_label`]);
-///   `EPF3`: one word into +0x5C (`GetChunkData_ov2`).
+///   `EPF3`: two bytes into +0x5C (`GetChunkData_ov2`).
 pub fn bgs_entry_point_function_data_activate_choice_load(
     e: &mut Engine,
     this: Ptr,
@@ -558,16 +563,21 @@ pub fn fn_005e5c70(
     arguments: Ptr,
     data: Ptr,
 ) {
-    if !bgs_entry_point_function_check_function_arguments(
-        e,
-        0,
-        1,
-        subject,
-        function_type,
-        argument_count,
-        arguments,
-        data,
-    ) {
+    if !e
+        .call(
+            0x005e_5b80,
+            &args![
+                0u32,
+                1u32,
+                subject,
+                function_type,
+                u32::from(argument_count),
+                arguments,
+                data
+            ],
+        )
+        .bool()
+    {
         return;
     }
     let target = e.mem.u32(arguments.addr());
@@ -587,16 +597,21 @@ pub fn fn_005e5cc0(
     arguments: Ptr,
     data: Ptr,
 ) {
-    if !bgs_entry_point_function_check_function_arguments(
-        e,
-        0,
-        1,
-        subject,
-        function_type,
-        argument_count,
-        arguments,
-        data,
-    ) {
+    if !e
+        .call(
+            0x005e_5b80,
+            &args![
+                0u32,
+                1u32,
+                subject,
+                function_type,
+                u32::from(argument_count),
+                arguments,
+                data
+            ],
+        )
+        .bool()
+    {
         return;
     }
     let target = e.mem.u32(arguments.addr());
@@ -619,16 +634,21 @@ pub fn fn_005e5d80(
     arguments: Ptr,
     data: Ptr,
 ) {
-    if !bgs_entry_point_function_check_function_arguments(
-        e,
-        0,
-        2,
-        subject,
-        function_type,
-        argument_count,
-        arguments,
-        data,
-    ) {
+    if !e
+        .call(
+            0x005e_5b80,
+            &args![
+                0u32,
+                2u32,
+                subject,
+                function_type,
+                u32::from(argument_count),
+                arguments,
+                data
+            ],
+        )
+        .bool()
+    {
         return;
     }
     let target = e.mem.u32(arguments.addr());
@@ -657,16 +677,21 @@ pub fn fn_005e5df0(
     arguments: Ptr,
     data: Ptr,
 ) {
-    if !bgs_entry_point_function_check_function_arguments(
-        e,
-        0,
-        2,
-        subject,
-        function_type,
-        argument_count,
-        arguments,
-        data,
-    ) {
+    if !e
+        .call(
+            0x005e_5b80,
+            &args![
+                0u32,
+                2u32,
+                subject,
+                function_type,
+                u32::from(argument_count),
+                arguments,
+                data
+            ],
+        )
+        .bool()
+    {
         return;
     }
     let target = e.mem.u32(arguments.addr());
@@ -695,16 +720,21 @@ pub fn fn_005e5ea0(
     arguments: Ptr,
     data: Ptr,
 ) {
-    if !bgs_entry_point_function_check_function_arguments(
-        e,
-        0,
-        0,
-        subject,
-        function_type,
-        argument_count,
-        arguments,
-        data,
-    ) {
+    if !e
+        .call(
+            0x005e_5b80,
+            &args![
+                0u32,
+                0u32,
+                subject,
+                function_type,
+                u32::from(argument_count),
+                arguments,
+                data
+            ],
+        )
+        .bool()
+    {
         return;
     }
     let target = e.mem.u32(arguments.addr());
@@ -723,16 +753,21 @@ pub fn fn_005e5ef0(
     arguments: Ptr,
     data: Ptr,
 ) {
-    if !bgs_entry_point_function_check_function_arguments(
-        e,
-        0,
-        0,
-        subject,
-        function_type,
-        argument_count,
-        arguments,
-        data,
-    ) {
+    if !e
+        .call(
+            0x005e_5b80,
+            &args![
+                0u32,
+                0u32,
+                subject,
+                function_type,
+                u32::from(argument_count),
+                arguments,
+                data
+            ],
+        )
+        .bool()
+    {
         return;
     }
     let target = e.mem.u32(arguments.addr());
@@ -765,16 +800,21 @@ pub fn fn_005e5f50(
     arguments: Ptr,
     data: Ptr,
 ) {
-    if !bgs_entry_point_function_check_function_arguments(
-        e,
-        1,
-        3,
-        subject,
-        function_type,
-        argument_count,
-        arguments,
-        data,
-    ) {
+    if !e
+        .call(
+            0x005e_5b80,
+            &args![
+                1u32,
+                3u32,
+                subject,
+                function_type,
+                u32::from(argument_count),
+                arguments,
+                data
+            ],
+        )
+        .bool()
+    {
         return;
     }
     let target = e.mem.u32(arguments.addr());
@@ -854,16 +894,21 @@ pub fn bgs_entry_point_function_add_activate_choice_function(
     arguments: Ptr,
     data: Ptr,
 ) {
-    if !bgs_entry_point_function_check_function_arguments(
-        e,
-        2,
-        4,
-        subject,
-        function_type,
-        argument_count,
-        arguments,
-        data,
-    ) {
+    if !e
+        .call(
+            0x005e_5b80,
+            &args![
+                2u32,
+                4u32,
+                subject,
+                function_type,
+                u32::from(argument_count),
+                arguments,
+                data
+            ],
+        )
+        .bool()
+    {
         return;
     }
     let first = e.mem.u32(arguments.addr());

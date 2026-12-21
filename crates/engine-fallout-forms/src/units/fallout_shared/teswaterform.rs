@@ -8,7 +8,7 @@ use crate::prelude::*;
 // Translation incomplete: 0057eba0 - the exception-unwinding frame (FS:[0]) and the security-cookie bookkeeping are not translated.
 /// Constructor of the form `CreateFormOfType` (`00465110`) makes for form type 0x4e (0x194 bytes); `ECX` is the object.
 /// The engine map names it `TESWaterForm::TESWaterForm` (Xbox PDB); the RTTI name of the vtable it stores at `+0` (`0x0103_140c`) is `TESWaterForm`, which agrees.
-/// It runs the base and component constructors by address, stores the vtable pointers and sets the fields to their start values. It copies the floats at `01016248` (three times) and `010162c0` into `+0x168..+0x174`.
+/// It runs the base and component constructors by address, stores the vtable pointers and sets the fields to their start values. It moves the floats at `01016248` (three times) and `010162c0` into `+0x168..+0x174` through `FLD`/`FSTP`, which quiets a signalling NaN.
 /// The exception-unwinding frame is not translated.
 pub fn fn_0057eba0(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
@@ -772,11 +772,11 @@ pub fn teswaterform_save(e: &mut Engine, this: Ptr<TESWaterForm>) {
     }
     e.call(SAVE_DATA, &args![this]);
     if e.call(SAVE_SWAPS_ENDIAN, &args![]).bool() {
-        fn_0057f3a0(e, Ptr::new(base + WATER_DATA));
+        e.call(0x0057_f3a0, &args![base + WATER_DATA]);
     }
     e.call(ADD_CHUNK_DATA, &args![SIG_DNAM, base + WATER_DATA, 0xc4u32]);
     if e.call(SAVE_SWAPS_ENDIAN, &args![]).bool() {
-        fn_0057f3a0(e, Ptr::new(base + WATER_DATA));
+        e.call(0x0057_f3a0, &args![base + WATER_DATA]);
     }
     e.with_stack(0xc, |e, ids| {
         for i in 0..3 {
@@ -1189,6 +1189,37 @@ mod b020_tests {
     fn b020_0057eef0_is_the_shader_data_address() {
         let mut e = Engine::new();
         assert_eq!(e.call(0x0057_eef0, &args![0x2100u32]).u32(), 0x2184);
+    }
+
+    #[test]
+    fn b020_0057eba0_moves_the_float_defaults_through_x87() {
+        let mut e = Engine::new();
+        nop(
+            &mut e,
+            &[
+                0x0048_3370,
+                0x0040_2d00,
+                0x0047_fdc0,
+                0x0063_3c90,
+                0x0041_4430,
+                0x0048_e270,
+                0x0040_37b0,
+                0x0057_e9a0,
+                0x004f_15a0,
+                0x0057_ef10,
+            ],
+        );
+        e.mem.map(0x0101_6248, 4);
+        e.mem.map(0x0101_62c0, 4);
+        e.mem.set_u32(0x0101_6248, 0x7f80_0001);
+        e.mem.set_u32(0x0101_62c0, 0x3f80_0000);
+        let this = e.new_object::<TESWaterForm>();
+        let base = this.addr();
+        e.call(0x0057_eba0, &args![this]);
+        assert_eq!(e.mem.u32(base + 0x168), 0x7fc0_0001);
+        assert_eq!(e.mem.u32(base + 0x16c), 0x3f80_0000);
+        assert_eq!(e.mem.u32(base + 0x170), 0x7fc0_0001);
+        assert_eq!(e.mem.u32(base + 0x174), 0x7fc0_0001);
     }
 
     #[test]
