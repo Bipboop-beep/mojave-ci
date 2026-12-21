@@ -5431,15 +5431,17 @@ pub fn construct_terminal_io(
     )
     .addr();
     e.mem.set_u32(base + 0x2c, tile);
-    if tile == 0 {
+    if e.mem.u32(base + 0x2c) == 0 {
         return this;
     }
+    let tile = e.mem.u32(base + 0x2c);
     let visible = engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_0e90,
         crate::dispatch::tile::get_value_q(e, crate::word_as(tile), crate::word_as(TRAIT_VISIBLE))
     )
     .addr();
+    let tile = e.mem.u32(base + 0x2c);
     let string = engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_0f30,

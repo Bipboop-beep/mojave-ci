@@ -902,7 +902,14 @@ fn fn_00702840_diff() {
         0x0070_2840,
         interface::interface_cpp::fn_00702840()
     ))
-    .in_arena(&[], CALLEES, &[])
+    .in_arena_and(&[], CALLEES, &[], &[0, 1], |e, one| {
+        // The real fade walk sees either no entry or one node without a tile.
+        let holder = arena::object(60);
+        let node = arena::object(61);
+        e.mem.set_u32(holder + 4, if one == 0 { 0 } else { node });
+        e.mem.set_u32(node, 0);
+        e.mem.set_u32(node + 8, 0);
+    })
     .run()
     .assert_same();
 }
@@ -1611,7 +1618,7 @@ fn interface_close_message_menu_diff() {
 fn fn_00704010_diff() {
     Diff::new((0x0070_4010, interface::interface_cpp::fn_00704010 as AbiFn))
         .goes_by_address(&[0x00ec_17c0])
-        .in_arena(
+        .in_arena_after(
             &[
                 Arg::Word,
                 Arg::Word,
@@ -1629,6 +1636,12 @@ fn fn_00704010_diff() {
                 0x0070_2960,
                 0x0070_28b0,
             ],
+            |e, _| {
+                // The modal message loop also runs the manager's fade walk.
+                let node = arena::object(61);
+                e.mem.set_u32(node, 0);
+                e.mem.set_u32(node + 8, 0);
+            },
         )
         .goes_by_address(&[0x00a2_3010])
         .run()
@@ -2192,7 +2205,13 @@ fn fn_00705a60_diff() {
         0x0070_5a60,
         interface::interface_cpp::fn_00705a60()
     ))
-    .in_arena(&[], CALLEES, &[])
+    .in_arena_after(&[], CALLEES, &[], |e, _| {
+        // Keep the member getter real and verify the resulting packer at the logging boundary.
+        e.register(0x0070_0350, |e, a| {
+            assert_eq!(a, &[e.mem.u32(0x011d_8a80) + 0x17c]);
+            Ret::default()
+        });
+    })
     .run()
     .assert_same();
 }
@@ -8302,7 +8321,11 @@ fn small_units_fn_0071b020_diff() {
         0x0071_b020,
         interface::small_units::fn_0071b020(Ptr)
     ))
-    .in_arena(&[Arg::Ptr], CALLEES, &[])
+    .in_arena_after(&[Arg::Ptr], CALLEES, &[], |e, a| {
+        if a[0] != 0 {
+            seed_console_history(e, a[0]);
+        }
+    })
     .run()
     .assert_same();
 }
@@ -8313,7 +8336,12 @@ fn small_units_fn_0071b040_diff() {
         0x0071_b040,
         interface::small_units::fn_0071b040(Ptr)
     ))
-    .in_arena(&[Arg::Ptr], CALLEES, &[])
+    .in_arena_after(&[Arg::Ptr], CALLEES, &[], |e, a| {
+        if a[0] != 0 {
+            seed_console_history(e, a[0] + 4);
+            seed_console_history(e, a[0] + 0x10);
+        }
+    })
     .goes_by_address(&[0x0048_3710])
     .run()
     .assert_same();
@@ -14778,6 +14806,55 @@ fn barter_menu_do_wheel_move_diff() {
 }
 
 #[test]
+fn barter_wheel_truncates_fractional_deltas_for_both_lists() {
+    Diff::new(engine_core::entry!(
+        0x0072_f680,
+        interface::barter_menu::barter_menu_do_wheel_move(
+            Ptr<interface::barter_menu::BarterMenu>,
+            i32,
+            u32,
+        )
+    ))
+    .family(&interface::INTERFACE)
+    .family(&engine_typed::crt::CRT)
+    .ignore_calls(&[0x004b_7210])
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
+    .inputs(&[
+        Input::Of(&[3, 8]),
+        Input::Of(&[
+            (-2.75f32).to_bits(),
+            (-0.75f32).to_bits(),
+            1.25f32.to_bits(),
+        ]),
+    ])
+    .setup(|e, c| {
+        let manager = e.mem.alloc(0x48);
+        e.map(0x011d_8a80, 4);
+        e.mem.set_u32(0x011d_8a80, manager);
+        e.mem.set_u32(manager + 0x44, c.word(1));
+        e.map(engine_typed::crt::SSE2_AVAILABLE, 4);
+        e.mem.set_u32(engine_typed::crt::SSE2_AVAILABLE, 1);
+        let menu = e.mem.alloc(4);
+        let table = e.mem.alloc(0x10);
+        e.mem.set_u32(menu, table);
+        e.mem.set_u32(table + 0xc, arena::CODE);
+        let list = if c.word(0) == 3 { 0 } else { 5 };
+        let direction = if f32::from_bits(c.word(1)) <= -1.0 {
+            2
+        } else {
+            4
+        };
+        e.register_double(arena::CODE, move |_, a| {
+            assert_eq!(a, &[menu, list + direction, 0]);
+            Ret::default()
+        });
+        vec![menu, c.word(0), 0]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
 fn barter_menu_item_select_callback_diff() {
     Diff::new(engine_core::entry!(
         0x0072_f6f0,
@@ -17819,6 +17896,25 @@ fn lock_pick_menu_create_sweet_spot_diff() {
 
 // ---- The debug console's print, redraw and visibility ----
 
+/// Seed the short, separately owned strings used by the console history cases.
+fn console_string(e: &mut Engine, string: u32, text: &[u8; 8]) {
+    let chars = e.mem.alloc(9);
+    e.mem.write(chars, text);
+    e.mem.set_u8(chars + 8, 0);
+    e.mem.set_u32(string, chars);
+    e.mem.set_u32(string + 4, 8 | (8 << 16));
+}
+
+fn seed_console_history(e: &mut Engine, list: u32) {
+    let node = e.mem.alloc(0x10);
+    e.mem.set_u32(node, 0);
+    e.mem.set_u32(node + 4, 0);
+    console_string(e, node + 8, b"previous");
+    e.mem.set_u32(list, node);
+    e.mem.set_u32(list + 4, node);
+    e.mem.set_u32(list + 8, 1);
+}
+
 /// Shapes the console for the nested run of the now-native print (`0071d0a0`): the singleton at
 /// object 3, visible, with a one-line list, a font and history size that end its walks, and no
 /// loading menu. The font breaks the text into one line and the wrapped text is short.
@@ -17826,7 +17922,33 @@ fn console_world(e: &mut Engine, _: u32) {
     let this = arena::object(3);
     e.mem.set_u32(0x011d_8ce8, this);
     e.mem.set_u8(this + 0x38, 2);
-    e.mem.set_u32(this + 4 + 8, 1);
+    seed_console_history(e, this + 4);
+    e.mem.set_u8(this + 0x810, 0);
+    e.register(0x0040_6f90, |e, a| {
+        console_string(e, a[0], b"new line");
+        a[0].into_ret()
+    });
+    e.register(0x0043_8390, |e, a| {
+        if a[1] == 0 {
+            e.mem.set_u32(a[0], 0);
+            e.mem.set_u32(a[0] + 4, 0);
+        } else {
+            assert_eq!(e.mem.cstr(a[1]), b"new line");
+            console_string(e, a[0], b"new line");
+        }
+        a[0].into_ret()
+    });
+    for addr in [0x0050_1c10, 0x0040_47f0] {
+        e.register(addr, |e, a| {
+            let text = e.mem.cstr(e.mem.u32(a[1]));
+            console_string(
+                e,
+                a[0],
+                text.as_slice().try_into().expect("eight characters"),
+            );
+            a[0].into_ret()
+        });
+    }
     e.mem.set_i32(this + 0x24, 0);
     e.mem.set_i32(0x011d_8d3c, 1);
     e.mem.set_i32(0x011d_8cf4, 2);
@@ -17870,7 +17992,7 @@ fn menu_console_fn_0071d0a0_diff() {
         &[Arg::Object, Arg::Word, Arg::Word],
         CALLEES,
         &[],
-        &[0, 1, 2, 3],
+        &[0, 1, 2, 3, 4],
         |e, v| {
             console_world(e, 0);
             let this = arena::object(3);
@@ -17884,12 +18006,34 @@ fn menu_console_fn_0071d0a0_diff() {
                     e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
                     e.on_site_for_test(0x0071_d0d2, |_, _| Some(1));
                 }
+                // Append to the log, evict the previous line and redraw the new tail.
+                4 => {
+                    e.mem.set_i32(this + 0x24, 1);
+                    e.mem.set_i32(0x011d_8cf4, 1);
+                    e.mem.write(this + 0x810, b"console.log\0");
+                    e.mem.set_u32(0x010a_2488, 2);
+                    e.mem.write(0x0101_f520, b"\r\n");
+                    e.register(0x00af_f300, |_, _| 1u32.into_ret());
+                    e.register(0x00b0_0590, |_, a| {
+                        assert_eq!(&a[1..], &[0, 2]);
+                        Ret::default()
+                    });
+                    e.register(0x00af_f950, |e, a| {
+                        match a[2] {
+                            8 => assert_eq!(e.mem.cstr(a[1]), b"new line"),
+                            2 => assert_eq!(e.mem.u16(a[1]), 0x0a0d),
+                            n => panic!("unexpected write length {n}"),
+                        }
+                        a[2].into_ret()
+                    });
+                    e.register(0x00af_f240, |_, _| Ret::default());
+                }
                 _ => {}
             }
         },
     )
     .goes_by_address(&[0x0040_37d0, 0x0040_48e0, 0x0040_6f90])
-    .max_cases(32)
+    .max_cases(40)
     .run()
     .assert_same();
 }

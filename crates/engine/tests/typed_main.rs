@@ -3255,6 +3255,7 @@ fn idle_frame_update() {
                 0x0070_2360,
                 0x0070_23c0,
                 0x0070_3d50,
+                0x0070_3e10,
                 0x0070_50d0,
                 0x0070_5ea0,
                 0x0070_7ad0,
@@ -3437,9 +3438,6 @@ fn idle_frame_update() {
                         0x008c_7990,
                         0x008c_a300,
                         0x0087_0610,
-                        0x0070_ed10,
-                        0x0070_ed20,
-                        0x0070_3e10,
                         0x00a2_9680,
                         0x005a_e270,
                         0x005a_9d60,
@@ -3447,6 +3445,12 @@ fn idle_frame_update() {
                         0x00aa_7290,
                     ],
                 );
+                // Exercise both the idle and pending-console routes with the real flag accessors.
+                e.mem.set_u8(0x011d_ea2f, u8::from(processors == 2));
+                e.register(0x0070_3e10, |e, _| {
+                    assert_eq!(e.mem.u8(0x011d_ea2f), 0);
+                    Ret::default()
+                });
                 vec![this]
             })
             .goes_by_address(&[0x0057_ab70, 0x008c_a070, 0x008c_a300])
@@ -4159,10 +4163,17 @@ fn main_p2_frame_helpers() {
             0x0070_2360,
             0x0070_2450,
             0x0070_3080,
+            0x0070_6230,
             0x00ba_d4a0,
             0x00ec_17c0,
         ])
-        .inputs(&[Input::Word, Input::Of(&[100, 0]), Input::Of(&[50, 0])])
+        .inputs(&[
+            Input::Word,
+            Input::Of(&[100, 0]),
+            Input::Of(&[50, 0]),
+            Input::Of(&[0, 1, 2]),
+        ])
+        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .setup(|e, c| {
             p2_world(e);
             let this = e.mem.alloc(0x20);
@@ -4171,8 +4182,13 @@ fn main_p2_frame_helpers() {
             e.register_double(0x00fd_f2fc, move |_: &mut Engine, _: &[u32]| ret(window));
             e.register(0x0070_2360, |_: &mut Engine, _: &[u32]| ret(1));
             e.register(GET_CONTROLS, |_: &mut Engine, _: &[u32]| ret(CONFIG));
-            e.register(0x0071_1e00, |_: &mut Engine, _: &[u32]| ret(1));
-            e.register(0x0070_2450, |_: &mut Engine, _: &[u32]| ret(0));
+            let mode = c.word(3);
+            e.mem.set_u32(CONFIG + 4, if mode == 0 { 0 } else { 8 });
+            e.register(0x0071_1e00, |e, a| {
+                assert_eq!(a, &[CONFIG]);
+                ret(u32::from(e.mem.u32(a[0] + 4) & 8 != 0))
+            });
+            e.register_double(0x0070_2450, move |_, _| ret(u32::from(mode == 2)));
             e.register(0x004d_c200, |_: &mut Engine, _: &[u32]| ret(0x400));
             e.register(0x004d_c1f0, |_: &mut Engine, _: &[u32]| ret(0x600));
             vec![this, c.word(1), c.word(2)]

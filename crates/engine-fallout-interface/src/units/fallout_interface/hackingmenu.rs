@@ -850,10 +850,12 @@ pub fn hacking_menu_terminal_io_terminal_io(
         .call(MENU_RENDER_TEMPLATE, &args![menu, parent, template, 0u32])
         .u32();
     e.mem.set_u32(base + 0x2c, tile);
-    if tile == 0 {
+    if e.mem.u32(base + 0x2c) == 0 {
         return this;
     }
+    let tile = e.mem.u32(base + 0x2c);
     let visible = e.call(TILE_GET_VALUE_Q, &args![tile, TRAIT_VISIBLE]).u32();
+    let tile = e.mem.u32(base + 0x2c);
     let string = e.call(TILE_GET_VALUE, &args![tile, TRAIT_STRING]).u32();
     e.call(ANIMATING_TEXT_CONNECT, &args![this, string, visible]);
     if kind == 1 {
