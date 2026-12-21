@@ -310,6 +310,7 @@ fn facegen_colours_resize_and_clear() {
             let (size, capacity, proxy) = STATES[case.word(0) as usize];
             vec![vector(e, size, capacity, proxy)]
         })
+        .goes_by_address(&[0x005c_a4f0, 0x004b_0460])
         .run()
         .assert_same();
 }

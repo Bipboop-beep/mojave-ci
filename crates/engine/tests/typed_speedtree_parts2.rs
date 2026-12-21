@@ -610,6 +610,7 @@ fn append_and_erase() {
             let index = c.word(0);
             vec![this, e.mem.alloc(8), proxy, first + 4 * index]
         })
+        .goes_by_address(&[0x00ec_7ce3])
         .run()
         .assert_same();
 }

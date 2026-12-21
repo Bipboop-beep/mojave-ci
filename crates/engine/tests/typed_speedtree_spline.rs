@@ -1226,6 +1226,7 @@ fn spline_cache_constructs_copies_and_drops_objects() {
         add_control_points(e, from, 3);
         args![e.mem.alloc(0x84), from].to_vec()
     })
+    .goes_by_address(&[0x0065_d3a0])
     .run()
     .assert_same();
     Diff::new(entry!(

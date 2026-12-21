@@ -800,6 +800,7 @@ fn record_vectors_backward_assignments() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .backwards(0x38, 3)
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
@@ -906,6 +907,7 @@ fn record_vectors_construct_forwarders() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .constructs(0x38, false)
+    .goes_by_address(&[0x00ec_7ce3])
     .run()
     .assert_same();
 }
