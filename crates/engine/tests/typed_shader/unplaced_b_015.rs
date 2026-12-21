@@ -318,14 +318,14 @@ fn effect_motion_blur_update_params() {
         );
 
         let target_obj = e.mem.alloc(0x20);
-        e.register(TARGET_GET_WIDTH, move |_, _| width.into_ret());
+        e.register_double(TARGET_GET_WIDTH, move |_, _| width.into_ret());
         let mut t_slots = vec![0u32; 0x94 / 4];
         t_slots[0x90 / 4] = TARGET_GET_WIDTH;
         e.put_vtable(TARGET_VTABLE, &t_slots);
         e.mem.set_u32(target_obj, TARGET_VTABLE);
 
         let renderer = e.mem.alloc(0x20);
-        e.register(RENDERER_GET_OBJ, move |_, _| target_obj.into_ret());
+        e.register_double(RENDERER_GET_OBJ, move |_, _| target_obj.into_ret());
         let mut r_slots = vec![0u32; 0xcc / 4];
         r_slots[0xc8 / 4] = RENDERER_GET_OBJ;
         e.put_vtable(RENDERER_VTABLE, &r_slots);
@@ -624,7 +624,7 @@ fn register_pass_doubles(e: &mut Engine, allow_alloc_fail: bool) {
         e.mem.set_u32(a[0] + 0x28, a[1]);
         Ret::default()
     });
-    e.register(NI_ALLOCATE, move |e, a| {
+    e.register_double(NI_ALLOCATE, move |e, a| {
         if allow_alloc_fail {
             0.into_ret()
         } else {
@@ -638,8 +638,8 @@ fn register_pass_doubles(e: &mut Engine, allow_alloc_fail: bool) {
 fn make_pass(e: &mut Engine, stage_count: u32, with_rsg: bool, refs: u32) -> u32 {
     let p = e.mem.alloc(0x70);
     fill_sentinel(e, p, 0x70);
-    let stages = e.mem.alloc(0x20);
-    for i in 0..8u32 {
+    let stages = e.mem.alloc(0x40);
+    for i in 0..16u32 {
         let st = e.mem.alloc(0x70);
         fill_sentinel(e, st, 0x70);
         e.mem.set_u32(st + 0x60, 2);
@@ -711,20 +711,26 @@ fn lighting30_build_constant_maps() {
         unplaced_b_015::lighting30_build_constant_maps(Ptr)
     ))
     .with(check)
-    .inputs(&[Input::Of(&[0, 1])])
+    .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let mode = c.word(0);
-        register_pass_doubles(e, false);
+        register_pass_doubles(e, mode == 2);
         for page in [0x0120_0000u32, 0x0120_1000] {
             e.map(page, 0x1000);
         }
+        const ADDS: u32 = 0x0120_1ff0;
+        const MAPS: u32 = ADDS + 4;
+        e.mem.set_u32(ADDS, 0);
+        e.mem.set_u32(MAPS, 0);
         e.register(PROG_ADD_80, |e, a| {
+            e.mem.set_u32(ADDS, e.mem.u32(ADDS) + 1);
             let n = e.mem.u32(a[0] + 0x10);
             e.mem.set_u32(a[0] + 0x10, n.wrapping_add(1));
             e.mem.set_u32(a[0] + 0x14, a[1]);
             Ret::default()
         });
         e.register(PROG_ADD_84, |e, a| {
+            e.mem.set_u32(ADDS, e.mem.u32(ADDS) + 1);
             let n = e.mem.u32(a[0] + 0x18);
             e.mem.set_u32(a[0] + 0x18, n.wrapping_add(1));
             e.mem.set_u32(a[0] + 0x1c, a[1]);
@@ -737,6 +743,13 @@ fn lighting30_build_constant_maps() {
         e.put_vtable(PROG_VTABLE, &p_slots);
 
         e.register(CONST_MAP_CONSTRUCT, |e, a| {
+            let count = e.mem.u32(MAPS);
+            assert_eq!(a[2], (count % 2) * 2);
+            if count == 12 {
+                // Six passes select all 27 constants except the six null entries.
+                assert_eq!(e.mem.u32(ADDS), 6 * 21);
+            }
+            e.mem.set_u32(MAPS, count + 1);
             e.mem.set_u32(a[0], PROG_VTABLE);
             e.mem.set_u32(a[0] + 4, 0);
             e.mem.set_u32(a[0] + 8, a[1]);
@@ -783,8 +796,8 @@ fn lighting30_build_constant_maps() {
             };
             e.mem.set_u32(0x0120_0ec0 + 4 * idx, pass);
             // Set masks so both vs (17 bits) and ps (10 bits) loops fire on several indices.
-            let vmask = if idx < 6 { 0x0003_ffff } else { 0 };
-            let pmask = if idx < 6 { 0x0000_07fe } else { 0 };
+            let vmask = if mode != 2 && idx < 6 { 0x0003_ffff } else { 0 };
+            let pmask = if mode != 2 && idx < 6 { 0x0000_07fe } else { 0 };
             e.mem.set_u32(0x0120_0a28 + 4 * idx, vmask);
             e.mem.set_u32(0x0120_0868 + 4 * idx, pmask);
         }
@@ -822,14 +835,14 @@ fn lighting30_setup_shadow_stage() {
 
         let acc = e.mem.alloc(0x1a0);
         e.mem.set_u32(acc + 0x194, 0x7777_8888);
-        e.register(SHADER_ACCUMULATOR, move |_, _| acc.into_ret());
+        e.register_double(SHADER_ACCUMULATOR, move |_, _| acc.into_ret());
         e.register(HAS_FLAG, |e, a| {
             e.mem.set_u32(a[0] + 0x40, a[1]);
             1u32.into_ret()
         });
 
-        let vret = if mode == 0 { 0xcccc_3333 } else { 0 };
-        e.register(GEOM_GET_TEX, move |_, _| vret.into_ret());
+        let vret: u32 = if mode == 0 { 0xcccc_3333 } else { 0 };
+        e.register_double(GEOM_GET_TEX, move |_, _| vret.into_ret());
         let mut g_slots = vec![0u32; 0xf8 / 4];
         g_slots[0xf4 / 4] = GEOM_GET_TEX;
         e.put_vtable(GEOM_VTABLE, &g_slots);
@@ -867,51 +880,14 @@ fn lighting30_setup_shadow_stage() {
 
 #[test]
 fn lighting30_pick_pass() {
-    // Representative pass IDs covering EVERY PickCase variant, direct cases 10..=15, 0x178,
-    // and unknown pass IDs (returning 0), plus null/non-null branches in ShadowOffset & FirstFromB0.
-    const PASS_IDS: &[u32] = &[
-        0,     // unknown
-        10,    // direct 01200ec4
-        11,    // direct 01200ec8
-        12,    // direct 01200ecc
-        13,    // direct 01200ed0
-        14,    // bind_normal
-        15,    // bind_normal
-        0x178, // direct 01200ec0
-        0x17f, // Plain
-        0x181, // LightStages
-        0x182, // Stage4
-        0x183, // Floats4
-        0x184, // Pair
-        0x185, // PairCall
-        0x186, // Stage6
-        0x19d, // Shared
-        0x19f, // LightStagesShared
-        0x1a0, // SharedStage4
-        0x1a1, // SharedFloats4
-        0x1a2, // SharedPair
-        0x1a3, // SharedPairCall
-        0x1a4, // Stage6Shared
-        0x1bb, // Flagged
-        0x1bd, // Shadow
-        0x1c3, // ShadowOffset (float sub!)
-        0x1c8, // FirstFromAc
-        0x1cc, // FirstFromB0
-        0x1d1, // Unflagged
-        0x1d9, // UnflaggedFinish
-        0x1db, // UnflaggedLight(true)
-        0x1dc, // UnflaggedLight(false)
-        0x1e0, // GeometryBindDiffuse
-        0x2da, // Plain (high range)
-        0x2ed, // Plain (max)
-    ];
-
+    // Include each dispatch-table entry, the gaps and out-of-range values.
     Diff::new(entry!(
         0x00c0_bd40,
         unplaced_b_015::lighting30_pick_pass(Ptr, u32, u32) -> u32
     ))
     .with(check)
-    .inputs(&[Input::Of(PASS_IDS), Input::Of(&[0, 1])])
+    .inputs(&[Input::Of(&super::EVERY_PASS_TYPE), Input::Of(&[0, 1])])
+    .max_cases(super::EVERY_PASS_TYPE.len() * 2)
     .setup(|e, c| {
         let pass_id = c.word(0);
         let alt = c.word(1) != 0;
@@ -921,7 +897,7 @@ fn lighting30_pick_pass() {
 
         // Register doubles for helper callees.
         let acc = e.mem.alloc(0x1a0);
-        e.register(SHADER_ACCUMULATOR, move |_, _| acc.into_ret());
+        e.register_double(SHADER_ACCUMULATOR, move |_, _| acc.into_ret());
         e.register(HAS_FLAG, |_, _| 0u32.into_ret());
         e.register(BIND_NORMAL, |e, a| {
             e.mem.set_u32(a[2] + 0x10, a[1]);
@@ -939,9 +915,9 @@ fn lighting30_pick_pass() {
             e.mem.set_u32(0x0120_1390, 0x1122_3344);
             Ret::default()
         });
-        e.register(INVERSE_SIZE, move |_, _| {
+        e.register_double(INVERSE_SIZE, move |_, _| {
             let v: f32 = if alt { -0.37125 } else { 0.14285715 };
-            Ret::from(v)
+            v.into_ret()
         });
         e.register(UPDATE_STAGE_SETUP, |e, a| {
             e.mem.set_u32(a[1] + 0x1c, a[2] ^ a[3]);
@@ -960,17 +936,19 @@ fn lighting30_pick_pass() {
             Ret::default()
         });
 
-        // Build one owner pass with 8 stage pointers and assign distinct pass objects to 01200ec0..0120107c.
-        let owner = e.mem.alloc(0x40);
-        fill_sentinel(e, owner, 0x40);
+        // Distinct owners expose a wrong pass lookup even when the stages are shared.
         let stages = e.mem.alloc(0x20);
         for i in 0..8u32 {
             let st = e.mem.alloc(0x18);
             fill_sentinel(e, st, 0x18);
             e.mem.set_u32(stages + 4 * i, st);
         }
-        e.mem.set_u32(owner + 0x24, stages);
-        for addr in (0x0120_0ec0u32..=0x0120_107c).step_by(4) {
+        let owners = e.mem.alloc(0x70 * 0x40);
+        for index in 0..0x70u32 {
+            let addr = 0x0120_0ec0 + index * 4;
+            let owner = owners + index * 0x40;
+            fill_sentinel(e, owner, 0x40);
+            e.mem.set_u32(owner + 0x24, stages);
             e.mem.set_u32(addr, owner);
         }
 
@@ -1055,12 +1033,18 @@ fn shader_init_passes_21() {
     .with(check)
     .setup(|e, _| {
         e.map(0x0120_2000, 0x1000);
+        const COUNT: u32 = 0x0120_2ffc;
+        e.mem.set_u32(COUNT, 0);
         e.register(NEW_PASS, |e, a| {
+            let count = e.mem.u32(COUNT);
+            assert_eq!(a[0], 0x0120_2230 + 4 * count);
+            e.mem.set_u32(COUNT, count + 1);
             e.mem.set_u32(a[0], a[0] ^ 0x5555_aaaa);
             Ret::default()
         });
         let slot_fn = 0x0e81_0d00u32;
         e.register(slot_fn, |e, a| {
+            assert_eq!(e.mem.u32(COUNT), 0x21);
             e.mem.set_u32(a[0] + 4, 0x1357_2468);
             Ret::default()
         });
@@ -1092,8 +1076,9 @@ fn shader_run_init_slots() {
         {
             let f = 0x0e81_0d10 + (idx as u32) * 0x10;
             let bit = 1u32 << idx;
-            e.register(f, move |e, a| {
+            e.register_double(f, move |e, a| {
                 let prev = e.mem.u32(a[0] + 4);
+                assert_eq!(prev, bit - 1);
                 e.mem.set_u32(a[0] + 4, prev | bit);
                 (0x9000 + idx as u32).into_ret()
             });
@@ -1131,13 +1116,13 @@ fn setup_pass_world(e: &mut Engine, mode: u32) -> u32 {
     e.mem.set_u32(0x011f_953c, 0x5566_7788);
     e.mem.set_u32(0x011f_9540, 0x4455_6677);
 
-    // Populate shader table 011fda48.. (0xd0 entries).
-    for i in 0..0xd0u32 {
-        e.mem.set_u32(0x011f_da48 + 4 * i, 0x5000_0000 + i * 4);
-    }
-    // Populate shader globals 01200c00..01200ebc.
-    for addr in (0x0120_0c00u32..0x0120_0ec0).step_by(4) {
-        e.mem.set_u32(addr, 0x6000_0000 + (addr & 0xfff));
+    // Program assignment increments the count at +4, so each program needs storage.
+    for addr in (0x011f_da48u32..0x011f_dd88)
+        .step_by(4)
+        .chain((0x0120_0be8u32..0x0120_0ec0).step_by(4))
+    {
+        let program = make_ref_obj(e, 2);
+        e.mem.set_u32(addr, program);
     }
 
     let stage_count = if mode == 0 { 0 } else { 16 };

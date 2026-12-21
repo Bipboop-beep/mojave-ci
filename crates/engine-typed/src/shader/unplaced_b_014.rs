@@ -22,7 +22,6 @@ const POINT_ORIGIN: u32 = 0x011f_426c;
 const FOG_SIZE: u32 = 0x70;
 const HAIR_VTABLE: u32 = 0x010b_abf8;
 
-const STREAM_NEXT_LINKED_OBJECT: u32 = 0x00a6_3430;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 /// Shared `Update` prologue for the three float-interpolator shader controllers.
@@ -161,7 +160,11 @@ pub fn shader_controller_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     if e.mem.u32(stream.wrapping_add(0xd8)) >= 0x0a01_0068 {
         return;
     }
-    let data = e.call(STREAM_NEXT_LINKED_OBJECT, &args![stream]).u32();
+    let data = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+    );
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,

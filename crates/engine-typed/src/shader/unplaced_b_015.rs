@@ -22,10 +22,6 @@ use super::effects::set_at;
 use super::fog_effect::set_pixel_constant;
 use super::FAMILY;
 
-// Overridable memory manager allocator (always called via `e.call`).
-const MEMORY_MANAGER: u32 = 0x011f_6238;
-const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-
 const EFFECT_PARAMS: u32 = 0x18;
 const EFFECT_TEXTURES: u32 = 0x28;
 
@@ -40,10 +36,6 @@ fn low_u8(v: u32) -> u8 {
 #[inline]
 fn sign_extend_byte(word: u32) -> u32 {
     i32::from(i8::from_le_bytes([low_u8(word)])) as u32
-}
-
-fn memory_allocate(e: &mut Engine, size: u32) -> u32 {
-    e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32()
 }
 
 fn set_effect_param(e: &mut Engine, effect: u32, index: u32, value: u32) {
@@ -108,7 +100,7 @@ pub(super) fn stage_next(e: &mut Engine, pass: u32, stage: u32, words: [u32; 4])
     );
 }
 
-pub(super) fn set_render_state(e: &mut Engine, pass: u32, state: u32, value: u32, flag: u32) {
+pub(super) fn set_pass_render_state(e: &mut Engine, pass: u32, state: u32, value: u32, flag: u32) {
     if low_u8(flag) == 1 {
         pass_render_state(e, pass, state, value);
         return;
@@ -1159,8 +1151,8 @@ pub fn lighting30_setup_copy_passes(e: &mut Engine, this: Ptr) {
         assign_counted(e, held.wrapping_add(0x5c), vs);
         let ps = e.mem.u32(base.wrapping_add(0x130));
         assign_counted(e, held.wrapping_add(0x44), ps);
-        set_render_state(e, held, 0x13, 2, 1);
-        set_render_state(e, held, 0x14, 2, 1);
+        set_pass_render_state(e, held, 0x13, 2, 1);
+        set_pass_render_state(e, held, 0x14, 2, 1);
         e.mem.set_u32(0x011f_d150, 0x480);
         e.mem.set_u32(0x011f_c570, 8);
         held = switch_pass(e, held, 0x0120_2298);
@@ -1174,8 +1166,8 @@ pub fn lighting30_setup_copy_passes(e: &mut Engine, this: Ptr) {
         assign_counted(e, held.wrapping_add(0x5c), vs);
         let ps = e.mem.u32(base.wrapping_add(0x134));
         assign_counted(e, held.wrapping_add(0x44), ps);
-        set_render_state(e, held, 0x13, 2, 1);
-        set_render_state(e, held, 0x14, 2, 1);
+        set_pass_render_state(e, held, 0x13, 2, 1);
+        set_pass_render_state(e, held, 0x14, 2, 1);
         e.mem.set_u32(0x011f_d180, 0x480);
         e.mem.set_u32(0x011f_c5a0, 8);
         let made = e.mem.u32(stage);
@@ -1202,8 +1194,8 @@ pub fn lighting30_setup_three_stage_pass(e: &mut Engine, this: Ptr) {
         assign_counted(e, held.wrapping_add(0x5c), vs);
         let ps = e.mem.u32(base.wrapping_add(0x138));
         assign_counted(e, held.wrapping_add(0x44), ps);
-        set_render_state(e, held, 0x13, 9, 1);
-        set_render_state(e, held, 0x14, 1, 1);
+        set_pass_render_state(e, held, 0x13, 9, 1);
+        set_pass_render_state(e, held, 0x14, 1, 1);
         e.mem.set_u32(0x011f_d1cc, 0x400);
         e.mem.set_u32(0x011f_c5ec, 0x20);
         let made = e.mem.u32(stage);
@@ -1233,14 +1225,16 @@ pub fn set_world_bound_sphere(e: &mut Engine, this: Ptr, x: u32, y: u32, z: u32,
     e.mem.set_u32(base.wrapping_add(0xcc), y);
     e.mem.set_u32(base.wrapping_add(0xd0), z);
     if e.mem.u32(base.wrapping_add(0x20)) == 0 {
-        let block = memory_allocate(e, 0x10);
+        let block = super::manager::allocate(e, 0x10);
         e.vcall(base, 0x78, &args![block]);
+        let origin_x = e.mem.u32(0x011f_426c);
         let bound = e.mem.u32(base.wrapping_add(0x20));
-        for off in [0u32, 4, 8] {
-            let w = e.mem.u32(0x011f_426c + off);
-            e.mem.set_u32(bound.wrapping_add(off), w);
-        }
+        e.mem.set_u32(bound, origin_x);
+        let origin_y = e.mem.u32(0x011f_4270);
+        e.mem.set_u32(bound.wrapping_add(4), origin_y);
+        let origin_z = e.mem.u32(0x011f_4274);
         e.mem.set_u32(bound.wrapping_add(0xc), 0.0f32.to_bits());
+        e.mem.set_u32(bound.wrapping_add(8), origin_z);
     }
     let bound = e.mem.u32(base.wrapping_add(0x20));
     e.mem.set_u32(bound, x);

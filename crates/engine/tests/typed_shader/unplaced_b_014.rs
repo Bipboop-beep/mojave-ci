@@ -14,7 +14,6 @@ const POINT_ORIGIN: u32 = 0x011f_426c;
 const DONT_DO_UPDATE: u32 = 0x00a3_6250;
 const SET_STRENGTH: u32 = 0x00b6_6700;
 const MODIFIER_LINK_OBJECT: u32 = 0x00a5_7630;
-const STREAM_NEXT_LINKED_OBJECT: u32 = 0x00a6_3430;
 const NI_ALLOCATE: u32 = 0x00aa_13e0;
 const FLOAT_INTERP_CONSTRUCT: u32 = 0x00a3_c340;
 const VOL_FOG_CONSTRUCT: u32 = 0x00bc_37b0;
@@ -69,10 +68,10 @@ fn register_interp_vtable(e: &mut Engine, always_update: bool, eval_ok: bool, ev
         e.mem.set_u32(a[0] + 0x0c, 0xdead_0001);
         Ret::default()
     });
-    e.register(INTERP_ALWAYS_UPDATE, move |_, _| {
+    e.register_double(INTERP_ALWAYS_UPDATE, move |_, _| {
         u32::from(always_update).into_ret()
     });
-    e.register(INTERP_UPDATE, move |e, a| {
+    e.register_double(INTERP_UPDATE, move |e, a| {
         if eval_ok {
             e.mem.set_u32(a[3], eval_value);
         }
@@ -135,7 +134,7 @@ fn emittance_mult_update() {
             5 => (false, false, true, false, false),
             _ => (false, false, true, false, true),
         };
-        e.register(DONT_DO_UPDATE, move |_, _| {
+        e.register_double(DONT_DO_UPDATE, move |_, _| {
             u32::from(skip_update).into_ret()
         });
         register_interp_vtable(e, always_update, eval_ok, eval_bits);
@@ -224,7 +223,7 @@ fn fire_period_update() {
             3 => (false, false, true, false, false),
             _ => (false, false, true, false, true),
         };
-        e.register(DONT_DO_UPDATE, move |_, _| {
+        e.register_double(DONT_DO_UPDATE, move |_, _| {
             u32::from(skip_update).into_ret()
         });
         register_interp_vtable(e, always_update, eval_ok, eval_bits);
@@ -310,7 +309,7 @@ fn refraction_strength_update() {
             3 => (false, false, false, false),
             _ => (false, false, false, true),
         };
-        e.register(DONT_DO_UPDATE, move |_, _| {
+        e.register_double(DONT_DO_UPDATE, move |_, _| {
             u32::from(skip_update).into_ret()
         });
         e.register(SET_STRENGTH, |e, a| {
@@ -354,6 +353,7 @@ fn shader_controller_load_binary() {
         unplaced_b_014::shader_controller_load_binary(Ptr, u32)
     ))
     .with(check)
+    .family(&engine_typed::nimain::NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -362,8 +362,8 @@ fn shader_controller_load_binary() {
 
         let this = e.mem.alloc(0x40);
         fill_sentinel(e, this, 0x40);
-        let stream = e.mem.alloc(0xf0);
-        fill_sentinel(e, stream, 0xf0);
+        let stream = e.mem.alloc(0x264);
+        fill_sentinel(e, stream, 0x264);
         e.mem.set_u32(
             stream + 0xd8,
             if mode == 0 { 0x0a01_0068 } else { 0x0a01_0067 },
@@ -385,10 +385,15 @@ fn shader_controller_load_binary() {
             e.mem.set_u32(a[0] + 0x10, a[1]);
             Ret::default()
         });
-        e.register(STREAM_NEXT_LINKED_OBJECT, move |_, _| {
-            linked_data.into_ret()
-        });
-        e.register(NI_ALLOCATE, move |e, a| {
+        let links = e.mem.alloc(8);
+        let objects = e.mem.alloc(12);
+        e.mem.set_u32(stream + 0x254, links);
+        e.mem.set_u32(stream + 0x260, 1);
+        e.mem.set_u32(stream + 0x1f0, objects);
+        e.mem
+            .set_u32(links + 4, if mode == 3 { u32::MAX } else { 2 });
+        e.mem.set_u32(objects + 8, linked_data);
+        e.register_double(NI_ALLOCATE, move |e, a| {
             if mode == 4 {
                 old.into_ret()
             } else {

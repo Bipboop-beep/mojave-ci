@@ -248,7 +248,7 @@ impl BitInput {
         self.bits = self.bits.wrapping_sub(count);
     }
 
-    fn clear(&mut self) {
+    fn clear_bits(&mut self) {
         self.hold = 0;
         self.bits = 0;
     }
@@ -389,7 +389,7 @@ pub fn inflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
                     let start = typed_call!(FAMILY, 0x00b4_a070, crc32(e, 0, 0, 0));
                     e.mem.set_u32(state.wrapping_add(INF_CHECK), start);
                     inflate_crc_held(e, state, input.hold, 2);
-                    input.clear();
+                    input.clear_bits();
                     e.mem.set_u32(state.wrapping_add(INF_MODE), 1);
                     continue 'run;
                 }
@@ -419,7 +419,7 @@ pub fn inflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
                     MODE_BLOCK_START
                 };
                 e.mem.set_u32(state.wrapping_add(INF_MODE), next_mode);
-                input.clear();
+                input.clear_bits();
             }
             0x01 => {
                 if !input.need(e, 0x10) {
@@ -437,7 +437,7 @@ pub fn inflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
                 if e.mem.u32(state.wrapping_add(INF_FLAGS)) & 0x200 != 0 {
                     inflate_crc_held(e, state, input.hold, 2);
                 }
-                input.clear();
+                input.clear_bits();
                 e.mem.set_u32(state.wrapping_add(INF_MODE), 2);
             }
             0x02 => {
@@ -447,7 +447,7 @@ pub fn inflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
                 if e.mem.u32(state.wrapping_add(INF_FLAGS)) & 0x200 != 0 {
                     inflate_crc_held(e, state, input.hold, 4);
                 }
-                input.clear();
+                input.clear_bits();
                 e.mem.set_u32(state.wrapping_add(INF_MODE), 3);
             }
             0x03 => {
@@ -457,7 +457,7 @@ pub fn inflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
                 if e.mem.u32(state.wrapping_add(INF_FLAGS)) & 0x200 != 0 {
                     inflate_crc_held(e, state, input.hold, 2);
                 }
-                input.clear();
+                input.clear_bits();
                 e.mem.set_u32(state.wrapping_add(INF_MODE), 4);
             }
             0x04 => {
@@ -469,7 +469,7 @@ pub fn inflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
                     if e.mem.u32(state.wrapping_add(INF_FLAGS)) & 0x200 != 0 {
                         inflate_crc_held(e, state, input.hold, 2);
                     }
-                    input.clear();
+                    input.clear_bits();
                 }
                 e.mem.set_u32(state.wrapping_add(INF_MODE), 5);
             }
@@ -537,7 +537,7 @@ pub fn inflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
                         inflate_fail(e, stream, state, MSG_HEADER_CRC_MISMATCH);
                         continue 'run;
                     }
-                    input.clear();
+                    input.clear_bits();
                 }
                 let start = typed_call!(FAMILY, 0x00b4_a070, crc32(e, 0, 0, 0));
                 e.mem.set_u32(state.wrapping_add(INF_CHECK), start);
@@ -558,7 +558,7 @@ pub fn inflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
                 e.mem.set_u32(state.wrapping_add(INF_CHECK), id);
                 let check = e.mem.u32(state.wrapping_add(INF_CHECK));
                 e.mem.set_u32(stream.wrapping_add(STREAM_CHECKSUM), check);
-                input.clear();
+                input.clear_bits();
                 e.mem.set_u32(state.wrapping_add(INF_MODE), 0x0a);
             }
             0x0a => {
@@ -614,7 +614,7 @@ pub fn inflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
                 }
                 e.mem
                     .set_u32(state.wrapping_add(INF_LENGTH), input.hold & 0xffff);
-                input.clear();
+                input.clear_bits();
                 e.mem.set_u32(state.wrapping_add(INF_MODE), 0x0e);
             }
             0x0e => {
@@ -1031,7 +1031,7 @@ pub fn inflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
                         e.mem.set_u32(stream.wrapping_add(STREAM_CHECKSUM), 0);
                     }
                     output_start = left;
-                    input.clear();
+                    input.clear_bits();
                 }
                 e.mem.set_u32(state.wrapping_add(INF_MODE), 0x19);
             }
@@ -1046,7 +1046,7 @@ pub fn inflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
                         inflate_fail(e, stream, state, MSG_INCORRECT_LENGTH);
                         continue 'run;
                     }
-                    input.clear();
+                    input.clear_bits();
                 }
                 e.mem.set_u32(state.wrapping_add(INF_MODE), 0x1a);
             }

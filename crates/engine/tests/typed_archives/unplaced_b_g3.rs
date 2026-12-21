@@ -120,7 +120,7 @@ fn init_zlib_env(e: &mut Engine) {
     ];
     const LEXT: [u16; 31] = [
         16, 16, 16, 16, 16, 16, 16, 16, 17, 17, 17, 17, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 20,
-        20, 21, 21, 21, 21, 16, 201, 196,
+        20, 21, 21, 21, 21, 16, 76, 66,
     ];
     const DBASE: [u16; 32] = [
         1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537,
@@ -200,6 +200,10 @@ fn init_zlib_env(e: &mut Engine) {
     for (i, &b) in EXTRA_DBITS.iter().enumerate() {
         e.mem.set_i32(DISTANCE_EXTRA_BITS + 4 * i as u32, b);
     }
+    // Repeat symbols 16, 17 and 18 carry extra bits in the code-length alphabet.
+    for (symbol, width) in [(16, 2), (17, 3), (18, 7)] {
+        e.mem.set_u32(BIT_LENGTH_EXTRA_BITS + 4 * symbol, width);
+    }
     let mut length = 0u32;
     for code in 0..28u32 {
         e.mem.set_i32(LENGTH_BASES + 4 * code, length as i32);
@@ -208,7 +212,7 @@ fn init_zlib_env(e: &mut Engine) {
             length += 1;
         }
     }
-    e.mem.set_i32(LENGTH_BASES + 4 * 28, 255);
+    e.mem.set_i32(LENGTH_BASES + 4 * 28, 0);
     e.mem.set_u8(LENGTH_CODE_TABLE + 255, 28);
 
     let mut dist = 0u32;
@@ -302,7 +306,7 @@ fn init_zlib_env(e: &mut Engine) {
         let (op, val) = if sym < 256 {
             (0u8, sym as u16)
         } else if sym == 256 {
-            (32u8, 0u16)
+            (96u8, 0u16)
         } else if sym <= 285 {
             let idx = sym - 257;
             (LEXT[idx] as u8, LBASE[idx])

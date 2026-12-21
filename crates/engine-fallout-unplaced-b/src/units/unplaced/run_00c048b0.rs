@@ -1039,12 +1039,14 @@ pub fn fn_00c1a3b0(e: &mut Engine, this: Ptr, x: u32, y: u32, z: u32, radius: f3
     if e.mem.u32(base + 0x20) == 0 {
         let block = memory_allocate(e, 0x10);
         e.vcall(base, 0x78, &args![block]);
-        let bound = e.mem.u32(base + 0x20);
-        for offset in [0u32, 4, 8] {
-            let word = e.mem.u32(0x011f_426c + offset);
-            e.mem.set_u32(bound + offset, word);
-        }
-        e.mem.set_u32(bound + 0xc, 0.0f32.to_bits());
+        let origin_x = e.mem.u32(0x011f_426c);
+        let bound = e.mem.u32(base.wrapping_add(0x20));
+        e.mem.set_u32(bound, origin_x);
+        let origin_y = e.mem.u32(0x011f_4270);
+        e.mem.set_u32(bound.wrapping_add(4), origin_y);
+        let origin_z = e.mem.u32(0x011f_4274);
+        e.mem.set_u32(bound.wrapping_add(0xc), 0.0f32.to_bits());
+        e.mem.set_u32(bound.wrapping_add(8), origin_z);
     }
     let bound = e.mem.u32(base + 0x20);
     e.mem.set_u32(bound, x);

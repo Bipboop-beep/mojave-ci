@@ -17681,7 +17681,7 @@ fn lighting30_stage_constants() {
                 e.register(addr, marked);
             }
             let acc = e.mem.alloc(0x1a0);
-            e.register(0x00b4_f5c0, move |_, _| ret(acc));
+            e.register_double(0x00b4_f5c0, move |_, _| ret(acc));
             e.register(VT_FN + 0xf4, slot_answer::<0xf4>);
             set(e, RETS + 0xf4, 0x7c00_00f4);
             let property = stage_property(e, true, 0, 0);
