@@ -90,7 +90,7 @@ fn read_guid(e: &Engine, at: u32) -> [u32; 4] {
     ]
 }
 
-fn ds_duplicate_wide(e: &mut Engine, name: Ptr) -> u32 {
+fn ds_duplicate_wide(e: &mut Engine, name: Ptr, slot: u32) {
     let count = typed_call!(FAMILY, 0x009f_d080, wide_string_len(e, name)).wrapping_add(1);
     let alloc_bytes = count.checked_mul(2).unwrap_or(u32::MAX);
     let block = typed_call!(
@@ -99,6 +99,7 @@ fn ds_duplicate_wide(e: &mut Engine, name: Ptr) -> u32 {
         crate::crt::crt_a::operator_new(e, alloc_bytes)
     )
     .addr();
+    e.mem.set_u32(slot, block);
     if block != 0 {
         typed_call!(
             crate::crt::FAMILY,
@@ -106,7 +107,6 @@ fn ds_duplicate_wide(e: &mut Engine, name: Ptr) -> u32 {
             crate::crt::mem::memcpy(e, block, name.addr(), count.wrapping_add(count))
         );
     }
-    block
 }
 
 fn ds_register_via_mapper(e: &mut Engine, this: Ptr, register: u32) -> Option<u32> {
@@ -279,8 +279,7 @@ pub fn base_filter_join_graph(e: &mut Engine, this: Ptr, owner: Ptr, name: Ptr) 
         e.mem.set_u32(base.wrapping_add(0x30), 0);
     }
     if !name.is_null() {
-        let block = ds_duplicate_wide(e, name);
-        e.mem.set_u32(base.wrapping_add(0x30), block);
+        ds_duplicate_wide(e, name, this.addr().wrapping_add(0x30));
     }
     component_leave(e, section);
     0
@@ -484,8 +483,9 @@ pub fn media_sample_set_properties(e: &mut Engine, this: Ptr, size: u32, propert
         }
         e.mem.set_u32(base.wrapping_add(0x3c), copy);
     }
+    let has_type = e.mem.u32(base.wrapping_add(0x3c)) != 0;
     let flags = e.mem.u32(base.wrapping_add(0x4));
-    let flags = if e.mem.u32(base.wrapping_add(0x3c)) != 0 {
+    let flags = if has_type {
         flags | 0x8
     } else {
         flags & 0xffff_fff7
@@ -968,17 +968,17 @@ pub fn base_pin_try_media_types(
             )
             .u32();
         while hr == 0 {
-            let fetched = Ptr::new(e.mem.u32(type_slot.addr()));
+            let matches = if media_type.is_null() {
+                true
+            } else {
+                let fetched = Ptr::<()>::new(e.mem.u32(type_slot.addr()));
+                typed_call!(FAMILY, 0x009f_9a80, media_type_matches_partial(e, fetched, media_type)) != 0
+            };
             let result;
-            if !media_type.is_null()
-                && typed_call!(
-                    FAMILY,
-                    0x009f_9a80,
-                    media_type_matches_partial(e, fetched, media_type)
-                ) == 0
-            {
+            if !matches {
                 result = VFW_E_NO_ACCEPTABLE_TYPES;
             } else {
+                let fetched = Ptr::<()>::new(e.mem.u32(type_slot.addr()));
                 result = typed_call!(
                     FAMILY,
                     0x009f_bf00,
@@ -987,6 +987,7 @@ pub fn base_pin_try_media_types(
                     kept = result;
                 }
             }
+            let fetched = Ptr::<()>::new(e.mem.u32(type_slot.addr()));
             typed_call!(
                 FAMILY,
                 0x009f_9cb0,
@@ -1026,6 +1027,7 @@ pub fn base_pin_agree_media_type(e: &mut Engine, this: Ptr, receiver: Ptr, media
             crate::dispatch::object_callbacks::e_fail_get_slot(e, this, receiver, media_type); inline);
     }
     e.with_stack(4, |e, enumerator_slot| {
+        e.mem.set_u32(enumerator_slot.addr(), 0);
         let mut result = VFW_E_NO_ACCEPTABLE_TYPES;
         let mut pass: u32 = 0;
         while pass < 2 {
@@ -1084,15 +1086,15 @@ pub fn base_allocator_release_buffer(e: &mut Engine, this: Ptr, sample: Ptr) -> 
             )
         );
     }
+    let pending = e.mem.u32(base.wrapping_add(0x48)) != 0;
     let free = e.mem.u32(base.wrapping_add(0x20));
-    let release =
-        if e.mem.u32(base.wrapping_add(0x48)) != 0 && free == e.mem.u32(base.wrapping_add(0x30)) {
-            e.vcall(base.wrapping_sub(0xc), 0x10, &args![]);
-            e.mem.set_u32(base.wrapping_add(0x48), 0);
-            true
-        } else {
-            false
-        };
+    let release = if pending && free == e.mem.u32(base.wrapping_add(0x30)) {
+        e.vcall(base.wrapping_sub(0xc), 0x10, &args![]);
+        e.mem.set_u32(base.wrapping_add(0x48), 0);
+        true
+    } else {
+        false
+    };
     component_leave(e, lock);
     let notify = e.mem.u32(base.wrapping_add(0x4c));
     if notify != 0 {
@@ -1143,8 +1145,7 @@ pub fn base_pin_construct(
     e.mem.set_u32(base.wrapping_add(0x8c), 0x7fff_ffff);
     e.mem.set_f64(base.wrapping_add(0x90), 1.0);
     if !name.is_null() {
-        let block = ds_duplicate_wide(e, name);
-        e.mem.set_u32(base.wrapping_add(0x14), block);
+        ds_duplicate_wide(e, name, this.addr().wrapping_add(0x14));
     }
     this
 }

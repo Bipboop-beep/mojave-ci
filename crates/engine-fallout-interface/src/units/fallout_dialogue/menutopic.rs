@@ -1060,10 +1060,11 @@ pub fn menu_topic_manager_do_speech_challenge_check(
         };
         let block = e.call(ALLOCATE, &args![0x2cu32]).u32();
         let made = if block != 0 {
+            let held_speaker = speaker(e);
             let quest = e.call(INFO_QUEST_00619D00, &args![failure, matching]).u32();
             e.call(
                 MENU_TOPIC_CONSTRUCTOR,
-                &args![block, quest, failure, matching, speaker(e), 0u32],
+                &args![block, quest, failure, matching, held_speaker, 0u32],
             )
             .u32()
         } else {
@@ -2244,13 +2245,21 @@ mod n089_tests {
         e.register(GET_MATCHING_INFO_0061A790, |_, _| 0x8000u32.into_ret());
         e.register(ALLOCATE, |e, a| e.mem.alloc(a[0]).into_ret());
         e.register(LIST_CONSTRUCTOR, |_, a| a[0].into_ret());
-        e.register(INFO_QUEST_00619D00, |_, a| (a[1] + 1).into_ret());
-        e.register(MENU_TOPIC_CONSTRUCTOR, |_, a| a[0].into_ret());
         e.register(INFO_FLAG_00619B20, |_, _| 0u32.into_ret());
         e.register(INFO_FLAG_0061AEF0, |_, _| 1u32.into_ret());
         let this = e.mem.alloc(0x18);
         let talker = speaker(&mut e, true);
         e.mem.set_u32(this + 0xc, talker);
+        // The constructor receives the speaker captured before the quest lookup.
+        e.register_double(INFO_QUEST_00619D00, move |e, a| {
+            e.mem.set_u32(this + 0xc, 0);
+            (a[1] + 1).into_ret()
+        });
+        e.register_double(MENU_TOPIC_CONSTRUCTOR, move |e, a| {
+            assert_eq!(a[4], talker);
+            e.mem.set_u32(this + 0xc, talker);
+            a[0].into_ret()
+        });
         let shown = e.mem.alloc(8);
         e.mem.set_u32(shown, 0x6000);
         e.mem.set_u32(this + 4, shown);

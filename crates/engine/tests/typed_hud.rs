@@ -593,6 +593,10 @@ fn compass_world(e: &mut Engine, case: &Case) -> Vec<u32> {
     // The VATS actors: three, by the pattern: with 3D or not, no process, inactive, an actor value
     // that asks the entry point, hostile.
     let vats_pattern = w(5);
+    // Three entries. Keep the sort path and also test the equal-count bypass.
+    if vats_pattern == 6 {
+        e.mem.set_i32(0x011d_32d0 + 4, 3);
+    }
     let mut actors = vec![];
     for k in 0..3u32 {
         let base = 0xb00 + 0x100 * k;
@@ -638,6 +642,7 @@ fn compass_world(e: &mut Engine, case: &Case) -> Vec<u32> {
 
 #[test]
 fn update_compass_diff() {
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
     Diff::new(engine_core::entry!(
         0x0077_9070,
         hud::compass::update_compass(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>)
@@ -680,6 +685,7 @@ fn update_compass_diff() {
     .max_cases(72)
     .float_sweep(4)
     .max_calls(200_000)
+    .control_words(ROUNDING_BY_THREAD)
     .setup(compass_world)
     .goes_by_address(&[0x0076_b960])
     .goes_by_address(&[0x0055_5ad0])

@@ -71,11 +71,11 @@ pub fn fn_008001b0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(at + 0x1bc + i * 4, 0);
         e.mem.set_u32(at + 0x1fc + i * 4, 0);
         for array in [0x16cu32, 0x12c] {
-            let effect = e.mem.u32(at + array + i * 4);
-            if effect != 0 {
-                e.call(EFFECT_DELETE, &args![effect, 1u32]);
+            if e.mem.u32(at + array + i * 4) != 0 {
+                delete_effect(e, at, array, i);
+            } else {
+                e.mem.set_u32(at + array + i * 4, 0);
             }
-            e.mem.set_u32(at + array + i * 4, 0);
         }
     }
     e.call(SET_POINTER_0066B0D0, &args![at + 0x2c4, 0u32]);
@@ -149,8 +149,8 @@ pub fn fn_00800370(e: &mut Engine, this: Ptr) {
         let lock = e.call(LOCK_OBJECT, &[]).u32();
         e.call(LOCK, &args![lock]);
         e.with_stack(8, |e, words| {
-            let first = words.addr();
-            let second = words.addr() + 4;
+            let first = words.addr() + 4;
+            let second = words.addr();
             let effect = e.mem.u32(at + 0x16c + i * 4);
             if !e
                 .call(EFFECT_QUERY_00C4EDF0, &args![effect, first, 1u32])
@@ -416,7 +416,10 @@ pub fn fn_00800a00(e: &mut Engine, this: Ptr, index: u32, out: u32) -> bool {
     let count = e.mem.u32(slot + 0x1bc);
     let ratio = if count != 0 {
         // FILD qword twice; FDIVP ST(1),ST(0) (bytes DE F9); FSTP double.
-        x87_div(f64::from(e.mem.u32(slot + 0x1fc)), f64::from(count))
+        x87_div(
+            f64::from(e.mem.u32(slot + 0x1fc)),
+            f64::from(e.mem.u32(slot + 0x1bc)),
+        )
     } else {
         0.0
     };

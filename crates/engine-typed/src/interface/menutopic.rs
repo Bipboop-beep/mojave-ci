@@ -1240,6 +1240,7 @@ pub fn menu_topic_manager_do_speech_challenge_check(
         )
         .addr();
         let made = if block != 0 {
+            let held_speaker = speaker(e);
             let quest = engine_core::typed_call!(crate::forms::FAMILY, 0x0061_9d00, crate::forms::unplaced_a_006::topic_find_quest_for_info(e, crate::word_as(failure), crate::word_as(matching)); registers failure, matching).u32();
             typed_call!(
                 crate::dispatch::FAMILY,
@@ -1250,7 +1251,7 @@ pub fn menu_topic_manager_do_speech_challenge_check(
                     quest,
                     failure,
                     matching,
-                    speaker(e),
+                    held_speaker,
                     false
                 )
             )

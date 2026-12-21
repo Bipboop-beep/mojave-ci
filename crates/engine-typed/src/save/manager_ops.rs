@@ -1575,6 +1575,7 @@ pub fn fn_00851330(e: &mut Engine, this: Ptr) {
                 FILE_ENTRY_COMPARE
             )
         );
+        let list = e.mem.u32(this.addr());
         let head = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
         let first = e.mem.u32(head);
         if first != 0 && e.mem.u32(this.addr() + 0x08) <= 1 {
@@ -1603,7 +1604,8 @@ pub fn fn_00851330(e: &mut Engine, this: Ptr) {
                     crate::save::save_file::fn_00846b10(e, crate::word_as(first))
                 ) != 0)
             {
-                e.mem.set_u32(this.addr() + 0x08, number.wrapping_add(1));
+                let current = e.mem.u32(this.addr() + 0x08);
+                e.mem.set_u32(this.addr() + 0x08, current.wrapping_add(1));
             }
         }
     });

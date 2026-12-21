@@ -160,9 +160,10 @@ fn switches_parts(e: &Engine, at: u32, flag: u8, mode: u32) -> bool {
 /// The body part's node `key` names on `object` (`004181e0` → vtable +0x180 →
 /// `GetBodyPart`, then the model root's (vtable +0x1D0) slot +0x9C with the part's name
 /// through a name local), or 0 when the object has no such part.
-fn body_part_node(e: &mut Engine, object: u32, key: u32) -> u32 {
+fn body_part_node(e: &mut Engine, object: u32, key_slot: u32) -> u32 {
     let base = e.call(BASE_OBJECT_004181E0, &args![object]).u32();
     let data = e.vcall(base, 0x180, &[]).u32();
+    let key = e.mem.u32(key_slot);
     let part = e.call(GET_BODY_PART, &args![data, key]).u32();
     if part == 0 {
         return 0;
@@ -232,18 +233,16 @@ pub fn fn_00801450(e: &mut Engine, this: Ptr, flag: u8, mode: u32) {
         e.call(ACCUMULATE_SCENE, &args![list, root, accumulator]);
         if e.vcall(e.mem.u32(at + 4), 0x100, &[]).bool() {
             let object = e.mem.u32(at + 4);
-            let key = e.mem.u32(at + 0x23c);
-            let part = body_part_node(e, object, key);
+            let key_slot = at + 0x23c;
+            let part = body_part_node(e, object, key_slot);
             if part != 0 {
                 e.call(ACCUMULATE_SCENE, &args![list, part, accumulator]);
             }
             if e.mem.i32(at + 0x240) > 0 {
                 let mut i = 0i32;
                 while i < e.mem.i32(at + 0x240) {
-                    let key = e
-                        .mem
-                        .u32(at.wrapping_add((i as u32).wrapping_mul(4)) + 0x244);
-                    let part = body_part_node(e, object, key);
+                    let key_slot = at.wrapping_add((i as u32).wrapping_mul(4)) + 0x244;
+                    let part = body_part_node(e, object, key_slot);
                     if part != 0 {
                         e.call(ACCUMULATE_SCENE, &args![list, part, accumulator]);
                     }
@@ -278,6 +277,7 @@ pub fn fn_00801880(e: &mut Engine, this: Ptr) {
     }
     e.call(OBJECT_0043C4B0, &[]);
     let source = e.call(OBJECT_0045C670, &[]).u32();
+    let _actor = e.mem.u32(at + 4);
     let accumulator = e.call(ACCUMULATOR_008D80E0, &args![source]).u32();
     let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, at + 0x2cc));
     e.call(SET_004A0FD0, &args![accumulator, held]);
@@ -557,6 +557,7 @@ pub fn fn_00801da0(e: &mut Engine, this: Ptr) {
         return;
     }
     let actor = e.mem.u32(at + 4);
+    let _selected = e.mem.u32(at + 0x23c);
     let root = e.vcall(e.mem.u32(at + 4), 0x1d0, &[]).u32();
     walk_skins(e, root, 1, |e, instance| {
         let mut part = 0i32;
@@ -585,8 +586,8 @@ pub fn fn_00801da0(e: &mut Engine, this: Ptr) {
     if actor != 0 && e.mem.u32(at + 0x23c) == 0 {
         let mut part = 0i32;
         while part < 0xf {
-            let key = e.mem.u32(at + 0x23c);
-            let node = body_part_node(e, actor, key);
+            let key_slot = at + 0x23c;
+            let node = body_part_node(e, actor, key_slot);
             if node != 0 && part as u32 == e.mem.u32(at + 0x23c) {
                 e.call(SET_HIDDEN_00450F90, &args![node, 0u32]);
             } else if node != 0 {
@@ -661,6 +662,7 @@ pub fn fn_008022c0(e: &mut Engine, this: Ptr) {
     for slot in [3u32, 4, 0xa, 0xb, 0xc, 0xd, 9, 0xe, 0xf, 0x10, 1, 0] {
         e.call(0x0080_2260, &engine_core::args![this, actor, slot, 1u8]);
     }
+    let _selected = e.mem.u32(at + 0x23c);
     let root = e.vcall(e.mem.u32(at + 4), 0x1d0, &[]).u32();
     walk_skins(e, root, 0, |e, instance| {
         let mut part = 0i32;
@@ -679,8 +681,8 @@ pub fn fn_008022c0(e: &mut Engine, this: Ptr) {
     if actor != 0 && e.mem.u32(at + 0x23c) == 0 {
         let mut part = 0i32;
         while part < 0xf {
-            let key = e.mem.u32(at + 0x23c);
-            let node = body_part_node(e, actor, key);
+            let key_slot = at + 0x23c;
+            let node = body_part_node(e, actor, key_slot);
             if node != 0 {
                 e.call(SET_HIDDEN_00450F90, &args![node, 0u32]);
             }
@@ -701,8 +703,8 @@ pub fn fn_008026b0(e: &mut Engine, this: Ptr) {
             e.mem.set_u32(out.addr(), 0);
             for array in [0x12cu32, 0x16c] {
                 let field = at + array + i * 4;
-                let effect = e.mem.u32(field);
-                if effect != 0 {
+                if e.mem.u32(field) != 0 {
+                    let effect = e.mem.u32(field);
                     e.call(EFFECT_QUERY_00C4EDF0, &args![effect, out, 1u32]);
                     let effect = e.mem.u32(field);
                     if effect != 0 {

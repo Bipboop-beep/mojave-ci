@@ -386,10 +386,10 @@ fn rumble_step_channel_diff() {
     .dispatch()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
-        Input::Of(&[0, 1]),            // which
-        Input::Of(&[0, 1, 2, 3, 4]),   // kind
-        Input::Of(&[0, 1]),            // mirrored
-        Input::Of(&[0, 37, 137, 500]), // delta / expire
+        Input::Of(&[0, 1]),                 // which
+        Input::Of(&[0, 1, 2, 3, 4]),        // kind
+        Input::Of(&[0, 1]),                 // mirrored
+        Input::Of(&[0, 37, 137, 237, 500]), // delta / expire
     ])
     .setup(|e, c: &Case| {
         map_rdata(e);

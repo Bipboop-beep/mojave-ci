@@ -283,7 +283,7 @@ pub fn fn_00a26520(e: &mut Engine, this: u32, which: u32, state: u32, value: u32
     let period = e.mem.u32(block + 0xc);
     let half = x87_store32(x87_div(f64::from(period), e.mem.f64(TWO)));
     let phase = x87_store32(f64::from(e.mem.u32(channel + 0xc) % e.mem.u32(block + 0xc)));
-    let mirrored = which != 0 && e.mem.u8(block + 0x10) != 0;
+    let is_mirrored = |e: &Engine| which != 0 && e.mem.u8(block + 0x10) != 0;
     // FILD qword of the block's amount (a zero-extended word).
     let amount = |e: &Engine| f64::from(e.mem.u32(block));
     // phase / half, and (phase - half) / half.
@@ -293,6 +293,7 @@ pub fn fn_00a26520(e: &mut Engine, this: u32, which: u32, state: u32, value: u32
     let square = |e: &Engine| {
         // `TEST AH,5; JP`: the amount (or 0, mirrored) only when half <
         // phase; an unordered pair takes the other branch.
+        let mirrored = is_mirrored(e);
         let past_half = x87_load32(half) < x87_load32(phase);
         if past_half != mirrored {
             e.mem.u16(block)
@@ -303,6 +304,7 @@ pub fn fn_00a26520(e: &mut Engine, this: u32, which: u32, state: u32, value: u32
     let level = match e.mem.u32(block + 4) {
         1 => square(e),
         2 => {
+            let mirrored = is_mirrored(e);
             let time = f64::from(e.mem.u32(channel + 0xc));
             let ramp = if !mirrored {
                 if above(x87_load32(half), time) {
@@ -321,6 +323,7 @@ pub fn fn_00a26520(e: &mut Engine, this: u32, which: u32, state: u32, value: u32
             square(e)
         }
         3 => {
+            let mirrored = is_mirrored(e);
             let up = above(x87_load32(half), x87_load32(phase));
             let scaled = match (mirrored, up) {
                 (false, true) => x87_mul(amount(e), rising()),
@@ -1106,6 +1109,7 @@ pub fn fn_00a26240(e: &mut Engine, this: u32) -> u32 {
     while e.mem.u32(this + 4) != 0 {
         let first = e.mem.u32(this + 4);
         let next = e.mem.u32(first + 4);
+        let first = e.mem.u32(this + 4);
         e.mem.set_u32(first + 4, 0);
         let node = e.mem.u32(this + 4);
         if node != 0 {
@@ -1133,7 +1137,7 @@ pub fn fn_00a26410(e: &mut Engine, this: u32, block: u32, value: u32) -> u16 {
             if amount > 0xffff {
                 0xffff
             } else {
-                amount as u16
+                e.mem.u32(block) as u16
             }
         }
         1 => e.call(0x00a2_6a50, &[this, block, value]).u16(),
