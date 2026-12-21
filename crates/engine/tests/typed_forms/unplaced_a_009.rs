@@ -17,6 +17,19 @@ use engine_typed::pathing::PATHING;
 
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
+trait ActorValueCases {
+    fn actor_values(self) -> Diff;
+}
+
+impl ActorValueCases for Diff {
+    fn actor_values(self) -> Diff {
+        self.family(&FORMS)
+            .family(&GAME_UPDATE)
+            .family(&MAGIC)
+            .control_words(ROUNDING_BY_THREAD)
+    }
+}
+
 fn alloc_sentinel(e: &mut Engine, size: u32) -> u32 {
     let p = e.mem.alloc(size);
     e.mem.write(p, &vec![0x6b; size as usize]);
@@ -596,28 +609,19 @@ fn av_derive_linear_constant_table_unarmed_and_skill_callbacks() {
         &const { [3.375f32.to_bits(), 7.625f32.to_bits(), 0.15f32.to_bits()] },
     )];
     Diff::new(entry!(0x0064_39d0, unplaced_a_009::av_derive_crit_chance(u32, u32) -> f32))
-        .family(&FORMS)
-        .family(&GAME_UPDATE)
-        .family(&MAGIC)
-        .control_words(ROUNDING_BY_THREAD)
+        .actor_values()
         .inputs(derived_inputs)
         .setup(derived_setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x0064_3a10, unplaced_a_009::av_derive_carry_weight(u32, u32) -> f32))
-        .family(&FORMS)
-        .family(&GAME_UPDATE)
-        .family(&MAGIC)
-        .control_words(ROUNDING_BY_THREAD)
+        .actor_values()
         .inputs(derived_inputs)
         .setup(derived_setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x0064_3b10, unplaced_a_009::av_derive_ap_linear(u32, u32) -> f32))
-        .family(&FORMS)
-        .family(&GAME_UPDATE)
-        .family(&MAGIC)
-        .control_words(ROUNDING_BY_THREAD)
+        .actor_values()
         .inputs(derived_inputs)
         .setup(derived_setup)
         .run()
@@ -1016,19 +1020,13 @@ fn medicine_and_survival_effectiveness_and_limb_condition_string() {
         },
     )];
     Diff::new(entry!(0x0064_9530, unplaced_a_009::calculate_medicine_effectiveness(Ptr) -> f32))
-        .family(&FORMS)
-        .family(&GAME_UPDATE)
-        .family(&MAGIC)
-        .control_words(ROUNDING_BY_THREAD)
+        .actor_values()
         .inputs(effectiveness_inputs)
         .setup(effectiveness_setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x0064_9580, unplaced_a_009::calculate_survival_effectiveness(Ptr) -> f32))
-        .family(&FORMS)
-        .family(&GAME_UPDATE)
-        .family(&MAGIC)
-        .control_words(ROUNDING_BY_THREAD)
+        .actor_values()
         .inputs(effectiveness_inputs)
         .setup(effectiveness_setup)
         .run()
