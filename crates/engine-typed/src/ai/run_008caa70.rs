@@ -152,8 +152,6 @@ const HIGH_PROCESS_CONSTRUCT: u32 = 0x008d_7510;
 /// The process lists object (`011e0e80`) and the list `004610f0` gives on it.
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// `004b5260`: the first collision object of a node.
-/// `0062ab60`: applies a force to a body.
-const APPLY_FORCE: u32 = 0x0062_ab60;
 /// `TESObjectREFR::Set3D` (`005702e0`): `(this, node, flag)`.
 const SET_3D: u32 = 0x0057_02e0;
 /// The data handler word (`011c3f2c`).
@@ -246,7 +244,15 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
                     e.vcall(body, 0xf0, &args![point]);
                     let record = e.mem.u32(at + COLLISION);
                     let closest = e.mem.u32(record + COLLISION_CLOSEST_OBJECT);
-                    e.call(APPLY_FORCE, &args![point, closest]);
+                    engine_core::typed_call!(
+                        crate::env::FAMILY,
+                        0x0062_ab60,
+                        crate::env::balance::dislodge(
+                            e,
+                            crate::word_as(point),
+                            crate::word_as(closest)
+                        )
+                    );
                 });
             }
         }
@@ -595,9 +601,6 @@ const MESSAGE_NO_REFERENCE: u32 = 0x0108_5cf0;
 /// `005ae3d0` (adds an item to the list `004610f0` gives).
 const ADD_LIST_ITEM: u32 = 0x005a_e3d0;
 
-/// `0062a7e0`: applies a velocity to a bone.
-const APPLY_VELOCITY: u32 = 0x0062_a7e0;
-
 /// `00575830`: sets a reference's location.
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 
@@ -894,7 +897,11 @@ pub fn hit_reference(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
                 let bone = e
                     .mem
                     .u32(e.mem.u32(at + COLLISION) + COLLISION_CLOSEST_OBJECT);
-                e.call(APPLY_VELOCITY, &args![velocity, bone]);
+                engine_core::typed_call!(
+                    crate::env::FAMILY,
+                    0x0062_a7e0,
+                    crate::env::balance::lodge(e, crate::word_as(velocity), crate::word_as(bone))
+                );
             }
         }
     });

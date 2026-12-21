@@ -18,6 +18,7 @@ use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::AbiFn;
 
 pub mod arrows;
+pub mod balance;
 pub mod blend;
 pub mod cast;
 pub mod collision;
@@ -50,6 +51,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     havokstream::funcs()
         .into_iter()
         .chain(arrows::funcs())
+        .chain(balance::funcs())
         .chain(blend::funcs())
         .chain(cast::funcs())
         .chain(collision::funcs())

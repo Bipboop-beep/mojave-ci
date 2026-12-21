@@ -2669,3 +2669,6 @@ mod vector_tests;
 
 #[path = "typed_env/collision.rs"]
 mod collision_tests;
+
+#[path = "typed_env/balance.rs"]
+mod balance_tests;

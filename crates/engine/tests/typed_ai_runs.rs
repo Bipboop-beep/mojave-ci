@@ -2213,6 +2213,7 @@ const DESTRUCTOR_VARIANTS: [u32; 8] = [0, 1, 3, 0xb, 0x1b, 0x13, 0x23, 0x33];
 #[test]
 fn arrow_destructor_releases_the_list_force_and_record() {
     Diff::new(entry!(0x008c_ac60, run_008caa70::destroy(Ptr)))
+        .goes_by_address(&[0x0062_ab60])
         .family(&AI)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -2281,7 +2282,7 @@ fn arrow_destructor_releases_the_list_force_and_record() {
                 eax: body,
                 ..Ret::default()
             });
-            e.register(0x0062_ab60, |_, _| Ret::default());
+            e.register_double(0x0062_ab60, |_, _| Ret::default());
             e.register(0x0057_02e0, |_, _| Ret::default());
             e.register_double(0x0042_26e0, move |_, _| Ret {
                 eax: variant >> 5 & 1,
@@ -2524,6 +2525,7 @@ fn hit_reference_sticks_into_a_reference() {
         0x008c_d520,
         run_008caa70::hit_reference(Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[0x0062_a7e0])
     .family(&AI)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0062_ab20])
@@ -2595,7 +2597,7 @@ fn hit_reference_sticks_into_a_reference() {
             st0: if variant == 1 { 2.0 } else { 0.0 },
             ..Ret::default()
         });
-        e.register(0x0062_a7e0, |_, _| Ret::default());
+        e.register_double(0x0062_a7e0, |_, _| Ret::default());
         let body = slots_object(e, 0x20, OTHER_SLOTS);
         e.register(OTHER_SLOTS + 0xf0, |_, _| Ret::default());
         vec![this, body]
