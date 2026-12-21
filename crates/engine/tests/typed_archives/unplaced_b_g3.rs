@@ -571,6 +571,42 @@ fn inflate() {
 }
 
 #[test]
+fn inflate_partial_match_crosses_the_window_and_reuses_output() {
+    for (write, expected) in [(2, b"efghabef"), (6, b"abcdefab")] {
+        let mut e = Engine::new();
+        let stream = e.mem.alloc(0x38);
+        let state = e.mem.alloc(0x2800);
+        let window = e.mem.alloc(8);
+        let output = e.mem.alloc(12);
+        for at in (0..0x38).step_by(4) {
+            e.mem.set_u32(stream + at, 0);
+        }
+        for at in (0..0x2800).step_by(4) {
+            e.mem.set_u32(state + at, 0);
+        }
+        e.mem.write(window, b"abcdefgh");
+        fill_sentinel(&mut e, output, 12);
+        e.mem.set_u32(stream + 0xc, output);
+        e.mem.set_u32(stream + 0x10, 8);
+        e.mem.set_u32(stream + 0x1c, state);
+        e.mem.set_u32(state, 0x16);
+        e.mem.set_u32(state + 0x20, 8);
+        e.mem.set_u32(state + 0x24, 8);
+        e.mem.set_u32(state + 0x28, write);
+        e.mem.set_u32(state + 0x2c, window);
+        e.mem.set_u32(state + 0x38, 9);
+        e.mem.set_u32(state + 0x3c, 6);
+        assert_eq!(unplaced_b_g3::inflate(&mut e, stream, 0), 0);
+        for (index, &byte) in expected.iter().enumerate() {
+            assert_eq!(e.mem.u8(output + index as u32), byte);
+        }
+        assert_eq!(e.mem.u32(output + 8), 0x6b6b_6b6b);
+        assert_eq!(e.mem.u32(state + 0x38), 1);
+        assert_eq!(e.mem.u32(stream + 0x14), 8);
+    }
+}
+
+#[test]
 fn inflate_sync() {
     // 0: null stream, 1: empty input & <8 bits, 2: sync marker found across hold+input,
     // 3: sync marker not found, 4: already in MODE_SYNC.

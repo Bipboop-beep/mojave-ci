@@ -1029,32 +1029,35 @@ pub fn inflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
                     break 'run;
                 }
                 let made = output_start.wrapping_sub(left);
-                let distance = e.mem.u32(state + STATE_DISTANCE);
-                let length = e.mem.u32(state + STATE_LENGTH);
-                let (mut from, mut copy) = if distance > made {
-                    let mut copy = distance.wrapping_sub(made);
-                    let write = e.mem.u32(state + STATE_WINDOW_WRITE);
-                    let window = e.mem.u32(state + STATE_WINDOW);
-                    let from = if copy > write {
-                        copy = copy.wrapping_sub(write);
+                let (mut from, mut copy) = if e.mem.u32(state + STATE_DISTANCE) > made {
+                    let mut copy = e.mem.u32(state + STATE_DISTANCE).wrapping_sub(made);
+                    let from = if copy > e.mem.u32(state + STATE_WINDOW_WRITE) {
+                        copy = copy.wrapping_sub(e.mem.u32(state + STATE_WINDOW_WRITE));
                         e.mem
                             .u32(state + STATE_WINDOW_SIZE)
                             .wrapping_sub(copy)
-                            .wrapping_add(window)
+                            .wrapping_add(e.mem.u32(state + STATE_WINDOW))
                     } else {
-                        write.wrapping_sub(copy).wrapping_add(window)
+                        e.mem
+                            .u32(state + STATE_WINDOW_WRITE)
+                            .wrapping_sub(copy)
+                            .wrapping_add(e.mem.u32(state + STATE_WINDOW))
                     };
-                    if copy > length {
-                        copy = length;
+                    if copy > e.mem.u32(state + STATE_LENGTH) {
+                        copy = e.mem.u32(state + STATE_LENGTH);
                     }
                     (from, copy)
                 } else {
-                    (put.wrapping_sub(distance), length)
+                    (
+                        put.wrapping_sub(e.mem.u32(state + STATE_DISTANCE)),
+                        e.mem.u32(state + STATE_LENGTH),
+                    )
                 };
                 if copy > left {
                     copy = left;
                 }
                 left = left.wrapping_sub(copy);
+                let length = e.mem.u32(state + STATE_LENGTH);
                 e.mem
                     .set_u32(state + STATE_LENGTH, length.wrapping_sub(copy));
                 loop {
@@ -1166,16 +1169,13 @@ pub fn inflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
     } else {
         0
     };
+    let bits = e.mem.u32(state + STATE_BITS);
     let between = if e.mem.u32(state + STATE_MODE) == MODE_BLOCK_START {
         0x80
     } else {
         0
     };
-    let summary = e
-        .mem
-        .u32(state + STATE_BITS)
-        .wrapping_add(last)
-        .wrapping_add(between);
+    let summary = bits.wrapping_add(last).wrapping_add(between);
     e.mem.set_u32(stream + STREAM_BLOCK_SUMMARY, summary);
     if ((input_used == 0 && output_made == 0) || flush == 4) && ret == 0 {
         ret = -5;
@@ -1291,8 +1291,10 @@ pub fn fn_00b45f50(e: &mut Engine, stream: u32) -> i32 {
         let hold = e.mem.u32(state + STATE_HOLD).wrapping_shl(bits & 7);
         e.mem.set_u32(state + STATE_HOLD, hold);
         let bits = e.mem.u32(state + STATE_BITS);
-        e.mem
-            .set_u32(state + STATE_BITS, bits.wrapping_sub(bits & 7));
+        e.mem.set_u32(
+            state + STATE_BITS,
+            e.mem.u32(state + STATE_BITS).wrapping_sub(bits & 7),
+        );
         e.with_stack(4, |e, buffer| {
             let buffer = buffer.addr();
             let mut count = 0u32;

@@ -957,32 +957,35 @@ pub fn inflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
                     break 'run;
                 }
                 let made = output_start.wrapping_sub(left);
-                let dist = e.mem.u32(state.wrapping_add(INF_OFFSET));
-                let length = e.mem.u32(state.wrapping_add(INF_LENGTH));
-                let (mut from, mut copy) = if dist > made {
-                    let mut copy = dist.wrapping_sub(made);
-                    let write = e.mem.u32(state.wrapping_add(INF_WRITE));
-                    let window = e.mem.u32(state.wrapping_add(INF_WINDOW));
-                    let from = if copy > write {
-                        copy = copy.wrapping_sub(write);
+                let (mut from, mut copy) = if e.mem.u32(state.wrapping_add(INF_OFFSET)) > made {
+                    let mut copy = e.mem.u32(state.wrapping_add(INF_OFFSET)).wrapping_sub(made);
+                    let from = if copy > e.mem.u32(state.wrapping_add(INF_WRITE)) {
+                        copy = copy.wrapping_sub(e.mem.u32(state.wrapping_add(INF_WRITE)));
                         e.mem
                             .u32(state.wrapping_add(INF_WSIZE))
                             .wrapping_sub(copy)
-                            .wrapping_add(window)
+                            .wrapping_add(e.mem.u32(state.wrapping_add(INF_WINDOW)))
                     } else {
-                        write.wrapping_sub(copy).wrapping_add(window)
+                        e.mem
+                            .u32(state.wrapping_add(INF_WRITE))
+                            .wrapping_sub(copy)
+                            .wrapping_add(e.mem.u32(state.wrapping_add(INF_WINDOW)))
                     };
-                    if copy > length {
-                        copy = length;
+                    if copy > e.mem.u32(state.wrapping_add(INF_LENGTH)) {
+                        copy = e.mem.u32(state.wrapping_add(INF_LENGTH));
                     }
                     (from, copy)
                 } else {
-                    (put.wrapping_sub(dist), length)
+                    (
+                        put.wrapping_sub(e.mem.u32(state.wrapping_add(INF_OFFSET))),
+                        e.mem.u32(state.wrapping_add(INF_LENGTH)),
+                    )
                 };
                 if copy > left {
                     copy = left;
                 }
                 left = left.wrapping_sub(copy);
+                let length = e.mem.u32(state.wrapping_add(INF_LENGTH));
                 e.mem
                     .set_u32(state.wrapping_add(INF_LENGTH), length.wrapping_sub(copy));
                 loop {
@@ -1104,16 +1107,13 @@ pub fn inflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
     } else {
         0
     };
+    let bits = e.mem.u32(state.wrapping_add(INF_BITS));
     let between_flag = if e.mem.u32(state.wrapping_add(INF_MODE)) == MODE_BLOCK_START {
         0x80
     } else {
         0
     };
-    let summary = e
-        .mem
-        .u32(state.wrapping_add(INF_BITS))
-        .wrapping_add(last_flag)
-        .wrapping_add(between_flag);
+    let summary = bits.wrapping_add(last_flag).wrapping_add(between_flag);
     e.mem
         .set_u32(stream.wrapping_add(STREAM_BLOCK_SUMMARY), summary);
     if ((in_used == 0 && out_made == 0) || flush == 4) && ret == 0 {
@@ -1144,8 +1144,12 @@ pub fn inflate_sync(e: &mut Engine, stream: u32) -> i32 {
             .wrapping_shl(bits & 7);
         e.mem.set_u32(state.wrapping_add(INF_HOLD), hold);
         let bits = e.mem.u32(state.wrapping_add(INF_BITS));
-        e.mem
-            .set_u32(state.wrapping_add(INF_BITS), bits.wrapping_sub(bits & 7));
+        e.mem.set_u32(
+            state.wrapping_add(INF_BITS),
+            e.mem
+                .u32(state.wrapping_add(INF_BITS))
+                .wrapping_sub(bits & 7),
+        );
         e.with_stack(4, |e, buf| {
             let buf = buf.addr();
             let mut count = 0u32;
@@ -3264,9 +3268,8 @@ pub fn tr_flush_block(e: &mut Engine, state: u32, buf: u32, stored_len: u32, eof
 /// bit lengths (`00b4bb30`), and assigns reversed canonical codes (`00b4be40`).
 pub fn build_tree(e: &mut Engine, state: u32, desc: u32) {
     let tree = e.mem.u32(desc);
-    let statics = e.mem.u32(desc.wrapping_add(8));
-    let stree = e.mem.u32(statics);
-    let elems = e.mem.i32(statics.wrapping_add(0xc));
+    let stree = e.mem.u32(e.mem.u32(desc.wrapping_add(8)));
+    let elems = e.mem.i32(e.mem.u32(desc.wrapping_add(8)).wrapping_add(0xc));
     let mut max_code = -1i32;
     e.mem.set_i32(state.wrapping_add(DS_HEAP_LEN), 0);
     e.mem.set_i32(state.wrapping_add(DS_HEAP_MAX), HEAP_SIZE);
@@ -3275,6 +3278,7 @@ pub fn build_tree(e: &mut Engine, state: u32, desc: u32) {
             max_code = n;
             let len = e.mem.i32(state.wrapping_add(DS_HEAP_LEN)).wrapping_add(1);
             e.mem.set_i32(state.wrapping_add(DS_HEAP_LEN), len);
+            let len = e.mem.i32(state.wrapping_add(DS_HEAP_LEN));
             set_heap_at(e, state, len, max_code);
             e.mem
                 .set_u8(state.wrapping_add(DS_DEPTH).wrapping_add(n as u32), 0);
@@ -3295,6 +3299,7 @@ pub fn build_tree(e: &mut Engine, state: u32, desc: u32) {
         };
         let len = e.mem.i32(state.wrapping_add(DS_HEAP_LEN)).wrapping_add(1);
         e.mem.set_i32(state.wrapping_add(DS_HEAP_LEN), len);
+        let len = e.mem.i32(state.wrapping_add(DS_HEAP_LEN));
         set_heap_at(e, state, len, node);
         e.mem
             .set_u16(tree.wrapping_add((node as u32).wrapping_mul(4)), 1);
@@ -3334,9 +3339,11 @@ pub fn build_tree(e: &mut Engine, state: u32, desc: u32) {
         let m = heap_at(e, state, 1);
         let top = e.mem.i32(state.wrapping_add(DS_HEAP_MAX)).wrapping_sub(1);
         e.mem.set_i32(state.wrapping_add(DS_HEAP_MAX), top);
+        let top = e.mem.i32(state.wrapping_add(DS_HEAP_MAX));
         set_heap_at(e, state, top, n);
         let top = e.mem.i32(state.wrapping_add(DS_HEAP_MAX)).wrapping_sub(1);
         e.mem.set_i32(state.wrapping_add(DS_HEAP_MAX), top);
+        let top = e.mem.i32(state.wrapping_add(DS_HEAP_MAX));
         set_heap_at(e, state, top, m);
         let sum = tree_freq(e, tree, n).wrapping_add(tree_freq(e, tree, m));
         e.mem.set_u16(
@@ -3345,7 +3352,7 @@ pub fn build_tree(e: &mut Engine, state: u32, desc: u32) {
         );
         let dn = node_depth(e, state, n);
         let dm = node_depth(e, state, m);
-        let deeper = dn.max(dm);
+        let deeper = node_depth(e, state, if dn >= dm { n } else { m });
         e.mem.set_u8(
             state.wrapping_add(DS_DEPTH).wrapping_add(node as u32),
             low_u8(deeper.wrapping_add(1)),
@@ -3366,6 +3373,7 @@ pub fn build_tree(e: &mut Engine, state: u32, desc: u32) {
     }
     let top = e.mem.i32(state.wrapping_add(DS_HEAP_MAX)).wrapping_sub(1);
     e.mem.set_i32(state.wrapping_add(DS_HEAP_MAX), top);
+    let top = e.mem.i32(state.wrapping_add(DS_HEAP_MAX));
     let root = heap_at(e, state, 1);
     set_heap_at(e, state, top, root);
     typed_call!(FAMILY, 0x00b4_bb30, gen_bitlen(e, state, desc));
@@ -3410,11 +3418,12 @@ pub fn pqdownheap(e: &mut Engine, state: u32, tree: u32, mut k: i32) {
 pub fn gen_bitlen(e: &mut Engine, state: u32, desc: u32) {
     let tree = e.mem.u32(desc);
     let max_code = e.mem.i32(desc.wrapping_add(4));
-    let statics = e.mem.u32(desc.wrapping_add(8));
-    let stree = e.mem.u32(statics);
-    let extra = e.mem.u32(statics.wrapping_add(4));
-    let base = e.mem.i32(statics.wrapping_add(8));
-    let max_length = e.mem.i32(statics.wrapping_add(0x10));
+    let stree = e.mem.u32(e.mem.u32(desc.wrapping_add(8)));
+    let extra = e.mem.u32(e.mem.u32(desc.wrapping_add(8)).wrapping_add(4));
+    let base = e.mem.i32(e.mem.u32(desc.wrapping_add(8)).wrapping_add(8));
+    let max_length = e
+        .mem
+        .i32(e.mem.u32(desc.wrapping_add(8)).wrapping_add(0x10));
     let len_of = |e: &Engine, node: u32| {
         u32::from(
             e.mem
