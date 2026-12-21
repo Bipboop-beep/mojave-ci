@@ -1732,7 +1732,11 @@ fn load_part(
                 )
                 .into_ret()
                 .u32();
-                e.call(SHOW_WEAPON, &args![value]);
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_9c20,
+                    crate::interface::interface_cpp_p3::fn_00709c20(e, crate::word_as(value))
+                );
             }
         } else {
             typed_call!(
@@ -4603,7 +4607,11 @@ pub fn fn_004afc80(e: &mut Engine, this: Ptr) {
             index += 1;
         }
     }
-    e.call(FN_004B0220, &args![old_block]);
+    engine_core::typed_call!(
+        crate::garbage::FAMILY,
+        0x004b_0220,
+        crate::garbage::collector::fn_004b0220(e, crate::word_as(old_block))
+    );
 }
 
 // Typed from 005e0ba0

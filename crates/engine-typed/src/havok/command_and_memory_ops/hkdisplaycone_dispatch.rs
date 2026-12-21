@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 type Vec4 = [f32; 4];
 
 const FRAME_SIZE: u32 = 0x30;
@@ -95,7 +96,7 @@ pub fn hk_display_cone_generate_cone_vertices(e: &mut Engine, this: Ptr, out: Pt
     );
     let tilt_angle = f32::from_bits(x87_quiet_bits(e.mem.u32(me + 0x84)));
     let perpendicular = normalised(e, perpendicular);
-    let step_angle = crate::native::to_float(e.global::<f64>(FULL_TURN) / f64::from(count));
+    let step_angle = (x87_step(e.global::<f64>(FULL_TURN)) / f64::from(count)).single();
     e.with_stack(FRAME_SIZE, |e, frame| {
         let frame = frame.addr();
         store_vec(e, frame + PERPENDICULAR, perpendicular);

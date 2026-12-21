@@ -5,6 +5,7 @@
 //! after `NiBlendInterpolator`. The weight threshold and every float copied go through the x87, so
 //! they are stored quiet; the base class's parts stay calls by address.
 
+use crate::animation::accum_blend::append_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits};
 use engine_core::{args, Engine};
@@ -188,28 +189,6 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         let advanced = e.mem.u32(position).wrapping_add(written);
         e.mem.set_u32(position, advanced);
     });
-}
-
-/// The inline append of a viewer string (`NiTPrimitiveArray<char*>`: size `u16` +0xA, capacity
-/// +0x8, growth step +0xE): `text` goes into the stack word at `slot`; when the size has reached
-/// the capacity the array is resized to the step plus the size; then the string is stored at the
-/// old size.
-fn append_viewer_string(e: &mut Engine, strings: Ptr, slot: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings.addr().wrapping_add(0xa)));
-    e.mem.set_u32(slot, text);
-    if size >= u32::from(e.mem.u16(strings.addr().wrapping_add(8))) {
-        let step = u32::from(e.mem.u16(strings.addr().wrapping_add(0xe)));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(strings),
-                crate::word_as(step.wrapping_add(size))
-            )
-        );
-    }
-    e.call(STRINGS_SET_AT, &args![strings, size, slot]);
 }
 
 // Typed from 00a408f0

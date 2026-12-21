@@ -18,6 +18,7 @@
 use super::tesscriptfunctions::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- Callees outside this part (by exe address) ----------------------------
 
@@ -1529,7 +1530,7 @@ fn modify_water_shader(e: &mut Engine, a: ScriptArgs, buffer: u32, value: f32) {
     }
     if name_is(e, buffer, NAME_OPACITY) {
         if within(e, value, DOUBLE_HUNDRED) {
-            let scaled = (f64::from(value) / e.global::<f64>(DOUBLE_HUNDRED)) as f32;
+            let scaled = (x87_step(f64::from(value)) / e.global::<f64>(DOUBLE_HUNDRED)).single();
             if property != 0 {
                 e.mem.set_f32(property + water::OPACITY, scaled);
                 let percent = float_to_int(e, value);
@@ -1643,7 +1644,7 @@ fn modify_water_shader(e: &mut Engine, a: ScriptArgs, buffer: u32, value: f32) {
     }
     if name_is(e, buffer, NAME_FOG) {
         if within(e, value, DOUBLE_HUNDRED) {
-            let scaled = (f64::from(value) / e.global::<f64>(DOUBLE_HUNDRED)) as f32;
+            let scaled = (x87_step(f64::from(value)) / e.global::<f64>(DOUBLE_HUNDRED)).single();
             if property != 0 {
                 e.mem.set_f32(property + water::FOG, scaled);
                 let percent = float_to_int(e, value);
@@ -1692,14 +1693,14 @@ fn time_water_generation(e: &mut Engine) {
         );
         e.call(QUERY_PERFORMANCE_FREQUENCY, &args![frequency_cell]);
         let frequency = e.mem.u64(frequency_cell) as i64 as f64;
-        let ticks_per_microsecond = frequency * e.global::<f64>(DOUBLE_MICRO);
+        let ticks_per_microsecond = (x87_step(frequency) * e.global::<f64>(DOUBLE_MICRO)).value();
         e.call(QUERY_PERFORMANCE_COUNTER, &args![start_cell]);
         let tes = e.global::<u32>(TES_SINGLETON);
         let cell = e.call(TES_GET_CURRENT_CELL, &args![tes]).u32();
         e.call(GENERATE_PLACEABLE_WATER_FOR_CELL, &args![cell]);
         e.call(QUERY_PERFORMANCE_COUNTER, &args![end_cell]);
         let ticks = e.mem.u64(end_cell).wrapping_sub(e.mem.u64(start_cell));
-        let microseconds = ticks as i64 as f64 / ticks_per_microsecond;
+        let microseconds = (x87_step(ticks as i64 as f64) / ticks_per_microsecond).value();
         let cell = e.call(TES_GET_CURRENT_CELL, &args![tes]).u32();
         let name = e.call(CELL_GET_NAME, &args![cell]).u32();
         e.call(
@@ -2024,7 +2025,7 @@ pub fn fn_005d3f10(e: &mut Engine, a: ScriptArgs) -> bool {
         } else if f64::from(second_local) > zero {
             e.vcall(actor, ACTOR_SLOT_41C, &args![1.0f32]);
             let hundred = e.global::<f64>(DOUBLE_HUNDRED);
-            let blend = (1.0 - f64::from(second_local) / hundred) as f32;
+            let blend = (x87_step(1.0) - x87_step(f64::from(second_local)) / hundred).single();
             let first = e.call(SETTING_FLOAT_A, &args![]).f32();
             let second = e.call(SETTING_FLOAT_B, &args![]).f32();
             let power = e

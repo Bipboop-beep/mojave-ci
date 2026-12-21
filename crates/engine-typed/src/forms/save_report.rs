@@ -7,6 +7,7 @@ use super::{
     FAMILY,
 };
 use crate::{archives, cell_refs, dispatch, scene};
+use engine_core::x87::x87_step;
 use engine_core::{prelude::*, typed::leaf};
 const FORMAT: u32 = 0x0040_6d00;
 const LINE_BYTES: u32 = 0x208;
@@ -27,7 +28,7 @@ impl Totals {
         }
     }
     fn average(&self) -> f64 {
-        f64::from(self.bytes) / f64::from(self.count)
+        (x87_step(f64::from(self.bytes)) / f64::from(self.count)).value()
     }
     fn merge(&self, e: &mut Engine, at: u32) {
         let old = Self::read(e, at);

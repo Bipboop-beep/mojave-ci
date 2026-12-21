@@ -5,6 +5,7 @@ use crate::interface::menu_selection::option_in as array_item;
 use engine_core::abi::TailWords;
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleArray;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -1032,9 +1033,9 @@ pub fn fn_007d40a0(e: &mut Engine, this: Ptr<StartMenu>) {
     .f64();
     let confirm_question = tile_of(e, this, TILE_CONFIRM_QUESTION);
     let question_fa1 = tile_value(e, confirm_question, TRAIT_0FA1);
-    let difference = container_sum - question_fa1;
+    let difference = (x87_step(container_sum) - question_fa1).value();
     let question_fb1 = tile_value(e, confirm_question, TRAIT_0FB1);
-    let sum = question_fb1 + difference;
+    let sum = (x87_step(question_fb1) + difference).value();
     let scroll_bar = typed_call!(
         crate::scene::FAMILY,
         0x0082_5c00,
@@ -1043,11 +1044,11 @@ pub fn fn_007d40a0(e: &mut Engine, this: Ptr<StartMenu>) {
     .into_ret()
     .ptr::<()>();
     let scroll_fb1 = tile_value(e, scroll_bar, TRAIT_0FB1);
-    let total = scroll_fb1 + sum;
+    let total = (x87_step(scroll_fb1) + sum).value();
     let trait_id = user_trait(e, TRAIT_NAME_TEXT_OFFSET);
     let container = tile_of(e, this, TILE_SAVE_LOAD_CONTAINER);
     let offset = tile_value(e, container, trait_id);
-    let second = float_to_int(e, offset + total);
+    let second = float_to_int(e, (x87_step(offset) + total).value());
     typed_call!(
         crate::interface::FAMILY,
         0x007d_4950,
@@ -1293,7 +1294,15 @@ pub fn start_menu_populate_options_list_box(e: &mut Engine, this: Ptr<StartMenu>
                 .ptr::<()>();
             let text_option = Ptr::<StartMenuOption>::new(array_item(e, OPTIONS_ARRAY, index));
             let text = e.get(text_option, StartMenuOption::pDisplayText);
-            e.call(TILE_SET_TEXT_SOURCE, &args![item, text]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_7e10,
+                crate::interface::interface_cpp_p2::fn_00707e10(
+                    e,
+                    crate::word_as(item),
+                    crate::word_as(text)
+                )
+            );
             set_int(e, item, TRAIT_1007, 0x10);
             for (child_id, visible) in [(0x64u32, 0.0f32), (0x66, 0.0), (0x65, 1.0)] {
                 let child = typed_call!(
@@ -1388,7 +1397,7 @@ pub fn fn_007d48a0(e: &mut Engine, this: Ptr<StartMenu>, dialog_mode: u32, layou
     );
     // The difference is converted as a 64-bit integer whose high word is 0,
     // i.e. as an unsigned 32-bit value.
-    let first = float_to_int(e, f64::from(low as u32) - unit);
+    let first = float_to_int(e, (x87_step(f64::from(low as u32)) - unit).value());
     let main_list = list_at(this, LIST_MAIN);
     let tile = list_highlighted(e, main_list);
     let sum = typed_call!(
@@ -1695,7 +1704,13 @@ pub fn fn_007d52a0(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
         );
         let device_button = tile_of(e, this, TILE_DEVICE_BUTTON);
         set_int(e, device_button, TRAIT_1004, !active as i32);
-    } else if remap_waiting(e, this) && !e.call(IS_CONSOLE_VISIBLE, &[]).bool() {
+    } else if remap_waiting(e, this)
+        && !engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_3d50,
+            crate::interface::interface_cpp::interface_is_console_visible(e)
+        )
+    {
         let mut bound = false;
         let selected = typed_call!(
             crate::interface::FAMILY,
@@ -2512,8 +2527,15 @@ pub fn start_menu_save_load_idle(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
                 crate::interface::menu_lists::file_visible_rows(e, crate::word_as(list))
             ))
             .u32();
-            let start = float_to_int(e, f64::from(count) + f64::from(threshold));
-            let end = float_to_int(e, f64::from(scroll) - f64::from(threshold)).wrapping_add(start);
+            let start = float_to_int(
+                e,
+                (x87_step(f64::from(count)) + f64::from(threshold)).value(),
+            );
+            let end = float_to_int(
+                e,
+                (x87_step(f64::from(scroll)) - f64::from(threshold)).value(),
+            )
+            .wrapping_add(start);
             typed_call!(
                 crate::interface::FAMILY,
                 0x0073_14c0,

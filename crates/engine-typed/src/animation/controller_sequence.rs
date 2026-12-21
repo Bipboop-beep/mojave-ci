@@ -535,7 +535,7 @@ fn output_of(e: &Engine, stream: u32) -> Ptr<NiBinaryStream> {
 /// `GetViewerStrings` functions): when the 16-bit size (`+0xA`) has reached the capacity (`+8`)
 /// the array is grown to the step (`+0xE`) plus the size first, then the string is stored at the
 /// old size.
-fn append_viewer_string(e: &mut Engine, strings: u32, text: u32) {
+pub(crate) fn append_viewer_string(e: &mut Engine, strings: u32, text: u32) {
     let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
     if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
         let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));

@@ -1,6 +1,6 @@
 use crate::pathing::builder_build::copy_point;
-use crate::pathing::builder_detail::float_constant_bits;
 use crate::pathing::builder_build::{with_frame, Frame};
+use crate::pathing::builder_detail::float_constant_bits;
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleArray;
 use engine_core::types::NiPoint3;
@@ -335,7 +335,7 @@ fn within_reach(e: &mut Engine, reach: f32, offset: u32) -> bool {
         crate::pathing::point::length_xy_squared(e, crate::word_as(offset))
     ))
     .f64();
-    let inside = f64::from(reach) * f64::from(reach) > planar;
+    let inside = (x87_step(f64::from(reach)) * f64::from(reach)).value() > planar;
     if !inside {
         return false;
     }
@@ -1246,7 +1246,7 @@ pub fn fn_006cac90(
                     ))
                     .f64();
                     let height = f64::from(e.mem.f32(f.at(-0x70)));
-                    if second * first > planar
+                    if (x87_step(second) * first).value() > planar
                         && height > e.global::<f64>(HEIGHT_LOW_0106B9F0)
                         && height < e.global::<f64>(HEIGHT_HIGH_0104ED58)
                     {
@@ -3026,7 +3026,9 @@ fn lift_to_ground(e: &mut Engine, holder: u32, point: u32, height_slot: u32) {
         )
     );
     e.mem.set_f32(height_slot, ground);
-    let limit = f64::from(e.mem.f32(height_slot)) + e.global::<f64>(GROUND_OFFSET_0104F2F0);
+    let limit = (x87_step(f64::from(e.mem.f32(height_slot)))
+        + e.global::<f64>(GROUND_OFFSET_0104F2F0))
+    .value();
     if f64::from(e.mem.f32(point + 8)) < limit {
         let bits = x87_quiet_bits(e.mem.u32(height_slot));
         e.mem.set_u32(point + 8, bits);

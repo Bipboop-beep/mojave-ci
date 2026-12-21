@@ -1150,9 +1150,9 @@ pub fn is_in_combatant_faction(e: &mut Engine, this: Ptr) -> bool {
     let mut found = false;
     let base = base_form(e, this);
     let mut node = engine_core::typed_call!(
-        crate::forms::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x005d_8a70,
-        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(base.wrapping_add(0x30)))
+        engine_core::typed::leaf::address_plus_2c(e, crate::word_as(base.wrapping_add(0x30)))
     );
     let list = typed_call!(
         crate::scripts::FAMILY,

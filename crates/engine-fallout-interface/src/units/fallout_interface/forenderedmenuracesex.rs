@@ -177,9 +177,9 @@ fn find_child_by_name(e: &mut Engine, fixed: u32, parent: u32, name: u32) -> u32
 /// `tan(fov)` is evaluated once per edge, as the game does.
 fn fov_value(e: &mut Engine) -> f32 {
     let angle = setting_float(e, 0x0120_3150);
-    let scaled = angle as f64 * e.global::<f64>(FOV_DOUBLE);
+    let scaled = (x87_step(angle as f64) * e.global::<f64>(FOV_DOUBLE)).value();
     let factor = setting_float(e, 0x011d_b5ec);
-    (factor as f64 * scaled) as f32
+    (x87_step(factor as f64) * scaled).single()
 }
 
 fn trig(e: &mut Engine, value: f32) -> f32 {
@@ -330,7 +330,7 @@ pub fn forendered_menu_race_sex_initialize(e: &mut Engine, this: Ptr<FORenderedM
             setting_float(e, 0x011d_b570)
         };
         if !e.call(0x0070_7b50, &args![]).bool() && e.mem.u8(0x011f_9426) == 0 {
-            depth = (depth as f64 * e.global::<f64>(0x0101_de30)) as f32;
+            depth = (x87_step(depth as f64) * e.global::<f64>(0x0101_de30)).single();
         }
         let context = e.call(0x009b_6600, &args![me]).i32();
         if context == 1 || e.call(0x009b_6600, &args![me]).i32() == 0 {
@@ -385,11 +385,13 @@ pub fn forendered_menu_race_sex_initialize(e: &mut Engine, this: Ptr<FORenderedM
         let t = trig(e, fov);
         e.mem.set_f32(
             frustum + 0xc,
-            (-(t as f64) * aspect as f64 * k as f64) as f32,
+            (-x87_step(t as f64) * aspect as f64 * k as f64).single(),
         );
         let t = trig(e, fov);
-        e.mem
-            .set_f32(frustum + 8, (t as f64 * aspect as f64 * k as f64) as f32);
+        e.mem.set_f32(
+            frustum + 8,
+            (x87_step(t as f64) * aspect as f64 * k as f64).single(),
+        );
         e.mem.set_u8(frustum + 0x18, 0);
         e.call(0x00a6_faf0, &args![camera, frustum]);
         let angle = setting_float(e, 0x011d_b5ec);
@@ -424,7 +426,7 @@ pub fn forendered_menu_race_sex_initialize(e: &mut Engine, this: Ptr<FORenderedM
         // when the graph has no entry for the scene yet it gets a light.
         let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, node));
         let radius = e.call(0x0084_d030, &args![bound]).f32();
-        let radius = (radius as f64 * e.global::<f64>(SCALE_DOUBLE)) as f32;
+        let radius = (x87_step(radius as f64) * e.global::<f64>(SCALE_DOUBLE)).single();
         let graph = e.call(SCENE_NODE_GETTER, &args![1u32]).u32();
         let existing = e.call(0x00b5_ca70, &args![graph, node, radius]).u32();
         if existing == 0 {
@@ -597,7 +599,7 @@ pub fn forendered_menu_race_sex_on_menu_open(e: &mut Engine, this: Ptr<FORendere
         let player = pointer_value(e, me + 0xfc);
         let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, player));
         let radius = e.call(0x0084_d030, &args![bound]).f32();
-        let radius = (radius as f64 * e.global::<f64>(SCALE_DOUBLE)) as f32;
+        let radius = (x87_step(radius as f64) * e.global::<f64>(SCALE_DOUBLE)).single();
         let lights = pointer_value(e, me + 0x108);
         let light_node = e.vcall(lights, 0xc, &args![]).u32();
         let graph = e.call(SCENE_NODE_GETTER, &args![3u32]).u32();

@@ -281,8 +281,10 @@ fn add_weighted(
 ) {
     let parameter = f64::from(e.mem.f32(wheel_params(e, this, wheel) + param_offset));
     let old = f64::from(e.mem.f32(output_slot));
-    e.mem
-        .set_f32(output_slot, (parameter * f64::from(weighted) + old) as f32);
+    e.mem.set_f32(
+        output_slot,
+        (x87_step(parameter) * f64::from(weighted) + old).single(),
+    );
 }
 
 // Translated from 00e37350 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -366,7 +368,8 @@ pub fn hkp_vehicle_instance_get_axle_params_from_wheel(
         * f64::from(factor_4c))
     .value();
     let old = f64::from(e.mem.f32(output + 0x4c));
-    e.mem.set_f32(output + 0x4c, (last + old) as f32);
+    e.mem
+        .set_f32(output + 0x4c, (x87_step(last) + old).single());
 }
 
 /// Memory router (`00c85750`): its field `+0x10` is the allocator, its field `+0` the top of the

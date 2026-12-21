@@ -1,6 +1,7 @@
 use super::quaternion_group::{ensure_scale, float_round_trip, rounded, store_float};
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 const ACOS_LIMIT_FLOAT: u32 = 0x0101_2068;
 const ACOS_OF_MINUS_ONE_FLOAT: u32 = 0x0102_b3c8;
 const ANGLE_UNIT_DOUBLE: u32 = 0x0101_ff40;
@@ -119,8 +120,10 @@ pub fn pack_32_writes_the_sign_bits_alone_when_xyz_are_zero(e: &mut Engine, quat
     let azimuth = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_ff80, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_atan2f_approximation(e,crate::word_as(y),crate::word_as(x)); registers y, x).f64();
     let first_twice = first.wrapping_add(first);
     let ratio = rounded(
-        rounded(rounded(rounded(azimuth + azimuth) / angle_unit) * f64::from(first_twice))
-            + half_double,
+        rounded(
+            rounded(rounded((x87_step(azimuth) + azimuth).value()) / angle_unit)
+                * f64::from(first_twice),
+        ) + half_double,
     );
     let second = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,ratio); registers ratio).i32();
     let w_bits = x87_quiet_bits(abs_bits[3]);
@@ -128,7 +131,9 @@ pub fn pack_32_writes_the_sign_bits_alone_when_xyz_are_zero(e: &mut Engine, quat
     let first_squared = first.wrapping_mul(first);
     let low_bits = u32::from_ne_bytes(second.wrapping_add(first_squared).to_ne_bytes());
     let root = float_round_trip(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,one_minus_w); registers one_minus_w).f64());
-    let scaled = rounded(rounded(root * e.mem.f64(POLAR_ANGLE_STEPS_DOUBLE)) + half_double);
+    let scaled = rounded(
+        rounded((x87_step(root) * e.mem.f64(POLAR_ANGLE_STEPS_DOUBLE)).value()) + half_double,
+    );
     let high_bits = fistp_truncate_low(scaled);
     let stored = e.mem.u32(out.addr());
     e.mem

@@ -446,7 +446,7 @@ pub fn love_tester_menu_create(e: &mut Engine, points: u32) {
             if tile != 0 {
                 e.vcall(tile, 0, &args![1u32]);
             }
-            e.call(EMERGENCY_CLOSE_ALL_MENUS, &args![]);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x0070_37e0, crate::interface::interface_cpp::interface_emergency_close_all_menus_and_break_stuff(e));
             return;
         }
         let instance = menu(e);
@@ -659,7 +659,12 @@ pub fn fn_007917a0(e: &mut Engine) {
 /// `LoveTesterMenu::DoIdle`.
 pub fn love_tester_menu_do_idle(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    if e.call(IS_TOP_MENU_ID, &args![MENU_ID]).u8() == 0 {
+    if engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_2450,
+        crate::interface::interface_cpp::interface_is_top_menu_id(e, crate::word_as(MENU_ID))
+    ) == 0
+    {
         return;
     }
     let interface = e.mem.u32(INTERFACE_OBJECT_011DEA0C);
@@ -1590,7 +1595,15 @@ fn fn_007948d0_in(e: &mut Engine) {
         leaf::word_at_0(e, CAMERA_POINTER)
     );
     let value = x87_quiet_bits(e.mem.u32(RENDER_VALUE_01023934));
-    e.call(RENDER_TO_TEXTURE_00709D50, &args![camera, value]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_9d50,
+        crate::interface::interface_cpp_p3::fn_00709d50(
+            e,
+            crate::word_as(camera),
+            crate::word_as(value)
+        )
+    );
     e.with_stack(4, |e, node| {
         let object = typed_call!(
             crate::game_update::FAMILY,
@@ -2079,7 +2092,14 @@ pub fn love_tester_menu_load_button_and_text_images(e: &mut Engine, this: Ptr) {
                 base + i * 4 + 0x1ec,
             );
         }
-        let language = if e.call(LANGUAGE_00709D40, &args![]).u8() != 0 {
+        let language = if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_9d40,
+            crate::interface::interface_cpp_p3::fn_00709d40(e)
+        ))
+        .u8()
+            != 0
+        {
             0x0101_fd1c
         } else {
             0x0101_fd24
@@ -2481,7 +2501,12 @@ fn init_models(e: &mut Engine, frame: Frame) {
     )
     .addr();
     copy_matrix(e, product, rotation);
-    let height = e.call(SCREEN_HEIGHT_00706E50, &args![]).f64();
+    let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_6e50,
+        crate::interface::interface_cpp_p2::fn_00706e50(e)
+    ))
+    .f64();
     // FCOMP double; TEST AH,0x41; JP: set when below or equal (not when unordered).
     let small = height <= e.mem.f64(HEIGHT_LIMIT_01074B88);
     let last = if small {
@@ -3080,7 +3105,13 @@ fn lower_page_value(e: &mut Engine, this: u32, index: i32) -> bool {
 /// `LoveTesterMenu::DoGamepad`.
 pub fn love_tester_menu_do_gamepad(e: &mut Engine, this: Ptr, button: u32, _unused_1: u32) -> u8 {
     let base = this.addr();
-    if !e.call(IS_TOP_MENU_ID, &args![MENU_ID]).bool() {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_2450,
+        crate::interface::interface_cpp::interface_is_top_menu_id(e, crate::word_as(MENU_ID))
+    ))
+    .bool()
+    {
         return 0;
     }
     let index = e

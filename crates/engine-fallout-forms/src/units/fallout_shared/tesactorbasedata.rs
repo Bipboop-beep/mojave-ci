@@ -26,6 +26,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::units::fallout_shared::extradataobjects_p2::FACTION_RANK;
+use engine_core::x87::x87_step;
 use std::cmp::Ordering;
 
 /// `TESForm` flag-word getter shared by the one-bit predicates here: whether
@@ -1214,21 +1215,21 @@ pub fn tes_actor_base_data_init_item(e: &mut Engine, this: Ptr<TESActorBaseData>
     let new_karma = if near_default(e, 1) {
         let base = setting_float(e, KARMA_THRESHOLD_011C4E54);
         let diff: f32 = e.global(ALIGN_DIFF_011C52A0);
-        Some(base as f64 - diff as f64 * half)
+        Some((x87_step(base as f64) - x87_step(diff as f64) * half).value())
     } else if near_default(e, 0) {
         let base = setting_float(e, KARMA_THRESHOLD_011C4E54);
         let diff: f32 = e.global(ALIGN_DIFF_011C52A4);
-        Some(diff as f64 * half + base as f64)
+        Some((x87_step(diff as f64) * half + base as f64).value())
     } else if near_default(e, 2) {
         let base = setting_float(e, KARMA_THRESHOLD_011C5144);
         let diff: f32 = e.global(ALIGN_DIFF_011C529C);
-        Some(diff as f64 * half + base as f64)
+        Some((x87_step(diff as f64) * half + base as f64).value())
     } else if near_default(e, 3) {
         let base = setting_float(e, KARMA_THRESHOLD_011C5090);
-        Some(base as f64 + hundred)
+        Some((x87_step(base as f64) + hundred).value())
     } else if near_default(e, 4) {
         let base = setting_float(e, KARMA_THRESHOLD_011C4F64);
-        Some(base as f64 - hundred)
+        Some((x87_step(base as f64) - hundred).value())
     } else {
         e.call(MESSAGE_LOG, &args![TEXT_INVALID_KARMA]);
         None

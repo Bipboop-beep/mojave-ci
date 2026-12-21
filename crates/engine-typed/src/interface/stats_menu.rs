@@ -45,6 +45,7 @@ use crate::{crt, dispatch, draw_f, forms, pathing};
 use engine_core::args;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 use engine_core::x87::{fistp_chop64, x87_quiet};
 use engine_core::Ptr;
 
@@ -548,8 +549,9 @@ pub fn stats_menu_do_idle(e: &mut Engine, this: Ptr) {
                 }
                 let time = e.call(TIME, &args![]).u32();
                 let delay = tile_float(e, field(e, at, MENU_TILE), USER_4);
-                let delay = super::narrow(f64::from(delay) * constant(e, THOUSAND));
-                let next = super::narrow(f64::from(delay) + f64::from(time));
+                let delay =
+                    super::narrow((x87_step(f64::from(delay)) * constant(e, THOUSAND)).value());
+                let next = super::narrow((x87_step(f64::from(delay)) + f64::from(time)).value());
                 let next = super::bits(super::low_dword_signed(fistp_chop64(f64::from(next))));
                 e.mem.set_u32(NEXT_UPDATE, next);
             }
@@ -775,7 +777,7 @@ pub fn stats_menu_update_actor_value(e: &mut Engine, this: Ptr, value: u32) {
             0x19..=0x1e => {
                 let image = 0xc + 2 * (value - 0x19);
                 let condition = e.vcall(values, AV_FLOAT, &args![value]).f64();
-                let fraction = super::narrow(condition / constant(e, HUNDRED));
+                let fraction = super::narrow((x87_step(condition) / constant(e, HUNDRED)).value());
                 let format = if f64::from(fraction) > constant(e, ZERO) {
                     BODY_PART_FORMAT
                 } else {
@@ -3731,7 +3733,8 @@ pub fn stats_menu_do_gamepad(e: &mut Engine, this: Ptr, key: u32, value: f32) ->
                     sub_page_sound(e, this, target);
                     let speed = float_setting(e, KNOB_SPEED_SETTING);
                     let distance = float_setting(e, KNOB_DISTANCE_SETTING);
-                    let moved = super::narrow(f64::from(step) * f64::from(distance));
+                    let moved =
+                        super::narrow((x87_step(f64::from(step)) * f64::from(distance)).value());
                     let manager = pipboy(e);
                     engine_core::typed_call!(
                         crate::interface::FAMILY,
@@ -4513,7 +4516,7 @@ fn effects_list(e: &mut Engine, this: Ptr, text: u32) {
         // `0042f5a0`, in place: the smaller (unsigned).
         let shown = count.min(8);
         let height = tile_float(e, last, TRAIT_HEIGHT);
-        let height = super::narrow(f64::from(height) * f64::from(shown));
+        let height = super::narrow((x87_step(f64::from(height)) * f64::from(shown)).value());
         tile_set_float(e, field(e, at, EFFECTS_CONTAINER), TRAIT_HEIGHT, height);
         tile_set_int(e, last, USER_3, 0);
     }

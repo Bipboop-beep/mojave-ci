@@ -435,9 +435,9 @@ pub fn spawn_part_model(
         }
     }
     let path_owner = engine_core::typed_call!(
-        crate::forms::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x005d_8a70,
-        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(part))
+        engine_core::typed::leaf::address_plus_2c(e, crate::word_as(part))
     );
     if typed_call!(
         crate::forms::FAMILY,
@@ -449,9 +449,9 @@ pub fn spawn_part_model(
         return 0;
     }
     let path_owner = engine_core::typed_call!(
-        crate::forms::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x005d_8a70,
-        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(part))
+        engine_core::typed::leaf::address_plus_2c(e, crate::word_as(part))
     );
     let path = e.vcall(path_owner, 0x14, &[]).u32();
     let loader = e.mem.u32(MODEL_LOADER);
@@ -569,9 +569,9 @@ pub fn spawn_part_model(
         });
     }
     let path_owner = engine_core::typed_call!(
-        crate::forms::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x005d_8a70,
-        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(part))
+        engine_core::typed::leaf::address_plus_2c(e, crate::word_as(part))
     );
     let path = e.vcall(path_owner, 0x14, &[]).u32();
     let loader = e.mem.u32(MODEL_LOADER);

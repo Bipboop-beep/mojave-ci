@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 use std::cmp::Ordering;
 
 /// The memory router (`0x00c8_5750`): its field `+0x10` is the allocator the block is freed through.
@@ -237,7 +238,7 @@ pub fn hkp_rigid_body_create_dynamic_rigid_motion(
             let largest = e.call(FLOAT_MAX, &args![a, inner_max]).f64();
             let ratio: f64 = e.global(INERTIA_RATIO);
             // `FCOMPP` then `TEST AH,0x41`: box unless `smallest > largest * 0.8`.
-            if f64::from(smallest) > largest * ratio {
+            if f64::from(smallest) > (x87_step(largest) * ratio).value() {
                 SPHERE_MOTION_CONSTRUCT
             } else {
                 BOX_MOTION_CONSTRUCT

@@ -19,6 +19,7 @@
 use super::actor::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The global `PlayerCharacter *` (`thePlayer`).
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
@@ -1852,7 +1853,7 @@ pub fn fn_00894940(e: &mut Engine, this: Ptr<Actor>) {
     }
     if transform_byte != 0 {
         let thirty: f64 = e.global(THIRTY);
-        blend_time = (i32::from(transform_byte) as f64 / thirty) as f32;
+        blend_time = (x87_step(i32::from(transform_byte) as f64) / thirty).single();
     }
     e.call(ANIMATION_CLEAR_GROUP, &args![animation, 2u32, blend_time]);
     if this == player(e) {
@@ -4343,8 +4344,9 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
                 .u16() as i16;
             let group_speed = f32::from(group_speed);
             if group_speed != 0.0 {
-                speed_scale =
-                    ((move_speed as f64 / group_speed as f64) * speed_scale as f64) as f32;
+                speed_scale = ((x87_step(move_speed as f64) / group_speed as f64)
+                    * speed_scale as f64)
+                    .single();
             }
             e.call(0x0089_50f0, &args![animation, speed_scale]);
             return;
@@ -4368,8 +4370,9 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
                 .u16() as i16;
             let group_speed = f32::from(group_speed);
             if group_speed != 0.0 {
-                speed_scale =
-                    ((move_speed as f64 / group_speed as f64) * speed_scale as f64) as f32;
+                speed_scale = ((x87_step(move_speed as f64) / group_speed as f64)
+                    * speed_scale as f64)
+                    .single();
             }
             e.call(0x0089_50f0, &args![animation, speed_scale]);
         } else if (0x18..=0xa8).contains(&(group_type as i32)) {
@@ -5210,7 +5213,7 @@ pub fn actor_handle_blocked_attack(
 ) {
     if e.call(DEBUG_MESSAGES_ENABLED, &args![]).bool() {
         let this_name = e.call(REFR_GET_NAME, &args![this]).u32();
-        let percent = blocked as f64 * double_constant(e, HUNDRED);
+        let percent = (x87_step(blocked as f64) * double_constant(e, HUNDRED)).value();
         let other_name = e.call(REFR_GET_NAME, &args![other]).u32();
         e.call(
             PRINT_DEBUG_LINE,
@@ -7318,13 +7321,13 @@ fn hit_data_of(e: &mut Engine, holder: u32) -> u32 {
 
 /// Divides the `float` at `address` by `divisor`.
 fn divide_float(e: &mut Engine, address: u32, divisor: u32) {
-    let value = e.mem.f32(address) as f64 / divisor as f64;
+    let value = (x87_step(e.mem.f32(address) as f64) / divisor as f64).value();
     e.mem.set_f32(address, value as f32);
 }
 
 /// Multiplies the `float` at `address` by `factor`.
 fn multiply_float(e: &mut Engine, address: u32, factor: f32) {
-    let value = e.mem.f32(address) as f64 * factor as f64;
+    let value = (x87_step(e.mem.f32(address) as f64) * factor as f64).value();
     e.mem.set_f32(address, value as f32);
 }
 
@@ -7533,11 +7536,14 @@ pub fn actor_combat_hit(
                 if e.call(BASE_TEST_4FD3C0, &args![base]).u32() != 0 {
                     let hit_data = hit_data_of(e, holder);
                     let reduction = e.call(REFR_GETTER_885D70, &args![source_ref]).f64();
-                    let numerator =
-                        (e.mem.f32(hit_data + HIT_HEALTH_DAMAGE) as f64 - reduction) as f32;
+                    let numerator = (x87_step(e.mem.f32(hit_data + HIT_HEALTH_DAMAGE) as f64)
+                        - reduction)
+                        .single();
                     let hit_data = hit_data_of(e, holder);
-                    let ratio = numerator as f64 / e.mem.f32(hit_data + HIT_HEALTH_DAMAGE) as f64;
-                    let factor = (1.0 - ratio) as f32;
+                    let ratio = (x87_step(numerator as f64)
+                        / e.mem.f32(hit_data + HIT_HEALTH_DAMAGE) as f64)
+                        .value();
+                    let factor = (x87_step(1.0) - ratio).single();
                     for offset in [
                         HIT_HEALTH_DAMAGE,
                         HIT_TOTAL_DAMAGE,
@@ -13402,10 +13408,12 @@ fn hit_me_limb_damage(e: &mut Engine, s: &mut HitMe) {
                 s.limb = e.call(BODY_PART_LIMB_NUMBER, &args![part]).u8() as i8 as i32;
                 if s.limb >= 0 && s.limb < 0x4d {
                     let percent = e.call(BODY_PART_PERCENT, &args![part]).u8();
-                    let share = f64::from(percent) * e.global::<f64>(ONE_HUNDREDTH);
+                    let share =
+                        (x87_step(f64::from(percent)) * e.global::<f64>(ONE_HUNDREDTH)).value();
                     let maximum = e.vcall(this.addr() + 0xa4, 0x00, &args![0x10u32]).i32();
-                    let damage = (s.health as f64 / (maximum as f64 * share)
-                        * e.global::<f64>(HUNDRED)) as f32;
+                    let damage = (x87_step(s.health as f64) / (x87_step(maximum as f64) * share)
+                        * e.global::<f64>(HUNDRED))
+                    .single();
                     let weapon = s.weapon(e);
                     let selected = if weapon != 0 {
                         weapon

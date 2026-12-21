@@ -49,6 +49,7 @@ use crate::pathing::{
 use crate::slot_target;
 use engine_core::ptr::Ptr;
 use engine_core::typed::{leaf, Family, FamilyId, Threads};
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// This family's bit: what each `typed_call!` of it names. Id 33: the next free after every family
@@ -227,7 +228,7 @@ fn squared_xy(main: bool, dx: f32, dy: f32) -> f32 {
         dx * dx + dy * dy
     } else {
         let (x, y) = (f64::from(dx), f64::from(dy));
-        to_float(x * x + y * y)
+        (x87_step(x) * x + x87_step(y) * y).single()
     }
 }
 

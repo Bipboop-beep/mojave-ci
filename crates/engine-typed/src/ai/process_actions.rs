@@ -1,5 +1,6 @@
 use super::components::{component_attacker_of, component_controller_state};
 use crate::native::Real;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 fn component_scaled_group_value(e: &mut Engine, this: u32, group: u32) -> f32 {
@@ -903,7 +904,7 @@ pub fn high_process_process_searchfor_target(e: &mut Engine, this: Ptr, actor: P
         0x0084_d030,
         crate::scripts::run::float_at_c(e, crate::word_as(FRAME_TIMER))
     );
-    let timer = crate::native::to_float(frame + f64::from(e.mem.f32(process + FIELD_2E0)));
+    let timer = (x87_step(frame) + f64::from(e.mem.f32(process + FIELD_2E0))).single();
     e.mem.set_f32(process + FIELD_2E0, timer);
     e.vcall(process, SLOT_3, &args![actor, ARGUMENT, 1u32]);
     if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -2031,7 +2032,7 @@ pub fn player_character_set_slow_mo_camera(
             let current = e.mem.f32(this.byte_add(F_TIME_IN_SLOW_MO_CAM).addr());
             e.mem.set_f32(
                 this.byte_add(F_TIME_IN_SLOW_MO_CAM).addr(),
-                crate::native::to_float(f64::from(current) * scale),
+                (x87_step(f64::from(current)) * scale).single(),
             );
         }
         let player = e.mem.u32(PLAYER_SINGLETON);

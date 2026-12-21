@@ -10,6 +10,7 @@ use crate::ai::combat_roster::copy_point;
 use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, NiPoint3};
+use engine_core::x87::x87_step;
 use std::cmp::Ordering;
 
 fn timer_milliseconds(seconds: f64, thousand: f64) -> u32 {
@@ -859,9 +860,9 @@ fn actor_count(e: &mut Engine) -> u32 {
 
 fn actor_list(e: &mut Engine) -> u32 {
     engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(TASKS_PROCESS_LISTS))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(TASKS_PROCESS_LISTS))
     )
 }
 
@@ -1034,7 +1035,7 @@ fn centre_from_locations(e: &mut Engine, this: Ptr<CombatGroup>, locations: u32,
             e.inline_helper().call(0x0098_b070, &parameters);
         };
         let larger = e.mem.f32(radii.addr() + 4);
-        let larger_squared = larger as f64 * larger as f64;
+        let larger_squared = (x87_step(larger as f64) * larger as f64).value();
         for index in 0..locations {
             let location = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::ai::FAMILY,
@@ -1106,7 +1107,7 @@ fn centre_from_locations(e: &mut Engine, this: Ptr<CombatGroup>, locations: u32,
     copy_point(e, focal_field, point);
     let mut farthest = 0.0f32;
     let larger = e.mem.f32(radii.addr() + 4);
-    let larger_squared = larger as f64 * larger as f64;
+    let larger_squared = (x87_step(larger as f64) * larger as f64).value();
     for index in 0..locations {
         let location = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::ai::FAMILY,
@@ -1217,7 +1218,7 @@ fn centre_from_members(e: &mut Engine, this: Ptr<CombatGroup>, radii: Ptr) {
                 e.inline_helper().call(0x0098_b070, &parameters);
             };
             let larger = e.mem.f32(radii.addr() + 4);
-            let larger_squared = larger as f64 * larger as f64;
+            let larger_squared = (x87_step(larger as f64) * larger as f64).value();
             for index in 0..members {
                 let actor = engine_core::typed_call!(
                     super::FAMILY,
@@ -1276,7 +1277,7 @@ fn centre_from_members(e: &mut Engine, this: Ptr<CombatGroup>, radii: Ptr) {
         copy_point(e, focal_field, point);
         let mut farthest = 0.0f32;
         let larger = e.mem.f32(radii.addr() + 4);
-        let larger_squared = larger as f64 * larger as f64;
+        let larger_squared = (x87_step(larger as f64) * larger as f64).value();
         for index in 0..members {
             let actor = engine_core::typed_call!(
                 super::FAMILY,
@@ -1852,13 +1853,13 @@ fn finish_block(e: &mut Engine, length_at: u32, line: u32) {
 fn finish_radius(e: &mut Engine, this: Ptr<CombatGroup>, farthest: f32, radii: Ptr) {
     let smaller = e.mem.f32(radii.addr());
     let larger = e.mem.f32(radii.addr() + 4);
-    if farthest as f64 > larger as f64 * larger as f64 {
+    if farthest as f64 > (x87_step(larger as f64) * larger as f64).value() {
         e.set(this, CombatGroup::fSearchRadius, larger);
         return;
     }
     let root = engine_core::typed_call!(crate::pathing::FAMILY, 0x0045_79e0, crate::pathing::point::root_of(e, crate::word_as(farthest)); registers farthest).f64();
     let padding = float_setting(e, 0x011c_e7b0);
-    let radius = to_float(f64::from(padding) + root);
+    let radius = (x87_step(f64::from(padding)) + root).single();
     e.set(this, CombatGroup::fSearchRadius, radius);
     let radius = e.get(this, CombatGroup::fSearchRadius);
     let limited = engine_core::typed_call!(
@@ -2180,9 +2181,9 @@ fn flee_through_door(
             );
         }
         let point = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(teleport))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(teleport))
         );
         engine_core::typed_call!(
             super::FAMILY,
@@ -4328,7 +4329,7 @@ pub fn combat_group_update_search_area(e: &mut Engine, this: Ptr<CombatGroup>) -
         let margin: f64 = e.global(SEARCH_AREA_MARGIN);
         let old = old_radius as f64;
         let mut moved = false;
-        if old > new_radius + margin || old < new_radius - margin {
+        if old > (x87_step(new_radius) + margin).value() || old < (x87_step(new_radius) - margin).value() {
             moved = true;
         } else {
             let squared = f64::from(engine_core::typed_call!(crate::forms::FAMILY, 0x00527a40, crate::forms::forms_016::bgs_world_location_get_distance_squared(e, crate::word_as(old_centre), crate::word_as(this.byte_add(CombatGroup::SEARCH_CENTER)))));
@@ -4429,10 +4430,10 @@ pub fn combat_group_find_search_location(
                     )
                 ) {
                     let five: f64 = e.global(FIVE_DOUBLE);
-                    bonus = to_float(f64::from(bonus) + five);
+                    bonus = (x87_step(f64::from(bonus)) + five).single();
                 }
             }
-            if minimum as f64 > score as f64 + bonus as f64 {
+            if minimum as f64 > (x87_step(score as f64) + bonus as f64).value() {
                 continue;
             }
 
@@ -4847,7 +4848,7 @@ pub fn cluster_group_members(e: &mut Engine, this: Ptr<CombatGroup>) {
         super::methods::highprocess_update_clock(e, crate::word_as(timer), crate::word_as(delay))
     );
     let radius: f32 = e.global(CLUSTER_RADIUS);
-    let radius_squared = radius as f64 * radius as f64;
+    let radius_squared = (x87_step(radius as f64) * radius as f64).value();
     let four: f64 = e.global(FOUR_DOUBLE);
     let clusters = this.byte_add(CombatGroup::CLUSTER_ARRAY);
     let members = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -4948,7 +4949,7 @@ pub fn cluster_group_members(e: &mut Engine, this: Ptr<CombatGroup>) {
                         crate::word_as(record(index).byte_add(4))
                     )
                 ));
-                if radius_squared * four < squared {
+                if (x87_step(radius_squared) * four).value() < squared {
                     let count = e.mem.u32(cluster + 0x10);
                     e.mem.set_u32(cluster + 0x10, count.wrapping_sub(1));
                     set_cluster(e, index, 0);

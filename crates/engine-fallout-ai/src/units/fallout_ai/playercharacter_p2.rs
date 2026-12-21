@@ -887,7 +887,7 @@ pub fn fn_0094ca50(e: &mut Engine, this: Ptr) -> u32 {
     let player = this.addr().wrapping_sub(0x88);
     let slot_value = e.vcall(player, 0x380, &args![]).f64();
     let scale = e.call(REFERENCE_GET_SCALE, &args![player]).f64();
-    let size = (scale * slot_value) as f32;
+    let size = (x87_step(scale) * slot_value).single();
     let global_player = e.global::<u32>(PLAYER_POINTER);
     let mut found = e
         .call(PLAYER_LOOKUP_BY_SIZE, &args![global_player, size])
@@ -1159,9 +1159,9 @@ pub fn fn_0094cae0(e: &mut Engine, this: Ptr<PlayerCharacter>, cell: Ptr) {
         let cell_y = e.call(0x0054_4c60, &args![cell]).i32();
         let cell_size: f64 = e.global(CELL_SIZE);
         let west = (cell_x << 12) as f32;
-        let east = (west as f64 + cell_size) as f32;
+        let east = (x87_step(west as f64) + cell_size).single();
         let south = (cell_y << 12) as f32;
-        let north = (south as f64 + cell_size) as f32;
+        let north = (x87_step(south as f64) + cell_size).single();
         for (corner, x, y) in [
             (FRAME_CORNER_A, west, south),
             (FRAME_CORNER_B, west, north),
@@ -1667,9 +1667,9 @@ pub fn fn_0094df80(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     e.call(0x0081_5b00, &args![player + MAGIC_CASTER]);
     let time_scale = e.call(0x0086_7950, &args![CALENDAR]).f64();
     let seconds_per_hour: f64 = e.global(SECONDS_PER_HOUR);
-    let step = (seconds_per_hour / time_scale) as f32;
+    let step = (x87_step(seconds_per_hour) / time_scale).single();
     let clock = e.call(0x0096_d490, &args![PROCESS_LISTS]).f64();
-    let new_clock = (clock + step as f64) as f32;
+    let new_clock = (x87_step(clock) + step as f64).single();
     e.call(0x0096_d4b0, &args![PROCESS_LISTS, new_clock]);
     e.call(0x0086_7a40, &args![CALENDAR, step]);
 
@@ -4612,7 +4612,7 @@ fn focus_ease_view(e: &mut Engine, this: Ptr<PlayerCharacter>, bound: u32, delta
         let factor = setting_float(e, HEAD_DISTANCE_FACTOR_SETTING);
         let product = (x87_step(f64::from(factor)) * radius).value();
         let distance = e.call(0x0045_7990, &args![delta]).f64();
-        let ratio = (product / distance) as f32;
+        let ratio = (x87_step(product) / distance).single();
         e.set_global(FOCUS_RATIO, ratio);
         let angle = e.call(0x005d_c330, &args![ratio]).f64();
         let limit = (x87_step(angle) * e.global::<f64>(HUNDRED)).single();
@@ -4628,10 +4628,12 @@ fn focus_ease_view(e: &mut Engine, this: Ptr<PlayerCharacter>, bound: u32, delta
     let first_diff = (f64::from(limit) - f64::from(first)) as f32;
     let second_diff = (f64::from(limit) - f64::from(second)) as f32;
     let step = focus_step(e, blend);
-    let first_new = step * f64::from(first_diff) + f64::from(e.mem.f32(player + 0x670));
+    let first_new =
+        (x87_step(step) * f64::from(first_diff) + f64::from(e.mem.f32(player + 0x670))).value();
     e.mem.set_f32(player + 0x670, first_new as f32);
     let step = focus_step(e, blend);
-    let second_new = step * f64::from(second_diff) + f64::from(e.mem.f32(player + 0x674));
+    let second_new =
+        (x87_step(step) * f64::from(second_diff) + f64::from(e.mem.f32(player + 0x674))).value();
     e.mem.set_f32(player + 0x674, second_new as f32);
 }
 
@@ -4642,10 +4644,10 @@ fn focus_wrap_angle(e: &mut Engine, mut angle: f32) -> f32 {
     let two_pi = e.global::<f64>(TWO_PI_DOUBLE);
     let minus_pi = e.global::<f64>(MINUS_PI_DOUBLE);
     while f64::from(angle) > pi {
-        angle = (f64::from(angle) - two_pi) as f32;
+        angle = (x87_step(f64::from(angle)) - two_pi).single();
     }
     while f64::from(angle) < minus_pi {
-        angle = (f64::from(angle) + two_pi) as f32;
+        angle = (x87_step(f64::from(angle)) + two_pi).single();
     }
     angle
 }
@@ -4654,11 +4656,11 @@ fn focus_wrap_angle(e: &mut Engine, mut angle: f32) -> f32 {
 /// `frame_time * (turn * rate)`.
 fn focus_turn_amount(e: &mut Engine, blend: f32, turn: f32) -> f64 {
     if blend < 1.0 {
-        focus_step(e, blend) * f64::from(turn)
+        (x87_step(focus_step(e, blend)) * f64::from(turn)).value()
     } else {
         let rate = setting_float(e, FOCUS_RATE_SETTING);
-        let scaled = f64::from(turn) * f64::from(rate);
-        focus_frame_time(e) * scaled
+        let scaled = (x87_step(f64::from(turn)) * f64::from(rate)).value();
+        (x87_step(focus_frame_time(e)) * scaled).value()
     }
 }
 
@@ -4734,7 +4736,7 @@ fn focus_turn(
                 ((x87_step(z_angle) - heading) - f64::from(current)).single(),
             );
             let amount = focus_turn_amount(e, blend, turn);
-            let updated = amount + f64::from(e.mem.f32(player + 0x6e4));
+            let updated = (x87_step(amount) + f64::from(e.mem.f32(player + 0x6e4))).value();
             e.mem.set_f32(player + 0x6e4, updated as f32);
         }
         let size = e.call(0x0040_8840, &args![turn]).f64();
@@ -7877,7 +7879,7 @@ pub fn fn_0095c0a0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     let owner = player + ACTOR_VALUE_OWNER;
     let current = e.vcall(owner, 0xc, &args![0x10u32]).f64();
     let maximum = e.vcall(owner, 0x20, &args![0x10u32]).f64();
-    let ratio = (current / maximum) as f32;
+    let ratio = (x87_step(current) / maximum).single();
     let upper = setting_float(e, HEARTBEAT_UPPER_SETTING);
     let lower = setting_float(e, HEARTBEAT_LOWER_SETTING);
     let above_upper = upper < ratio;

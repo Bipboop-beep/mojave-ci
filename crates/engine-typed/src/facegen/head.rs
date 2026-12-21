@@ -47,6 +47,7 @@
 use crate::forms;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{
     fistp_chop, fistp_chop64, x87_add, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32,
     x87_sub,
@@ -375,7 +376,7 @@ fn single_step(offset: i16, weight: f32, word: u32) -> (u32, bool) {
 #[inline(always)]
 fn double_step(offset: i16, weight: f64, word: u32) -> (u32, bool) {
     let coordinate = f32::from_bits(word);
-    let sum = f64::from(offset) * weight + f64::from(coordinate);
+    let sum = (x87_step(f64::from(offset)) * weight + f64::from(coordinate)).value();
     (x87_store32(sum), !coordinate.is_nan())
 }
 
@@ -484,9 +485,9 @@ pub fn apply_coordinates(
             );
             // The word the iterator answers is kept in a local nothing reads.
             let word = engine_core::typed_call!(
-                crate::ai::FAMILY,
+                engine_core::typed::leaf::FAMILY,
                 0x0071_7e50,
-                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(iterator))
+                engine_core::typed::leaf::address_plus_4(e, crate::word_as(iterator))
             );
             let _stride = e.mem.u32(word);
             vertices = pointer_get(e, iterator);

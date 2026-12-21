@@ -12,6 +12,7 @@
 use super::highprocess::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- Callees and globals shared by the functions below -------------------------------
 
@@ -2154,7 +2155,7 @@ pub fn high_process_update_ov2(e: &mut Engine, this: Ptr, actor: Ptr, delta: f32
             let processed = e.call(0x0062_1b00, &args![base + 4]).f32();
             let difference = (f64::from(hour) - f64::from(processed)) as f32;
             let wrapped = e.call(0x0040_8840, &args![difference]).f32();
-            let scaled = (f64::from(wrapped) * e.global::<f64>(0x0101_7a40)) as f32;
+            let scaled = (x87_step(f64::from(wrapped)) * e.global::<f64>(0x0101_7a40)).single();
             if timer <= scaled {
                 e.mem.set_f32(base + 0x2b4, 0.0);
                 rescheduled = true;
@@ -3339,7 +3340,7 @@ pub fn high_process_evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) ->
             player_strength = 1.0;
         }
         let attack_value = e.mem.i32(attack_result);
-        let ratio = f64::from(own_strength) / f64::from(player_strength);
+        let ratio = (x87_step(f64::from(own_strength)) / f64::from(player_strength)).value();
         let confident = f64::from(confidence).partial_cmp(&ratio) == Some(std::cmp::Ordering::Less);
         if aggression != 0 || attack_value != 1 || !confident {
             let should_attack = e
@@ -3728,7 +3729,7 @@ fn must_turn(e: &mut Engine, actor: u32, target_angle: f32) -> bool {
     });
     let setting = e.call(0x0043_d4d0, &args![TURN_LIMIT_SETTING]).u32();
     let degrees = e.mem.i32(setting);
-    let limit = (f64::from(degrees) * e.global::<f64>(DEGREES_TO_RADIANS)) as f32;
+    let limit = (x87_step(f64::from(degrees)) * e.global::<f64>(DEGREES_TO_RADIANS)).single();
     let wrapped = e.call(WRAP_ANGLE, &args![difference]).f32();
     f64::from(limit) < f64::from(wrapped)
 }
@@ -4253,8 +4254,9 @@ fn use_item_default(
         );
         let random = e.call(0x0048_7f50, &args![]).u32();
         let remainder = random % 5000;
-        let delay = (f64::from(remainder) * e.global::<f64>(0x0101_6978)
-            + e.global::<f64>(0x0102_0998)) as f32;
+        let delay = (x87_step(f64::from(remainder)) * e.global::<f64>(0x0101_6978)
+            + e.global::<f64>(0x0102_0998))
+        .single();
         e.vcall(base, PROCESS_SLOT_SET_IDLE_TIMER, &args![delay]);
         e.call(0x0060_0900, &args![0u32]);
         let count = e.mem.i16(base + 0x2c0).wrapping_add(1);
@@ -6847,7 +6849,7 @@ pub fn high_process_update_followers(e: &mut Engine, _this: Ptr, actor: u32, hou
                     }
                     if process_type == 3 {
                         let hour = e.call(CALENDAR_GET_HOUR, &args![CALENDAR]).f64();
-                        let adjusted = (hour - e.global::<f64>(ONE_DOUBLE)) as f32;
+                        let adjusted = (x87_step(hour) - e.global::<f64>(ONE_DOUBLE)).single();
                         let process =
                             typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, follower));
                         e.call(PROCESS_SET_HOUR, &args![process, adjusted]);
@@ -6869,8 +6871,9 @@ pub fn high_process_update_followers(e: &mut Engine, _this: Ptr, actor: u32, hou
                             e.vcall(follower, FOLLOWER_SLOT_WAIT, &args![accumulated]);
                             let step = e.global::<f64>(FOLLOWER_WAIT_STEP);
                             let clock = e.call(FADE_CLOCK_GET_TIME, &args![FADE_CLOCK]).f64();
-                            accumulated =
-                                (clock * (f64::from(count) * step) + f64::from(accumulated)) as f32;
+                            accumulated = (x87_step(clock) * (x87_step(f64::from(count)) * step)
+                                + f64::from(accumulated))
+                            .single();
                         } else {
                             e.vcall(follower, FOLLOWER_SLOT_STOP_WAIT, &args![]);
                         }

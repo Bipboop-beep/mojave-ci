@@ -310,9 +310,17 @@ pub fn fn_005113f0(
                 0x0045_3a70,
                 crate::game_update::readers::audio(e)
             );
-            e.call(
-                GET_SOUND_HANDLE_BY_FILENAME,
-                &args![audio, handle, name, flags, sound],
+            engine_core::typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_7480,
+                crate::audio::bsaudio::bs_audio_get_sound_handle_by_filename(
+                    e,
+                    crate::word_as(audio),
+                    crate::word_as(handle),
+                    crate::word_as(name),
+                    crate::word_as(flags),
+                    crate::word_as(sound)
+                )
             );
             if player_activated {
                 let player = e.mem.u32(PLAYER);

@@ -934,9 +934,9 @@ fn collision_sound_body(e: &mut Engine, collision: u32) {
             let first_limit = x87_quiet_bits(e.global::<u32>(CASING_LIMIT_010162C0));
             let second_limit = x87_quiet_bits(e.global::<u32>(CASING_LIMIT_0101622C));
             if typed_call!(
-                crate::forms::FAMILY,
+                engine_core::typed::leaf::FAMILY,
                 0x0040_eb10,
-                crate::forms::run_0040ea20::fn_0040eb10(
+                engine_core::typed::leaf::approx_equal(
                     e,
                     crate::word_as(mass),
                     crate::word_as(first_limit),
@@ -1558,7 +1558,12 @@ fn weapon_sound_body(e: &mut Engine, weapon: u32, actor: u32, object: u32, first
         )
         .into_ret()
         .u32();
-        let at = e.call(LISTENER_POSITION, &args![audio, listener]).u32();
+        let at = engine_core::typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_78e0,
+            crate::audio::bsaudio::fn_00ad78e0(e, crate::word_as(audio), crate::word_as(listener))
+        )
+        .addr();
         e.with_stack(0xc, |e, position| {
             for (index, word) in state.position.iter().enumerate() {
                 e.mem.set_u32(position.addr() + 4 * index as u32, *word);
@@ -2552,7 +2557,11 @@ fn movement_sound(e: &mut Engine, actor: u32, line: u32, footstep: Option<u32>) 
                 crate::word_as(line)
             )
         );
-        if !e.call(IS_IN_MENU_MODE, &args![]).bool() {
+        if !engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_2360,
+            crate::interface::interface_cpp::interface_is_in_menu_mode(e)
+        ) {
             e.with_stack(0x24, |e, locals| {
                 let point = locals.addr();
                 let first_handle = locals.addr() + 0xc;

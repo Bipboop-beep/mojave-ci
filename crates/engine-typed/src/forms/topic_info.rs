@@ -1048,9 +1048,9 @@ pub fn leave_topic(e: &mut Engine, this: u32, topic: u32) {
         return;
     }
     let array = engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(holder))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(holder))
     );
     let index = u32::from(info_index(e, this));
     let element = array_element(e, array, index);

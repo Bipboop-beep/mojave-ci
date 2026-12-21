@@ -19,6 +19,7 @@ use crate::prelude::*;
 use crate::types::{BSSimpleList, NiTPointerMap};
 use crate::units::bsaudio::bssoundhandle::BSSoundHandle;
 use crate::units::fallout_ai::playercharacter::PlayerCharacter;
+use engine_core::x87::x87_step;
 
 // ---- Functions of other units this unit calls. -------------------------------
 
@@ -352,7 +353,7 @@ fn setting_value(e: &mut Engine, setting: u32) -> f32 {
 /// truncating control word, then taken as the 32-bit word pushed.
 fn truncated_scaled(e: &Engine, value: f32, scale_at: u32) -> u32 {
     let scale: f64 = e.global(scale_at);
-    (value as f64 * scale) as i64 as u32
+    ((x87_step(value as f64) * scale).value()) as i64 as u32
 }
 
 /// A word of the sound's data block (the block is copied each time, as in the game).
@@ -1024,9 +1025,13 @@ fn update_region_loops(e: &mut Engine, region_sound_list: u32, sky: u32, game_ho
         }
         let time_step: f64 = e.global(TIME_STEP);
         let window_start =
-            (e.call(0x0082_d6e0, &engine_core::args![sound]).u32() as u8 as f64 * time_step) as f32;
+            (x87_step(e.call(0x0082_d6e0, &engine_core::args![sound]).u32() as u8 as f64)
+                * time_step)
+                .single();
         let window_end =
-            (e.call(0x0082_d700, &engine_core::args![sound]).u32() as u8 as f64 * time_step) as f32;
+            (x87_step(e.call(0x0082_d700, &engine_core::args![sound]).u32() as u8 as f64)
+                * time_step)
+                .single();
         let sound_flags = sound_data(e, sound.addr(), SoundData::iFlags);
         let looping = e.call(SOUND_FLAG_BITS, &args![sound_flags]).u32() != 0;
         let allowed = region_sound_allowed(e, entry, sky, game_hour, (window_start, window_end));
@@ -1076,7 +1081,7 @@ fn update_region_loops(e: &mut Engine, region_sound_list: u32, sky: u32, game_ho
         } else if !looping && allowed {
             let chance_word = e.get(entry, TESRegionSound::uiChance);
             let divisor: f64 = e.global(CHANCE_DIVISOR);
-            let chance = (chance_word as f64 / divisor) as f32;
+            let chance = (x87_step(chance_word as f64) / divisor).single();
             if e.call(RANDOM_CHANCE, &args![chance]).bool() {
                 let flags = sound_data(e, sound.addr(), SoundData::iFlags);
                 let file_flags = if flags & 0x40 != 0 {
@@ -1101,15 +1106,15 @@ fn update_region_loops(e: &mut Engine, region_sound_list: u32, sky: u32, game_ho
                 let half: f32 = e.global(HALF);
                 let minus_one: f64 = e.global(MINUS_ONE);
                 if e.call(RANDOM_CHANCE, &args![half]).bool() {
-                    offset_x = (offset_x as f64 * minus_one) as f32;
+                    offset_x = (x87_step(offset_x as f64) * minus_one).single();
                 }
                 if e.call(RANDOM_CHANCE, &args![half]).bool() {
-                    offset_y = (offset_y as f64 * minus_one) as f32;
+                    offset_y = (x87_step(offset_y as f64) * minus_one).single();
                 }
                 x = (x as f64 + offset_x as f64) as f32;
                 y = (y as f64 + offset_y as f64) as f32;
                 let height: f64 = e.global(HEIGHT_OFFSET);
-                z = (z as f64 + height) as f32;
+                z = (x87_step(z as f64) + height).single();
                 e.call(SOUND_HANDLE_SET_PRIORITY, &args![local, 0xffu32]);
                 e.call(SOUND_HANDLE_SET_POSITION, &args![local, x, y, z]);
                 e.call(SOUND_HANDLE_PLAY, &args![local, 0u32]);

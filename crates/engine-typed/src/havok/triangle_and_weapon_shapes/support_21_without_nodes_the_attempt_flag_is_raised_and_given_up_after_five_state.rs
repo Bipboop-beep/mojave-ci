@@ -5,6 +5,7 @@ use crate::havok::bv_tree_agent3::zip_with;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 type Vec4 = [f32; 4];
 
 const SCRATCH_SIZE: u32 = 0x110;
@@ -416,7 +417,7 @@ fn attach_phantom_and_detector(e: &mut Engine, this: u32, frame: u32, system: u3
 
     let seconds = x87_load32(e.global::<u32>(BUDGET_SECONDS));
     let milliseconds = e.global::<f64>(MILLISECONDS);
-    let budget = store_float(rounded(seconds * milliseconds));
+    let budget = store_float(rounded((x87_step(seconds) * milliseconds).value()));
     let now = engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_4d80, crate::bs_core::bsprecisiontimer::bs_precision_timer_get_timer(e); registers ).u64();
     e.mem.set_u32(
         this + 0x20,

@@ -14,6 +14,7 @@ use crate::dispatch::tile;
 use crate::{crt, dispatch};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{fistp_chop64, x87_quiet};
 use engine_core::{args, typed_call, Engine};
 
@@ -369,19 +370,29 @@ fn geometry(e: &mut Engine, this: u32) {
     let lower = hud_tile(e, 0x118);
     let current = get_float(e, lower, WIDTH);
     let lower = hud_tile(e, 0x118);
-    set_float(e, lower, WIDTH_SET, narrow(span - f64::from(current)));
+    set_float(
+        e,
+        lower,
+        WIDTH_SET,
+        narrow((x87_step(span) - f64::from(current)).value()),
+    );
     let upper = hud_tile(e, 0x114);
     let current_x = get_float(e, upper, ABSOLUTE_X);
     // 007706c7..007706d0: FSUBR float, FADD double, FSTP float (each at 24 bits).
     let left = f64::from(right.wrapping_sub(compass.wrapping_mul(2)));
-    let moved = narrow(left - f64::from(current_x));
+    let moved = narrow((x87_step(left) - f64::from(current_x)).value());
     let x = narrow(f64::from(moved) + global_f64(e, BAR_ADJUSTMENT));
     let upper = hud_tile(e, 0x114);
     set_float(e, upper, X, x);
     let upper = hud_tile(e, 0x114);
     let current = get_float(e, upper, WIDTH);
     let upper = hud_tile(e, 0x114);
-    set_float(e, upper, WIDTH_SET, narrow(span - f64::from(current)));
+    set_float(
+        e,
+        upper,
+        WIDTH_SET,
+        narrow((x87_step(span) - f64::from(current)).value()),
+    );
     for offset in [0x118, 0x114] {
         let tile = hud_tile(e, offset);
         engine_core::typed_call!(
@@ -428,7 +439,9 @@ fn fades(e: &mut Engine) {
             let now = ticks(e, TIMER);
             let tile = hud_tile(e, offset);
             let start = get_float(e, tile, FADE_START);
-            if f64::from(now) - f64::from(start) > global_f64(e, SUBTITLE_TIMEOUT) {
+            if (x87_step(f64::from(now)) - f64::from(start)).value()
+                > global_f64(e, SUBTITLE_TIMEOUT)
+            {
                 let alpha = if from_setting {
                     opacity_alpha(e)
                 } else {
@@ -564,7 +577,7 @@ fn target(e: &mut Engine, this: u32) {
     let close_enough = if elapsed <= timeout {
         true
     } else {
-        let difference = narrow(f64::from(heading) - f64::from(target_heading));
+        let difference = narrow((x87_step(f64::from(heading)) - f64::from(target_heading)).value());
         let angle = abs(e, difference);
         f64::from(angle) < global_f64(e, HEADING_TOLERANCE)
     };

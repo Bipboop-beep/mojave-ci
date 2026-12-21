@@ -18,6 +18,7 @@ use super::FAMILY;
 use crate::multibound;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The save game's position (`00825c00`, the word at +0x14), writes (`008579b0`,
@@ -732,7 +733,7 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                         0x0050_8100,
                         crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
                     ));
-                    let fade = to_float(end * double_constant(e, DOUBLE_THREE_QUARTERS));
+                    let fade = (x87_step(end) * double_constant(e, DOUBLE_THREE_QUARTERS)).single();
                     typed_call!(crate::magic::FAMILY, 0x0081_c470, crate::magic::methods::magic_light_fade(e, crate::word_as(object), 1u8, crate::word_as(fade)); words object, 1u32, fade);
                     let amount = e.mem.f32(value);
                     engine_core::typed_call!(crate::havok::FAMILY,0x0062_1b20,crate::havok::decal_caster::set_float_at_10(e,crate::word_as(object), crate::word_as(amount)));

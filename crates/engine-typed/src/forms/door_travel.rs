@@ -68,9 +68,9 @@ pub fn request_door_travel(e: &mut Engine, door: Ptr, reference: Ptr) {
         )
     };
     let position = engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(data))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(data))
     );
     copy_three_words(e, position, request.wrapping_add(8));
     let rotation = typed_call!(

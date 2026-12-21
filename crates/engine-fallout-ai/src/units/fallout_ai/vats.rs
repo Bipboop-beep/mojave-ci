@@ -612,7 +612,7 @@ fn setting_float(e: &mut Engine, setting: u32) -> f32 {
 fn frame_time(e: &mut Engine) -> f64 {
     let delta = e.call(TIMER_DELTA, &args![TIMER_OBJECT]).f64();
     let divisor = e.call(TIMER_DIVISOR, &args![]).f64();
-    delta / divisor
+    (x87_step(delta) / divisor).value()
 }
 
 fn set_time_multiplier(e: &mut Engine, multiplier: f32, flag: u32) {
@@ -1359,8 +1359,8 @@ pub fn vats_get_line_of_sight(
     let to_position = e.vcall(actor, 0x1f4, &args![]).u32();
     let mut to = read_vec3(e, to_position);
     let raise: f64 = e.global(SIXTY_DOUBLE);
-    from[2] = ((f32::from_bits(from[2]) as f64 + raise) as f32).to_bits();
-    to[2] = ((f32::from_bits(to[2]) as f64 + raise) as f32).to_bits();
+    from[2] = ((x87_step(f32::from_bits(from[2]) as f64) + raise).single()).to_bits();
+    to[2] = ((x87_step(f32::from_bits(to[2]) as f64) + raise).single()).to_bits();
     let blocks = RayBlocks {
         query: e.mem.alloc(0xb0),
         filter: e.mem.alloc(4),
@@ -1649,7 +1649,7 @@ pub fn fn_009c95e0(e: &mut Engine, this: Ptr<Vats>, command: Ptr<VatsCommand>) {
     let bound_object = e.vcall(target, 0x1dc, &args![bounds]).u32();
     let radius = e.mem.f32(bound_object.wrapping_add(4)) as f64;
     // FCOMP: (radius + distance) against the length.
-    if x87_compare(radius + distance, length) & 0x41 == 0 {
+    if x87_compare((x87_step(radius) + distance).value(), length) & 0x41 == 0 {
         e.set_global(CAMERA_STAGE, 2i32);
         e.mem.free(out);
         e.mem.free(bounds);
@@ -1675,7 +1675,7 @@ pub fn fn_009c95e0(e: &mut Engine, this: Ptr<Vats>, command: Ptr<VatsCommand>) {
         let bounds = e.mem.alloc(12);
         let bound_object = e.vcall(target, 0x1dc, &args![bounds]).u32();
         let radius = e.mem.f32(bound_object.wrapping_add(4)) as f64;
-        if x87_compare(radius + distance, length) & 0x41 == 0 {
+        if x87_compare((x87_step(radius) + distance).value(), length) & 0x41 == 0 {
             e.set_global(CAMERA_STAGE, 2i32);
         }
         e.mem.free(bounds);
@@ -2188,7 +2188,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
         && x87_compare(min_timer, zero) & 0x41 == 0
     {
         let elapsed = frame_time(e);
-        let timer = (min_timer - elapsed) as f32;
+        let timer = (x87_step(min_timer) - elapsed).single();
         e.set(this, Vats::fCameraMinTimer, timer);
         if !parity_even(x87_compare(timer as f64, zero) & 0x05) {
             e.set(this, Vats::fCameraMinTimer, 0.0f32);
@@ -2216,7 +2216,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
     let shot_timer = e.get(this, Vats::fCameraTimer) as f64;
     if !camera.is_null() && x87_compare(shot_timer, zero) & 0x41 == 0 {
         let elapsed = frame_time(e);
-        let timer = (shot_timer - elapsed) as f32;
+        let timer = (x87_step(shot_timer) - elapsed).single();
         e.set(this, Vats::fCameraTimer, timer);
         if !parity_even(x87_compare(timer as f64, zero) & 0x41) {
             stage_changed = true;
@@ -2711,10 +2711,13 @@ fn update_camera_timing(e: &mut Engine, this: Ptr<Vats>) {
     }
     let elapsed = frame_time(e);
     let time: f32 = e.global(PLAYBACK_TIME);
-    e.set_global(PLAYBACK_TIME, (elapsed + time as f64) as f32);
+    e.set_global(PLAYBACK_TIME, (x87_step(elapsed) + time as f64).single());
     let elapsed = frame_time(e);
     let shot_time: f32 = e.global(PLAYBACK_SHOT_TIME);
-    e.set_global(PLAYBACK_SHOT_TIME, (elapsed + shot_time as f64) as f32);
+    e.set_global(
+        PLAYBACK_SHOT_TIME,
+        (x87_step(elapsed) + shot_time as f64).single(),
+    );
     let limit_pointer = e
         .call(SETTING_FLOAT_POINTER, &args![SHOT_IDLE_LIMIT_SETTING])
         .u32();
@@ -2823,7 +2826,7 @@ fn update_end_countdown(e: &mut Engine, this: Ptr<Vats>) {
     } else {
         let elapsed = frame_time(e);
         let time: f32 = e.global(PLAYBACK_TIME);
-        e.set_global(PLAYBACK_TIME, (elapsed + time as f64) as f32);
+        e.set_global(PLAYBACK_TIME, (x87_step(elapsed) + time as f64).single());
         let camera = e.get(this, Vats::pCamera);
         if !camera.is_null() && e.call(CAMERA_IS_INITIALIZED, &args![camera]).bool() {
             let time: f32 = e.global(PLAYBACK_TIME);

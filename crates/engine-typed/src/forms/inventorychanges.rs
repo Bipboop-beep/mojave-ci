@@ -309,9 +309,9 @@ pub fn inventory_changes_container_has_objects(
     .into_ret()
     .u32();
     let mut node = typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(container))
     )
     .into_ret()
     .u32();
@@ -641,7 +641,11 @@ fn announce_if_player(
         if form != 0 && quiet == 0 {
             announce_taken_item(e, form, plural_count, shown_count, shown_extra);
         }
-        e.call(AFTER_TRANSFER_REFRESH, &args![]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_4af0,
+            crate::interface::interface_cpp::fn_00704af0(e)
+        );
     }
 }
 
@@ -866,9 +870,9 @@ pub fn fn_004ce380(
     .into_ret()
     .u32();
     let mut node = typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(container))
     )
     .into_ret()
     .u32();
@@ -1680,9 +1684,9 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
     .into_ret()
     .u32();
     let mut node = typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(container))
     )
     .into_ret()
     .u32();
@@ -2060,9 +2064,9 @@ pub fn fn_004d4830(
         .into_ret()
         .u32();
         let node = typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(container))
         )
         .into_ret()
         .u32();

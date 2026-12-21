@@ -1263,9 +1263,9 @@ pub fn tesspelllist_update_spell_list(e: &mut Engine, this: Ptr, spell: u32) {
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), spell);
         let list = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(this))
         );
         engine_core::typed_call!(
             crate::ai::FAMILY,

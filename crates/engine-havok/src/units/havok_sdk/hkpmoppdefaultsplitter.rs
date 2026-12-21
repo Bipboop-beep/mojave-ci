@@ -62,7 +62,7 @@ fn sub_f32(a: f32, b: f32) -> f32 {
 
 /// The product of a float and a double constant, rounded to `f32` at the store.
 fn mul_f32(a: f32, factor: f64) -> f32 {
-    (f64::from(a) * factor) as f32
+    (x87_step(f64::from(a)) * factor).single()
 }
 
 /// The signed division by 20 the exe does with a multiplication by `0x66666667`.
@@ -201,10 +201,10 @@ pub fn fn_00e098b0(e: &mut Engine, this: Ptr, items: Ptr, output: Ptr) {
 fn axis_weight(top: f32, extent: f32) -> f32 {
     let difference = sub_f32(top, extent);
     let ratio = (f64::from(difference) / f64::from(top)) as f32;
-    let square = f64::from(ratio) * f64::from(ratio);
-    let cube = f64::from(ratio) * square;
-    let scaled = (SIXTEEN * cube) as f32;
-    (FALLOFF * f64::from(scaled)) as f32
+    let square = (x87_step(f64::from(ratio)) * f64::from(ratio)).value();
+    let cube = (x87_step(f64::from(ratio)) * square).value();
+    let scaled = (x87_step(SIXTEEN) * cube).single();
+    (x87_step(FALLOFF) * f64::from(scaled)).single()
 }
 
 // Translated from 00e09970 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1017,16 +1017,16 @@ pub fn fn_00e0a6c0(e: &mut Engine, this: Ptr, state: Ptr) -> f32 {
     let value = if (e.mem.u32(s) as i32) >= (e.mem.u32(s + 4) as i32) {
         (f64::from(scaled) * f64::from(scaled)) as f32
     } else {
-        let shifted = (f64::from(scaled) - THREE_QUARTERS) as f32;
+        let shifted = (x87_step(f64::from(scaled)) - THREE_QUARTERS).single();
         let steep = mul_f32(shifted, SIX);
         if steep < 0.0 {
             return 0.0;
         }
         steep
     };
-    let square = f64::from(value) * f64::from(value);
-    let cube = square * f64::from(value);
-    let fourth = (f64::from(value) * cube) as f32;
+    let square = (x87_step(f64::from(value)) * f64::from(value)).value();
+    let cube = (x87_step(square) * f64::from(value)).value();
+    let fourth = (x87_step(f64::from(value)) * cube).single();
     mul_f32(fourth, f64::from(e.mem.f32(settings + 0x10)))
 }
 

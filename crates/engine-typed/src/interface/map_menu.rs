@@ -42,6 +42,7 @@ use crate::{dispatch, pathing};
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::x87::fistp_chop64;
+use engine_core::x87::x87_step;
 
 /// The tile's id trait (`0xfaa`), which the restore hands the menu.
 const TRAIT_ID: i32 = 0xfaa;
@@ -409,7 +410,7 @@ pub fn fn_007a3580(e: &mut Engine, this: Ptr, focus: u8) {
     );
     let count = typed_call!(super::FAMILY, 0x007a_6a50, fn_007a6a50(e, this));
     // The count a whole number (`FILD qword`, its high word zero) less the double 1.0: the float.
-    let last = super::narrow(f64::from(super::bits(count)) - 1.0);
+    let last = super::narrow((x87_step(f64::from(super::bits(count))) - 1.0).value());
     let index = e.mem.f32(at.wrapping_add(SAVED_HIGHLIGHT_INDEX));
     // `0040ebd0` (in place): the last unless it is above the saved index; truncated by `FISTP qword`.
     let chosen = if last > index { index } else { last };

@@ -654,9 +654,9 @@ pub fn lookup_text_key_time(e: &mut Engine, object: u32, name: u32, text: u32) -
     for idx in 0..count {
         let entry = entries.wrapping_add(idx.wrapping_mul(8));
         let key_obj = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(entry))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(entry))
         );
         let entry_str = typed_call!(
             crate::dispatch::FAMILY,

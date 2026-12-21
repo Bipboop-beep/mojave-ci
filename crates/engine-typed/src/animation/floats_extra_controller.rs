@@ -13,6 +13,7 @@
 //! through the x87 are quieted as its loads do.
 
 use super::{controllers, FAMILY};
+use crate::animation::bspline_transform::add_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
@@ -101,28 +102,6 @@ fn transfer_word(
         binary.wrapping_add(BINARY_STREAM_POSITION),
         position.wrapping_add(bytes),
     );
-}
-
-/// Appends `text` to the viewer-string array at `strings` (grown by its step when full), through
-/// a stack word holding it.
-fn add_viewer_string(e: &mut Engine, strings: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
-    if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
-        let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(strings),
-                crate::word_as(step + size)
-            )
-        );
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(STRINGS_SET_AT, &args![strings, size, slot]);
-    });
 }
 
 /// The constructor `CreateObject` and `CreateClone` inline: `NiExtraDataController`'s

@@ -35,9 +35,9 @@ fn virtual_node(e: &mut Engine, sol: u32, index: u32) -> u32 {
 fn node_cell_passes(e: &mut Engine, sol: u32, index: u32) -> bool {
     let node = virtual_node(e, sol, index);
     let location = engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(node))
     );
     let cell: u32 = typed_call!(
         FAMILY,

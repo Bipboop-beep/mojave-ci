@@ -87,6 +87,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------------
 // Layouts
@@ -2142,7 +2143,7 @@ pub fn save_stats_print_stats(e: &mut Engine, this: Ptr<SaveStats>, path: Ptr) {
         let stats: Ptr<Stats> = Ptr::new(type_stats);
         let (count, total_size) = (e.get(stats, Stats::iNum), e.get(stats, Stats::iTotalSize));
         let (min_size, max_size) = (e.get(stats, Stats::iMinSize), e.get(stats, Stats::iMaxSize));
-        let average = total_size as f64 / count as f64;
+        let average = (x87_step(total_size as f64) / count as f64).value();
         e.call(
             FORMAT,
             &args![
@@ -2213,7 +2214,7 @@ pub fn save_stats_print_stats(e: &mut Engine, this: Ptr<SaveStats>, path: Ptr) {
     let grand: Ptr<Stats> = Ptr::new(total);
     let (count, total_size) = (e.get(grand, Stats::iNum), e.get(grand, Stats::iTotalSize));
     let (min_size, max_size) = (e.get(grand, Stats::iMinSize), e.get(grand, Stats::iMaxSize));
-    let average = total_size as f64 / count as f64;
+    let average = (x87_step(total_size as f64) / count as f64).value();
     e.call(
         FORMAT,
         &args![
@@ -6693,8 +6694,10 @@ pub fn tes_save_load_game_save_header(
     let day = e.call(CALENDAR_GET_DAY, &args![CALENDAR]).u32();
     let hour = e.call(CALENDAR_GET_HOUR, &args![CALENDAR]).f64();
     let hours_per_day = e.mem.f64(HOURS_PER_DAY);
-    e.mem
-        .set_f32(frame + DATE, (hour / hours_per_day + day as f64) as f32);
+    e.mem.set_f32(
+        frame + DATE,
+        (x87_step(hour) / hours_per_day + day as f64).single(),
+    );
     e.call(GET_LOCAL_TIME_IMPORT, &args![frame + LOCAL_TIME]);
 
     e.mem.set_u32(frame + IMAGE_SIZE, 0);

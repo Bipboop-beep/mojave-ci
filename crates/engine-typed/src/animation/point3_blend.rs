@@ -6,6 +6,7 @@
 //! Fields as the code reads them (Xbox PDB): `NiBlendPoint3Interpolator`'s point (+0x30, three
 //! floats) and "has a value" byte (+0x3c).
 
+use crate::animation::color_blend::append_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_load32;
 use engine_core::{args, Engine};
@@ -29,28 +30,6 @@ fn copy_point(e: &mut Engine, to: u32, from: u32) {
         let word = e.mem.u32(from.wrapping_add(4 * lane));
         e.mem.set_u32(to.wrapping_add(4 * lane), word);
     }
-}
-
-/// Appends `text` to a viewer-string array as the exe's inlined `Add` does: when the 16-bit size
-/// (+0xa) has reached the capacity (+0x8) the array grows to the step (+0xe) plus the size
-/// (`0096ad30`), then the string is stored at the old size (`0096ae90`) through a stack slot
-/// holding it.
-fn append_viewer_string(e: &mut Engine, strings: Ptr, slot: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings.addr().wrapping_add(0xa)));
-    e.mem.set_u32(slot, text);
-    if size >= u32::from(e.mem.u16(strings.addr().wrapping_add(8))) {
-        let step = u32::from(e.mem.u16(strings.addr().wrapping_add(0xe)));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(strings),
-                crate::word_as(step.wrapping_add(size))
-            )
-        );
-    }
-    e.call(0x0096_ae90, &args![strings, size, slot]);
 }
 
 /// The construction both the factory and the clone inline: the `NiBlendInterpolator` constructor

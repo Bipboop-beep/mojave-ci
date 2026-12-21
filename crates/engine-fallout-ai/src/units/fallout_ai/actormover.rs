@@ -49,6 +49,7 @@
 use crate::prelude::*;
 use crate::types::NiPoint3;
 use crate::units::fallout_shared_pathfinding::pathfind::PathingLocation;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `ActorMover` (Xbox PDB), 0x88 bytes on the PC.
@@ -2854,7 +2855,7 @@ fn unstick_in_frame(e: &mut Engine, this: Ptr<ActorMover>, frame: u32) {
         let distance = e.call(DIFFERENCE_LENGTH, &args![result]).f64();
         let request = current_request(e, this);
         let radius = e.call(REQUEST_TARGET_RADIUS, &args![request]).f64();
-        if radius + radius < distance {
+        if (x87_step(radius) + radius).value() < distance {
             stuck = true;
         }
     }
@@ -2891,7 +2892,7 @@ fn unstick_in_frame(e: &mut Engine, this: Ptr<ActorMover>, frame: u32) {
     e.call(REQUEST_SET_TARGET_RADIUS, &args![request, radius]);
     let actor_float = e.call(ACTOR_FLOAT, &args![actor]).f64();
     let scale: f64 = e.global(ACTOR_FLOAT_SCALE);
-    let scaled = fpu_copy((actor_float * scale) as f32);
+    let scaled = fpu_copy((x87_step(actor_float) * scale).single());
     e.call(REQUEST_SET_SECOND_FLOAT, &args![request, scaled]);
     e.call(REQUEST_SET_ACTOR, &args![request, actor]);
     e.call(REQUEST_SET_BYTE_A, &args![request, 1u32]);
@@ -2923,14 +2924,14 @@ fn unstick_in_frame(e: &mut Engine, this: Ptr<ActorMover>, frame: u32) {
             let actor_float = e.call(ACTOR_FLOAT, &args![actor]).f64();
             let half: f64 = e.global(HALF);
             let limit: f64 = e.global(HUNDRED);
-            if actor_float * half > limit {
+            if (x87_step(actor_float) * half).value() > limit {
                 margin = fpu_copy(e.global::<f32>(PATH_MARGIN_LONG));
             }
             let length = e.call(PATH_LENGTH, &args![path]).f64() as f32;
             let mut distance = (length as f64 - margin as f64) as f32;
             let zero: f64 = e.global(ZERO_DOUBLE);
             if (distance as f64) < zero {
-                distance = (length as f64 * half) as f32;
+                distance = (x87_step(length as f64) * half).single();
             }
             let out = frame + 0x40;
             let point = e

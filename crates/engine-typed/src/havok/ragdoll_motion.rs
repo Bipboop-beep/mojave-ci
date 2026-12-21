@@ -869,8 +869,10 @@ fn do_foot_ik_foot(
     let total = e.mem.f32(FOOT_TIME_TOTAL);
     let scale = e.mem.f64(FOOT_TIME_SCALE);
     let elapsed = ((x87_step(f64::from(finished)) - f64::from(started)) * scale).value();
-    e.mem
-        .set_f32(FOOT_TIME_TOTAL, to_float(elapsed + f64::from(total)));
+    e.mem.set_f32(
+        FOOT_TIME_TOTAL,
+        (x87_step(elapsed) + f64::from(total)).single(),
+    );
     let pose = e.mem.u32(base + 0x88);
     let output = synced_bone_output(e, pose, bone, constants);
     let mut solved = load_transform(e, output);
@@ -1691,10 +1693,12 @@ fn splat(value: f32) -> Lanes {
 fn store_scaled_counters(e: &mut Engine, controller: u32, settings: u32) {
     let factor: f64 = e.global(0x0102_90b0);
     let first = e.mem.u32(settings + 0x38);
-    let first = engine_core::x87::fistp_chop64(factor * fild_unsigned(e, first));
+    let first =
+        engine_core::x87::fistp_chop64((x87_step(factor) * fild_unsigned(e, first)).value());
     e.mem.set_u32(controller + 0x29c, low_counter_word(first));
     let second = e.mem.u32(settings + 0x3c);
-    let second = engine_core::x87::fistp_chop64(factor * fild_unsigned(e, second));
+    let second =
+        engine_core::x87::fistp_chop64((x87_step(factor) * fild_unsigned(e, second)).value());
     e.mem.set_u32(controller + 0x298, low_counter_word(second));
 }
 

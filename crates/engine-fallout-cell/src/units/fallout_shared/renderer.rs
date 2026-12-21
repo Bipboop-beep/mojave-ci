@@ -36,6 +36,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- Calls outside this file (or later in this unit) ----------------------
 
@@ -1633,7 +1634,7 @@ pub fn fn_004dc360(e: &mut Engine) {
     e.call(SETTING_INT_SET, &args![I_SIZE_W, requested_width]);
     e.call(SETTING_INT_SET, &args![I_SIZE_H, requested_height]);
     // FILD / FIDIV: signed 32-bit operands.
-    let ratio = requested_height as f64 / requested_width as f64;
+    let ratio = (x87_step(requested_height as f64) / requested_width as f64).value();
     let four_by_three: f64 = e.global(FOUR_BY_THREE);
     e.set_global(NOT_FOUR_BY_THREE, (ratio != four_by_three) as u8);
     let movie_player = e.global::<u32>(MOVIE_PLAYER);

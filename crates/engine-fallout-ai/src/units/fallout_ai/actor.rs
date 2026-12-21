@@ -40,6 +40,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::BSSimpleList;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `Actor` (Xbox PDB), `0x1b4` bytes on PC (the PDB's `0x1c4` minus the `0x10`
@@ -764,7 +765,7 @@ pub fn actor_create_ragdoll_instance(
                 e.call(0x00c7_de60, &args![controller, part]);
                 let degrees = e.call(0x0051_b860, &args![current]).f32();
                 let factor: f64 = e.global(DEGREES_TO_RADIANS);
-                let radians = (degrees as f64 * factor) as f32;
+                let radians = (x87_step(degrees as f64) * factor).single();
                 let controller = e.get(this, Actor::pRagdollController);
                 e.call(0x0060_7810, &args![controller, 1u32, radians]);
                 let controller = e.get(this, Actor::pRagdollController);

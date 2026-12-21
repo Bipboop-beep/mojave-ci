@@ -13,6 +13,7 @@
 //! so both threads' control words give the same bits. Runs on both threads.
 
 use super::FAMILY;
+use crate::animation::bspline_comp_transform::push_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
@@ -116,29 +117,6 @@ fn stream_read(e: &mut Engine, stream: u32, buffer: u32, size: u32, component: u
         input.wrapping_add(BINARY_STREAM_POSITION),
         position.wrapping_add(bytes),
     );
-}
-
-/// Appends `text` to a viewer-string array as the exe's inlined `Add` does: when the 16-bit size
-/// (+0xa) has reached the capacity (+0x8) the array grows to the step (+0xe) plus the size, then
-/// the string is stored at the old size through a stack slot holding it.
-fn push_viewer_string(e: &mut Engine, strings: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
-    if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
-        let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(strings),
-                crate::word_as(step.wrapping_add(size))
-            )
-        );
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(STRINGS_SET_AT, &args![strings, size, slot]);
-    });
 }
 
 // Typed from 00a3c340

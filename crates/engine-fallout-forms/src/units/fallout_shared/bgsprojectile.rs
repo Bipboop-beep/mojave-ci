@@ -21,6 +21,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- Layout --------------------------------------------------------------------------
 
@@ -985,7 +986,9 @@ pub fn fn_004fdf40(e: &mut Engine, this: Ptr<BGSProjectile>) -> bool {
 pub fn fn_004fdf60(e: &mut Engine, this: Ptr<BGSProjectile>) -> bool {
     let chance = e.call(GET_FLOAT_78, &args![this]).f64();
     let scale: f64 = e.global(TRACER_CHANCE_SCALE);
-    let threshold = e.call(FTOL, &args![chance * scale]).u32();
+    let threshold = e
+        .call(FTOL, &args![(x87_step(chance) * scale).value()])
+        .u32();
     let random = e.call(RANDOM, &[]).u32();
     random % 100 < threshold
 }

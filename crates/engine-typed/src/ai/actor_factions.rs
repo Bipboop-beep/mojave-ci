@@ -47,12 +47,9 @@ fn faction_list_head(e: &mut Engine, actor: u32) -> u32 {
         extra_data::access::save_form(e, actor)
     );
     engine_core::typed_call!(
-        crate::forms::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x005d_8a70,
-        crate::forms::script_functions_p7::fn_005d8a70(
-            e,
-            crate::word_as(form.wrapping_add(FACTIONS))
-        )
+        engine_core::typed::leaf::address_plus_2c(e, crate::word_as(form.wrapping_add(FACTIONS)))
     )
 }
 

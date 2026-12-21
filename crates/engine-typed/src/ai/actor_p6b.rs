@@ -48,6 +48,7 @@ use crate::{
 use engine_core::abi::Ret;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_mul, x87_store32, x87_sub};
 use engine_core::{args, typed_call, Engine};
 
@@ -1275,12 +1276,12 @@ fn eye_and_heading(
     copy_words(e, start, position, 3);
     let height = setting_float(e, 0x011d_1200);
     let at = start.wrapping_add(8);
-    let raised = narrow(wide(e.mem.f32(at)) + wide(height));
+    let raised = narrow((x87_step(wide(e.mem.f32(at))) + wide(height)).value());
     e.mem.set_f32(at, raised);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, direction));
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
     let heading = e.vcall(actor, 0x2bc, &args![0u32]).f64();
-    let angle = narrow(heading + wide(heading_offset));
+    let angle = narrow((x87_step(heading) + wide(heading_offset)).value());
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_0c90,

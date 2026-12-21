@@ -12,6 +12,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // Translated from 00c81570 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `bhkBlendCollisionObject::GetRTTI` (Xbox PDB): takes no arguments and returns the constant 0x0126_7e64.
@@ -994,7 +995,7 @@ fn blend_into_node(e: &mut Engine, this: u32, node: u32, hk: u32, flag: bool, so
         let buffer = f + 0xa0;
         for lane in 0..3u32 {
             let value = x87_quiet(e.mem.f32(translation + 4 * lane));
-            let product = f64::from(value) * f64::from(scale);
+            let product = (x87_step(f64::from(value)) * f64::from(scale)).value();
             e.mem.set_f32(scaled + 4 * lane, product as f32);
         }
         e.mem.set_f32(scaled + 0xc, 0.0);

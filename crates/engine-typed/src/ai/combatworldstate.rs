@@ -194,7 +194,7 @@ pub fn combat_world_state_array_update(
         flags |= 0x100;
         flags |= 0x200;
         flags |= 0x10000;
-        let location_target = e.call(0x0070_58c0, &args![state]).u32();
+        let location_target = engine_core::typed_call!(crate::interface::FAMILY, 0x0070_58c0, crate::interface::interface_cpp::fn_007058c0(e, crate::word_as(state)));
         if location_target != 0 && e.mem.u8(location_target.wrapping_add(1)) == 0 {
             // The exe's jump table (`009aacf0`) for types 0 .. 3.
             match e.mem.u8(location_target) {

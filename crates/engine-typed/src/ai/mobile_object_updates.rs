@@ -998,7 +998,12 @@ pub fn fn_009344d0(
                         crate::dispatch::refs::nothing_1(e, crate::word_as(instance))
                     );
                 });
-                let audio = e.call(0x00ad_9060, &args![]).ptr::<u8>();
+                let audio = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::audio::FAMILY,
+                    0x00ad_9060,
+                    crate::audio::bsaudiomanager::bs_audio_manager_q_instance(e)
+                ))
+                .ptr::<u8>();
                 let mut callback_actor = this.cast();
                 if !target.is_null() && e.vcall(target.addr(), 0x100, &args![]).bool() {
                     callback_actor = target;
@@ -1009,9 +1014,16 @@ pub fn fn_009344d0(
                     leaf::word_at_c(e, callback_actor)
                 );
                 let handle_id = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, output));
-                e.call(
+                engine_core::typed_call!(
+                    crate::audio::FAMILY,
                     0x00ad_c050,
-                    &args![audio, handle_id, 0x0093_5f00u32, actor_id],
+                    crate::audio::bsaudiomanager::fn_00adc050(
+                        e,
+                        crate::word_as(audio),
+                        crate::word_as(handle_id),
+                        crate::word_as(0x0093_5f00u32),
+                        crate::word_as(actor_id)
+                    )
                 );
                 if !play_directly {
                     let position = e.vcall(this.addr(), 0x1f4, &args![]).ptr::<u8>();

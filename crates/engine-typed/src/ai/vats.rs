@@ -525,7 +525,7 @@ fn frame_time(e: &mut Engine) -> f64 {
     )
     .into_ret()
     .f64();
-    delta / divisor
+    (x87_step(delta) / divisor).value()
 }
 
 fn set_time_multiplier(e: &mut Engine, multiplier: f32, flag: u32) {
@@ -718,7 +718,11 @@ pub fn vats_set_mode(e: &mut Engine, this: Ptr<Vats>, mode: i32, force: u8) {
             2 => {
                 e.set(this, Vats::pUnEquipWeapon, Ptr::NULL);
                 e.set(this, Vats::pUnEquipExtra, Ptr::NULL);
-                let interface = e.call(INTERFACE_OBJECT_GETTER, &args![]).u32();
+                let interface = engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_5910,
+                    crate::interface::interface_cpp::fn_00705910(e)
+                );
                 typed_call!(
                     crate::dispatch::FAMILY,
                     0x0080_09d0,
@@ -1415,8 +1419,8 @@ pub fn vats_get_line_of_sight(
     let to_position = e.vcall(actor, 0x1f4, &args![]).u32();
     let mut to = read_vec3(e, to_position);
     let raise: f64 = e.global(SIXTY_DOUBLE);
-    from[2] = ((f32::from_bits(from[2]) as f64 + raise) as f32).to_bits();
-    to[2] = ((f32::from_bits(to[2]) as f64 + raise) as f32).to_bits();
+    from[2] = ((x87_step(f32::from_bits(from[2]) as f64) + raise).single()).to_bits();
+    to[2] = ((x87_step(f32::from_bits(to[2]) as f64) + raise).single()).to_bits();
     let blocks = RayBlocks {
         query: e.mem.alloc(0xb0),
         filter: e.mem.alloc(4),
@@ -2043,7 +2047,7 @@ pub fn fn_009c95e0(e: &mut Engine, this: Ptr<Vats>, command: Ptr<VatsCommand>) {
     let bound_object = e.vcall(target, 0x1dc, &args![bounds]).u32();
     let radius = e.mem.f32(bound_object.wrapping_add(4)) as f64;
     // FCOMP: (radius + distance) against the length.
-    if x87_compare(radius + distance, length) & 0x41 == 0 {
+    if x87_compare((x87_step(radius) + distance).value(), length) & 0x41 == 0 {
         e.set_global(CAMERA_STAGE, 2i32);
         e.mem.free(out);
         e.mem.free(bounds);
@@ -2084,7 +2088,7 @@ pub fn fn_009c95e0(e: &mut Engine, this: Ptr<Vats>, command: Ptr<VatsCommand>) {
         let bounds = e.mem.alloc(12);
         let bound_object = e.vcall(target, 0x1dc, &args![bounds]).u32();
         let radius = e.mem.f32(bound_object.wrapping_add(4)) as f64;
-        if x87_compare(radius + distance, length) & 0x41 == 0 {
+        if x87_compare((x87_step(radius) + distance).value(), length) & 0x41 == 0 {
             e.set_global(CAMERA_STAGE, 2i32);
         }
         e.mem.free(bounds);
@@ -2912,7 +2916,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
         && x87_compare(min_timer, zero) & 0x41 == 0
     {
         let elapsed = frame_time(e);
-        let timer = (min_timer - elapsed) as f32;
+        let timer = (x87_step(min_timer) - elapsed).single();
         e.set(this, Vats::fCameraMinTimer, timer);
         if !parity_even(x87_compare(timer as f64, zero) & 0x05) {
             e.set(this, Vats::fCameraMinTimer, 0.0f32);
@@ -2959,7 +2963,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
     let shot_timer = e.get(this, Vats::fCameraTimer) as f64;
     if !camera.is_null() && x87_compare(shot_timer, zero) & 0x41 == 0 {
         let elapsed = frame_time(e);
-        let timer = (shot_timer - elapsed) as f32;
+        let timer = (x87_step(shot_timer) - elapsed).single();
         e.set(this, Vats::fCameraTimer, timer);
         if !parity_even(x87_compare(timer as f64, zero) & 0x41) {
             stage_changed = true;
@@ -3423,7 +3427,16 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
                         let ten = (e.mem.u32(head) == 10) as u32;
                         if actor == e.global::<u32>(PLAYER_POINTER) {
                             let player = e.global::<u32>(PLAYER_POINTER);
-                            e.call(PLAYER_START_ACTION, &args![player, 0x400u32, ten]);
+                            engine_core::typed_call!(
+                                crate::ai::FAMILY,
+                                0x0096_6ea0,
+                                crate::ai::playercharacter_p3::fn_00966ea0(
+                                    e,
+                                    crate::word_as(player),
+                                    crate::word_as(0x400u32),
+                                    crate::word_as(ten)
+                                )
+                            );
                         } else {
                             typed_call!(
                                 crate::scripts::FAMILY,
@@ -4114,10 +4127,13 @@ fn update_camera_timing(e: &mut Engine, this: Ptr<Vats>) {
     }
     let elapsed = frame_time(e);
     let time: f32 = e.global(PLAYBACK_TIME);
-    e.set_global(PLAYBACK_TIME, (elapsed + time as f64) as f32);
+    e.set_global(PLAYBACK_TIME, (x87_step(elapsed) + time as f64).single());
     let elapsed = frame_time(e);
     let shot_time: f32 = e.global(PLAYBACK_SHOT_TIME);
-    e.set_global(PLAYBACK_SHOT_TIME, (elapsed + shot_time as f64) as f32);
+    e.set_global(
+        PLAYBACK_SHOT_TIME,
+        (x87_step(elapsed) + shot_time as f64).single(),
+    );
     let limit_pointer = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
@@ -4334,7 +4350,7 @@ fn update_end_countdown(e: &mut Engine, this: Ptr<Vats>) {
     } else {
         let elapsed = frame_time(e);
         let time: f32 = e.global(PLAYBACK_TIME);
-        e.set_global(PLAYBACK_TIME, (elapsed + time as f64) as f32);
+        e.set_global(PLAYBACK_TIME, (x87_step(elapsed) + time as f64).single());
         let camera = e.get(this, Vats::pCamera);
         if !camera.is_null()
             && typed_call!(

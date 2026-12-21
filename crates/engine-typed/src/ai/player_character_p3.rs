@@ -1353,7 +1353,11 @@ pub fn fn_0095d850(
                 .into_ret()
                 .i32()
                 > 1
-            || e.call(INTERFACE_IS_IN_MENU_MODE, &args![]).bool()
+            || engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_2360,
+                crate::interface::interface_cpp::interface_is_in_menu_mode(e)
+            )
             || {
                 let object = e.global::<u32>(POINTER_011DDF38);
                 typed_call!(
@@ -2561,15 +2565,22 @@ fn create_mouse_spring_in_frame(
         .bool()
         {
             // Skips the whole search.
-        } else if e.call(FUNCTION_00703430, &args![]).bool()
-            && engine_core::typed_call!(
-                crate::ai::FAMILY,
-                0x0096_0510,
-                crate::ai::fields::playercharacter_read_global_u32_2(e)
-            ) != 0
+        } else if engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_3430,
+            crate::interface::interface_cpp::fn_00703430(e)
+        ) && engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_0510,
+            crate::ai::fields::playercharacter_read_global_u32_2(e)
+        ) != 0
         {
             let vector = f.at(0xffff_fe50);
-            e.call(FUNCTION_007033D0, &args![vector]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_33d0,
+                crate::interface::interface_cpp::fn_007033d0(e, crate::word_as(vector))
+            );
             let flags = flags_object(e);
             if !typed_call!(
                 crate::extra_data::FAMILY,
@@ -2941,7 +2952,17 @@ fn create_mouse_spring_in_frame(
 
     if e.get(this, PlayerCharacter::eGrabType) == 1 {
         let value: f32 = e.global(F32_CONSTANT_01017868);
-        e.call(FUNCTION_00963EB0, &args![this, 5u32, value, object]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_3eb0,
+            crate::ai::playercharacter_p3::fn_00963eb0(
+                e,
+                crate::word_as(this),
+                crate::word_as(5u32),
+                crate::word_as(value),
+                crate::word_as(object)
+            )
+        );
     }
 
     // The found body is the spring's `+4` word ([EBP-0x6c] beside the block at [EBP-0x70]): the
@@ -2998,7 +3019,7 @@ fn create_mouse_spring_in_frame(
         .into_ret()
         .f32();
         let margin: f64 = e.global(DOUBLE_5);
-        let limit = (scaled as f64 + margin) as f32;
+        let limit = (x87_step(scaled as f64) + margin).single();
         let reach = e.get(this, PlayerCharacter::fGrabDistance);
         if limit > reach {
             e.set(this, PlayerCharacter::fGrabDistance, limit);
@@ -3119,9 +3140,9 @@ fn create_mouse_spring_in_frame(
             }
             if still_matches {
                 let k: f64 = e.global(F64_CONSTANT_0101FFA0);
-                damping_scale = (damping_scale as f64 * k) as f32;
+                damping_scale = (x87_step(damping_scale as f64) * k).single();
                 let k: f64 = e.global(F64_CONSTANT_01018A90);
-                stiffness_scale = (stiffness_scale as f64 * k) as f32;
+                stiffness_scale = (x87_step(stiffness_scale as f64) * k).single();
             }
         } else {
             let scratch = f.at(0xffff_fdb4);
@@ -3141,9 +3162,9 @@ fn create_mouse_spring_in_frame(
                 == 0xe
             {
                 let k: f64 = e.global(F64_CONSTANT_0101FFA0);
-                damping_scale = (damping_scale as f64 * k) as f32;
+                damping_scale = (x87_step(damping_scale as f64) * k).single();
                 let k: f64 = e.global(DOUBLE_HALF);
-                stiffness_scale = (stiffness_scale as f64 * k) as f32;
+                stiffness_scale = (x87_step(stiffness_scale as f64) * k).single();
             }
         }
         let value = setting_float(e, SETTING_011D0358);
@@ -3875,7 +3896,7 @@ fn drop_position_in_frame(
             .into_ret()
             .u32();
             let fraction = e.mem.f32(first_hit + 0x10);
-            let hit_distance = (fraction as f64 * sum) as f32;
+            let hit_distance = (x87_step(fraction as f64) * sum).single();
             let pulled_back =
                 (x87_step(hit_distance as f64) - x87_step(object_size as f64) / two).single();
             typed_call!(

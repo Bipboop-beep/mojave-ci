@@ -5091,14 +5091,16 @@ pub fn middle_high_process_process_pursue(
             return;
         }
         let factor = e.global::<f64>(MINUS_ONE_DOUBLE);
-        let step = (typed_call!(
-            crate::scripts::FAMILY,
-            0x0084_d030,
-            crate::scripts::run::float_at_c(e, crate::word_as(GLOBAL_TIME_DATA))
-        )
-        .into_ret()
-        .f64()
-            * factor) as f32;
+        let step = (x87_step(
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x0084_d030,
+                crate::scripts::run::float_at_c(e, crate::word_as(GLOBAL_TIME_DATA))
+            )
+            .into_ret()
+            .f64(),
+        ) * factor)
+            .single();
         typed_call!(
             crate::ai::FAMILY,
             0x008d_b4c0,
@@ -5123,14 +5125,19 @@ pub fn middle_high_process_process_pursue(
         .into_ret()
         .u32();
         if f64::from(e.mem.f32(cap)) < time {
-            let again = (typed_call!(
-                crate::forms::FAMILY,
-                0x0064_4790,
-                crate::forms::fields::combatformulas_read_f32_at_80(e, crate::word_as(trespass))
-            )
-            .into_ret()
-            .f64()
-                * factor) as f32;
+            let again = (x87_step(
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0064_4790,
+                    crate::forms::fields::combatformulas_read_f32_at_80(
+                        e,
+                        crate::word_as(trespass)
+                    )
+                )
+                .into_ret()
+                .f64(),
+            ) * factor)
+                .single();
             typed_call!(
                 crate::ai::FAMILY,
                 0x008d_b4c0,
@@ -7308,7 +7315,7 @@ fn update_follow_target(e: &mut Engine, p: u32, actor: u32, running: u32) {
     )
     .into_ret()
     .f64();
-    let half = f64::from(reach) / e.global::<f64>(TWO_DOUBLE);
+    let half = (x87_step(f64::from(reach)) / e.global::<f64>(TWO_DOUBLE)).value();
     if half >= distance {
         e.vcall(p, 0x288, &args![actor, 1u32]);
     }
@@ -7448,7 +7455,11 @@ fn update_procedure_done(e: &mut Engine, p: u32, actor: u32, running: u32) -> bo
         .u8();
         e.vcall(actor, 0x28c, &args![running, u32::from(day)]);
     }
-    e.call(INTERFACE_GET_TARGET_REFR, &[]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_3180,
+        crate::interface::interface_cpp::interface_get_target_refr(e)
+    );
     let data = typed_call!(
         crate::extra_data::FAMILY,
         0x0041_d8a0,
@@ -7686,7 +7697,11 @@ pub fn middle_high_process_update(e: &mut Engine, this: Ptr<MiddleHighProcess>, 
                 e.vcall(p, 0x7d0, &a);
             }
             4 => {
-                e.call(INTERFACE_GET_TARGET_REFR, &[]);
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_3180,
+                    crate::interface::interface_cpp::interface_get_target_refr(e)
+                );
             }
             5 => {
                 e.vcall(p, 0x7bc, &args![mover, 0u32]);
@@ -11476,7 +11491,17 @@ fn precache_sound(e: &mut Engine, fallback: u32, kind: u32, sound: u32) {
         0x0045_3a70,
         crate::game_update::readers::audio(e)
     );
-    e.call(AUDIO_PRECACHE, &args![audio, mapped, kind, fallback]);
+    engine_core::typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_8100,
+        crate::audio::bsaudio::bs_audio_precache_ov3(
+            e,
+            crate::word_as(audio),
+            crate::word_as(mapped),
+            crate::word_as(kind),
+            crate::word_as(fallback)
+        )
+    );
 }
 
 /// The sound precaching of [`middle_high_process_set_current_weapon`]:
@@ -12591,7 +12616,7 @@ fn start_knock(e: &mut Engine, p: u32, actor: u32, animation: u32) {
         )
         .into_ret()
         .f64();
-        let scale = (frame * e.global::<f64>(KNOCK_IMPULSE_SCALE)) as f32;
+        let scale = (x87_step(frame) * e.global::<f64>(KNOCK_IMPULSE_SCALE)).single();
         let scale = x87_quiet(scale).to_bits();
         let converted = typed_call!(
             crate::pathing::FAMILY,
@@ -14385,7 +14410,7 @@ fn apply_negated_marker_value(e: &mut Engine, p: u32, actor: u32) {
 /// handed to slot 0x2C4.
 fn turn_actor_half_a_turn(e: &mut Engine, actor: u32) {
     let angle = e.vcall(actor, 0x2bc, &args![0u32]).f64();
-    let turned = (angle + e.global::<f64>(HALF_TURN)) as f32;
+    let turned = (x87_step(angle) + e.global::<f64>(HALF_TURN)).single();
     e.vcall(actor, 0x2c4, &args![x87_quiet(turned).to_bits()]);
 }
 
@@ -15205,7 +15230,12 @@ fn play_drawn_or_sheathed(e: &mut Engine, p: u32, draw: u8, animation: u32, acto
     let player = e.global::<u32>(PLAYER);
     if animation != 0
         && typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, animation)) != 0
-        && !e.call(INTERFACE_IS_IN_PIPBOY_MENU, &[]).bool()
+        && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_5a00,
+            crate::interface::interface_cpp::interface_is_in_pipboy_menu(e)
+        ))
+        .bool()
         && typed_call!(
             crate::extra_data::FAMILY,
             0x0043_01b0,
@@ -15260,20 +15290,26 @@ fn play_drawn_or_sheathed(e: &mut Engine, p: u32, draw: u8, animation: u32, acto
         && e.vcall(p, 0x148, &[]).u32() != 0
         && animation != 0
         && typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, animation)) != 0
-        && !(e.call(INTERFACE_IS_IN_PIPBOY_MENU, &[]).bool() && {
-            let first = typed_call!(
-                crate::game_update::FAMILY,
-                0x0095_0a60,
-                crate::game_update::player_steps::animation(
-                    e,
-                    crate::word_as(player),
-                    crate::word_as(0u32)
+        && !(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_5a00,
+            crate::interface::interface_cpp::interface_is_in_pipboy_menu(e)
+        ))
+        .bool()
+            && {
+                let first = typed_call!(
+                    crate::game_update::FAMILY,
+                    0x0095_0a60,
+                    crate::game_update::player_steps::animation(
+                        e,
+                        crate::word_as(player),
+                        crate::word_as(0u32)
+                    )
                 )
-            )
-            .into_ret()
-            .u32();
-            animation != first
-        })
+                .into_ret()
+                .u32();
+                animation != first
+            })
     {
         let item = e.vcall(p, 0x148, &[]).u32();
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));

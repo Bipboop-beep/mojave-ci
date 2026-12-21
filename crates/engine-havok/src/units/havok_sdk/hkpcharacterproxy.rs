@@ -2192,8 +2192,8 @@ fn support_check_body(
             store4(e, f + 0xc0, solved);
             let along = dot3(direction, solved);
             let slope_cosine = e.mem.f32(me + 0xa4) as f64;
-            let rest = (1.0f64 - along as f64 * along as f64) as f32;
-            let status = if (rest as f64) < slope_cosine * slope_cosine {
+            let rest = (x87_step(1.0f64) - x87_step(along as f64) * along as f64).single();
+            let status = if (rest as f64) < (x87_step(slope_cosine) * slope_cosine).value() {
                 1
             } else {
                 2

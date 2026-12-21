@@ -838,7 +838,7 @@ pub fn explosion_init_3d(e: &mut Engine, this: Ptr) {
             let radius = e.call(0x0064_4930, &args![this]).f64();
             let world_radius = e.call(0x0043_c490, &args![radius_node]).u32();
             let world_radius = e.call(0x0045_7990, &args![world_radius]).f64();
-            scale = quiet_f32((radius / world_radius) as f32);
+            scale = quiet_f32((x87_step(radius) / world_radius).single());
         } else {
             let base = e.call(0x0041_81e0, &args![this]).u32();
             let display = if e.call(0x0047_4cb0, &args![base]).u32() == 0 {
@@ -907,9 +907,11 @@ pub fn explosion_init_3d(e: &mut Engine, this: Ptr) {
                 let random_coordinate = |e: &mut Engine| {
                     let source = e.call(0x0047_6c00, &args![]).u32();
                     let random = e.call(0x004d_fec0, &args![source]).f64();
-                    random * e.global::<f64>(0x0102_0758)
+                    (x87_step(random) * e.global::<f64>(0x0102_0758)).value()
                 };
-                let x = quiet_f32((random_coordinate(e) + e.global::<f64>(0x0102_f070)) as f32);
+                let x = quiet_f32(
+                    (x87_step(random_coordinate(e)) + e.global::<f64>(0x0102_f070)).single(),
+                );
                 let y = quiet_f32(random_coordinate(e) as f32);
                 let z = quiet_f32(random_coordinate(e) as f32);
                 e.call(0x004b_c1f0, &args![collision, z, y, x]);
@@ -1686,7 +1688,7 @@ pub fn fn_009b1320(e: &mut Engine, this: Ptr) {
         let age = e.call(0x0051_b8e0, &args![this]).f32() as f64;
         let scaled = (x87_step(age) * e.global::<f64>(0x0101_1590)).value();
         let lifetime = e.call(0x0050_7e10, &args![this]).f32() as f64;
-        let factor = (1.0 - scaled / lifetime) as f32;
+        let factor = (x87_step(1.0) - x87_step(scaled) / lifetime).single();
         let factor = e.call(0x0040_ebd0, &args![1.0f32, factor]).f32();
         let factor = e.call(0x0040_4010, &args![0.0f32, factor]).f32();
         let light = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, member));
@@ -3424,13 +3426,13 @@ fn explosion_decal_for_hit(
     e.mem.set_f32(frame.at(0x838), lifetime);
     let packed = e.call(0x004a_4220, &args![effect]).u32();
     let divisor: f64 = e.global(0x0101_e568);
-    let r = quiet_f32(((packed >> 16 & 0xff) as f64 / divisor) as f32);
+    let r = quiet_f32((x87_step((packed >> 16 & 0xff) as f64) / divisor).single());
     let packed = e.call(0x004a_4220, &args![effect]).u32();
     let divisor: f64 = e.global(0x0101_e568);
-    let g = quiet_f32(((packed >> 8 & 0xff) as f64 / divisor) as f32);
+    let g = quiet_f32((x87_step((packed >> 8 & 0xff) as f64) / divisor).single());
     let packed = e.call(0x004a_4220, &args![effect]).u32();
     let divisor: f64 = e.global(0x0101_e568);
-    let b = quiet_f32(((packed & 0xff) as f64 / divisor) as f32);
+    let b = quiet_f32((x87_step((packed & 0xff) as f64) / divisor).single());
     let colour = typed_call!(
         leaf::FAMILY,
         0x0041_6870,
@@ -3479,7 +3481,7 @@ fn explosion_play_hit_sound(e: &mut Engine, this: Ptr, frame: &ExplosionEffectFr
                 leaf::point3_dot(e, frame.point(0x8ec), frame.point(0x8e0))
             );
             let two: f64 = e.global(0x0101_1590);
-            let projection = quiet_f32((dot as f64 * two) as f32);
+            let projection = quiet_f32((x87_step(dot as f64) * two).single());
             let scaled = e
                 .call(
                     0x004a_3760,

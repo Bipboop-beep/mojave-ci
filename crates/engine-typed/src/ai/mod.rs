@@ -286,7 +286,6 @@ pub mod ailineartaskthreadmanager;
 pub mod attached_arrows;
 pub mod back_up;
 pub mod base_process;
-pub mod baseprocess;
 pub mod camera_shake;
 pub mod character;
 pub mod combat_action_move;
@@ -2651,7 +2650,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(high_process_updates::funcs());
     all.extend(mobile_object_updates::funcs());
     all.extend(ailineartaskthreadmanager::funcs());
-    all.extend(baseprocess::funcs());
     all.extend(combatstate::funcs());
     all.extend(combattargetmap::funcs());
     all.extend(combatworldstate::funcs());

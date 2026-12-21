@@ -36,6 +36,7 @@ use super::{tesform, FAMILY};
 use crate::scene;
 use crate::{cell_refs, crt, extra_data};
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{fistp_chop, x87_div, x87_mul, x87_quiet};
 use engine_core::{args, typed_call, Engine, Ptr};
 
@@ -1054,7 +1055,7 @@ fn resolve_field(
 fn setting_difference(e: &mut Engine, a: u32, b: u32) -> f32 {
     let a = setting_float(e, a);
     let b = setting_float(e, b);
-    round_to_f32(f64::from(a) - f64::from(b))
+    round_to_f32((x87_step(f64::from(a)) - f64::from(b)).value())
 }
 
 /// An `f64` rounded to the `f32` the exe stores.
@@ -1150,9 +1151,9 @@ pub fn init_item(e: &mut Engine, this: u32, form: u32) {
         let karma = e.mem.f32(at(this, KARMA));
         let default = e.mem.f32(DEFAULT_ALIGNMENT_VALUES + 4 * index);
         engine_core::typed_call!(
-            crate::forms::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0040_eb10,
-            crate::forms::run_0040ea20::fn_0040eb10(
+            engine_core::typed::leaf::approx_equal(
                 e,
                 crate::word_as(karma),
                 crate::word_as(default),
@@ -1163,21 +1164,21 @@ pub fn init_item(e: &mut Engine, this: u32, form: u32) {
     let new_karma = if near_default(e, 1) {
         let base = setting_float(e, KARMA_GOOD);
         let gap = e.mem.f32(GAP_EVIL_TO_GOOD);
-        Some(f64::from(base) - f64::from(gap) * half)
+        Some((x87_step(f64::from(base)) - x87_step(f64::from(gap)) * half).value())
     } else if near_default(e, 0) {
         let base = setting_float(e, KARMA_GOOD);
         let gap = e.mem.f32(GAP_GOOD_TO_VERY_GOOD);
-        Some(f64::from(gap) * half + f64::from(base))
+        Some((x87_step(f64::from(gap)) * half + f64::from(base)).value())
     } else if near_default(e, 2) {
         let base = setting_float(e, KARMA_EVIL);
         let gap = e.mem.f32(GAP_EVIL_TO_VERY_EVIL);
-        Some(f64::from(gap) * half + f64::from(base))
+        Some((x87_step(f64::from(gap)) * half + f64::from(base)).value())
     } else if near_default(e, 3) {
         let base = setting_float(e, KARMA_VERY_GOOD);
-        Some(f64::from(base) + hundred)
+        Some((x87_step(f64::from(base)) + hundred).value())
     } else if near_default(e, 4) {
         let base = setting_float(e, KARMA_VERY_EVIL);
-        Some(f64::from(base) - hundred)
+        Some((x87_step(f64::from(base)) - hundred).value())
     } else {
         e.call(MESSAGE_LOG, &args![TEXT_INVALID_KARMA]);
         None

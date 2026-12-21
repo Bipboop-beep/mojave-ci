@@ -108,9 +108,9 @@ pub(crate) fn virtual_node(e: &mut Engine, solution: u32, index: u32) -> u32 {
 /// The node's `Location` (+4).
 pub(crate) fn node_location(e: &mut Engine, node: u32) -> u32 {
     engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(node))
     )
 }
 

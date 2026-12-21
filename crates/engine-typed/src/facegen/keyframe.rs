@@ -30,6 +30,7 @@ use crate::native::{float_precision, round_to_24_bits, to_float};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, typed_call, Engine};
 
 /// The fields.
@@ -729,8 +730,8 @@ pub fn update_to_target(e: &mut Engine, this: Ptr, time: f32, target: u32) -> bo
 #[inline(always)]
 fn blend(round: fn(f64) -> f64, from: f32, current: f32, w: f32) -> f32 {
     let w = f64::from(w);
-    let kept = round(f64::from(current) * round(1.0 - w));
-    to_float(round(round(f64::from(from) * w) + kept))
+    let kept = round(f64::from(current) * round((x87_step(1.0) - w).value()));
+    to_float(round(round((x87_step(f64::from(from)) * w).value()) + kept))
 }
 
 // Typed from 0064eea0
@@ -769,9 +770,9 @@ pub fn merge_morph_data_from(
             let value = get(e, source, i);
             let tolerance = e.global::<u32>(TOLERANCE);
             if engine_core::typed_call!(
-                crate::forms::FAMILY,
+                engine_core::typed::leaf::FAMILY,
                 0x0040_eb10,
-                crate::forms::run_0040ea20::fn_0040eb10(
+                engine_core::typed::leaf::approx_equal(
                     e,
                     crate::word_as(value),
                     crate::word_as(0.0f32),

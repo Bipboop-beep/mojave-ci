@@ -2113,17 +2113,17 @@ pub fn start_greeting_player(e: &mut Engine, this: Ptr, other: u32) {
     let actor = this.addr();
     if other == 0
         || engine_core::typed_call!(
-            crate::forms::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x005d_8a70,
-            crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(other))
+            engine_core::typed::leaf::address_plus_2c(e, crate::word_as(other))
         ) == 0
     {
         return;
     }
     let owner = engine_core::typed_call!(
-        crate::forms::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x005d_8a70,
-        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(other))
+        engine_core::typed::leaf::address_plus_2c(e, crate::word_as(other))
     );
     if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, owner))
         || process_of(e, actor) == 0

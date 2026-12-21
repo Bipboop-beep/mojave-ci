@@ -749,11 +749,13 @@ pub fn fn_007a8e60(
         e.set(entry, MessageMenuEntry::bIsModal, is_modal as u8);
         e.set(entry, MessageMenuEntry::iXPosOverride, x_position);
         e.set(entry, MessageMenuEntry::iYPosOverride, y_position);
-        let milliseconds = (seconds_visible as f64 * e.global::<f64>(THOUSAND_DOUBLE)) as f32;
+        let milliseconds =
+            (x87_step(seconds_visible as f64) * e.global::<f64>(THOUSAND_DOUBLE)).single();
         e.set(entry, MessageMenuEntry::fMillisecondsVisible, milliseconds);
         if background_opacity as f64 > e.global::<f64>(ZERO_DOUBLE) {
-            let scaled =
-                (background_opacity as f64 * e.global::<f64>(TWO_FIFTY_FIVE_DOUBLE)) as f32;
+            let scaled = (x87_step(background_opacity as f64)
+                * e.global::<f64>(TWO_FIFTY_FIVE_DOUBLE))
+            .single();
             e.set(entry, MessageMenuEntry::fBackgroundTextureOpacity, scaled);
         }
         let width = fistp_truncate(width_override) as u32;
@@ -1164,7 +1166,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
         set_float(e, button_tile, TRAIT_0FB1, list_width, false);
         let me = menu_object(e);
         e.call(LIST_BOX_SYNCHRONIZE, &args![me + 0x40]);
-        let sum = (margin_twice + list_width as f64) as f32;
+        let sum = (x87_step(margin_twice) + list_width as f64).single();
         let list_width = if width_override > 0 {
             e.call(FLOAT_MIN_OF, &args![sum, override_float]).f32()
         } else {
@@ -1181,7 +1183,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
             let menu_tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
             max_menu_width(e, 0x007a_9aee, menu_tile, id)
         };
-        let mut room = (room as f64 - margin_twice) as f32;
+        let mut room = (x87_step(room as f64) - margin_twice).single();
         let icon_tile = tile_of(e, menu_object(e), 2);
         if e.call(IS_TRUE_TRAIT, &args![icon_tile, TRAIT_VISIBLE])
             .bool()

@@ -11,6 +11,7 @@
 //! times), so [`x87_quiet_bits`] does the quieting; there is no arithmetic to round at a
 //! thread's precision.
 
+use crate::animation::controller_sequence::append_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, Engine};
@@ -83,28 +84,6 @@ fn assign_pointer(e: &mut Engine, address: u32, object: u32) {
     if object != 0 {
         e.call(INTERLOCKED_INCREMENT, &args![object.wrapping_add(4)]);
     }
-}
-
-/// Appends `text` to the viewer-string array at `strings`: grown by its step when full, then
-/// stored at the old size. The string's word is the array argument's own stack slot.
-fn append_viewer_string(e: &mut Engine, strings: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
-    if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
-        let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(strings),
-                crate::word_as(step.wrapping_add(size))
-            )
-        );
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(VIEWER_STRINGS_SET_AT, &args![strings, size, slot]);
-    });
 }
 
 // Typed from 00a38e30

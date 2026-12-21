@@ -81,7 +81,7 @@ fn process_collision_body(e: &mut Engine, p: Process) {
     let mut velocity: Vec4 =
         std::array::from_fn(|lane| scale_b * drift_b[lane] + drift_a[lane] * scale_a);
     store_vec(e, f + VELOCITY, velocity);
-    let angular = crate::native::to_float(term_b + term_a);
+    let angular = (x87_step(term_b) + term_a).single();
     e.mem.set_f32(f + VELOCITY + 0xc, angular);
     velocity = load_vec(e, f + VELOCITY);
     let axis = load_vec(e, p.this + 0x20);

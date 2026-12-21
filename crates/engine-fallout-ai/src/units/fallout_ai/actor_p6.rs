@@ -24,6 +24,7 @@
 use super::actor::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `TESObjectREFR` base form getter (`this + 0x20` through `007af430`).
 const GET_BASE_FORM: u32 = 0x0041_81e0;
@@ -3605,7 +3606,7 @@ pub fn actor_get_vats_area_free(
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, direction));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
         let heading = e.vcall(actor, VSLOT_ACTOR_HEADING, &args![0u32]).f64();
-        let angle = (heading + heading_offset as f64) as f32;
+        let angle = (x87_step(heading) + heading_offset as f64).single();
         e.call(MATRIX_SET_HEADING, &args![matrix, angle]);
         e.call(MATRIX_GET_COLUMN, &args![matrix, 1u32, direction]);
         e.call(VECTOR_NORMALIZE, &args![direction]);
@@ -3709,7 +3710,7 @@ pub fn actor_get_vats_target_visible(
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, direction));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
         let heading = e.vcall(actor, VSLOT_ACTOR_HEADING, &args![0u32]).f64();
-        let angle = (heading + heading_offset as f64) as f32;
+        let angle = (x87_step(heading) + heading_offset as f64).single();
         e.call(MATRIX_SET_HEADING, &args![matrix, angle]);
         e.call(MATRIX_GET_COLUMN, &args![matrix, 1u32, direction]);
         e.call(VECTOR_NORMALIZE, &args![direction]);
@@ -3767,7 +3768,7 @@ pub fn actor_get_vats_target_visible(
                             .call(VECTOR_SUBTRACT, &args![centre, difference, end])
                             .u32();
                         let length = e.call(VECTOR_LENGTH, &args![offset]).f64();
-                        let scaled = (length * fraction as f64) as f32;
+                        let scaled = (x87_step(length) * fraction as f64).single();
                         if scaled as f64 > e.global::<f64>(VATS_DISTANCE_LIMIT) {
                             blocked = false;
                         }

@@ -189,7 +189,7 @@ fn progress(e: &mut Engine, sky: u32) -> f32 {
         0x004e_d230,
         cell_refs::reference_updates::teswater_get_step(e, weather, 3, high, low)
     );
-    to_float(hours / f64::from(length))
+    (x87_step(hours) / f64::from(length)).single()
 }
 
 // Typed from 0063d1d0

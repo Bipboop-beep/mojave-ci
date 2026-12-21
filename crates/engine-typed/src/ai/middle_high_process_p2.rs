@@ -1358,7 +1358,7 @@ fn finish_load_place_on_marker(
             // `FLD` of the stored `float`, added to the heading in double
             // precision and stored back as a `float`.
             let loaded = x87_quiet(e.mem.f32(extra + 8));
-            let heading = (f64::from(loaded) + entry_heading) as f32;
+            let heading = (x87_step(f64::from(loaded)) + entry_heading).single();
             typed_call!(
                 crate::scene::FAMILY,
                 0x00c5_4550,
@@ -3871,9 +3871,9 @@ pub fn middle_high_process_update_aim_sequences(
     .f64();
     let angle = e.mem.f32(p + 0x1d0);
     let scaled = (x87_step(frame_time) * f64::from(angle)).value();
-    let first = f64::from(setting_float(e, AIM_SETTING_A)) * scaled;
-    let second = f64::from(setting_float(e, AIM_SETTING_B)) * first;
-    let next = (f64::from(e.mem.f32(p + 0x1d0)) - second) as f32;
+    let first = (x87_step(f64::from(setting_float(e, AIM_SETTING_A))) * scaled).value();
+    let second = (x87_step(f64::from(setting_float(e, AIM_SETTING_B))) * first).value();
+    let next = (x87_step(f64::from(e.mem.f32(p + 0x1d0))) - second).single();
     let angle = e.mem.f32(p + 0x1d0);
     // The exe has three separate branches that each store 0.0 (00929650,
     // 00929683, 009296c0); kept as written.
@@ -3917,7 +3917,7 @@ pub fn middle_high_process_update_aim_sequences(
     } else if total > 0.0 && e.mem.u32(p + 0x1cc) != 0 {
         let setting = setting_float(e, AIM_SETTING_RIGHT);
         let divisor = (x87_step(f64::from(setting)) * DEGREES_TO_RADIANS).value();
-        let ratio = (f64::from(total) / divisor) as f32;
+        let ratio = (x87_step(f64::from(total)) / divisor).single();
         let ratio_bits = x87_quiet_bits(ratio.to_bits());
         right = typed_call!(
             crate::draw_f::FAMILY,
@@ -4398,7 +4398,7 @@ fn automatic_shot_interval(e: &mut Engine, p: u32, form: u32) -> f32 {
     )
     .into_ret()
     .f64();
-    (speed * base) as f32
+    (x87_step(speed) * base).single()
 }
 
 // Typed from 00929d40
@@ -4509,7 +4509,7 @@ pub fn middle_high_process_get_automatic_shots_to_fire(
         )
         .into_ret()
         .f64();
-        mult * step
+        (x87_step(mult) * step).value()
     } else {
         let frame_time = typed_call!(
             crate::scripts::FAMILY,
@@ -4827,7 +4827,7 @@ pub fn middle_high_process_process_sand_box(
         )
         .into_ret()
         .f64();
-        needs_path = f64::from(radius) + f64::from(slack) < distance;
+        needs_path = (x87_step(f64::from(radius)) + f64::from(slack)).value() < distance;
         if needs_path {
             typed_call!(crate::ai::FAMILY, 0x009f_4680, crate::ai::combat_groups::sand_box_actor_package_data_forget_target_and_pick_procedure(e, crate::word_as(data), crate::word_as(actor), crate::word_as(package)));
         }
@@ -4959,7 +4959,7 @@ pub fn middle_high_process_process_sand_box(
                     )
                     .into_ret()
                     .f64();
-                    needs_path = f64::from(limit) * f64::from(limit) < length;
+                    needs_path = (x87_step(f64::from(limit)) * f64::from(limit)).value() < length;
                 }
             }
             typed_call!(
@@ -5366,7 +5366,7 @@ pub fn middle_high_process_process_movement_blocked(
         crate::havok::decal_caster::float_at_10(e, crate::word_as(area))
     ))
     .f64();
-    let difference = (hour - value) as f32;
+    let difference = (x87_step(hour) - value).single();
     let difference_bits = x87_quiet_bits(difference.to_bits());
     let distance = typed_call!(
         crate::pathing::FAMILY,
@@ -5722,10 +5722,10 @@ pub fn middle_high_process_process_patrol_traveling_to_next_ref(
         let (length, height) = patrol_offset(e, actor, reference, vector);
         let radius = patrol_radius(e, p, actor, reference);
         let radius_squared = (f64::from(radius) * f64::from(radius)) as f32;
-        let height_squared = f64::from(height) * f64::from(height);
+        let height_squared = (x87_step(f64::from(height)) * f64::from(height)).value();
         let mut waiting_done = false;
         if path_complete == 0 {
-            let margin = (f64::from(radius) + PATROL_RADIUS_MARGIN) as f32;
+            let margin = (x87_step(f64::from(radius)) + PATROL_RADIUS_MARGIN).single();
             let margin_squared = (f64::from(margin) * f64::from(margin)) as f32;
             if f64::from(margin_squared) < f64::from(length) {
                 return;

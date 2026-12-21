@@ -1647,8 +1647,9 @@ fn add_decal_type_1(
         e.mem.set_u64(start, 0);
         if setting_flag(e, SETTING_PROFILE) {
             e.call(QUERY_PERFORMANCE_FREQUENCY, &args![frequency]);
-            ticks_per_microsecond =
-                e.mem.u64(frequency) as i64 as f64 * e.global::<f64>(MICROSECOND);
+            ticks_per_microsecond = (x87_step(e.mem.u64(frequency) as i64 as f64)
+                * e.global::<f64>(MICROSECOND))
+            .value();
             e.call(QUERY_PERFORMANCE_COUNTER, &args![start]);
         }
         let limit = engine_core::typed_call!(
@@ -1676,7 +1677,7 @@ fn add_decal_type_1(
         if setting_flag(e, SETTING_PROFILE) {
             e.call(QUERY_PERFORMANCE_COUNTER, &args![end]);
             let ticks = e.mem.u64(end).wrapping_sub(e.mem.u64(start));
-            let microseconds = ticks as i64 as f64 / ticks_per_microsecond;
+            let microseconds = (x87_step(ticks as i64 as f64) / ticks_per_microsecond).value();
             let buffer = e.mem.alloc(0x100);
             let mut words = vec![buffer, 0xff, TEXT_TICKS, ticks as u32, (ticks >> 32) as u32];
             microseconds.put(&mut words);
@@ -2390,7 +2391,7 @@ pub fn bgs_decal_manager_add_geometry_decal_recurse(
                 let sum = ((x87_step(e.mem.f32(offset) as f64) + e.mem.f32(offset + 4) as f64)
                     + e.mem.f32(offset + 8) as f64)
                     .value();
-                let quotient = reach * reach / value_5c as f64;
+                let quotient = (x87_step(reach) * reach / value_5c as f64).value();
                 // TEST AH,1; JNZ: below and NaN go on to the next entry (004a1d99).
                 quotient >= sum
             });
@@ -4061,7 +4062,7 @@ fn emit_decal(
     )
     .into_ret()
     .u32();
-    let red = ((((packed >> 16) & 0xff) as f64) / colour_scale) as f32;
+    let red = (x87_step(((packed >> 16) & 0xff) as f64) / colour_scale).single();
     let packed = typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_4220,
@@ -4069,7 +4070,8 @@ fn emit_decal(
     )
     .into_ret()
     .u32();
-    let green = (((((packed & 0xffff) as i32) >> 8) & 0xff) as f64 / colour_scale) as f32;
+    let green =
+        (x87_step(((((packed & 0xffff) as i32) >> 8) & 0xff) as f64) / colour_scale).single();
     let packed = typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_4220,
@@ -4077,7 +4079,7 @@ fn emit_decal(
     )
     .into_ret()
     .u32();
-    let blue = (((packed & 0xff) as f64) / colour_scale) as f32;
+    let blue = (x87_step((packed & 0xff) as f64) / colour_scale).single();
     let point = ebp - 0x594;
     typed_call!(
         leaf::FAMILY,

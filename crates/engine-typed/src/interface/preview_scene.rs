@@ -7,6 +7,7 @@ use crate::{
     ai, animation, cell_refs, crt, culling, dispatch, extra_data, forms, game_update, main_unit,
     multibound, nimain, pathing, scene, scene_node, scripts, sky,
 };
+use engine_core::x87::x87_step;
 use engine_core::{
     prelude::*,
     typed::leaf,
@@ -286,7 +287,7 @@ fn light_radius(e: &mut Engine, player: u32) -> f32 {
         scripts::run::float_at_c(e, crate::word_as(bound)); registers bound
     )
     .f32();
-    (f64::from(radius) * e.global::<f64>(0x0102_1928)) as f32
+    (x87_step(f64::from(radius)) * e.global::<f64>(0x0102_1928)).single()
 }
 fn depth_ratio(e: &mut Engine, frustum: u32) -> u32 {
     typed_call!(
@@ -307,8 +308,8 @@ fn depth_ratio(e: &mut Engine, frustum: u32) -> u32 {
 }
 fn field_of_view(e: &mut Engine) -> f32 {
     let degrees = setting(e, 0x0120_3150);
-    let radians = f64::from(degrees) * e.global::<f64>(0x0102_3128);
-    (f64::from(setting(e, 0x011d_b5ec)) * radians) as f32
+    let radians = (x87_step(f64::from(degrees)) * e.global::<f64>(0x0102_3128)).value();
+    (x87_step(f64::from(setting(e, 0x011d_b5ec))) * radians).single()
 }
 fn edge(e: &mut Engine, angle: f32) -> f32 {
     let bits = angle.to_bits();
@@ -635,7 +636,7 @@ fn place_geometry(e: &mut Engine, menu: Ptr, node: Ptr, frame: u32) {
     if typed_call!(FAMILY, 0x0070_7b50, super::interface_cpp_p2::fn_00707b50(e)) == 0
         && e.mem.u8(0x011f_9426) == 0
     {
-        depth = (f64::from(depth) * e.global::<f64>(0x0101_de30)) as f32;
+        depth = (x87_step(f64::from(depth)) * e.global::<f64>(0x0101_de30)).single();
     }
     let centered = default_context(e, menu);
     let z = setting(e, 0x011d_b5cc);

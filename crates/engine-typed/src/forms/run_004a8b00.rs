@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -388,7 +389,7 @@ pub fn fn_004a8bb0(
             )
             .into_ret()
             .u32();
-            let sum = count as f64 + e.mem.f32(total_count.addr()) as f64;
+            let sum = (x87_step(count as f64) + e.mem.f32(total_count.addr()) as f64).value();
             e.mem.set_f32(total_count.addr(), sum as f32);
             for index in 0..COUNTER_ENTRY_COUNT {
                 let skip = e
@@ -399,7 +400,7 @@ pub fn fn_004a8bb0(
                         .inline_helper()
                         .call(0x004a_8f70, &args![scene_info, index])
                         .f32();
-                    let sum = part as f64 + e.mem.f32(total_size.addr()) as f64;
+                    let sum = (x87_step(part as f64) + e.mem.f32(total_size.addr()) as f64).value();
                     e.mem.set_f32(total_size.addr(), sum as f32);
                 }
             }
@@ -415,7 +416,7 @@ pub fn fn_004a8bb0(
             )
             .into_ret()
             .u32();
-            let sum = size as f64 + e.mem.f32(total_count.addr()) as f64;
+            let sum = (x87_step(size as f64) + e.mem.f32(total_count.addr()) as f64).value();
             e.mem.set_f32(total_count.addr(), sum as f32);
         }
         engine_core::typed_call!(

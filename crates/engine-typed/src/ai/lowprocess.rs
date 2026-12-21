@@ -1781,7 +1781,12 @@ const WANDER_DEFAULT_COUNT: i32 = 200;
 /// The console message for the console target: `format` with the
 /// actor's name and the current package's procedure-type name.
 fn print_procedure_message(e: &mut Engine, this: u32, actor: u32, format: u32) {
-    if e.call(INTERFACE_GET_TARGET, &args![]).u32() != actor {
+    if engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_3180,
+        crate::interface::interface_cpp::interface_get_target_refr(e)
+    ) != actor
+    {
         return;
     }
     let package = e.vcall(this, GET_CURRENT_PACKAGE_SLOT, &args![]).u32();

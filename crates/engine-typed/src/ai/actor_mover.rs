@@ -55,6 +55,7 @@ use crate::{animation, crt, dispatch, forms, pathing, save, scene};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// `LookAtPoint` and `CachedMoveDelta`.
@@ -2779,7 +2780,7 @@ fn replace_and_place(e: &mut Engine, this: Ptr, actor: u32, player: u32, frame: 
         actor_p6b::width(e, Ptr::new(actor))
     ));
     let scale = e.mem.f64(ACTOR_FLOAT_SCALE);
-    set_request_float(e, request, 0x68, (actor_float * scale) as f32);
+    set_request_float(e, request, 0x68, (x87_step(actor_float) * scale).single());
     request_set_actor(e, request, actor);
     typed_call!(
         FAMILY,
@@ -2819,7 +2820,7 @@ fn replace_and_place(e: &mut Engine, this: Ptr, actor: u32, player: u32, frame: 
                 actor_p6b::width(e, Ptr::new(actor))
             ));
             let half = e.mem.f64(HALF);
-            if actor_float * half > e.mem.f64(HUNDRED) {
+            if (x87_step(actor_float) * half).value() > e.mem.f64(HUNDRED) {
                 margin = fpu_copy(e.mem.f32(PATH_MARGIN_LONG));
             }
             let length = typed_call!(
@@ -2829,7 +2830,7 @@ fn replace_and_place(e: &mut Engine, this: Ptr, actor: u32, player: u32, frame: 
             );
             let mut distance = (f64::from(length) - f64::from(margin)) as f32;
             if f64::from(distance) < e.mem.f64(ZERO_DOUBLE) {
-                distance = (f64::from(length) * half) as f32;
+                distance = (x87_step(f64::from(length)) * half).single();
             }
             let point = typed_call!(
                 pathing::FAMILY,

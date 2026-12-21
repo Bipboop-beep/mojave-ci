@@ -1176,7 +1176,7 @@ fn start_menu_create_inner_body(
             e,
             Ptr::new(tile),
             TRAIT_Y,
-            (f64::from(y) + offset) as f32,
+            (x87_step(f64::from(y)) + offset).single(),
             1,
         );
     }
@@ -3512,7 +3512,7 @@ fn last_step(e: &Engine, option: Ptr) -> f64 {
 /// slider position as a `float`.
 fn slider_ratio(e: &Engine, option: Ptr) -> f32 {
     let value = f64::from(e.mem.u32(option.addr() + 0x14) as i32);
-    (value / last_step(e, option)) as f32
+    (x87_step(value) / last_step(e, option)).single()
 }
 
 /// `004bd510(scaled, 1.0)` then `_ftol2`: the whole step the slider rounds
@@ -3533,7 +3533,7 @@ fn store_slider_step(e: &mut Engine, option: Ptr, offset: u32, ratio: f32) {
 /// first: `step(float(last * ratio))`.
 fn store_slider_step_f64(e: &mut Engine, option: Ptr, offset: u32, ratio: f64) {
     let last = last_step(e, option);
-    let step = slider_step_index(e, (last * ratio) as f32);
+    let step = slider_step_index(e, (x87_step(last) * ratio).single());
     e.mem.set_u32(option.addr() + offset, step);
 }
 
@@ -3546,12 +3546,12 @@ fn store_slider_steps(e: &mut Engine, option: Ptr, first: f32, second: f32) {
 /// `(value - min) / (max - min)` computed in extended precision and stored
 /// as a `float`.
 fn range_ratio(value: f64, min: f32, max: f32) -> f32 {
-    ((value - f64::from(min)) / (f64::from(max) - f64::from(min))) as f32
+    ((x87_step(value) - f64::from(min)) / (x87_step(f64::from(max)) - f64::from(min))).single()
 }
 
 /// `(max - min) * ratio + min` stored as a `float`.
 fn range_value(min: f32, max: f32, ratio: f32) -> f32 {
-    ((f64::from(max) - f64::from(min)) * f64::from(ratio) + f64::from(min)) as f32
+    ((x87_step(f64::from(max)) - f64::from(min)) * f64::from(ratio) + f64::from(min)).single()
 }
 
 // Translated from 007d0bf0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4127,20 +4127,22 @@ pub fn fn_007d19c0(e: &mut Engine, option: Ptr) {
         let current = e.call(0x007d_1b30, &[]).f32();
         // The difference is stored as a double (FSTP qword), the divisor is
         // formed on the x87 stack.
-        let diff = f64::from(current) - f64::from(setting_float(e, SETTING_MINIMUM_011DAB98));
+        let diff = (x87_step(f64::from(current))
+            - f64::from(setting_float(e, SETTING_MINIMUM_011DAB98)))
+        .value();
         let max = setting_float(e, SETTING_MAXIMUM_011DAB60);
         let min = setting_float(e, SETTING_MINIMUM_011DAB98);
-        let first = (diff / (f64::from(max) - f64::from(min))) as f32;
+        let first = (x87_step(diff) / (x87_step(f64::from(max)) - f64::from(min))).single();
         let last = last_step(e, option);
-        let value = slider_step_index(e, (last * f64::from(first)) as f32);
+        let value = slider_step_index(e, (x87_step(last) * f64::from(first)).single());
         e.mem.set_u32(option.addr() + 0x14, value);
         let min = setting_float(e, SETTING_MINIMUM_011DAB98);
-        let diff = 1.0 - f64::from(min);
+        let diff = (x87_step(1.0) - f64::from(min)).value();
         let max = setting_float(e, SETTING_MAXIMUM_011DAB60);
         let min = setting_float(e, SETTING_MINIMUM_011DAB98);
-        let second = (diff / (f64::from(max) - f64::from(min))) as f32;
+        let second = (x87_step(diff) / (x87_step(f64::from(max)) - f64::from(min))).single();
         let last = last_step(e, option);
-        let default = slider_step_index(e, (last * f64::from(second)) as f32);
+        let default = slider_step_index(e, (x87_step(last) * f64::from(second)).single());
         e.mem.set_u32(option.addr() + 0x18, default);
     }
 }
@@ -4327,7 +4329,7 @@ fn setting_range_slider_with_copies(
         e.mem.set_f32(slot, value);
         e.mem.set_f32(copy, value);
         let extra_slot = e.call(FLOAT_SLOT, &args![extra]).u32();
-        let added = f64::from(value) + f64::from(e.mem.f32(extra_slot));
+        let added = (x87_step(f64::from(value)) + f64::from(e.mem.f32(extra_slot))).value();
         e.mem.set_f32(sum, added as f32);
     } else {
         let current = setting_float(e, setting);

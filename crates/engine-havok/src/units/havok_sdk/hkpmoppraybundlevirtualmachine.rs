@@ -16,6 +16,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 type Lanes = [u32; 4];
 
@@ -304,7 +305,7 @@ pub fn query_ray_bundle(
     // 1 / scale through the x87 stack (a double, then stored as a float).
     let inverse = (1.0f64 / f64::from(scale)) as f32;
     st(e, this_addr + 0x20, splat(inverse.to_bits()));
-    let step = (f64::from(scale) * e.mem.f64(SCALE_DOUBLE)) as f32;
+    let step = (x87_step(f64::from(scale)) * e.mem.f64(SCALE_DOUBLE)).single();
     let step_vec = splat(step.to_bits());
     let origin = ld(e, info.addr() + 0x10);
     let origin_x = shufps(origin, 0x00);

@@ -3,6 +3,7 @@ use crate::havok::wind_listener::with_aligned_frame;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 
 const FLOAT_ZERO: u32 = 0x0101_1d78;
 
@@ -120,7 +121,9 @@ pub fn hkp_simple_constraint_contact_mgr_add_contact_point_impl(
         let mut answered = false;
         if e.mem.u8(info + 0x6d) != 0 {
             let strength = e.mem.u8(properties + 0xd);
-            let level = store_float(rounded(f64::from(strength) * e.global::<f64>(ONE_OVER_128)));
+            let level = store_float(rounded(
+                (x87_step(f64::from(strength)) * e.global::<f64>(ONE_OVER_128)).value(),
+            ));
             let zero = x87_load32(e.global::<u32>(FLOAT_ZERO));
             if x87_load32(level) == zero
                 && e.mem.u16(body_a + 0x204) == 0

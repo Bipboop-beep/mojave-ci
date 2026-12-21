@@ -1,5 +1,6 @@
 use crate::forms::bgsbodypartdata::component;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -977,7 +978,7 @@ pub fn fn_004fdf60(e: &mut Engine, this: Ptr<BGSProjectile>) -> bool {
     let threshold = typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,
-        crate::crt::math::ftol2_sse(e, chance * scale)
+        crate::crt::math::ftol2_sse(e, (x87_step(chance) * scale).value())
     )
     .into_ret()
     .u32();

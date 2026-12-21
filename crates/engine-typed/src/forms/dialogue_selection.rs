@@ -452,9 +452,9 @@ pub fn pick_topic_info(
     e.with_stack(16, |e, list| {
         let mut candidates = Candidates::new(e, list);
         let mut node = engine_core::typed_call!(
-            crate::forms::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x005d_8a70,
-            crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(topic))
+            engine_core::typed::leaf::address_plus_2c(e, crate::word_as(topic))
         );
         while node != 0 && node_item(e, node) != 0 && !candidates.stopped {
             let entry = node_item(e, node);

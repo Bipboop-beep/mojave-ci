@@ -1021,7 +1021,8 @@ pub fn sky_update(e: &mut Engine, this: Ptr<Sky>, delta: f32) {
                 .ptr();
             let duration = e.mem.f32(duration.addr()) as f64;
             let thousand: f64 = e.global(THOUSAND_DOUBLE);
-            let remaining = 1.0 - elapsed / (duration * thousand);
+            let remaining =
+                (x87_step(1.0) - x87_step(elapsed) / (x87_step(duration) * thousand)).value();
             e.set(this, Sky::fFlash, remaining as f32);
         }
         if (e.get(this, Sky::fFlash) as f64) < zero {
@@ -1334,9 +1335,9 @@ pub fn fn_0063b630(
     e.mem.set_f32(sample.addr() + 0x10, first_scaled);
     e.mem.set_f32(sample.addr() + 0x14, second_scaled);
     let rest = (x87_step(1.0) - percent as f64).value();
-    let third = (rest * e.mem.f32(sample.addr() + 0x18) as f64) as f32;
+    let third = (x87_step(rest) * e.mem.f32(sample.addr() + 0x18) as f64).single();
     e.mem.set_f32(sample.addr() + 0x18, third);
-    let fourth = (rest * e.mem.f32(sample.addr() + 0x1c) as f64) as f32;
+    let fourth = (x87_step(rest) * e.mem.f32(sample.addr() + 0x1c) as f64).single();
     e.mem.set_f32(sample.addr() + 0x1c, fourth);
 }
 
@@ -1350,7 +1351,7 @@ pub fn fn_0063b9b0(e: &mut Engine, this: Ptr<Sky>) -> f32 {
         let begin = e.call(SKY_SUNRISE_BEGIN, &args![this]).f64();
         let setting: Ptr = e.call(SETTING_FLOAT_VALUE, &args![TIME_SETTING]).ptr();
         let margin = e.mem.f32(setting.addr()) as f64;
-        let value = (begin - margin) as f32;
+        let value = (x87_step(begin) - margin).single();
         let clamped = e.call(MAX_FLOAT, &args![0.0f32, value]).f32();
         e.set_global(SUNRISE_BEGIN_CACHE, clamped);
         let flags = e.get(this, Sky::uiFlags);
@@ -1370,7 +1371,7 @@ pub fn fn_0063ba30(e: &mut Engine, this: Ptr<Sky>) -> f32 {
         let end = e.call(SKY_SUNSET_END, &args![this]).f64();
         let setting: Ptr = e.call(SETTING_FLOAT_VALUE, &args![TIME_SETTING]).ptr();
         let margin = e.mem.f32(setting.addr()) as f64;
-        let value = (margin + end) as f32;
+        let value = (x87_step(margin) + end).single();
         let upper: f32 = e.global(0x0104_ede4);
         let clamped = e.call(MIN_FLOAT, &args![upper, value]).f32();
         e.set_global(SUNSET_END_CACHE, clamped);
@@ -1567,7 +1568,7 @@ pub fn fn_0063bce0(e: &mut Engine, this: Ptr<Sky>) {
             let mut near = e.call(CELL_FOG_NEAR, &args![cell]).f32();
             if near as f64 <= zero || far < near {
                 let factor: f64 = e.global(FOG_NEAR_FACTOR);
-                near = (far as f64 * factor) as f32;
+                near = (x87_step(far as f64) * factor).single();
             }
             e.set(this, Sky::fFogNear, near);
             e.set(this, Sky::fFogFar, far);
@@ -1588,8 +1589,12 @@ pub fn fn_0063bce0(e: &mut Engine, this: Ptr<Sky>) {
         let near_limit = e.mem.f32(setting.addr());
         let far = e.get(this, Sky::fFogFar);
         let near = e.get(this, Sky::fFogNear);
-        let ratio = ((far as f64 - camera_far as f64) / (far as f64 - near_limit as f64)) as f32;
-        let pulled = (near as f64 - (near as f64 - near_limit as f64) * ratio as f64) as f32;
+        let ratio = ((x87_step(far as f64) - camera_far as f64)
+            / (x87_step(far as f64) - near_limit as f64))
+            .single();
+        let pulled = (x87_step(near as f64)
+            - (x87_step(near as f64) - near_limit as f64) * ratio as f64)
+            .single();
         e.set(this, Sky::fFogNear, pulled);
         e.set(this, Sky::fFogFar, camera_far);
         let result = e.call(MIN_FLOAT, &args![camera_far, pulled]).f32();
@@ -1615,7 +1620,8 @@ fn fog_from_water(e: &mut Engine, this: Ptr<Sky>, water: u32, camera_height: f32
         surface = e.call(CELL_WATER_HEIGHT, &args![cell]).f32();
     }
     let depth_scale: f32 = e.global(WATER_DEPTH_SCALE);
-    let mut depth = ((surface as f64 - camera_height as f64) * depth_scale as f64) as f32;
+    let mut depth =
+        ((x87_step(surface as f64) - camera_height as f64) * depth_scale as f64).single();
     let limit: f64 = e.global(DOUBLE_ONE);
     if depth as f64 > limit {
         depth = 1.0;
@@ -1683,20 +1689,24 @@ fn fog_from_weather(e: &mut Engine, this: Ptr<Sky>, weather: Ptr) {
     let sunset_end = e.call(0x0063_ba30, &args![this]).f32();
     let hour = e.get(this, Sky::fCurrentGameHour);
     let blend: f32 = if sunrise_begin < hour && hour < sunrise_end {
-        ((hour as f64 - sunrise_begin as f64) / (sunrise_end as f64 - sunrise_begin as f64)) as f32
+        ((x87_step(hour as f64) - sunrise_begin as f64)
+            / (x87_step(sunrise_end as f64) - sunrise_begin as f64))
+            .single()
     } else if sunrise_end <= hour && hour <= sunset_begin {
         1.0
     } else if sunset_begin < hour && hour < sunset_end {
-        ((sunset_end as f64 - hour as f64) / (sunset_end as f64 - sunset_begin as f64)) as f32
+        ((x87_step(sunset_end as f64) - hour as f64)
+            / (x87_step(sunset_end as f64) - sunset_begin as f64))
+            .single()
     } else {
         0.0
     };
     let complement = (1.0 - blend as f64) as f32;
     let mix = |e: &mut Engine, from: Ptr, day: i32, night: i32| -> f64 {
         let first = e.call(0x0063_c420, &args![from, day]).f32();
-        let first = first as f64 * blend as f64;
+        let first = (x87_step(first as f64) * blend as f64).value();
         let second = e.call(0x0063_c420, &args![from, night]).f32();
-        second as f64 * complement as f64 + first
+        (x87_step(second as f64) * complement as f64 + first).value()
     };
     let fields = [
         (Sky::fFogNear, 0, 2),
@@ -1714,7 +1724,7 @@ fn fog_from_weather(e: &mut Engine, this: Ptr<Sky>, weather: Ptr) {
             let current = e.get(this, field);
             let scaled = (current as f64 * percent as f64) as f32;
             e.set(this, field, scaled);
-            let rest = 1.0 - e.get(this, Sky::fCurrentWeatherPct) as f64;
+            let rest = (x87_step(1.0) - e.get(this, Sky::fCurrentWeatherPct) as f64).value();
             let last_value = mix(e, last_weather, day, night);
             let result = last_value * rest + e.get(this, field) as f64;
             e.set(this, field, result as f32);
@@ -1840,7 +1850,7 @@ pub fn fn_0063c490(e: &mut Engine, this: Ptr<Sky>) {
 pub fn fn_0063c600(e: &mut Engine, angle: f32) -> f32 {
     let divisor: f32 = e.global(0x011c_cc50);
     let numerator: f64 = e.global(0x0102_8338);
-    let scaled = numerator / divisor as f64 * angle as f64;
+    let scaled = (x87_step(numerator) / divisor as f64 * angle as f64).value();
     let index = e.call(FTOL, &args![scaled]).u32() & 0x1ff;
     e.global(0x011f_52e0 + 4 * index)
 }
@@ -2499,7 +2509,7 @@ fn update_blend(e: &mut Engine, this: Ptr<Sky>, elapsed: f64) {
     e.set(
         this,
         Sky::fCurrentWeatherPct,
-        (elapsed / length as f64) as f32,
+        (x87_step(elapsed) / length as f64).single(),
     );
 }
 
@@ -2507,7 +2517,7 @@ fn update_blend(e: &mut Engine, this: Ptr<Sky>, elapsed: f64) {
 fn accelerate_blend(e: &mut Engine, this: Ptr<Sky>) {
     let pct = e.get(this, Sky::fCurrentWeatherPct);
     let begin = e.get(this, Sky::fAccelBeginPct);
-    let diff = pct as f64 - begin as f64;
+    let diff = (x87_step(pct as f64) - begin as f64).value();
     let slot: Ptr = e
         .call(SETTING_FLOAT_VALUE, &args![TRANSITION_ACCELERATION_SETTING])
         .ptr();
@@ -2516,7 +2526,7 @@ fn accelerate_blend(e: &mut Engine, this: Ptr<Sky>) {
     e.set(
         this,
         Sky::fCurrentWeatherPct,
-        ((acceleration as f64 + 1.0) * diff + begin as f64) as f32,
+        ((x87_step(acceleration as f64) + 1.0) * diff + begin as f64).single(),
     );
 }
 
@@ -2629,13 +2639,13 @@ fn other_weather(e: &mut Engine, this: Ptr<Sky>, sound: Ptr<SkySound>) -> Ptr {
 /// `(pct - start) / (1 - start)` of two `float`s, rounded to `float`: how far
 /// past `start` the blend is.
 fn rise_fraction(pct: f32, start: f32) -> f32 {
-    ((pct as f64 - start as f64) / (1.0 - start as f64)) as f32
+    ((x87_step(pct as f64) - start as f64) / (x87_step(1.0) - start as f64)).single()
 }
 
 /// `1 - pct / end` of two `float`s, rounded to `float`: how far the blend is
 /// from `end` when it falls.
 fn fall_fraction(pct: f32, end: f32) -> f32 {
-    (1.0 - pct as f64 / end as f64) as f32
+    (x87_step(1.0) - x87_step(pct as f64) / end as f64).single()
 }
 
 // Translated from 0063d5e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3588,39 +3598,40 @@ pub fn sky_update_hdr_values(e: &mut Engine, this: Ptr<Sky>) {
         // Dawn: two forms, the blend peaks at the middle of the transition.
         second = true;
         index_first = 0;
-        let span = ((sunrise_end as f64 - sunrise_begin as f64) * half) as f32;
+        let span = ((x87_step(sunrise_end as f64) - sunrise_begin as f64) * half).single();
         let middle = (sunrise_begin as f64 + span as f64) as f32;
         let distance = if middle > hour {
             index_second = 3;
-            middle as f64 - hour as f64
+            (x87_step(middle as f64) - hour as f64).value()
         } else {
             index_second = 1;
-            hour as f64 - middle as f64
+            (x87_step(hour as f64) - middle as f64).value()
         };
-        blend = (1.0 - distance / span as f64) as f32;
+        blend = (x87_step(1.0) - x87_step(distance) / span as f64).single();
     } else if sunrise_end < hour && noon > hour {
         second = true;
         (index_first, index_second) = high_noon_indexes(e, 0x0063_f385, (1, 4));
         let span = (noon as f64 - sunrise_end as f64) as f32;
-        blend = (1.0 - (noon as f64 - hour as f64) / span as f64) as f32;
+        blend = (x87_step(1.0) - (x87_step(noon as f64) - hour as f64) / span as f64).single();
     } else if hour > noon && sunset_begin > hour {
         second = true;
         (index_first, index_second) = high_noon_indexes(e, 0x0063_f3f7, (4, 1));
         let span = (sunset_begin as f64 - noon as f64) as f32;
-        blend = (1.0 - (sunset_begin as f64 - hour as f64) / span as f64) as f32;
+        blend =
+            (x87_step(1.0) - (x87_step(sunset_begin as f64) - hour as f64) / span as f64).single();
     } else if sunset_begin < hour && sunset_end > hour {
         second = true;
         index_first = 2;
-        let span = ((sunset_end as f64 - sunset_begin as f64) * half) as f32;
+        let span = ((x87_step(sunset_end as f64) - sunset_begin as f64) * half).single();
         let middle = (sunset_begin as f64 + span as f64) as f32;
         let distance = if middle > hour {
             index_second = 1;
-            middle as f64 - hour as f64
+            (x87_step(middle as f64) - hour as f64).value()
         } else {
             index_second = 3;
-            hour as f64 - middle as f64
+            (x87_step(hour as f64) - middle as f64).value()
         };
-        blend = (1.0 - distance / span as f64) as f32;
+        blend = (x87_step(1.0) - x87_step(distance) / span as f64).single();
     } else if sunset_end <= hour || sunrise_begin >= hour {
         index_first = 3;
     } else {
@@ -3640,7 +3651,7 @@ pub fn sky_update_hdr_values(e: &mut Engine, this: Ptr<Sky>) {
         drive_image_space(
             e,
             instance,
-            ((1.0 - blend as f64) * pct as f64) as f32,
+            ((x87_step(1.0) - blend as f64) * pct as f64).single(),
             form,
         );
     } else {
@@ -3656,7 +3667,7 @@ pub fn sky_update_hdr_values(e: &mut Engine, this: Ptr<Sky>) {
         drive_image_space(
             e,
             instance,
-            ((1.0 - pct as f64) * blend as f64) as f32,
+            ((x87_step(1.0) - pct as f64) * blend as f64).single(),
             form,
         );
         if second {
@@ -3665,7 +3676,7 @@ pub fn sky_update_hdr_values(e: &mut Engine, this: Ptr<Sky>) {
             drive_image_space(
                 e,
                 instance,
-                ((1.0 - pct as f64) * (1.0 - blend as f64)) as f32,
+                ((x87_step(1.0) - pct as f64) * (x87_step(1.0) - blend as f64)).single(),
                 form,
             );
         } else {

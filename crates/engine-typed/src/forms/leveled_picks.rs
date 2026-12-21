@@ -541,9 +541,9 @@ pub fn fn_0050bd60(
     let mut best_level = 0i32;
     let mut best_node = 0u32;
     let mut node = engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(list))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(list))
     );
     while node != 0 {
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));

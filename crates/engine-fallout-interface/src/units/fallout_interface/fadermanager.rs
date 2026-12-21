@@ -15,6 +15,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The fader table: three entries of [`FaderData`] (0x1c bytes each).
 const FADERS: u32 = 0x011d_8828;
@@ -375,8 +376,8 @@ pub fn fader_manager_create_fader(
         let texture_coordinates = new_element_array(e, 8);
         let triangles = e.call(BYTES_ALLOC, &args![0xcu32]).u32();
         let half: f64 = e.global(HALF);
-        let half_width = (e.call(SCREEN_WIDTH, &args![]).i32() as f64 * half) as f32;
-        let half_height = (e.call(SCREEN_HEIGHT, &args![]).i32() as f64 * half) as f32;
+        let half_width = (x87_step(e.call(SCREEN_WIDTH, &args![]).i32() as f64) * half).single();
+        let half_height = (x87_step(e.call(SCREEN_HEIGHT, &args![]).i32() as f64) * half).single();
         store_point3(e, local(0xb0), vertices, -half_width, 0.0, half_height);
         store_point3(
             e,
@@ -601,7 +602,8 @@ pub fn fader_manager_update_faders(e: &mut Engine, _this: Ptr<FaderManager>, _un
                     let frame_time = frame_time(e);
                     let duration = e.get(slot, FaderData::fDuration);
                     let alpha = e.get(slot, FaderData::fAlpha);
-                    let mut alpha = (frame_time as f64 / duration as f64 + alpha as f64) as f32;
+                    let mut alpha =
+                        (x87_step(frame_time as f64) / duration as f64 + alpha as f64).single();
                     if alpha as f64 > one {
                         alpha = 1.0;
                     }
@@ -624,7 +626,9 @@ pub fn fader_manager_update_faders(e: &mut Engine, _this: Ptr<FaderManager>, _un
                     let frame_time = frame_time(e);
                     let duration = e.get(slot, FaderData::fDuration);
                     let alpha = e.get(slot, FaderData::fAlpha);
-                    let alpha = (alpha as f64 - frame_time as f64 / duration as f64) as f32;
+                    let alpha = (x87_step(alpha as f64)
+                        - x87_step(frame_time as f64) / duration as f64)
+                        .single();
                     e.set(slot, FaderData::fAlpha, alpha);
                 }
                 if (e.get(slot, FaderData::fAlpha) as f64) < zero {

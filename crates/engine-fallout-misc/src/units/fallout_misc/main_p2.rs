@@ -39,6 +39,7 @@ use super::main::*;
 use crate::prelude::*;
 use crate::types::NiTArray;
 use engine_core::stage_time::{self, Column, Point};
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------------
 // Callees outside this file, by exe address.
@@ -4477,9 +4478,10 @@ fn text_not_empty(e: &Engine, text: u32) -> bool {
 /// double at `0x01016968`) as floats at `position`.
 fn place_at_cell_coordinates(e: &mut Engine, position: u32, x: i32, y: i32) {
     let bias: f64 = e.global(0x0101_6968);
-    e.mem.set_f32(position, ((x << 12) as f64 + bias) as f32);
     e.mem
-        .set_f32(position + 4, ((y << 12) as f64 + bias) as f32);
+        .set_f32(position, (x87_step((x << 12) as f64) + bias).single());
+    e.mem
+        .set_f32(position + 4, (x87_step((y << 12) as f64) + bias).single());
     e.mem.set_f32(position + 8, 0.0);
 }
 

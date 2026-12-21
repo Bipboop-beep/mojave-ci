@@ -3566,8 +3566,10 @@ pub fn fn_00d7a5a0(
         if mask == 3 {
             return false;
         }
-        if fld(distances[1]) * fld(distances[0]) < 0.0 {
-            let parameter = (fld(distances[0]) / (fld(distances[0]) - fld(distances[1]))) as f32;
+        if (x87_step(fld(distances[1])) * fld(distances[0])).value() < 0.0 {
+            let parameter = (x87_step(fld(distances[0]))
+                / (x87_step(fld(distances[0])) - fld(distances[1])))
+            .single();
             if fld(distances[0]) < 0.0 {
                 e.mem.set_f32(t_in.addr(), parameter);
             } else {
@@ -4011,10 +4013,11 @@ pub fn fn_00d7b160(e: &mut Engine, data: u32, low: i32, high: i32, extra: u32) {
         let mut left = low;
         let mut right = high;
         loop {
-            while (fld(e.mem.f32(record(left) + 8)) - pivot) * minus_one > 0.0 {
+            while ((x87_step(fld(e.mem.f32(record(left) + 8))) - pivot) * minus_one).value() > 0.0 {
                 left += 1;
             }
-            while (pivot - fld(e.mem.f32(record(right) + 8))) * minus_one > 0.0 {
+            while ((x87_step(pivot) - fld(e.mem.f32(record(right) + 8))) * minus_one).value() > 0.0
+            {
                 right -= 1;
             }
             if right < left {
@@ -4058,10 +4061,10 @@ pub fn fn_00d7b270(e: &mut Engine, data: u32, low: i32, high: i32, extra: u32) {
         let mut left = low;
         let mut right = high;
         loop {
-            while fld(e.mem.f32(record(left) + 4)) - pivot > 0.0 {
+            while (x87_step(fld(e.mem.f32(record(left) + 4))) - pivot).value() > 0.0 {
                 left += 1;
             }
-            while pivot - fld(e.mem.f32(record(right) + 4)) > 0.0 {
+            while (x87_step(pivot) - fld(e.mem.f32(record(right) + 4))).value() > 0.0 {
                 right -= 1;
             }
             if right < left {
@@ -4127,7 +4130,7 @@ fn grid_coordinate(e: &mut Engine, limits: &GridLimits, value: f32) -> i32 {
     } else {
         (x87_quiet(e.mem.f32(HALF_FLOAT)), m)
     };
-    let sum = fld(rounding) + fld(base);
+    let sum = (x87_step(fld(rounding)) + fld(base)).value();
     e.call(FTOL, &args![sum]).i32()
 }
 
@@ -5153,7 +5156,7 @@ fn mass_properties_solid(e: &mut Engine, implementation: u32, frame: u32) {
         let (bx, by, bz) = (fld(b[0]), fld(b[1]), fld(b[2]));
         let (cx, cy, cz) = (fld(c[0]), fld(c[1]), fld(c[2]));
         let d = fld(determinant);
-        let twice = |value: f64| value + value;
+        let twice = |value: f64| (x87_step(value) + value).value();
         // 00d7b8b4: the sum kept at `frame + 0x80`.
         let t = cx * bx + bx * ax;
         let t = t + cx * ax;
@@ -5208,12 +5211,13 @@ fn mass_properties_solid(e: &mut Engine, implementation: u32, frame: u32) {
         triangle = e.mem.u32(triangle);
     }
     let volume_sum = fld(total_volume);
-    let reciprocal = (1.0 / (e.global::<f64>(REFERENCE_SCALE_DOUBLE) * volume_sum)) as f32;
-    let half_area = fld(total_area) * e.global::<f64>(HALF_DOUBLE);
+    let reciprocal =
+        (x87_step(1.0) / (x87_step(e.global::<f64>(REFERENCE_SCALE_DOUBLE)) * volume_sum)).single();
+    let half_area = (x87_step(fld(total_area)) * e.global::<f64>(HALF_DOUBLE)).value();
     let new_centre = add(mul(splat(reciprocal), centre_sum), centroid);
     e.mem.set_f32(implementation + 0x1a4, half_area as f32);
     store_vec(e, implementation + 0x150, new_centre);
-    let volume = (volume_sum / e.global::<f64>(VOLUME_DIVISOR)) as f32;
+    let volume = (x87_step(volume_sum) / e.global::<f64>(VOLUME_DIVISOR)).single();
     e.mem.set_f32(implementation + 0x1a0, volume);
     if !(fld(volume) > f64::from(e.mem.f32(PLANE_EPSILON))) {
         e.call(
@@ -5229,8 +5233,9 @@ fn mass_properties_solid(e: &mut Engine, implementation: u32, frame: u32) {
         return;
     }
     let delta = sub(new_centre, centroid);
-    let tenth = (1.0 / (volume_sum * e.global::<f64>(MOMENT_TEN))) as f32;
-    let twentieth = (1.0 / (volume_sum * e.global::<f64>(MOMENT_TWENTY))) as f32;
+    let tenth = (x87_step(1.0) / (x87_step(volume_sum) * e.global::<f64>(MOMENT_TEN))).single();
+    let twentieth =
+        (x87_step(1.0) / (x87_step(volume_sum) * e.global::<f64>(MOMENT_TWENTY))).single();
     let first = mul(splat(tenth), first_moments);
     let (m88, m84, m80) = (fld(first[2]), fld(first[1]), fld(first[0]));
     let second = mul(splat(twentieth), second_moments);
@@ -5347,12 +5352,12 @@ fn mass_properties_polygon(e: &mut Engine, implementation: u32) {
                 let area = fld(sum3(mul(cross, normal))).abs() as f32;
                 let both = add(second, first);
                 total = x87_quiet((fld(area) + fld(total)) as f32);
-                let weight = (fld(area) * third) as f32;
+                let weight = (x87_step(fld(area)) * third).single();
                 sum = add(mul(splat(weight), both), sum);
             }
         }
         e.mem.set_u8(implementation + 0x1b4, 1);
-        let half = fld(total) * e.global::<f64>(HALF_DOUBLE);
+        let half = (x87_step(fld(total)) * e.global::<f64>(HALF_DOUBLE)).value();
         e.mem.set_f32(implementation + 0x1a4, half as f32);
         e.mem.set_u32(implementation + 0x170, 0x3f80_0000);
         let reciprocal = (1.0 / fld(total)) as f32;
@@ -5822,10 +5827,14 @@ pub fn fn_00d7f090(
                                     extent_one = width_one;
                                     axis_two = load_vec(e, second_axis);
                                     extent_two = width_two;
-                                    let sum = fld(e.mem.f32(high_one)) + fld(e.mem.f32(low_one));
-                                    centre_one = (half * sum) as f32;
-                                    let sum = fld(e.mem.f32(high_two)) + fld(e.mem.f32(low_two));
-                                    centre_two = (half * sum) as f32;
+                                    let sum = (x87_step(fld(e.mem.f32(high_one)))
+                                        + fld(e.mem.f32(low_one)))
+                                    .value();
+                                    centre_one = (x87_step(half) * sum).single();
+                                    let sum = (x87_step(fld(e.mem.f32(high_two)))
+                                        + fld(e.mem.f32(low_two)))
+                                    .value();
+                                    centre_two = (x87_step(half) * sum).single();
                                 }
                             }
                         }
@@ -5880,10 +5889,12 @@ pub fn fn_00d7f090(
                         extent_one = width_plane;
                         axis_two = load_vec(e, first_axis);
                         extent_two = width_across;
-                        let sum = fld(e.mem.f32(high_two)) + fld(e.mem.f32(low_two));
-                        centre_one = (half * sum) as f32;
-                        let sum = fld(e.mem.f32(high_one)) + fld(e.mem.f32(low_one));
-                        centre_two = (half * sum) as f32;
+                        let sum =
+                            (x87_step(fld(e.mem.f32(high_two))) + fld(e.mem.f32(low_two))).value();
+                        centre_one = (x87_step(half) * sum).single();
+                        let sum =
+                            (x87_step(fld(e.mem.f32(high_one))) + fld(e.mem.f32(low_one))).value();
+                        centre_two = (x87_step(half) * sum).single();
                     }
                 }
                 index += 1;
@@ -5891,8 +5902,8 @@ pub fn fn_00d7f090(
         }
     });
     let half: f64 = e.global(HALF_DOUBLE);
-    let half_one = (half * fld(extent_one)) as f32;
-    let half_two = (half * fld(extent_two)) as f32;
+    let half_one = (x87_step(half) * fld(extent_one)).single();
+    let half_two = (x87_step(half) * fld(extent_two)).single();
     let direction_vector = load_vec(e, direction.addr());
     let frame = frame_out.addr();
     let offset = add(
@@ -7538,10 +7549,10 @@ fn build_domain_grid(e: &mut Engine, implementation: u32, points: u32, count: i3
                 Some(0x00d8_17a8),
             );
         }
-        if fld(high[lane]) - fld(low[lane]) < minimum_width {
-            let middle = ((fld(high[lane]) + fld(low[lane])) * half) as f32;
+        if (x87_step(fld(high[lane])) - fld(low[lane])).value() < minimum_width {
+            let middle = ((x87_step(fld(high[lane])) + fld(low[lane])) * half).single();
             let lowest = x87_quiet(low[lane]);
-            let below = (fld(middle) - minimum_width) as f32;
+            let below = (x87_step(fld(middle)) - minimum_width).single();
             let new_low = if fld(below) > fld(lowest) {
                 lowest
             } else {
@@ -7549,7 +7560,7 @@ fn build_domain_grid(e: &mut Engine, implementation: u32, points: u32, count: i3
             };
             low[lane] = x87_quiet(new_low);
             let highest = x87_quiet(high[lane]);
-            let above = (fld(middle) + minimum_width) as f32;
+            let above = (x87_step(fld(middle)) + minimum_width).single();
             let new_high = if fld(above) < fld(highest) {
                 highest
             } else {

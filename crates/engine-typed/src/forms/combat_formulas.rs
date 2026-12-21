@@ -28,6 +28,7 @@
 //! The truncations are the exe's `FISTP` under the chopping control word it sets
 //! ([`x87_fistp64_chop`]) or the C runtime's typed `_ftol2_sse`.
 
+use crate::forms::impact_records::random;
 use crate::{ai, crt, draw_f, game_update, pathing};
 use engine_core::x87::{x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_store32, x87_sub};
 use engine_core::{args, typed_call, Engine, Ptr};
@@ -168,14 +169,6 @@ fn integer_setting(e: &Engine, setting: u32) -> i32 {
 
 fn double(e: &Engine, addr: u32) -> f64 {
     e.mem.f64(addr)
-}
-
-fn random(e: &mut Engine) -> u32 {
-    engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0048_7f50,
-        crate::forms::leveled_list::random_number(e)
-    )
 }
 
 fn player(e: &Engine) -> u32 {

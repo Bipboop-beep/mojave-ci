@@ -1,6 +1,7 @@
 //! `BSLookIKNote`: a note that starts and stops an arm's look IK.
 
 use super::FAMILY;
+use crate::animation::accum_blend::append_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_load32;
 use engine_core::{args, typed_call, Engine};
@@ -198,28 +199,6 @@ const NONE_TEXT: u32 = 0x0102_909c;
 /// `NiTArray`'s size slot and element setter.
 const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
-
-/// The inline append of a viewer string (`NiTPrimitiveArray<char*>`: size `u16` +0xA, capacity
-/// +0x8, growth step +0xE): `text` goes into the stack word at `slot`; when the size has reached
-/// the capacity the array is resized to the step plus the size; then the string is stored at the
-/// old size.
-fn append_viewer_string(e: &mut Engine, strings: Ptr, slot: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings.addr().wrapping_add(0xa)));
-    e.mem.set_u32(slot, text);
-    if size >= u32::from(e.mem.u16(strings.addr().wrapping_add(8))) {
-        let step = u32::from(e.mem.u16(strings.addr().wrapping_add(0xe)));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(strings),
-                crate::word_as(step.wrapping_add(size))
-            )
-        );
-    }
-    e.call(STRINGS_SET_AT, &args![strings, size, slot]);
-}
 
 // Typed from 00a441f0
 /// `BSLookIKNote::GetViewerStrings`: `BSAnimNote`'s strings, `"Gain"` with the gain, then the

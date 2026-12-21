@@ -6,6 +6,7 @@ use crate::prelude::*;
 use crate::units::havok_sdk::hkgeometryprocessing::{
     add4, float_to_x87, load_bits, load_vec4, mul4, store_vec4, x87_to_float, X87,
 };
+use engine_core::x87::x87_step;
 
 /// The `float` `00df3170` splats (`010cd644`).
 const SCALE_FLOAT: u32 = 0x010c_d644;
@@ -1070,7 +1071,7 @@ pub fn hk_kd_tree_builder_split_tree_building(
         for i in 0..3usize {
             for j in i..4usize {
                 let term = abs_difference(groups[i], groups[j]);
-                score = x87_to_float(float_to_x87(score) + float_to_x87(term));
+                score = x87_to_float((x87_step(float_to_x87(score)) + float_to_x87(term)).value());
             }
         }
         if score < best_score {

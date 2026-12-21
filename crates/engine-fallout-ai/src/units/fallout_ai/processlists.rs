@@ -37,6 +37,7 @@
 use crate::prelude::*;
 use crate::types::BSSimpleArray;
 use crate::units::fallout_ai::actor::Actor;
+use engine_core::x87::x87_step;
 
 /// The game's one `ProcessLists` object.
 pub(crate) const PROCESS_LISTS: u32 = 0x011e_0e80;
@@ -1835,7 +1836,7 @@ fn handle_temp_change_actor(e: &mut Engine, this: Ptr<ProcessLists>, high: u32) 
                 let process = actor_process(e, high);
                 let death_time = e.vcall(process, 0x69c, &[]).f32();
                 let ticks = e.call(0x0052_6100, &[]).u32();
-                let deadline = ticks as f64 + death_time as f64;
+                let deadline = (x87_step(ticks as f64) + death_time as f64).value();
                 let now = e.call(0x0086_7e30, &args![CALENDAR]).u32();
                 if now as f64 > deadline {
                     let zone = e.call(0x0056_7d20, &args![high]).u32();

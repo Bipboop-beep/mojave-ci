@@ -176,7 +176,17 @@ fn set_info_unsupported_form(e: &mut Engine) -> bool {
 fn set_info_player_action(e: &mut Engine, action: u32) {
     let duration: f32 = quiet_f32(e.global(0x0101_7b78));
     let player = current_player(e);
-    e.call(0x0096_3eb0, &args![player, action, duration, 0_u32]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_3eb0,
+        crate::ai::playercharacter_p3::fn_00963eb0(
+            e,
+            crate::word_as(player),
+            crate::word_as(action),
+            crate::word_as(duration),
+            crate::word_as(0_u32)
+        )
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x0097_81a0,
@@ -255,7 +265,7 @@ fn set_info_tile_alpha(e: &mut Engine, offset: u32) {
     .into_ret()
     .u32();
     let opacity = quiet_f32(e.mem.f32(opacity_setting));
-    let alpha = (f64::from(opacity) * e.global::<f64>(0x0101_e568)) as f32;
+    let alpha = (x87_step(f64::from(opacity)) * e.global::<f64>(0x0101_e568)).single();
     let target_tile = hud_field(e, offset);
     hud_set_float(e, target_tile, 0xfa9, alpha);
 }
@@ -692,7 +702,7 @@ fn set_info_inventory_action(
         .into_ret()
         .u32();
         let opacity = quiet_f32(e.mem.f32(opacity_setting));
-        let alpha = (f64::from(opacity) * e.global::<f64>(0x0101_e568)) as f32;
+        let alpha = (x87_step(f64::from(opacity)) * e.global::<f64>(0x0101_e568)).single();
         let alpha_trait = typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_1860,
@@ -1746,7 +1756,11 @@ pub fn hud_main_menu_set_menu_mode(e: &mut Engine, requested_mode: i32) {
         );
     }
     if mode == 1 {
-        let top_menu = e.call(0x0070_23c0, &args![]).u32();
+        let top_menu = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_23c0,
+            crate::interface::interface_cpp::interface_get_top_menu_id(e)
+        );
         mode = match top_menu {
             0 | 0x3ec => {
                 let player = e.mem.u32(0x011d_ea3c);
@@ -2000,7 +2014,7 @@ pub fn hud_main_menu_set_menu_mode(e: &mut Engine, requested_mode: i32) {
     .into_ret()
     .f64() as f32;
     let value = if mode == 6 {
-        (f64::from(value) - e.global::<f64>(0x0107_3488)) as f32
+        (x87_step(f64::from(value)) - e.global::<f64>(0x0107_3488)).single()
     } else {
         value
     };
@@ -2139,7 +2153,7 @@ pub fn hud_main_menu_heading_between_locations(e: &mut Engine, from: Ptr, to: Pt
             .f32();
             if y < 0.0 {
                 let pi: f64 = e.global(0x0101_ff40);
-                radians = (f64::from(radians) + pi) as f32;
+                radians = (x87_step(f64::from(radians)) + pi).single();
             }
         } else if x < 0.0 {
             radians = e.global(0x0102_b3c8);
@@ -2152,7 +2166,7 @@ pub fn hud_main_menu_heading_between_locations(e: &mut Engine, from: Ptr, to: Pt
         .into_ret()
         .f32();
         let degrees_per_radian: f64 = e.global(0x0102_f248);
-        f64::from((f64::from(clamped) * degrees_per_radian) as f32)
+        f64::from((x87_step(f64::from(clamped)) * degrees_per_radian).single())
     })
 }
 
@@ -2663,7 +2677,8 @@ pub fn hud_main_menu_show_subtitle(
                 )
                 .into_ret()
                 .i32();
-                let duration = (f64::from(duration_ms) / e.global::<f64>(0x0101_7b70)) as f32;
+                let duration =
+                    (x87_step(f64::from(duration_ms)) / e.global::<f64>(0x0101_7b70)).single();
                 e.mem.set_f32(subtitle + 0x108, duration);
                 if f64::from(duration) == e.global::<f64>(0x0101_2060) {
                     let length = typed_call!(
@@ -3260,11 +3275,11 @@ pub fn fn_00773e90(
     e.mem.set_u32(0x011d_9b00, now);
     let rate: f32 = e.global(0x0101_6248);
     let alpha = e.mem.f32(0x011d_9b04);
-    let change = f64::from(elapsed) * f64::from(rate);
+    let change = (x87_step(f64::from(elapsed)) * f64::from(rate)).value();
     let next = if e.mem.u8(0x011d_9afc) != 0 {
-        (f64::from(alpha) - change) as f32
+        (x87_step(f64::from(alpha)) - change).single()
     } else {
-        (f64::from(alpha) + change) as f32
+        (x87_step(f64::from(alpha)) + change).single()
     };
     e.mem.set_f32(0x011d_9b04, next);
     if next >= e.global::<f64>(0x0101_e568) as f32 {
@@ -3570,7 +3585,7 @@ fn sneak_alpha(e: &mut Engine) -> f32 {
     )
     .into_ret()
     .u32();
-    (f64::from(e.mem.f32(setting)) * e.global::<f64>(0x0101_e568)) as f32
+    (x87_step(f64::from(e.mem.f32(setting))) * e.global::<f64>(0x0101_e568)).single()
 }
 
 fn sneak_set_label(e: &mut Engine, setting: u32) {
@@ -3794,7 +3809,8 @@ pub fn fn_007721c0(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     )
     .into_ret()
     .u32();
-    let alpha = (f64::from(e.mem.f32(alpha_setting)) * e.global::<f64>(0x0101_e568)) as f32;
+    let alpha =
+        (x87_step(f64::from(e.mem.f32(alpha_setting))) * e.global::<f64>(0x0101_e568)).single();
     let player = e.mem.u32(0x011d_ea3c);
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
     let item_change = e.vcall(process, 0x148, &args![]).u32();
@@ -4058,9 +4074,9 @@ pub fn fn_007721c0(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         }
         let change = condition_flash_step(e, alpha);
         let next = if e.mem.u8(0x011a_0114) != 0 {
-            (f64::from(current_alpha) - change) as f32
+            (x87_step(f64::from(current_alpha)) - change).single()
         } else {
-            (f64::from(current_alpha) + change) as f32
+            (x87_step(f64::from(current_alpha)) + change).single()
         };
         e.mem.set_f32(0x011d_9ae4, next);
     } else {
@@ -4610,9 +4626,29 @@ pub fn hud_main_menu_set_info_for_ref(
     }
 
     let player = current_player(e);
-    let perceived = if e.call(0x0096_7090, &args![player, reference]).u32() != 0 {
+    let perceived = if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_7090,
+        crate::ai::playercharacter_p3::player_character_is_actor_perceived(
+            e,
+            crate::word_as(player),
+            crate::word_as(reference)
+        )
+    )
+    .addr()
+        != 0
+    {
         let player = current_player(e);
-        let perception = e.call(0x0096_7090, &args![player, reference]).u32();
+        let perception = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_7090,
+            crate::ai::playercharacter_p3::player_character_is_actor_perceived(
+                e,
+                crate::word_as(player),
+                crate::word_as(reference)
+            )
+        )
+        .addr();
         e.mem.u8(perception + 4) != 0
     } else {
         false
@@ -4843,17 +4879,41 @@ pub fn hud_main_menu_set_info_for_ref(
         0
     };
     let player = current_player(e);
-    let first_access = e.call(0x0096_6c60, &args![player, reference]).u32();
+    let first_access = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_6c60,
+        crate::ai::playercharacter_p3::player_character_get_terminal_access(
+            e,
+            crate::word_as(player),
+            crate::word_as(reference)
+        )
+    );
     let access = if first_access == 2 {
         true
     } else {
         let player = current_player(e);
-        let second_access = e.call(0x0096_6c60, &args![player, reference]).u32();
+        let second_access = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_6c60,
+            crate::ai::playercharacter_p3::player_character_get_terminal_access(
+                e,
+                crate::word_as(player),
+                crate::word_as(reference)
+            )
+        );
         if second_access == 3 {
             true
         } else {
             let player = current_player(e);
-            e.call(0x0096_6c60, &args![player, reference]).u32() == 4
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_6c60,
+                crate::ai::playercharacter_p3::player_character_get_terminal_access(
+                    e,
+                    crate::word_as(player),
+                    crate::word_as(reference)
+                )
+            ) == 4
         }
     };
     let hide_lock = (!terminal || !access)
@@ -5162,7 +5222,7 @@ pub fn hud_main_menu_set_info_for_ref(
     let player = current_player(e);
     let heading = e.vcall(player, 0x2bc, &args![0_u32]).f64();
     let degrees_per_radian: f64 = e.global(0x0102_f248);
-    let _player_heading = quiet_f32((heading * degrees_per_radian) as f32);
+    let _player_heading = quiet_f32((x87_step(heading) * degrees_per_radian).single());
     let mut _target_heading = 0.0_f32;
     if hud_field(e, 0x21c) != 0 {
         let target = hud_field(e, 0x21c);
@@ -5747,10 +5807,27 @@ pub fn hud_main_menu_update_quest_text(e: &mut Engine, this: Ptr<HUDMainMenu>) {
             )
             .into_ret()
             .u32();
-            let normal_state = e.call(0x0070_23a0, &args![interface]).bool();
+            let normal_state = engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_23a0,
+                crate::interface::interface_cpp::fn_007023a0(e, crate::word_as(interface))
+            );
             let unobstructed = !normal_state
-                || e.call(0x0070_2680, &args![0x3f1_u32, 0_u32]).bool()
-                || e.call(0x0070_3d50, &args![]).bool();
+                || engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_2680,
+                    crate::interface::interface_cpp::interface_is_menu_id_visible(
+                        e,
+                        crate::word_as(0x3f1_u32),
+                        crate::word_as(0_u32)
+                    )
+                ))
+                .bool()
+                || engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_3d50,
+                    crate::interface::interface_cpp::interface_is_console_visible(e)
+                );
             if unobstructed
                 && typed_call!(
                     leaf::FAMILY,
@@ -5774,7 +5851,12 @@ pub fn hud_main_menu_update_quest_text(e: &mut Engine, this: Ptr<HUDMainMenu>) {
                 crate::word_as(e.mem.u32(hud + 0x60))
             )
         );
-    } else if !e.call(0x0070_2450, &args![0x418_u32]).bool()
+    } else if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_2450,
+        crate::interface::interface_cpp::interface_is_top_menu_id(e, crate::word_as(0x418_u32))
+    ))
+    .bool()
         && (e.inline_helper().call(0x0077_3650, &args![this]).bool()
             || !typed_call!(
                 leaf::FAMILY,
@@ -6477,7 +6559,7 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
             )
             .into_ret()
             .f64();
-            let icon_x = (icon_x - e.global::<f64>(0x0102_fc70)) as f32;
+            let icon_x = (x87_step(icon_x) - e.global::<f64>(0x0102_fc70)).single();
             hud_set_float(e, icon_tile, 0xfa1, icon_x);
             hud_trait(e, icon_tile, 0xfa3, 1);
             hud_trait(e, marker_tile, 0xfb9, 7);
@@ -6486,7 +6568,15 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
             hud_trait(e, marker_tile, 0xfba, (screen_width / 3) as u32);
             e.with_stack(0x104, |e, name| {
                 e.call(0x0040_6d00, &args![name, 0x104_u32, 0x0107_3744_u32, 0_u32]);
-                e.call(0x0070_7e10, &args![marker_tile, name]);
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_7e10,
+                    crate::interface::interface_cpp_p2::fn_00707e10(
+                        e,
+                        crate::word_as(marker_tile),
+                        crate::word_as(name)
+                    )
+                );
             });
             e.inline_helper().call(
                 0x0077_4800,
@@ -6706,8 +6796,9 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
         let half_second = e.global::<f32>(0x0101_6248);
         let alpha = e.global::<f32>(0x011d_979c);
         reminder_fade(e, markers[0], 0xfa9, 0.0, alpha, half_second);
-        let seconds =
-            (f64::from(reminder_setting(e, 0x011d_4cc0)) * e.global::<f64>(0x0102_1928)) as f32;
+        let seconds = (x87_step(f64::from(reminder_setting(e, 0x011d_4cc0)))
+            * e.global::<f64>(0x0102_1928))
+        .single();
         let wait_trait = e.mem.u32(0x011d_9e70);
         reminder_fade(e, markers[0], wait_trait, 0.0, 1.0, seconds);
         let alpha = e.global::<f32>(0x011d_979c);
@@ -6718,8 +6809,9 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
             let wait_trait = e.mem.u32(0x011d_9e70);
             reminder_fade(e, markers[1], wait_trait, 0.0, 1.0, seconds);
             if markers[2] != 0 {
-                let seconds = (f64::from(reminder_setting(e, 0x011d_4cc0))
-                    * e.global::<f64>(0x0101_1590)) as f32;
+                let seconds = (x87_step(f64::from(reminder_setting(e, 0x011d_4cc0)))
+                    * e.global::<f64>(0x0101_1590))
+                .single();
                 let wait_trait = e.mem.u32(0x011d_9e70);
                 reminder_fade(e, markers[2], wait_trait, 0.0, 1.0, seconds);
             }
@@ -6816,7 +6908,7 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
             )
             .into_ret()
             .f64();
-            let shift = x87_to_int(e, second_x - first_x);
+            let shift = x87_to_int(e, (x87_step(second_x) - first_x).value());
             let mut cursor = typed_call!(
                 leaf::FAMILY,
                 0x0055_9450,
@@ -6840,7 +6932,7 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
                 )
                 .into_ret()
                 .f64();
-                let end_x = (end_x - f64::from(shift)) as f32;
+                let end_x = (x87_step(end_x) - f64::from(shift)).single();
                 let start_x = typed_call!(
                     crate::dispatch::FAMILY,
                     0x00a0_11b0,
@@ -6992,10 +7084,19 @@ pub fn hud_main_menu_handle_cinematic_fade(e: &mut Engine, _this: Ptr<HUDMainMen
                         )
                     )
                     .addr();
-                    e.call(0x0070_7e10, &args![current, text]);
+                    engine_core::typed_call!(
+                        crate::interface::FAMILY,
+                        0x0070_7e10,
+                        crate::interface::interface_cpp_p2::fn_00707e10(
+                            e,
+                            crate::word_as(current),
+                            crate::word_as(text)
+                        )
+                    );
                     let seconds = reminder_setting(e, 0x011d_2238);
                     let setting = reminder_setting(e, 0x011d_9774);
-                    let alpha = (f64::from(setting) * e.global::<f64>(0x0101_e568)) as f32;
+                    let alpha =
+                        (x87_step(f64::from(setting)) * e.global::<f64>(0x0101_e568)).single();
                     reminder_fade(e, current, 0xfa9, 0.0, alpha, seconds);
                     hud_trait(e, current, 0x1004, 0);
                     continue;
@@ -7237,7 +7338,7 @@ fn xp_start_gain(e: &mut Engine, this: Ptr<HUDMainMenu>, total: i32, in_combat: 
         let target = if required_current == required_next {
             required_current as f32
         } else {
-            let current_xp = (xp_player_experience(e) - f64::from(total)) as f32;
+            let current_xp = (x87_step(xp_player_experience(e)) - f64::from(total)).single();
             let tile = xp_tile(e, this, 0xe4);
             let max_trait = e.mem.u32(0x011d_9e80);
             let max = typed_call!(
@@ -7795,11 +7896,30 @@ pub fn hud_main_menu_update_xp_meter(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     )
     .into_ret()
     .bool();
-    let menu_allowed = !e.call(0x0070_2360, &args![]).bool()
-        || e.call(0x0070_23c0, &args![]).u32() == 0x3f0
-        || e.call(0x0070_23c0, &args![]).u32() == 0x41f
-        || e.call(0x0070_23c0, &args![]).u32() == 0x421
-        || e.call(0x0070_23c0, &args![]).u32() == 0x3f1;
+    let menu_allowed = !engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_2360,
+        crate::interface::interface_cpp::interface_is_in_menu_mode(e)
+    ) || engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_23c0,
+        crate::interface::interface_cpp::interface_get_top_menu_id(e)
+    ) == 0x3f0
+        || engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_23c0,
+            crate::interface::interface_cpp::interface_get_top_menu_id(e)
+        ) == 0x41f
+        || engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_23c0,
+            crate::interface::interface_cpp::interface_get_top_menu_id(e)
+        ) == 0x421
+        || engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_23c0,
+            crate::interface::interface_cpp::interface_get_top_menu_id(e)
+        ) == 0x3f1;
     let visible = menu_allowed
         && typed_call!(
             leaf::FAMILY,
@@ -8082,7 +8202,7 @@ pub fn hud_main_menu_update_xp_meter(e: &mut Engine, this: Ptr<HUDMainMenu>) {
                 )
                 .into_ret()
                 .f64();
-                if f64::from(now) - started > e.global::<f64>(0x0107_37c8)
+                if (x87_step(f64::from(now)) - started).value() > e.global::<f64>(0x0107_37c8)
                     && !zero_alpha
                     && finished
                 {
@@ -8329,7 +8449,11 @@ pub fn hud_main_menu_update_hotkeys_wheel(e: &mut Engine, this: Ptr<HUDMainMenu>
     )
     .into_ret()
     .u32();
-    let menu_blocked = e.call(0x0070_23a0, &args![interface]).bool();
+    let menu_blocked = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_23a0,
+        crate::interface::interface_cpp::fn_007023a0(e, crate::word_as(interface))
+    );
     let player = e.mem.u32(0x011d_ea3c);
     let player_blocked = if menu_blocked {
         false
@@ -8754,7 +8878,7 @@ pub fn fn_0077e430(e: &mut Engine, opacity: f32) {
         if matches!(index, 0x0f..=0x14 | 0x18..=0x1b | 0x2c | 0x32 | 0x34..=0x3a) {
             continue;
         }
-        let alpha = (f64::from(opacity) * e.global::<f64>(0x0101_e568)) as f32;
+        let alpha = (x87_step(f64::from(opacity)) * e.global::<f64>(0x0101_e568)).single();
         let hud = current_hud(e);
         let tile = e.mem.u32(hud + index * 4 + 0x28);
         typed_call!(
@@ -8781,9 +8905,9 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         leaf::word_at_0(e, indicators + 4)
     );
     let package = typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(0x011e_0e80_u32))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(0x011e_0e80_u32))
     )
     .into_ret()
     .u32();
@@ -8796,9 +8920,9 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     .u32();
     loop {
         let package = typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(0x011e_0e80_u32))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(0x011e_0e80_u32))
         )
         .into_ret()
         .u32();
@@ -8813,9 +8937,9 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
             break;
         }
         let package = typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(0x011e_0e80_u32))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(0x011e_0e80_u32))
         )
         .into_ret()
         .u32();
@@ -8953,8 +9077,9 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
                             )
                             .into_ret()
                             .u32();
-                            let end = (f64::from(e.mem.f32(setting)) * e.global::<f64>(0x0101_e568))
-                                as f32;
+                            let end = (x87_step(f64::from(e.mem.f32(setting)))
+                                * e.global::<f64>(0x0101_e568))
+                            .single();
                             reminder_fade(e, tile, 0xfa9, 0.0, end, seconds);
                         }
                         let player = e.mem.u32(0x011d_ea3c);
@@ -9151,7 +9276,7 @@ pub fn hud_main_menu_show_crippled_guy(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         let max = e.vcall(player + 0xa4, 0x20, &args![0x10_u32]).f32();
         let player = e.mem.u32(0x011d_ea3c);
         let current = e.vcall(player + 0xa4, 0xc, &args![0x10_u32]).f64();
-        let difference = (f64::from(max) - current) as f32;
+        let difference = (x87_step(f64::from(max)) - current).single();
         // 0077ebe0..0077ebec: FLD float, FDIV float, FMUL double; both round with the running
         // thread's control word.
         let ratio = x87_div(x87_load32(difference.to_bits()), x87_m32(max.to_bits()));
@@ -9194,7 +9319,7 @@ pub fn hud_main_menu_show_crippled_guy(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         for index in 0x19..0x1f_u32 {
             let player = e.mem.u32(0x011d_ea3c);
             let value = e.vcall(player + 0xa4, 0xc, &args![index]).f64();
-            let ratio = (value / e.global::<f64>(0x0101_7a40)) as f32;
+            let ratio = (x87_step(value) / e.global::<f64>(0x0101_7a40)).single();
             // 0077ed12 TEST AH,0x41 / JNZ: 01073830 for less, equal or unordered.
             let format = if !(ratio > 0.0) {
                 0x0107_3830_u32
@@ -9558,7 +9683,15 @@ fn fn_0077f0d0_in(e: &mut Engine) {
         leaf::word_at_0(e, 0x011d_975c_u32)
     );
     let exposure = e.global::<f32>(0x011a_0140);
-    e.call(0x0070_9d50, &args![target, exposure]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_9d50,
+        crate::interface::interface_cpp_p3::fn_00709d50(
+            e,
+            crate::word_as(target),
+            crate::word_as(exposure)
+        )
+    );
     let interface = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,

@@ -3533,14 +3533,15 @@ pub fn middle_high_process_process_pursue(
             return;
         }
         let factor = e.global::<f64>(MINUS_ONE_DOUBLE);
-        let step = (e.call(FLOAT_C, &args![GLOBAL_TIME_DATA]).f64() * factor) as f32;
+        let step = (x87_step(e.call(FLOAT_C, &args![GLOBAL_TIME_DATA]).f64()) * factor).single();
         e.call(PACKAGE_ADD_FLOAT_80, &args![trespass, step.to_bits()]);
         let time = e.call(PACKAGE_FLOAT_80, &args![trespass]).f64();
         let cap = e
             .call(FLOAT_SETTING_VALUE, &args![PURSUE_TIME_SETTING])
             .u32();
         if f64::from(e.mem.f32(cap)) < time {
-            let again = (e.call(PACKAGE_FLOAT_80, &args![trespass]).f64() * factor) as f32;
+            let again =
+                (x87_step(e.call(PACKAGE_FLOAT_80, &args![trespass]).f64()) * factor).single();
             e.call(PACKAGE_ADD_FLOAT_80, &args![trespass, again.to_bits()]);
         }
     }
@@ -4533,7 +4534,7 @@ fn update_follow_target(e: &mut Engine, p: u32, actor: u32, running: u32) {
             &args![actor, target, 0u32, 0u32],
         )
         .f64();
-    let half = f64::from(reach) / e.global::<f64>(TWO_DOUBLE);
+    let half = (x87_step(f64::from(reach)) / e.global::<f64>(TWO_DOUBLE)).value();
     if half >= distance {
         e.vcall(p, 0x288, &args![actor, 1u32]);
     }
@@ -8383,8 +8384,10 @@ pub fn middle_high_process_process_dialogue(
     if f64::from(timer) > e.global::<f64>(ZERO_DOUBLE) {
         let elapsed = e.call(FLOAT_C, &args![GLOBAL_TIME_DATA]).f64();
         let timer = e.mem.f32(package + 0x90);
-        e.mem
-            .set_f32(package + 0x90, (f64::from(timer) - elapsed) as f32);
+        e.mem.set_f32(
+            package + 0x90,
+            (x87_step(f64::from(timer)) - elapsed).single(),
+        );
         return;
     }
     if e.vcall(p, 0x11c, &[]).bool() {
@@ -8699,7 +8702,7 @@ fn start_knock(e: &mut Engine, p: u32, actor: u32, animation: u32) {
             &args![animation, impulse, actor, 1u32, 0u32],
         );
         let frame = e.call(FLOAT_C, &args![GLOBAL_TIME_DATA]).f64();
-        let scale = (frame * e.global::<f64>(KNOCK_IMPULSE_SCALE)) as f32;
+        let scale = (x87_step(frame) * e.global::<f64>(KNOCK_IMPULSE_SCALE)).single();
         let scale = x87_quiet(scale).to_bits();
         let converted = e
             .call(DECAL_CALL_004A0BD0, &args![impulse, scratch_a])
@@ -9850,7 +9853,7 @@ fn apply_negated_marker_value(e: &mut Engine, p: u32, actor: u32) {
 /// handed to slot 0x2C4.
 fn turn_actor_half_a_turn(e: &mut Engine, actor: u32) {
     let angle = e.vcall(actor, 0x2bc, &args![0u32]).f64();
-    let turned = (angle + e.global::<f64>(HALF_TURN)) as f32;
+    let turned = (x87_step(angle) + e.global::<f64>(HALF_TURN)).single();
     e.vcall(actor, 0x2c4, &args![x87_quiet(turned).to_bits()]);
 }
 

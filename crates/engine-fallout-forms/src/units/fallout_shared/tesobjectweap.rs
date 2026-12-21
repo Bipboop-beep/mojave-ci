@@ -3288,7 +3288,7 @@ fn fire_angles_from_delta(e: &mut Engine, frame: u32, vector: u32) {
     e.mem.set_f32(frame + FIRE_ANGLE_Z, angle_z);
     let length = e.call(VECTOR_LENGTH, &args![frame + vector]).f64();
     let z = e.mem.f32(frame + vector + 8);
-    let ratio = (z as f64 / length) as f32;
+    let ratio = (x87_step(z as f64) / length).single();
     let arc = e.call(NI_ASIN, &args![ratio]).f64();
     e.mem.set_f32(frame + FIRE_ANGLE_X, (-arc) as f32);
 }
@@ -3397,7 +3397,7 @@ fn fire_aim_at_package(e: &mut Engine, shot: &mut Fire) -> Option<()> {
             1.0f32
         };
         let speed = e.call(PROJECTILE_GET_SPEED, &args![projectile]).f64();
-        let speed = (speed * scale as f64) as f32;
+        let speed = (x87_step(speed) * scale as f64).single();
         e.call(
             GET_PROJECTED_POINT_FOR_TARGET,
             &args![
@@ -3479,7 +3479,9 @@ fn fire_rumble(e: &mut Engine, shot: &Fire) {
     if e.call(WEAPON_RUMBLE_STRENGTH, &args![shot.this]).f64() > zero {
         let strength = e.call(WEAPON_RUMBLE_STRENGTH, &args![shot.this]).f64();
         let scale: f64 = e.global(DOUBLE_THOUSAND);
-        let duration = e.call(FTOL, &args![strength * scale]).u32();
+        let duration = e
+            .call(FTOL, &args![(x87_step(strength) * scale).value()])
+            .u32();
         let first = e.call(WEAPON_RUMBLE_FLOAT_A, &args![shot.this]).f32();
         let second = e.call(WEAPON_RUMBLE_FLOAT_B, &args![shot.this]).f32();
         e.call(
@@ -3561,8 +3563,10 @@ fn fire_one_shot(
             let radius = e.call(RANDOM_FLOAT, &args![0.0f32, spread]).f32();
             let two_pi: f32 = e.global(TWO_PI);
             let around = e.call(RANDOM_FLOAT, &args![0.0f32, two_pi]).f32();
-            offset_x = (e.call(RANDOM_CONE_X, &args![around]).f64() * radius as f64) as f32;
-            offset_z = (e.call(RANDOM_CONE_Z, &args![around]).f64() * radius as f64) as f32;
+            offset_x =
+                (x87_step(e.call(RANDOM_CONE_X, &args![around]).f64()) * radius as f64).single();
+            offset_z =
+                (x87_step(e.call(RANDOM_CONE_Z, &args![around]).f64()) * radius as f64).single();
             angle_x = (angle_x as f64 + offset_x as f64) as f32;
             angle_z = (angle_z as f64 + offset_z as f64) as f32;
         }
@@ -3771,13 +3775,16 @@ fn fire_vats_cost(e: &mut Engine, shot: &Fire, vats_action: u32, ap_shot: bool, 
         .u32();
     let rate_a = e.mem.f32(rate_a);
     let divisor = e.call(MAX_FLOAT, &args![rate_a, rate_b]).f64();
-    let step = (e.mem.f32(numerator) as f64 / divisor) as f32;
+    let step = (x87_step(e.mem.f32(numerator) as f64) / divisor).single();
     let accumulator: f32 = e.global(VATS_FIRE_ACCUMULATOR);
     let accumulator = (accumulator as f64 + step as f64) as f32;
     e.set_global(VATS_FIRE_ACCUMULATOR, accumulator);
     if step as f64 <= accumulator as f64 {
         let one: f64 = e.global(DOUBLE_ONE);
-        e.set_global(VATS_FIRE_ACCUMULATOR, (accumulator as f64 - one) as f32);
+        e.set_global(
+            VATS_FIRE_ACCUMULATOR,
+            (x87_step(accumulator as f64) - one).single(),
+        );
     }
     if !ap_shot && e.mem.u8(vats_action + VATS_ACTION_SHOTS) == 0 {
         e.call(VATS_FINISH_ATTACK, &args![VATS_OBJECT, projectile]);

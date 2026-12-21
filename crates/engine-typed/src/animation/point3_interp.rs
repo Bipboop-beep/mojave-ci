@@ -496,7 +496,7 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
 /// Appends `text` to a viewer-string array as the exe's inlined `Add` does: when the 16-bit size
 /// (+0xa) has reached the capacity (+0x8) the array grows to the step (+0xe) plus the size, then
 /// the string is stored at the old size through the stack slot holding it.
-fn push_viewer_string(e: &mut Engine, strings: u32, slot: u32, text: u32) {
+pub(crate) fn push_viewer_string(e: &mut Engine, strings: u32, slot: u32, text: u32) {
     let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
     e.mem.set_u32(slot, text);
     if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {

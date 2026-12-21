@@ -166,16 +166,28 @@ fn set_speaking(e: &mut Engine, this: Ptr, speaker: u32) {
 /// The audio manager's completion callback `callback` for the package's
 /// sound handle, with `form`'s id.
 fn completion_callback(e: &mut Engine, this: Ptr, callback: u32, form: u32) {
-    let manager = e.call(AUDIO_MANAGER, &[]).u32();
+    let manager = engine_core::typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_9060,
+        crate::audio::bsaudiomanager::bs_audio_manager_q_instance(e)
+    )
+    .addr();
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
     let handle = typed_call!(
         leaf::FAMILY,
         0x0055_9450,
         leaf::word_at_0(e, field(this, HANDLE))
     );
-    e.call(
-        SET_COMPLETION_CALLBACK,
-        &args![manager, handle, callback, id],
+    engine_core::typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_bfd0,
+        crate::audio::bsaudiomanager::bs_audio_manager_set_completion_callback(
+            e,
+            crate::word_as(manager),
+            crate::word_as(handle),
+            crate::word_as(callback),
+            crate::word_as(id)
+        )
     );
 }
 
@@ -507,13 +519,25 @@ fn actor_speaks(e: &mut Engine, this: Ptr, speaker: u32, ebp: u32) -> bool {
                 crate::word_as(1u32)
             )
         );
-        let manager = e.call(AUDIO_MANAGER, &[]).u32();
+        let manager = engine_core::typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_9060,
+            crate::audio::bsaudiomanager::bs_audio_manager_q_instance(e)
+        )
+        .addr();
         let actor = e.mem.u32(field(this, ACTOR));
         let actor_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, actor));
         let handle_id = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, handle));
-        e.call(
-            SET_COMPLETION_CALLBACK,
-            &args![manager, handle_id, LIP_FILE_CALLBACK, actor_id],
+        engine_core::typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_bfd0,
+            crate::audio::bsaudiomanager::bs_audio_manager_set_completion_callback(
+                e,
+                crate::word_as(manager),
+                crate::word_as(handle_id),
+                crate::word_as(LIP_FILE_CALLBACK),
+                crate::word_as(actor_id)
+            )
         );
         e.mem.set_u8(field(this, SOUND_FILE), 0);
         speak_now = false;
@@ -641,7 +665,15 @@ fn speak_with_lip_sync(e: &mut Engine, this: Ptr, speaker: u32, string: u32) {
     let value = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, response));
     e.mem.set_u32(field(this, EMOTION_VALUE), value);
     let emotion = e.mem.u32(field(this, EMOTION));
-    e.call(0x0070_5b10, &args![this, emotion]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_5b10,
+        crate::interface::interface_cpp_p2::fn_00705b10(
+            e,
+            crate::word_as(this),
+            crate::word_as(emotion)
+        )
+    );
     if e.mem.u32(field(this, CURRENT_ITEM)) != 0 {
         let item = e.mem.u32(field(this, CURRENT_ITEM));
         typed_call!(
@@ -992,11 +1024,21 @@ fn subtitle(e: &mut Engine, this: Ptr, speaker: u32) {
         let response = text(e, this, 2);
         let own = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, response));
         let chars = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, own));
-        e.call(
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
             0x0070_5210,
-            &args![
-                chars, handle[0], handle[1], handle[2], point[0], point[1], point[2], target, 0u32
-            ],
+            crate::interface::interface_cpp::interface_show_subtitle(
+                e,
+                crate::word_as(chars),
+                crate::word_as(handle[0]),
+                crate::word_as(handle[1]),
+                crate::word_as(handle[2]),
+                crate::word_as(point[0]),
+                crate::word_as(point[1]),
+                crate::word_as(point[2]),
+                crate::word_as(target),
+                crate::word_as(0u32)
+            )
         );
     });
 }

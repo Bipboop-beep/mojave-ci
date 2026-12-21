@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -59,7 +60,7 @@ fn anim_bad_note(e: &mut Engine, note: u32, time: f32, filename: Ptr) {
 
 fn anim_bad_note_truncated(e: &mut Engine, note: u32, time: f32, filename: Ptr) {
     let scale = e.global::<f64>(NOTE_FRAME_SCALE);
-    let frame_time = (f64::from(time) * scale) as f32;
+    let frame_time = (x87_step(f64::from(time)) * scale).single();
     // The conversion helper takes the float in one stack word; the filename
     // pushed before it remains on the stack for the subsequent log call.
     let frame = typed_call!(
@@ -241,7 +242,16 @@ fn anim_sound_or_enum(
             )
             .into_ret()
             .u32();
-            e.call(0x00ad_8050, &args![audio, audio_value, 0u32]);
+            engine_core::typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_8050,
+                crate::audio::bsaudio::bs_audio_precache_ov2(
+                    e,
+                    crate::word_as(audio),
+                    crate::word_as(audio_value),
+                    crate::word_as(0u32)
+                )
+            );
             let index = typed_call!(
                 crate::ai::FAMILY,
                 0x005f_36f0,
@@ -921,9 +931,9 @@ pub fn fn_005f3a20(e: &mut Engine, sequence: Ptr, filename: Ptr) -> Ptr {
             for key_index in 0..note_count {
                 let key = note_keys + key_index * 8;
                 let handle = engine_core::typed_call!(
-                    crate::ai::FAMILY,
+                    engine_core::typed::leaf::FAMILY,
                     0x0071_7e50,
-                    crate::ai::baseprocess::fn_00717e50(e, crate::word_as(key))
+                    engine_core::typed::leaf::address_plus_4(e, crate::word_as(key))
                 );
                 let note_string = frame.addr() + 0x1b0;
                 typed_call!(

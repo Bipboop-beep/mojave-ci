@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The memory router (`00c85750`): its +0x10 word is the allocator object (virtual function
 /// at +8 frees a block of a given size, at +0x10 frees an array's storage).
@@ -1502,7 +1503,7 @@ fn partition_primitives(
     } else {
         0
     };
-    let centre = (f64::from(sums[axis]) * e.mem.f64(DOUBLE_HALF)) as f32;
+    let centre = (x87_step(f64::from(sums[axis])) * e.mem.f64(DOUBLE_HALF)).single();
     let tolerance = e.mem.f32(SPLIT_TOLERANCE);
     let upper_gap = (f64::from(box_max[axis]) - f64::from(centre)) as f32;
     let lower_gap = (f64::from(centre) - f64::from(box_min[axis])) as f32;

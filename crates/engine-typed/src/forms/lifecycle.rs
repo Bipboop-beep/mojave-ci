@@ -703,9 +703,9 @@ pub fn bgs_message_icon_destruct(e: &mut Engine, this: Ptr) {
 // Typed from 0047a290
 pub fn bgsmessageicon_load_texture_chunk(e: &mut Engine, icon: Ptr, file: Ptr) {
     let texture = engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(icon))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(icon))
     );
     engine_core::typed_call!(
         crate::forms::FAMILY,

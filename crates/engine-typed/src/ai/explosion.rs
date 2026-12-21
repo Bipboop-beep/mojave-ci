@@ -1141,7 +1141,7 @@ pub fn explosion_init_3d(e: &mut Engine, this: Ptr) {
             )
             .into_ret()
             .f64();
-            scale = quiet_f32((radius / world_radius) as f32);
+            scale = quiet_f32((x87_step(radius) / world_radius).single());
         } else {
             let base = typed_call!(
                 crate::extra_data::FAMILY,
@@ -1255,9 +1255,9 @@ pub fn explosion_init_3d(e: &mut Engine, this: Ptr) {
                 let random_coordinate = |e: &mut Engine| {
                     let source = typed_call!(crate::forms::FAMILY, 0x0047_6c00, crate::forms::methods::bgsdestructibleobjectform_initialize_globals(e)).addr();
                     let random = typed_call!(crate::scene::FAMILY, 0x004d_fec0, crate::scene::unplaced_a_004::rng_signed_unit(e, crate::word_as(source))).into_ret().f64();
-                    random * e.global::<f64>(0x0102_0758)
+                    (x87_step(random) * e.global::<f64>(0x0102_0758)).value()
                 };
-                let x = quiet_f32((random_coordinate(e) + e.global::<f64>(0x0102_f070)) as f32);
+                let x = quiet_f32((x87_step(random_coordinate(e)) + e.global::<f64>(0x0102_f070)).single());
                 let y = quiet_f32(random_coordinate(e) as f32);
                 let z = quiet_f32(random_coordinate(e) as f32);
                 typed_call!(crate::forms::FAMILY, 0x004b_c1f0, crate::forms::run_004baf10::fn_004bc1f0(e, crate::word_as(collision), crate::word_as(z), crate::word_as(y), crate::word_as(x)));
@@ -1632,7 +1632,15 @@ pub fn fn_009afaf0(e: &mut Engine, this: Ptr, buffer: u32, capacity: u32) -> Ptr
         );
     }
     for (offset, value) in [(8, buffer), (12, buffer), (16, capacity), (20, 0)] {
-        e.call(0x0053_7e90, &args![this.addr() + offset, value]);
+        engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0053_7e90,
+            crate::save::unloaded_form_buffer::bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(
+                e,
+                crate::word_as(this.addr() + offset),
+                crate::word_as(value)
+            )
+        );
     }
     this
 }
@@ -1657,7 +1665,7 @@ pub fn fn_009b1320(e: &mut Engine, this: Ptr) {
         )
         .into_ret()
         .f32() as f64;
-        let factor = (1.0 - scaled / lifetime) as f32;
+        let factor = (x87_step(1.0) - x87_step(scaled) / lifetime).single();
         let factor = typed_call!(
             crate::draw_f::FAMILY,
             0x0040_ebd0,
@@ -4768,7 +4776,7 @@ fn explosion_decal_for_hit(
     .into_ret()
     .u32();
     let divisor: f64 = e.global(0x0101_e568);
-    let r = quiet_f32(((packed >> 16 & 0xff) as f64 / divisor) as f32);
+    let r = quiet_f32((x87_step((packed >> 16 & 0xff) as f64) / divisor).single());
     let packed = typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_4220,
@@ -4777,7 +4785,7 @@ fn explosion_decal_for_hit(
     .into_ret()
     .u32();
     let divisor: f64 = e.global(0x0101_e568);
-    let g = quiet_f32(((packed >> 8 & 0xff) as f64 / divisor) as f32);
+    let g = quiet_f32((x87_step((packed >> 8 & 0xff) as f64) / divisor).single());
     let packed = typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_4220,
@@ -4786,7 +4794,7 @@ fn explosion_decal_for_hit(
     .into_ret()
     .u32();
     let divisor: f64 = e.global(0x0101_e568);
-    let b = quiet_f32(((packed & 0xff) as f64 / divisor) as f32);
+    let b = quiet_f32((x87_step((packed & 0xff) as f64) / divisor).single());
     let colour = typed_call!(
         leaf::FAMILY,
         0x0041_6870,
@@ -4874,7 +4882,7 @@ fn explosion_play_hit_sound(e: &mut Engine, this: Ptr, frame: &ExplosionEffectFr
                 leaf::point3_dot(e, frame.point(0x8ec), frame.point(0x8e0))
             );
             let two: f64 = e.global(0x0101_1590);
-            let projection = quiet_f32((dot as f64 * two) as f32);
+            let projection = quiet_f32((x87_step(dot as f64) * two).single());
             let scaled = typed_call!(
                 crate::pathing::FAMILY,
                 0x004a_3760,
@@ -4982,9 +4990,17 @@ fn explosion_play_effect_sounds(
         )
         .into_ret()
         .u32();
-        e.call(
+        engine_core::typed_call!(
+            crate::audio::FAMILY,
             0x00ad_7480,
-            &args![audio, frame.point(handle_offset), file, 0x4102u32, filename],
+            crate::audio::bsaudio::bs_audio_get_sound_handle_by_filename(
+                e,
+                crate::word_as(audio),
+                crate::word_as(frame.point(handle_offset)),
+                crate::word_as(file),
+                crate::word_as(0x4102u32),
+                crate::word_as(filename)
+            )
         );
         let position = frame.at(0x194);
         let xyz = [0, 4, 8]
@@ -5360,7 +5376,17 @@ pub fn explosion_process_targets(e: &mut Engine, this: Ptr) {
             {
                 let player = e.global::<u32>(0x011d_ea3c);
                 let amount = quiet_f32(e.global::<f32>(0x0102_918c));
-                e.call(0x0096_3eb0, &args![player, 10u32, amount, 0u32]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0096_3eb0,
+                    crate::ai::playercharacter_p3::fn_00963eb0(
+                        e,
+                        crate::word_as(player),
+                        crate::word_as(10u32),
+                        crate::word_as(amount),
+                        crate::word_as(0u32)
+                    )
+                );
             }
             if actor == 0 {
                 let target = e.mem.u32(target_record);
@@ -5622,7 +5648,11 @@ fn explosion_player_hit_effect(e: &mut Engine, at: impl Fn(u32) -> u32, power: f
     )
     .into_ret()
     .u32();
-    let interface = e.call(0x0070_5950, &args![]).u32();
+    let interface = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_5950,
+        crate::interface::interface_cpp::fn_00705950(e)
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x007f_78f0,

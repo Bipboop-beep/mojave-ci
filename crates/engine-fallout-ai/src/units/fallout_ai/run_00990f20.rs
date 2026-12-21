@@ -16,6 +16,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// Allocator (`MemoryManager::Allocate`-like, cdecl `(size)`).
 const ALLOCATE: u32 = 0x0040_1000;
@@ -534,7 +535,7 @@ fn draw_debug_actor(e: &mut Engine, manager: u32, actor: u32) {
 
                 let radius_word = e.mem.i32(target);
                 let padding = e.global::<f64>(RADIUS_PADDING);
-                let radius = (f64::from(radius_word) + padding) as f32;
+                let radius = (x87_step(f64::from(radius_word)) + padding).single();
                 let sphere = e
                     .call(0x00c5_6680, &args![radius, 10u32, 10u32, color_b])
                     .u32();

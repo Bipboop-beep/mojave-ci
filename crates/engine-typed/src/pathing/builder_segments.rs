@@ -16,6 +16,7 @@ use crate::archives;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// Callees.
@@ -816,7 +817,7 @@ pub fn segment_end_location(
                         crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(req))
                     ));
                     let height = f64::from(e.mem.f32(f.at(-0x70)));
-                    if second * first > planar
+                    if (x87_step(second) * first).value() > planar
                         && height > e.global::<f64>(HEIGHT_LOW)
                         && height < e.global::<f64>(HEIGHT_HIGH)
                     {

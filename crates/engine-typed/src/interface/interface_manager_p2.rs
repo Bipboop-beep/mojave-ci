@@ -190,7 +190,17 @@ pub fn interface_manager_play_menu_sound(e: &mut Engine, sound_id: i32) {
                 )
                 .into_ret()
                 .u32();
-                let result = e.call(0x00ad_7550, &args![audio, found, name, 0x121u32]);
+                let result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::audio::FAMILY,
+                    0x00ad_7550,
+                    crate::audio::bsaudio::bs_audio_get_sound_handle_by_name(
+                        e,
+                        crate::word_as(audio),
+                        crate::word_as(found),
+                        crate::word_as(name),
+                        crate::word_as(0x121u32)
+                    )
+                ));
                 // BSSoundHandle copy (id, flag byte, third word).
                 typed_call!(
                     crate::extra_data::FAMILY,
@@ -249,8 +259,22 @@ pub fn interface_manager_pre_load_main_menus(e: &mut Engine, this: Ptr<Interface
             );
         }
     }
-    e.call(0x0070_5b70, &args![0u32, 0u32, 4u32, 0x3ebu32]);
-    e.call(0x0070_3610, &args![]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_5b70,
+        crate::interface::interface_cpp_p2::fn_00705b70(
+            e,
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(4u32),
+            crate::word_as(0x3ebu32)
+        )
+    );
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_3610,
+        crate::interface::interface_cpp::interface_hide_menus(e)
+    );
     e.set(this, InterfaceManagerFields::bPreLoadMainMenus, false);
 }
 
@@ -272,9 +296,15 @@ pub fn fn_007177c0(e: &mut Engine) -> f64 {
         )
         .into_ret());
         let scale: f64 = e.global(0x0102_90c0);
-        return (value * scale) as f32 as f64;
+        return (x87_step(value) * scale).single() as f64;
     }
-    let setting = if e.call(0x0070_7b40, &args![]).bool() {
+    let setting = if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_7b40,
+        crate::interface::interface_cpp_p2::fn_00707b40(e)
+    ))
+    .bool()
+    {
         0x011d_8bfc
     } else {
         0x011d_8bd8
@@ -303,7 +333,7 @@ pub fn interface_manager_get_menu_height(e: &mut Engine) -> f32 {
         crate::interface::interface_manager::fn_00715da0(e)
     )
     .into_ret());
-    (height as f64 / divisor) as f32
+    (x87_step(height as f64) / divisor).single()
 }
 
 // Typed from 007178a0
@@ -311,7 +341,18 @@ pub fn interface_manager_get_menu_height(e: &mut Engine) -> f32 {
 pub fn interface_manager_is_in_pipboy_menu(e: &mut Engine) -> bool {
     [0x3eb_i32, 0x3ea, 0x40b, 0x425, 0x3ff]
         .into_iter()
-        .any(|id| e.call(IS_MENU_ID_VISIBLE, &args![id, 0u32]).bool())
+        .any(|id| {
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_2680,
+                crate::interface::interface_cpp::interface_is_menu_id_visible(
+                    e,
+                    crate::word_as(id),
+                    crate::word_as(0u32)
+                )
+            ))
+            .bool()
+        })
 }
 
 // Typed from 00717920
@@ -547,7 +588,12 @@ pub fn interface_manager_do_gamepad(
         }
         if e.vcall(handler, 0x0c, &args![target]).bool() {
             let top = e.vcall(target, 0x34, &args![]).u32();
-            if e.call(IS_TOP_MENU_ID, &args![top]).bool()
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_2450,
+                crate::interface::interface_cpp::interface_is_top_menu_id(e, crate::word_as(top))
+            ))
+            .bool()
                 && e.vcall(handler, 0x04, &args![]).u32() != 0
             {
                 let tile = e.vcall(handler, 0x08, &args![button]).u32();
@@ -581,7 +627,8 @@ pub fn interface_manager_do_wheel_move(
         crate::interface::unplaced_a_012::cursor_scale_ratio(e)
     )
     .into_ret());
-    let mut position = (e.get(this, InterfaceManagerFields::fMouseWheel) as f64 / divisor) as f32;
+    let mut position =
+        (x87_step(e.get(this, InterfaceManagerFields::fMouseWheel) as f64) / divisor).single();
     if typed_call!(
         crate::interface::FAMILY,
         0x0071_7920,
@@ -643,7 +690,7 @@ pub fn interface_manager_do_wheel_move(
                     )
                 )
                 .into_ret());
-                if (position as f64) > width + start {
+                if (position as f64) > (x87_step(width) + start).value() {
                     continue;
                 }
                 break child;
@@ -712,9 +759,23 @@ pub fn tutorial_manager_update(e: &mut Engine, this: Ptr<TutorialManager>) {
             && displayed < TUTORIAL_MESSAGE_COUNT
         {
             let field = message_menu_field(message_word(e, this, displayed));
-            let menu_ok =
-                field == 0 || e.call(IS_TOP_MENU_ID, &args![field + FIRST_MENU_ID]).bool();
-            if menu_ok && e.call(IS_TOP_MENU_FADED_IN, &args![]).bool() {
+            let menu_ok = field == 0
+                || engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_2450,
+                    crate::interface::interface_cpp::interface_is_top_menu_id(
+                        e,
+                        crate::word_as(field + FIRST_MENU_ID)
+                    )
+                ))
+                .bool();
+            if menu_ok
+                && engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_24e0,
+                    crate::interface::interface_cpp::interface_is_top_menu_faded_in(e)
+                )
+            {
                 let form_id = (displayed as u32).wrapping_add(TUTORIAL_FIRST_FORM_ID);
                 let form = typed_call!(
                     crate::forms::FAMILY,
@@ -777,18 +838,41 @@ pub fn tutorial_manager_update(e: &mut Engine, this: Ptr<TutorialManager>) {
             let current = e.get(this, TutorialManager::eDisplayID);
             if message_menu_field(message_word(e, this, current)) != 0 {
                 let field = message_menu_field(message_word(e, this, index));
-                if !e.call(IS_TOP_MENU_ID, &args![field + FIRST_MENU_ID]).bool() {
+                if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_2450,
+                    crate::interface::interface_cpp::interface_is_top_menu_id(
+                        e,
+                        crate::word_as(field + FIRST_MENU_ID)
+                    )
+                ))
+                .bool()
+                {
                     continue;
                 }
             }
-            if !e.call(IS_TOP_MENU_FADED_IN, &args![]).bool() {
+            if !engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_24e0,
+                crate::interface::interface_cpp::interface_is_top_menu_faded_in(e)
+            ) {
                 continue;
             }
             let current = e.get(this, TutorialManager::eDisplayID);
             if current < TUTORIAL_MESSAGE_COUNT {
                 let current_word = message_word(e, this, current);
                 let field = message_menu_field(current_word);
-                if field == 0 || e.call(IS_TOP_MENU_ID, &args![field + FIRST_MENU_ID]).bool() {
+                if field == 0
+                    || engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::interface::FAMILY,
+                        0x0070_2450,
+                        crate::interface::interface_cpp::interface_is_top_menu_id(
+                            e,
+                            crate::word_as(field + FIRST_MENU_ID)
+                        )
+                    ))
+                    .bool()
+                {
                     set_message_word(e, this, current, current_word & !1);
                 }
             }
@@ -816,7 +900,14 @@ pub fn tutorial_manager_update(e: &mut Engine, this: Ptr<TutorialManager>) {
 /// many bytes as `00706810` says.
 pub fn fn_007187a0(e: &mut Engine, this: Ptr<TutorialManager>, out: u32) {
     let mut byte_index = 0u32;
-    while byte_index < e.call(0x0070_6810, &args![this]).u32() {
+    while byte_index
+        < engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_6810,
+            crate::interface::interface_cpp_p2::fn_00706810(e, crate::word_as(this))
+        ))
+        .u32()
+    {
         let mut packed = 0u8;
         for bit in 0..8u32 {
             let index = (bit + byte_index * 8) as i32;
@@ -839,7 +930,14 @@ pub fn fn_007187a0(e: &mut Engine, this: Ptr<TutorialManager>, out: u32) {
 /// The inverse of [`fn_007187a0`].
 pub fn fn_00718890(e: &mut Engine, this: Ptr<TutorialManager>, bytes: u32) {
     let mut byte_index = 0u32;
-    while byte_index < e.call(0x0070_6810, &args![this]).u32() {
+    while byte_index
+        < engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_6810,
+            crate::interface::interface_cpp_p2::fn_00706810(e, crate::word_as(this))
+        ))
+        .u32()
+    {
         let packed = e.mem.u8(bytes + byte_index);
         for bit in 0..8u32 {
             let index = (bit + byte_index * 8) as i32;
@@ -1016,7 +1114,7 @@ pub fn system_color_set_color(e: &mut Engine, this: Ptr<SystemColor>, color: Ptr
     let mut channels = [0u32; 3];
     for channel in [2u32, 1, 0] {
         let value = e.mem.f32(color.addr() + 4 * channel);
-        let scaled = (value as f64 * scale) as f32;
+        let scaled = (x87_step(value as f64) * scale).single();
         let rounded = st0(typed_call!(
             crate::forms::FAMILY,
             0x004b_d510,
@@ -1332,7 +1430,7 @@ pub fn fn_00719790(
     let maximum: f32 = e.global(FLOAT_MAXIMUM);
     let stored: f32 = e.global(FADE_LEVEL);
     let level = clamp_float(e, stored, 0.0, maximum);
-    let inverse = (e.global::<f64>(COLOR_CHANNEL_SCALE) - level as f64) as f32;
+    let inverse = (x87_step(e.global::<f64>(COLOR_CHANNEL_SCALE)) - level as f64).single();
     let inverse = clamp_float(e, inverse, 0.0, maximum);
 
     if !tile_a.is_null() && !tile_b.is_null() {
@@ -1381,7 +1479,7 @@ pub fn fn_00719790(
                 )
             )
             .into_ret());
-            let limit = (actor_value + bonus as f64) as f32;
+            let limit = (x87_step(actor_value) + bonus as f64).single();
             if object != 0
                 && typed_call!(
                     crate::dispatch::FAMILY,
@@ -1461,11 +1559,11 @@ pub fn fn_00719790(
     let elapsed = now.wrapping_sub(e.global::<u32>(FADE_LAST_TIME));
     e.set_global(FADE_LAST_TIME, now);
     let current: f32 = e.global(FADE_LEVEL);
-    let step = elapsed as f64 * rate as f64;
+    let step = (x87_step(elapsed as f64) * rate as f64).value();
     let moved = if e.global::<u8>(FADE_FALLING) != 0 {
-        current as f64 - step
+        (x87_step(current as f64) - step).value()
     } else {
-        step + current as f64
+        (x87_step(step) + current as f64).value()
     };
     e.set_global(FADE_LEVEL, moved as f32);
     clamp_float_at(e, FADE_LEVEL, lower, upper);

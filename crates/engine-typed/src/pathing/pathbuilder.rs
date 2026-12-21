@@ -387,9 +387,9 @@ pub fn update_from_node(e: &mut Engine, this: Ptr<PathBuilder>, index: u32, poin
                 super::search::solution_node(e, solution.cast(), index)
             );
             let info = engine_core::typed_call!(
-                crate::ai::FAMILY,
+                engine_core::typed::leaf::FAMILY,
                 0x0071_7e50,
-                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+                engine_core::typed::leaf::address_plus_4(e, crate::word_as(node))
             );
             e.call(
                 0x006d_d0d0,
@@ -527,9 +527,9 @@ pub fn reset_nodes(e: &mut Engine, this: Ptr<PathBuilder>, index: u32) -> i32 {
                 super::search::solution_node(e, solution.cast(), i)
             );
             let location = engine_core::typed_call!(
-                crate::ai::FAMILY,
+                engine_core::typed::leaf::FAMILY,
                 0x0071_7e50,
-                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+                engine_core::typed::leaf::address_plus_4(e, crate::word_as(node))
             );
             e.call(0x006d_dbe0, &args![Ptr::<PathingLocation>::new(location)]);
             i = i.wrapping_add(1);

@@ -8,6 +8,7 @@
 use super::commands::{console_print, float_to_int, parse, parse_params, ScriptArgs};
 use super::FAMILY;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 // ---- Callees (by exe address) -----------------------------------------------------------
@@ -337,7 +338,7 @@ fn modify_water_shader(e: &mut Engine, a: ScriptArgs, buffer: u32, value: f32) {
     }
     if name_is(e, buffer, NAME_OPACITY) {
         if within(e, value, DOUBLE_HUNDRED) {
-            let scaled = (f64::from(value) / e.global::<f64>(DOUBLE_HUNDRED)) as f32;
+            let scaled = (x87_step(f64::from(value)) / e.global::<f64>(DOUBLE_HUNDRED)).single();
             if property != 0 {
                 e.mem.set_f32(property + shader::OPACITY, scaled);
                 let percent = float_to_int(e, value);
@@ -450,7 +451,7 @@ fn modify_water_shader(e: &mut Engine, a: ScriptArgs, buffer: u32, value: f32) {
     }
     if name_is(e, buffer, NAME_FOG) {
         if within(e, value, DOUBLE_HUNDRED) {
-            let scaled = (f64::from(value) / e.global::<f64>(DOUBLE_HUNDRED)) as f32;
+            let scaled = (x87_step(f64::from(value)) / e.global::<f64>(DOUBLE_HUNDRED)).single();
             if property != 0 {
                 e.mem.set_f32(property + shader::FOG, scaled);
                 let percent = float_to_int(e, value);
@@ -513,7 +514,7 @@ fn time_water_generation(e: &mut Engine) {
         );
         e.call(QUERY_PERFORMANCE_FREQUENCY, &args![frequency_cell]);
         let frequency = e.mem.u64(frequency_cell) as i64 as f64;
-        let ticks_per_microsecond = frequency * e.global::<f64>(DOUBLE_MICRO);
+        let ticks_per_microsecond = (x87_step(frequency) * e.global::<f64>(DOUBLE_MICRO)).value();
         e.call(QUERY_PERFORMANCE_COUNTER, &args![start_cell]);
         let tes = e.global::<u32>(TES_SINGLETON);
         let cell = typed_call!(
@@ -531,7 +532,7 @@ fn time_water_generation(e: &mut Engine) {
         );
         e.call(QUERY_PERFORMANCE_COUNTER, &args![end_cell]);
         let ticks = e.mem.u64(end_cell).wrapping_sub(e.mem.u64(start_cell));
-        let microseconds = ticks as i64 as f64 / ticks_per_microsecond;
+        let microseconds = (x87_step(ticks as i64 as f64) / ticks_per_microsecond).value();
         let cell = typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_7070,

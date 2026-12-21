@@ -5057,7 +5057,7 @@ impl Activation {
             if e.vcall(t, 0x304, &args![]).bool() && e.call(0x008a_61b0, &args![t]).bool() {
                 let hour = e.call(0x0086_7da0, &args![CALENDAR]).f32();
                 let one = e.global::<f64>(ONE_DOUBLE);
-                let earlier = (f64::from(hour) - one) as f32;
+                let earlier = (x87_step(f64::from(hour)) - one).single();
                 e.call(0x0069_3d50, &args![self.target_process, earlier]);
             }
             return false;

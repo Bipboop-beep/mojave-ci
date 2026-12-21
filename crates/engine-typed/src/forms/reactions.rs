@@ -9,9 +9,9 @@ use crate::{ai, sky};
 use engine_core::{prelude::*, typed::leaf};
 pub(super) fn list(e: &mut Engine, owner: Ptr) -> u32 {
     engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(owner))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(owner))
     )
 }
 fn find(e: &mut Engine, owner: Ptr, form: u32) -> Option<u32> {

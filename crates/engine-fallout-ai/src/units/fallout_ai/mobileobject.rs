@@ -2110,7 +2110,7 @@ pub fn mobile_object_finish_init_load_game(
         if can_demote {
             e.vcall(this.addr(), 0x248, &args![]);
             let hour = e.call(0x0086_7da0, &args![0x011d_e7b8u32]).f64();
-            let elapsed = (hour - e.global::<f64>(0x0101_1588)) as f32;
+            let elapsed = (x87_step(hour) - e.global::<f64>(0x0101_1588)).single();
             let process = e.get(this, MobileObject::pCurrentProcess);
             e.call(0x0069_3d50, &args![process, elapsed]);
             e.call(0x0096_f400, &args![0x011e_0e80u32, this]);
@@ -2351,7 +2351,7 @@ pub fn fn_00932d60(e: &mut Engine, this: Ptr<MobileObject>, buffer: Ptr) {
                             &args![],
                         );
                         let hour = e.call(0x0086_7da0, &args![0x011d_e7b8u32]).f64();
-                        let elapsed = (hour - e.global::<f64>(0x0101_1588)) as f32;
+                        let elapsed = (x87_step(hour) - e.global::<f64>(0x0101_1588)).single();
                         let process = e.get(this, MobileObject::pCurrentProcess);
                         e.call(0x0069_3d50, &args![process, elapsed]);
                         e.call(0x0096_f400, &args![0x011e_0e80u32, this]);
@@ -4065,7 +4065,7 @@ fn dialogue_face_action(
     } else {
         let converted = e.call(0x0065_3cf0, &args![node]).u32();
         let divisor: f64 = e.global(0x0101_7a40);
-        let fraction = ((amount as f64) / divisor) as f32;
+        let fraction = (x87_step(amount as f64) / divisor).single();
         e.vcall(face, 0x114, &args![converted, quiet_f32(fraction)]);
     }
 }
@@ -4428,7 +4428,7 @@ pub fn fn_00936b20(e: &mut Engine, this: Ptr<MobileObject>, _unused_1: u32) {
     e.vcall(refreshed_activator.addr(), 0x1e0, &args![]);
     let clock = e.call(0x0082_5c00, &args![0x011f_6394u32]).u32();
     let divisor: f64 = e.global(0x0101_7b70);
-    let seconds = (clock as f64 / divisor) as f32;
+    let seconds = (x87_step(clock as f64) / divisor).single();
     e.with_stack(12, |e, temporary| {
         e.call(
             0x0043_d410,

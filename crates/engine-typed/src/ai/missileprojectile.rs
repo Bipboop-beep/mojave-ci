@@ -175,7 +175,11 @@ pub fn missile_projectile_update_projectile(e: &mut Engine, this: Ptr, time: f32
         );
     }
     if d4_below_110(e, this) && no_hits_or_flag_90(e, this) {
-        e.call(END_FLIGHT, &args![this]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009b_c8f0,
+            crate::ai::projectile::fn_009bc8f0(e, crate::word_as(this))
+        );
     }
     if typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, this))
         || typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, this))
@@ -189,7 +193,11 @@ pub fn missile_projectile_update_projectile(e: &mut Engine, this: Ptr, time: f32
         );
         e.mem.set_u32(base.wrapping_add(0x158), x87_store32(left));
         if x87_m32(e.mem.u32(base.wrapping_add(0x158))) <= zero {
-            e.call(END_FLIGHT, &args![this]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009b_c8f0,
+                crate::ai::projectile::fn_009bc8f0(e, crate::word_as(this))
+            );
         }
     }
     let stuck = typed_call!(
@@ -289,7 +297,16 @@ pub fn missile_projectile_update_projectile(e: &mut Engine, this: Ptr, time: f32
                     );
                 });
             }
-            e.call(SYNC_3D_WITH_REFERENCE, &args![this, 1u32, 0u32]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009b_f470,
+                crate::ai::projectile::projectile_sync_3d_with_reference(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
     } else if !(e.mem.u8(base.wrapping_add(0x90)) != 0
         && !typed_call!(
@@ -307,7 +324,15 @@ pub fn missile_projectile_update_projectile(e: &mut Engine, this: Ptr, time: f32
     {
         update_moving(e, this, time_bits, zero);
     }
-    e.call(CHECK_EXPLOSION, &args![this, time_bits]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009c_3190,
+        crate::ai::projectile::projectile_check_explosion(
+            e,
+            crate::word_as(this),
+            crate::word_as(time_bits)
+        )
+    );
     let value = typed_call!(
         crate::ai::FAMILY,
         0x0088_5bd0,
@@ -317,7 +342,11 @@ pub fn missile_projectile_update_projectile(e: &mut Engine, this: Ptr, time: f32
     .f64();
     let limit = setting_float(e, ARROW_AGE_MAX_SETTING);
     if below(value, limit) && e.mem.u32(base.wrapping_add(0x150)) != 4 {
-        e.call(END_FLIGHT, &args![this]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009b_c8f0,
+            crate::ai::projectile::fn_009bc8f0(e, crate::word_as(this))
+        );
     }
     if d4_below_110(e, this) && no_hits_or_flag_90(e, this) {
         if node_3d(e, this) != 0 {
@@ -328,7 +357,11 @@ pub fn missile_projectile_update_projectile(e: &mut Engine, this: Ptr, time: f32
                 crate::scene::trees::set_app_culled(e, crate::word_as(node), crate::word_as(1u32))
             );
         }
-        e.call(END_FLIGHT, &args![this]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009b_c8f0,
+            crate::ai::projectile::fn_009bc8f0(e, crate::word_as(this))
+        );
     }
 }
 
@@ -456,7 +489,15 @@ fn update_moving(e: &mut Engine, this: Ptr, time_bits: u32, zero: f64) {
                 let position = e.vcall(base, POSITION_SLOT, &args![]).u32();
                 let old = e.mem.bytes(position, 0xc);
                 e.mem.write(from, &old);
-                e.call(MOVE_STEP, &args![this, time_bits]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009b_f300,
+                    crate::ai::projectile::fn_009bf300(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(time_bits)
+                    )
+                );
                 let position = e.vcall(base, POSITION_SLOT, &args![]).u32();
                 let new = e.mem.bytes(position, 0xc);
                 e.mem.write(to, &new);
@@ -512,7 +553,15 @@ fn update_moving(e: &mut Engine, this: Ptr, time_bits: u32, zero: f64) {
                 );
             });
         } else {
-            e.call(MOVE_STEP, &args![this, time_bits]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009b_f300,
+                crate::ai::projectile::fn_009bf300(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(time_bits)
+                )
+            );
         }
     }
     let held = typed_call!(
@@ -550,9 +599,15 @@ fn update_moving(e: &mut Engine, this: Ptr, time_bits: u32, zero: f64) {
         }
     }
     let reorient = !stopped;
-    e.call(
-        SYNC_3D_WITH_REFERENCE,
-        &args![this, u32::from(far_from_target), u32::from(reorient)],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009b_f470,
+        crate::ai::projectile::projectile_sync_3d_with_reference(
+            e,
+            crate::word_as(this),
+            crate::word_as(u32::from(far_from_target)),
+            crate::word_as(u32::from(reorient))
+        )
     );
     if node_3d(e, this) != 0 {
         let node = node_3d(e, this);

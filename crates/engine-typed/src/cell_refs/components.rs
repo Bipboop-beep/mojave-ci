@@ -3305,9 +3305,9 @@ pub fn tesobjectcell_update_world_space_water_height(e: &mut Engine, this: Ptr, 
         );
         let tolerance = e.mem.f32(WATER_HEIGHT_TOLERANCE);
         if engine_core::typed_call!(
-            crate::forms::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0040_eb10,
-            crate::forms::run_0040ea20::fn_0040eb10(
+            engine_core::typed::leaf::approx_equal(
                 e,
                 crate::word_as(default_height),
                 crate::word_as(height),

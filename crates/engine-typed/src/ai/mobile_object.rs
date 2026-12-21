@@ -54,6 +54,7 @@ use crate::{
 };
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_sub};
 use engine_core::{args, typed_call, Engine};
 
@@ -1437,9 +1438,9 @@ fn notify_actor(e: &mut Engine, actor: u32, this: u32) {
 pub fn clean_up_other_mobile_objects(e: &mut Engine, this: Ptr, notify: u8) {
     let object = this.addr();
     let lists = engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
     );
     let array = Ptr::new(lists);
     let mut index = 0;
@@ -2403,7 +2404,7 @@ fn demote(e: &mut Engine, object: u32, slot: u32) {
         crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
     ));
     #[allow(clippy::cast_possible_truncation)]
-    let elapsed = (hours - e.mem.f64(HALF)) as f32;
+    let elapsed = (x87_step(hours) - e.mem.f64(HALF)).single();
     let process = process_of(e, object);
     typed_call!(
         dispatch::FAMILY,

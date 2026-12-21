@@ -11,6 +11,7 @@
 
 use super::animation_key;
 use super::FAMILY;
+use crate::animation::bspline_transform::add_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
@@ -88,29 +89,6 @@ fn release(e: &mut Engine, object: u32) {
     {
         e.vcall(object, SLOT_DELETE_THIS, &args![]);
     }
-}
-
-/// Appends `text` to the viewer-string array at `strings`: when the 16-bit size (+0xA) has
-/// reached the capacity (+0x8) the array grows to the size plus the step (+0xE) first; the string
-/// goes in at the old size through a stack word holding it.
-fn add_viewer_string(e: &mut Engine, strings: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
-    if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
-        let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(strings),
-                crate::word_as(step + size)
-            )
-        );
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(STRINGS_SET_AT, &args![strings, size, slot]);
-    });
 }
 
 /// One 4-byte transfer of `buffer` through the binary stream at `slot` of the `NiStream`

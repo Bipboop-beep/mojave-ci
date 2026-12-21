@@ -1,6 +1,7 @@
 use super::script_args::ScriptArgs;
 use crate::scripts::script_functions_p2::form_type;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -559,12 +560,13 @@ pub fn fn_005da2a0(e: &mut Engine, a: ScriptArgs) -> bool {
 /// Closes the console and queues the creation of menu 9 for the player: `QueueMenuCreate(9, player,
 /// 0, 0, 1, 0)`.
 pub fn fn_005da540(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
-    e.call(CLOSE_CONSOLE, &args![]);
-    let player = player(e);
-    e.call(
-        QUEUE_MENU_CREATE,
-        &args![9u32, player, 0u32, 0u32, 1u32, 0u32],
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_3da0,
+        crate::interface::interface_cpp::interface_close_console(e)
     );
+    let player = player(e);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, crate::word_as(9u32), crate::word_as(player), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(1u32)); words 9u32, player, 0u32, 0u32, 1u32 ; unused 0u32);
     true
 }
 
@@ -990,7 +992,7 @@ pub fn fn_005dae10(e: &mut Engine, a: ScriptArgs) -> bool {
     let this_obj = a.this_obj.addr();
     if let Some(item) = equipped_item(e, this_obj) {
         let hundred = e.global::<f64>(HUNDRED);
-        let fraction = (f32::from_bits(percent) as f64 / hundred) as f32;
+        let fraction = (x87_step(f32::from_bits(percent) as f64) / hundred).single();
         let mod_active = e.call(ITEM_HAS_MOD_EFFECT_ACTIVE, &args![item, 10u32]).u8();
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
         let maximum = typed_call!(
@@ -1032,7 +1034,7 @@ pub fn fn_005daf90(e: &mut Engine, a: ScriptArgs) -> bool {
         .f32();
         let total = (current as f64 + f32::from_bits(percent) as f64) as f32;
         let hundred = e.global::<f64>(HUNDRED);
-        let mut fraction = (total as f64 / hundred) as f32;
+        let mut fraction = (x87_step(total as f64) / hundred).single();
         if fraction < 0.0 {
             fraction = 0.0;
         }
@@ -1125,7 +1127,11 @@ pub fn script_draw_skeleton(e: &mut Engine, a: ScriptArgs) -> bool {
 // Typed from 005db490
 /// When the Pipboy exists, sets its byte at `+0x16c` to 1.
 pub fn fn_005db490(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
-    let pipboy = e.call(INTERFACE_GET_PIPBOY, &args![]).u32();
+    let pipboy = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_5990,
+        crate::interface::interface_cpp::interface_get_pipboy(e)
+    );
     if pipboy != 0 {
         typed_call!(
             crate::scripts::FAMILY,
@@ -1149,7 +1155,11 @@ pub fn fn_005db6c0(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
         0x005d_b6e0,
         crate::scripts::fields::tesscriptfunctions_write_byte_at_11f5af1(e, crate::word_as(1u8))
     );
-    e.call(CLOSE_CONSOLE, &args![]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_3da0,
+        crate::interface::interface_cpp::interface_close_console(e)
+    );
     true
 }
 

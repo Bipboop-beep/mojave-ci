@@ -187,8 +187,6 @@ const ENTER_STACK_CONTAINS: u32 = 0x0071_4f90;
 const ADD_TO_ENTER_STACK: u32 = 0x0070_6fb0;
 /// `Interface::PopFromEnterStack` (engine map), cdecl.
 const POP_FROM_ENTER_STACK: u32 = 0x0070_6fd0;
-/// `Interface::QueueMenuCreate` (engine map), cdecl.
-const QUEUE_MENU_CREATE: u32 = 0x0070_9470;
 /// `Interface::SetGunScopeVisible` (engine map), cdecl.
 const SET_GUN_SCOPE_VISIBLE: u32 = 0x0070_9c40;
 /// The check `Create` makes on the new menu object.
@@ -408,7 +406,12 @@ pub fn message_menu_create(e: &mut Engine) -> bool {
     if old != 0 {
         e.vcall(old, 0, &args![1u32]);
     }
-    if e.call(GET_TOP_MENU_ID, &args![]).u32() != 0 {
+    if engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_23c0,
+        crate::interface::interface_cpp::interface_get_top_menu_id(e)
+    ) != 0
+    {
         top_menu_set = true;
     }
     let reader = typed_call!(
@@ -536,7 +539,8 @@ fn create_finish(e: &mut Engine, root: u32, top_menu_set: bool) -> bool {
         .into_ret()
         .u32();
         let value = e.mem.f32(setting);
-        let opacity = (fld_fstp(value) as f64 * e.global::<f64>(TWO_FIFTY_FIVE_DOUBLE)) as f32;
+        let opacity =
+            (x87_step(fld_fstp(value) as f64) * e.global::<f64>(TWO_FIFTY_FIVE_DOUBLE)).single();
         let me = menu_object(e);
         let tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, me));
         let background = typed_call!(
@@ -551,8 +555,18 @@ fn create_finish(e: &mut Engine, root: u32, top_menu_set: bool) -> bool {
         .addr();
         set_float(e, background, TRAIT_ALPHA, opacity, true);
     }
-    if e.call(IN_DIALOG, &args![]).bool() {
-        e.call(SET_DIALOG_PAUSE, &args![1u32]);
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_50d0,
+        crate::interface::interface_cpp::interface_in_dialog(e)
+    ))
+    .bool()
+    {
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_5110,
+            crate::interface::interface_cpp::interface_set_dialog_pause(e, crate::word_as(1u32))
+        );
     }
     let me = menu_object(e);
     typed_call!(
@@ -564,7 +578,14 @@ fn create_finish(e: &mut Engine, root: u32, top_menu_set: bool) -> bool {
             crate::word_as(0u32)
         )
     );
-    e.call(SET_GUN_SCOPE_VISIBLE, &args![0u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_9c40,
+        crate::interface::interface_cpp_p3::interface_set_gun_scope_visible(
+            e,
+            crate::word_as(0u32)
+        )
+    );
     true
 }
 
@@ -650,11 +671,11 @@ pub fn fn_007a8e60(
         e.set(entry, MessageMenuEntry::bIsModal, is_modal as u8);
         e.set(entry, MessageMenuEntry::iXPosOverride, x_position);
         e.set(entry, MessageMenuEntry::iYPosOverride, y_position);
-        let milliseconds = (seconds_visible as f64 * e.global::<f64>(THOUSAND_DOUBLE)) as f32;
+        let milliseconds = (x87_step(seconds_visible as f64) * e.global::<f64>(THOUSAND_DOUBLE)).single();
         e.set(entry, MessageMenuEntry::fMillisecondsVisible, milliseconds);
         if background_opacity as f64 > e.global::<f64>(ZERO_DOUBLE) {
             let scaled =
-                (background_opacity as f64 * e.global::<f64>(TWO_FIFTY_FIVE_DOUBLE)) as f32;
+                (x87_step(background_opacity as f64) * e.global::<f64>(TWO_FIFTY_FIVE_DOUBLE)).single();
             e.set(entry, MessageMenuEntry::fBackgroundTextureOpacity, scaled);
         }
         let width = fistp_truncate(width_override) as u32;
@@ -748,7 +769,7 @@ pub fn fn_007a8e60(
         queue_entry(e, entry, frame.addr() + 0x88);
 
         if menu_object(e) == 0 && e.global::<u8>(DISABLE_MESSAGE_MENU) == 0 {
-            if !e.call(IN_DIALOG, &args![]).bool() || is_modal {
+            if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x0070_50d0, crate::interface::interface_cpp::interface_in_dialog(e))).bool() || is_modal {
                 let setting = typed_call!(
                     crate::multibound::FAMILY,
                     0x0043_d4d0,
@@ -768,10 +789,7 @@ pub fn fn_007a8e60(
                     .into_ret()
                     .u8()
                         == 0;
-                    e.call(
-                        QUEUE_MENU_CREATE,
-                        &args![7u32, 0u32, 0u32, 0u32, 1u32, not_modal as u32],
-                    );
+                    engine_core::typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, 7u32, 0u32, 0u32, 0u32, 1u32); words 7u32, 0u32, 0u32, 0u32, 1u32 ; unused not_modal as u32);
                 } else {
                     typed_call!(
                         crate::interface::FAMILY,
@@ -1425,7 +1443,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
                 crate::word_as(me + 0x40)
             )
         );
-        let sum = (margin_twice + list_width as f64) as f32;
+        let sum = (x87_step(margin_twice) + list_width as f64).single();
         let list_width = if width_override > 0 {
             typed_call!(
                 crate::draw_f::FAMILY,
@@ -1451,7 +1469,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
             )
             .into_ret()
             .f64();
-            let divisor = e.call(SCREEN_WIDTH_INT, &args![]).f64();
+            let divisor = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x0070_6e50, crate::interface::interface_cpp_p2::fn_00706e50(e))).f64();
             ((x87_step(width_override as f64) / divisor) * screen).single()
         } else {
             let id = typed_call!(
@@ -1464,7 +1482,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
             let menu_tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
             max_menu_width(e, 0x007a_9aee, menu_tile, id)
         };
-        let mut room = (room as f64 - margin_twice) as f32;
+        let mut room = (x87_step(room as f64) - margin_twice).single();
         let icon_tile = tile_of(e, menu_object(e), 2);
         if typed_call!(
             crate::dispatch::FAMILY,
@@ -1593,7 +1611,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
             )
             .into_ret()
             .f64();
-            let divisor = e.call(SCREEN_WIDTH_INT, &args![]).f64();
+            let divisor = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x0070_6e50, crate::interface::interface_cpp_p2::fn_00706e50(e))).f64();
             let width = e.get(cur, MessageMenuEntry::uiWidthOverride) as f64;
             let menu_width = ((x87_step(width) / divisor) * screen).single();
             let screen = typed_call!(
@@ -1668,7 +1686,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
             .bool()
             {
                 let class = e.vcall(this, 0x34, &args![]).u32();
-                e.call(ADD_TO_ENTER_STACK, &args![class, 0u32]);
+                engine_core::typed_call!(crate::interface::FAMILY, 0x0070_6fb0, crate::interface::interface_cpp_p2::interface_add_to_enter_stack(e, crate::word_as(class)); words class ; unused 0u32);
             }
         }
         let background = tile_of(e, menu_object(e), 5);
@@ -1704,7 +1722,15 @@ fn place_message(e: &mut Engine, this: u32, cur: Ptr<MessageMenuEntry>) {
     .bool()
     {
         let class = e.vcall(this, 0x34, &args![]).u32();
-        e.call(POP_FROM_ENTER_STACK, &args![class, 1u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_6fd0,
+            crate::interface::interface_cpp_p2::interface_pop_from_enter_stack(
+                e,
+                crate::word_as(class),
+                crate::word_as(1u32)
+            )
+        );
     }
     let screen_x = typed_call!(
         crate::interface::FAMILY,
@@ -1729,7 +1755,12 @@ fn place_message(e: &mut Engine, this: u32, cur: Ptr<MessageMenuEntry>) {
     let mut y = ((x87_step(screen_y as f64) - height as f64) / two).single();
     let x_override = e.get(cur, MessageMenuEntry::iXPosOverride);
     if x_override > -1 {
-        let divisor = e.call(SCREEN_WIDTH_INT, &args![]).f64();
+        let divisor = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_6e50,
+            crate::interface::interface_cpp_p2::fn_00706e50(e)
+        ))
+        .f64();
         let wanted = ((x87_step(x_override as f64) / divisor) * screen_x as f64).single();
         let border = typed_call!(
             crate::interface::FAMILY,
@@ -1763,7 +1794,12 @@ fn place_message(e: &mut Engine, this: u32, cur: Ptr<MessageMenuEntry>) {
     }
     let y_override = e.get(cur, MessageMenuEntry::iYPosOverride);
     if y_override > -1 {
-        let divisor = e.call(SCREEN_HEIGHT_INT, &args![]).f64();
+        let divisor = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_6e20,
+            crate::interface::interface_cpp_p2::fn_00706e20(e)
+        ))
+        .f64();
         let wanted = ((x87_step(y_override as f64) / divisor) * screen_y as f64).single();
         let border = typed_call!(
             crate::interface::FAMILY,
@@ -2424,10 +2460,7 @@ pub fn fn_007aa720(e: &mut Engine, choices: u32, object: u32) -> bool {
             .into_ret()
             .u32();
             if e.mem.i32(setting) > 1 {
-                e.call(
-                    QUEUE_MENU_CREATE,
-                    &args![7u32, 0u32, 0u32, 0u32, 1u32, 0u32],
-                );
+                engine_core::typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, crate::word_as(7u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(1u32)); words 7u32, 0u32, 0u32, 0u32, 1u32 ; unused 0u32);
             } else {
                 typed_call!(
                     crate::interface::FAMILY,

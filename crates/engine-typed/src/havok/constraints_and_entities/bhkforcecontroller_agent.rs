@@ -1,5 +1,6 @@
 use crate::havok::actions::enter_scope;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 const CONTROLLER_RTTI: u32 = 0x0126_83f4;
 
 const FIND_CONTROLLER: u32 = 0x00a5_c570;
@@ -62,7 +63,7 @@ fn force_vector(
     let source = e.mem.u32(holder + 8);
     let scaled = crate::native::to_float(f64::from(factor) * f64::from(magnitude));
     let speed_source = x87_quiet(e.mem.f32(source + 0x194));
-    let speed = crate::native::to_float(f64::from(speed_source) * e.mem.f64(SPEED_FACTOR));
+    let speed = (x87_step(f64::from(speed_source)) * e.mem.f64(SPEED_FACTOR)).single();
     let mut out = [0.0; 4];
     for (lane, value) in input.iter().enumerate() {
         out[lane] = scaled_vector(scaled, speed, *value);

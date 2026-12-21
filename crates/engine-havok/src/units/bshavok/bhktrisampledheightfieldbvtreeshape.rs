@@ -22,6 +22,7 @@ use crate::units::bshavok::bhkconstraint::{
 };
 use crate::units::bshavok::bhklimitedhingeconstraint::allocator;
 use crate::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 
 /// `operator new` (`00aa13e0`, cdecl, size).
 const OPERATOR_NEW: u32 = 0x00aa_13e0;
@@ -553,7 +554,7 @@ pub fn bhk_tri_sampled_height_field_bv_tree_shape_init(e: &mut Engine, this: Ptr
     let rows = f64::from(e.mem.i32(field + 0x14));
     e.mem.set_u32(field, VTABLE_HK_HEIGHT_FIELD);
     let word = e.mem.u32(source + 0x30);
-    let rows_less_one = rows - e.global::<f64>(ONE_DOUBLE);
+    let rows_less_one = (x87_step(rows) - e.global::<f64>(ONE_DOUBLE)).value();
     e.mem.set_u32(field + 0x60, word);
     let truncated = e.call(FLOAT_TO_INT, &args![rows_less_one]).u32();
     e.mem.set_u32(field + 0x64, truncated);

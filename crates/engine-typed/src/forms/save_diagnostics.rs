@@ -1,6 +1,7 @@
 //! Test-all-cells save mode and reference placement.
 use super::{door_travel::parent, initial_data::reference_world, save_maps::temporary, FAMILY};
 use crate::{ai, cell_refs, extra_data, game_update};
+use engine_core::x87::x87_step;
 use engine_core::{prelude::*, typed::leaf, x87::x87_store32};
 const PLAYER: u32 = 0x011d_ea3c;
 const TES: u32 = 0x011d_ea10;
@@ -74,8 +75,10 @@ fn place_above_player(e: &mut Engine, base: u32) {
         e.mem.write(location.addr(), &bytes);
         let offset: f64 = e.global(0x0101_7b70);
         let z = location.addr() + 8;
-        e.mem
-            .set_u32(z, x87_store32(f64::from(e.mem.f32(z)) + offset));
+        e.mem.set_u32(
+            z,
+            x87_store32((x87_step(f64::from(e.mem.f32(z))) + offset).value()),
+        );
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_5830,

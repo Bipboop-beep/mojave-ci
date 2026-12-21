@@ -1187,7 +1187,11 @@ fn greet_continue_running(e: &mut Engine, g: &Greet, done: &mut bool) {
                 )
             );
             // BSAudioManager::QInstance (Xbox PDB); the result is unused.
-            e.call(0x00ad_9060, &args![]);
+            engine_core::typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_9060,
+                crate::audio::bsaudiomanager::bs_audio_manager_q_instance(e)
+            );
             if g.say_to != 0 {
                 typed_call!(
                     crate::cell_refs::FAMILY,

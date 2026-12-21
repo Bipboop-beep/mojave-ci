@@ -16,10 +16,13 @@ use crate::abi::{AbiFn, OneWord};
 use crate::ptr::Ptr;
 use crate::units::crt::{set_x87_control_word, x87_control_word};
 use crate::x87::{
-    x87_add, x87_fld_constant, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
-    X87Constant, X87Ext,
+    x87_add, x87_fld_constant, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_step, x87_store32,
+    x87_sub, X87Constant, X87Ext,
 };
 use crate::Engine;
+
+/// The `double` 0.0 [`approx_equal`] compares its epsilon with.
+const ZERO_DOUBLE: u32 = 0x0101_2060;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(0);
@@ -197,6 +200,49 @@ pub fn world_bound(e: &mut Engine, this: impl OneWord) -> u32 {
     } else {
         bound
     }
+}
+
+// Typed from 004612e0
+/// `this + 0x108`: on the data handler, the first node of its topic list. One body for several
+/// classes.
+#[inline(always)]
+pub fn address_plus_108(_e: &mut Engine, this: impl OneWord) -> u32 {
+    this.one_word().wrapping_add(0x108)
+}
+
+// Typed from 005d8a70
+/// `this + 0x2c`: on a topic, the first node of its list of per-quest entries. One body for
+/// several classes.
+#[inline(always)]
+pub fn address_plus_2c(_e: &mut Engine, this: impl OneWord) -> u32 {
+    this.one_word().wrapping_add(0x2c)
+}
+
+// Typed from 00717e50
+/// `this + 4`: on a per-quest entry, its info array. One body for many classes (a process's
+/// running package among them, through its vtable).
+#[inline(always)]
+pub fn address_plus_4(_e: &mut Engine, this: impl OneWord) -> u32 {
+    this.one_word().wrapping_add(4)
+}
+
+// Typed from 0040eb10
+/// Whether `a` and `b` differ by less than `epsilon` (cdecl, three floats): false when `epsilon`
+/// is below the `double` 0.0 at `01012060`, else `epsilon > |a - b|` in doubles, the difference
+/// taken as `a - b` when `b < a` and as `b - a` otherwise (also with a NaN). A NaN gives false.
+#[inline]
+pub fn approx_equal(e: &mut Engine, a: f32, b: f32, epsilon: f32) -> bool {
+    let zero: f64 = e.global(ZERO_DOUBLE);
+    if f64::from(epsilon) < zero {
+        return false;
+    }
+    let (a, b) = (f64::from(a), f64::from(b));
+    let difference = if b < a {
+        (x87_step(a) - b).value()
+    } else {
+        (x87_step(b) - a).value()
+    };
+    f64::from(epsilon) > difference
 }
 
 // Typed from 00877a30
@@ -468,6 +514,10 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         crate::entry!(0x0041_6870, point3_new(Ptr, f32, f32, f32) -> u32),
         crate::entry!(0x0043_d450, world_bound(Ptr) -> u32),
         crate::entry!(0x0087_7a30, array_element(Ptr, u32) -> u32),
+        crate::entry!(0x0046_12e0, address_plus_108(Ptr) -> u32),
+        crate::entry!(0x005d_8a70, address_plus_2c(Ptr) -> u32),
+        crate::entry!(0x0071_7e50, address_plus_4(Ptr) -> u32),
+        crate::entry!(0x0040_eb10, approx_equal(f32, f32, f32) -> bool),
         crate::entry!(0x0044_0d80, form_flag_20(Ptr) -> bool),
         crate::entry!(0x0044_0da0, form_flag_800(Ptr) -> bool),
         crate::entry!(0x0057_6d30, form_flag_200000(Ptr) -> bool),

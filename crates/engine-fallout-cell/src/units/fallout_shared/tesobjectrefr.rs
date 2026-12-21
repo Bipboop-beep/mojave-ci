@@ -45,6 +45,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `TESObjectREFR`'s vtable (`0102f55c`) and `TESChildCell`'s (`0102f550`).
 pub(crate) const REFR_VTABLE: u32 = 0x0102_f55c;
@@ -3984,7 +3985,7 @@ pub fn fn_0055ffa0(e: &mut Engine, manager: Ptr, object: Ptr, blend: f32) {
                                     start = 0.0;
                                 }
                                 let divisor: f64 = e.global(STEP_DIVISOR);
-                                let mut step = (total as f64 / divisor) as f32;
+                                let mut step = (x87_step(total as f64) / divisor).single();
                                 let smallest: f64 = e.global(MIN_STEP_DOUBLE);
                                 if (step as f64) < smallest {
                                     step = e.global(MIN_STEP_FLOAT);

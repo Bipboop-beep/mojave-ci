@@ -259,7 +259,6 @@ pub mod packagedataescort;
 pub mod packagedatauseweapon;
 pub mod packageeventaction;
 pub mod race;
-pub mod run_0040ea20;
 pub mod run_004a8b00;
 pub mod run_004aa340;
 pub mod run_004aabb0;
@@ -281,9 +280,6 @@ pub mod run_0050de20;
 pub mod run_0050fe50;
 pub mod run_005110e0;
 pub mod run_00511b20;
-pub mod run_00618390;
-pub mod script_functions_p7;
-pub mod testopic;
 pub mod weapon;
 pub use forms_016::{
     bgstalkingactivator, bgstextureset, bgstextureusemap, bgstouchspellform, bgsworldlocation,
@@ -1717,7 +1713,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(packagedataescort::funcs());
     all.extend(packagedatauseweapon::funcs());
     all.extend(packageeventaction::funcs());
-    all.extend(run_0040ea20::funcs());
     all.extend(run_004a8b00::funcs());
     all.extend(run_004aa340::funcs());
     all.extend(run_004aabb0::funcs());
@@ -1739,9 +1734,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(run_0050fe50::funcs());
     all.extend(run_005110e0::funcs());
     all.extend(run_00511b20::funcs());
-    all.extend(run_00618390::funcs());
-    all.extend(testopic::funcs());
-    all.extend(script_functions_p7::funcs());
     all
 }
 

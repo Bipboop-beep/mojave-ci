@@ -5,6 +5,7 @@ pub use engine_core::grid_steps::{
 };
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleList;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -1587,7 +1588,7 @@ pub fn fn_00451020(e: &mut Engine, this: Ptr<TES>, out: Ptr, margin: f32) {
     let value = typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,
-        crate::crt::math::ftol2_sse(e, corner as f64 + margin)
+        crate::crt::math::ftol2_sse(e, (x87_step(corner as f64) + margin).value())
     )
     .into_ret()
     .i32();
@@ -1596,7 +1597,7 @@ pub fn fn_00451020(e: &mut Engine, this: Ptr<TES>, out: Ptr, margin: f32) {
     let value = typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,
-        crate::crt::math::ftol2_sse(e, corner as f64 + margin)
+        crate::crt::math::ftol2_sse(e, (x87_step(corner as f64) + margin).value())
     )
     .into_ret()
     .i32();
@@ -1605,7 +1606,7 @@ pub fn fn_00451020(e: &mut Engine, this: Ptr<TES>, out: Ptr, margin: f32) {
     let value = typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,
-        crate::crt::math::ftol2_sse(e, corner as f64 - margin)
+        crate::crt::math::ftol2_sse(e, (x87_step(corner as f64) - margin).value())
     )
     .into_ret()
     .i32();
@@ -1614,7 +1615,7 @@ pub fn fn_00451020(e: &mut Engine, this: Ptr<TES>, out: Ptr, margin: f32) {
     let value = typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,
-        crate::crt::math::ftol2_sse(e, corner as f64 - margin)
+        crate::crt::math::ftol2_sse(e, (x87_step(corner as f64) - margin).value())
     )
     .into_ret()
     .i32();

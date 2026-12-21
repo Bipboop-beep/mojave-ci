@@ -719,7 +719,11 @@ pub fn trait_menu_do_enter(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
             crate::word_as(0u32)
         )
     );
-    e.call(PLAY_MENU_SOUND, &args![4u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_6f30,
+        crate::interface::interface_cpp_p2::interface_play_menu_sound(e, crate::word_as(4u32))
+    );
     let target = tile_at(e, base, 8);
     let first = typed_call!(
         crate::dispatch::FAMILY,
@@ -1218,7 +1222,11 @@ pub fn trait_menu_do_gamepad(e: &mut Engine, this: Ptr, button: u32, _unused_2: 
         e.vcall(base, 0xc, &args![0xau32, tile]);
         handled = true;
     }
-    if !e.call(GAMEPAD_IN_USE_00709D40, &args![]).bool() {
+    if !engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_9d40,
+        crate::interface::interface_cpp_p3::fn_00709d40(e)
+    ) {
         return handled;
     }
     let slider = e.mem.u32(base + 0x48);

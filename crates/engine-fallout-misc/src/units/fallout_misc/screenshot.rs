@@ -14,6 +14,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `00404eb0` / `00404ee0`: construct and destroy a scope object kept on the
 /// stack (thiscall; the constructor takes `0x11`, `1`, the address of a text
@@ -318,7 +319,12 @@ pub fn screenshot_take_save_game_screen_shot(
         let denominator = e.call(SCREEN_DENOMINATOR, &[]).i32();
         let ratio = (numerator as f64 / denominator as f64) as f32;
         let height_now = e.mem.i32(height.addr());
-        let scaled_height = e.call(FTOL, &args![height_now as f64 * ratio as f64]).u32();
+        let scaled_height = e
+            .call(
+                FTOL,
+                &args![(x87_step(height_now as f64) * ratio as f64).value()],
+            )
+            .u32();
         let player = e.global::<u32>(PLAYER_POINTER);
         e.call(PLAYER_UPDATE_CAMERA, &args![player, 0u32, 0u32]);
         let remaining = (1.0 - ratio as f64) as f32;

@@ -134,7 +134,7 @@ fn cinfo_of(e: &mut Engine, this: Ptr) -> Ptr<HkConstraintCinfo> {
 /// Appends `text` (an address) to the viewer-string list the way the code does: when the list's
 /// count (`+0xA`) has reached its capacity (`+8`) it grows by the grow-by (`+0xE`) plus the
 /// count (`0096ad30`), then stores at the count's index (`0096ae90`).
-fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
+pub(crate) fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
     let index = u32::from(e.mem.u16(list + 0xa));
     let capacity = u32::from(e.mem.u16(list + 8));
     if index >= capacity {

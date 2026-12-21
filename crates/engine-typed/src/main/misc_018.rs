@@ -13,6 +13,7 @@ use engine_core::layout;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 use crate::native::to_float;
@@ -1264,7 +1265,10 @@ pub fn screenshot_take_save_game_screen_shot(
         let ratio = to_float(f64::from(numerator) / f64::from(denominator));
         let height_now = e.mem.i32(height.addr());
         let scaled_height = e
-            .call(FTOL, &args![f64::from(height_now) * f64::from(ratio)])
+            .call(
+                FTOL,
+                &args![(x87_step(f64::from(height_now)) * f64::from(ratio)).value()],
+            )
             .u32();
         let player = e.global::<u32>(PLAYER_POINTER);
         engine_core::typed_call!(

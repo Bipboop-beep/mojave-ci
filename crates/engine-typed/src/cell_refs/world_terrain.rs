@@ -8,6 +8,7 @@ use super::tesland::{
 use super::{node_item as list_item, node_next as list_next};
 use engine_core::prelude::*;
 use engine_core::x87::fistp_chop as x87_truncate;
+use engine_core::x87::x87_step;
 layout! {
 
 
@@ -745,20 +746,18 @@ fn build_world_list(
 
 fn cell_centre_vector(e: &mut Engine, this: Ptr<TESObjectLAND>) -> Vec<u32> {
     let two_thousand = e.global::<f64>(F64_2048);
-    let y = crate::native::to_float(
-        engine_core::typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0053_4080,
-            crate::cell_refs::tesland::fn_00534080(e, crate::word_as(this))
-        ) + two_thousand,
-    );
-    let x = crate::native::to_float(
-        engine_core::typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0053_4050,
-            crate::cell_refs::tesland::fn_00534050(e, crate::word_as(this))
-        ) + two_thousand,
-    );
+    let y = (x87_step(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_4080,
+        crate::cell_refs::tesland::fn_00534080(e, crate::word_as(this))
+    )) + two_thousand)
+        .single();
+    let x = (x87_step(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_4050,
+        crate::cell_refs::tesland::fn_00534050(e, crate::word_as(this))
+    )) + two_thousand)
+        .single();
     ni_point3(e, x, y, 0.0)
 }
 
@@ -2756,10 +2755,8 @@ pub fn vertex_position_and_normal(
                     let grid_x = e.mem.f32(grid.addr());
                     let grid_y = e.mem.f32(grid.addr() + 4);
                     let block: f32 = e.global(F32_128);
-                    let u = crate::native::to_float(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_1520, crate::forms::inventory_updates::globalfunc_query_crt_fmod(e, crate::word_as(grid_x), crate::word_as(block)))).f32() as f64
-                        / e.global::<f64>(F64_128));
-                    let v = crate::native::to_float(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_1520, crate::forms::inventory_updates::globalfunc_query_crt_fmod(e, crate::word_as(grid_y), crate::word_as(block)))).f32() as f64
-                        / e.global::<f64>(F64_128));
+                    let u = (x87_step(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_1520, crate::forms::inventory_updates::globalfunc_query_crt_fmod(e, crate::word_as(grid_x), crate::word_as(block)))).f32() as f64) / e.global::<f64>(F64_128)).single();
+                    let v = (x87_step(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_1520, crate::forms::inventory_updates::globalfunc_query_crt_fmod(e, crate::word_as(grid_y), crate::word_as(block)))).f32() as f64) / e.global::<f64>(F64_128)).single();
                     triangle_normal(e, this, info, quadrant, u, v, out_position, out_normal);
                 });
             });

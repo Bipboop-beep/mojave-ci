@@ -148,7 +148,7 @@ pub fn hkp_primitive_drawer_draw_semi_circle(
             &args![f + SEMI_CURRENT, f + SEMI_ROTATION, f + SEMI_CURRENT],
         );
         let span = f64::from(x87_quiet(end_angle)) - f64::from(start_angle);
-        let step = (span / f64::from(segments)) as f32;
+        let step = (x87_step(span) / f64::from(segments)).single();
         let rotated = load_vec(e, f + SEMI_CURRENT);
         let center_vector = load_vec(e, center.addr());
         store_vec(
@@ -345,7 +345,7 @@ pub fn hkp_primitive_drawer_display_cone(
             &args![f + TILT, tilt_axis, angle],
         );
         let full_turn: f64 = e.global(FULL_TURN);
-        let step = (full_turn / f64::from(segments)) as f32;
+        let step = (x87_step(full_turn) / f64::from(segments)).single();
         e.call(
             QUATERNION_SET_AXIS_ANGLE,
             &args![f + STEP, cone_axis, x87_quiet(step)],

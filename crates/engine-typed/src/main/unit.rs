@@ -1966,9 +1966,9 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     )
     .addr();
     let package = engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(object))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(object))
     );
     let object = typed_call!(
         crate::forms::FAMILY,
@@ -5590,9 +5590,9 @@ pub fn fn_0086f190(e: &mut Engine, _this: Ptr) {
     }
     if byte_flag(e, 0x011d_eefd) {
         let list = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
         );
         let mut index = 0u32;
         while index

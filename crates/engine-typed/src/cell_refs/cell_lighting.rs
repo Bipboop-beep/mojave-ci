@@ -7,6 +7,7 @@ use super::{
 use crate::{ai, ai_queries, forms, game_update, pathing};
 use engine_core::prelude::*;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 
 // Typed from 00544590
 /// The signed hide byte is extended before the x86 shift count is masked.
@@ -66,7 +67,7 @@ fn write_rgb(e: &mut Engine, packed: u32, out: u32) {
     for (offset, byte) in [(0, red), (4, green), (8, blue)] {
         e.mem.set_f32(
             out.wrapping_add(offset),
-            crate::native::to_float(f64::from(byte) / scale),
+            (x87_step(f64::from(byte)) / scale).single(),
         );
     }
 }

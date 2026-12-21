@@ -264,7 +264,11 @@ pub fn tes_object_refr_activate(
         }
     }
     if activator == player(e) {
-        if e.call(0x0070_9bc0, &args![]).bool() {
+        if engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_9bc0,
+            crate::interface::interface_cpp_p3::interface_is_pipboy_opening(e)
+        ) {
             return true;
         }
         let current = player(e);
@@ -419,7 +423,12 @@ pub fn tes_object_refr_activate(
         }
     }
     if activator != 0 && !busy {
-        if e.call(0x0070_3180, &args![]).u32() == me {
+        if engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_3180,
+            crate::interface::interface_cpp::interface_get_target_refr(e)
+        ) == me
+        {
             let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, me));
             let this_name = typed_call!(
                 crate::forms::FAMILY,
@@ -1706,7 +1715,15 @@ pub fn tes_object_refr_disable(e: &mut Engine, this: Ptr<TESObjectREFR>) {
                     crate::word_as(actor)
                 )
             );
-            e.call(0x0096_7350, &args![current_player, actor]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_7350,
+                crate::ai::playercharacter_p3::player_character_remove_perceived_actor(
+                    e,
+                    crate::word_as(current_player),
+                    crate::word_as(actor)
+                )
+            );
             typed_call!(
                 crate::ai::FAMILY,
                 0x0096_e6f0,

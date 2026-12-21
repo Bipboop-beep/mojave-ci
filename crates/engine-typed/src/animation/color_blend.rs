@@ -376,7 +376,7 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 /// +0x8, growth step +0xE): `text` goes into the stack word at `slot`; when the size has reached
 /// the capacity the array is resized to the step plus the size (`0096ad30`); then the string is
 /// stored at the old size (`0096ae90`, given `slot`).
-fn append_viewer_string(e: &mut Engine, strings: Ptr, slot: u32, text: u32) {
+pub(crate) fn append_viewer_string(e: &mut Engine, strings: Ptr, slot: u32, text: u32) {
     let size = u32::from(e.mem.u16(strings.addr().wrapping_add(0xa)));
     e.mem.set_u32(slot, text);
     if size >= u32::from(e.mem.u16(strings.addr().wrapping_add(8))) {

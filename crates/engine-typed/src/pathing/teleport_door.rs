@@ -19,6 +19,7 @@ use crate::culling::layout::{NiPoint3, NiPoint3Image};
 use crate::image;
 use crate::native::{float_precision, Real};
 use engine_core::ptr::{Inline, Ptr};
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 image! {
@@ -1110,7 +1111,7 @@ pub fn get_node_connections(e: &mut Engine, this: Ptr, node: u32, neighbours: Pt
                 }
                 float::<f32>(sum + real::<f32>(penalty))
             } else {
-                let sum = real::<f64>(node_cost) + real::<f64>(distance);
+                let sum = (x87_step(real::<f64>(node_cost)) + real::<f64>(distance)).value();
                 if real::<f64>(cost_limit).wide() != zero && real::<f64>(cost_limit) < sum {
                     typed_call!(
                         crate::door_lock::FAMILY,
@@ -1119,7 +1120,7 @@ pub fn get_node_connections(e: &mut Engine, this: Ptr, node: u32, neighbours: Pt
                     );
                     continue;
                 }
-                float::<f64>(sum + real::<f64>(penalty))
+                float::<f64>((x87_step(sum) + real::<f64>(penalty)).value())
             };
             teleport_cell(e, door);
             let found = local(0x1c);
@@ -1156,9 +1157,9 @@ pub fn get_node_connections(e: &mut Engine, this: Ptr, node: u32, neighbours: Pt
                     )
                 );
                 let position = engine_core::typed_call!(
-                    crate::ai::FAMILY,
+                    engine_core::typed::leaf::FAMILY,
                     0x0071_7e50,
-                    crate::ai::baseprocess::fn_00717e50(e, crate::word_as(data))
+                    engine_core::typed::leaf::address_plus_4(e, crate::word_as(data))
                 );
                 let target = found_node + DoorNode::position.off;
                 for i in 0..3 {

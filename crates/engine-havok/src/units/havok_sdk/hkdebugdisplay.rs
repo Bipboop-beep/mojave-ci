@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use super::hkaabbtree::ZERO_VECTOR;
 use super::hkpsphereshape::{
@@ -780,7 +781,7 @@ pub fn fn_00c99210(e: &mut Engine, a: u32, b: u32, c: u32, argb: u32) {
     let scale_one = inverse_length(e, sum3(mul_lanes(light_one, light_one)));
     let scale_two = inverse_length(e, sum3(mul_lanes(light_two, light_two)));
     let key: f64 = e.global(BYTE_TO_UNIT);
-    let channel = |byte: u32| ((byte as f64) * key) as f32;
+    let channel = |byte: u32| (x87_step(byte as f64) * key).single();
     let colour = [
         channel((argb >> 16) & 0xff),
         channel((argb >> 8) & 0xff),

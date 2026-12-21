@@ -16,6 +16,7 @@ use super::{
     streams::{component_advance, component_text_byte, component_tile_at},
 };
 use crate::native::Real;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 fn component_pause_sound_and_voice(e: &mut Engine) {
@@ -4984,7 +4985,7 @@ pub fn startmenu_invoke_option_list_set_enabled(
         e,
         container,
         TRAIT_0FA1,
-        crate::native::to_float(f64::from(i32::from_ne_bytes(x_value.to_ne_bytes())) - sum),
+        (x87_step(f64::from(i32::from_ne_bytes(x_value.to_ne_bytes()))) - sum).single(),
         true,
     );
     let container = Ptr::<()>::new(
@@ -5005,7 +5006,7 @@ pub fn startmenu_invoke_option_list_set_enabled(
         e,
         container,
         TRAIT_0FA2,
-        crate::native::to_float(f64::from(i32::from_ne_bytes(y_value.to_ne_bytes())) - sum),
+        (x87_step(f64::from(i32::from_ne_bytes(y_value.to_ne_bytes()))) - sum).single(),
         true,
     );
     let container = Ptr::<()>::new(

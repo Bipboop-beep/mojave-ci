@@ -779,7 +779,7 @@ fn render_mask(e: &mut Engine, this: u32, ebp: u32) {
     e.mem.set_u8(at(ebp, FRUSTUM_ORTHO), 1);
     let half = e.mem.f32(at(ebp, HALF_SIDE));
     let minus_one = e.global::<f64>(MINUS_ONE);
-    let left = (half as f64 * minus_one) as f32;
+    let left = (x87_step(half as f64) * minus_one).single();
     e.mem.set_f32(frustum, left);
     e.mem.set_u32(frustum + 0xc, copied_float_bits(left));
     e.mem.set_u32(frustum + 4, copied_float_bits(half));

@@ -1426,7 +1426,7 @@ pub fn high_process_process_create_follow(e: &mut Engine, this: Ptr<HighProcess>
     };
     let hour = e.call(0x0086_7da0, &args![0x011d_e7b8u32]).f64();
     let package_hour = e.call(0x0062_1b00, &args![package_slot]).f64();
-    let difference = (hour - package_hour) as f32;
+    let difference = (x87_step(hour) - package_hour).single();
     let wrapped = e.call(0x0040_8840, &args![difference]).f32();
     let limit = e.global::<f64>(0x0107_0c80);
     if f64::from(wrapped) >= limit || (e.mem.u32(process + 0x40) != 0 && wanted <= 0) {
@@ -2423,7 +2423,7 @@ pub fn high_process_process_searchfor_target(e: &mut Engine, this: Ptr<HighProce
     }
     e.call(ACTOR_SET_ALERT, &args![actor, 1u32]);
     let frame = e.call(FRAME_TIME, &args![FRAME_TIMER]).f64();
-    let timer = (frame + f64::from(e.mem.f32(process + 0x2e0))) as f32;
+    let timer = (x87_step(frame) + f64::from(e.mem.f32(process + 0x2e0))).single();
     e.mem.set_f32(process + 0x2e0, timer);
     e.vcall(
         process,
@@ -3283,7 +3283,7 @@ fn eat_from_the_world(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, packag
             // `FCOMP` against 0.0: above it (or unordered) counts down.
             if f64::from(timer) > e.global::<f64>(ZERO_DOUBLE) || timer.is_nan() {
                 let frame = e.call(FRAME_TIME, &args![FRAME_TIMER]).f64();
-                let remaining = (f64::from(timer) - frame) as f32;
+                let remaining = (x87_step(f64::from(timer)) - frame).single();
                 e.vcall(process, SLOT_SET_IDLE_TIMER, &args![remaining]);
             } else {
                 let item = e.mem.u32(process + LOW_ITEM_BEING_USED);
@@ -3725,7 +3725,7 @@ pub fn fn_008e51b0(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
     let process = this.addr();
     let a = actor.addr();
     let frame = e.call(FRAME_TIME, &args![FRAME_TIMER]).f64();
-    let timer = (f64::from(e.mem.f32(process + DOOR_TIMER)) - frame) as f32;
+    let timer = (x87_step(f64::from(e.mem.f32(process + DOOR_TIMER))) - frame).single();
     e.mem.set_f32(process + DOOR_TIMER, timer);
     // `FCOMP` against 0.0: continues for "at most 0" or unordered.
     if f64::from(timer) > e.global::<f64>(ZERO_DOUBLE) {
@@ -5062,7 +5062,7 @@ pub fn high_process_process_flee(e: &mut Engine, this: Ptr<HighProcess>, actor: 
     if e.vcall(a, ACTOR_SLOT_0X358, &args![]).bool() {
         e.call(FLEE_PACKAGE_SET_FLAG, &args![flee, 0u32]);
         let time = e.call(FLEE_PACKAGE_TIME_VALUE, &args![flee]).f64();
-        let scaled = (time * e.global::<f64>(FLEE_TIME_FACTOR)) as f32;
+        let scaled = (x87_step(time) * e.global::<f64>(FLEE_TIME_FACTOR)).single();
         e.call(FLEE_PACKAGE_ADD_TIME, &args![flee, scaled]);
         return;
     }
@@ -5319,7 +5319,7 @@ fn flee_stages(
             // `FCOMP` against 0.0: above it (or unordered) counts down.
             if f64::from(essential) > e.global::<f64>(ZERO_DOUBLE) || essential.is_nan() {
                 let frame = e.call(FRAME_TIME, &args![FRAME_TIMER]).f64();
-                let value = (f64::from(essential) - frame) as f32;
+                let value = (x87_step(f64::from(essential)) - frame).single();
                 e.mem.set_f32(process + FLEE_ESSENTIAL_TIMER, value);
             } else {
                 escape_ready = true;
@@ -5376,7 +5376,7 @@ fn flee_stages(
             }
             e.call(FLEE_PACKAGE_SET_FLAG, &args![flee, 0u32]);
             let time = e.call(FLEE_PACKAGE_TIME_VALUE, &args![flee]).f64();
-            let scaled = (time * e.global::<f64>(FLEE_TIME_FACTOR)) as f32;
+            let scaled = (x87_step(time) * e.global::<f64>(FLEE_TIME_FACTOR)).single();
             e.call(FLEE_PACKAGE_ADD_TIME, &args![flee, scaled]);
         } else if e
             .call(0x008d_f040, &engine_core::args![Ptr::<()>::new(flee)])
@@ -5541,7 +5541,7 @@ fn flee_chatter_count_down(e: &mut Engine, process: u32, timer: f32) {
     let frame = e.call(FRAME_TIME, &args![FRAME_TIMER]).f64();
     e.mem.set_f32(
         process + FLEE_IDLE_CHATTER_TIMER,
-        (f64::from(timer) - frame) as f32,
+        (x87_step(f64::from(timer)) - frame).single(),
     );
 }
 
@@ -11559,7 +11559,7 @@ fn dialogue_turn_target(e: &mut Engine, target_of: u32, started_by: u32) {
     e.with_stack(4, |e, out| {
         e.mem.set_f32(out.addr(), 0.0);
         let current = e.vcall(started_by, ACTOR_SLOT_0X2BC, &args![0u32]).f64();
-        let shifted = (current + e.global::<f64>(PI_DOUBLE)) as f32;
+        let shifted = (x87_step(current) + e.global::<f64>(PI_DOUBLE)).single();
         e.call(ANGLE_DIFFERENCE, &args![shifted, angle, out]);
     });
     let turn = e
@@ -11594,14 +11594,15 @@ fn dialogue_turn_starter(e: &mut Engine, target_of: u32, started_by: u32) {
     let difference = e.with_stack(4, |e, out| {
         e.mem.set_f32(out.addr(), 0.0);
         let current = e.vcall(target_of, ACTOR_SLOT_0X2BC, &args![0u32]).f64();
-        let shifted = (current + e.global::<f64>(PI_DOUBLE)) as f32;
+        let shifted = (x87_step(current) + e.global::<f64>(PI_DOUBLE)).single();
         e.call(ANGLE_DIFFERENCE, &args![shifted, angle, out]).f32()
     });
     let absolute = e.call(FLOAT_ABSOLUTE_FOR_LOD, &args![difference]).f64();
     let setting = e
         .call(SETTING_INTEGER_POINTER, &args![DIALOGUE_TURN_SETTING])
         .u32();
-    let limit = f64::from(e.mem.i32(setting)) * e.global::<f64>(DEGREES_TO_RADIANS);
+    let limit =
+        (x87_step(f64::from(e.mem.i32(setting))) * e.global::<f64>(DEGREES_TO_RADIANS)).value();
     if limit < absolute {
         let position = actor_position_words(e, target_of);
         e.call(
@@ -11730,8 +11731,10 @@ pub fn high_process_process_dialogue(e: &mut Engine, this: Ptr<HighProcess>, act
     let timer = e.mem.f32(conversation + 0x90);
     if f64::from(timer) > e.global::<f64>(ZERO_DOUBLE_VALUE) {
         let frame = e.call(FRAME_TIME, &args![FRAME_TIMER]).f64();
-        e.mem
-            .set_f32(conversation + 0x90, (f64::from(timer) - frame) as f32);
+        e.mem.set_f32(
+            conversation + 0x90,
+            (x87_step(f64::from(timer)) - frame).single(),
+        );
         return;
     }
     let mut silent = false;
@@ -12284,7 +12287,7 @@ fn with_close_point_request<R>(
 /// request is submitted with `goal` as its output.
 fn wander_request_with_limit(e: &mut Engine, target: u32, cell: u32, radius: f32, goal: u32) {
     with_close_point_request(e, target, cell, |e, request| {
-        let scaled = (f64::from(radius) * e.global::<f64>(WANDER_RADIUS_FACTOR)) as f32;
+        let scaled = (x87_step(f64::from(radius)) * e.global::<f64>(WANDER_RADIUS_FACTOR)).single();
         let ceiling = e.global::<f32>(WANDER_LIMIT_FLOAT);
         let limit = e.call(FLOAT_MINIMUM, &args![ceiling, scaled]).f32();
         e.call(CLOSE_POINT_SET_LIMIT, &args![request, limit]);
@@ -12484,7 +12487,7 @@ pub fn high_process_process_wander(
             let frame = e.call(FRAME_TIME, &args![FRAME_TIMER]).f64();
             e.mem.set_f32(
                 process + PROCESS_WANDER_TIMER,
-                (f64::from(timer) - frame) as f32,
+                (x87_step(f64::from(timer)) - frame).single(),
             );
         }
         if !e.call(ACTOR_IS_PATHING_COMPLETE, &args![actor]).bool() {
@@ -12545,7 +12548,8 @@ pub fn high_process_process_wander(
                 e.call(POINT_DIFFERENCE, &args![target, difference, goal]);
                 e.call(POINT_UNITIZE_GET_LENGTH, &args![difference]).f32()
             });
-            if f64::from(remaining) > f64::from(radius) + e.global::<f64>(WANDER_EXTRA_DISTANCE)
+            if f64::from(remaining)
+                > (x87_step(f64::from(radius)) + e.global::<f64>(WANDER_EXTRA_DISTANCE)).value()
                 && can_wander
             {
                 e.vcall(process, SLOT_SET_PROCEDURE_INDEX_RUNNING, &args![0u32]);
@@ -12589,7 +12593,7 @@ pub fn high_process_process_wander(
                 let frame = e.call(FRAME_TIME, &args![FRAME_TIMER]).f64();
                 e.mem.set_f32(
                     process + PROCESS_DELAY_TIMER,
-                    (f64::from(delay) - frame) as f32,
+                    (x87_step(f64::from(delay)) - frame).single(),
                 );
                 return;
             }
@@ -12604,8 +12608,9 @@ pub fn high_process_process_wander(
                 if radius < length {
                     let own_cell = e.call(REFERENCE_PATHING_CELL, &args![actor]).u32();
                     with_close_point_request(e, target.addr(), own_cell, |e, request| {
-                        let limit =
-                            (f64::from(radius) / e.global::<f64>(WANDER_RADIUS_DIVISOR)) as f32;
+                        let limit = (x87_step(f64::from(radius))
+                            / e.global::<f64>(WANDER_RADIUS_DIVISOR))
+                        .single();
                         e.call(CLOSE_POINT_SET_LIMIT, &args![request, limit]);
                         e.call(CLOSE_POINT_SET_RADIUS, &args![request, radius]);
                         e.call(CLOSE_POINT_SUBMIT, &args![request, goal]);
@@ -14273,7 +14278,7 @@ fn activate_walk_to_target(
     let renew = if e.call(ACTOR_IS_PATHING_COMPLETE, &args![actor]).bool() {
         true
     } else {
-        let scaled = (f64::from(radius) * e.global::<f64>(WANDER_RADIUS_FACTOR)) as f32;
+        let scaled = (x87_step(f64::from(radius)) * e.global::<f64>(WANDER_RADIUS_FACTOR)).single();
         let setting = e
             .call(SETTING_VALUE, &args![TRAVEL_TARGET_DISTANCE_SETTING])
             .u32();
@@ -16681,7 +16686,8 @@ pub fn high_process_update(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         let hour = e.call(CALENDAR_GET_HOUR, &args![CALENDAR_INSTANCE]).f32();
         let start = e.call(PROCESS_SCRIPT_START_HOUR, &args![process + 4]).f32();
         let elapsed = e.call(FLOAT_ABSOLUTE_VALUE, &args![hour - start]).f64() as f32;
-        let elapsed = (f64::from(elapsed) * e.global::<f64>(SCRIPT_END_TIME_SCALE)) as f32;
+        let elapsed =
+            (x87_step(f64::from(elapsed)) * e.global::<f64>(SCRIPT_END_TIME_SCALE)).single();
         if end_time <= elapsed {
             e.set(this, HighProcess::fPackageEvalTimer, 0.0);
             never_to_run = true;

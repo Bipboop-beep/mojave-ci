@@ -46,6 +46,7 @@ use super::{
 use crate::{cell_refs, dispatch, extra_data, process, scene};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_quiet, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
@@ -3838,9 +3839,9 @@ pub fn update_combat_targets(e: &mut Engine, _this: Ptr, target: u32, keep_packa
                     crate::extra_data::access::save_form(e, crate::word_as(actor))
                 );
                 let factions = engine_core::typed_call!(
-                    crate::forms::FAMILY,
+                    engine_core::typed::leaf::FAMILY,
                     0x005d_8a70,
-                    crate::forms::script_functions_p7::fn_005d8a70(
+                    engine_core::typed::leaf::address_plus_2c(
                         e,
                         crate::word_as(base.wrapping_add(0x30))
                     )
@@ -4600,7 +4601,7 @@ fn handle_temp_change_actor(e: &mut Engine, this: Ptr, high: u32) -> TempStep {
                     0x0052_6100,
                     crate::forms::bgs_encounter_zone::reset_time_setting(e)
                 );
-                let deadline = f64::from(ticks) + f64::from(death_time);
+                let deadline = (x87_step(f64::from(ticks)) + f64::from(death_time)).value();
                 let now = typed_call!(
                     crate::dispatch::FAMILY,
                     0x0086_7e30,
@@ -7520,7 +7521,7 @@ pub fn fn_009777a0(e: &mut Engine, this: Ptr) {
                         0x008c_4330,
                         super::actor_magic::radiation_resistance_mult(e, crate::word_as(actor))
                     );
-                    let amount = stored(f64::from(amount) * f64::from(resistance));
+                    let amount = stored((x87_step(f64::from(amount)) * f64::from(resistance)).value());
                     let address = typed_call!(
                         crate::game_update::FAMILY,
                         0x0040_3e20,
@@ -7620,7 +7621,7 @@ pub fn fn_009777a0(e: &mut Engine, this: Ptr) {
                         0x008c_4330,
                         super::actor_magic::radiation_resistance_mult(e, crate::word_as(player))
                     );
-                    amount = stored(f64::from(amount) * f64::from(resistance));
+                    amount = stored((x87_step(f64::from(amount)) * f64::from(resistance)).value());
                 }
                 if player != 0
                     && amount > 0.0

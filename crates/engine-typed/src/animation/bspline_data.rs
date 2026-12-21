@@ -10,6 +10,7 @@
 //! **Floats.** None: these functions move words and compare counts; the control points' floats
 //! are only ever copied as bytes, so both threads' x87 precision gives the same words.
 
+use crate::animation::bspline_color::push_viewer_string;
 use crate::image;
 use engine_core::ptr::Ptr;
 use engine_core::{args, Engine};
@@ -227,29 +228,6 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiBSplineData>, stream: Ptr) {
         let compact = e.get(this, NiBSplineData::m_pasCompactControlPoints);
         stream_write(e, stream, compact, count.wrapping_add(count), 2);
     }
-}
-
-/// Appends `text` to a viewer-string array as the exe's inlined `Add` does: when the 16-bit
-/// size (+0xA) has reached the capacity (+8) the array grows to the step (+0xE) plus the size,
-/// then the string is stored at the old size (through a stack slot holding it).
-fn push_viewer_string(e: &mut Engine, strings: Ptr, text: u32) {
-    let size = u32::from(e.mem.u16(strings.addr().wrapping_add(0xa)));
-    if size >= u32::from(e.mem.u16(strings.addr().wrapping_add(8))) {
-        let step = u32::from(e.mem.u16(strings.addr().wrapping_add(0xe)));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(strings),
-                crate::word_as(step + size)
-            )
-        );
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(STRINGS_SET_AT, &args![strings, size, slot]);
-    });
 }
 
 // Typed from 00a52a20

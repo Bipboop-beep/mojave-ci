@@ -68,7 +68,7 @@ fn replace_with_capsule(e: &mut Engine, cell: u32, record: u32) -> u32 {
     let radius = x87_quiet(e.mem.f32(shape + 0x10));
     let cylinder_radius = e.call(CYLINDER_RADIUS, &args![shape]).f64();
     let margin: f64 = e.global(CAPSULE_MARGIN);
-    let capsule_radius = ((cylinder_radius + f64::from(radius)) + margin) as f32;
+    let capsule_radius = ((x87_step(cylinder_radius) + f64::from(radius)) + margin).single();
     let capsule = e
         .call(
             CAPSULE_CONSTRUCT,

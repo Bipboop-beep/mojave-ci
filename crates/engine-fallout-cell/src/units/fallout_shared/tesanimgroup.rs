@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 const GROUP_TYPE_TABLE: u32 = 0x0119_77e4;
 const SECTION_NAME_TABLE: u32 = 0x0119_9a50;
@@ -757,7 +758,7 @@ fn anim_bad_note(e: &mut Engine, note: u32, time: f32, filename: Ptr) {
 
 fn anim_bad_note_truncated(e: &mut Engine, note: u32, time: f32, filename: Ptr) {
     let scale = e.global::<f64>(NOTE_FRAME_SCALE);
-    let frame_time = (f64::from(time) * scale) as f32;
+    let frame_time = (x87_step(f64::from(time)) * scale).single();
     // The conversion helper takes the float in one stack word; the filename
     // pushed before it remains on the stack for the subsequent log call.
     let frame = e.call(0x0040_6d90, &args![frame_time]).u32();

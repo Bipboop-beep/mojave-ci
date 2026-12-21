@@ -319,15 +319,15 @@ fn load_referenced_object(e: &mut Engine, this: Ptr, file: Ptr, field: u32) {
 /// (with a warning when that fails) and stored back (`0057bd60`).
 pub fn stage_item_init_item(e: &mut Engine, this: Ptr, quest: Ptr, stage: Ptr) {
     if engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(this))
     ) != 0
     {
         let conditions = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(this))
         );
         typed_call!(
             FAMILY,
@@ -466,9 +466,9 @@ pub fn stage_item_set_done(e: &mut Engine, this: Ptr, force: u8) {
     if force == 0 {
         let player: u32 = e.global(PLAYER);
         let conditions = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(this))
         );
         if !typed_call!(
             FAMILY,

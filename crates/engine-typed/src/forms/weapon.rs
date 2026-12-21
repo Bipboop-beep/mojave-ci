@@ -2144,7 +2144,7 @@ fn fire_angles_from_delta(e: &mut Engine, frame: u32, vector: u32) {
     .into_ret()
     .f64();
     let z = e.mem.f32(frame + vector + 8);
-    let ratio = (z as f64 / length) as f32;
+    let ratio = (x87_step(z as f64) / length).single();
     let arc = typed_call!(
         crate::forms::FAMILY,
         0x004b_54c0,
@@ -2356,7 +2356,7 @@ fn fire_aim_at_package(e: &mut Engine, shot: &mut Fire) -> Option<()> {
         )
         .into_ret()
         .f64();
-        let speed = (speed * scale as f64) as f32;
+        let speed = (x87_step(speed) * scale as f64).single();
         typed_call!(
             crate::ai::FAMILY,
             0x009a_8bf0,
@@ -2458,7 +2458,13 @@ fn fire_rumble(e: &mut Engine, shot: &Fire) {
         )
         .into_ret()
         .bool();
-    if !(by_player || launcher) || e.call(IS_IN_MENU_MODE, &[]).bool() {
+    if !(by_player || launcher)
+        || engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_2360,
+            crate::interface::interface_cpp::interface_is_in_menu_mode(e)
+        )
+    {
         return;
     }
     let manager_word: u32 = e.global(CONTROLS_MANAGER_POINTER);
@@ -2490,7 +2496,7 @@ fn fire_rumble(e: &mut Engine, shot: &Fire) {
         let duration = typed_call!(
             crate::crt::FAMILY,
             0x00ec_62c0,
-            crate::crt::math::ftol2_sse(e, strength * scale)
+            crate::crt::math::ftol2_sse(e, (x87_step(strength) * scale).value())
         )
         .into_ret()
         .u32();
@@ -2650,22 +2656,26 @@ fn fire_one_shot(
             )
             .into_ret()
             .f32();
-            offset_x = (typed_call!(
-                crate::cell_refs::FAMILY,
-                0x004e_44b0,
-                crate::cell_refs::operations::teswater_query_3(e, crate::word_as(around))
-            )
-            .into_ret()
-            .f64()
-                * radius as f64) as f32;
-            offset_z = (typed_call!(
-                crate::cell_refs::FAMILY,
-                0x004e_4470,
-                crate::cell_refs::operations::teswater_query_2(e, crate::word_as(around))
-            )
-            .into_ret()
-            .f64()
-                * radius as f64) as f32;
+            offset_x = (x87_step(
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004e_44b0,
+                    crate::cell_refs::operations::teswater_query_3(e, crate::word_as(around))
+                )
+                .into_ret()
+                .f64(),
+            ) * radius as f64)
+                .single();
+            offset_z = (x87_step(
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004e_4470,
+                    crate::cell_refs::operations::teswater_query_2(e, crate::word_as(around))
+                )
+                .into_ret()
+                .f64(),
+            ) * radius as f64)
+                .single();
             angle_x = (angle_x as f64 + offset_x as f64) as f32;
             angle_z = (angle_z as f64 + offset_z as f64) as f32;
         }
@@ -2988,13 +2998,16 @@ fn fire_vats_cost(e: &mut Engine, shot: &Fire, vats_action: u32, ap_shot: bool, 
     )
     .into_ret()
     .f64();
-    let step = (e.mem.f32(numerator) as f64 / divisor) as f32;
+    let step = (x87_step(e.mem.f32(numerator) as f64) / divisor).single();
     let accumulator: f32 = e.global(VATS_FIRE_ACCUMULATOR);
     let accumulator = (accumulator as f64 + step as f64) as f32;
     e.set_global(VATS_FIRE_ACCUMULATOR, accumulator);
     if step as f64 <= accumulator as f64 {
         let one: f64 = e.global(DOUBLE_ONE);
-        e.set_global(VATS_FIRE_ACCUMULATOR, (accumulator as f64 - one) as f32);
+        e.set_global(
+            VATS_FIRE_ACCUMULATOR,
+            (x87_step(accumulator as f64) - one).single(),
+        );
     }
     if !ap_shot && e.mem.u8(vats_action + VATS_ACTION_SHOTS) == 0 {
         engine_core::typed_call!(

@@ -10,6 +10,7 @@ use crate::culling::layout::NiPoint3;
 use crate::native::{float_precision, to_float, Real};
 use engine_core::ptr::{Field, Ptr};
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The 2D point helpers: `004e8880` subtracts (`thiscall`: out, other), `00532fd0` scales
@@ -23,7 +24,7 @@ const POINT_EQUALS: u32 = 0x0043_90c0;
 /// so the test takes it there on every thread.
 #[inline(always)]
 fn product_above_zero(p: f32, q: f32) -> bool {
-    f64::from(p) * f64::from(q) > 0.0
+    (x87_step(f64::from(p)) * f64::from(q)).value() > 0.0
 }
 
 /// `a / (a - b)`, stored to a float: in `f32` on the main thread, in `f64` on the others
@@ -33,7 +34,7 @@ fn crossing_fraction(a: f32, b: f32) -> f32 {
     if float_precision() {
         a / (a - b)
     } else {
-        to_float(f64::from(a) / (f64::from(a) - f64::from(b)))
+        (x87_step(f64::from(a)) / (x87_step(f64::from(a)) - f64::from(b))).single()
     }
 }
 

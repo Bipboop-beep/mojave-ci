@@ -53,6 +53,7 @@
 use super::tes::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The loading menu singleton (written by the menu's `Create`, `00788daa`).
 const LOADING_MENU: u32 = 0x011d_a0c0;
@@ -1726,7 +1727,7 @@ pub fn tes_test_cell(e: &mut Engine, _this: Ptr<TES>, cell: Ptr, mode: u32, star
     let minutes = rest / 60_000;
     let rest = rest - minutes * 60_000;
     let seconds = rest / 1000;
-    let loading = after.wrapping_sub(before) as f64 / e.mem.f64(0x0101_7b70);
+    let loading = (x87_step(after.wrapping_sub(before) as f64) / e.mem.f64(0x0101_7b70)).value();
     if e.call(CELL_IS_INTERIOR, &args![cell]).bool() {
         typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words 0x0101_7ed8u32, loading, hours, minutes, seconds);
     } else {

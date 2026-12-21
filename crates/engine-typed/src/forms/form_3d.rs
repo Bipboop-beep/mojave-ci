@@ -80,7 +80,17 @@ pub fn fn_00519040(e: &mut Engine, this: Ptr, reference: u32) -> u32 {
                 0x0045_3a70,
                 crate::game_update::readers::audio(e)
             );
-            e.call(BS_AUDIO_PRECACHE, &args![audio, name, 0x121u32, sound]);
+            engine_core::typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_8100,
+                crate::audio::bsaudio::bs_audio_precache_ov3(
+                    e,
+                    crate::word_as(audio),
+                    crate::word_as(name),
+                    crate::word_as(0x121u32),
+                    crate::word_as(sound)
+                )
+            );
         }
     }
     if node == 0 {

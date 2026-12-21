@@ -908,7 +908,9 @@ pub fn script_pick_ref_by_id_function(e: &mut Engine, a: ScriptArgs) -> bool {
         .call(0x005b_d580, &engine_core::args![Ptr::<()>::new(entry)])
         .f32();
     let rounding: f64 = e.global(PICK_REF_ROUNDING);
-    let truncated = e.call(FTOL, &args![position as f64 + rounding]).i32();
+    let truncated = e
+        .call(FTOL, &args![(x87_step(position as f64) + rounding).value()])
+        .i32();
     let row = (truncated - 5) as f32;
     let column: f32 = e.global(PICK_REF_COLUMN);
     let colour: f32 = e.global(FLOAT_MINUS_ONE);
@@ -1416,7 +1418,7 @@ pub fn fn_005be190(e: &mut Engine, a: ScriptArgs) -> bool {
         } else {
             let wanted = number as i32 as f64;
             let current = e.vcall(actor + 0xa4, 0xc, &args![actor_value]).f64();
-            let change = (wanted - current) as f32;
+            let change = (x87_step(wanted) - current).single();
             e.vcall(actor, 0x3a4, &args![actor_value, change, 0u32]);
         }
     }
@@ -2899,7 +2901,7 @@ pub fn fn_005c0300(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     let scale = e.global::<f64>(DOUBLE_256);
-    let channel = |value: u32| (value as i32 as f64 / scale) as f32;
+    let channel = |value: u32| (x87_step(value as i32 as f64) / scale).single();
     let color = e.mem.alloc(16);
     let result = e
         .call(
@@ -3113,7 +3115,7 @@ pub fn script_set_angle_base(e: &mut Engine, reference: Ptr, axis: u8, degrees: 
     if reference.is_null() {
         return;
     }
-    let radians = (degrees as f64 * e.global::<f64>(DOUBLE_RADIANS_PER_DEGREE)) as f32;
+    let radians = (x87_step(degrees as f64) * e.global::<f64>(DOUBLE_RADIANS_PER_DEGREE)).single();
     set_reference_angle(e, reference, axis, radians);
     let object = reference.addr();
     let node = e.vcall(object, 0x1d0, &args![]).u32();
@@ -3764,7 +3766,9 @@ pub fn script_play_group_function(e: &mut Engine, a: ScriptArgs) -> bool {
                             &args![manager, sequence, 0u32, 0u32, 1.0f32, 0.0f32, 0u32],
                         );
                     } else {
-                        let fade = (number as i32 as f64 * e.global::<f64>(FADE_PER_UNIT)) as f32;
+                        let fade = (x87_step(number as i32 as f64)
+                            * e.global::<f64>(FADE_PER_UNIT))
+                        .single();
                         e.call(
                             CONTROLLER_MANAGER_ACTIVATE,
                             &args![manager, sequence, 0u32, 1u32, 1.0f32, fade, 0u32],
@@ -4209,7 +4213,7 @@ pub fn script_mod_scale_function(e: &mut Engine, a: ScriptArgs) -> bool {
         return true;
     }
     let scale = e.call(REFERENCE_GET_SCALE, &args![a.this_obj]).f64();
-    let mut scale = (scale + f32::from_bits(amount) as f64) as f32;
+    let mut scale = (x87_step(scale) + f32::from_bits(amount) as f64).single();
     if scale as f64 > e.global::<f64>(DOUBLE_TWO) {
         scale = e.global::<f32>(FLOAT_TWO);
     } else if (scale as f64) < e.global::<f64>(DOUBLE_HALF) {
@@ -5468,10 +5472,11 @@ pub fn script_calc_low_path_to_point_function(e: &mut Engine, a: ScriptArgs) -> 
             .call(GAME_VALUE_OBJECT, &args![GAME_VALUE_TRAVEL_FACTOR])
             .u32();
         let speed = e.call(ACTOR_GET_CURRENT_SPEED, &args![player]).f64();
-        let per_second = (total as f64 / speed) as f32;
-        let per_hour = (per_second as f64 / e.global::<f64>(DOUBLE_SECONDS_PER_HOUR)) as f32;
+        let per_second = (x87_step(total as f64) / speed).single();
+        let per_hour =
+            (x87_step(per_second as f64) / e.global::<f64>(DOUBLE_SECONDS_PER_HOUR)).single();
         let factor = e.call(GLOBAL_VALUE, &args![factor_object]).f64();
-        let hours = (factor * per_hour as f64) as f32;
+        let hours = (x87_step(factor) * per_hour as f64).single();
         console_print(e, &args![MSG_TOTAL_DISTANCE, total as f64]);
         console_print(e, &args![MSG_TRAVEL_TIME, hours as f64]);
         // A debug line from the player to the first door, or to the

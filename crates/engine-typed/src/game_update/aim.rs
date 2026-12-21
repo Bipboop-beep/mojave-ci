@@ -28,6 +28,7 @@ use crate::forms;
 use crate::{ai, dispatch, draw, pathing};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_load32, x87_mul, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
@@ -390,17 +391,17 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
     let mut index = 0u32;
     loop {
         let lists = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
         );
         if index >= e.call(COUNT, &args![lists, 0u32]).u32() {
             break;
         }
         let lists = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
         );
         let actor = typed_call!(
             dispatch::FAMILY,
@@ -682,7 +683,7 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
         let gap = length(e, between);
         e.mem.set_f32(
             f.at(0xffff_fc90),
-            narrow(f64::from(gap) + e.mem.f64(DISTANCE_PAD)),
+            narrow((x87_step(f64::from(gap)) + e.mem.f64(DISTANCE_PAD)).value()),
         );
         window_ray(e, f.at(0xffff_fc84), f.at(0xffff_fc78));
         let hit = cast(

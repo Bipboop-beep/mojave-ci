@@ -1,5 +1,6 @@
 //! File record reconstruction, stream access, and playback state.
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_quiet_bits, x87_store32};
 
 use crate::native::to_float;
@@ -604,7 +605,7 @@ fn truncate_to_word(value: f64) -> u32 {
 
 fn truncated_scaled(e: &Engine, value: f32, scale_at: u32) -> u32 {
     let scale: f64 = e.global(scale_at);
-    truncate_to_word(f64::from(value) * scale)
+    truncate_to_word((x87_step(f64::from(value)) * scale).value())
 }
 
 fn update_ambient_loop(e: &mut Engine, player: u32, game_hour: f32, fade_in_seconds: f32) {
@@ -755,26 +756,24 @@ fn update_region_loops(e: &mut Engine, region_sound_list: u32, sky: u32, game_ho
             continue;
         }
         let time_step: f64 = e.global(TIME_STEP);
-        let window_start = to_float(
-            f64::from(engine_core::typed_call!(
-                crate::main_unit::FAMILY,
-                0x0082_d6e0,
-                crate::main_unit::methods::falloutaudio_address_of_i_time_constraints(
-                    e,
-                    crate::word_as(sound)
-                )
-            )) * time_step,
-        );
-        let window_end = to_float(
-            f64::from(engine_core::typed_call!(
-                crate::main_unit::FAMILY,
-                0x0082_d700,
-                crate::main_unit::methods::falloutaudio_address_of_i_time_constraints_2(
-                    e,
-                    crate::word_as(sound)
-                )
-            )) * time_step,
-        );
+        let window_start = (x87_step(f64::from(engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x0082_d6e0,
+            crate::main_unit::methods::falloutaudio_address_of_i_time_constraints(
+                e,
+                crate::word_as(sound)
+            )
+        ))) * time_step)
+            .single();
+        let window_end = (x87_step(f64::from(engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x0082_d700,
+            crate::main_unit::methods::falloutaudio_address_of_i_time_constraints_2(
+                e,
+                crate::word_as(sound)
+            )
+        ))) * time_step)
+            .single();
         let sound_flags = sound_data(e, sound.addr(), SoundData::iFlags);
         let looping = engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -887,7 +886,7 @@ fn update_region_loops(e: &mut Engine, region_sound_list: u32, sky: u32, game_ho
         } else if !looping && allowed {
             let chance_word = e.get(entry, TESRegionSound::uiChance);
             let divisor: f64 = e.global(CHANCE_DIVISOR);
-            let chance = to_float(chance_word as f64 / divisor);
+            let chance = (x87_step(chance_word as f64) / divisor).single();
             if engine_core::typed_call!(
                 crate::scene::FAMILY,
                 0x004d_ff00,
@@ -930,19 +929,19 @@ fn update_region_loops(e: &mut Engine, region_sound_list: u32, sky: u32, game_ho
                     0x004d_ff00,
                     crate::scene::unplaced_a_004::random_chance(e, crate::word_as(half))
                 ) {
-                    offset_x = to_float(offset_x as f64 * minus_one);
+                    offset_x = (x87_step(offset_x as f64) * minus_one).single();
                 }
                 if engine_core::typed_call!(
                     crate::scene::FAMILY,
                     0x004d_ff00,
                     crate::scene::unplaced_a_004::random_chance(e, crate::word_as(half))
                 ) {
-                    offset_y = to_float(offset_y as f64 * minus_one);
+                    offset_y = (x87_step(offset_y as f64) * minus_one).single();
                 }
                 x = to_float(x as f64 + offset_x as f64);
                 y = to_float(y as f64 + offset_y as f64);
                 let height: f64 = e.global(HEIGHT_OFFSET);
-                z = to_float(z as f64 + height);
+                z = (x87_step(z as f64) + height).single();
                 engine_core::typed_call!(
                     crate::bs_audio::FAMILY,
                     0x00ad_9030,

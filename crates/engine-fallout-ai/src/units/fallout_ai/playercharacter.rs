@@ -1328,7 +1328,7 @@ fn health_ratio(e: &mut Engine, this: Ptr<PlayerCharacter>) -> f64 {
     let owner = this.addr().wrapping_add(ACTOR_VALUE_OWNER_BASE);
     let current = e.vcall(owner, 0xc, &args![0x10u32]).f32() as f64;
     let maximum = e.vcall(owner, 0x20, &args![0x10u32]).f32() as f64;
-    current / maximum
+    (x87_step(current) / maximum).value()
 }
 
 /// The float the settings getter returns for the setting object `setting`.
@@ -1620,9 +1620,9 @@ const CALENDAR_OBJECT: u32 = 0x011d_e7b8;
 /// the player relative to the edges of the cell's `[low, high]` range
 /// widened by `radius` (the x87 comparisons: a NaN selects `0`).
 fn tile_step(low: f32, high: f32, position: f32, radius: f32) -> i32 {
-    if (low as f64) >= position as f64 - radius as f64 {
+    if (low as f64) >= (x87_step(position as f64) - radius as f64).value() {
         -1
-    } else if (high as f64) <= position as f64 + radius as f64 {
+    } else if (high as f64) <= (x87_step(position as f64) + radius as f64).value() {
         1
     } else {
         0
@@ -2200,11 +2200,11 @@ fn position_player_in_frame(
     let negative_pi: f64 = e.global(NEGATIVE_PI_DOUBLE);
     let mut heading = e.mem.f32(rotation + 8);
     while heading as f64 > pi {
-        heading = (heading as f64 - two_pi) as f32;
+        heading = (x87_step(heading as f64) - two_pi).single();
         e.mem.set_f32(rotation + 8, heading);
     }
     while (heading as f64) < negative_pi {
-        heading = (heading as f64 + two_pi) as f32;
+        heading = (x87_step(heading as f64) + two_pi).single();
         e.mem.set_f32(rotation + 8, heading);
     }
     e.call(0x004a_0c90, &args![turn_matrix, heading]);
@@ -2642,7 +2642,7 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
         let speed = e.call(0x0088_4eb0, &args![player]).f32();
         let per_second = (length as f64 / speed as f64) as f32;
         let per_hour: f64 = e.global(SECONDS_PER_HOUR_DOUBLE);
-        let mut hours = (per_second as f64 / per_hour) as f32;
+        let mut hours = (x87_step(per_second as f64) / per_hour).single();
         let radius = e.call(0x0052_6ac0, &args![setting]).f32();
         hours = (radius as f64 * hours as f64) as f32;
         let whole_hours = e.call(FTOL, &args![hours as f64]).u32();
@@ -2656,7 +2656,7 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
                     break;
                 }
                 let scale = e.call(0x0086_7950, &args![CALENDAR_OBJECT]).f32();
-                let step = (per_hour / scale as f64) as f32;
+                let step = (x87_step(per_hour) / scale as f64).single();
                 let clock = e.call(0x0096_d490, &args![PROCESS_LISTS]).f32();
                 let advanced = (clock as f64 + step as f64) as f32;
                 e.call(0x0096_d4b0, &args![PROCESS_LISTS, advanced]);
@@ -2676,9 +2676,9 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
                 e.call(0x0088_b510, &args![player, restore]);
             }
         } else {
-            let scale_hours = hours as f64 * per_hour;
+            let scale_hours = (x87_step(hours as f64) * per_hour).value();
             let scale = e.call(0x0086_7950, &args![CALENDAR_OBJECT]).f32();
-            let step = (scale_hours / scale as f64) as f32;
+            let step = (x87_step(scale_hours) / scale as f64).single();
             let clock = e.call(0x0096_d490, &args![PROCESS_LISTS]).f32();
             let advanced = (clock as f64 + step as f64) as f32;
             e.call(0x0096_d4b0, &args![PROCESS_LISTS, advanced]);
@@ -3255,7 +3255,7 @@ pub fn player_character_set_slow_mo_camera(
             e.set(
                 this,
                 PlayerCharacter::fTimeInSlowMoCam,
-                (current as f64 * scale) as f32,
+                (x87_step(current as f64) * scale).single(),
             );
         }
         let player = e.global::<u32>(PLAYER_SINGLETON);
@@ -3632,7 +3632,7 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
             let counter_timer = e.call(0x0094_43a0, &args![this]).f64();
             e.call(
                 0x0094_4380,
-                &args![this, (counter_timer - delta as f64) as f32],
+                &args![this, (x87_step(counter_timer) - delta as f64).single()],
             );
         }
         let has_perk = e
@@ -3721,7 +3721,7 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
             e.set(
                 this.cast::<Actor>(),
                 Actor::fTimeronAction,
-                (actor_timer as f64 - elapsed) as f32,
+                (x87_step(actor_timer as f64) - elapsed).single(),
             );
         } else {
             e.set(this.cast::<Actor>(), Actor::iActionValue, 0);
@@ -4726,9 +4726,9 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
         }
         if e.call(0x004b_71d0, &args![]).bool() {
             let divisor: f64 = e.global(AXIS_DIVISOR);
-            let mut stick_x = (axis_a as f64 / divisor) as f32; // -0x224
-            let mut stick_y = (axis_b as f64 / divisor) as f32; // -0x228
-            let mut stick_z = (axis_c as f64 / divisor) as f32; // -0x22c
+            let mut stick_x = (x87_step(axis_a as f64) / divisor).single(); // -0x224
+            let mut stick_y = (x87_step(axis_b as f64) / divisor).single(); // -0x228
+            let mut stick_z = (x87_step(axis_c as f64) / divisor).single(); // -0x22c
             if e.call(0x008a_7570, &args![this]).u32() == 0xb {
                 stick_x = 0.0;
                 stick_y = 0.0;
@@ -4852,7 +4852,7 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
             e.set_global(LOOK_SPEED_011A3B40, (look_axis * look_scale) as f32);
             let speed = e.call(0x008a_0b10, &args![this]).f64();
             let move_speed: f32 = e.global(MOVE_SPEED_011A3B3C);
-            let step = (speed * move_speed as f64) as f32;
+            let step = (x87_step(speed) * move_speed as f64).single();
             e.call(0x0043_9180, &args![stick, step]);
             if e.call(0x0050_d4a0, &args![this]).bool() {
                 let turn = local(frame, -0x298);
@@ -5714,9 +5714,9 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
                 let mut at = read_floats(e, position_copy);
                 let z: f64 = e.global(MARKER_OFFSET_Z);
                 let xy: f64 = e.global(MARKER_OFFSET_XY);
-                at[2] = (at[2] as f64 + z) as f32;
-                at[1] = (at[1] as f64 + xy) as f32;
-                at[0] = (at[0] as f64 + xy) as f32;
+                at[2] = (x87_step(at[2] as f64) + z).single();
+                at[1] = (x87_step(at[1] as f64) + xy).single();
+                at[0] = (x87_step(at[0] as f64) + xy).single();
                 let marker_position = local(frame, -0x3b4);
                 for (i, value) in at.iter().enumerate() {
                     e.mem.set_f32(marker_position + 4 * i as u32, *value);
@@ -5875,7 +5875,10 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
             if rate > zero {
                 let regen = e.call(0x0094_4300, &args![this]).f64();
                 let elapsed = e.call(0x0084_d030, &args![GAME_TIMER]).f64();
-                e.call(0x0094_42e0, &args![this, (regen - elapsed) as f32]);
+                e.call(
+                    0x0094_42e0,
+                    &args![this, (x87_step(regen) - elapsed).single()],
+                );
                 let process = process_of(e, this);
                 let list = e.vcall(process, 0x14c, &args![]).u32();
                 if list != 0 {
@@ -7794,7 +7797,7 @@ pub fn fn_009481d0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
             let holder = e.call(0x0048_f7f0, &args![object]).u32();
             let time = e.call(0x005f_3780, &args![holder, 1u32]).f64();
             let base = e.call(0x0063_9aa0, &args![object]).f64();
-            let delta = (time - base) as f32;
+            let delta = (x87_step(time) - base).single();
             e.call(0x0096_6a00, &args![animation, delta]);
         }
     }
@@ -7957,10 +7960,10 @@ fn wrap_angle(e: &mut Engine, angle: f32) -> f32 {
     let minus_pi = e.global::<f64>(0x0101_ff58);
     let mut angle = angle;
     while angle as f64 > pi {
-        angle = (angle as f64 - two_pi) as f32;
+        angle = (x87_step(angle as f64) - two_pi).single();
     }
     while (angle as f64) < minus_pi {
-        angle = (angle as f64 + two_pi) as f32;
+        angle = (x87_step(angle as f64) + two_pi).single();
     }
     angle
 }
@@ -8359,7 +8362,9 @@ fn aim_at_actor(
                 });
                 let threshold = setting_float(e, 0x011c_ef2c);
                 let doubled = (x87_step(threshold as f64) + threshold as f64).value();
-                if (outputs as f64) < doubled || (outputs as f64) > 1.0 - doubled {
+                if (outputs as f64) < doubled
+                    || (outputs as f64) > (x87_step(1.0) - doubled).value()
+                {
                     let offset = (x87_step(f32::from_bits(target[2]) as f64)
                         - f32::from_bits(aim[2]) as f64)
                         .value();
@@ -8710,8 +8715,9 @@ fn apply_look_input(
         if !vanity_turn_gamepad_test(e) {
             let step = (x87_step(pitch as f64) * e.global::<f64>(0x0102_3128)).value();
             let speed = setting_float(e, 0x011c_d444);
-            let turned =
-                speed as f64 * step * time_step as f64 + e.global::<f32>(ACCUMULATED_PITCH) as f64;
+            let turned = (x87_step(speed as f64) * step * time_step as f64
+                + e.global::<f32>(ACCUMULATED_PITCH) as f64)
+                .value();
             e.set_global(ACCUMULATED_PITCH, turned as f32);
         }
     } else {
@@ -8756,7 +8762,7 @@ fn apply_look_input(
                     let sensitivity = setting_float(e, 0x011e_0a6c);
                     let divisor =
                         (x87_step(sensitivity as f64) * e.global::<f64>(0x0103_56d8)).value();
-                    e.set_global(TURN_SPEED, (magnitude / divisor) as f32);
+                    e.set_global(TURN_SPEED, (x87_step(magnitude) / divisor).single());
                     if e.global::<f32>(TURN_SPEED) as f64 > e.global::<f64>(0x0101_6ff0) {
                         let speed = e.global::<f32>(0x0101_6088);
                         e.set_global(TURN_SPEED, speed);
@@ -9502,14 +9508,14 @@ fn ufo_camera_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
         e.set(
             this,
             PlayerCharacter::fUFOCameraHeading,
-            (heading_step + heading as f64) as f32,
+            (x87_step(heading_step) + heading as f64).single(),
         );
         let pitch_step = (x87_step(setting_float(e, 0x011e_0a6c) as f64) * look_y as f64).value();
         let pitch = e.get(this, PlayerCharacter::fUFOCameraPitch);
         e.set(
             this,
             PlayerCharacter::fUFOCameraPitch,
-            (pitch_step + pitch as f64) as f32,
+            (x87_step(pitch_step) + pitch as f64).single(),
         );
     }
     let matrix_z = frame + UFO_MATRIX_Z;
@@ -10170,7 +10176,7 @@ fn queue_next_attack(e: &mut Engine, anim0: u32, weapon: u32) {
         e.mem.f32(slot.addr())
     });
     if e.call(0x0052_4b40, &args![weapon]).u8() == 0
-        && (now <= start || ((end as f64 - start as f64) < 0.5))
+        && (now <= start || (((x87_step(end as f64) - start as f64).value()) < 0.5))
     {
         e.set_global(ATTACK_QUEUED, 1u32);
     }
@@ -10595,7 +10601,7 @@ pub fn fn_00948310(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool {
     let mut action = 0u32;
     let step = e.call(0x0084_d030, &args![0x011f_6394u32]).f64();
     let multiplier = e.call(0x009c_8cc0, &args![VATS_OBJECT]).f64();
-    let time_step = (multiplier * step) as f32;
+    let time_step = (x87_step(multiplier) * step).single();
     if vats {
         action = vats_attack_step(e, anim0, input, weapon);
     } else {
@@ -10869,7 +10875,7 @@ fn camera_distance_in_frame(
             let from_near = (x87_step(e.global::<f32>(ZOOM_DISTANCE) as f64) - near as f64).value();
             let far = setting_float(e, 0x011c_de14);
             let near = setting_float(e, 0x011c_da94);
-            let ratio = from_near / (far as f64 - near as f64);
+            let ratio = (x87_step(from_near) / (x87_step(far as f64) - near as f64)).value();
             let scale = setting_float(e, 0x011c_dd60);
             blend = (x87_step(scale as f64) * ratio + e.mem.f32(base) as f64).single();
         }
@@ -11480,7 +11486,7 @@ fn third_person_camera(
         let eye_height = e.get(this, PlayerCharacter::fEyeHeight);
         let faded = (x87_step(eye_height as f64) * e.global::<f32>(0x011a_3b64) as f64).value();
         let scale = e.call(0x0056_7400, &args![this]).f64();
-        let raised = scale * faded + e.mem.f32(eye + 8) as f64;
+        let raised = (x87_step(scale) * faded + e.mem.f32(eye + 8) as f64).value();
         e.mem.set_f32(eye + 8, raised as f32);
         let player_point = e.global::<u32>(0x011e_07d0);
         let first = e.call(0x0045_bb80, &args![player_point]).u32();

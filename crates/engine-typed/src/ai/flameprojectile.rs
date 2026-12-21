@@ -143,7 +143,15 @@ pub fn flame_projectile_update_projectile(e: &mut Engine, this: Ptr, time: f32) 
         let zero = e.global::<f64>(ZERO);
         if x87_m32(e.mem.u32(base + 0x150)) == zero {
             e.vcall(base, 0x328, &args![]);
-            e.call(0x009c_3190, &args![this, x87_quiet_bits(time.to_bits())]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009c_3190,
+                crate::ai::projectile::projectile_check_explosion(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(x87_quiet_bits(time.to_bits()))
+                )
+            );
         }
         if x87_m32(e.mem.u32(base + 0x150)) == zero {
             let flame = e.vcall(base, 0x1d0, &args![]).u32();
@@ -190,7 +198,11 @@ pub fn flame_projectile_update_projectile(e: &mut Engine, this: Ptr, time: f32) 
                 leaf::both_words_zero(e, base + 0x88)
             ) || e.mem.u8(base + 0x90) != 0)
         {
-            e.call(0x009b_c8f0, &args![this]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009b_c8f0,
+                crate::ai::projectile::fn_009bc8f0(e, crate::word_as(this))
+            );
         }
     });
 }

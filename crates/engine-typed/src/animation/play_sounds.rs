@@ -158,9 +158,9 @@ fn keys(e: &mut Engine, sequence: Ptr, actor: Ptr, at: &dyn Fn(u32) -> u32) {
     while index < e.mem.u32(count_slot) {
         let key = text_keys.wrapping_add(index.wrapping_mul(8));
         let text_handle = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(key))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(key))
         );
         let text = typed_call!(
             crate::dispatch::FAMILY,

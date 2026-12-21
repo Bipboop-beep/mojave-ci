@@ -1590,9 +1590,9 @@ pub fn script_same_faction_condition_function(
     if actor_base != 0 && other_base != 0 {
         // The faction list of the actor's base data (+0x30).
         let mut node = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-            crate::forms::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x005d_8a70,
-            crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(actor_base + 0x30))
+            engine_core::typed::leaf::address_plus_2c(e, crate::word_as(actor_base + 0x30))
         ))
         .ptr::<()>();
         while !node.is_null()

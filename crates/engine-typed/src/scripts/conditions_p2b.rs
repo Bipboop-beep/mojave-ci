@@ -23,6 +23,7 @@ use super::conditions_p2::trace_choice;
 use engine_core::abi::RetVal;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 // ---- Exe data, globals and virtual slots ------------------------------------------------
@@ -835,7 +836,7 @@ pub fn script_get_radiation_level_condition_function(
         let a = e.vcall(third, VSLOT_PROCESS_RADIATION_A, &args![]).f32() as f64;
         let b = e.vcall(second, VSLOT_PROCESS_RADIATION_B, &args![]).f32() as f64;
         let c = e.vcall(first, VSLOT_PROCESS_RADIATION_C, &args![]).f32() as f64;
-        set_result(e, result, c + b + a);
+        set_result(e, result, (x87_step(c) + b + a).value());
     }
     if trace_enabled(e) {
         let value = e.mem.f64(result.addr());

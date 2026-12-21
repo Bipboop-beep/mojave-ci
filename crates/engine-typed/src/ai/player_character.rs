@@ -692,7 +692,14 @@ pub fn fn_009397b0(e: &mut Engine, this: Ptr<PlayerCharacter>, companion: u8) ->
 /// changed (`Interface::UpdateActorValue`, `00704e10`, cdecl) and calls
 /// `008808f0` on the player.
 fn notify_actor_value_changed(e: &mut Engine, this: Ptr<PlayerCharacter>, actor_value: u32) {
-    e.call(0x0070_4e10, &args![actor_value]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_4e10,
+        crate::interface::interface_cpp::interface_update_actor_value(
+            e,
+            crate::word_as(actor_value)
+        )
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x0088_08f0,
@@ -924,7 +931,7 @@ fn health_ratio(e: &mut Engine, this: Ptr<PlayerCharacter>) -> f64 {
     let owner = this.addr().wrapping_add(ACTOR_VALUE_OWNER_BASE);
     let current = e.vcall(owner, 0xc, &args![0x10u32]).f32() as f64;
     let maximum = e.vcall(owner, 0x20, &args![0x10u32]).f32() as f64;
-    current / maximum
+    (x87_step(current) / maximum).value()
 }
 
 /// Whether the x87 comparison of `a` with `b` is unordered (a NaN).
@@ -1084,7 +1091,14 @@ fn apply_health_change(
             crate::word_as(flagged)
         )
     );
-    e.call(0x0070_4e10, &args![actor_value]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_4e10,
+        crate::interface::interface_cpp::interface_update_actor_value(
+            e,
+            crate::word_as(actor_value)
+        )
+    );
     if actor_value == 0x10 {
         let after = health_ratio(e, this) as f32;
         if lost {
@@ -1340,9 +1354,9 @@ const CALENDAR_OBJECT: u32 = 0x011d_e7b8;
 /// the player relative to the edges of the cell's `[low, high]` range
 /// widened by `radius` (the x87 comparisons: a NaN selects `0`).
 fn tile_step(low: f32, high: f32, position: f32, radius: f32) -> i32 {
-    if (low as f64) >= position as f64 - radius as f64 {
+    if (low as f64) >= (x87_step(position as f64) - radius as f64).value() {
         -1
-    } else if (high as f64) <= position as f64 + radius as f64 {
+    } else if (high as f64) <= (x87_step(position as f64) + radius as f64).value() {
         1
     } else {
         0
@@ -1947,7 +1961,11 @@ fn position_player_in_frame(
     .into_ret()
     .bool()
     {
-        e.call(0x0070_5e30, &args![]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_5e30,
+            crate::interface::interface_cpp_p2::interface_close_loading_menu(e)
+        );
         let tile = typed_call!(
             crate::interface::FAMILY,
             0x0070_ede0,
@@ -2249,7 +2267,11 @@ fn position_player_in_frame(
             .into_ret()
             .bool()
             {
-                let pipboy = e.call(0x0070_5990, &args![]).u32();
+                let pipboy = engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_5990,
+                    crate::interface::interface_cpp::interface_get_pipboy(e)
+                );
                 engine_core::typed_call!(
                     crate::interface::FAMILY,
                     0x007f_a310,
@@ -2261,7 +2283,11 @@ fn position_player_in_frame(
                         crate::word_as(1u32)
                     )
                 );
-                let pipboy = e.call(0x0070_5990, &args![]).u32();
+                let pipboy = engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_5990,
+                    crate::interface::interface_cpp::interface_get_pipboy(e)
+                );
                 engine_core::typed_call!(
                     crate::interface::FAMILY,
                     0x007f_a310,
@@ -2312,7 +2338,15 @@ fn position_player_in_frame(
     )
     .into_ret()
     .u32();
-    e.call(0x00ad_8780, &args![audio, 0x1000u32]);
+    engine_core::typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_8780,
+        crate::audio::bsaudio::bs_audio_end_all_sounds_of_type(
+            e,
+            crate::word_as(audio),
+            crate::word_as(0x1000u32)
+        )
+    );
     if reset_weather {
         let sky = typed_call!(
             crate::game_update::FAMILY,
@@ -2387,11 +2421,11 @@ fn position_player_in_frame(
     let negative_pi: f64 = e.global(NEGATIVE_PI_DOUBLE);
     let mut heading = e.mem.f32(rotation + 8);
     while heading as f64 > pi {
-        heading = (heading as f64 - two_pi) as f32;
+        heading = (x87_step(heading as f64) - two_pi).single();
         e.mem.set_f32(rotation + 8, heading);
     }
     while (heading as f64) < negative_pi {
-        heading = (heading as f64 + two_pi) as f32;
+        heading = (x87_step(heading as f64) + two_pi).single();
         e.mem.set_f32(rotation + 8, heading);
     }
     typed_call!(
@@ -2544,7 +2578,17 @@ fn position_player_in_frame(
     .into_ret()
     .u32();
     let [px, py, pz] = read_words(e, position);
-    e.call(0x00ad_78b0, &args![audio, px, py, pz]);
+    engine_core::typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_78b0,
+        crate::audio::bsaudio::bs_audio_position_listener(
+            e,
+            crate::word_as(audio),
+            crate::word_as(px),
+            crate::word_as(py),
+            crate::word_as(pz)
+        )
+    );
     let up = read_words(e, LISTENER_UP_VECTOR);
     let angle = e.vcall(this.addr(), 0x2bc, &args![0u32]).f32();
     let y = typed_call!(
@@ -2575,7 +2619,20 @@ fn position_player_in_frame(
     )
     .into_ret()
     .u32();
-    e.call(0x00ad_7940, &args![audio, fx, fy, fz, up[0], up[1], up[2]]);
+    engine_core::typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_7940,
+        crate::audio::bsaudio::bs_audio_orient_listener(
+            e,
+            crate::word_as(audio),
+            crate::word_as(fx),
+            crate::word_as(fy),
+            crate::word_as(fz),
+            crate::word_as(up[0]),
+            crate::word_as(up[1]),
+            crate::word_as(up[2])
+        )
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x0095_2c30,
@@ -2607,7 +2664,11 @@ fn position_player_in_frame(
         leaf::word_at_0(e, member(this, PlayerCharacter::sp1stPerson3D))
     ) != 0
     {
-        let pipboy = e.call(0x0070_5990, &args![]).u32();
+        let pipboy = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_5990,
+            crate::interface::interface_cpp::interface_get_pipboy(e)
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x007f_a200,
@@ -3327,7 +3388,7 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
         .f32();
         let per_second = (length as f64 / speed as f64) as f32;
         let per_hour: f64 = e.global(SECONDS_PER_HOUR_DOUBLE);
-        let mut hours = (per_second as f64 / per_hour) as f32;
+        let mut hours = (x87_step(per_second as f64) / per_hour).single();
         let radius = typed_call!(
             crate::multibound::FAMILY,
             0x0052_6ac0,
@@ -3372,7 +3433,7 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
                 )
                 .into_ret()
                 .f32();
-                let step = (per_hour / scale as f64) as f32;
+                let step = (x87_step(per_hour) / scale as f64).single();
                 let clock = typed_call!(
                     crate::process::FAMILY,
                     0x0096_d490,
@@ -3479,7 +3540,7 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
                 );
             }
         } else {
-            let scale_hours = hours as f64 * per_hour;
+            let scale_hours = (x87_step(hours as f64) * per_hour).value();
             let scale = typed_call!(
                 crate::save::FAMILY,
                 0x0086_7950,
@@ -3487,7 +3548,7 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
             )
             .into_ret()
             .f32();
-            let step = (scale_hours / scale as f64) as f32;
+            let step = (x87_step(scale_hours) / scale as f64).single();
             let clock = typed_call!(
                 crate::process::FAMILY,
                 0x0096_d490,
@@ -5316,7 +5377,11 @@ pub fn player_character_construct(
                 crate::word_as(member(this, PlayerCharacter::DroppedRefList))
             )
         );
-        e.call(0x0096_27f0, &args![this]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_27f0,
+            crate::ai::playercharacter_p3::fn_009627f0(e, crate::word_as(this))
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_d780,
@@ -5363,7 +5428,11 @@ pub fn player_character_construct(
         e.set(this, PlayerCharacter::f1stPersonFOV, value);
         let process = e.mem.u32(at(this, ACTOR_CURRENT_PROCESS));
         e.vcall(process, 0x6e0, &args![0u32]);
-        e.call(0x0096_4190, &args![this]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_4190,
+            crate::ai::playercharacter_p3::fn_00964190(e, crate::word_as(this))
+        );
         e.set(this, PlayerCharacter::fProjectileReleaseTimer, 0.0);
         e.set(this, PlayerCharacter::iNumberofStealWarnings, 0);
         let timer = e.global::<f32>(TIMER_RESET);
@@ -5822,7 +5891,11 @@ pub fn fn_009398d0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
             crate::scene::containers::list_clear(e, crate::word_as(member(this, field)))
         );
     }
-    e.call(0x0096_7290, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_7290,
+        crate::ai::playercharacter_p3::fn_00967290(e, crate::word_as(this))
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x0096_90a0,
@@ -6011,8 +6084,19 @@ pub fn fn_009398d0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
             crate::word_as(member(this, PlayerCharacter::listNotes))
         )
     );
-    e.call(0x0096_55a0, &args![this]);
-    e.call(0x0096_55e0, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_55a0,
+        crate::ai::playercharacter_p3::player_character_stop_iron_sights_image_space(
+            e,
+            crate::word_as(this)
+        )
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_55e0,
+        crate::ai::playercharacter_p3::fn_009655e0(e, crate::word_as(this))
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x0095_2f90,
@@ -7014,8 +7098,16 @@ pub fn fn_009481d0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
             )
             .into_ret()
             .f64();
-            let delta = (time - base) as f32;
-            e.call(0x0096_6a00, &args![animation, delta]);
+            let delta = (x87_step(time) - base).single();
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_6a00,
+                crate::ai::playercharacter_p3::fn_00966a00(
+                    e,
+                    crate::word_as(animation),
+                    crate::word_as(delta)
+                )
+            );
         }
     }
 }
@@ -7193,10 +7285,10 @@ fn wrap_angle(e: &mut Engine, angle: f32) -> f32 {
     let minus_pi = e.global::<f64>(0x0101_ff58);
     let mut angle = angle;
     while angle as f64 > pi {
-        angle = (angle as f64 - two_pi) as f32;
+        angle = (x87_step(angle as f64) - two_pi).single();
     }
     while (angle as f64) < minus_pi {
-        angle = (angle as f64 + two_pi) as f32;
+        angle = (x87_step(angle as f64) + two_pi).single();
     }
     angle
 }
@@ -7830,7 +7922,9 @@ fn aim_at_actor(
                 });
                 let threshold = setting_float(e, 0x011c_ef2c);
                 let doubled = (x87_step(threshold as f64) + threshold as f64).value();
-                if (outputs as f64) < doubled || (outputs as f64) > 1.0 - doubled {
+                if (outputs as f64) < doubled
+                    || (outputs as f64) > (x87_step(1.0) - doubled).value()
+                {
                     let offset = (x87_step(f32::from_bits(target[2]) as f64)
                         - f32::from_bits(aim[2]) as f64)
                         .value();
@@ -8486,8 +8580,9 @@ fn apply_look_input(
         if !vanity_turn_gamepad_test(e) {
             let step = (x87_step(pitch as f64) * e.global::<f64>(0x0102_3128)).value();
             let speed = setting_float(e, 0x011c_d444);
-            let turned =
-                speed as f64 * step * time_step as f64 + e.global::<f32>(ACCUMULATED_PITCH) as f64;
+            let turned = (x87_step(speed as f64) * step * time_step as f64
+                + e.global::<f32>(ACCUMULATED_PITCH) as f64)
+                .value();
             e.set_global(ACCUMULATED_PITCH, turned as f32);
         }
     } else {
@@ -8552,7 +8647,7 @@ fn apply_look_input(
                     let sensitivity = setting_float(e, 0x011e_0a6c);
                     let divisor =
                         (x87_step(sensitivity as f64) * e.global::<f64>(0x0103_56d8)).value();
-                    e.set_global(TURN_SPEED, (magnitude / divisor) as f32);
+                    e.set_global(TURN_SPEED, (x87_step(magnitude) / divisor).single());
                     if e.global::<f32>(TURN_SPEED) as f64 > e.global::<f64>(0x0101_6ff0) {
                         let speed = e.global::<f32>(0x0101_6088);
                         e.set_global(TURN_SPEED, speed);
@@ -8999,7 +9094,11 @@ fn attack_input(e: &mut Engine, this: Ptr<PlayerCharacter>, input: u32, flags: u
     .u8()
         != 0;
     if aim_down {
-        let menu_ref = e.call(0x0070_3350, &args![]).u32();
+        let menu_ref = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_3350,
+            crate::interface::interface_cpp::fn_00703350(e)
+        );
         let mask = e.mem.u16(flags) | 0xf;
         if menu_ref == 0 && mask != 0 {
             let controller = typed_call!(
@@ -9093,7 +9192,13 @@ fn attack_input(e: &mut Engine, this: Ptr<PlayerCharacter>, input: u32, flags: u
 /// object when that did not activate anything.
 fn activate_input(e: &mut Engine, this: Ptr<PlayerCharacter>, input: u32, drop_held: bool) {
     if !(button_state(e, input, 5, 1)
-        && e.call(0x0070_2360, &args![]).u8() == 0
+        && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_2360,
+            crate::interface::interface_cpp::interface_is_in_menu_mode(e)
+        ))
+        .u8()
+            == 0
         && typed_call!(
             crate::game_update::FAMILY,
             0x005a_03f0,
@@ -9111,7 +9216,11 @@ fn activate_input(e: &mut Engine, this: Ptr<PlayerCharacter>, input: u32, drop_h
     {
         return;
     }
-    let reference = e.call(0x0070_3350, &args![]).u32();
+    let reference = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_3350,
+        crate::interface::interface_cpp::fn_00703350(e)
+    );
     let mut activate_fallback = true;
     let mut skip = false;
     if reference != 0
@@ -9173,7 +9282,16 @@ fn activate_input(e: &mut Engine, this: Ptr<PlayerCharacter>, input: u32, drop_h
     if skip {
         return;
     }
-    e.call(0x0070_62e0, &args![0u32, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_62e0,
+        crate::interface::interface_cpp_p2::interface_set_info_for_ref(
+            e,
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
     if reference != 0
         && typed_call!(
             crate::cell_refs::FAMILY,
@@ -10121,14 +10239,14 @@ fn ufo_camera_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
         e.set(
             this,
             PlayerCharacter::fUFOCameraHeading,
-            (heading_step + heading as f64) as f32,
+            (x87_step(heading_step) + heading as f64).single(),
         );
         let pitch_step = (x87_step(setting_float(e, 0x011e_0a6c) as f64) * look_y as f64).value();
         let pitch = e.get(this, PlayerCharacter::fUFOCameraPitch);
         e.set(
             this,
             PlayerCharacter::fUFOCameraPitch,
-            (pitch_step + pitch as f64) as f32,
+            (x87_step(pitch_step) + pitch as f64).single(),
         );
     }
     let matrix_z = frame + UFO_MATRIX_Z;
@@ -11300,7 +11418,7 @@ fn queue_next_attack(e: &mut Engine, anim0: u32, weapon: u32) {
     .into_ret()
     .u8()
         == 0
-        && (now <= start || ((end as f64 - start as f64) < 0.5))
+        && (now <= start || (((x87_step(end as f64) - start as f64).value()) < 0.5))
     {
         e.set_global(ATTACK_QUEUED, 1u32);
     }
@@ -11324,7 +11442,17 @@ fn ranged_attack_reaction(
         if process_flag(e, this, slot) {
             *group = weapon_attack_group(e, weapon).unwrap_or(default);
             let speed = e.global::<f32>(0x0101_7718);
-            e.call(0x0096_3eb0, &args![this, state, speed, 0u32]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_3eb0,
+                crate::ai::playercharacter_p3::fn_00963eb0(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(state),
+                    crate::word_as(speed),
+                    crate::word_as(0u32)
+                )
+            );
             let timer = if vats {
                 e.global::<f32>(0x0101_7b78)
             } else {
@@ -11453,7 +11581,17 @@ fn held_attack(
     let main = held_weapon_fires_on(e, this, weapon, player);
     if main {
         let two = e.global::<f32>(0x0101_62c0);
-        e.call(0x0096_3eb0, &args![this, 3u32, two, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_3eb0,
+            crate::ai::playercharacter_p3::fn_00963eb0(
+                e,
+                crate::word_as(this),
+                crate::word_as(3u32),
+                crate::word_as(two),
+                crate::word_as(0u32)
+            )
+        );
         if typed_call!(
             crate::forms::FAMILY,
             0x0052_4b40,
@@ -11504,14 +11642,54 @@ fn held_attack(
     } else {
         let speed = e.global::<f32>(0x0101_7718);
         if process_flag(e, this, 0x1a8) {
-            e.call(0x0096_3eb0, &args![this, 2u32, speed, 0u32]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_3eb0,
+                crate::ai::playercharacter_p3::fn_00963eb0(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(2u32),
+                    crate::word_as(speed),
+                    crate::word_as(0u32)
+                )
+            );
         } else if process_flag(e, this, 0x1ac) {
-            e.call(0x0096_3eb0, &args![this, 4u32, speed, 0u32]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_3eb0,
+                crate::ai::playercharacter_p3::fn_00963eb0(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(4u32),
+                    crate::word_as(speed),
+                    crate::word_as(0u32)
+                )
+            );
         } else if process_flag(e, this, 0x1b4) {
-            e.call(0x0096_3eb0, &args![this, 3u32, speed, 0u32]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_3eb0,
+                crate::ai::playercharacter_p3::fn_00963eb0(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(3u32),
+                    crate::word_as(speed),
+                    crate::word_as(0u32)
+                )
+            );
         } else {
             let one_and_a_half = e.global::<f32>(0x0101_6088);
-            e.call(0x0096_3eb0, &args![this, 1u32, one_and_a_half, 0u32]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_3eb0,
+                crate::ai::playercharacter_p3::fn_00963eb0(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(1u32),
+                    crate::word_as(one_and_a_half),
+                    crate::word_as(0u32)
+                )
+            );
         }
         let current = animation_group(e, anim0, 4);
         if typed_call!(
@@ -11646,7 +11824,7 @@ fn released_attack(
             .u8()
                 != 0
             {
-                e.call(0x0070_9470, &args![1u32, 0u32, 0u32, 0u32, 4u32, 0u32]);
+                engine_core::typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(4u32)); words 1u32, 0u32, 0u32, 0u32, 4u32 ; unused 0u32);
             } else {
                 let process = e.mem.u32(at(this, ACTOR_CURRENT_PROCESS));
                 let item = e.vcall(process, 0x148, &args![]).u32();
@@ -11990,7 +12168,7 @@ pub fn fn_00948310(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool {
     )
     .into_ret()
     .f64();
-    let time_step = (multiplier * step) as f32;
+    let time_step = (x87_step(multiplier) * step).single();
     if vats {
         action = vats_attack_step(e, anim0, input, weapon);
     } else {
@@ -12520,7 +12698,7 @@ fn camera_distance_in_frame(
             let from_near = (x87_step(e.global::<f32>(ZOOM_DISTANCE) as f64) - near as f64).value();
             let far = setting_float(e, 0x011c_de14);
             let near = setting_float(e, 0x011c_da94);
-            let ratio = from_near / (far as f64 - near as f64);
+            let ratio = (x87_step(from_near) / (x87_step(far as f64) - near as f64)).value();
             let scale = setting_float(e, 0x011c_dd60);
             blend = (x87_step(scale as f64) * ratio + e.mem.f32(base) as f64).single();
         }
@@ -12810,7 +12988,15 @@ fn camera_distance_in_frame(
                 e.set_global(CAMERA_DISTANCE, limit);
             }
         }
-    } else if e.call(0x0070_2680, &args![0x40cu32, 0u32]).u8() == 0
+    } else if engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_2680,
+        crate::interface::interface_cpp::interface_is_menu_id_visible(
+            e,
+            crate::word_as(0x40cu32),
+            crate::word_as(0u32)
+        )
+    ) == 0
         && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_OBJECT)) != 4
     {
         let controller = typed_call!(
@@ -13664,7 +13850,7 @@ fn third_person_camera(
         )
         .into_ret()
         .f64();
-        let raised = scale * faded + e.mem.f32(eye + 8) as f64;
+        let raised = (x87_step(scale) * faded + e.mem.f32(eye + 8) as f64).value();
         e.mem.set_f32(eye + 8, raised as f32);
         let player_point = e.global::<u32>(0x011e_07d0);
         let first = typed_call!(
@@ -14045,7 +14231,17 @@ fn camera_tail(
     .into_ret()
     .u32();
     let [px, py, pz] = read_words(e, position);
-    e.call(0x00ad_78b0, &args![audio, px, py, pz]);
+    engine_core::typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_78b0,
+        crate::audio::bsaudio::bs_audio_position_listener(
+            e,
+            crate::word_as(audio),
+            crate::word_as(px),
+            crate::word_as(py),
+            crate::word_as(pz)
+        )
+    );
     let space = typed_call!(
         crate::multibound::FAMILY,
         0x0066_29f0,
@@ -14085,9 +14281,19 @@ fn camera_tail(
     )
     .into_ret()
     .u32();
-    e.call(
+    engine_core::typed_call!(
+        crate::audio::FAMILY,
         0x00ad_7940,
-        &args![audio, up[0], up[1], up[2], forward[0], forward[1], forward[2]],
+        crate::audio::bsaudio::bs_audio_orient_listener(
+            e,
+            crate::word_as(audio),
+            crate::word_as(up[0]),
+            crate::word_as(up[1]),
+            crate::word_as(up[2]),
+            crate::word_as(forward[0]),
+            crate::word_as(forward[1]),
+            crate::word_as(forward[2])
+        )
     );
     let cell = typed_call!(
         crate::ai_queries::FAMILY,
@@ -14117,7 +14323,15 @@ fn camera_tail(
         )
         .into_ret()
         .u32();
-        e.call(0x00ad_7990, &args![audio, underwater as u32]);
+        engine_core::typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_7990,
+            crate::audio::bsaudio::bs_audio_set_listener_underwater(
+                e,
+                crate::word_as(audio),
+                crate::word_as(underwater as u32)
+            )
+        );
     }
     for (bit, destination) in [
         (2u32, LISTENER_POINT),

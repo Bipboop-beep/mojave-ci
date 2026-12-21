@@ -7,6 +7,7 @@ use super::run::{list_is_empty, list_item as node_item};
 use crate::native::to_float;
 use engine_core::args;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 struct LocalMapFrame {
     node: u32,
 
@@ -610,13 +611,14 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
         )
         .u32();
 
-    let half_tile = f64::from(LOCAL_MAP_TILE_SIZE) / e.global::<f64>(DOUBLE_TWO);
+    let half_tile =
+        (x87_step(f64::from(LOCAL_MAP_TILE_SIZE)) / e.global::<f64>(DOUBLE_TWO)).value();
     let side = LOCAL_MAP_VERTICES_PER_SIDE;
     let mut vertex = 0u32;
     for row in 0..side {
         for column in 0..side {
-            let x = to_float(f64::from(column * LOCAL_MAP_QUAD_SIZE) - half_tile);
-            let y = to_float(f64::from(row * LOCAL_MAP_QUAD_SIZE) - half_tile);
+            let x = (x87_step(f64::from(column * LOCAL_MAP_QUAD_SIZE)) - half_tile).single();
+            let y = (x87_step(f64::from(row * LOCAL_MAP_QUAD_SIZE)) - half_tile).single();
             let point = make_point(e, x, y, 0.0);
             store_point_words(e, positions + 12 * vertex, &point);
             vertex += 1;
@@ -627,7 +629,7 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
         for column in 0..side {
             let up = make_point(e, 0.0, 0.0, 1.0);
             store_point_words(e, normals + 12 * vertex, &up);
-            let v = to_float(1.0 - f64::from(row) / f64::from(side));
+            let v = (x87_step(1.0) - x87_step(f64::from(row)) / f64::from(side)).single();
             let u = to_float(f64::from(column) / f64::from(side));
             let uv = e.with_stack(8, |e, block| {
                 let result = engine_core::typed_call!(
@@ -671,7 +673,7 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
                     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_6870, crate::cell_refs::cell_state::tes_object_cell_get_seen_value(e, crate::word_as(sample)); registers sample).i32()
                 });
                 let value = float_from_int(seen);
-                let shade = to_float(f64::from(value) / e.global::<f64>(DOUBLE_FOUR));
+                let shade = (x87_step(f64::from(value)) / e.global::<f64>(DOUBLE_FOUR)).single();
                 let colour = e.with_stack(16, |e, block| {
                     let result = e
                         .call(
@@ -738,13 +740,13 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
         .u32()
     };
     e.vcall(frame.node, NODE_ATTACH_CHILD_SLOT, &args![shape, 1u32]);
-    let half_extent = f64::from(frame.extent) / e.global::<f64>(DOUBLE_TWO);
+    let half_extent = (x87_step(f64::from(frame.extent)) / e.global::<f64>(DOUBLE_TWO)).value();
     let offset = |tile: u32, e: &Engine| {
         let tile_offset = f64::from(LOCAL_MAP_TILE_SIZE.wrapping_mul(tile as i32));
-        to_float(
-            (tile_offset + f64::from(LOCAL_MAP_TILE_SIZE) / e.global::<f64>(DOUBLE_TWO))
-                - half_extent,
-        )
+        ((x87_step(tile_offset)
+            + x87_step(f64::from(LOCAL_MAP_TILE_SIZE)) / e.global::<f64>(DOUBLE_TWO))
+            - half_extent)
+            .single()
     };
     let y = offset(tile_y, e);
     let x = offset(tile_x, e);
@@ -2622,9 +2624,9 @@ pub fn refresh_singletons(e: &mut Engine) -> bool {
     for preferences in [false, true] {
         let singleton = ini_collection(e, preferences);
         let plus_4 = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(singleton))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(singleton))
         );
         let singleton = ini_collection(e, preferences);
         engine_core::typed_call!(
@@ -2896,7 +2898,7 @@ pub fn toggle_seen_data(e: &mut Engine) -> bool {
                 )
             ))
             .f64();
-            let angle = to_float(rotation * e.global::<f64>(DOUBLE_MINUS_ONE));
+            let angle = (x87_step(rotation) * e.global::<f64>(DOUBLE_MINUS_ONE)).single();
             if f64::from(angle) != e.global::<f64>(DOUBLE_ZERO) {
                 e.with_stack(36, |e, matrix| {
                     let identity = e.mem.bytes(IDENTITY_MATRIX, 36);
@@ -2983,7 +2985,8 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
         let word = e.mem.u32(source + 4 * i);
         e.mem.set_u32(position + 4 * i, word);
     }
-    let raised = to_float(f64::from(e.mem.f32(position + 8)) + e.global::<f64>(DOUBLE_TEN));
+    let raised =
+        (x87_step(f64::from(e.mem.f32(position + 8))) + e.global::<f64>(DOUBLE_TEN)).single();
     e.mem.set_f32(position + 8, raised);
 
     let grid = grids_to_load(e) as i32;
@@ -3087,7 +3090,7 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
             crate::word_as(marker_centre)
         )
     );
-    let unit = to_float(f64::from(LOCAL_MAP_TILE_SIZE) / e.global::<f64>(DOUBLE_4096));
+    let unit = (x87_step(f64::from(LOCAL_MAP_TILE_SIZE)) / e.global::<f64>(DOUBLE_4096)).single();
     for i in 0..2 {
         let scaled = to_float(f64::from(e.mem.f32(offset + 4 * i)) * f64::from(unit));
         e.mem.set_f32(offset + 4 * i, scaled);
@@ -3154,7 +3157,7 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
             0x0043_0830,
             crate::extra_data::objects::angles_of(e, crate::word_as(player))
         );
-        let angle = to_float(f64::from(e.mem.f32(data + 8)) + north);
+        let angle = (x87_step(f64::from(e.mem.f32(data + 8))) + north).single();
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_0c90,
@@ -3214,7 +3217,7 @@ pub fn script_test_code(e: &mut Engine, a: ScriptArgs) -> bool {
             )
         );
         let bytes = e.mem.f32(size);
-        let megabytes = to_float(f64::from(bytes) / e.global::<f64>(DOUBLE_MEGABYTE));
+        let megabytes = (x87_step(f64::from(bytes)) / e.global::<f64>(DOUBLE_MEGABYTE)).single();
         e.mem.set_f32(size, megabytes);
         console_print(e, &args![MSG_LOADED_AREA_MEGABYTES, f64::from(megabytes)]);
     });
@@ -4701,15 +4704,15 @@ pub fn script_show_quest_stages_function(e: &mut Engine, a: ScriptArgs) -> bool 
                 )
             );
             if engine_core::typed_call!(
-                crate::ai::FAMILY,
+                engine_core::typed::leaf::FAMILY,
                 0x0071_7e50,
-                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(stage))
+                engine_core::typed::leaf::address_plus_4(e, crate::word_as(stage))
             ) != 0
             {
                 let items = engine_core::typed_call!(
-                    crate::ai::FAMILY,
+                    engine_core::typed::leaf::FAMILY,
                     0x0071_7e50,
-                    crate::ai::baseprocess::fn_00717e50(e, crate::word_as(stage))
+                    engine_core::typed::leaf::address_plus_4(e, crate::word_as(stage))
                 );
                 if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, items)) != 0 {
                     engine_core::typed_call!(
@@ -4722,9 +4725,9 @@ pub fn script_show_quest_stages_function(e: &mut Engine, a: ScriptArgs) -> bool 
                         )
                     );
                     let mut item_node = engine_core::typed_call!(
-                        crate::ai::FAMILY,
+                        engine_core::typed::leaf::FAMILY,
                         0x0071_7e50,
-                        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(stage))
+                        engine_core::typed::leaf::address_plus_4(e, crate::word_as(stage))
                     );
                     while item_node != 0 {
                         let cell =
@@ -4917,9 +4920,9 @@ pub fn mark_matching_references(e: &mut Engine, a: ScriptArgs) -> bool {
         return true;
     }
     let list = engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(REFERENCE_LIST_OWNER))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(REFERENCE_LIST_OWNER))
     );
     let mut index = typed_call!(crate::process::FAMILY,0x005d_e0f0,crate::process::array::level_head(e,Ptr::new(list),0u32); inline);
     while index
@@ -4945,9 +4948,9 @@ pub fn visit_matching_references(e: &mut Engine, _a: ScriptArgs) -> bool {
     let mut index = 0u32;
     loop {
         let list = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(REFERENCE_LIST_OWNER))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(REFERENCE_LIST_OWNER))
         );
         if index
             >= engine_core::typed_call!(
@@ -4959,9 +4962,9 @@ pub fn visit_matching_references(e: &mut Engine, _a: ScriptArgs) -> bool {
             break;
         }
         let list = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(REFERENCE_LIST_OWNER))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(REFERENCE_LIST_OWNER))
         );
         let query_reference = engine_core::typed_call!(
             crate::dispatch::FAMILY,

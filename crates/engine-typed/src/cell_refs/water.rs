@@ -1269,9 +1269,9 @@ fn copy_four_words(e: &mut Engine, from: u32, to: u32) {
 /// 1.0 at `destination`.
 fn store_packed_color(e: &mut Engine, destination: u32, packed: u32) {
     let range: f64 = e.global(BYTE_RANGE);
-    let red = ((packed & 0xff) as f64 / range) as f32;
-    let green = (((packed >> 8) & 0xff) as f64 / range) as f32;
-    let blue = (((packed >> 16) & 0xff) as f64 / range) as f32;
+    let red = (x87_step((packed & 0xff) as f64) / range).single();
+    let green = (x87_step(((packed >> 8) & 0xff) as f64) / range).single();
+    let blue = (x87_step(((packed >> 16) & 0xff) as f64) / range).single();
     e.with_stack(0x10, |e, color| {
         typed_call!(
             crate::extra_data::FAMILY,
@@ -3107,7 +3107,7 @@ fn scroll_and_render_noise(
 /// (`fn_004e4430`) and combined with 1.0 by `00404010`.
 fn publish_height_scale(e: &mut Engine, value: f32, destination: u32) {
     let hundred: f64 = e.global(ONE_HUNDRED);
-    let scaled = (value as f64 / hundred) as f32;
+    let scaled = (x87_step(value as f64) / hundred).single();
     let rounded = typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_4430,
@@ -5529,7 +5529,7 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
         )
         .into_ret()
         .u32();
-        let distance = (radius as f64 * remaining) as f32;
+        let distance = (x87_step(radius as f64) * remaining).single();
         let product = typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_4f40,
@@ -5922,10 +5922,10 @@ fn quad_data_in_scope(
         return 0;
     }
     let two: f64 = e.global(TWO);
-    let half_x = (size_x as f64 / two) as f32;
-    let half_y = (size_y as f64 / two) as f32;
-    let minus_half_x = (-(size_x as f64) / two) as f32;
-    let minus_half_y = (-(size_y as f64) / two) as f32;
+    let half_x = (x87_step(size_x as f64) / two).single();
+    let half_y = (x87_step(size_y as f64) / two).single();
+    let minus_half_x = (-x87_step(size_x as f64) / two).single();
+    let minus_half_y = (-x87_step(size_y as f64) / two).single();
     e.with_stack(0x0c, |e, corner| {
         for (index, (x, y)) in [
             (half_x, half_y),
@@ -6208,7 +6208,7 @@ fn map_displacement(e: &mut Engine, value: f32) -> f32 {
 /// `value / 2.0` computed in extended precision and stored as a `float`.
 fn half_of(e: &mut Engine, value: f32) -> f32 {
     let two = e.global::<f64>(TWO);
-    (value as f64 / two) as f32
+    (x87_step(value as f64) / two).single()
 }
 
 /// `a - b` computed in extended precision and stored as a `float`.
@@ -9463,7 +9463,7 @@ fn blur_world_reflection(e: &mut Engine, scratch: u32) {
     );
     let amount = setting_int(e, SETTING_WATER_BLUR_AMOUNT);
     let one = e.global::<f64>(ONE);
-    e.set_global(WATER_BLUR_FACTOR, (amount as f64 + one) as f32);
+    e.set_global(WATER_BLUR_FACTOR, (x87_step(amount as f64) + one).single());
     let index = setting_int(e, SETTING_WATER_BLUR_AMOUNT).wrapping_add(BLUR_EFFECT_BASE_INDEX);
     let manager = typed_call!(
         crate::game_update::FAMILY,

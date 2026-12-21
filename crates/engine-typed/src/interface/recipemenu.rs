@@ -1456,7 +1456,14 @@ pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                 return;
             }
             let sound = e.mem.u32(this.addr() + FILTER_SOUND);
-            e.call(INTERFACE_PLAY_MENU_SOUND, &args![sound]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_6f30,
+                crate::interface::interface_cpp_p2::interface_play_menu_sound(
+                    e,
+                    crate::word_as(sound)
+                )
+            );
             let step = if id != 0 { 1u32 } else { 0xffff_ffff };
             let index = e.global::<u32>(FILTER_INDEX_0119FBF4).wrapping_add(step);
             e.set_global(FILTER_INDEX_0119FBF4, index);

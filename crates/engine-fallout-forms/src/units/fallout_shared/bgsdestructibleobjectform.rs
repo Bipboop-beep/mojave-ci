@@ -198,7 +198,7 @@ const SETTING_POINTER: u32 = 0x0040_3e20;
 /// `FISTP`, low byte. Every stage lookup does exactly this.
 pub(crate) fn health_percentage(e: &mut Engine, health: f32, max: u32) -> u8 {
     let hundred: f64 = e.global(HUNDRED);
-    let ratio = (health as f64 * hundred / max as f64) as f32;
+    let ratio = (x87_step(health as f64) * hundred / max as f64).single();
     let rounded = e.inline_helper().call(0x0047_6b20, &args![ratio]).f32();
     fistp_chop(rounded as f64) as u8
 }
@@ -843,7 +843,7 @@ pub fn fn_00477090(e: &mut Engine, this: Ptr<BGSDestructibleObjectForm>, referen
     }
     if previous_percentage < percentage {
         let hundred: f64 = e.global(HUNDRED);
-        let new_health = (previous_percentage as f64 / hundred * max as f64) as f32;
+        let new_health = (x87_step(previous_percentage as f64) / hundred * max as f64).single();
         let list = e.call(GET_EXTRA_LIST, &args![reference]).u32();
         e.call(SET_OBJECT_HEALTH, &args![list, new_health]);
         if model != 0 {
@@ -1211,7 +1211,7 @@ pub fn fn_00475b20(
             }
             if e.call(0x0047_6a00, &engine_core::args![stage]).bool() {
                 let product = stage_percentage as u32 * max_health;
-                new_health = (product as f64 / hundred) as f32;
+                new_health = (x87_step(product as f64) / hundred).single();
                 new_percentage = stage_percentage;
                 break;
             }
@@ -1354,7 +1354,7 @@ pub fn fn_00475b20(
             )
             .f32();
         if candidate as f64 != no_health {
-            let difference = new_health as f64 - candidate as f64;
+            let difference = (x87_step(new_health as f64) - candidate as f64).value();
             let margin = setting_value(e, 0x011c_e1b8);
             if margin as f64 > difference {
                 result = setting_value(e, 0x011c_ef20);
@@ -1789,7 +1789,7 @@ pub fn fn_00477a50(
     let data = e.get(this, BGSDestructibleObjectForm::pData);
     let total_health = e.get(data, DestructibleObjectData::iHealth);
     let mut total = 0.0f32;
-    let mut threshold = ((total_health as f64 * percentage as f64) / hundred) as f32;
+    let mut threshold = ((x87_step(total_health as f64) * percentage as f64) / hundred).single();
     let mut previous_rate = 0u32;
     let mut index = 0u32;
     loop {
@@ -1804,9 +1804,10 @@ pub fn fn_00477a50(
                 break;
             }
             let health = e.get(data, DestructibleObjectData::iHealth);
-            let here = ((health as f64 * stage_percentage as f64) / hundred) as f32;
-            total =
-                (((threshold as f64 - here as f64) / previous_rate as f64) + total as f64) as f32;
+            let here = ((x87_step(health as f64) * stage_percentage as f64) / hundred).single();
+            total = (((x87_step(threshold as f64) - here as f64) / previous_rate as f64)
+                + total as f64)
+                .single();
             threshold = here;
             let explosion = e.get(stage, DestructibleObjectStage::pExplosion);
             if !explosion.is_null() {

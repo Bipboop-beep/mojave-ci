@@ -672,7 +672,16 @@ pub fn bgs_note_activate(
         );
     }
     let player = e.mem.u32(PLAYER);
-    e.call(0x0096_6a70, &args![player, this, 1u32]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_6a70,
+        crate::ai::playercharacter_p3::player_character_add_note(
+            e,
+            crate::word_as(player),
+            crate::word_as(this),
+            crate::word_as(1u32)
+        )
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0057_4400,

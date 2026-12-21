@@ -32,6 +32,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `MemoryManager::Allocate` wrapper (`operator new`, cdecl, one word).
 const ALLOCATE: u32 = 0x0040_1000;
@@ -226,7 +227,7 @@ fn copy_guid(e: &mut Engine, to: u32, from: u32) {
 /// word kept: the x87 "integer indefinite" (low word 0) for NaN and values
 /// outside the 64-bit range.
 fn milliseconds(seconds: f64, thousand: f64) -> u32 {
-    let value = seconds * thousand;
+    let value = (x87_step(seconds) * thousand).value();
     if value.is_nan()
         || value >= 9_223_372_036_854_775_808.0
         || value < -9_223_372_036_854_775_808.0
@@ -1331,7 +1332,7 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
         };
         if view.flags & 0x10 != 0 && now < view.fade_end {
             let remaining = if view.fade_time > 0 {
-                (view.fade_end as f64 - now as f64) / view.fade_time as f64
+                ((x87_step(view.fade_end as f64) - now as f64) / view.fade_time as f64).value()
             } else {
                 0.0
             };
@@ -1349,16 +1350,18 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
             volume = if view.flags & 8 != 0 {
                 (fraction as f64 * view.fade_start as f64) as f32
             } else {
-                ((1.0 - fraction as f64) * (target as f64 - view.fade_start as f64)
-                    + view.fade_start as f64) as f32
+                ((x87_step(1.0) - fraction as f64)
+                    * (x87_step(target as f64) - view.fade_start as f64)
+                    + view.fade_start as f64)
+                    .single()
             };
         } else {
             let step: f64 = e.global(0x0103_c7c8);
             if target < volume {
-                volume = (volume as f64 - step) as f32;
+                volume = (x87_step(volume as f64) - step).single();
                 volume = if target < volume { volume } else { target };
             } else if target > volume {
-                volume = (volume as f64 + step) as f32;
+                volume = (x87_step(volume as f64) + step).single();
                 volume = if target > volume { volume } else { target };
             }
         }
@@ -1371,8 +1374,10 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
             let level = if (volume as f64) < e.global::<f64>(0x0103_2980) {
                 0xffff_d8f0u32
             } else {
-                let decibels = e.call(0x0082_ffd0, &engine_core::args![volume]).f32() as f64
-                    * e.global::<f64>(0x0107_3490);
+                let decibels =
+                    (x87_step(e.call(0x0082_ffd0, &engine_core::args![volume]).f32() as f64)
+                        * e.global::<f64>(0x0107_3490))
+                    .value();
                 e.call(FTOL, &args![decibels]).u32()
             };
             e.vcall(audio, 0x1c, &args![level]);
@@ -1396,7 +1401,7 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
                 let graph = e.mem.u32(ebp - frame::GRAPH);
                 let position_object = e.mem.u32(ebp - frame::POSITION);
                 if graph != 0 && position_object != 0 {
-                    let seconds = expected as f64 / thousand;
+                    let seconds = (x87_step(expected as f64) / thousand).value();
                     e.vcall(position_object, 0x20, &args![seconds]);
                 }
             }

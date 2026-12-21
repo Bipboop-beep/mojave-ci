@@ -2792,11 +2792,11 @@ fn wrap_angle(e: &mut Engine, angle: f32) -> f32 {
     let turn: f64 = e.global(TWO_PI_DOUBLE);
     let mut angle = angle;
     while f64::from(angle) < low {
-        angle = to_float(f64::from(angle) + turn);
+        angle = (x87_step(f64::from(angle)) + turn).single();
     }
     let high: f64 = e.global(PI_DOUBLE);
     while f64::from(angle) > high {
-        angle = to_float(f64::from(angle) - turn);
+        angle = (x87_step(f64::from(angle)) - turn).single();
     }
     angle
 }
@@ -3188,7 +3188,7 @@ fn aim_offsets_in_frame(
             let upper = setting_float(e, VATS_JITTER_UPPER_SETTING);
             let lower = setting_float(e, VATS_JITTER_LOWER_SETTING);
             let random = typed_call!(crate::forms::FAMILY, 0x0047_6b70, crate::forms::operations::random_float(e, crate::word_as(lower), crate::word_as(upper)); registers lower, upper).f64();
-            let radius = to_float(random * f64::from(radius));
+            let radius = (x87_step(random) * f64::from(radius)).single();
             let length = typed_call!(
                 crate::pathing::FAMILY,
                 0x0045_7990,
@@ -3349,7 +3349,7 @@ fn aim_offsets_in_frame(
                 );
                 let reference = aim_pitch(e, actor, vec_v);
                 let current = e.mem.f32(pitch_out);
-                pitch_raw = to_float(-reference - f64::from(current));
+                pitch_raw = (-x87_step(reference) - f64::from(current)).single();
             }
         } else {
             if use_angles {
@@ -3453,7 +3453,7 @@ fn aim_offsets_in_frame(
                 )
             );
             let angle = typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(column)); registers column).f64();
-            heading_delta = to_float(angle + f64::from(heading_delta));
+            heading_delta = (x87_step(angle) + f64::from(heading_delta)).single();
             let z = e.mem.f32(f.at(0xffff_ff00));
             let arc = f64::from(engine_core::typed_call!(
                 crate::scene::FAMILY,
@@ -3589,7 +3589,7 @@ fn find_clear_shot(e: &mut Engine, f: Frame, actor: u32, vats_action: u32) {
         crate::pathing::point::root(e, crate::word_as(scaled))
     );
     let reach = typed_call!(FAMILY, 0x009669c0, fn_009669c0(e, Ptr::new(actor)));
-    let end = to_float(f64::from(reach) * e.global::<f64>(SCALE_ONE_AND_A_QUARTER));
+    let end = (x87_step(f64::from(reach)) * e.global::<f64>(SCALE_ONE_AND_A_QUARTER)).single();
     let mut found = 0.0f32;
     let mut pass = 1i32;
     while f64::from(found) == 0.0 && pass < 2 {
@@ -3597,7 +3597,8 @@ fn find_clear_shot(e: &mut Engine, f: Frame, actor: u32, vats_action: u32) {
         while f64::from(found) == 0.0 && end >= step {
             let lift: f64 = e.global(AIM_LIFT);
             let z = e.mem.f32(vec_v + 8);
-            e.mem.set_f32(vec_v + 8, to_float(f64::from(z) + lift));
+            e.mem
+                .set_f32(vec_v + 8, (x87_step(f64::from(z)) + lift).single());
             let multiplier = typed_call!(FAMILY, 0x00966a40, fn_00966a40(e));
             let zero = [
                 e.mem.u32(ZERO_VECTOR),
@@ -3647,7 +3648,8 @@ fn find_clear_shot(e: &mut Engine, f: Frame, actor: u32, vats_action: u32) {
                 found = to_float(f64::from(step) / f64::from(reach));
             }
             let fraction: f64 = e.global(STEP_FRACTION);
-            step = to_float((f64::from(end) - f64::from(start)) * fraction + f64::from(step));
+            step = ((x87_step(f64::from(end)) - f64::from(start)) * fraction + f64::from(step))
+                .single();
         }
         pass += 1;
     }

@@ -197,11 +197,11 @@ fn sunlight(e: &mut Engine, sky: u32) -> f64 {
     let dusk = f64::from(typed_call!(FAMILY, 0x0063_ba30, colors::dusk(e, sky)));
     let hour = f64::from(e.mem.f32(sky + 0xec));
     let fraction = if dawn < hour && hour < day {
-        (hour - dawn) / (day - dawn)
+        ((x87_step(hour) - dawn) / (x87_step(day) - dawn)).value()
     } else if day <= hour && hour <= evening {
         1.0
     } else if evening < hour && hour < dusk {
-        (dusk - hour) / (dusk - evening)
+        ((x87_step(dusk) - hour) / (x87_step(dusk) - evening)).value()
     } else {
         0.0
     };
@@ -210,7 +210,7 @@ fn sunlight(e: &mut Engine, sky: u32) -> f64 {
 
 fn outside(e: &mut Engine, sky: u32, weather: u32) {
     let light = sunlight(e, sky);
-    let dark = f64::from(to_float(1.0 - light));
+    let dark = f64::from((x87_step(1.0) - light).single());
     let mix = |e: &mut Engine, source: u32, day: i32, night: i32| {
         let a = typed_call!(
             FAMILY,
@@ -222,7 +222,7 @@ fn outside(e: &mut Engine, sky: u32, weather: u32) {
             0x0063_c420,
             weather_fields::fog_parameter(e, source, night)
         );
-        f64::from(b) * dark + f64::from(a) * light
+        (x87_step(f64::from(b)) * dark + x87_step(f64::from(a)) * light).value()
     };
     const PARAMETERS: [(u32, i32, i32); 3] = [(NEAR, 0, 2), (FAR, 1, 3), (POWER, 4, 5)];
     for (offset, day, night) in PARAMETERS {
@@ -279,7 +279,7 @@ fn inside(e: &mut Engine, sky: u32, mode: u32) {
         cell_refs::cell_lighting::fog_near(e, cell)
     );
     if f64::from(near) <= zero || far < near {
-        near = to_float(f64::from(far) * e.global::<f64>(0x0104_ee90));
+        near = (x87_step(f64::from(far)) * e.global::<f64>(0x0104_ee90)).single();
     }
     e.mem.set_f32(sky + NEAR, near);
     e.mem.set_f32(sky + FAR, far);

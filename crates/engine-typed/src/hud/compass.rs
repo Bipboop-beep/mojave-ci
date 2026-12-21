@@ -6,6 +6,7 @@ use crate::dispatch::tile;
 use crate::{crt, dispatch, pathing};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_add, x87_div, x87_load32, x87_mul, x87_quiet, x87_store32, x87_sub};
 use engine_core::{args, typed_call, Engine};
 
@@ -510,7 +511,7 @@ pub fn blink_tile(e: &mut Engine, tile: Ptr, period: f32, amplitude: f32) {
 
 /// The compass's top alpha (`0x7792F9`, `FMUL [0x101E568]`): the HUD opacity times 255.
 fn compass_max_alpha(e: &mut Engine, opacity: f32) -> f32 {
-    narrow(f64::from(opacity) * global_f64(e, TWO_FIFTY_FIVE))
+    narrow((x87_step(f64::from(opacity)) * global_f64(e, TWO_FIFTY_FIVE)).value())
 }
 
 /// The player's process for the actors' ticks (`0x779F1F`, `008d6f30`).
@@ -546,22 +547,23 @@ pub fn update_compass(
     let me = player(e);
     let process = e.call(PROCESS_OF, &args![me]).u32();
     let process_heading = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_5ad0, crate::cell_refs::reference_streams::tesobjectcell_query_cell_is_interior(e, crate::word_as(process)); registers process).f64();
-    let sum = narrow(process_heading + player_heading);
-    let degrees = narrow(f64::from(sum) * global_f64(e, DEGREES_PER_RADIAN));
+    let sum = narrow((x87_step(process_heading) + player_heading).value());
+    let degrees = narrow((x87_step(f64::from(sum)) * global_f64(e, DEGREES_PER_RADIAN)).value());
     let magnitude = abs(e, degrees);
     // The quotient goes to `_ftol2` in `ST0` as a double (truncated to the same integer at either
     // precision).
-    let turns = f64::from(magnitude) / global_f64(e, FULL_TURN);
+    let turns = (x87_step(f64::from(magnitude)) / global_f64(e, FULL_TURN)).value();
     let turns = typed_call!(crt::FAMILY, 0x00ec_62c0, crt::math::ftol2_sse(e, turns));
     let turns = i32::from_ne_bytes(crt::low_word(turns).to_ne_bytes());
     // `IMUL EAX,EAX,0x168`, then `FILD`.
-    let offset = narrow(f64::from(degrees) - exact(turns.wrapping_mul(360)));
+    let offset = narrow((x87_step(f64::from(degrees)) - exact(turns.wrapping_mul(360))).value());
     let strip_degrees = e.mem.f32(STRIP_DEGREES);
     let normalized = interpolate(0.0, 1.0, 0.0, strip_degrees, offset);
-    let strip_offset = narrow(f64::from(normalized) - global_f64(e, STRIP_SHIFT));
+    let strip_offset =
+        narrow((x87_step(f64::from(normalized)) - global_f64(e, STRIP_SHIFT)).value());
     if e.vcall(compass.addr(), SLOT_STRIP, &args![]).u32() != 0 {
         let adjusted = if f64::from(strip_offset) < global_f64(e, ZERO) {
-            narrow(f64::from(strip_offset) + global_f64(e, ONE))
+            narrow((x87_step(f64::from(strip_offset)) + global_f64(e, ONE)).value())
         } else {
             strip_offset
         };
@@ -583,9 +585,9 @@ pub fn update_compass(
     let me = player(e);
     let player_position = position_of(e, me);
     let width = e.mem.i32(hud(e) + HUD_WIDTH);
-    let inner_half = narrow(exact(width) * global_f64(e, INNER_SHARE));
+    let inner_half = narrow((x87_step(exact(width)) * global_f64(e, INNER_SHARE)).value());
     let inner_width = inner_half + inner_half;
-    let outer_width = narrow(exact(width) * 2.0);
+    let outer_width = narrow((x87_step(exact(width)) * 2.0).value());
     let opacity = if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, OPACITY_FIXED)) == 0
     {
         float_setting(e, HUD_OPACITY)
@@ -815,8 +817,8 @@ pub fn update_compass(
         if f64::from(distance) != global_f64(e, ZERO) {
             // The faded alpha goes to a stack float the exe never reads; the calls still run.
             let clamped = e.call(CLAMP, &args![distance, range_squared]).f64();
-            let ratio = narrow(clamped / f64::from(range_squared));
-            let half = narrow(f64::from(max_alpha) / global_f64(e, TWO));
+            let ratio = narrow((x87_step(clamped) / f64::from(range_squared)).value());
+            let half = narrow((x87_step(f64::from(max_alpha)) / global_f64(e, TWO)).value());
             let _ = interpolate(half, max_alpha, ratio, 0.0, distance);
         }
         if objective_tiles == 0 {
@@ -840,7 +842,8 @@ pub fn update_compass(
             angle = as_float(half.wrapping_neg());
         }
         let mut x = strip_x(e, angle);
-        let cap = narrow(f64::from(inner_width) + global_f64(e, OBJECTIVE_OVERSHOOT));
+        let cap =
+            narrow((x87_step(f64::from(inner_width)) + global_f64(e, OBJECTIVE_OVERSHOOT)).value());
         if x > cap {
             x = cap;
         }
@@ -925,7 +928,7 @@ pub fn update_compass(
     let first = float_setting(e, TICK_RANGE);
     let first_squared = first * first;
     let scale = float_setting(e, TICK_RANGE_SCALE);
-    let second = narrow(exact(setting(e, TICK_RANGE)) * f64::from(scale));
+    let second = narrow((x87_step(exact(setting(e, TICK_RANGE))) * f64::from(scale)).value());
     let second_squared = second * second;
     let mut count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::ai::FAMILY,
@@ -1017,7 +1020,7 @@ pub fn update_compass(
                 set_int(e, tile, VISIBLE, 0);
             } else {
                 let x = strip_x(e, angle);
-                let shifted = narrow(f64::from(x) + global_f64(e, TWO));
+                let shifted = narrow((x87_step(f64::from(x)) + global_f64(e, TWO)).value());
                 set_float(e, tile, trait_in(e, HEADING_TRAIT), shifted);
                 set_int(e, tile, VISIBLE, 1);
                 if e.mem.u8(record + 4) != 0 {

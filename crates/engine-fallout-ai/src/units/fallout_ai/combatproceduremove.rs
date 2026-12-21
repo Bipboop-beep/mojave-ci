@@ -30,6 +30,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `CombatProcedureMove` (Xbox PDB), 0x7c bytes on the PC too (its
@@ -621,7 +622,7 @@ pub fn create_path_ov2(e: &mut Engine, this: Ptr<CombatProcedureMove>, avoid: u3
                 e.call(POINT_DIFFERENCE, &args![goal, difference, position]);
                 let length_squared = e.call(POINT_LENGTH_SQUARED, &args![difference]).f64();
                 // FCOMPP of (radius * radius) against the squared length.
-                if (goal_radius as f64) * (goal_radius as f64) < length_squared {
+                if (x87_step(goal_radius as f64) * goal_radius as f64).value() < length_squared {
                     goal_radius = 0.0;
                 }
             }
@@ -1253,7 +1254,8 @@ fn add_firing_z_offset(e: &mut Engine, f: &MoveFrame) {
         .call(GET_TARGET_FIRING_Z_OFFSET, &args![f.attacker, 2u32, 0u32])
         .f64();
     let z = e.mem.f32(t + LOOK_AT_Z) as f64;
-    e.mem.set_f32(t + LOOK_AT_Z, (offset + z) as f32);
+    e.mem
+        .set_f32(t + LOOK_AT_Z, (x87_step(offset) + z).single());
 }
 
 /// States 1 and 2 when the actor has a path (`008b3b90`) that is no longer
@@ -1490,8 +1492,8 @@ fn update_cover_search(e: &mut Engine, f: &MoveFrame) -> bool {
         let maximum = e.global::<f64>(MAX_SEARCH_LENGTH);
         // FCOMP of (total + length) against 1536.0: more than the maximum
         // when the flags show neither "below" nor "equal" (nor NaN).
-        if total as f64 + length as f64 > maximum {
-            let remaining = (maximum - total as f64) as f32;
+        if (x87_step(total as f64) + length as f64).value() > maximum {
+            let remaining = (x87_step(maximum) - total as f64).single();
             e.call(POINT_SCALE, &args![step, remaining]);
             let result = e.call(POINT_SUM, &args![current, sum, step]).u32();
             for i in 0..3 {
@@ -1574,7 +1576,7 @@ fn update_arrival(e: &mut Engine, f: &MoveFrame) {
         let second = setting_float(e, SETTING_011CF2A0);
         // FCOMP of the product against the distance: inside when the flags
         // show neither "below" nor "equal" (nor NaN).
-        if (first as f64 * second as f64) > distance {
+        if ((x87_step(first as f64) * second as f64).value()) > distance {
             let pathing = f.local(0x15c);
             e.call(
                 PATHING_LOCATION_NEW_FROM_POINT,
@@ -1681,7 +1683,7 @@ fn update_hiding(e: &mut Engine, f: &MoveFrame) {
         leave = true;
     } else if f.target != 0 {
         let started = e.call(FLOAT_AT, &args![t + HIDING_TIMER]).f64();
-        let limit = (started + e.global::<f64>(ONE_DOUBLE)) as f32;
+        let limit = (x87_step(started) + e.global::<f64>(ONE_DOUBLE)).single();
         let now = e.call(GAME_TIME_NOW, &args![]).f64();
         // FCOMPP of the limit against now: acts when limit < now.
         if (limit as f64) < now {

@@ -53,7 +53,11 @@ pub fn fn_009f6d50(e: &mut Engine, this: Ptr) {
         0
     };
     let record = if object != 0 {
-        e.call(SLOT_OBJECT_007031C0, &args![object]).u32()
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_31c0,
+            crate::interface::interface_cpp::fn_007031c0(e, crate::word_as(object))
+        )
     } else {
         0
     };

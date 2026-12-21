@@ -1498,14 +1498,15 @@ pub fn interface_manager_construct(
         // One interface unit in world distance: half the screen width over
         // the first angle function, times the second.
         let angle: f32 = e.global(ONE_TO_ONE_ANGLE);
-        let half_width = e.call(GET_SCREEN_WIDTH, &args![]).f64() / e.global::<f64>(TWO);
+        let half_width =
+            (x87_step(e.call(GET_SCREEN_WIDTH, &args![]).f64()) / e.global::<f64>(TWO)).value();
         let first = e.call(ANGLE_FUNCTION_A, &args![angle]).f64();
-        let ratio = (half_width / first) as f32;
+        let ratio = (x87_step(half_width) / first).single();
         let second = e.call(ANGLE_FUNCTION_B, &args![angle]).f64();
         e.set(
             this,
             InterfaceManager::fOneToOneDistance,
-            (second * ratio as f64) as f32,
+            (x87_step(second) * ratio as f64).single(),
         );
 
         if ni_pointer_get(e, base + 0xac) == 0 {
@@ -1829,7 +1830,7 @@ pub fn interface_manager_init(e: &mut Engine, this: Ptr<InterfaceManager>, load_
             .u32();
         let fraction: f32 = e.mem.f32(holder);
         let scale: f64 = e.global(TWO_FIFTY_FIVE);
-        let alpha = (fraction as f64 * scale) as f32;
+        let alpha = (x87_step(fraction as f64) * scale).single();
         let trait_id = e
             .call(TILE_TEXT_TO_TRAIT, &args![BACKGROUND_FILL_ALPHA_NAME])
             .u32();
@@ -2609,7 +2610,8 @@ fn accumulate_held_time(e: &mut Engine, this: Ptr<InterfaceManager>, held: u32) 
         e.set(this, InterfaceManager::fMouseHeldTime, 0.0);
     } else {
         let frame_time = e.call(FRAME_TIME_GETTER, &args![FADE_CLOCK]).f64();
-        let total = frame_time + e.get(this, InterfaceManager::fMouseHeldTime) as f64;
+        let total =
+            (x87_step(frame_time) + e.get(this, InterfaceManager::fMouseHeldTime) as f64).value();
         e.set(this, InterfaceManager::fMouseHeldTime, total as f32);
     }
 }
@@ -2671,10 +2673,14 @@ fn idle_pick(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut IdleState)
         let (x, y) = pointer_to_pipboy_space(e, this, point);
         let drag = e.get(this, InterfaceManager::pDragTarget);
         let offset = tile_get_float(e, drag, 0xfea);
-        let offset_x = e.call(FTOL, &args![x as f64 - offset]).i32();
+        let offset_x = e
+            .call(FTOL, &args![(x87_step(x as f64) - offset).value()])
+            .i32();
         e.call(SET_CURSOR_OFFSET_X, &args![this, offset_x]);
         let offset = tile_get_float(e, drag, 0xfeb);
-        let offset_y = e.call(FTOL, &args![y as f64 - offset]).i32();
+        let offset_y = e
+            .call(FTOL, &args![(x87_step(y as f64) - offset).value()])
+            .i32();
         e.call(SET_CURSOR_OFFSET_Y, &args![this, offset_y]);
         let tile_x = e.call(TILE_GET_POSITION_X, &args![drag]).f64();
         let origin_x = tile_get_float(e, drag, 0xfa1);
@@ -3745,7 +3751,7 @@ fn pipboy_pose_reached(
     let group_time = e
         .call(ANIM_GROUP_GET_TIME, &args![global_transform, 1u32])
         .f64();
-    time = (group_time + time as f64) as f32;
+    time = (x87_step(group_time) + time as f64).single();
     e.call(ANIMATION_UPDATE, &args![*animation, player, 0.0f32, time]);
     e.call(
         ANIMATION_UPDATE_BIP_ONLY,
@@ -4426,7 +4432,7 @@ fn set_repeat_time(e: &mut Engine, this: Ptr<InterfaceManager>, holder: u32) {
     let tick = e.call(FADE_CLOCK_READ, &args![FADE_CLOCK]).u32();
     let delay_ptr = e.call(FLOAT_HOLDER_GET, &args![holder]).u32();
     let delay = e.mem.f32(delay_ptr) as f64;
-    let time = (delay + tick as f64) as i64 as u32;
+    let time = ((x87_step(delay) + tick as f64).value()) as i64 as u32;
     e.set(this, InterfaceManager::uGamepadRepeatStartTime, time);
 }
 
@@ -4790,7 +4796,7 @@ fn pick_furniture_lines(e: &mut Engine, text: Ptr, pick: u32, y: &mut i32, line_
     let direction = e.call(REFR_GET_ROTATION, &args![pick]).u32();
     let z = e.mem.f32(direction + 8) as f64;
     let factor: f64 = e.global(RADIANS_TO_DEGREES);
-    let degrees = e.call(FTOL, &args![z * factor]).i32();
+    let degrees = e.call(FTOL, &args![(x87_step(z) * factor).value()]).i32();
     pick_line(e, text, y, line_height, &args![HEADING_FORMAT, degrees]);
     e.with_stack(0x14, |e, marker| {
         e.call(MARKER_CONSTRUCT, &args![marker, 0xffu32]);
@@ -4843,7 +4849,10 @@ fn pick_furniture_lines(e: &mut Engine, text: Ptr, pick: u32, y: &mut i32, line_
                     .call(FURNITURE_GET_MARKER_ANGLE, &args![furniture, marker_kind])
                     .f64();
                 let degrees = e
-                    .call(FTOL, &args![angle * e.global::<f64>(RADIANS_TO_DEGREES)])
+                    .call(
+                        FTOL,
+                        &args![(x87_step(angle) * e.global::<f64>(RADIANS_TO_DEGREES)).value()],
+                    )
                     .i32();
                 pick_line(
                     e,
@@ -5052,7 +5061,7 @@ pub fn fn_007118d0(e: &mut Engine, this: Ptr<InterfaceManager>) {
         let moved_x = x87_add(moved, x87_m32(old[0].to_bits())) as f32;
         let half_width = clamp_edge(e, moved_x, EDGE_RIGHT, EDGE_LEFT);
         let tilt = tile_get_float(e, e.get(this, InterfaceManager::pCursor), 0xfad);
-        let moved_y_part = tilt * e.global::<f64>(CURSOR_TILT_SCALE);
+        let moved_y_part = (x87_step(tilt) * e.global::<f64>(CURSOR_TILT_SCALE)).value();
         let height = e.call(GET_SCREEN_HEIGHT, &args![]).f64();
         let vertical: f64 = e.global(CURSOR_VERTICAL_SCALE);
         // 711bba..711bcc.
@@ -5132,10 +5141,10 @@ fn clamp_edge(e: &mut Engine, value: f32, high: u32, low: u32) -> f32 {
     } else {
         e.global::<f64>(ONE_DOUBLE)
     };
-    let upper = (high_edge + margin) as f32;
+    let upper = (x87_step(high_edge) + margin).single();
     let min = e.call(FLOAT_MIN, &args![upper, value]).f32();
     let low_edge = e.call(low, &args![]).f64();
-    let lower = (low_edge + margin) as f32;
+    let lower = (x87_step(low_edge) + margin).single();
     e.call(FLOAT_MAX, &args![lower, min]).f32()
 }
 
@@ -5182,7 +5191,7 @@ pub fn interface_manager_recursive_fade(
                 return;
             }
             let opacity = tile_get_float(e, tile, 0xfa9);
-            alpha = (opacity / e.global::<f64>(TWO_FIFTY_FIVE)) as f32;
+            alpha = (x87_step(opacity) / e.global::<f64>(TWO_FIFTY_FIVE)).single();
         }
         // Virtual slot `0x1c` is the node's geometry view.
         let geometry = e.vcall(node, 0x1c, &args![]).u32();
@@ -5405,10 +5414,13 @@ fn pick_tile_results(
                     {
                         let width = e.call(REAL_SCREEN_WIDTH, &args![]).f64();
                         let reference = e.call(SCREEN_WIDTH_CONSTANT, &args![]).f64();
-                        let scale = (width / reference) as f32;
+                        let scale = (x87_step(width) / reference).single();
                         for slot in [0usize, 2, 1, 3] {
                             bounds[slot] = e
-                                .call(FTOL, &args![bounds[slot] as f64 * scale as f64])
+                                .call(
+                                    FTOL,
+                                    &args![(x87_step(bounds[slot] as f64) * scale as f64).value()],
+                                )
                                 .i32();
                         }
                     }
@@ -5519,14 +5531,14 @@ pub fn interface_manager_create_scene_graph(
         let width = e.call(RENDERER_WIDTH, &args![renderer]).u32();
         let height = e.call(RENDERER_HEIGHT, &args![renderer]).u32();
         let ratio = (width as f64 / height as f64) as f32;
-        let aspect = (ratio as f64 / e.global::<f64>(ASPECT_DIVISOR)) as f32;
+        let aspect = (x87_step(ratio as f64) / e.global::<f64>(ASPECT_DIVISOR)).single();
         e.set(this, InterfaceManager::field_4d0, aspect);
         let (right, top) = e.with_stack(0x1c, |e, frustum| {
             e.call(FRUSTUM_CONSTRUCT, &args![frustum, 0u32]);
             e.mem.set_u8(frustum.addr() + 0x18, 1);
             e.mem.set_f32(frustum.addr(), 0.0);
             let horizontal: f64 = e.global(CURSOR_HORIZONTAL_SCALE);
-            let right = (aspect as f64 * horizontal) as f32;
+            let right = (x87_step(aspect as f64) * horizontal).single();
             e.mem.set_f32(frustum.addr() + 4, right);
             let top: f32 = e.global(FRUSTUM_TOP);
             e.mem.set_f32(frustum.addr() + 8, top);
@@ -5540,8 +5552,8 @@ pub fn interface_manager_create_scene_graph(
         });
         // The camera is moved so that the frustum is centred.
         let half: f64 = e.global(HALF);
-        let across = (-(right as f64) * half) as f32;
-        let down = (-(top as f64) * half) as f32;
+        let across = (-x87_step(right as f64) * half).single();
+        let down = (-x87_step(top as f64) * half).single();
         e.with_stack(0xc, |e, position| {
             let position = typed_call!(
                 leaf::FAMILY,
@@ -6861,11 +6873,15 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
     let width = e.call(0x0071_5d40, &args![]).f32() as f64;
     let scaled_x = (x87_step(width) * x_fraction as f64).value();
     let width = e.call(0x0071_5d40, &args![]).f32() as f64;
-    e.mem.set_f32(base + 0x2c, (scaled_x - width / two) as f32);
+    e.mem.set_f32(
+        base + 0x2c,
+        (x87_step(scaled_x) - x87_step(width) / two).single(),
+    );
     let height = e.call(0x0071_5da0, &args![]).f32() as f64;
     let scaled_z = (x87_step(height) * -z_fraction as f64).value();
     let height = e.call(0x0071_5da0, &args![]).f32() as f64;
-    e.mem.set_f32(base + 0x34, (height / two + scaled_z) as f32);
+    e.mem
+        .set_f32(base + 0x34, (x87_step(height) / two + scaled_z).single());
     let cursor = e.get(this, InterfaceManager::pCursor);
     let node = e.call(TILE_IMAGE_NODE, &args![cursor]).u32();
     e.call(NODE_SET_TRANSLATE_VECTOR, &args![node, base + 0x2c]);
@@ -6884,7 +6900,7 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
         let shifted_x = (x87_step(e.mem.f32(base + 0x2c) as f64) + offset).value();
         let desktop_width = e.call(GET_DESKTOP_WIDTH, &args![]).f64();
         let width = e.call(0x0071_5d40, &args![]).f32() as f64;
-        let scaled = (desktop_width / width) * shifted_x;
+        let scaled = ((x87_step(desktop_width) / width) * shifted_x).value();
         let desktop_width = e.call(GET_DESKTOP_WIDTH, &args![]).f64();
         e.mem.set_f32(
             point.addr(),
@@ -6910,7 +6926,8 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
             let cursor = e.get(this, InterfaceManager::pCursor);
             let tilt = tile_get_float(e, cursor, 0xfad);
             let tilt_scale: f64 = e.global(CURSOR_TILT_SCALE);
-            e.mem.set_f32(point.addr() + 4, (tilt * tilt_scale) as f32);
+            e.mem
+                .set_f32(point.addr() + 4, (x87_step(tilt) * tilt_scale).single());
             for word in 0..3 {
                 let value = e.mem.u32(point.addr() + 4 * word);
                 e.mem.set_u32(base + 0x38 + 4 * word, value);
@@ -6937,12 +6954,15 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
             let scaled =
                 ((x87_step(desktop_width) / width) * e.mem.f32(base + 0x38) as f64).value();
             let desktop_width = e.call(GET_DESKTOP_WIDTH, &args![]).f64();
-            e.mem
-                .set_f32(base + 0x38, (desktop_width / two + scaled) as f32);
+            e.mem.set_f32(
+                base + 0x38,
+                (x87_step(desktop_width) / two + scaled).single(),
+            );
             let cursor = e.get(this, InterfaceManager::pCursor);
             let tilt = tile_get_float(e, cursor, 0xfad);
             let tilt_scale: f64 = e.global(CURSOR_TILT_SCALE);
-            e.mem.set_f32(base + 0x3c, (tilt * tilt_scale) as f32);
+            e.mem
+                .set_f32(base + 0x3c, (x87_step(tilt) * tilt_scale).single());
             let desktop_height = e.call(GET_DESKTOP_HEIGHT, &args![]).f64();
             let half_height = (x87_step(desktop_height) / two).value();
             let desktop_height = e.call(GET_DESKTOP_HEIGHT, &args![]).f64();
@@ -6950,7 +6970,7 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
             let z = e.mem.f32(base + 0x40) as f64;
             e.mem.set_f32(
                 base + 0x40,
-                (half_height - (desktop_height / height) * z) as f32,
+                (x87_step(half_height) - (x87_step(desktop_height) / height) * z).single(),
             );
         }
     });

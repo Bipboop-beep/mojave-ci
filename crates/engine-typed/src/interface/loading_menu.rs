@@ -839,7 +839,15 @@ pub fn fn_007887a0(e: &mut Engine, this: Ptr<LoadingMenu>) {
         .bool()
         {
             let audio = audio_instance(e);
-            e.call(AUDIO_SET_MULTI_THREADED, &args![audio, 0u32]);
+            engine_core::typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_7230,
+                crate::audio::bsaudio::bs_audio_set_multi_threaded(
+                    e,
+                    crate::word_as(audio),
+                    crate::word_as(0u32)
+                )
+            );
         }
     }
     let audio = audio_instance(e);
@@ -1076,7 +1084,15 @@ fn make_audio_multi_threaded(e: &mut Engine, this: Ptr<LoadingMenu>) {
     .bool()
     {
         let instance = audio_instance(e);
-        e.call(AUDIO_SET_MULTI_THREADED, &args![instance, 1u32]);
+        engine_core::typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_7230,
+            crate::audio::bsaudio::bs_audio_set_multi_threaded(
+                e,
+                crate::word_as(instance),
+                crate::word_as(1u32)
+            )
+        );
         set_flag(e, this, 2, 1);
     }
 }
@@ -1145,7 +1161,14 @@ pub fn loading_menu_create_impl(e: &mut Engine, this: Ptr<LoadingMenu>, location
             crate::word_as(0u32)
         )
     );
-    e.call(SET_CROSSHAIR_TARGET_TYPE, &args![0u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_3860,
+        crate::interface::interface_cpp::interface_set_crosshair_target_type(
+            e,
+            crate::word_as(0u32)
+        )
+    );
     if e.mem.u32(MOVIE_OWNER) != 0 {
         let player = e.mem.u32(MOVIE_PLAYER);
         if !typed_call!(
@@ -1404,8 +1427,16 @@ pub fn loading_menu_create_impl(e: &mut Engine, this: Ptr<LoadingMenu>, location
         );
         let node = model_of(e, model_tile);
         rotate_half_pi(e, node);
-        let width = e.call(REAL_SCREEN_WIDTH, &args![]).f32() as f64;
-        let height = e.call(REAL_SCREEN_HEIGHT, &args![]).f32() as f64;
+        let width = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_6e40,
+            crate::interface::interface_cpp_p2::interface_get_real_screen_width(e)
+        ) as f64;
+        let height = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_6e10,
+            crate::interface::interface_cpp_p2::interface_get_real_screen_height(e)
+        ) as f64;
         set_tile_value(e, model_tile, 0x1004, (width / height) as f32, 1);
         typed_call!(
             crate::dispatch::FAMILY,
@@ -1477,7 +1508,17 @@ pub fn loading_menu_create_impl(e: &mut Engine, this: Ptr<LoadingMenu>, location
         {
             make_audio_multi_threaded(e, this);
             let instance = audio_instance(e);
-            e.call(AUDIO_MUTE_TYPE, &args![instance, 2u32, 1000u32, 6000u32]);
+            engine_core::typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_8480,
+                crate::audio::bsaudio::bs_audio_mute_type(
+                    e,
+                    crate::word_as(instance),
+                    crate::word_as(2u32),
+                    crate::word_as(1000u32),
+                    crate::word_as(6000u32)
+                )
+            );
         }
     }
     e.set(this, LoadingMenu::m_TileCrossFadeStartTime, 0);
@@ -1495,9 +1536,12 @@ pub fn loading_menu_create_impl(e: &mut Engine, this: Ptr<LoadingMenu>, location
 fn copy_tip_matte(e: &mut Engine, this: Ptr<LoadingMenu>, source: u32, target: u32) {
     let source = tile(e, this, source);
     let target = tile(e, this, target);
-    let first = (tile_value(e, source, 0xfa2) as f64 - e.global::<f64>(MATTE_OFFSET_DOWN)) as f32;
+    let first = (x87_step(tile_value(e, source, 0xfa2) as f64)
+        - e.global::<f64>(MATTE_OFFSET_DOWN))
+    .single();
     set_tile_value(e, target, 0xfa2, first, 1);
-    let second = (tile_value(e, source, 0xfb0) as f64 + e.global::<f64>(MATTE_OFFSET_UP)) as f32;
+    let second =
+        (x87_step(tile_value(e, source, 0xfb0) as f64) + e.global::<f64>(MATTE_OFFSET_UP)).single();
     set_tile_value(e, target, 0xfb0, second, 1);
 }
 
@@ -1565,7 +1609,7 @@ pub fn loading_menu_update(e: &mut Engine, this: Ptr<LoadingMenu>) {
     if !flag(e, this, 4) {
         let start = e.get(this, LoadingMenu::m_TileCrossFadeStartTime);
         let delta = time.wrapping_sub(start);
-        let mut fade = (delta as f64 * e.global::<f64>(FADE_PER_MS)) as f32;
+        let mut fade = (x87_step(delta as f64) * e.global::<f64>(FADE_PER_MS)).single();
         if start == 0 {
             fade = 1.0;
         }
@@ -1576,13 +1620,19 @@ pub fn loading_menu_update(e: &mut Engine, this: Ptr<LoadingMenu>) {
         let incoming = clamp_unit(e, fade);
         let fade_a = tile(e, this, SLOT_FADE_A);
         if fade_a != 0 {
-            let alpha = float_to_int(e, incoming as f64 * e.global::<f64>(BYTE_SCALE));
+            let alpha = float_to_int(
+                e,
+                (x87_step(incoming as f64) * e.global::<f64>(BYTE_SCALE)).value(),
+            );
             set_tile_int(e, fade_a, 0xfa9, alpha);
         }
         let outgoing = clamp_unit(e, (1.0 - fade as f64) as f32);
         let fade_b = tile(e, this, SLOT_FADE_B);
         if fade_b != 0 {
-            let alpha = float_to_int(e, outgoing as f64 * e.global::<f64>(BYTE_SCALE));
+            let alpha = float_to_int(
+                e,
+                (x87_step(outgoing as f64) * e.global::<f64>(BYTE_SCALE)).value(),
+            );
             set_tile_int(e, fade_b, 0xfa9, alpha);
         }
         let current = e.get(this, LoadingMenu::pCurrentLoadScreen).addr();
@@ -1718,7 +1768,11 @@ pub fn loading_menu_update(e: &mut Engine, this: Ptr<LoadingMenu>) {
         );
     }
     let instance = audio_instance(e);
-    e.call(AUDIO_FLUSH, &args![instance, 1u32]);
+    engine_core::typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_7740,
+        crate::audio::bsaudio::fn_00ad7740(e, crate::word_as(instance), crate::word_as(1u32))
+    );
     typed_call!(
         crate::audio::FAMILY,
         0x0082_fb70,
@@ -2393,7 +2447,8 @@ pub fn fn_0078abd0(e: &mut Engine, this: Ptr<LoadingMenu>) {
         setting_float(e, SETTING_INTERVAL_DEFAULT)
     };
     let time = now(e);
-    let milliseconds = (interval as f64 * e.global::<f64>(MS_PER_SECOND)) as i64;
+    let milliseconds =
+        ((x87_step(interval as f64) * e.global::<f64>(MS_PER_SECOND)).value()) as i64;
     e.set(
         this,
         LoadingMenu::uiNextBackgroundSwap,
@@ -3337,7 +3392,7 @@ pub fn fn_0078ce10(e: &mut Engine, this: Ptr<LoadingMenu>, item: u32, value: f32
         value = (1.0 - value as f64) as f32;
     }
     let scale: f64 = e.global(BYTE_SCALE);
-    set_tile_value(e, item, 0xfa9, (value as f64 * scale) as f32, 1);
+    set_tile_value(e, item, 0xfa9, (x87_step(value as f64) * scale).single(), 1);
     e.mem.set_u8(DO_TILE_UPDATE, 1);
     let list = item + 4;
     e.with_stack(4, |e, iterator| {

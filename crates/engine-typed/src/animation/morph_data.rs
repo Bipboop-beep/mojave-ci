@@ -10,6 +10,8 @@
 //! compares vertices through the x87 (as the exe loads them, which quiets a signalling NaN),
 //! which the control word's precision does not change.
 
+use crate::animation::geom_morpher::add_viewer_string;
+use crate::animation::geom_morpher::set_at_grow;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_load32;
 use engine_core::{args, Engine};
@@ -148,66 +150,6 @@ fn target_at(e: &Engine, data: u32, index: u32, offset: u32) -> u32 {
     } else {
         0
     }
-}
-
-/// The viewer-string array append the compiler inlined with the string in the stack word
-/// `slot`: grows the array (16-bit size +0xA, capacity +8, grow-by +0xE) when full, then `SetAt`
-/// at the old size with the slot's address.
-fn add_viewer_string(e: &mut Engine, strings: u32, slot: u32) {
-    let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
-    if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
-        let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(strings),
-                crate::word_as(step + size)
-            )
-        );
-    }
-    e.call(VIEWER_STRINGS_SET_AT, &args![strings, size, slot]);
-}
-
-/// The inline `NiTPrimitiveArray::SetAtGrow` of `string` at the array's size (data +4, 16-bit
-/// size +0xA, capacity +8, used count +0xC, grow-by +0xE): grows when full; a slot at or past
-/// the (new) size makes the size one more, the used count counting a non-null string; inside it
-/// the used count follows the change between null and non-null; then the slot is set.
-fn set_at_grow(e: &mut Engine, strings: u32, string: u32) {
-    let index = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
-    if index >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
-        let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(strings),
-                crate::word_as(step + index)
-            )
-        );
-    }
-    let used = strings.wrapping_add(0xc);
-    if index >= u32::from(e.mem.u16(strings.wrapping_add(0xa))) {
-        e.mem
-            .set_u16(strings.wrapping_add(0xa), low_half(index + 1));
-        if string != 0 {
-            e.mem.set_u16(used, e.mem.u16(used).wrapping_add(1));
-        }
-    } else if string != 0 {
-        let data = e.mem.u32(strings.wrapping_add(4));
-        if e.mem.u32(data.wrapping_add(index * 4)) == 0 {
-            e.mem.set_u16(used, e.mem.u16(used).wrapping_add(1));
-        }
-    } else {
-        let data = e.mem.u32(strings.wrapping_add(4));
-        if e.mem.u32(data.wrapping_add(index * 4)) != 0 {
-            e.mem.set_u16(used, e.mem.u16(used).wrapping_add(0xffff));
-        }
-    }
-    let data = e.mem.u32(strings.wrapping_add(4));
-    e.mem.set_u32(data.wrapping_add(index * 4), string);
 }
 
 /// The low 16 bits of a word (a 16-bit size the exe keeps).

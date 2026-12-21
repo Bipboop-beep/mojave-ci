@@ -1,6 +1,7 @@
 //! Movement procedure path requests and avoidance.
 use super::{combat_groups, combat_roster, combat_threat_map, group, operations, FAMILY};
 use crate::{cell_refs, forms, pathing, scene};
+use engine_core::x87::x87_step;
 use engine_core::{entry, typed::leaf, typed_call, AbiFn, Engine, Ptr};
 
 // Typed from 009d7bd0
@@ -198,7 +199,7 @@ impl MovePlan {
                     0x004a_7290,
                     pathing::point::length_squared(e, delta.cast())
                 );
-                if f64::from(radius) * f64::from(radius) < f64::from(squared) {
+                if (x87_step(f64::from(radius)) * f64::from(radius)).value() < f64::from(squared) {
                     radius = 0.;
                 }
             }

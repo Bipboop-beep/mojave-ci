@@ -5,6 +5,7 @@ use super::components::component_delete as delete;
 use super::record_streams::component_scope_leave as scope_leave;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleList, BSStringT, NiTArray};
+use engine_core::x87::x87_step;
 use FormExtra as Extra;
 use FormListing as Listing;
 layout! {
@@ -4747,11 +4748,11 @@ fn print_collision_info(e: &mut Engine, check: &ModelCheck, model: u32, referenc
             size,
             faces,
             convex_count,
-            convex_count as f64 / size,
-            convex_count as f64 / faces as f64,
+            (x87_step(convex_count as f64) / size).value(),
+            (x87_step(convex_count as f64) / faces as f64).value(),
             triangle_count,
-            triangle_count as f64 / size,
-            triangle_count as f64 / faces as f64
+            (x87_step(triangle_count as f64) / size).value(),
+            (x87_step(triangle_count as f64) / faces as f64).value()
         ],
     );
 }

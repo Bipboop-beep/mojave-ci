@@ -2036,7 +2036,7 @@ fn target_part_percent(e: &mut Engine, menu: Ptr<VatsMenu>) -> Option<i32> {
     let part = e.mem.u32(node);
     let chance = load_f32(e, part + 0x28) as f64;
     let hundred = e.global::<f64>(DOUBLE_HUNDRED);
-    Some(ftol(e, chance * hundred))
+    Some(ftol(e, (x87_step(chance) * hundred).value()))
 }
 
 /// The VATS ammunition test at `0x7EDD04`: no ammunition entry (`ammo_list`, the process' slot
@@ -3809,7 +3809,7 @@ pub fn fn_007f0380(e: &mut Engine, first: u32, second: u32) -> i32 {
         }
         let player = e.global::<u32>(PLAYER);
         let angle = e.vcall(player, 0x2bc, &args![0u32]).f64();
-        let facing = (angle * e.global::<f64>(DOUBLE_DEGREES)) as f32;
+        let facing = (x87_step(angle) * e.global::<f64>(DOUBLE_DEGREES)).single();
         let mut headings = [0.0f32; 2];
         for (index, target) in [first, second].into_iter().enumerate() {
             let reference = e.mem.u32(target);
@@ -3823,7 +3823,7 @@ pub fn fn_007f0380(e: &mut Engine, first: u32, second: u32) -> i32 {
             let difference = (facing as f64 - heading as f64) as f32;
             let wrapped = e.call(FLOAT_ABS, &args![difference]).f64() as f32;
             let folded = if above(wrapped as f64, e.global::<f64>(DOUBLE_180)) {
-                e.global::<f64>(DOUBLE_360) - wrapped as f64
+                (x87_step(e.global::<f64>(DOUBLE_360)) - wrapped as f64).value()
             } else {
                 wrapped as f64
             };
@@ -4384,7 +4384,7 @@ pub fn fn_007f1290(e: &mut Engine, this: Ptr<VatsMenu>, node: u32) -> f32 {
     };
     let condition = if target_equipped != 0 {
         let health = e.call(GET_ITEM_HEALTH, &args![target_equipped, 1u32]).f64();
-        (health / e.global::<f64>(DOUBLE_HUNDRED)) as f32
+        (x87_step(health) / e.global::<f64>(DOUBLE_HUNDRED)).single()
     } else {
         1.0
     };
@@ -4410,11 +4410,11 @@ pub fn fn_007f1290(e: &mut Engine, this: Ptr<VatsMenu>, node: u32) -> f32 {
     }
     let mut size = if weapon != 0 && e.global::<u32>(TARGET_REFERENCE) == 0 {
         let bound = e.call(GET_BOUND_SIZE, &args![weapon]).f64();
-        (bound + bound) as f32
+        (x87_step(bound) + bound).single()
     } else {
         let reference = e.global::<u32>(TARGET_REFERENCE);
         let bound = e.call(GET_MODEL_BOUND_SIZE, &args![reference]).f64();
-        (bound + bound) as f32
+        (x87_step(bound) + bound).single()
     };
     // `TEST AH,5; JP`: replaced when below 1.0.
     if (size as f64) < e.global::<f64>(DOUBLE_ONE) {
@@ -4490,7 +4490,7 @@ pub fn fn_007f1290(e: &mut Engine, this: Ptr<VatsMenu>, node: u32) -> f32 {
                 .call(POINT_SUBTRACT, &args![origin, offset, destination])
                 .u32();
             let straight = e.call(POINT_LENGTH, &args![difference]).f64() as f32;
-            let doubled = straight as f64 * e.global::<f64>(DOUBLE_TWO);
+            let doubled = (x87_step(straight as f64) * e.global::<f64>(DOUBLE_TWO)).value();
             // `FCOMPP; TEST AH,0x41; JNZ`: unreachable when the path is longer.
             let far = above(load_f32(e, length) as f64, doubled);
             e.call(PATHING_LOCATION_DESTRUCT, &args![to]);
@@ -4620,7 +4620,9 @@ fn push_from_middle(e: &mut Engine, point: u32, middle: u32, limits: u32, scratc
     let (x, y) = (e.mem.u32(direction), e.mem.u32(direction + 4));
     e.mem.set_u32(point, x);
     e.mem.set_u32(point + 4, y);
-    let half = (e.call(POINT2_LENGTH, &args![limits]).f64() / e.global::<f64>(DOUBLE_TWO)) as f32;
+    let half = (x87_step(e.call(POINT2_LENGTH, &args![limits]).f64())
+        / e.global::<f64>(DOUBLE_TWO))
+    .single();
     let offset = e.call(POINT2_SCALE, &args![point, scaled, half]).u32();
     let sum = e.call(POINT2_ADD, &args![middle, moved, offset]).u32();
     let (x, y) = (e.mem.u32(sum), e.mem.u32(sum + 4));
@@ -4721,7 +4723,10 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
             let menu = vats_menu(e);
             let bar = e.mem.u32(menu + 0x6c);
             let bar_height = e.call(GET_FLOAT_TRAIT, &args![bar, 0xfb0u32]).f64();
-            let value = ftol(e, remaining - bar_height + e.global::<f64>(DOUBLE_FIFTY));
+            let value = ftol(
+                e,
+                (x87_step(remaining) - bar_height + e.global::<f64>(DOUBLE_FIFTY)).value(),
+            );
             e.set_global::<i32>(LAYOUT_BOTTOM, value);
         }
         let weapon = player_weapon(e);
@@ -4782,7 +4787,8 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
             e.mem.set_f32(part, x);
             let flipped = (x87_step(1.0) - load_f32(e, part + 4) as f64).value();
             let height = e.call(SIZE_00715DA0, &[]).f64();
-            e.mem.set_f32(part + 4, (height * flipped) as f32);
+            e.mem
+                .set_f32(part + 4, (x87_step(height) * flipped).single());
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
             e.call(0x007f_51b0, &args![this, matrix]);
             let transformed = e
@@ -5459,7 +5465,7 @@ pub fn fn_007f3070(e: &mut Engine, this: Ptr<VatsMenu>) {
                 .into_ret()
                 .f64() as f32;
                 let angle = e.call(FLOAT_FUNCTION_4F6E40, &args![dot]).f64() as f32;
-                let angle = (angle as f64 * e.global::<f64>(DOUBLE_DEGREES)) as f32;
+                let angle = (x87_step(angle as f64) * e.global::<f64>(DOUBLE_DEGREES)).single();
                 let same = same_value_node(e, this, node);
                 let part = node_part(e, node);
                 e.mem.set_f32(part + 0x34, quiet_f32(angle));
@@ -5922,7 +5928,7 @@ fn scan(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
                         let part = node_part(e, node);
                         // `TEST AH,0x41; JP`: the average when not above 0.0.
                         if at_most(load_f32(e, part + 0x28) as f64, double_zero(e)) {
-                            let average = sum as f64 / count as f64;
+                            let average = (x87_step(sum as f64) / count as f64).value();
                             let part = node_part(e, node);
                             e.mem.set_f32(part + 0x28, average as f32);
                         }
@@ -6125,7 +6131,7 @@ fn subtract_adjusted_damage(e: &mut Engine, damage: f32, command: u32) -> f32 {
             &args![reference, -raw, player],
         )
         .f64();
-    (damage as f64 - adjusted) as f32
+    (x87_step(damage as f64) - adjusted).single()
 }
 
 // Translated from 007f48e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -6240,7 +6246,7 @@ pub fn fn_007f4c50(e: &mut Engine, _this: Ptr<VatsMenu>, left: u8) {
                 let position = position.addr();
                 let player = e.global::<u32>(PLAYER);
                 let angle = e.vcall(player, 0x2bc, &args![0u32]).f64();
-                let facing = (angle * e.global::<f64>(DOUBLE_DEGREES)) as f32;
+                let facing = (x87_step(angle) * e.global::<f64>(DOUBLE_DEGREES)).single();
                 let player = e.global::<u32>(PLAYER);
                 let source = e.vcall(player, 0x1f4, &[]).u32();
                 for word in 0..3 {
@@ -6260,7 +6266,7 @@ pub fn fn_007f4c50(e: &mut Engine, _this: Ptr<VatsMenu>, left: u8) {
                         .f64() as f32;
                     let mut difference = (facing as f64 - heading as f64) as f32;
                     difference = if above(difference as f64, e.global::<f64>(DOUBLE_180)) {
-                        (difference as f64 - e.global::<f64>(DOUBLE_360)) as f32
+                        (x87_step(difference as f64) - e.global::<f64>(DOUBLE_360)).single()
                     } else {
                         difference
                     };
@@ -6354,12 +6360,13 @@ pub fn vats_menu_get_shot_burst_count(e: &mut Engine, action: u32, long_burst: u
         SETTING_SHOT_BURST_TIME
     };
     let time = setting_float(e, setting);
-    let factor = e.call(WEAPON_VALUE_821640, &args![weapon]).f64() * time as f64;
+    let factor =
+        (x87_step(e.call(WEAPON_VALUE_821640, &args![weapon]).f64()) * time as f64).value();
     let modded = e.call(HAS_MOD_EFFECT, &args![equipped, 8u32]).u8();
     let speed = e
         .call(GET_ATTACK_SPEED, &args![weapon, modded as u32])
         .f64();
-    let shots = fistp_truncate(speed * factor) as u8;
+    let shots = fistp_truncate((x87_step(speed) * factor).value()) as u8;
     if shots == 0 {
         1
     } else {
@@ -6581,7 +6588,8 @@ fn beyond_sneak_distance(e: &mut Engine, interior: bool, distance: f32) -> bool 
         limit < distance as f64
     } else {
         let multiplier = setting_float(e, SETTING_SNEAK_EXTERIOR_MULT) as f64;
-        let limit = multiplier * setting_float(e, SETTING_SNEAK_MAX_DISTANCE) as f64;
+        let limit =
+            (x87_step(multiplier) * setting_float(e, SETTING_SNEAK_MAX_DISTANCE) as f64).value();
         above(distance as f64, limit)
     }
 }
@@ -6846,7 +6854,7 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
         // 007f5bee: the destructible objects around the player.
         // `TEST AH,0x44; JNP`: widened unless 0.0.
         if farthest as f64 != double_zero(e) {
-            farthest = (farthest as f64 + e.global::<f64>(DOUBLE_128)) as f32;
+            farthest = (x87_step(farthest as f64) + e.global::<f64>(DOUBLE_128)).single();
         }
         let player = e.global::<u32>(PLAYER);
         let in_worldspace = e.call(REFERENCE_GET_WORLDSPACE, &args![player]).u32() != 0;
@@ -7046,7 +7054,7 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
                 setting_float(e, SETTING_SNEAK_MAX_DISTANCE) as f64
             } else {
                 let multiplier = setting_float(e, SETTING_SNEAK_EXTERIOR_MULT) as f64;
-                multiplier * setting_float(e, SETTING_SNEAK_MAX_DISTANCE) as f64
+                (x87_step(multiplier) * setting_float(e, SETTING_SNEAK_MAX_DISTANCE) as f64).value()
             } as f32;
             let holder = e.call(CAMERA_HOLDER, &[]).u32();
             let camera = e.call(CAMERA_OF, &args![holder]).u32();

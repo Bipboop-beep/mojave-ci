@@ -7,6 +7,7 @@ use crate::ai::detailed_paths::path_of;
 use crate::ai::detailed_paths::request_of;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleList, NiPoint3};
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -357,9 +358,9 @@ pub fn detailed_actor_path_handler_check_goal_reached(e: &mut Engine, this: Ptr<
             }
         };
         let point = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(node))
         );
         let copied = typed_call!(
             crate::scripts::FAMILY,
@@ -599,9 +600,9 @@ fn check_goal_while_updating_end(e: &mut Engine, this: Ptr<H>) -> u32 {
             )
             .addr();
             let point = engine_core::typed_call!(
-                crate::ai::FAMILY,
+                engine_core::typed::leaf::FAMILY,
                 0x0071_7e50,
-                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+                engine_core::typed::leaf::address_plus_4(e, crate::word_as(node))
             );
             let copied = typed_call!(
                 crate::scripts::FAMILY,
@@ -782,7 +783,7 @@ pub fn detailed_actor_path_handler_warp_to_next_node(e: &mut Engine, this: Ptr<H
             )
             .into_ret()
             .f64();
-            end_limit = (value * double(e, WARP_END_FACTOR)) as f32;
+            end_limit = (x87_step(value) * double(e, WARP_END_FACTOR)).single();
         }
         let path = path_of(e, this);
         if typed_call!(
@@ -835,9 +836,9 @@ pub fn detailed_actor_path_handler_warp_to_next_node(e: &mut Engine, this: Ptr<H
         )
         .addr();
         let point = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(end))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(end))
         );
         let copied = typed_call!(
             crate::scripts::FAMILY,

@@ -1501,7 +1501,7 @@ pub fn water_test(
             0x004a_3e90,
             crate::dispatch::math::havok_scale(e, margin)
         );
-        let limit = f64::from(fld(e, level)) + f64::from(margin);
+        let limit = (x87_step(f64::from(fld(e, level))) + f64::from(margin)).value();
         let top = typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_8700,
@@ -1744,9 +1744,9 @@ fn buoyancy_apply(
     let bottom = component(e, bounds, 2);
     let height = crate::native::to_float(f64::from(top) - f64::from(bottom));
     let quarter = (x87_step(f64::from(height)) * e.global::<f64>(QUARTER)).value();
-    let low = crate::native::to_float(f64::from(component(e, bounds, 2)) + quarter);
+    let low = (x87_step(f64::from(component(e, bounds, 2))) + quarter).single();
     let most = (x87_step(f64::from(height)) * e.global::<f64>(EIGHTY_FIVE_HUNDREDTHS)).value();
-    let high = crate::native::to_float(f64::from(component(e, bounds, 2)) + most);
+    let high = (x87_step(f64::from(component(e, bounds, 2))) + most).single();
     let level = f64::from(x87_quiet(level));
     let ratio = ((x87_step(level) - f64::from(low)) / (x87_step(f64::from(high)) - f64::from(low)))
         .single();
@@ -1845,7 +1845,7 @@ fn buoyancy_apply(
             .value();
             let sign =
                 f64::from(typed_call!(super::FAMILY, 0x0063_1070, water_sign(e, factor); inline));
-            let arm = sign * tilt;
+            let arm = (x87_step(sign) * tilt).value();
             let slot = typed_call!(
                 crate::dispatch::FAMILY,
                 0x0056_0d30,

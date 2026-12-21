@@ -51,6 +51,7 @@ use super::{frame, node_is_end, readers, FAMILY};
 use crate::{ai, animation, collision, crt, dispatch, draw, extra_data, forms, pathing};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_load32, x87_m32, x87_mul, x87_quiet, x87_store32, x87_sub};
 use engine_core::{args, typed_call, Engine};
 
@@ -1292,7 +1293,7 @@ fn animation_movement(e: &mut Engine, this: u32, anim: u32, player: u32) {
         let offset = f32::from_bits(x87_store32(x87_sub(x87_m32(z.to_bits()), product)));
         let position = e.vcall(this, 0x1f4, &args![]).u32();
         let height = e.mem.f32(position.wrapping_add(8));
-        let new_height = narrow(f64::from(height) - f64::from(offset));
+        let new_height = narrow((x87_step(f64::from(height)) - f64::from(offset)).value());
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_5b70,

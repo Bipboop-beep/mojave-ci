@@ -14,7 +14,6 @@
 #![deny(clippy::cast_possible_truncation)]
 
 use crate::{entry, AbiFn, Engine, Ptr};
-use engine_core::abi::OneWord;
 use engine_core::typed::leaf;
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::typed_call;
@@ -38,30 +37,6 @@ pub static TOPIC_SEARCH: Family = Family {
 /// The word at `011c3f2c`: the data handler, whose list at +0x108 holds the topics.
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 
-// Typed from 004612e0
-/// `this + 0x108`: on the data handler, the first node of its topic list. One body for several
-/// classes.
-#[inline(always)]
-pub fn address_plus_108(_e: &mut Engine, this: impl OneWord) -> u32 {
-    this.one_word().wrapping_add(0x108)
-}
-
-// Typed from 005d8a70
-/// `this + 0x2c`: on a topic, the first node of its list of per-quest entries. One body for
-/// several classes.
-#[inline(always)]
-pub fn address_plus_2c(_e: &mut Engine, this: impl OneWord) -> u32 {
-    this.one_word().wrapping_add(0x2c)
-}
-
-// Typed from 00717e50
-/// `this + 4`: on a per-quest entry, its info array. One body for many classes (a process's
-/// running package among them, through its vtable).
-#[inline(always)]
-pub fn address_plus_4(_e: &mut Engine, this: impl OneWord) -> u32 {
-    this.one_word().wrapping_add(4)
-}
-
 // Typed from 00619f20
 /// Info `index` of a per-quest entry (cdecl: the entry, the index): 0 for a null entry, or for an
 /// index not below its array's count (unsigned); else that element. The array (`00717e50`) is
@@ -71,12 +46,12 @@ pub fn entry_info(e: &mut Engine, entry: u32, index: u32) -> u32 {
     if entry == 0 {
         return 0;
     }
-    let array = typed_call!(FAMILY, 0x0071_7e50, address_plus_4(e, entry));
+    let array = typed_call!(leaf::FAMILY, 0x0071_7e50, leaf::address_plus_4(e, entry));
     let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, array));
     if index >= count {
         return 0;
     }
-    let array = typed_call!(FAMILY, 0x0071_7e50, address_plus_4(e, entry));
+    let array = typed_call!(leaf::FAMILY, 0x0071_7e50, leaf::address_plus_4(e, entry));
     let element = typed_call!(
         leaf::FAMILY,
         0x0087_7a30,
@@ -92,7 +67,7 @@ pub fn entry_info(e: &mut Engine, entry: u32, index: u32) -> u32 {
 /// searched from the last down to index 0 (signed) when `last_first` is nonzero, else from the
 /// first up (unsigned). The first non-null info with that id is the answer; 0 when there is none.
 pub fn find_info(e: &mut Engine, topic: u32, id: u32, last_first: u8) -> u32 {
-    let mut node = typed_call!(FAMILY, 0x005d_8a70, address_plus_2c(e, topic));
+    let mut node = typed_call!(leaf::FAMILY, 0x005d_8a70, leaf::address_plus_2c(e, topic));
     loop {
         if node == 0 {
             return 0;
@@ -104,7 +79,7 @@ pub fn find_info(e: &mut Engine, topic: u32, id: u32, last_first: u8) -> u32 {
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let entry = e.mem.u32(item);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
-        let infos = typed_call!(FAMILY, 0x0071_7e50, address_plus_4(e, entry));
+        let infos = typed_call!(leaf::FAMILY, 0x0071_7e50, leaf::address_plus_4(e, entry));
         let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, infos));
         if count == 0 {
             continue;
@@ -144,7 +119,11 @@ pub fn find_info(e: &mut Engine, topic: u32, id: u32, last_first: u8) -> u32 {
 /// is this very info. 0 when no topic holds it.
 pub fn owner_topic(e: &mut Engine, info: u32) -> u32 {
     let handler = e.mem.u32(DATA_HANDLER);
-    let mut node = typed_call!(FAMILY, 0x0046_12e0, address_plus_108(e, handler));
+    let mut node = typed_call!(
+        leaf::FAMILY,
+        0x0046_12e0,
+        leaf::address_plus_108(e, handler)
+    );
     loop {
         if node == 0 {
             return 0;
@@ -166,9 +145,6 @@ pub fn owner_topic(e: &mut Engine, info: u32) -> u32 {
 /// The family's functions at their exe addresses.
 fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
-        entry!(0x0046_12e0, address_plus_108(Ptr) -> u32),
-        entry!(0x005d_8a70, address_plus_2c(Ptr) -> u32),
-        entry!(0x0071_7e50, address_plus_4(Ptr) -> u32),
         entry!(0x0061_9f20, entry_info(u32, u32) -> u32),
         entry!(0x0061_9e10, find_info(u32, u32, u8) -> u32),
         entry!(0x0061_a310, owner_topic(u32) -> u32),
@@ -261,8 +237,8 @@ mod tests {
 
     #[test]
     fn address_plus_108_as_translated() {
-        Diff::new(entry!(0x0046_12e0, address_plus_108(Ptr) -> u32))
-            .family(&TOPIC_SEARCH)
+        Diff::new(entry!(0x0046_12e0, leaf::address_plus_108(Ptr) -> u32))
+            .family(&leaf::LEAVES)
             .inputs(&[Input::Of(&[0, 1, 0x0040_0000, 0x7fff_ffff, 0xffff_fef7])])
             .setup(|_, case| vec![case.word(0)])
             .run()
@@ -271,8 +247,8 @@ mod tests {
 
     #[test]
     fn address_plus_2c_as_translated() {
-        Diff::new(entry!(0x005d_8a70, address_plus_2c(Ptr) -> u32))
-            .family(&TOPIC_SEARCH)
+        Diff::new(entry!(0x005d_8a70, leaf::address_plus_2c(Ptr) -> u32))
+            .family(&leaf::LEAVES)
             .inputs(&[Input::Of(&[0, 1, 0x0040_0000, 0x7fff_ffff, 0xffff_ffd3])])
             .setup(|_, case| vec![case.word(0)])
             .run()
@@ -281,8 +257,8 @@ mod tests {
 
     #[test]
     fn address_plus_4_as_translated() {
-        Diff::new(entry!(0x0071_7e50, address_plus_4(Ptr) -> u32))
-            .family(&TOPIC_SEARCH)
+        Diff::new(entry!(0x0071_7e50, leaf::address_plus_4(Ptr) -> u32))
+            .family(&leaf::LEAVES)
             .inputs(&[Input::Of(&[0, 1, 0x0040_0000, 0x7fff_ffff, 0xffff_fffb])])
             .setup(|_, case| vec![case.word(0)])
             .run()

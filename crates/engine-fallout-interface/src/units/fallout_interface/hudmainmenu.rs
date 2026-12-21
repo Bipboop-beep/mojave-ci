@@ -1222,7 +1222,7 @@ fn set_info_tile_alpha(e: &mut Engine, offset: u32) {
     // passes.
     let opacity_setting = e.call(0x0040_3e20, &args![0x011d_9774_u32]).u32();
     let opacity = quiet_f32(e.mem.f32(opacity_setting));
-    let alpha = (f64::from(opacity) * e.global::<f64>(0x0101_e568)) as f32;
+    let alpha = (x87_step(f64::from(opacity)) * e.global::<f64>(0x0101_e568)).single();
     let target_tile = hud_field(e, offset);
     hud_set_float(e, target_tile, 0xfa9, alpha);
 }
@@ -1428,7 +1428,7 @@ fn set_info_inventory_action(
 
         let opacity_setting = e.call(0x0040_3e20, &args![0x011d_9774_u32]).u32();
         let opacity = quiet_f32(e.mem.f32(opacity_setting));
-        let alpha = (f64::from(opacity) * e.global::<f64>(0x0101_e568)) as f32;
+        let alpha = (x87_step(f64::from(opacity)) * e.global::<f64>(0x0101_e568)).single();
         let alpha_trait = e.call(0x00a0_1860, &args![0x0107_27cc_u32]).u32();
         let action_tile = hud_field(e, 0x9c);
         hud_set_float(e, action_tile, alpha_trait, alpha);
@@ -1741,7 +1741,8 @@ fn clear_info_target_tiles(e: &mut Engine) -> bool {
 
 fn add_hud_fade(e: &mut Engine, hud_tile: u32) {
     let fade_setting = e.call(0x0040_3e20, &args![0x011d_9774_u32]).u32();
-    let alpha = (f64::from(e.mem.f32(fade_setting)) * e.global::<f64>(0x0101_e568)) as f32;
+    let alpha =
+        (x87_step(f64::from(e.mem.f32(fade_setting))) * e.global::<f64>(0x0101_e568)).single();
     let duration: f32 = e.global(0x0101_62c0);
     e.call(
         0x00a0_7c60,
@@ -2092,7 +2093,8 @@ fn do_idle_geometry(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     );
     let current_tile = current_hud_tile(e, 0x118);
     let current_width = e.call(0x00a0_11b0, &args![current_tile, 0xfb0_u32]).f64();
-    let new_width = (f64::from(width.wrapping_sub(inset.wrapping_mul(2))) - current_width) as f32;
+    let new_width =
+        (x87_step(f64::from(width.wrapping_sub(inset.wrapping_mul(2)))) - current_width).single();
     let current_tile = current_hud_tile(e, 0x118);
     hud_set_float(e, current_tile, 0xfa2, new_width);
     let current_tile = current_hud_tile(e, 0x114);
@@ -2105,7 +2107,8 @@ fn do_idle_geometry(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     hud_set_float(e, current_tile, 0xfa1, new_x);
     let current_tile = current_hud_tile(e, 0x114);
     let current_width = e.call(0x00a0_11b0, &args![current_tile, 0xfb0_u32]).f64();
-    let new_width = (f64::from(width.wrapping_sub(inset.wrapping_mul(2))) - current_width) as f32;
+    let new_width =
+        (x87_step(f64::from(width.wrapping_sub(inset.wrapping_mul(2)))) - current_width).single();
     let current_tile = current_hud_tile(e, 0x114);
     hud_set_float(e, current_tile, 0xfa2, new_width);
     for offset in [0x118, 0x114] {
@@ -2129,10 +2132,11 @@ fn do_idle_fades(e: &mut Engine) {
             let current_tile = current_hud_tile(e, offset);
             let start = e.call(0x00a0_11b0, &args![current_tile, 0x1004_u32]).f64();
             let timeout: f64 = e.global(0x0107_3480);
-            if f64::from(now) - start > timeout {
+            if (x87_step(f64::from(now)) - start).value() > timeout {
                 let alpha = if from_setting {
                     let setting = e.call(0x0040_3e20, &args![0x011d_9774_u32]).u32();
-                    (f64::from(e.mem.f32(setting)) * e.global::<f64>(0x0101_e568)) as f32
+                    (x87_step(f64::from(e.mem.f32(setting))) * e.global::<f64>(0x0101_e568))
+                        .single()
                 } else {
                     hud_alpha(e, offset) as f32
                 };
@@ -2157,7 +2161,9 @@ fn do_idle_fades(e: &mut Engine) {
             {
                 let duration: f32 = quiet_f32(e.global(0x0101_62c0));
                 let setting = e.call(0x0040_3e20, &args![0x011d_9774_u32]).u32();
-                let alpha = (f64::from(e.mem.f32(setting)) * e.global::<f64>(0x0101_e568)) as f32;
+                let alpha = (x87_step(f64::from(e.mem.f32(setting)))
+                    * e.global::<f64>(0x0101_e568))
+                .single();
                 let current_tile = current_hud_tile(e, 0x64);
                 e.call(
                     0x00a0_7c60,
@@ -2241,7 +2247,7 @@ fn do_idle_target(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     let player = e.mem.u32(0x011d_ea3c);
     let heading = e.vcall(player, 0x2bc, &args![0_u32]).f64();
     let degrees_per_radian: f64 = e.global(0x0102_f248);
-    let heading = (heading * degrees_per_radian) as f32;
+    let heading = (x87_step(heading) * degrees_per_radian).single();
     let mut target_heading = 0.0_f32;
     let target = e.mem.u32(this.addr() + 0x21c);
     if target != 0 {
@@ -2563,7 +2569,7 @@ pub fn hud_main_menu_do_idle(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     do_idle_quests(e, this);
     do_idle_messages(e, this);
     let setting = e.call(0x0040_3e20, &args![0x011d_9774_u32]).u32();
-    let alpha = (f64::from(e.mem.f32(setting)) * e.global::<f64>(0x0101_e568)) as f32;
+    let alpha = (x87_step(f64::from(e.mem.f32(setting))) * e.global::<f64>(0x0101_e568)).single();
     e.mem.set_f32(0x011d_979c, alpha);
 }
 
@@ -2787,7 +2793,7 @@ pub fn hud_main_menu_set_menu_mode(e: &mut Engine, requested_mode: i32) {
     let meter_tile = hud_tile(e, 0x47);
     let value = e.call(0x00a0_11b0, &args![meter_tile, 0x1007_u32]).f64() as f32;
     let value = if mode == 6 {
-        (f64::from(value) - e.global::<f64>(0x0107_3488)) as f32
+        (x87_step(f64::from(value)) - e.global::<f64>(0x0107_3488)).single()
     } else {
         value
     };
@@ -2894,14 +2900,14 @@ pub fn hud_main_menu_heading_between_locations(e: &mut Engine, from: Ptr, to: Pt
             radians = e.call(0x004b_1460, &args![ratio]).f32();
             if y < 0.0 {
                 let pi: f64 = e.global(0x0101_ff40);
-                radians = (f64::from(radians) + pi) as f32;
+                radians = (x87_step(f64::from(radians)) + pi).single();
             }
         } else if x < 0.0 {
             radians = e.global(0x0102_b3c8);
         }
         let clamped = e.call(0x004b_1480, &args![radians]).f32();
         let degrees_per_radian: f64 = e.global(0x0102_f248);
-        f64::from((f64::from(clamped) * degrees_per_radian) as f32)
+        f64::from((x87_step(f64::from(clamped)) * degrees_per_radian).single())
     })
 }
 
@@ -3540,7 +3546,8 @@ pub fn hud_main_menu_show_subtitle(
                     e.mem.set_u32(subtitle + offset, value);
                 }
                 let duration_ms = e.call(0x00ad_8b30, &args![sound]).i32();
-                let duration = (f64::from(duration_ms) / e.global::<f64>(0x0101_7b70)) as f32;
+                let duration =
+                    (x87_step(f64::from(duration_ms)) / e.global::<f64>(0x0101_7b70)).single();
                 e.mem.set_f32(subtitle + 0x108, duration);
                 if f64::from(duration) == e.global::<f64>(0x0101_2060) {
                     let length = e.call(0x00ec_6130, &args![text]).u32();
@@ -4009,11 +4016,11 @@ pub fn fn_00773e90(
     e.mem.set_u32(0x011d_9b00, now);
     let rate: f32 = e.global(0x0101_6248);
     let alpha = e.mem.f32(0x011d_9b04);
-    let change = f64::from(elapsed) * f64::from(rate);
+    let change = (x87_step(f64::from(elapsed)) * f64::from(rate)).value();
     let next = if e.mem.u8(0x011d_9afc) != 0 {
-        (f64::from(alpha) - change) as f32
+        (x87_step(f64::from(alpha)) - change).single()
     } else {
-        (f64::from(alpha) + change) as f32
+        (x87_step(f64::from(alpha)) + change).single()
     };
     e.mem.set_f32(0x011d_9b04, next);
     if next >= e.global::<f64>(0x0101_e568) as f32 {
@@ -4178,7 +4185,7 @@ pub fn hud_main_menu_update_radiation_meter(e: &mut Engine, _this: Ptr<HUDMainMe
 
 fn sneak_alpha(e: &mut Engine) -> f32 {
     let setting = e.call(0x0040_3e20, &args![0x011d_9774_u32]).u32();
-    (f64::from(e.mem.f32(setting)) * e.global::<f64>(0x0101_e568)) as f32
+    (x87_step(f64::from(e.mem.f32(setting))) * e.global::<f64>(0x0101_e568)).single()
 }
 
 fn sneak_set_label(e: &mut Engine, setting: u32) {
@@ -4373,7 +4380,8 @@ pub fn fn_007721c0(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         return;
     }
     let alpha_setting = e.call(0x0040_3e20, &args![0x011d_9774_u32]).u32();
-    let alpha = (f64::from(e.mem.f32(alpha_setting)) * e.global::<f64>(0x0101_e568)) as f32;
+    let alpha =
+        (x87_step(f64::from(e.mem.f32(alpha_setting))) * e.global::<f64>(0x0101_e568)).single();
     let player = e.mem.u32(0x011d_ea3c);
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
     let item_change = e.vcall(process, 0x148, &args![]).u32();
@@ -4552,9 +4560,9 @@ pub fn fn_007721c0(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         }
         let change = condition_flash_step(e, alpha);
         let next = if e.mem.u8(0x011a_0114) != 0 {
-            (f64::from(current_alpha) - change) as f32
+            (x87_step(f64::from(current_alpha)) - change).single()
         } else {
-            (f64::from(current_alpha) + change) as f32
+            (x87_step(f64::from(current_alpha)) + change).single()
         };
         e.mem.set_f32(0x011d_9ae4, next);
     } else {
@@ -5065,7 +5073,7 @@ pub fn hud_main_menu_set_info_for_ref(
     let player = current_player(e);
     let heading = e.vcall(player, 0x2bc, &args![0_u32]).f64();
     let degrees_per_radian: f64 = e.global(0x0102_f248);
-    let _player_heading = quiet_f32((heading * degrees_per_radian) as f32);
+    let _player_heading = quiet_f32((x87_step(heading) * degrees_per_radian).single());
     let mut _target_heading = 0.0_f32;
     if hud_field(e, 0x21c) != 0 {
         let target = hud_field(e, 0x21c);
@@ -5595,12 +5603,13 @@ pub fn hud_main_menu_update_compass(
     let player = current_player(e);
     let process = e.call(0x008d_6f30, &args![player]).u32();
     let process_heading = e.call(0x0055_5ad0, &args![process]).f64();
-    let degrees = ((process_heading + player_heading) * e.global::<f64>(0x0102_f248)) as f32;
+    let degrees =
+        ((x87_step(process_heading) + player_heading) * e.global::<f64>(0x0102_f248)).single();
     let magnitude = e.call(0x0040_8840, &args![degrees]).f64();
     let revolutions = e
         .call(
             0x00ec_62c0,
-            &args![magnitude / e.global::<f64>(0x0103_c348)],
+            &args![(x87_step(magnitude) / e.global::<f64>(0x0103_c348)).value()],
         )
         .i32();
     let offset = (f64::from(degrees) - f64::from(revolutions.wrapping_mul(360))) as f32;
@@ -5611,11 +5620,11 @@ pub fn hud_main_menu_update_compass(
             &args![0.0_f32, 1.0_f32, 0.0_f32, semicircle, offset],
         )
         .f32();
-    let compass_offset = (f64::from(normalized) - e.global::<f64>(0x0107_0c80)) as f32;
+    let compass_offset = (x87_step(f64::from(normalized)) - e.global::<f64>(0x0107_0c80)).single();
     let target = e.vcall(compass.addr(), 0x20, &args![]).u32();
     if target != 0 {
         let adjusted = if compass_offset < 0.0 {
-            (f64::from(compass_offset) + e.global::<f64>(0x0101_2070)) as f32
+            (x87_step(f64::from(compass_offset)) + e.global::<f64>(0x0101_2070)).single()
         } else {
             compass_offset
         };
@@ -5628,7 +5637,8 @@ pub fn hud_main_menu_update_compass(
     let player_position = compass_position(e, player);
     let hud = current_hud(e);
     let display_width = e.mem.i32(hud + 0x214);
-    let inner_width = (f64::from(display_width) * e.global::<f64>(0x0102_17d8) * 2.0) as f32;
+    let inner_width =
+        (x87_step(f64::from(display_width)) * e.global::<f64>(0x0102_17d8) * 2.0).single();
     let outer_width = (f64::from(display_width) * 2.0) as f32;
     let opacity_setting = typed_call!(
         leaf::FAMILY,
@@ -5872,9 +5882,9 @@ pub fn hud_main_menu_update_compass(
             let scaled = e
                 .call(0x0040_ebd0, &args![distance, objective_limit_squared])
                 .f64();
-            let ratio = (scaled / f64::from(objective_limit_squared)) as f32;
+            let ratio = (x87_step(scaled) / f64::from(objective_limit_squared)).single();
             let half: f64 = e.global(0x0101_1590);
-            let half_alpha = (f64::from(max_alpha) / half) as f32;
+            let half_alpha = (x87_step(f64::from(max_alpha)) / half).single();
             _alpha = compass_interpolate(e, half_alpha, max_alpha, ratio, 0.0, distance);
         }
         if objective_tiles == 0 {
@@ -5913,7 +5923,7 @@ pub fn hud_main_menu_update_compass(
             half_angle as f32,
             angle,
         );
-        let x_cap = (f64::from(inner_width) + e.global::<f64>(0x0107_3568)) as f32;
+        let x_cap = (x87_step(f64::from(inner_width)) + e.global::<f64>(0x0107_3568)).single();
         if x > x_cap {
             x = x_cap;
         }
@@ -6106,7 +6116,7 @@ pub fn hud_main_menu_update_compass(
                     half_angle as f32,
                     angle,
                 );
-                let added = (f64::from(x) + e.global::<f64>(0x0101_1590)) as f32;
+                let added = (x87_step(f64::from(x)) + e.global::<f64>(0x0101_1590)).single();
                 let heading_trait = e.mem.u32(0x011d_9e60);
                 hud_set_float(e, tile, heading_trait, added);
                 hud_trait(e, tile, 0xfa3, 1);
@@ -6728,7 +6738,7 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
                 );
             }
             let icon_x = e.call(0x00a0_11b0, &args![marker_tile, 0xfa1_u32]).f64();
-            let icon_x = (icon_x - e.global::<f64>(0x0102_fc70)) as f32;
+            let icon_x = (x87_step(icon_x) - e.global::<f64>(0x0102_fc70)).single();
             hud_set_float(e, icon_tile, 0xfa1, icon_x);
             hud_trait(e, icon_tile, 0xfa3, 1);
             hud_trait(e, marker_tile, 0xfb9, 7);
@@ -6856,8 +6866,9 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
         let half_second = e.global::<f32>(0x0101_6248);
         let alpha = e.global::<f32>(0x011d_979c);
         reminder_fade(e, markers[0], 0xfa9, 0.0, alpha, half_second);
-        let seconds =
-            (f64::from(reminder_setting(e, 0x011d_4cc0)) * e.global::<f64>(0x0102_1928)) as f32;
+        let seconds = (x87_step(f64::from(reminder_setting(e, 0x011d_4cc0)))
+            * e.global::<f64>(0x0102_1928))
+        .single();
         let wait_trait = e.mem.u32(0x011d_9e70);
         reminder_fade(e, markers[0], wait_trait, 0.0, 1.0, seconds);
         let alpha = e.global::<f32>(0x011d_979c);
@@ -6868,8 +6879,9 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
             let wait_trait = e.mem.u32(0x011d_9e70);
             reminder_fade(e, markers[1], wait_trait, 0.0, 1.0, seconds);
             if markers[2] != 0 {
-                let seconds = (f64::from(reminder_setting(e, 0x011d_4cc0))
-                    * e.global::<f64>(0x0101_1590)) as f32;
+                let seconds = (x87_step(f64::from(reminder_setting(e, 0x011d_4cc0)))
+                    * e.global::<f64>(0x0101_1590))
+                .single();
                 let wait_trait = e.mem.u32(0x011d_9e70);
                 reminder_fade(e, markers[2], wait_trait, 0.0, 1.0, seconds);
             }
@@ -6905,7 +6917,7 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
         if markers[1] != 0 {
             let second_x = e.call(0x00a0_11b0, &args![markers[1], 0xfa2_u32]).f64();
             let first_x = e.call(0x00a0_11b0, &args![markers[0], 0xfa2_u32]).f64();
-            let shift = x87_to_int(e, second_x - first_x);
+            let shift = x87_to_int(e, (x87_step(second_x) - first_x).value());
             let mut cursor = typed_call!(
                 leaf::FAMILY,
                 0x0055_9450,
@@ -6919,7 +6931,7 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
                 let target = e.mem.u32(slot);
                 let seconds = reminder_setting(e, 0x011d_2724);
                 let end_x = e.call(0x00a0_11b0, &args![target, 0xfa2_u32]).f64();
-                let end_x = (end_x - f64::from(shift)) as f32;
+                let end_x = (x87_step(end_x) - f64::from(shift)).single();
                 let start_x = e.call(0x00a0_11b0, &args![target, 0xfa2_u32]).f32();
                 reminder_fade(e, target, 0xfa2, start_x, end_x, seconds);
             }
@@ -6997,7 +7009,8 @@ pub fn hud_main_menu_handle_cinematic_fade(e: &mut Engine, _this: Ptr<HUDMainMen
                     e.call(0x0070_7e10, &args![current, text]);
                     let seconds = reminder_setting(e, 0x011d_2238);
                     let setting = reminder_setting(e, 0x011d_9774);
-                    let alpha = (f64::from(setting) * e.global::<f64>(0x0101_e568)) as f32;
+                    let alpha =
+                        (x87_step(f64::from(setting)) * e.global::<f64>(0x0101_e568)).single();
                     reminder_fade(e, current, 0xfa9, 0.0, alpha, seconds);
                     hud_trait(e, current, 0x1004, 0);
                     continue;
@@ -7117,7 +7130,7 @@ fn xp_start_gain(e: &mut Engine, this: Ptr<HUDMainMenu>, total: i32, in_combat: 
         let target = if required_current == required_next {
             required_current as f32
         } else {
-            let current_xp = (xp_player_experience(e) - f64::from(total)) as f32;
+            let current_xp = (x87_step(xp_player_experience(e)) - f64::from(total)).single();
             let tile = xp_tile(e, this, 0xe4);
             let max_trait = e.mem.u32(0x011d_9e80);
             let max = e.call(0x00a0_11b0, &args![tile, max_trait]).f32();
@@ -7486,7 +7499,7 @@ pub fn hud_main_menu_update_xp_meter(e: &mut Engine, this: Ptr<HUDMainMenu>) {
                 let now = e.call(0x0082_5c00, &args![0x011f_6394_u32]).u32();
                 let popup = e.mem.u32(this.addr() + 0xf0);
                 let started = e.call(0x00a0_11b0, &args![popup, 0x100d_u32]).f64();
-                if f64::from(now) - started > e.global::<f64>(0x0107_37c8)
+                if (x87_step(f64::from(now)) - started).value() > e.global::<f64>(0x0107_37c8)
                     && !zero_alpha
                     && finished
                 {
@@ -7813,7 +7826,7 @@ pub fn fn_0077e430(e: &mut Engine, opacity: f32) {
         if matches!(index, 0x0f..=0x14 | 0x18..=0x1b | 0x2c | 0x32 | 0x34..=0x3a) {
             continue;
         }
-        let alpha = (f64::from(opacity) * e.global::<f64>(0x0101_e568)) as f32;
+        let alpha = (x87_step(f64::from(opacity)) * e.global::<f64>(0x0101_e568)).single();
         let hud = current_hud(e);
         let tile = e.mem.u32(hud + index * 4 + 0x28);
         e.call(0x00a0_12d0, &args![tile, 0xfa9_u32, alpha, 1_u32]);
@@ -7943,8 +7956,9 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
                         {
                             let seconds = e.global::<f32>(0x0101_6248);
                             let setting = e.call(0x0040_3e20, &args![0x011d_9774_u32]).u32();
-                            let end = (f64::from(e.mem.f32(setting)) * e.global::<f64>(0x0101_e568))
-                                as f32;
+                            let end = (x87_step(f64::from(e.mem.f32(setting)))
+                                * e.global::<f64>(0x0101_e568))
+                            .single();
                             reminder_fade(e, tile, 0xfa9, 0.0, end, seconds);
                         }
                         let player = e.mem.u32(0x011d_ea3c);
@@ -8027,7 +8041,7 @@ pub fn hud_main_menu_show_crippled_guy(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         let max = e.vcall(player + 0xa4, 0x20, &args![0x10_u32]).f32();
         let player = e.mem.u32(0x011d_ea3c);
         let current = e.vcall(player + 0xa4, 0xc, &args![0x10_u32]).f64();
-        let difference = (f64::from(max) - current) as f32;
+        let difference = (x87_step(f64::from(max)) - current).single();
         // 0077ebe0..0077ebec: FLD float, FDIV float, FMUL double; both round with the running
         // thread's control word.
         let ratio = x87_div(x87_load32(difference.to_bits()), x87_m32(max.to_bits()));
@@ -8051,7 +8065,7 @@ pub fn hud_main_menu_show_crippled_guy(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         for index in 0x19..0x1f_u32 {
             let player = e.mem.u32(0x011d_ea3c);
             let value = e.vcall(player + 0xa4, 0xc, &args![index]).f64();
-            let ratio = (value / e.global::<f64>(0x0101_7a40)) as f32;
+            let ratio = (x87_step(value) / e.global::<f64>(0x0101_7a40)).single();
             // 0077ed12 TEST AH,0x41 / JNZ: 01073830 for less, equal or unordered.
             let format = if !(ratio > 0.0) {
                 0x0107_3830_u32
@@ -8789,7 +8803,7 @@ fn condition_flash_step(e: &Engine, alpha: f32) -> f64 {
 
 /// The compass's largest alpha at `0x7792F9`: the exe's `opacity x 255` (`FMUL [0x101E568]`).
 fn compass_max_alpha(e: &mut Engine, opacity: f32) -> f32 {
-    (f64::from(opacity) * e.global::<f64>(0x0101_e568)) as f32
+    (x87_step(f64::from(opacity)) * e.global::<f64>(0x0101_e568)).single()
 }
 
 /// The player's cell at `0x779F1F`: the exe's `008d6f30`.

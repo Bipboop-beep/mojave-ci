@@ -13,6 +13,7 @@
 
 use engine_core::abi::RetVal;
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 
 use crate::native::to_float;
 use engine_core::stage_time::{self, Column, Point};
@@ -2405,9 +2406,10 @@ fn text_not_empty(e: &Engine, text: u32) -> bool {
 /// as floats at `position`.
 fn place_at_cell_coordinates(e: &mut Engine, position: u32, x: i32, y: i32) {
     let bias: f64 = e.global(0x0101_6968);
-    e.mem.set_f32(position, to_float(f64::from(x << 12) + bias));
     e.mem
-        .set_f32(position + 4, to_float(f64::from(y << 12) + bias));
+        .set_f32(position, (x87_step(f64::from(x << 12)) + bias).single());
+    e.mem
+        .set_f32(position + 4, (x87_step(f64::from(y << 12)) + bias).single());
     e.mem.set_f32(position + 8, 0.0);
 }
 

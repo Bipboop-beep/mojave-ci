@@ -1695,9 +1695,9 @@ pub fn disable_all_actors(e: &mut Engine, a: ScriptArgs) -> bool {
     let mut index = 0u32;
     loop {
         let lists = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(QUEST_PROCESS_LISTS))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(QUEST_PROCESS_LISTS))
         );
         let count = engine_core::typed_call!(
             crate::process::FAMILY,
@@ -1708,9 +1708,9 @@ pub fn disable_all_actors(e: &mut Engine, a: ScriptArgs) -> bool {
             break;
         }
         let lists = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(QUEST_PROCESS_LISTS))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(QUEST_PROCESS_LISTS))
         );
         let actor = engine_core::typed_call!(
             crate::dispatch::FAMILY,
@@ -1891,7 +1891,7 @@ pub fn place_at_reference(
             engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1610, crate::forms::lifecycle::tes_container_tes_container(e, crate::word_as(container)));
 
             engine_core::typed_call!(crate::forms::FAMILY, 0x0048_7f70, crate::forms::leveled_list::add_to_container(e, crate::word_as(form_addr + 0x30), crate::word_as(level & 0xffff), crate::word_as((count as u32) & 0xffff), crate::word_as(container), crate::word_as(0u32)); words form_addr + 0x30, level & 0xffff, (count as u32) & 0xffff, container, 0u32);
-            let mut node = engine_core::typed_call!(crate::ai::FAMILY, 0x0071_7e50, crate::ai::baseprocess::fn_00717e50(e, crate::word_as(container)));
+            let mut node = engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0071_7e50, engine_core::typed::leaf::address_plus_4(e, crate::word_as(container)));
             while node != 0
                 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
             {
@@ -5267,9 +5267,9 @@ pub fn reset_dialogue_flags(e: &mut Engine) -> bool {
                 let item = e.mem.u32(data);
                 if item != 0 {
                     let array = engine_core::typed_call!(
-                        crate::ai::FAMILY,
+                        engine_core::typed::leaf::FAMILY,
                         0x0071_7e50,
-                        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(item))
+                        engine_core::typed::leaf::address_plus_4(e, crate::word_as(item))
                     );
                     let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, array));
                     for index in 0..count {

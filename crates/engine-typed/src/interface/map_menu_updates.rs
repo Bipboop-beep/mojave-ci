@@ -295,7 +295,14 @@ pub fn map_menu_do_click(e: &mut Engine, this: Ptr<MapMenu>, id: i32, tile: u32)
                             crate::word_as(quest)
                         )
                     );
-                    e.call(PLAY_MENU_SOUND, &args![3u32]);
+                    engine_core::typed_call!(
+                        crate::interface::FAMILY,
+                        0x0070_6f30,
+                        crate::interface::interface_cpp_p2::interface_play_menu_sound(
+                            e,
+                            crate::word_as(3u32)
+                        )
+                    );
                     typed_call!(
                         crate::interface::FAMILY,
                         0x0079_af30,
@@ -479,7 +486,13 @@ pub fn map_menu_do_click(e: &mut Engine, this: Ptr<MapMenu>, id: i32, tile: u32)
                     crate::word_as(third)
                 )
             );
-            if !e.call(FLAG_00709D40, &args![]).bool() && id != 0x20 && id != 0x21 {
+            if !engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_9d40,
+                crate::interface::interface_cpp_p3::fn_00709d40(e)
+            ) && id != 0x20
+                && id != 0x21
+            {
                 let alpha = float_constant(e, FULL_ALPHA_FLOAT);
                 let interface = typed_call!(
                     crate::game_update::FAMILY,
@@ -1440,7 +1453,11 @@ fn play_note(e: &mut Engine, this: Ptr<MapMenu>, note: u32, handle: u32) {
         )
         .into_ret()
         .u32();
-        e.call(AUDIO_ENTER_DIALOGUE, &args![audio]);
+        engine_core::typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_85a0,
+            crate::audio::bsaudio::bs_audio_enter_dialogue(e, crate::word_as(audio))
+        );
     }
 }
 
@@ -2394,10 +2411,20 @@ pub fn map_menu_do_gamepad(
     _unused_1: u32,
 ) -> bool {
     let base = this.addr();
-    if !e.call(IS_TOP_MENU_ID, &args![0x3ffu32]).bool() {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_2450,
+        crate::interface::interface_cpp::interface_is_top_menu_id(e, crate::word_as(0x3ffu32))
+    ))
+    .bool()
+    {
         return false;
     }
-    let pipboy = e.call(GET_PIPBOY, &args![]).u32();
+    let pipboy = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_5990,
+        crate::interface::interface_cpp::interface_get_pipboy(e)
+    );
     if !typed_call!(
         crate::ai::FAMILY,
         0x0097_4d90,
@@ -2409,10 +2436,21 @@ pub fn map_menu_do_gamepad(
         return false;
     }
     let mut handled = false;
-    if !e.call(IS_TOP_MENU_ID, &args![0x3ffu32]).bool() {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_2450,
+        crate::interface::interface_cpp::interface_is_top_menu_id(e, crate::word_as(0x3ffu32))
+    ))
+    .bool()
+    {
         return handled;
     }
-    if e.call(FLAG_00709D40, &args![]).bool() && gamepad_sticks(e, this) {
+    if engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_9d40,
+        crate::interface::interface_cpp_p3::fn_00709d40(e)
+    ) && gamepad_sticks(e, this)
+    {
         handled = true;
     }
     match button.wrapping_sub(3) as u32 {
@@ -2487,7 +2525,16 @@ pub fn map_menu_do_gamepad(
                     crate::word_as(0x24u32)
                 )
             );
-            e.call(SET_INVENTORY_MENU_VISIBLE, &args![1u32, 0u32, 1u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_48f0,
+                crate::interface::interface_cpp::interface_set_inventory_menu_visible(
+                    e,
+                    crate::word_as(1u32),
+                    crate::word_as(0u32),
+                    crate::word_as(1u32)
+                )
+            );
             handled = true;
         }
         11 => {
@@ -2499,7 +2546,15 @@ pub fn map_menu_do_gamepad(
                     crate::word_as(0x24u32)
                 )
             );
-            e.call(SET_STATS_MENU_VISIBLE, &args![1u32, 0u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_4c10,
+                crate::interface::interface_cpp::interface_set_stats_menu_visible(
+                    e,
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
             handled = true;
         }
         12 | 13 => {
@@ -3422,7 +3477,15 @@ fn add_companion_marker(e: &mut Engine, this: Ptr<MapMenu>, companion: u32, path
             crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(tracked))
         );
         e.call(SPRINTF, &args![text, NAME_MARKER_FORMAT, name]);
-        e.call(TILE_TEXT_SETTER_00707E10, &args![marker, text]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_7e10,
+            crate::interface::interface_cpp_p2::fn_00707e10(
+                e,
+                crate::word_as(marker),
+                crate::word_as(text)
+            )
+        );
     });
     typed_call!(
         crate::dispatch::FAMILY,
@@ -3524,7 +3587,15 @@ fn add_companion_marker(e: &mut Engine, this: Ptr<MapMenu>, companion: u32, path
         0x0055_d520,
         crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(tracked))
     );
-    e.call(TILE_TEXT_SETTER_00707E10, &args![label, name]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_7e10,
+        crate::interface::interface_cpp_p2::fn_00707e10(
+            e,
+            crate::word_as(label),
+            crate::word_as(name)
+        )
+    );
     set_label_traits(e, label, x, y, companion, false);
     typed_call!(
         crate::dispatch::FAMILY,

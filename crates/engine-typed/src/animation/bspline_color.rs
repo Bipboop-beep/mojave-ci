@@ -358,7 +358,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// Appends `text` to a viewer-string array as the exe's inlined `Add` does: when the 16-bit size
 /// (+0xA) has reached the capacity (+0x8) the array grows to the step (+0xE) plus the size, then
 /// the string is stored at the old size (through a stack slot holding it).
-fn push_viewer_string(e: &mut Engine, strings: Ptr, text: u32) {
+pub(crate) fn push_viewer_string(e: &mut Engine, strings: Ptr, text: u32) {
     let size = u32::from(e.mem.u16(strings.addr().wrapping_add(0xa)));
     if size >= u32::from(e.mem.u16(strings.addr().wrapping_add(8))) {
         let step = u32::from(e.mem.u16(strings.addr().wrapping_add(0xe)));

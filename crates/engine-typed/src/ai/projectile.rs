@@ -19,6 +19,7 @@ use crate::native::to_float;
 use engine_core::abi::RetVal;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{
     fistp_chop64, x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet, x87_quiet_bits,
     x87_store32, x87_sub,
@@ -3190,7 +3191,11 @@ pub fn fn_009bbef0(
             if mod_active {
                 let scale: f64 = e.global(MOD_DAMAGE_SCALE);
                 let damage = e.get(this, Projectile::fDamage);
-                e.set(this, Projectile::fDamage, to_float(damage as f64 * scale));
+                e.set(
+                    this,
+                    Projectile::fDamage,
+                    (x87_step(damage as f64) * scale).single(),
+                );
             }
         }
     }
@@ -3765,9 +3770,9 @@ pub fn fn_009bd780(e: &mut Engine, shooter: u32, base_object: u32) -> Ptr<Projec
     let mut index = 0u32;
     while found == 0 {
         let list = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
         );
         if index
             >= typed_call!(
@@ -3779,9 +3784,9 @@ pub fn fn_009bd780(e: &mut Engine, shooter: u32, base_object: u32) -> Ptr<Projec
             break;
         }
         let list = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
         );
         let object = typed_call!(
             crate::dispatch::FAMILY,
@@ -6375,7 +6380,7 @@ fn add_character_controller(
             );
         }
         let lift: f64 = e.global(0x0102_40b0);
-        z = to_float(z as f64 + lift);
+        z = (x87_step(z as f64) + lift).single();
         reposition = true;
     }
     if world == 0 {
@@ -6550,7 +6555,7 @@ fn build_character_controller(e: &mut Engine, this: Ptr<Projectile>, root: u32, 
                     0x0071_6440,
                     crate::interface::fields::interfacemanager_read_timer_rate(e)
                 ));
-                speed = to_float((1.0 / divisor) * speed as f64);
+                speed = ((x87_step(1.0) / divisor) * speed as f64).single();
             }
         }
         typed_call!(
@@ -7468,12 +7473,13 @@ fn pick_axis_ratio(e: &mut Engine, offset: u32, extent: u32) -> f32 {
 /// side of `bound` on each axis: `greater` selects the upper bound test
 /// (`bound < start + ray`) or the lower one (`bound > start + ray`).
 fn pick_clamp_axis(e: &mut Engine, start: u32, ray: u32, bound: u32, axis: u32, upper: bool) {
-    let reach = e.mem.f32(start + axis) as f64 + e.mem.f32(ray + axis) as f64;
+    let reach = (x87_step(e.mem.f32(start + axis) as f64) + e.mem.f32(ray + axis) as f64).value();
     let limit = e.mem.f32(bound + axis) as f64;
     let outside = if upper { limit < reach } else { limit > reach };
     if outside {
-        let scale =
-            to_float((limit - e.mem.f32(start + axis) as f64) / e.mem.f32(ray + axis) as f64);
+        let scale = ((x87_step(limit) - e.mem.f32(start + axis) as f64)
+            / e.mem.f32(ray + axis) as f64)
+            .single();
         typed_call!(
             crate::pathing::FAMILY,
             0x0043_9180,
@@ -9821,19 +9827,19 @@ fn add_impact_decals(
             0x004a_4220,
             crate::cell_refs::operations::bgs_save_form_buffer_get_form(e, crate::word_as(data))
         );
-        let red = rounded(((color >> 16) & 0xFF) as f64 / scale);
+        let red = rounded((x87_step(((color >> 16) & 0xFF) as f64) / scale).value());
         let color = typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_4220,
             crate::cell_refs::operations::bgs_save_form_buffer_get_form(e, crate::word_as(data))
         );
-        let green = rounded(((color >> 8) & 0xFF) as f64 / scale);
+        let green = rounded((x87_step(((color >> 8) & 0xFF) as f64) / scale).value());
         let color = typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_4220,
             crate::cell_refs::operations::bgs_save_form_buffer_get_form(e, crate::word_as(data))
         );
-        let blue = rounded((color & 0xFF) as f64 / scale);
+        let blue = rounded((x87_step((color & 0xFF) as f64) / scale).value());
         let rgb = typed_call!(
             leaf::FAMILY,
             0x0041_6870,
@@ -11002,9 +11008,9 @@ pub fn fn_009c39e0(e: &mut Engine, this: Ptr<Projectile>) -> bool {
     let mut index = 0u32;
     loop {
         let list = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
         );
         if index
             >= typed_call!(
@@ -11016,9 +11022,9 @@ pub fn fn_009c39e0(e: &mut Engine, this: Ptr<Projectile>) -> bool {
             break;
         }
         let list = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
         );
         candidate = typed_call!(
             crate::dispatch::FAMILY,
@@ -11137,7 +11143,8 @@ pub fn fn_009c39e0(e: &mut Engine, this: Ptr<Projectile>) -> bool {
                 )
             );
             let divisor: f64 = e.global(0x0101_7a40);
-            let timer = (skill as f64 * per_point) / divisor + e.mem.f32(offset) as f64;
+            let timer =
+                ((x87_step(skill as f64) * per_point) / divisor + e.mem.f32(offset) as f64).value();
             e.set(this, Projectile::fExplosionTimer, to_float(timer));
         } else {
             let timer = setting_float(e, 0x011c_f7ac);

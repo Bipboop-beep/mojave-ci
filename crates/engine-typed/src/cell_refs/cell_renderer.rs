@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 /// The two renderer words passed first to it.
@@ -179,7 +180,7 @@ pub fn fn_004dc360(e: &mut Engine) {
         )
     );
     // FILD / FIDIV: signed 32-bit operands.
-    let ratio = requested_height as f64 / requested_width as f64;
+    let ratio = (x87_step(requested_height as f64) / requested_width as f64).value();
     let four_by_three: f64 = e.global(FOUR_BY_THREE);
     e.set_global(NOT_FOUR_BY_THREE, (ratio != four_by_three) as u8);
     let movie_player = e.global::<u32>(MOVIE_PLAYER);
@@ -188,7 +189,11 @@ pub fn fn_004dc360(e: &mut Engine) {
         0x00ec_25e0,
         crate::draw::movie::stop(e, crate::word_as(movie_player))
     );
-    e.call(INTERFACE_SHUTDOWN, &args![]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_2330,
+        crate::interface::interface_cpp::fn_00702330(e)
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004d_c560,
@@ -293,9 +298,21 @@ pub fn fn_004dc360(e: &mut Engine) {
         0x004d_c650,
         crate::cell_refs::components::renderer_invoke_menu_3d_scene_graph(e)
     );
-    e.call(INTERFACE_INIT, &args![0u32]);
-    e.call(AFTER_RESIZE_F, &args![]);
-    e.call(AFTER_RESIZE_G, &args![]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_2250,
+        crate::interface::interface_cpp::interface_init(e, crate::word_as(0u32))
+    );
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_22c0,
+        crate::interface::interface_cpp::fn_007022c0(e)
+    );
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_53f0,
+        crate::interface::interface_cpp::fn_007053f0(e)
+    );
 }
 /// Eyefinity flags (`004de070` returns the first, `004de080` both).
 const EYEFINITY_FLAG: u32 = 0x011c_70ed;

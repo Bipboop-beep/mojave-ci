@@ -11,6 +11,7 @@
 //! The family runs on main and on the AI threads. No float arithmetic happens here: words are
 //! copied and pointers compared, so both threads' x87 precision gives the same results.
 
+use crate::animation::bspline_transform::add_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::{args, Engine};
 
@@ -80,28 +81,6 @@ fn release(e: &mut Engine, object: u32) {
     {
         e.vcall(object, SLOT_DELETE_THIS, &args![]);
     }
-}
-
-/// Appends `text` to the viewer-string array at `strings` (grown by its step when full),
-/// through a stack word holding it.
-fn add_viewer_string(e: &mut Engine, strings: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
-    if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
-        let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(strings),
-                crate::word_as(step + size)
-            )
-        );
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(STRINGS_SET_AT, &args![strings, size, slot]);
-    });
 }
 
 // Typed from 00a57100

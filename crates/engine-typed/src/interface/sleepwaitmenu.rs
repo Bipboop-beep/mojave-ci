@@ -95,7 +95,13 @@ pub fn sleep_wait_menu_update_sleeping(e: &mut Engine, this: Ptr) -> bool {
         .into_ret()
         .bool()
     };
-    if close && !e.call(IS_CONSOLE_VISIBLE, &args![]).bool() {
+    if close
+        && !engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_3d50,
+            crate::interface::interface_cpp::interface_is_console_visible(e)
+        )
+    {
         e.vcall(base, 0xc, &args![5u32, 0u32]);
         return false;
     }
@@ -282,7 +288,11 @@ pub fn sleep_wait_menu_create(e: &mut Engine, sleeping: u8) -> u32 {
     )
     .into_ret()
     .u32();
-    let class = e.call(MENU_CLASS_00705770, &args![]).u32();
+    let class = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_5770,
+        crate::interface::interface_cpp::fn_00705770(e)
+    );
     let open = typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_9030,
@@ -318,7 +328,12 @@ pub fn sleep_wait_menu_create(e: &mut Engine, sleeping: u8) -> u32 {
     e.set_global(OPEN_MENU, menu);
     let made = open_menu(e) != 0 && {
         let class = e.vcall(open_menu(e), 0x34, &args![]).u32();
-        class == e.call(MENU_CLASS_00705770, &args![]).u32()
+        class
+            == engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_5770,
+                crate::interface::interface_cpp::fn_00705770(e)
+            )
     };
     if !made {
         if open_menu(e) != 0

@@ -3,6 +3,7 @@ use super::components::{
     component_extra_data, component_list_item, component_operator_delete_block,
     component_reference_at, component_target,
 };
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 pub(super) fn component_path_node_count(e: &mut Engine, this: Ptr) -> u32 {
@@ -1107,7 +1108,7 @@ pub fn middle_high_process_process_dialogue(e: &mut Engine, this: Ptr, actor: u3
         let timer = e.mem.f32(package + FIELD_90);
         e.mem.set_f32(
             package + FIELD_90,
-            crate::native::to_float(f64::from(timer) - elapsed),
+            (x87_step(f64::from(timer)) - elapsed).single(),
         );
         return;
     }
@@ -1236,7 +1237,7 @@ pub fn playercharacter_query_reference_get_scale(e: &mut Engine, this: Ptr) -> u
     let player = this.addr().wrapping_sub(STEP);
     let slot_value = e.vcall(player, SLOT, &args![]).f64();
     let scale = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_7400, crate::cell_refs::refr_ownership::scale(e, crate::word_as(player)); registers player).f64();
-    let size = crate::native::to_float(scale * slot_value);
+    let size = (x87_step(scale) * slot_value).single();
     let global_player = e.mem.u32(PLAYER_POINTER);
     let mut found = engine_core::typed_call!(
         crate::ai::FAMILY,
@@ -1652,9 +1653,9 @@ pub fn playercharacter_invoke_add_4_to_address(e: &mut Engine, this: Ptr) {
     }
     let owner = e.vcall(this.addr(), SLOT, &args![]).u32();
     let mut node = engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(owner + FIELD_2C))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(owner + FIELD_2C))
     );
     while node != 0 {
         let slot = engine_core::typed_call!(
@@ -1786,9 +1787,9 @@ pub fn combat_action_can_execute(
 ) -> bool {
     const FRAME_BYTES: u32 = 4;
     let mut node = engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(this))
     );
     while node != 0 {
         let slot = engine_core::typed_call!(
@@ -1965,9 +1966,9 @@ pub fn combat_goal_is_active(e: &mut Engine, this: Ptr, state: Ptr) -> bool {
     const LIMIT: u32 = 0x15;
     const LIMIT_2: u32 = 0x16;
     let mut node = engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(this))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(this))
     );
     while node != 0 {
         let slot = engine_core::typed_call!(
@@ -2815,9 +2816,9 @@ pub fn virtual_actor_path_handler_get_next_node_location(
         )
     };
     let part = engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(node))
     );
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::scripts::FAMILY,
@@ -2865,9 +2866,9 @@ pub fn virtual_actor_path_handler_get_node_location(
             crate::pathing::search::solution_node(e, crate::word_as(path), crate::word_as(index))
         );
         let part = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(node))
         );
         let point = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::scripts::FAMILY,

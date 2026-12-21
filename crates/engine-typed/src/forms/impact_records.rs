@@ -4,6 +4,7 @@ use super::inventory_stacks::float_to_int;
 use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::types::{NiPoint3, NiTMap};
+use engine_core::x87::x87_step;
 use engine_core::x87::{fistp_chop, fistp_chop64};
 
 pub(super) fn truncate_low_word(value: f64) -> u32 {
@@ -1417,7 +1418,7 @@ fn forget_marker_root(e: &mut Engine, node: Ptr) {
 
 pub(crate) fn health_percentage(e: &mut Engine, health: f32, max: u32) -> u8 {
     let hundred: f64 = e.global(HUNDRED);
-    let ratio = to_float(health as f64 * hundred / max as f64);
+    let ratio = (x87_step(health as f64) * hundred / max as f64).single();
     let rounded = typed_call!(crate::forms::FAMILY, 0x0047_6b20, crate::forms::impact_records::round_health_up(e, ratio); inline);
     crate::word_as::<u8>(fistp_chop(rounded as f64))
 }
@@ -1816,7 +1817,7 @@ fn player_casing_path_skipped(e: &mut Engine) -> bool {
         && e.site(0x0052_51a3, &[]).is_some()
 }
 
-fn random(e: &mut Engine) -> u32 {
+pub(crate) fn random(e: &mut Engine) -> u32 {
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_7f50,
@@ -2264,9 +2265,9 @@ fn snap_geometry(
         ) {
             let kept_distance = e.mem.f32(found + 8);
             if engine_core::typed_call!(
-                crate::forms::FAMILY,
+                engine_core::typed::leaf::FAMILY,
                 0x0040_eb10,
-                crate::forms::run_0040ea20::fn_0040eb10(
+                engine_core::typed::leaf::approx_equal(
                     e,
                     crate::word_as(nearest_distance),
                     crate::word_as(kept_distance),
@@ -3046,7 +3047,7 @@ pub fn apply_stage_damage(
                 crate::forms::records::stage_cap_damage_set(e, crate::word_as(stage))
             ) {
                 let product = stage_percentage as u32 * max_health;
-                new_health = to_float(product as f64 / hundred);
+                new_health = (x87_step(product as f64) / hundred).single();
                 new_percentage = stage_percentage;
                 break;
             }
@@ -3254,7 +3255,7 @@ pub fn apply_stage_damage(
             )
             .f32();
         if candidate as f64 != no_health {
-            let difference = new_health as f64 - candidate as f64;
+            let difference = (x87_step(new_health as f64) - candidate as f64).value();
             let margin = setting_float(e, 0x011c_e1b8);
             if margin as f64 > difference {
                 result = setting_float(e, 0x011c_ef20);
@@ -9371,7 +9372,7 @@ pub fn combat_formulas_get_weapon_shots_per_second(
             if !sequence.is_null() {
                 let action_time = engine_core::typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(sequence), 1u32); registers sequence, 1u32).f64();
                 let speed = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_4620, crate::cell_refs::records::get_tes_water_form_f_noise_wind_speed1(e, crate::word_as(weapon)); registers weapon).f64();
-                reload_time = to_float(speed * action_time);
+                reload_time = (x87_step(speed) * action_time).single();
             }
         }
     }
@@ -9386,7 +9387,7 @@ pub fn combat_formulas_get_weapon_shots_per_second(
             let parameters = args![weapon, mod_flag_8 != 0];
             e.inline_helper().call(0x0064_6020, &parameters).f32()
         };
-        shots_per_second = to_float(attack_speed as f64 * rate);
+        shots_per_second = (x87_step(attack_speed as f64) * rate).single();
     } else if !animations.is_null() {
         let mut group = engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -9415,7 +9416,7 @@ pub fn combat_formulas_get_weapon_shots_per_second(
                 .call(ANIMATIONS_GET_SEQUENCE, &args![animations, found as u32])
                 .ptr();
             let action_time = engine_core::typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(sequence), 3u32); registers sequence, 3u32).f64();
-            shots_per_second = to_float(1.0 / action_time);
+            shots_per_second = (x87_step(1.0) / action_time).single();
         }
     }
     if use_animations {
@@ -9441,17 +9442,17 @@ pub fn combat_formulas_get_weapon_shots_per_second(
                 )
             };
             let per_clip = to_float(reload_time as f64 / clip as f64);
-            let combined = to_float((1.0 / shots_per_second as f64) + per_clip as f64);
+            let combined = ((x87_step(1.0) / shots_per_second as f64) + per_clip as f64).single();
             shots_per_second = to_float(1.0 / combined as f64);
         }
     }
     let speed = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_4620, crate::cell_refs::records::get_tes_water_form_f_noise_wind_speed1(e, crate::word_as(weapon)); registers weapon).f64();
-    let scaled = speed * shots_per_second as f64;
+    let scaled = (x87_step(speed) * shots_per_second as f64).value();
     let attack_speed = {
         let parameters = args![weapon, mod_flag_8 != 0];
         e.inline_helper().call(0x0064_6020, &parameters).f32()
     };
-    to_float(attack_speed as f64 * scaled)
+    (x87_step(attack_speed as f64) * scaled).single()
 }
 
 // Typed from 00646060

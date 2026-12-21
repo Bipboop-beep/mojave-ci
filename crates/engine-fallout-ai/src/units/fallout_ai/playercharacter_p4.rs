@@ -36,6 +36,7 @@ use super::playercharacter::*;
 use crate::prelude::*;
 use crate::types::{BSSimpleArray, BSSimpleList};
 use crate::units::fallout_shared::inventorychanges::ItemChange;
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------------
 // Globals
@@ -1121,7 +1122,7 @@ pub fn player_character_add_rock_it_ammo(
     e.set(
         this,
         PlayerCharacter::fRockItLauncherAmmoWeight,
-        (weight * number as f64 + old as f64) as f32,
+        (x87_step(weight) * number as f64 + old as f64).single(),
     );
 }
 
@@ -1216,7 +1217,7 @@ pub fn player_character_remove_rock_it_ammo(
     e.set(
         this,
         PlayerCharacter::fRockItLauncherAmmoWeight,
-        (old as f64 - weight * remaining as f64) as f32,
+        (x87_step(old as f64) - x87_step(weight) * remaining as f64).single(),
     );
     taken
 }
@@ -1293,7 +1294,7 @@ pub fn player_character_reset_rock_it_ammo_weight(
             e.set(
                 this,
                 PlayerCharacter::fRockItLauncherAmmoWeight,
-                (number as f64 * weight + old as f64) as f32,
+                (x87_step(number as f64) * weight + old as f64).single(),
             );
             index += 1;
         }

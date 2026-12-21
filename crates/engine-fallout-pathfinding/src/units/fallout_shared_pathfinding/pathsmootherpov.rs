@@ -18,6 +18,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::BSSimpleArray;
+use engine_core::x87::x87_step;
 
 /// `00726bf0(this, address, count)`: runs a no-result per-element step over
 /// `count` words (the unit `fallout/interface/run_00726bf0`).
@@ -1595,7 +1596,7 @@ fn scale_offset(e: &mut Engine, offset: u32, radius: f32, angle: Option<f64>, le
     let three = e.mem.f32(0x0101_7718);
     scale_assign(e, offset, three);
     let squared = e.call(POINT_LENGTH_SQUARED, &args![offset]).f64();
-    if f64::from(length) * f64::from(length) < squared {
+    if (x87_step(f64::from(length)) * f64::from(length)).value() < squared {
         e.call(POINT_NORMALIZE, &args![offset]);
         scale_assign(e, offset, length);
     }
@@ -1642,7 +1643,7 @@ pub fn fn_006afcc0(e: &mut Engine, this: Ptr<PathSmootherPOVSearch>, retry_faile
                 e.call(0x006a_05e0, &args![l.at(0x74), lower, upper, 0u32]);
                 let angle = e.call(0x006a_0840, &args![l.at(0x60)]).f64();
                 let radius = node_radius(e, s, i);
-                if f64::from(radius) * angle < f64_at(e, D_50)
+                if (x87_step(f64::from(radius)) * angle).value() < f64_at(e, D_50)
                     && e.call(0x006a_0660, &args![l.at(0x74), l.at(0x60)]).bool()
                 {
                     add_exit = false;
@@ -1744,9 +1745,11 @@ pub fn fn_006afcc0(e: &mut Engine, this: Ptr<PathSmootherPOVSearch>, retry_faile
         let reach = e.call(0x0058_9850, &args![l.at(0xd8)]).f64() as f32;
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, l.at(0xec)));
         let cos = e.call(0x004e_4470, &args![x87_quiet(heading)]).f64();
-        e.mem.set_f32(l.at(0xec), (cos * f64::from(reach)) as f32);
+        e.mem
+            .set_f32(l.at(0xec), (x87_step(cos) * f64::from(reach)).single());
         let sin = e.call(0x004e_44b0, &args![x87_quiet(heading)]).f64();
-        e.mem.set_f32(l.at(0xe8), (sin * f64::from(reach)) as f32);
+        e.mem
+            .set_f32(l.at(0xe8), (x87_step(sin) * f64::from(reach)).single());
         e.mem.set_f32(l.at(0xe4), 0.0);
         let solution = e.mem.u32(s + 0x205c);
         let node = e.call(0x006b05a0, &args![solution]).u32();

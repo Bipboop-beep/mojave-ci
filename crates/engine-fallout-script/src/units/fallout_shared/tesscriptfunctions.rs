@@ -32,6 +32,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- The eight words of a script command body ----------------------------
 
@@ -2879,7 +2880,7 @@ pub fn fn_005b78a0(e: &mut Engine) -> bool {
                 e.vcall(seen, SEEN_DATA_DRAW_SLOT, &args![node, point, 1u32]);
             });
             let rotation = e.call(CELL_GET_NORTH_ROTATION, &args![parent_cell]).f64();
-            let angle = (rotation * e.global::<f64>(DOUBLE_MINUS_ONE)) as f32;
+            let angle = (x87_step(rotation) * e.global::<f64>(DOUBLE_MINUS_ONE)).single();
             if f64::from(angle) != e.global::<f64>(DOUBLE_ZERO) {
                 e.with_stack(36, |e, matrix| {
                     let identity = e.mem.bytes(MATRIX_011A9448, 36);
@@ -2983,7 +2984,8 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
         let word = e.mem.u32(source + 4 * i);
         e.mem.set_u32(position + 4 * i, word);
     }
-    let raised = (f64::from(e.mem.f32(position + 8)) + e.global::<f64>(DOUBLE_TEN)) as f32;
+    let raised =
+        (x87_step(f64::from(e.mem.f32(position + 8))) + e.global::<f64>(DOUBLE_TEN)).single();
     e.mem.set_f32(position + 8, raised);
 
     let grid = grids_to_load(e) as i32;
@@ -3058,7 +3060,7 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
         POINT3_SUBTRACT,
         &args![player_position, offset, marker_centre],
     );
-    let unit = (f64::from(LOCAL_MAP_TILE_SIZE) / e.global::<f64>(DOUBLE_4096)) as f32;
+    let unit = (x87_step(f64::from(LOCAL_MAP_TILE_SIZE)) / e.global::<f64>(DOUBLE_4096)).single();
     for i in 0..2 {
         let scaled = (f64::from(e.mem.f32(offset + 4 * i)) * f64::from(unit)) as f32;
         e.mem.set_f32(offset + 4 * i, scaled);
@@ -3095,7 +3097,7 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
         let cell = e.call(REFR_GET_PARENT_CELL, &args![player]).u32();
         let north = e.call(CELL_GET_NORTH_ROTATION, &args![cell]).f64();
         let data = e.call(FN_00430830, &args![player]).u32();
-        let angle = (f64::from(e.mem.f32(data + 8)) + north) as f32;
+        let angle = (x87_step(f64::from(e.mem.f32(data + 8))) + north).single();
         e.call(NI_MATRIX_FROM_Z_ANGLE, &args![matrix, angle]);
         e.call(NODE_SET_LOCAL_ROTATE, &args![triangle, matrix]);
     });
@@ -3219,13 +3221,14 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
         )
         .u32();
 
-    let half_tile = f64::from(LOCAL_MAP_TILE_SIZE) / e.global::<f64>(DOUBLE_TWO);
+    let half_tile =
+        (x87_step(f64::from(LOCAL_MAP_TILE_SIZE)) / e.global::<f64>(DOUBLE_TWO)).value();
     let side = LOCAL_MAP_VERTICES_PER_SIDE;
     let mut vertex = 0u32;
     for row in 0..side {
         for column in 0..side {
-            let x = (f64::from(column * LOCAL_MAP_QUAD_SIZE) - half_tile) as f32;
-            let y = (f64::from(row * LOCAL_MAP_QUAD_SIZE) - half_tile) as f32;
+            let x = (x87_step(f64::from(column * LOCAL_MAP_QUAD_SIZE)) - half_tile).single();
+            let y = (x87_step(f64::from(row * LOCAL_MAP_QUAD_SIZE)) - half_tile).single();
             let point = make_point(e, x, y, 0.0);
             copy_words(e, positions + 12 * vertex, &point);
             vertex += 1;
@@ -3236,7 +3239,7 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
         for column in 0..side {
             let up = make_point(e, 0.0, 0.0, 1.0);
             copy_words(e, normals + 12 * vertex, &up);
-            let v = (1.0 - f64::from(row) / f64::from(side)) as f32;
+            let v = (x87_step(1.0) - x87_step(f64::from(row)) / f64::from(side)).single();
             let u = (f64::from(column) / f64::from(side)) as f32;
             let uv = e.with_stack(8, |e, block| {
                 let result = e.call(NI_POINT2_CONSTRUCT, &args![block, u, v]).u32();
@@ -3262,7 +3265,7 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
                     e.call(CELL_GET_SEEN_VALUE, &args![sample]).i32()
                 });
                 let value = float_from_int(seen);
-                let shade = (f64::from(value) / e.global::<f64>(DOUBLE_FOUR)) as f32;
+                let shade = (x87_step(f64::from(value)) / e.global::<f64>(DOUBLE_FOUR)).single();
                 let colour = e.with_stack(16, |e, block| {
                     let result = e
                         .call(
@@ -3340,11 +3343,13 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
         .u32()
     };
     e.vcall(frame.node, NODE_ATTACH_CHILD_SLOT, &args![shape, 1u32]);
-    let half_extent = f64::from(frame.extent) / e.global::<f64>(DOUBLE_TWO);
+    let half_extent = (x87_step(f64::from(frame.extent)) / e.global::<f64>(DOUBLE_TWO)).value();
     let offset = |tile: u32, e: &Engine| {
         let tile_offset = f64::from(LOCAL_MAP_TILE_SIZE.wrapping_mul(tile as i32));
-        ((tile_offset + f64::from(LOCAL_MAP_TILE_SIZE) / e.global::<f64>(DOUBLE_TWO)) - half_extent)
-            as f32
+        ((x87_step(tile_offset)
+            + x87_step(f64::from(LOCAL_MAP_TILE_SIZE)) / e.global::<f64>(DOUBLE_TWO))
+            - half_extent)
+            .single()
     };
     let y = offset(tile_y, e);
     let x = offset(tile_x, e);
@@ -3421,7 +3426,7 @@ pub fn script_test_code(e: &mut Engine, a: ScriptArgs) -> bool {
         e.mem.set_f32(size, 0.0);
         e.call(FN_004A8BB0, &args![outputs, size, 1u32, 0u32]);
         let bytes = e.mem.f32(size);
-        let megabytes = (f64::from(bytes) / e.global::<f64>(DOUBLE_MEGABYTE)) as f32;
+        let megabytes = (x87_step(f64::from(bytes)) / e.global::<f64>(DOUBLE_MEGABYTE)).single();
         e.mem.set_f32(size, megabytes);
         console_print(e, &args![MSG_LOADED_AREA_MEGABYTES, f64::from(megabytes)]);
     });

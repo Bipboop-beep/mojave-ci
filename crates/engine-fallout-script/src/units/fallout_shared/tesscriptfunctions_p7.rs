@@ -35,6 +35,7 @@
 use super::tesscriptfunctions::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- Callees outside this part (by exe address) ----------------------------
 
@@ -2745,7 +2746,7 @@ pub fn fn_005dae10(e: &mut Engine, a: ScriptArgs) -> bool {
     let this_obj = a.this_obj.addr();
     if let Some(item) = equipped_item(e, this_obj) {
         let hundred = e.global::<f64>(HUNDRED);
-        let fraction = (f32::from_bits(percent) as f64 / hundred) as f32;
+        let fraction = (x87_step(f32::from_bits(percent) as f64) / hundred).single();
         let mod_active = e.call(ITEM_HAS_MOD_EFFECT_ACTIVE, &args![item, 10u32]).u8();
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
         let maximum = e
@@ -2774,7 +2775,7 @@ pub fn fn_005daf90(e: &mut Engine, a: ScriptArgs) -> bool {
         let current = e.call(ITEM_GET_ITEM_HEALTH, &args![item, 1u32]).f32();
         let total = (current as f64 + f32::from_bits(percent) as f64) as f32;
         let hundred = e.global::<f64>(HUNDRED);
-        let mut fraction = (total as f64 / hundred) as f32;
+        let mut fraction = (x87_step(total as f64) / hundred).single();
         if fraction < 0.0 {
             fraction = 0.0;
         }

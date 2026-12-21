@@ -592,7 +592,7 @@ fn on_tasklet_thread(e: &mut Engine) -> bool {
 /// `reach * reach > |offset.xy|^2` and `|offset.z| <` the high height limit.
 fn within_reach(e: &mut Engine, reach: f32, offset: u32) -> bool {
     let planar = e.call(POINT2_LENGTH_SQUARED, &[offset]).f64();
-    let inside = f64::from(reach) * f64::from(reach) > planar;
+    let inside = (x87_step(f64::from(reach)) * f64::from(reach)).value() > planar;
     if !inside {
         return false;
     }
@@ -1470,7 +1470,7 @@ pub fn fn_006cac90(
                     let first = e.call(REQUEST_TARGET_RADIUS, &[req]).f64();
                     let second = e.call(REQUEST_TARGET_RADIUS, &[req]).f64();
                     let height = f64::from(e.mem.f32(f.at(-0x70)));
-                    if second * first > planar
+                    if (x87_step(second) * first).value() > planar
                         && height > e.global::<f64>(HEIGHT_LOW_0106B9F0)
                         && height < e.global::<f64>(HEIGHT_HIGH_0104ED58)
                     {
@@ -3165,7 +3165,9 @@ fn lift_to_ground(e: &mut Engine, holder: u32, point: u32, height_slot: u32) {
     let tes = e.global::<u32>(TES_POINTER);
     let ground = e.call(TES_GROUND_HEIGHT, &[tes, point, cell]).f32();
     e.mem.set_f32(height_slot, ground);
-    let limit = f64::from(e.mem.f32(height_slot)) + e.global::<f64>(GROUND_OFFSET_0104F2F0);
+    let limit = (x87_step(f64::from(e.mem.f32(height_slot)))
+        + e.global::<f64>(GROUND_OFFSET_0104F2F0))
+    .value();
     if f64::from(e.mem.f32(point + 8)) < limit {
         let bits = x87_quiet_bits(e.mem.u32(height_slot));
         e.mem.set_u32(point + 8, bits);

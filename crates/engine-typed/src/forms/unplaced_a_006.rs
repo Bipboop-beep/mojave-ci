@@ -199,9 +199,9 @@ pub fn creature_copy(e: &mut Engine, this: Ptr, source: u32) {
         crt::mem::memcpy_wrapper(e, Ptr::new(t + 0x12c), from, 4)
     );
     let ptr_30 = engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(creature + 0x30))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(creature + 0x30))
     );
     let word_34 = e.mem.u32(ptr_30);
     e.mem.set_u32(t + 0x34, word_34);
@@ -772,9 +772,9 @@ pub fn topic_has_quest_entry(e: &mut Engine, this: Ptr, quest: u32, flag: u8) ->
         return false;
     }
     let mut node = engine_core::typed_call!(
-        crate::forms::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x005d_8a70,
-        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(this))
+        engine_core::typed::leaf::address_plus_2c(e, crate::word_as(this))
     );
     loop {
         if node == 0 {
@@ -787,9 +787,9 @@ pub fn topic_has_quest_entry(e: &mut Engine, this: Ptr, quest: u32, flag: u8) ->
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         if e.mem.u32(entry) == quest {
             let infos = engine_core::typed_call!(
-                crate::ai::FAMILY,
+                engine_core::typed::leaf::FAMILY,
                 0x0071_7e50,
-                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(entry))
+                engine_core::typed::leaf::address_plus_4(e, crate::word_as(entry))
             );
             let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, infos));
             return count > 0 || flag == 0;
@@ -801,9 +801,9 @@ pub fn topic_has_quest_entry(e: &mut Engine, this: Ptr, quest: u32, flag: u8) ->
 /// Finds the per-quest entry in `this` whose info array contains `info`, or 0.
 pub fn topic_find_entry_for_info(e: &mut Engine, this: Ptr, info: u32) -> u32 {
     let mut node = engine_core::typed_call!(
-        crate::forms::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x005d_8a70,
-        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(this))
+        engine_core::typed::leaf::address_plus_2c(e, crate::word_as(this))
     );
     loop {
         if node == 0 {
@@ -815,9 +815,9 @@ pub fn topic_find_entry_for_info(e: &mut Engine, this: Ptr, info: u32) -> u32 {
         let entry = actor_base_data::node_item(e, node);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         let infos = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(entry))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(entry))
         );
         let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, infos));
         let mut index = 0u32;
@@ -849,9 +849,9 @@ pub fn topic_find_quest_for_info(e: &mut Engine, this: Ptr, info: u32) -> u32 {
         );
     }
     let mut node = engine_core::typed_call!(
-        crate::forms::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x005d_8a70,
-        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(this))
+        engine_core::typed::leaf::address_plus_2c(e, crate::word_as(this))
     );
     loop {
         if node == 0 {
@@ -863,9 +863,9 @@ pub fn topic_find_quest_for_info(e: &mut Engine, this: Ptr, info: u32) -> u32 {
         let entry = actor_base_data::node_item(e, node);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         let infos = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(entry))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(entry))
         );
         let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, infos));
         let mut index = 0u32;
@@ -888,9 +888,9 @@ pub fn topic_flag_bit_0(e: &mut Engine, this: Ptr) -> bool {
 /// Returns the info array (`+4`) of `this`'s first per-quest entry matching `quest` (with `+0x2c == 0` when null).
 pub fn topic_quest_infos(e: &mut Engine, this: Ptr, quest: u32) -> u32 {
     let mut node = engine_core::typed_call!(
-        crate::forms::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x005d_8a70,
-        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(this))
+        engine_core::typed::leaf::address_plus_2c(e, crate::word_as(this))
     );
     while node != 0 {
         if actor_base_data::node_item(e, node) == 0 {
@@ -900,9 +900,9 @@ pub fn topic_quest_infos(e: &mut Engine, this: Ptr, quest: u32) -> u32 {
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         if e.mem.u32(entry) == quest && (quest != 0 || e.mem.u32(entry + 0x2c) == 0) {
             return engine_core::typed_call!(
-                crate::ai::FAMILY,
+                engine_core::typed::leaf::FAMILY,
                 0x0071_7e50,
-                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(entry))
+                engine_core::typed::leaf::address_plus_4(e, crate::word_as(entry))
             );
         }
     }
@@ -1091,9 +1091,9 @@ pub fn sort_topics_for_quest(e: &mut Engine, filter: u32) -> bool {
 pub fn topic_sort_quest_entries(e: &mut Engine, this: Ptr) -> bool {
     e.vcall(this.addr(), 0x88, &args![]);
     let list = engine_core::typed_call!(
-        crate::forms::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x005d_8a70,
-        crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(this))
+        engine_core::typed::leaf::address_plus_2c(e, crate::word_as(this))
     );
     let count = engine_core::typed_call!(
         crate::ai::FAMILY,
@@ -1103,9 +1103,9 @@ pub fn topic_sort_quest_entries(e: &mut Engine, this: Ptr) -> bool {
     let mut pass = 0i32;
     while pass < count.wrapping_sub(1) {
         let mut node = engine_core::typed_call!(
-            crate::forms::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x005d_8a70,
-            crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(this))
+            engine_core::typed::leaf::address_plus_2c(e, crate::word_as(this))
         );
         while node != 0 && actor_base_data::node_item(e, node) != 0 {
             if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node)) != 0 {

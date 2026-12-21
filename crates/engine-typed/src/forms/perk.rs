@@ -1209,7 +1209,11 @@ pub fn build_description(e: &mut Engine, this: u32, buffer: u32, size: u32) {
                 let actor_value = e.mem.u32(data.wrapping_add(4));
                 let mut comparison = COMPARISON;
                 let mut adjustment = 0u32;
-                match e.call(CONDITION_OPERATOR, &args![item]).u32() {
+                match engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005e_c060,
+                    crate::forms::run_005e::condition_item_operator(e, crate::word_as(item))
+                ) {
                     2 => adjustment = u32::MAX,
                     4 => comparison = COMPARISON_LESS,
                     5 => {
@@ -1237,8 +1241,11 @@ pub fn build_description(e: &mut Engine, this: u32, buffer: u32, size: u32) {
                     listed = true;
                     separate(e, index);
                     let next = index.wrapping_add(1);
-                    if e.call(CONDITION_OR, &args![item]).bool()
-                        && condition_item(e, conditions, next) != 0
+                    if engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x005e_c040,
+                        crate::forms::run_005e::condition_item_or(e, crate::word_as(item))
+                    ) && condition_item(e, conditions, next) != 0
                     {
                         let joiner = setting(e, OR_LABEL);
                         let value = condition_value(e, item).wrapping_add(adjustment);

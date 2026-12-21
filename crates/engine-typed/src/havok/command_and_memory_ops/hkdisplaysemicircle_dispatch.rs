@@ -2,6 +2,7 @@ use super::HkDisplaySemiCircle;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const CURRENT: u32 = 0x20;
 
 const ROTATION: u32 = 0x40;
@@ -25,7 +26,7 @@ pub fn hk_display_semi_circle_generate_points(
         let end = e.get(this, HkDisplaySemiCircle::endAngle);
         let segments = e.get(this, HkDisplaySemiCircle::segments);
         let span = f64::from(x87_quiet(end)) - f64::from(x87_quiet(start));
-        let step = crate::native::to_float(span / f64::from(segments));
+        let step = (x87_step(span) / f64::from(segments)).single();
         e.mem.set_f32(b + STEP, step);
         let start = e.get(this, HkDisplaySemiCircle::startAngle);
         typed_call!(

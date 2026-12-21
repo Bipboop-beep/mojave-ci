@@ -11,6 +11,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use super::hkdisplaygeometry::allocate_geometry_block;
 use super::hkpsphereshape::{load_vec, store_vec, zip_with};
@@ -81,7 +82,7 @@ pub fn hk_display_semi_circle_generate_points(
         let end = e.get(this, HkDisplaySemiCircle::endAngle);
         let segments = e.get(this, HkDisplaySemiCircle::segments);
         let span = f64::from(x87_quiet(end)) - f64::from(x87_quiet(start));
-        let step = (span / f64::from(segments)) as f32;
+        let step = (x87_step(span) / f64::from(segments)).single();
         e.mem.set_f32(b + STEP, step);
         let start = e.get(this, HkDisplaySemiCircle::startAngle);
         e.call(

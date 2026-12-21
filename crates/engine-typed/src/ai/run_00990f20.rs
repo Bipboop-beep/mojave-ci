@@ -1,5 +1,6 @@
 use crate::ai::projectile::float_global;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -453,9 +454,9 @@ fn draw_debug_targets(e: &mut Engine, this: Ptr<CombatManager>) {
         );
     }
     let process_lists = typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
     )
     .into_ret()
     .u32();
@@ -472,9 +473,9 @@ fn draw_debug_targets(e: &mut Engine, this: Ptr<CombatManager>) {
             e.global::<u32>(PLAYER_CHARACTER)
         } else {
             let process_lists = typed_call!(
-                crate::ai::FAMILY,
+                engine_core::typed::leaf::FAMILY,
                 0x0071_7e50,
-                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+                engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
             )
             .into_ret()
             .u32();
@@ -552,7 +553,7 @@ fn draw_debug_actor(e: &mut Engine, manager: u32, actor: u32) {
 
                 let radius_word = e.mem.i32(target);
                 let padding = e.global::<f64>(RADIUS_PADDING);
-                let radius = (f64::from(radius_word) + padding) as f32;
+                let radius = (x87_step(f64::from(radius_word)) + padding).single();
                 let sphere = typed_call!(
                     crate::geometry::FAMILY,
                     0x00c5_6680,

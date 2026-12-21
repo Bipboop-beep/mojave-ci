@@ -47,6 +47,7 @@ use crate::{
 };
 use engine_core::prelude::*;
 use engine_core::x87::fistp_chop64;
+use engine_core::x87::x87_step;
 
 /// `Interface::QueueMenuCreate`: called by address, with the six words the exe pushes (the
 /// typed version reads five).
@@ -2530,7 +2531,7 @@ pub fn fn_00894940(e: &mut Engine, this: Ptr<Actor>) {
     }
     if transform_byte != 0 {
         let thirty: f64 = e.global(THIRTY);
-        blend_time = to_float(i32::from(transform_byte) as f64 / thirty);
+        blend_time = (x87_step(i32::from(transform_byte) as f64) / thirty).single();
     }
     engine_core::typed_call!(
         crate::animation::FAMILY,
@@ -6251,8 +6252,9 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
             .u16() as i16;
             let group_speed = f32::from(group_speed);
             if group_speed != 0.0 {
-                speed_scale =
-                    to_float((move_speed as f64 / group_speed as f64) * speed_scale as f64);
+                speed_scale = ((x87_step(move_speed as f64) / group_speed as f64)
+                    * speed_scale as f64)
+                    .single();
             }
             typed_call!(FAMILY, 0x0089_50f0, fn_008950f0(e, animation, speed_scale));
             return;
@@ -6280,8 +6282,9 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
             .u16() as i16;
             let group_speed = f32::from(group_speed);
             if group_speed != 0.0 {
-                speed_scale =
-                    to_float((move_speed as f64 / group_speed as f64) * speed_scale as f64);
+                speed_scale = ((x87_step(move_speed as f64) / group_speed as f64)
+                    * speed_scale as f64)
+                    .single();
             }
             typed_call!(FAMILY, 0x0089_50f0, fn_008950f0(e, animation, speed_scale));
         } else if (0x18..=0xa8).contains(&(group_type as i32)) {
@@ -7525,7 +7528,7 @@ pub fn actor_handle_blocked_attack(
             0x0055_d520,
             crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(this))
         );
-        let percent = blocked as f64 * double_constant(e, HUNDRED);
+        let percent = (x87_step(blocked as f64) * double_constant(e, HUNDRED)).value();
         let other_name = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0055_d520,
@@ -9457,9 +9460,9 @@ fn detect_in_frame(e: &mut Engine, this: Ptr<Actor>, target: Ptr<Actor>, param: 
         .u32();
         if base != 0 {
             let part = engine_core::typed_call!(
-                crate::forms::FAMILY,
+                engine_core::typed::leaf::FAMILY,
                 0x005d_8a70,
-                crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(base + 0x30))
+                engine_core::typed::leaf::address_plus_2c(e, crate::word_as(base + 0x30))
             );
             if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, part)) {
                 base = typed_call!(
@@ -10273,13 +10276,13 @@ fn hit_data_of(e: &mut Engine, holder: u32) -> u32 {
 
 /// Divides the `float` at `address` by `divisor`.
 fn divide_float(e: &mut Engine, address: u32, divisor: u32) {
-    let value = e.mem.f32(address) as f64 / divisor as f64;
+    let value = (x87_step(e.mem.f32(address) as f64) / divisor as f64).value();
     e.mem.set_f32(address, to_float(value));
 }
 
 /// Multiplies the `float` at `address` by `factor`.
 fn multiply_float(e: &mut Engine, address: u32, factor: f32) {
-    let value = e.mem.f32(address) as f64 * factor as f64;
+    let value = (x87_step(e.mem.f32(address) as f64) * factor as f64).value();
     e.mem.set_f32(address, to_float(value));
 }
 
@@ -10570,8 +10573,10 @@ pub fn actor_combat_hit(
                     let numerator =
                         to_float(e.mem.f32(hit_data + HIT_HEALTH_DAMAGE) as f64 - reduction);
                     let hit_data = hit_data_of(e, holder);
-                    let ratio = numerator as f64 / e.mem.f32(hit_data + HIT_HEALTH_DAMAGE) as f64;
-                    let factor = to_float(1.0 - ratio);
+                    let ratio = (x87_step(numerator as f64)
+                        / e.mem.f32(hit_data + HIT_HEALTH_DAMAGE) as f64)
+                        .value();
+                    let factor = (x87_step(1.0) - ratio).single();
                     for offset in [
                         HIT_HEALTH_DAMAGE,
                         HIT_TOTAL_DAMAGE,
@@ -15833,9 +15838,9 @@ pub fn fn_008a3ed0(e: &mut Engine, this: Ptr<Actor>) -> u32 {
         let mut index = 0u32;
         loop {
             let array = engine_core::typed_call!(
-                crate::ai::FAMILY,
+                engine_core::typed::leaf::FAMILY,
                 0x0071_7e50,
-                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+                engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
             );
             let count = typed_call!(
                 process::FAMILY,
@@ -15848,9 +15853,9 @@ pub fn fn_008a3ed0(e: &mut Engine, this: Ptr<Actor>) -> u32 {
                 break;
             }
             let array = engine_core::typed_call!(
-                crate::ai::FAMILY,
+                engine_core::typed::leaf::FAMILY,
                 0x0071_7e50,
-                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(PROCESS_LISTS))
+                engine_core::typed::leaf::address_plus_4(e, crate::word_as(PROCESS_LISTS))
             );
             let candidate = typed_call!(
                 dispatch::FAMILY,
@@ -18764,11 +18769,12 @@ fn hit_me_limb_damage(e: &mut Engine, s: &mut HitMe) {
                         0x0064_7ac0,
                         crate::forms::fields::run_read_u8_at_62(e, crate::word_as(part))
                     );
-                    let share = f64::from(percent) * e.global::<f64>(ONE_HUNDREDTH);
+                    let share =
+                        (x87_step(f64::from(percent)) * e.global::<f64>(ONE_HUNDREDTH)).value();
                     let maximum = e.vcall(this.addr() + 0xa4, 0x00, &args![0x10u32]).i32();
-                    let damage = to_float(
-                        s.health as f64 / (maximum as f64 * share) * e.global::<f64>(HUNDRED),
-                    );
+                    let damage = (x87_step(s.health as f64) / (x87_step(maximum as f64) * share)
+                        * e.global::<f64>(HUNDRED))
+                    .single();
                     let weapon = s.weapon(e);
                     let selected = if weapon != 0 {
                         weapon

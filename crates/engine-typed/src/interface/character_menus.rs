@@ -4,6 +4,7 @@ use super::{
 };
 use engine_core::args;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 layout! {
 
 
@@ -3766,7 +3767,7 @@ pub fn race_sex_menu_do_still_down(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
         crate::interface::hacking_menu::fn_007697f0(e, crate::word_as(interface))
     ))
     .f32();
-    let delta = narrow(x as f64 - e.mem.f32(base + 0xb8) as f64);
+    let delta = narrow((x87_step(x as f64) - e.mem.f32(base + 0xb8) as f64).value());
     if delta as f64 == e.global::<f64>(ZERO_DOUBLE) {
         return;
     }
@@ -3816,7 +3817,7 @@ pub fn race_sex_menu_do_still_down(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
                     crate::word_as(TRAIT_WIDTH)
                 )
             );
-            let scale = narrow(delta as f64 / width as f64);
+            let scale = narrow((x87_step(delta as f64) / width as f64).value());
             let span = max.wrapping_sub(min);
             let start = e.mem.i32(base + 0xbc);
 
@@ -4804,11 +4805,11 @@ pub fn race_sex_menu_rotate_player(
         let current = e.mem.f32(angles[2]);
         let two_pi: f64 = e.global(TWO_PI_DOUBLE);
         let zero: f64 = e.global(ZERO_DOUBLE);
-        let mut wrapped = narrow(current as f64 - angle as f64);
+        let mut wrapped = narrow((x87_step(current as f64) - angle as f64).value());
         if (wrapped as f64) < zero {
-            wrapped = narrow(wrapped as f64 + two_pi);
+            wrapped = narrow((x87_step(wrapped as f64) + two_pi).value());
         } else if wrapped as f64 > two_pi {
-            wrapped = narrow(wrapped as f64 - two_pi);
+            wrapped = narrow((x87_step(wrapped as f64) - two_pi).value());
         }
         if current == wrapped && force & 0xff == 0 {
             0
@@ -4853,7 +4854,7 @@ pub fn race_sex_menu_zoom_player(
 ) -> u8 {
     let base = this.addr();
     let old = e.mem.f32(base + 0xd0);
-    let sum = narrow(old as f64 + delta as f64);
+    let sum = narrow((x87_step(old as f64) + delta as f64).value());
     let limited = engine_core::typed_call!(
         crate::draw_f::FAMILY,
         0x0040_ebd0,

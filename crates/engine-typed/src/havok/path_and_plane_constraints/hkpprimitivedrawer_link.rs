@@ -96,7 +96,7 @@ pub fn hkp_primitive_drawer_draw_semi_circle(
             )
         );
         let span = f64::from(x87_quiet(end_angle)) - f64::from(start_angle);
-        let step = crate::native::to_float(span / f64::from(segments));
+        let step = (x87_step(span) / f64::from(segments)).single();
         let rotated = load_vec(e, f + SEMI_CURRENT);
         let center_vector = load_vec(e, center.addr());
         store_vec(
@@ -299,7 +299,7 @@ pub fn hkp_primitive_drawer_display_cone(
             crate::havok::world::set_axis_angle(e, Ptr::new(f + TILT), tilt_axis, angle)
         );
         let full_turn: f64 = e.global(FULL_TURN);
-        let step = crate::native::to_float(full_turn / f64::from(segments));
+        let step = (x87_step(full_turn) / f64::from(segments)).single();
         typed_call!(
             FAMILY,
             0x00cb_2450,

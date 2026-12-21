@@ -388,7 +388,7 @@ const ZERO_TRANSLATION: u32 = 0x0126_7e30;
 const ZERO_VECTOR: u32 = 0x0126_7e30;
 
 fn accumulate(e: &mut Engine, addr: u32, term: f64) -> f64 {
-    let sum = rounded(term + load(e, addr));
+    let sum = rounded((x87_step(term) + load(e, addr)).value());
     store(e, addr, sum);
     sum
 }
@@ -3058,7 +3058,9 @@ pub fn diagonalize_symmetric_matrix(e: &mut Engine, matrix: Ptr, out: Ptr) {
     }
     let one = e.mem.f64(ONE_D);
     for _ in 0..5 {
-        let square = |e: &Engine, offset: u32| rounded(load(e, m + offset) * load(e, m + offset));
+        let square = |e: &Engine, offset: u32| {
+            rounded((x87_step(load(e, m + offset)) * load(e, m + offset)).value())
+        };
         let (mut best, mut p, mut q) = (square(e, 4), 0u32, 1u32);
         let second = square(e, 8);
         if best < second {
@@ -3078,7 +3080,9 @@ pub fn diagonalize_symmetric_matrix(e: &mut Engine, matrix: Ptr, out: Ptr) {
         let diagonal_q = load(e, m + q * 20);
         let diagonal_p = load(e, m + p * 20);
         let off_diagonal = load(e, m + (p + 4 * q) * 4);
-        let theta = rounded((diagonal_q - diagonal_p) / (off_diagonal + off_diagonal));
+        let theta = rounded(
+            ((x87_step(diagonal_q) - diagonal_p) / (x87_step(off_diagonal) + off_diagonal)).value(),
+        );
         let sign = if theta > 0.0 {
             1.0
         } else {
@@ -3087,16 +3091,16 @@ pub fn diagonalize_symmetric_matrix(e: &mut Engine, matrix: Ptr, out: Ptr) {
         let root = rounded(engine_core::typed_call!(
             crate::crt::FAMILY,
             0x00ec_6040,
-            crate::crt::math::ci_sqrt(e, rounded(theta * theta + one))
+            crate::crt::math::ci_sqrt(e, rounded((x87_step(theta) * theta + one).value()))
         ));
         let tangent = rounded(sign / (root + rounded(theta.abs())));
         let hypotenuse = rounded(engine_core::typed_call!(
             crate::crt::FAMILY,
             0x00ec_6040,
-            crate::crt::math::ci_sqrt(e, rounded(tangent * tangent + one))
+            crate::crt::math::ci_sqrt(e, rounded((x87_step(tangent) * tangent + one).value()))
         ));
-        let cosine = rounded(1.0 / hypotenuse);
-        let sine = rounded(cosine * tangent);
+        let cosine = rounded((x87_step(1.0) / hypotenuse).value());
+        let sine = rounded((x87_step(cosine) * tangent).value());
         e.with_stack(0x60, |e, locals| {
             let (g, h) = (locals.addr(), locals.addr() + 0x30);
             for row in 0..3 {
@@ -6520,9 +6524,9 @@ pub fn get_is_box_geometry(
         let half_double = e.mem.f64(HALF_AS_DOUBLE);
         for axis in 0..3u32 {
             let (minimum, maximum) = bound(e, axis);
-            extents[axis as usize] = x87_to_float(float_to_x87(maximum) - float_to_x87(minimum));
+            extents[axis as usize] = x87_to_float((x87_step(float_to_x87(maximum)) - float_to_x87(minimum)).value());
             centre[axis as usize] =
-                x87_to_float((float_to_x87(minimum) + float_to_x87(maximum)) * half_double);
+                x87_to_float(((x87_step(float_to_x87(minimum)) + float_to_x87(maximum)) * half_double).value());
         }
         store4(e, half_extents, mul4([half; 4], extents));
         let minus_one = e.mem.f32(MINUS_ONE_FLOAT);

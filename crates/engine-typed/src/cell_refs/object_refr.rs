@@ -1,5 +1,6 @@
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -1295,7 +1296,11 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
         e.set_global(GLOBAL_STORED_BY_825C00, stored);
     }
     // GarbageCollector::Remove (cdecl)
-    e.call(0x0086_8270, &args![this]);
+    engine_core::typed_call!(
+        crate::garbage::FAMILY,
+        0x0086_8270,
+        crate::garbage::collector::garbage_collector_remove(e, crate::word_as(this))
+    );
 
     if typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this)) != 0 {
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
@@ -1680,7 +1685,15 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
                 .i32();
                 let player = global_ptr(e, GLOBAL_PLAYER);
                 if (0x3b..=0x3c).contains(&kind) {
-                    e.call(0x0096_3d60, &args![player, this]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0096_3d60,
+                        crate::ai::playercharacter_p3::fn_00963d60(
+                            e,
+                            crate::word_as(player),
+                            crate::word_as(this)
+                        )
+                    );
                 } else {
                     typed_call!(
                         crate::process::FAMILY,
@@ -1691,7 +1704,15 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
                             crate::word_as(this)
                         )
                     );
-                    e.call(0x0096_3d60, &args![player, this]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0096_3d60,
+                        crate::ai::playercharacter_p3::fn_00963d60(
+                            e,
+                            crate::word_as(player),
+                            crate::word_as(this)
+                        )
+                    );
                     typed_call!(
                         crate::process::FAMILY,
                         0x0096_f600,
@@ -2024,7 +2045,11 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
         }
     }
     // Interface::... (cdecl)
-    e.call(0x0070_5b30, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_5b30,
+        crate::interface::interface_cpp_p2::fn_00705b30(e, crate::word_as(this))
+    );
     if engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_ac70,
@@ -2046,13 +2071,32 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     .into_ret()
     .bool()
     {
-        if e.call(0x0070_38d0, &args![]).u32() == me {
+        if engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_38d0,
+            crate::interface::interface_cpp::fn_007038d0(e)
+        )
+        .addr()
+            == me
+        {
             // Interface::SetEnemyActor(0) (cdecl)
-            e.call(0x0070_38b0, &args![0u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_38b0,
+                crate::interface::interface_cpp::interface_set_enemy_actor(e, crate::word_as(0u32))
+            );
         }
         let player = global_ptr(e, GLOBAL_PLAYER);
         if player != 0 {
-            e.call(0x0096_2cd0, &args![player, this]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_2cd0,
+                crate::ai::playercharacter_p3::fn_00962cd0(
+                    e,
+                    crate::word_as(player),
+                    crate::word_as(this)
+                )
+            );
         }
     }
     let player = global_ptr(e, GLOBAL_PLAYER);
@@ -2581,7 +2625,15 @@ pub fn fn_0055b9c0(e: &mut Engine, this: Ptr<TESObjectREFR>, map: Ptr) {
     )
     .into_ret()
     .u32();
-    e.call(0x0053_7e90, &args![new_teleport, resolved]);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0053_7e90,
+        crate::save::unloaded_form_buffer::bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(
+            e,
+            crate::word_as(new_teleport),
+            crate::word_as(resolved)
+        )
+    );
     let point = typed_call!(
         crate::dispatch::FAMILY,
         0x0046_0140,
@@ -2600,9 +2652,9 @@ pub fn fn_0055b9c0(e: &mut Engine, this: Ptr<TESObjectREFR>, map: Ptr) {
         // NiPoint3 offset = (teleport + 4) - door->Location
         let door_location = e.vcall(door, 0x1f4, &args![]).u32();
         let teleport_base = typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(teleport))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(teleport))
         )
         .into_ret()
         .u32();
@@ -2920,9 +2972,9 @@ pub fn tes_object_refr_copy(e: &mut Engine, this: Ptr<TESObjectREFR>, source: Pt
         .into_ret()
         .f32();
         if !typed_call!(
-            crate::forms::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0040_eb10,
-            crate::forms::run_0040ea20::fn_0040eb10(
+            engine_core::typed::leaf::approx_equal(
                 e,
                 crate::word_as(my_radius),
                 crate::word_as(their_radius),
@@ -3086,7 +3138,7 @@ pub fn tes_object_refr_copy(e: &mut Engine, this: Ptr<TESObjectREFR>, source: Pt
                     crate::word_as(door)
                 )
             );
-            e.call(0x0053_7e90, &args![teleport, 0u32]);
+            engine_core::typed_call!(crate::save::FAMILY, 0x0053_7e90, crate::save::unloaded_form_buffer::bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(e, crate::word_as(teleport), crate::word_as(0u32)));
         }
     }
 
@@ -3733,7 +3785,7 @@ pub fn tes_object_refr_copy(e: &mut Engine, this: Ptr<TESObjectREFR>, source: Pt
                 .into_ret()
                 .u32();
             }
-            e.call(0x0053_7e90, &args![door_teleport, this]);
+            engine_core::typed_call!(crate::save::FAMILY, 0x0053_7e90, crate::save::unloaded_form_buffer::bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(e, crate::word_as(door_teleport), crate::word_as(this)));
             let mut removed = false;
             if typed_call!(
                 crate::extra_data::FAMILY,
@@ -6755,7 +6807,7 @@ pub fn fn_0055ffa0(e: &mut Engine, manager: Ptr, object: Ptr, blend: f32) {
                                     start = 0.0;
                                 }
                                 let divisor: f64 = e.global(STEP_DIVISOR);
-                                let mut step = (total as f64 / divisor) as f32;
+                                let mut step = (x87_step(total as f64) / divisor).single();
                                 let smallest: f64 = e.global(MIN_STEP_DOUBLE);
                                 if (step as f64) < smallest {
                                     step = e.global(MIN_STEP_FLOAT);

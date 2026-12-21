@@ -539,7 +539,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 
 /// Appends `text` to the viewer-string array at `strings` (grown by its step when full), through
 /// a stack word holding it.
-fn add_viewer_string(e: &mut Engine, strings: u32, text: u32) {
+pub(crate) fn add_viewer_string(e: &mut Engine, strings: u32, text: u32) {
     let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
     if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
         let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));

@@ -1650,7 +1650,16 @@ pub fn activate(
     }
     if activator == e.mem.u32(PLAYER) {
         let player = e.mem.u32(PLAYER);
-        if e.call(GET_TERMINAL_ACCESS, &args![player, reference]).u32() == ACCESS_SKILL_TOO_LOW {
+        if engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_6c60,
+            crate::ai::playercharacter_p3::player_character_get_terminal_access(
+                e,
+                crate::word_as(player),
+                crate::word_as(reference)
+            )
+        ) == ACCESS_SKILL_TOO_LOW
+        {
             show_skill_message(e, this, reference, ICON_ANGRY, true);
             return true;
         }
@@ -1754,7 +1763,15 @@ pub fn handle_open_finish(e: &mut Engine, this: u32, reference: u32, activator: 
         return;
     }
     let player = e.mem.u32(PLAYER);
-    let access = e.call(GET_TERMINAL_ACCESS, &args![player, reference]).u32();
+    let access = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_6c60,
+        crate::ai::playercharacter_p3::player_character_get_terminal_access(
+            e,
+            crate::word_as(player),
+            crate::word_as(reference)
+        )
+    );
     let menu = match access {
         0 | 1 => Some(MENU_COMPUTERS),
         2 | 3 => Some(MENU_HACKING),

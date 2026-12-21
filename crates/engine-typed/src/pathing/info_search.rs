@@ -18,6 +18,7 @@ use crate::{dispatch, extra_data, process};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The vtable of the `BSSimpleArray` instance with RTTI name `.?AV?$BSSimpleArray@PAV?$AStarNode@PBVNavMeshInfo@@PAVTESObjectREFR@@@@$0EAA@@`.
@@ -869,9 +870,9 @@ fn add_door_connection(
             )
         );
         let there = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(teleport))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(teleport))
         );
         let first = distance(e, there, from);
         let teleport = engine_core::typed_call!(
@@ -883,13 +884,13 @@ fn add_door_connection(
             )
         );
         let here = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(teleport))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(teleport))
         );
         let second = distance(e, to, here);
         // Every step stores its float and reloads it, so each is one `f32` operation.
-        let mut value = to_float(second + first);
+        let mut value = (x87_step(second) + first).single();
         value *= f32::from_bits(factor);
         value *= to_float(double_global(e, EDGE_SCALE));
         value += f32::from_bits(cost);
@@ -910,7 +911,7 @@ fn add_door_connection(
                     0x006b_9130,
                     super::search::second_float(e, node.cast())
                 );
-                to_float(value + value).to_bits()
+                (x87_step(value) + value).single().to_bits()
             } else {
                 ONE_BITS
             };

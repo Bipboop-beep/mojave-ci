@@ -34,6 +34,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::units::fallout_interface::forenderedmenuracesex::FORenderedMenuRaceSex;
+use engine_core::x87::x87_step;
 
 /// cdecl, one word: the absolute value of a stick axis.
 const ABSOLUTE_VALUE: u32 = 0x0072_fa60;
@@ -2402,7 +2403,7 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
             let moved = x87_mul(elapsed_ms, e.global::<f64>(ZOOM_RATE_DOUBLE));
             e.mem.set_f32(base + 0xcc, x87_add(moved, velocity) as f32);
             let mut step = x87_mul(elapsed_ms, x87_m32(e.mem.u32(base + 0xcc))) as f32;
-            if (target as f64) < rest as f64 + step as f64 {
+            if (target as f64) < (x87_step(rest as f64) + step as f64).value() {
                 step = (target as f64 - rest as f64) as f32;
             }
             let moved = e.call(0x007b_1b60, &args![this, step, 0]).u8();
@@ -2414,7 +2415,7 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
             let moved = x87_mul(elapsed_ms, e.global::<f64>(ZOOM_RATE_DOUBLE));
             e.mem.set_f32(base + 0xcc, x87_sub(velocity, moved) as f32);
             let mut step = x87_mul(elapsed_ms, x87_m32(e.mem.u32(base + 0xcc))) as f32;
-            if target as f64 > rest as f64 + step as f64 {
+            if target as f64 > (x87_step(rest as f64) + step as f64).value() {
                 step = (target as f64 - rest as f64) as f32;
             }
             let moved = e.call(0x007b_1b60, &args![this, step, 0]).u8();
@@ -3722,9 +3723,9 @@ pub fn race_sex_menu_rotate_player(
         let zero: f64 = e.global(ZERO_DOUBLE);
         let mut wrapped = (current as f64 - angle as f64) as f32;
         if (wrapped as f64) < zero {
-            wrapped = (wrapped as f64 + two_pi) as f32;
+            wrapped = (x87_step(wrapped as f64) + two_pi).single();
         } else if wrapped as f64 > two_pi {
-            wrapped = (wrapped as f64 - two_pi) as f32;
+            wrapped = (x87_step(wrapped as f64) - two_pi).single();
         }
         if current == wrapped && force as u8 == 0 {
             0
@@ -4800,7 +4801,7 @@ fn place_options_from(e: &mut Engine, list: u32, cursor: u32) {
             let y = e.call(GET_FLOAT_TRAIT, &args![tile, 0xfa2u32]).f32();
             let tile = e.mem.u32(previous);
             let height = e.call(GET_FLOAT_TRAIT, &args![tile, 0xfb0u32]).f32();
-            height as f64 + y as f64
+            (x87_step(height as f64) + y as f64).value()
         } else {
             let trait_id = e
                 .call(ADD_USER_TRAIT, &args![TOP_BOUND_TRAIT_NAME, u32::MAX])
@@ -5312,7 +5313,7 @@ pub fn menu_option_list_scroll_by(e: &mut Engine, this: Ptr<MenuOptionList>, del
             let tile = e.mem.u32(option);
             let y = e.call(GET_FLOAT_TRAIT, &args![tile, 0xfa2u32]).f32();
             let step = e.get(this, MenuOptionList::fScrollDelta);
-            let moved = (delta as f64 * step as f64 + y as f64) as f32;
+            let moved = (x87_step(delta as f64) * step as f64 + y as f64).single();
             e.call(SET_FLOAT_TRAIT, &args![tile, 0xfa2u32, moved, 1u32]);
         }
     });

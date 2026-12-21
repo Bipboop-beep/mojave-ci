@@ -256,7 +256,12 @@ const NEXT_NPC_CARD: u32 = 0xe44;
 /// `Interface::IsTopMenuID` of the menu's class (`this` slot +0x34).
 fn is_top_menu(e: &mut Engine, this: Ptr<CaravanMenu>) -> bool {
     let class = e.vcall(this.addr(), 0x34, &args![]).u32();
-    e.call(IS_TOP_MENU_ID, &args![class]).bool()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_2450,
+        crate::interface::interface_cpp::interface_is_top_menu_id(e, crate::word_as(class))
+    ))
+    .bool()
 }
 
 /// `0047a520(manager, name)` with the name as a stack `NiFixedString`
@@ -1380,7 +1385,11 @@ fn gamepad_random_deck(e: &mut Engine, this: Ptr<CaravanMenu>) {
     e.with_stack(0x18, |e, frame| {
         let indexes = frame.addr();
         let counter = frame.addr() + 0x10;
-        e.call(INT_ARRAY_CONSTRUCT, &args![indexes]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x0069_4de0,
+            crate::pathing::navmesh_loadsave::int_array_new(e, crate::word_as(indexes))
+        );
         let count = array_size(e, menu + DECK_ARRAY) as i32;
         let mut index = 0i32;
         while index < count {
@@ -1516,7 +1525,11 @@ fn gamepad_random_deck(e: &mut Engine, this: Ptr<CaravanMenu>) {
                 crate::word_as(0u8)
             )
         );
-        e.call(INT_ARRAY_DESTRUCT, &args![indexes]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x0069_4e10,
+            crate::pathing::navmesh_loadsave::int_array_dtor(e, crate::word_as(indexes))
+        );
     });
 }
 

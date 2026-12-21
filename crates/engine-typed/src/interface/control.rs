@@ -18,6 +18,7 @@ use super::framed::component_first_word;
 use super::framed::component_hud_set_text;
 use super::framed::component_user_trait;
 use crate::native::Real;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 fn component_tile_menu_id(e: &mut Engine, tile: u32) -> i32 {
@@ -91,7 +92,7 @@ fn component_add_hud_fade(e: &mut Engine, hud_tile: u32) {
         0x0040_3e20,
         crate::game_update::readers::setting_float(e, crate::word_as(RECORD))
     );
-    let alpha = crate::native::to_float(f64::from(e.mem.f32(fade_setting)) * e.mem.f64(GLOBAL));
+    let alpha = (x87_step(f64::from(e.mem.f32(fade_setting))) * e.mem.f64(GLOBAL)).single();
     let duration = e.mem.f32(GLOBAL_2);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -423,7 +424,7 @@ fn component_show_points(e: &mut Engine, base: u32) {
     );
 }
 
-fn component_gamepad_in_use(e: &mut Engine) -> bool {
+pub(crate) fn component_gamepad_in_use(e: &mut Engine) -> bool {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,

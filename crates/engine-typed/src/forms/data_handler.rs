@@ -1518,28 +1518,30 @@ pub fn fn_0046a080(
     let position_words: Vec<u32> = (0..3).map(|i| e.mem.u32(position.addr() + 4 * i)).collect();
     let rotation_x = e.mem.u32(rotation.addr());
     let rotation_z = e.mem.u32(rotation.addr() + 8);
-    e.call(
-        PROJECTILE_CREATE,
-        &args![
-            base_form,
-            0u32,
-            0u32,
-            0u32,
-            position_words[0],
-            position_words[1],
-            position_words[2],
-            rotation_z,
-            rotation_x,
-            0u32,
-            0u32,
-            0u32,
-            0u32,
-            0.0f32,
-            0.0f32,
-            target_cell
-        ],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009b_ca60,
+        crate::ai::projectile::fn_009bca60(
+            e,
+            crate::word_as(base_form),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(position_words[0]),
+            crate::word_as(position_words[1]),
+            crate::word_as(position_words[2]),
+            crate::word_as(rotation_z),
+            crate::word_as(rotation_x),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0.0f32),
+            crate::word_as(0.0f32),
+            crate::word_as(target_cell)
+        )
     )
-    .u32()
+    .addr()
 }
 
 // Typed from 0046a190

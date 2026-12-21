@@ -13,6 +13,7 @@
 use super::actor::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `PlayerCharacter::pSingleton`: the global holding the player's pointer.
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
@@ -2448,7 +2449,7 @@ pub fn fn_008b3fe0(
         if object != 0 && e.call(0x008b_4380, &args![part]).u8() != 0 {
             let scale = e.call(0x0056_7400, &args![this]).f64();
             let factor = e.call(0x009b_0bd0, &args![part]).f64();
-            let value = (factor * scale) as f32;
+            let value = (x87_step(factor) * scale).single();
             let count = u32::from(e.call(0x008b_4380, &args![part]).u8());
             let place = e.call(0x008d_6f30, &args![this]).u32();
             let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, part));

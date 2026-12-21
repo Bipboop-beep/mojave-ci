@@ -3,6 +3,7 @@ use super::{component_queries, impact_records, FAMILY};
 use crate::{extra_data, scripts};
 use engine_core::prelude::*;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{fistp_chop, x87_div, x87_load32, x87_mul, x87_store32};
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {
@@ -185,7 +186,8 @@ pub fn apply_item_extra(e: &mut Engine, extra: u32, list: u32, health_form: u32)
     let epsilon = f64::from(e.global::<f32>(0x0101_41cc));
     let factor = f64::from(e.mem.f32(extra + 8));
     // The near-equality test is strict. Unordered operands still query health.
-    if epsilon >= e.global::<f64>(0x0101_2060) && (factor - 1.0).abs() < epsilon {
+    if epsilon >= e.global::<f64>(0x0101_2060) && ((x87_step(factor) - 1.0).value()).abs() < epsilon
+    {
         return;
     }
     let health = e.vcall(health_form, 0x10, &args![]).u32();
@@ -633,9 +635,9 @@ fn add_faction_item(e: &mut Engine, form: Ptr, value: u32, reaction: bool) {
         e.mem.set_u32(item.addr(), value);
         let list = if reaction {
             engine_core::typed_call!(
-                crate::ai::FAMILY,
+                engine_core::typed::leaf::FAMILY,
                 0x0071_7e50,
-                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(form.addr() + 0x24))
+                engine_core::typed::leaf::address_plus_4(e, crate::word_as(form.addr() + 0x24))
             )
         } else {
             typed_call!(

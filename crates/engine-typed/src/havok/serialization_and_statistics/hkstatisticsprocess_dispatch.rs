@@ -4,6 +4,7 @@ use crate::havok::convex_hulls::reset_array_header as init_array;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 
 const CONSTRUCTOR_FRAME_SIZE: u32 = 0x5c;
 
@@ -97,7 +98,7 @@ pub fn hk_statistics_process_hk_statistics_process(e: &mut Engine, this: Ptr, so
         // The two `FILD`s: the 63 low bits, and the top bit as an `i64` (`-2^63` or 0) negated.
         let low_part = (u64::from(high & 0x7fff_ffff) << 32 | u64::from(low)) as i64;
         let top_part = (u64::from(high & 0x8000_0000) << 32) as i64;
-        let total = rounded(low_part as f64 + -(top_part as f64));
+        let total = rounded((x87_step(low_part as f64) + -(top_part as f64)).value());
         let numerator = e.mem.f64(THOUSAND);
         let per_tick = store_float(rounded(numerator / total));
         init_array(e, array);

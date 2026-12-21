@@ -665,9 +665,9 @@ pub fn fn_00997cf0(e: &mut Engine, this: Ptr<CombatState>) {
                 second = (second as f64 + second as f64) as f32;
             }
             let margin: f64 = e.global(TWO_HUNDRED_FIFTY_SIX_DOUBLE);
-            if (maximum as f64) < second as f64 + margin {
+            if (maximum as f64) < (x87_step(second as f64) + margin).value() {
                 let margin: f64 = e.global(TWO_HUNDRED_FIFTY_SIX_DOUBLE);
-                maximum = (second as f64 + margin) as f32;
+                maximum = (x87_step(second as f64) + margin).single();
             }
             let first_bits = x87_quiet_bits(first.to_bits());
             let second_bits = x87_quiet_bits(second.to_bits());
@@ -915,7 +915,7 @@ pub fn fn_00997cf0(e: &mut Engine, this: Ptr<CombatState>) {
                 ))
                 .f64();
                 let range = e.get(this, CombatState::fBetterWeaponOutOfRangeDistance) as f64;
-                if range * range > distance {
+                if (x87_step(range) * range).value() > distance {
                     typed_call!(
                         crate::ai::FAMILY,
                         0x0097_f220,
@@ -1101,7 +1101,7 @@ fn update_location_target(
             .into_ret()
             .f32();
             let lt = current_location_target(e, this);
-            let squared = radius as f64 * radius as f64;
+            let squared = (x87_step(radius as f64) * radius as f64).value();
             if e.get(lt, CombatLocationTarget::bNearTarget) != 0 {
                 if distance as f64 > squared {
                     let lt = current_location_target(e, this);
@@ -1116,7 +1116,7 @@ fn update_location_target(
             e.set(lt, CombatLocationTarget::bNearTarget, 0);
             let lt = current_location_target(e, this);
             let minimum = e.get(lt, CombatLocationTarget::fMinDistance) as f64;
-            if (distance as f64) < minimum * minimum {
+            if (distance as f64) < (x87_step(minimum) * minimum).value() {
                 let lt = current_location_target(e, this);
                 e.set(lt, CombatLocationTarget::bNearTarget, 1);
             }
@@ -1171,7 +1171,7 @@ fn update_location_target(
             }
             let first = setting_value_address(e, 0x011c_f45c);
             let second = setting_value_address(e, 0x011c_f45c);
-            let near = e.mem.f32(first) as f64 * e.mem.f32(second) as f64;
+            let near = (x87_step(e.mem.f32(first) as f64) * e.mem.f32(second) as f64).value();
             if (distance as f64) < near {
                 let lt = current_location_target(e, this);
                 let reference = e.get(lt, CombatLocationTarget::pRef);
@@ -1913,7 +1913,7 @@ pub fn fn_009993c0(e: &mut Engine, this: Ptr<CombatState>) {
                         .into_ret()
                         .f64();
                         let hundred: f64 = e.global(HUNDRED_DOUBLE);
-                        let health = health / hundred;
+                        let health = (x87_step(health) / hundred).value();
                         let slot = typed_call!(
                             crate::pathing::FAMILY,
                             0x006b_3160,
@@ -1973,7 +1973,7 @@ pub fn fn_009993c0(e: &mut Engine, this: Ptr<CombatState>) {
                             )
                             .into_ret()
                             .f64();
-                            score = (more + score as f64) as f32;
+                            score = (x87_step(more) + score as f64).single();
                         } else if kind == 0x12
                             && !typed_call!(
                                 crate::ai::FAMILY,
@@ -2459,14 +2459,20 @@ fn rate_weapons(e: &mut Engine, this: Ptr<CombatState>, frame: Ptr, context: Wea
             let range = x87_quiet(e.mem.f32(maximum));
             e.mem.set_f32(entry + 0xc, range);
             let controller = state_controller(e, this);
-            if e.call(0x0070_31c0, &args![controller]).u32() == weapon {
+            if engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_31c0,
+                crate::interface::interface_cpp::fn_007031c0(e, crate::word_as(controller))
+            ) == weapon
+            {
                 let scale = setting_value_address(e, 0x011c_e4ac);
-                let scaled = e.mem.f32(maximum) as f64 * e.mem.f32(scale) as f64;
+                let scaled =
+                    (x87_step(e.mem.f32(maximum) as f64) * e.mem.f32(scale) as f64).value();
                 e.mem.set_f32(maximum, scaled as f32);
             }
             let range = e.mem.f32(maximum) as f64;
             let dps = e.mem.f32(entry + 8);
-            if distance as f64 > range * range {
+            if distance as f64 > (x87_step(range) * range).value() {
                 e.mem.set_u8(entry + 0x10, 0);
                 if best_out_of_range < dps {
                     best_out_of_range = x87_quiet(e.mem.f32(entry + 8));
@@ -2509,14 +2515,14 @@ fn rate_weapons(e: &mut Engine, this: Ptr<CombatState>, frame: Ptr, context: Wea
         let mut score = x87_quiet(e.mem.f32(entry + 8));
         if weapon == e.get(this, CombatState::pCurrentEmbeddedWeapon) {
             let bonus: f64 = e.global(CURRENT_WEAPON_BONUS_DOUBLE);
-            score = (score as f64 + bonus) as f32;
+            score = (x87_step(score as f64) + bonus).single();
         }
         if weapon == best_out_of_range_weapon {
             e.mem.set_u8(entry + 0x10, 1);
         }
         if e.mem.u8(entry + 0x10) == 0 {
             let divisor: f64 = e.global(OUT_OF_RANGE_DIVISOR_DOUBLE);
-            score = (score as f64 / divisor) as f32;
+            score = (x87_step(score as f64) / divisor).single();
             let range = e.mem.f32(entry + 0xc);
             if e.get(this, CombatState::fBetterWeaponOutOfRangeDistance) < range
                 && best_in_range < e.mem.f32(entry + 8)
@@ -2909,7 +2915,11 @@ fn find_location_of_kind(e: &mut Engine, this: Ptr<CombatState>, context: FindCo
         }
         2 | 4 | 5 => {
             let controller = state_controller(e, this);
-            let weapon = e.call(0x0070_31c0, &args![controller]).u32();
+            let weapon = engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_31c0,
+                crate::interface::interface_cpp::fn_007031c0(e, crate::word_as(controller))
+            );
             typed_call!(
                 crate::ai::FAMILY,
                 0x0099_b8e0,
@@ -3040,7 +3050,7 @@ fn find_location_of_kind(e: &mut Engine, this: Ptr<CombatState>, context: FindCo
                     )
                     .into_ret()
                     .f64();
-                    let sum = (mine + theirs) as f32;
+                    let sum = (x87_step(mine) + theirs).single();
                     typed_call!(
                         crate::magic::FAMILY,
                         0x0081_9a50,
@@ -3236,9 +3246,9 @@ fn find_location_of_kind(e: &mut Engine, this: Ptr<CombatState>, context: FindCo
             )
             .into_ret()
             .f64();
-            let sum = reach + size;
+            let sum = (x87_step(reach) + size).value();
             let extra = setting_value(e, 0x011c_f914);
-            let radius = (extra as f64 + sum) as f32;
+            let radius = (x87_step(extra as f64) + sum).single();
             typed_call!(
                 crate::magic::FAMILY,
                 0x0081_9a50,
@@ -3684,7 +3694,7 @@ pub fn fn_0099b8e0(
             e.set(search_info, CombatCoverSearchInfo::ePreviousCoverState, 0);
             if kind == e.mem.u32(cover + 4) {
                 let two: f64 = e.global(TWO_DOUBLE);
-                let half = (half_base as f64 / two) as f32;
+                let half = (x87_step(half_base as f64) / two).single();
                 let key = e.mem.u32(cover + 0x68);
                 let keeps = typed_call!(
                     crate::ai::FAMILY,
@@ -4091,7 +4101,9 @@ pub fn fn_0099b8e0(
                     )
                     .into_ret()
                     .u32();
-                    let seconds = now.wrapping_sub(moved) as f64 / e.global::<f64>(THOUSAND_DOUBLE);
+                    let seconds = (x87_step(now.wrapping_sub(moved) as f64)
+                        / e.global::<f64>(THOUSAND_DOUBLE))
+                    .value();
                     if seconds < e.global::<f64>(THREE_DOUBLE) {
                         e.mem.set_u8(entry + 0x52, 1);
                         index += 1;
@@ -4635,7 +4647,7 @@ pub fn fn_0099c230(e: &mut Engine, this: Ptr<CombatState>, check: CoverCheck) ->
             .f32();
             e.mem.set_f32(distance, squared);
             let squared = e.mem.f32(distance) as f64;
-            if squared > maximum_distance as f64 * maximum_distance as f64 {
+            if squared > (x87_step(maximum_distance as f64) * maximum_distance as f64).value() {
                 reason = 7;
                 typed_call!(
                     crate::forms::FAMILY,
@@ -4644,7 +4656,7 @@ pub fn fn_0099c230(e: &mut Engine, this: Ptr<CombatState>, check: CoverCheck) ->
                 );
                 continue;
             }
-            if squared < minimum_distance as f64 * minimum_distance as f64 {
+            if squared < (x87_step(minimum_distance as f64) * minimum_distance as f64).value() {
                 reason = 8;
                 typed_call!(
                     crate::forms::FAMILY,
@@ -4736,7 +4748,7 @@ pub fn fn_0099c230(e: &mut Engine, this: Ptr<CombatState>, check: CoverCheck) ->
                 )
                 .into_ret()
                 .f64();
-                travel_time = (length / speed) as f32;
+                travel_time = (x87_step(length) / speed).single();
             }
             if threat_at(e, point, mover, travel_time) {
                 reason = 0xb;

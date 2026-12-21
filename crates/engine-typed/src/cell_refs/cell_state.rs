@@ -6494,7 +6494,7 @@ pub fn tes_object_cell_render_test_cell(e: &mut Engine, cell: Ptr, config: Ptr, 
                                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
                             typed_call!(crate::pathing::FAMILY,0x0055_8220,crate::pathing::navmesh::center(e,Ptr::new(mesh),centre.cast(),crate::word_as(triangle)); inline);
                             let lift: f64 = e.global(TRIANGLE_LIFT);
-                            let height = crate::native::to_float(f64::from(e.mem.f32(centre.addr() + 8)) + lift);
+                            let height = (x87_step(f64::from(e.mem.f32(centre.addr() + 8))) + lift).single();
                             e.mem.set_f32(centre.addr() + 8, height);
                             if !typed_call!(crate::cell_refs::FAMILY, 0x0055_8330, crate::cell_refs::cell_state::render_test_views(e, cell, centre.cast(), config)) {
                                 passed = false;
@@ -6556,14 +6556,14 @@ pub fn render_test_views(e: &mut Engine, cell: Ptr, position: Ptr, config: Ptr) 
         for _ in 0..3 {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, x_rotation));
             let factor: f64 = e.global(DEGREES_TO_RADIANS);
-            let angle = crate::native::to_float(f64::from(x_degrees) * factor);
+            let angle = (x87_step(f64::from(x_degrees)) * factor).single();
             engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation(e, crate::word_as(x_rotation), crate::word_as(angle)); registers x_rotation, angle);
             x_degrees -= 0x2d;
             let mut z_degrees = 0i32;
             for _ in 0..8 {
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, z_rotation));
                 let factor: f64 = e.global(DEGREES_TO_RADIANS);
-                let angle = crate::native::to_float(f64::from(z_degrees) * factor);
+                let angle = (x87_step(f64::from(z_degrees)) * factor).single();
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_0c90, crate::cell_refs::bgsdecalmanager::fn_004a0c90(e, crate::word_as(z_rotation), crate::word_as(angle)));
                 z_degrees += 0x2d;
                 engine_core::typed_call!(

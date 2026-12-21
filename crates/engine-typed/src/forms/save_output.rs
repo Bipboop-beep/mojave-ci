@@ -8,6 +8,7 @@ use super::{
     FAMILY,
 };
 use crate::{ai, cell_refs, crt, dispatch, facegen, magic, main_unit, save};
+use engine_core::x87::x87_step;
 use engine_core::{prelude::*, save_picture, typed::leaf, x87::x87_store32};
 const FORMAT: u32 = 0x0040_6d00;
 const EMPTY: u32 = 0x0101_1584;
@@ -170,7 +171,9 @@ fn capture_save_picture(e: &mut Engine, game: Ptr, frame: Ptr) -> Picture {
             0x004d_c1f0,
             cell_refs::fields::renderer_read_render_width(e)
         );
-        let aspect = f32::from_bits(x87_store32(f64::from(width) / f64::from(height)));
+        let aspect = f32::from_bits(x87_store32(
+            (x87_step(f64::from(width)) / f64::from(height)).value(),
+        ));
         let rows = typed_call!(
             crt::FAMILY,
             0x00ec_62c0,

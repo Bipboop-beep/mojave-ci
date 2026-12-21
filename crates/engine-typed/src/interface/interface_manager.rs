@@ -1202,14 +1202,16 @@ pub fn interface_manager_construct(
         // One interface unit in world distance: half the screen width over
         // the first angle function, times the second.
         let angle: f32 = e.global(ONE_TO_ONE_ANGLE);
-        let half_width = typed_call!(
-            crate::interface::FAMILY,
-            0x0071_5d40,
-            crate::interface::interface_manager::interface_manager_get_screen_width(e)
-        )
-        .into_ret()
-        .f64()
-            / e.global::<f64>(TWO);
+        let half_width = (x87_step(
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0071_5d40,
+                crate::interface::interface_manager::interface_manager_get_screen_width(e)
+            )
+            .into_ret()
+            .f64(),
+        ) / e.global::<f64>(TWO))
+        .value();
         let first = typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_44b0,
@@ -1217,7 +1219,7 @@ pub fn interface_manager_construct(
         )
         .into_ret()
         .f64();
-        let ratio = (half_width / first) as f32;
+        let ratio = (x87_step(half_width) / first).single();
         let second = typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_4470,
@@ -1228,7 +1230,7 @@ pub fn interface_manager_construct(
         e.set(
             this,
             InterfaceManager::fOneToOneDistance,
-            (second * ratio as f64) as f32,
+            (x87_step(second) * ratio as f64).single(),
         );
 
         if ni_pointer_get(e, base + 0xac) == 0 {
@@ -1556,7 +1558,11 @@ pub fn interface_manager_destruct(e: &mut Engine, this: Ptr<InterfaceManager>) {
         0x007a_a480,
         crate::interface::framed::messagemenu_initialize_globals(e)
     );
-    e.call(CLEAR_TEMP_MODEL, &args![]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_7820,
+        crate::interface::interface_cpp_p2::interface_clear_temp_model(e)
+    );
     let pipboy = e.get(this, InterfaceManager::pPipboy);
     if pipboy != 0 {
         delete_virtual(e, pipboy);
@@ -1645,8 +1651,18 @@ pub fn interface_manager_destruct(e: &mut Engine, this: Ptr<InterfaceManager>) {
 /// rounds to the thread's precision, 24 bits here: Init runs after main created the device
 /// (0086b028 before 0086b078). At 24 bits 1 / f32(1280 / 768) rounds to 0.6000000238.
 fn limit_string_lists_on_wide_screens(e: &mut Engine) {
-    let width = e.call(GET_DESKTOP_WIDTH, &args![]).f64();
-    let height = e.call(GET_DESKTOP_HEIGHT, &args![]).f64();
+    let width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_6e50,
+        crate::interface::interface_cpp_p2::fn_00706e50(e)
+    ))
+    .f64();
+    let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_6e20,
+        crate::interface::interface_cpp_p2::fn_00706e20(e)
+    ))
+    .f64();
     let ratio = f64::from(f32::from_bits(x87_store32(x87_div(width, height))));
     let widescreen: f64 = e.global(WIDESCREEN_RATIO);
     let inverse: f64 = e.global(WIDESCREEN_INVERSE_RATIO);
@@ -1685,7 +1701,12 @@ pub fn interface_manager_init(e: &mut Engine, this: Ptr<InterfaceManager>, load_
             );
         }
         let root = construct_new(e, OPERATOR_NEW, 0x3c, |e, block| {
-            e.call(MENU_ROOT_TILE_CONSTRUCT, &args![block]).ptr()
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_9840,
+                crate::interface::interface_cpp_p2::fn_00709840(e, crate::word_as(block))
+            ))
+            .ptr()
         });
         e.set(this, InterfaceManager::pMenusRoot, root.addr());
         let root = e.get(this, InterfaceManager::pMenusRoot);
@@ -1766,7 +1787,7 @@ pub fn interface_manager_init(e: &mut Engine, this: Ptr<InterfaceManager>, load_
         .u32();
         let fraction: f32 = e.mem.f32(holder);
         let scale: f64 = e.global(TWO_FIFTY_FIVE);
-        let alpha = (fraction as f64 * scale) as f32;
+        let alpha = (x87_step(fraction as f64) * scale).single();
         let trait_id = typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_1860,
@@ -1914,7 +1935,15 @@ pub fn interface_manager_init(e: &mut Engine, this: Ptr<InterfaceManager>, load_
                 0x0055_85e0,
                 crate::scene::frame::held_at_8(e, crate::word_as(this))
             );
-            e.call(SET_DEBUG_TEXT_VISIBLE, &args![this, 0u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_3060,
+                crate::interface::interface_cpp::fn_00703060(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(0u32)
+                )
+            );
             let pipboy = construct_new(e, OPERATOR_NEW, 0x170, |e, block| {
                 typed_call!(
                     crate::interface::FAMILY,
@@ -1927,7 +1956,15 @@ pub fn interface_manager_init(e: &mut Engine, this: Ptr<InterfaceManager>, load_
             e.set(this, InterfaceManager::pPipboy, pipboy.addr());
             e.set(this, InterfaceManager::bFirstInit, 1);
             if load_text_table != 0 {
-                e.call(LOADING_MENU_CREATE, &args![0u32, 0u32]);
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_5e00,
+                    crate::interface::interface_cpp_p2::interface_create_loading_menu(
+                        e,
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
+                );
             }
             typed_call!(
                 crate::dispatch::FAMILY,
@@ -2384,7 +2421,11 @@ fn idle_cursor_visibility(e: &mut Engine, this: Ptr<InterfaceManager>) {
     .into_ret()
     .bool()
     {
-        if !e.call(IS_CONSOLE_VISIBLE, &args![]).bool() {
+        if !engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_3d50,
+            crate::interface::interface_cpp::interface_is_console_visible(e)
+        ) {
             e.set(this, InterfaceManager::bShowMouse, 0);
             set_cursor_hidden(e, this, false);
         } else {
@@ -2484,7 +2525,12 @@ fn idle_pointer_blocked(e: &mut Engine, _this: Ptr<InterfaceManager>) -> bool {
 
 /// `Interface::IsTopMenuID(id)` (Xbox PDB, `cdecl`).
 fn is_top_menu(e: &mut Engine, id: u32) -> bool {
-    e.call(IS_TOP_MENU_ID, &args![id]).bool()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_2450,
+        crate::interface::interface_cpp::interface_is_top_menu_id(e, crate::word_as(id))
+    ))
+    .bool()
 }
 
 /// Part of `Idle`: when the menu mode differs from the one last seen
@@ -2556,7 +2602,11 @@ fn idle_hud_mode(e: &mut Engine, this: Ptr<InterfaceManager>) {
             )
             .into_ret()
             .u32();
-            e.call(AUDIO_UNPAUSE_TYPE_4000_0000, &args![audio]);
+            engine_core::typed_call!(
+                crate::audio::FAMILY,
+                0x0070_bbc0,
+                crate::audio::bsaudio::bs_audio_un_pause_all_of_type(e, crate::word_as(audio))
+            );
         }
         let player = e.global::<u32>(PLAYER_SINGLETON);
         let hud_mode = if e.vcall(player, 0x22c, &args![0u32]).bool() {
@@ -2888,11 +2938,19 @@ fn idle_menu_cursor_and_focus(e: &mut Engine, this: Ptr<InterfaceManager>) {
     .into_ret()
     .bool();
     if controller && e.get(this, InterfaceManager::bShowMouse) == 0 {
-        if !e.call(IS_CONSOLE_VISIBLE, &args![]).bool() {
+        if !engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_3d50,
+            crate::interface::interface_cpp::interface_is_console_visible(e)
+        ) {
             e.set(this, InterfaceManager::bMouseInMotion, 0);
         }
     } else {
-        let loading = e.call(IS_IN_GAME_LOADING_MENU_OPEN, &args![]).bool();
+        let loading = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_5ea0,
+            crate::interface::interface_cpp_p2::interface_is_in_game_loading_menu_open(e)
+        );
         if loading
             && !typed_call!(
                 crate::dispatch::FAMILY,
@@ -3115,7 +3173,8 @@ fn accumulate_held_time(e: &mut Engine, this: Ptr<InterfaceManager>, held: u32) 
         )
         .into_ret()
         .f64();
-        let total = frame_time + e.get(this, InterfaceManager::fMouseHeldTime) as f64;
+        let total =
+            (x87_step(frame_time) + e.get(this, InterfaceManager::fMouseHeldTime) as f64).value();
         e.set(this, InterfaceManager::fMouseHeldTime, total as f32);
     }
 }
@@ -3250,7 +3309,7 @@ fn idle_pick(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut IdleState)
         let offset_x = typed_call!(
             crate::crt::FAMILY,
             0x00ec_62c0,
-            crate::crt::math::ftol2_sse(e, x as f64 - offset)
+            crate::crt::math::ftol2_sse(e, (x87_step(x as f64) - offset).value())
         )
         .into_ret()
         .i32();
@@ -3267,7 +3326,7 @@ fn idle_pick(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut IdleState)
         let offset_y = typed_call!(
             crate::crt::FAMILY,
             0x00ec_62c0,
-            crate::crt::math::ftol2_sse(e, y as f64 - offset)
+            crate::crt::math::ftol2_sse(e, (x87_step(y as f64) - offset).value())
         )
         .into_ret()
         .i32();
@@ -3493,7 +3552,11 @@ fn idle_enter_leave(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut Idl
         e.site(0x0070_d642, &[this.addr()]);
     }
     if e.get(this, InterfaceManager::bMouseInMotion) != 0 {
-        e.call(CLEAR_MOUSE_OVER_TARGET, &args![this]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_6cb0,
+            crate::interface::interface_cpp_p2::fn_00706cb0(e, crate::word_as(this))
+        );
     }
 }
 
@@ -3505,10 +3568,19 @@ fn idle_menu_key_state(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut 
     if !pointer_shown(e, this) {
         return;
     }
-    if e.call(RENDERED_MENU_OR_PIPBOY, &args![this]).u32() == 0 {
+    if engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_7af0,
+        crate::interface::interface_cpp_p2::fn_00707af0(e, crate::word_as(this))
+    ) == 0
+    {
         e.mem.set_u8(this.addr() + 0x4b4, 0);
     }
-    let current = e.call(RENDERED_MENU_OR_PIPBOY, &args![this]).u32();
+    let current = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_7af0,
+        crate::interface::interface_cpp_p2::fn_00707af0(e, crate::word_as(this))
+    );
     let pipboy = typed_call!(
         crate::interface::FAMILY,
         0x0070_4370,
@@ -3608,7 +3680,15 @@ fn idle_play_menu_mode_sound(e: &mut Engine, this: Ptr<InterfaceManager>) {
                     0x00ad_8830,
                     crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
                 );
-                e.call(SET_STATS_MENU_VISIBLE, &args![1u32, 0u32]);
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_4c10,
+                    crate::interface::interface_cpp::interface_set_stats_menu_visible(
+                        e,
+                        crate::word_as(1u32),
+                        crate::word_as(0u32)
+                    )
+                );
             }
             2 => {
                 typed_call!(
@@ -3616,7 +3696,16 @@ fn idle_play_menu_mode_sound(e: &mut Engine, this: Ptr<InterfaceManager>) {
                     0x00ad_8830,
                     crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
                 );
-                e.call(SET_INVENTORY_MENU_VISIBLE, &args![1u32, 0u32, 1u32]);
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_48f0,
+                    crate::interface::interface_cpp::interface_set_inventory_menu_visible(
+                        e,
+                        crate::word_as(1u32),
+                        crate::word_as(0u32),
+                        crate::word_as(1u32)
+                    )
+                );
             }
             3 => {
                 typed_call!(
@@ -3624,7 +3713,15 @@ fn idle_play_menu_mode_sound(e: &mut Engine, this: Ptr<InterfaceManager>) {
                     0x00ad_8830,
                     crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
                 );
-                e.call(SET_MAP_MENU_VISIBLE, &args![1u32, 0u32]);
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_4170,
+                    crate::interface::interface_cpp::interface_set_map_menu_visible(
+                        e,
+                        crate::word_as(1u32),
+                        crate::word_as(0u32)
+                    )
+                );
             }
             _ => {
                 typed_call!(
@@ -4834,7 +4931,11 @@ fn idle_start_menu_key(e: &mut Engine, this: Ptr<InterfaceManager>) {
     .into_ret()
     .bool()
         && is_top_menu(e, 0x3f5)
-        && e.call(IS_TOP_MENU_FADED_IN, &args![]).bool()
+        && engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_24e0,
+            crate::interface::interface_cpp::interface_is_top_menu_faded_in(e)
+        )
     {
         let top = typed_call!(
             crate::interface::FAMILY,
@@ -4878,10 +4979,7 @@ fn idle_start_menu_key(e: &mut Engine, this: Ptr<InterfaceManager>) {
         .into_ret()
         .bool()
         {
-            e.call(
-                QUEUE_MENU_CREATE,
-                &args![6u32, 0u32, 0u32, 0u32, 1u32, 0u32],
-            );
+            engine_core::typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, crate::word_as(6u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(1u32)); words 6u32, 0u32, 0u32, 0u32, 1u32 ; unused 0u32);
         }
     }
 }
@@ -4935,11 +5033,36 @@ fn idle_pipboy_hot_keys(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut
         if menu as f64 == shown {
             e.inline_helper().call(0x0070_f690, &args![this, 0u32]);
         } else if menu == 0x3ea {
-            e.call(SET_INVENTORY_MENU_VISIBLE, &args![1u32, 0u32, 1u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_48f0,
+                crate::interface::interface_cpp::interface_set_inventory_menu_visible(
+                    e,
+                    crate::word_as(1u32),
+                    crate::word_as(0u32),
+                    crate::word_as(1u32)
+                )
+            );
         } else if menu == 0x3eb {
-            e.call(SET_STATS_MENU_VISIBLE, &args![1u32, 0u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_4c10,
+                crate::interface::interface_cpp::interface_set_stats_menu_visible(
+                    e,
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         } else if menu == 0x3ff {
-            e.call(SET_MAP_MENU_VISIBLE, &args![1u32, 0u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_4170,
+                crate::interface::interface_cpp::interface_set_map_menu_visible(
+                    e,
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
     }
 }
@@ -5023,7 +5146,11 @@ pub fn interface_manager_update_pipboy(e: &mut Engine, this: Ptr<InterfaceManage
                     pipboy_pose_reached(e, this, player, &mut animation);
                 }
             } else {
-                let pipboy = e.call(GET_PIPBOY_STATIC, &args![]).u32();
+                let pipboy = engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_5990,
+                    crate::interface::interface_cpp::interface_get_pipboy(e)
+                );
                 typed_call!(
                     crate::interface::FAMILY,
                     0x007f_a7a0,
@@ -5081,7 +5208,11 @@ pub fn interface_manager_update_pipboy(e: &mut Engine, this: Ptr<InterfaceManage
             .i32())
                 >= 0
             {
-                let pipboy = e.call(GET_PIPBOY_STATIC, &args![]).u32();
+                let pipboy = engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_5990,
+                    crate::interface::interface_cpp::interface_get_pipboy(e)
+                );
                 typed_call!(
                     crate::interface::FAMILY,
                     0x007f_a7a0,
@@ -5151,7 +5282,14 @@ pub fn interface_manager_update_pipboy(e: &mut Engine, this: Ptr<InterfaceManage
                     )
                     .into_ret()
                     .u32();
-                    e.call(AUDIO_UNPAUSE_TYPE_4000_0000, &args![audio]);
+                    engine_core::typed_call!(
+                        crate::audio::FAMILY,
+                        0x0070_bbc0,
+                        crate::audio::bsaudio::bs_audio_un_pause_all_of_type(
+                            e,
+                            crate::word_as(audio)
+                        )
+                    );
                 }
                 e.set(this, InterfaceManager::field_4bc, 5);
             }
@@ -5279,7 +5417,11 @@ fn pipboy_raise(e: &mut Engine, this: Ptr<InterfaceManager>, player: u32) {
             crate::word_as(-1i32)
         )
     );
-    let pipboy = e.call(GET_PIPBOY_STATIC, &args![]).u32();
+    let pipboy = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_5990,
+        crate::interface::interface_cpp::interface_get_pipboy(e)
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x007f_a7a0,
@@ -5358,7 +5500,11 @@ fn pipboy_raise(e: &mut Engine, this: Ptr<InterfaceManager>, player: u32) {
             crate::word_as(1u32)
         )
     );
-    e.call(INTERFACE_SHOW_MENUS, &args![]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_3500,
+        crate::interface::interface_cpp::interface_show_menus(e)
+    );
     e.set(this, InterfaceManager::field_4bc, 2);
 }
 
@@ -5513,7 +5659,7 @@ fn pipboy_pose_reached(
     )
     .into_ret()
     .f64();
-    time = (group_time + time as f64) as f32;
+    time = (x87_step(group_time) + time as f64).single();
     typed_call!(
         crate::animation::FAMILY,
         0x0049_1180,
@@ -5923,7 +6069,15 @@ pub fn interface_manager_do_gamepad_event(e: &mut Engine, this: Ptr<InterfaceMan
             });
         }
         if event != 0 && event != 4 && event != 3 && event != 1 && event != 2 {
-            e.call(KEY_REPEAT_00705B10, &args![this, 0u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_5b10,
+                crate::interface::interface_cpp_p2::fn_00705b10(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(0u32)
+                )
+            );
         }
     }
     let menu_manager = typed_call!(
@@ -7044,7 +7198,7 @@ fn set_repeat_time(e: &mut Engine, this: Ptr<InterfaceManager>, holder: u32) {
     .into_ret()
     .u32();
     let delay = e.mem.f32(delay_ptr) as f64;
-    let time = (delay + tick as f64) as i64 as u32;
+    let time = ((x87_step(delay) + tick as f64).value()) as i64 as u32;
     e.set(this, InterfaceManager::uGamepadRepeatStartTime, time);
 }
 
@@ -7791,7 +7945,7 @@ fn pick_furniture_lines(e: &mut Engine, text: Ptr, pick: u32, y: &mut i32, line_
     let degrees = typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,
-        crate::crt::math::ftol2_sse(e, z * factor)
+        crate::crt::math::ftol2_sse(e, (x87_step(z) * factor).value())
     )
     .into_ret()
     .i32();
@@ -7919,7 +8073,10 @@ fn pick_furniture_lines(e: &mut Engine, text: Ptr, pick: u32, y: &mut i32, line_
                 let degrees = typed_call!(
                     crate::crt::FAMILY,
                     0x00ec_62c0,
-                    crate::crt::math::ftol2_sse(e, angle * e.global::<f64>(RADIANS_TO_DEGREES))
+                    crate::crt::math::ftol2_sse(
+                        e,
+                        (x87_step(angle) * e.global::<f64>(RADIANS_TO_DEGREES)).value()
+                    )
                 )
                 .into_ret()
                 .i32();
@@ -8412,7 +8569,7 @@ pub fn fn_007118d0(e: &mut Engine, this: Ptr<InterfaceManager>) {
         let moved_x = x87_add(moved, x87_m32(old[0].to_bits())) as f32;
         let half_width = clamp_edge(e, moved_x, EDGE_RIGHT, EDGE_LEFT);
         let tilt = tile_get_float(e, e.get(this, InterfaceManager::pCursor), 0xfad);
-        let moved_y_part = tilt * e.global::<f64>(CURSOR_TILT_SCALE);
+        let moved_y_part = (x87_step(tilt) * e.global::<f64>(CURSOR_TILT_SCALE)).value();
         let height = typed_call!(
             crate::interface::FAMILY,
             0x0071_5da0,
@@ -8458,7 +8615,12 @@ pub fn fn_007118d0(e: &mut Engine, this: Ptr<InterfaceManager>) {
                 e.mem.set_f32(this.addr() + 0x2c + 4 * i as u32, *v);
             }
             e.set(this, InterfaceManager::bMouseInMotion, 1);
-            let desktop_width = e.call(GET_DESKTOP_WIDTH, &args![]).f64();
+            let desktop_width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_6e50,
+                crate::interface::interface_cpp_p2::fn_00706e50(e)
+            ))
+            .f64();
             let width = typed_call!(
                 crate::interface::FAMILY,
                 0x0071_5d40,
@@ -8467,7 +8629,12 @@ pub fn fn_007118d0(e: &mut Engine, this: Ptr<InterfaceManager>) {
             .into_ret()
             .f64();
             let cursor_x = x87_m32(e.mem.u32(this.addr() + 0x2c));
-            let desktop_width_again = e.call(GET_DESKTOP_WIDTH, &args![]).f64();
+            let desktop_width_again = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_6e50,
+                crate::interface::interface_cpp_p2::fn_00706e50(e)
+            ))
+            .f64();
             let two: f64 = e.global(TWO);
             // 711c97..711cbd.
             let product = x87_mul(x87_div(desktop_width, width), cursor_x);
@@ -8479,10 +8646,21 @@ pub fn fn_007118d0(e: &mut Engine, this: Ptr<InterfaceManager>) {
                 this.addr() + 0x3c,
                 (x87_step(tilt) * e.global::<f64>(CURSOR_TILT_SCALE)).single(),
             );
-            let desktop_height = e.call(GET_DESKTOP_HEIGHT, &args![]).f64();
+            let desktop_height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_6e20,
+                crate::interface::interface_cpp_p2::fn_00706e20(e)
+            ))
+            .f64();
             // 711cdc..711d12.
             let half_height = x87_div(desktop_height, e.global::<f64>(TWO));
-            let desktop_height_again = e.call(GET_DESKTOP_HEIGHT, &args![]).f64();
+            let desktop_height_again =
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_6e20,
+                    crate::interface::interface_cpp_p2::fn_00706e20(e)
+                ))
+                .f64();
             let screen_height = typed_call!(
                 crate::interface::FAMILY,
                 0x0071_5da0,
@@ -8547,7 +8725,7 @@ fn clamp_edge(e: &mut Engine, value: f32, high: u32, low: u32) -> f32 {
     } else {
         e.global::<f64>(ONE_DOUBLE)
     };
-    let upper = (high_edge + margin) as f32;
+    let upper = (x87_step(high_edge) + margin).single();
     let min = typed_call!(
         crate::draw_f::FAMILY,
         0x0040_ebd0,
@@ -8556,7 +8734,7 @@ fn clamp_edge(e: &mut Engine, value: f32, high: u32, low: u32) -> f32 {
     .into_ret()
     .f32();
     let low_edge = e.call(low, &args![]).f64();
-    let lower = (low_edge + margin) as f32;
+    let lower = (x87_step(low_edge) + margin).single();
     typed_call!(
         crate::draw_f::FAMILY,
         0x0040_4010,
@@ -8632,7 +8810,7 @@ pub fn interface_manager_recursive_fade(
                 return;
             }
             let opacity = tile_get_float(e, tile, 0xfa9);
-            alpha = (opacity / e.global::<f64>(TWO_FIFTY_FIVE)) as f32;
+            alpha = (x87_step(opacity) / e.global::<f64>(TWO_FIFTY_FIVE)).single();
         }
         // Virtual slot `0x1c` is the node's geometry view.
         let geometry = e.vcall(node, 0x1c, &args![]).u32();
@@ -8867,11 +9045,11 @@ fn pick_tile_search(
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, direction));
             // The pointer position (`+0x38`, `+0x40`) kept inside the
             // desktop.
-            let desktop_width = e.call(GET_DESKTOP_WIDTH, &args![]).f32();
+            let desktop_width = engine_core::typed_call!(crate::interface::FAMILY, 0x0070_6e50, crate::interface::interface_cpp_p2::fn_00706e50(e));
             let x = e.mem.f32(base + 0x38);
             let x = typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(0.0f32), crate::word_as(x))).into_ret().f32();
             let mut x = typed_call!(crate::draw_f::FAMILY, 0x0040_ebd0, crate::draw_f::helpers::float_min(e, crate::word_as(x), crate::word_as(desktop_width))).into_ret().f32();
-            let desktop_height = e.call(GET_DESKTOP_HEIGHT, &args![]).f32();
+            let desktop_height = engine_core::typed_call!(crate::interface::FAMILY, 0x0070_6e20, crate::interface::interface_cpp_p2::fn_00706e20(e));
             let y = e.mem.f32(base + 0x40);
             let y = typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(0.0f32), crate::word_as(y))).into_ret().f32();
             let mut y = typed_call!(crate::draw_f::FAMILY, 0x0040_ebd0, crate::draw_f::helpers::float_min(e, crate::word_as(y), crate::word_as(desktop_height))).into_ret().f32();
@@ -9176,14 +9354,28 @@ fn pick_tile_results(
                     if e.mem.u8(setting) != 0
                         && e.get(this, InterfaceManager::bMouseOverRenderedMenu) != 0
                     {
-                        let width = e.call(REAL_SCREEN_WIDTH, &args![]).f64();
-                        let reference = e.call(SCREEN_WIDTH_CONSTANT, &args![]).f64();
-                        let scale = (width / reference) as f32;
+                        let width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                            crate::interface::FAMILY,
+                            0x0070_6e40,
+                            crate::interface::interface_cpp_p2::interface_get_real_screen_width(e)
+                        ))
+                        .f64();
+                        let reference =
+                            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                                crate::interface::FAMILY,
+                                0x0070_6e80,
+                                crate::interface::interface_cpp_p2::fn_00706e80(e)
+                            ))
+                            .f64();
+                        let scale = (x87_step(width) / reference).single();
                         for slot in [0usize, 2, 1, 3] {
                             bounds[slot] = typed_call!(
                                 crate::crt::FAMILY,
                                 0x00ec_62c0,
-                                crate::crt::math::ftol2_sse(e, bounds[slot] as f64 * scale as f64)
+                                crate::crt::math::ftol2_sse(
+                                    e,
+                                    (x87_step(bounds[slot] as f64) * scale as f64).value()
+                                )
                             )
                             .into_ret()
                             .i32();
@@ -9388,7 +9580,7 @@ pub fn interface_manager_create_scene_graph(
         .into_ret()
         .u32();
         let ratio = (width as f64 / height as f64) as f32;
-        let aspect = (ratio as f64 / e.global::<f64>(ASPECT_DIVISOR)) as f32;
+        let aspect = (x87_step(ratio as f64) / e.global::<f64>(ASPECT_DIVISOR)).single();
         e.set(this, InterfaceManager::field_4d0, aspect);
         let (right, top) = e.with_stack(0x1c, |e, frustum| {
             typed_call!(
@@ -9403,7 +9595,7 @@ pub fn interface_manager_create_scene_graph(
             e.mem.set_u8(frustum.addr() + 0x18, 1);
             e.mem.set_f32(frustum.addr(), 0.0);
             let horizontal: f64 = e.global(CURSOR_HORIZONTAL_SCALE);
-            let right = (aspect as f64 * horizontal) as f32;
+            let right = (x87_step(aspect as f64) * horizontal).single();
             e.mem.set_f32(frustum.addr() + 4, right);
             let top: f32 = e.global(FRUSTUM_TOP);
             e.mem.set_f32(frustum.addr() + 8, top);
@@ -9431,8 +9623,8 @@ pub fn interface_manager_create_scene_graph(
         });
         // The camera is moved so that the frustum is centred.
         let half: f64 = e.global(HALF);
-        let across = (-(right as f64) * half) as f32;
-        let down = (-(top as f64) * half) as f32;
+        let across = (-x87_step(right as f64) * half).single();
+        let down = (-x87_step(top as f64) * half).single();
         e.with_stack(0xc, |e, position| {
             let position = typed_call!(
                 leaf::FAMILY,
@@ -9799,9 +9991,15 @@ pub fn fn_007134d0(e: &mut Engine, this: Ptr<InterfaceManager>, culling: u32, _u
         if multithreaded(e) {
             wait_rendering_stage(e);
         } else {
-            if !e.call(MENU_MODE_IS_NOT_ONE, &args![this]).bool()
-                && !e.call(IS_IN_GAME_LOADING_MENU_OPEN, &args![]).bool()
-            {
+            if !engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_23a0,
+                crate::interface::interface_cpp::fn_007023a0(e, crate::word_as(this))
+            ) && !engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_5ea0,
+                crate::interface::interface_cpp_p2::interface_is_in_game_loading_menu_open(e)
+            ) {
                 typed_call!(
                     crate::interface::FAMILY,
                     0x0071_3c70,
@@ -9811,10 +10009,24 @@ pub fn fn_007134d0(e: &mut Engine, this: Ptr<InterfaceManager>, culling: u32, _u
                     )
                 );
             }
-            if e.call(MENU_PREDICATE_007079F0, &args![this]).bool()
-                && !e.call(IS_IN_GAME_LOADING_MENU_OPEN, &args![]).bool()
-            {
-                e.call(ISOLATE_MENU_ELEMENTS, &args![0u32, 0u32]);
+            if engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_79f0,
+                crate::interface::interface_cpp_p2::fn_007079f0(e, crate::word_as(this))
+            ) && !engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_5ea0,
+                crate::interface::interface_cpp_p2::interface_is_in_game_loading_menu_open(e)
+            ) {
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_2c80,
+                    crate::interface::interface_cpp::interface_isolate_menu_elements(
+                        e,
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
+                );
             }
         }
         let first = typed_call!(
@@ -9900,13 +10112,31 @@ pub fn fn_007134d0(e: &mut Engine, this: Ptr<InterfaceManager>, culling: u32, _u
         hide_shown_menu(e, first);
         hide_shown_menu(e, second);
         hide_shown_menu(e, third);
-        if e.call(MENU_PREDICATE_007079F0, &args![this]).bool()
-            && !e.call(IS_IN_GAME_LOADING_MENU_OPEN, &args![]).bool()
-        {
-            e.call(RESTORE_MENU_ELEMENTS, &args![]);
+        if engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_79f0,
+            crate::interface::interface_cpp_p2::fn_007079f0(e, crate::word_as(this))
+        ) && !engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_5ea0,
+            crate::interface::interface_cpp_p2::interface_is_in_game_loading_menu_open(e)
+        ) {
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_2dd0,
+                crate::interface::interface_cpp::interface_restore_menu_elements(e)
+            );
         }
         if setting_flag(e, SETTING_HOLDER_011D8AB0) {
-            e.call(ISOLATE_MENU_ELEMENTS, &args![1u32, 0u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_2c80,
+                crate::interface::interface_cpp::interface_isolate_menu_elements(
+                    e,
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
             let scene = typed_call!(
                 crate::ai_queries::FAMILY,
                 0x007f_a950,
@@ -9916,7 +10146,11 @@ pub fn fn_007134d0(e: &mut Engine, this: Ptr<InterfaceManager>, culling: u32, _u
             .u32();
             accumulate_menus(e, this, scene, culling);
             finish_menus(e, this, scene, culling);
-            e.call(RESTORE_MENU_ELEMENTS, &args![]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_2dd0,
+                crate::interface::interface_cpp::interface_restore_menu_elements(e)
+            );
         }
     } else if !setting_flag(e, SETTING_HOLDER_011D8BA0) && !setting_flag(e, SETTING_HOLDER_011DB2CC)
     {
@@ -9924,7 +10158,11 @@ pub fn fn_007134d0(e: &mut Engine, this: Ptr<InterfaceManager>, culling: u32, _u
         if multithreaded(e) {
             wait_rendering_stage(e);
         }
-        e.call(RESTORE_MENU_ELEMENTS, &args![]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_2dd0,
+            crate::interface::interface_cpp::interface_restore_menu_elements(e)
+        );
         let scene = typed_call!(
             crate::ai_queries::FAMILY,
             0x007f_a950,
@@ -9941,7 +10179,15 @@ pub fn fn_007134d0(e: &mut Engine, this: Ptr<InterfaceManager>, culling: u32, _u
         if multithreaded(e) {
             wait_rendering_stage(e);
         }
-        e.call(ISOLATE_MENU_ELEMENTS, &args![1u32, 0u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_2c80,
+            crate::interface::interface_cpp::interface_isolate_menu_elements(
+                e,
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
         let scene = typed_call!(
             crate::ai_queries::FAMILY,
             0x007f_a950,
@@ -9965,8 +10211,20 @@ pub fn fn_007134d0(e: &mut Engine, this: Ptr<InterfaceManager>, culling: u32, _u
             accumulate_menus(e, this, scene, culling);
         }
         finish_menus(e, this, scene, culling);
-        e.call(RESTORE_MENU_ELEMENTS, &args![]);
-        e.call(ISOLATE_MENU_ELEMENTS, &args![0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_2dd0,
+            crate::interface::interface_cpp::interface_restore_menu_elements(e)
+        );
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_2c80,
+            crate::interface::interface_cpp::interface_isolate_menu_elements(
+                e,
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        );
         let scene = typed_call!(
             crate::ai_queries::FAMILY,
             0x007f_a950,
@@ -9988,14 +10246,26 @@ pub fn fn_007134d0(e: &mut Engine, this: Ptr<InterfaceManager>, culling: u32, _u
         );
         accumulate_menus(e, this, scene, culling);
         finish_menus(e, this, scene, culling);
-        e.call(RESTORE_MENU_ELEMENTS, &args![]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_2dd0,
+            crate::interface::interface_cpp::interface_restore_menu_elements(e)
+        );
     } else if !setting_flag(e, SETTING_HOLDER_011DB2CC) {
         // Only A: elements isolated with both flags; the viewport is
         // reset when the renderer has no target of its own.
         if multithreaded(e) {
             wait_rendering_stage(e);
         }
-        e.call(ISOLATE_MENU_ELEMENTS, &args![1u32, 1u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_2c80,
+            crate::interface::interface_cpp::interface_isolate_menu_elements(
+                e,
+                crate::word_as(1u32),
+                crate::word_as(1u32)
+            )
+        );
         let scene = typed_call!(
             crate::ai_queries::FAMILY,
             0x007f_a950,
@@ -10044,7 +10314,11 @@ pub fn fn_007134d0(e: &mut Engine, this: Ptr<InterfaceManager>, culling: u32, _u
             );
         }
         finish_menus(e, this, scene, culling);
-        e.call(RESTORE_MENU_ELEMENTS, &args![]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_2dd0,
+            crate::interface::interface_cpp::interface_restore_menu_elements(e)
+        );
     } else if multithreaded(e) {
         // Both settings set cannot reach here (the first branch took it).
         wait_rendering_stage(e);
@@ -10703,7 +10977,11 @@ pub fn interface_manager_emergency_close_all_menus_and_break_stuff(
                 .into_ret()
                 .u32();
                 if tile == loading {
-                    e.call(CLOSE_LOADING_MENU, &args![]);
+                    engine_core::typed_call!(
+                        crate::interface::FAMILY,
+                        0x0070_5e30,
+                        crate::interface::interface_cpp_p2::interface_close_loading_menu(e)
+                    );
                 } else {
                     delete_virtual(e, menu);
                 }
@@ -10711,7 +10989,11 @@ pub fn interface_manager_emergency_close_all_menus_and_break_stuff(
         }
         set_enter_stack_word(e, this, index, 0);
     }
-    e.call(HIDE_MENUS, &args![]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_3610,
+        crate::interface::interface_cpp::interface_hide_menus(e)
+    );
     e.set(this, InterfaceManager::cMenuMode, 4);
     e.set_global(START_MENU_ALLOWED, 1u8);
 }
@@ -10897,7 +11179,11 @@ pub fn interface_manager_pop_from_enter_stack(
         .i32()
     } else if index < 1 {
         if class == 1 {
-            e.call(HIDE_MENUS, &args![]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_3610,
+                crate::interface::interface_cpp::interface_hide_menus(e)
+            );
         }
         e.set(this, InterfaceManager::cMenuMode, 4);
         notify_stack_owner(e, (class != 0x3e9) as u32);
@@ -10957,7 +11243,10 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
     )
     .into_ret()
     .f32() as f64;
-    e.mem.set_f32(base + 0x2c, (scaled_x - width / two) as f32);
+    e.mem.set_f32(
+        base + 0x2c,
+        (x87_step(scaled_x) - x87_step(width) / two).single(),
+    );
     let height = typed_call!(
         crate::interface::FAMILY,
         0x0071_5da0,
@@ -10973,7 +11262,8 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
     )
     .into_ret()
     .f32() as f64;
-    e.mem.set_f32(base + 0x34, (height / two + scaled_z) as f32);
+    e.mem
+        .set_f32(base + 0x34, (x87_step(height) / two + scaled_z).single());
     let cursor = e.get(this, InterfaceManager::pCursor);
     let node = typed_call!(
         crate::scene::FAMILY,
@@ -11017,7 +11307,12 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
         let offset: f64 = e.global(CURSOR_X_OFFSET);
         let shifted_x = (x87_step(e.mem.f32(base + 0x2c) as f64) + offset).value();
-        let desktop_width = e.call(GET_DESKTOP_WIDTH, &args![]).f64();
+        let desktop_width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_6e50,
+            crate::interface::interface_cpp_p2::fn_00706e50(e)
+        ))
+        .f64();
         let width = typed_call!(
             crate::interface::FAMILY,
             0x0071_5d40,
@@ -11025,17 +11320,32 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
         )
         .into_ret()
         .f32() as f64;
-        let scaled = (desktop_width / width) * shifted_x;
-        let desktop_width = e.call(GET_DESKTOP_WIDTH, &args![]).f64();
+        let scaled = ((x87_step(desktop_width) / width) * shifted_x).value();
+        let desktop_width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_6e50,
+            crate::interface::interface_cpp_p2::fn_00706e50(e)
+        ))
+        .f64();
         e.mem.set_f32(
             point.addr(),
             (x87_step(desktop_width) / two + scaled).single(),
         );
         e.mem.set_f32(point.addr() + 4, 0.0);
-        let desktop_height = e.call(GET_DESKTOP_HEIGHT, &args![]).f64();
+        let desktop_height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_6e20,
+            crate::interface::interface_cpp_p2::fn_00706e20(e)
+        ))
+        .f64();
         let half_height = (x87_step(desktop_height) / two).value();
         let z = e.mem.f32(base + 0x34) as f64;
-        let desktop_height = e.call(GET_DESKTOP_HEIGHT, &args![]).f64();
+        let desktop_height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_6e20,
+            crate::interface::interface_cpp_p2::fn_00706e20(e)
+        ))
+        .f64();
         let height = typed_call!(
             crate::interface::FAMILY,
             0x0071_5da0,
@@ -11066,7 +11376,8 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
             let cursor = e.get(this, InterfaceManager::pCursor);
             let tilt = tile_get_float(e, cursor, 0xfad);
             let tilt_scale: f64 = e.global(CURSOR_TILT_SCALE);
-            e.mem.set_f32(point.addr() + 4, (tilt * tilt_scale) as f32);
+            e.mem
+                .set_f32(point.addr() + 4, (x87_step(tilt) * tilt_scale).single());
             for word in 0..3 {
                 let value = e.mem.u32(point.addr() + 4 * word);
                 e.mem.set_u32(base + 0x38 + 4 * word, value);
@@ -11116,7 +11427,12 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
         let new_z = e.mem.f32(point.addr() + 8);
         if e.mem.f32(base + 0x38) != new_x || e.mem.f32(base + 0x40) != new_z {
             e.set(this, InterfaceManager::bMouseInMotion, 1);
-            let desktop_width = e.call(GET_DESKTOP_WIDTH, &args![]).f64();
+            let desktop_width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_6e50,
+                crate::interface::interface_cpp_p2::fn_00706e50(e)
+            ))
+            .f64();
             let width = typed_call!(
                 crate::interface::FAMILY,
                 0x0071_5d40,
@@ -11126,16 +11442,34 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
             .f32() as f64;
             let scaled =
                 ((x87_step(desktop_width) / width) * e.mem.f32(base + 0x38) as f64).value();
-            let desktop_width = e.call(GET_DESKTOP_WIDTH, &args![]).f64();
-            e.mem
-                .set_f32(base + 0x38, (desktop_width / two + scaled) as f32);
+            let desktop_width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_6e50,
+                crate::interface::interface_cpp_p2::fn_00706e50(e)
+            ))
+            .f64();
+            e.mem.set_f32(
+                base + 0x38,
+                (x87_step(desktop_width) / two + scaled).single(),
+            );
             let cursor = e.get(this, InterfaceManager::pCursor);
             let tilt = tile_get_float(e, cursor, 0xfad);
             let tilt_scale: f64 = e.global(CURSOR_TILT_SCALE);
-            e.mem.set_f32(base + 0x3c, (tilt * tilt_scale) as f32);
-            let desktop_height = e.call(GET_DESKTOP_HEIGHT, &args![]).f64();
+            e.mem
+                .set_f32(base + 0x3c, (x87_step(tilt) * tilt_scale).single());
+            let desktop_height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_6e20,
+                crate::interface::interface_cpp_p2::fn_00706e20(e)
+            ))
+            .f64();
             let half_height = (x87_step(desktop_height) / two).value();
-            let desktop_height = e.call(GET_DESKTOP_HEIGHT, &args![]).f64();
+            let desktop_height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_6e20,
+                crate::interface::interface_cpp_p2::fn_00706e20(e)
+            ))
+            .f64();
             let height = typed_call!(
                 crate::interface::FAMILY,
                 0x0071_5da0,
@@ -11146,7 +11480,7 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
             let z = e.mem.f32(base + 0x40) as f64;
             e.mem.set_f32(
                 base + 0x40,
-                (half_height - (desktop_height / height) * z) as f32,
+                (x87_step(half_height) - (x87_step(desktop_height) / height) * z).single(),
             );
         }
     });

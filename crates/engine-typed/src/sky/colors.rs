@@ -22,7 +22,7 @@ pub fn dawn(e: &mut Engine, sky: u32) -> f32 {
             0x0059_5ea0,
             forms::media::level_0(e, Ptr::new(sky))
         );
-        let early = to_float(f64::from(begin) - margin(e));
+        let early = (x87_step(f64::from(begin)) - margin(e)).single();
         let hour = typed_call!(
             draw_f::FAMILY,
             0x0040_4010,
@@ -44,7 +44,7 @@ pub fn dusk(e: &mut Engine, sky: u32) -> f32 {
             0x0059_6030,
             forms::media::level_3(e, Ptr::new(sky))
         );
-        let late = to_float(margin(e) + f64::from(end));
+        let late = (x87_step(margin(e)) + f64::from(end)).single();
         let upper = e.global::<f32>(0x0104_ede4);
         let hour = typed_call!(
             draw_f::FAMILY,

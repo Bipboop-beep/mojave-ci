@@ -5,6 +5,7 @@ use crate::cell_refs::tesland::write_words;
 use crate::cell_refs::world_terrain::element;
 use crate::cell_refs::world_terrain::loaded_data;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -157,22 +158,26 @@ fn sum_f32(a: f32, b: f32) -> f32 {
 /// the `NiPoint3` constructor.
 fn cell_centre_vector(e: &mut Engine, this: Ptr<TESObjectLAND>) -> Vec<u32> {
     let two_thousand = e.global::<f64>(F64_2048);
-    let y = (typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0053_4080,
-        crate::cell_refs::tesland::fn_00534080(e, crate::word_as(this))
-    )
-    .into_ret()
-    .f64()
-        + two_thousand) as f32;
-    let x = (typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0053_4050,
-        crate::cell_refs::tesland::fn_00534050(e, crate::word_as(this))
-    )
-    .into_ret()
-    .f64()
-        + two_thousand) as f32;
+    let y = (x87_step(
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_4080,
+            crate::cell_refs::tesland::fn_00534080(e, crate::word_as(this))
+        )
+        .into_ret()
+        .f64(),
+    ) + two_thousand)
+        .single();
+    let x = (x87_step(
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_4050,
+            crate::cell_refs::tesland::fn_00534050(e, crate::word_as(this))
+        )
+        .into_ret()
+        .f64(),
+    ) + two_thousand)
+        .single();
     ni_point3(e, x, y, 0.0)
 }
 const HK_ARRAY_CAPACITY: u32 = 0x0062_a100;

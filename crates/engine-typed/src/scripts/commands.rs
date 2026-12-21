@@ -20,6 +20,7 @@ use super::FAMILY;
 use crate::crt;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 // ---- Callees (by exe address) -----------------------------------------------------------
@@ -985,7 +986,7 @@ pub fn fn_005d3f10(e: &mut Engine, a: ScriptArgs) -> bool {
         } else if f64::from(second_local) > zero {
             e.vcall(actor, ACTOR_SLOT_41C, &args![1.0f32]);
             let hundred = e.global::<f64>(DOUBLE_HUNDRED);
-            let blend = (1.0 - f64::from(second_local) / hundred) as f32;
+            let blend = (x87_step(1.0) - x87_step(f64::from(second_local)) / hundred).single();
             let first = typed_call!(
                 crate::magic::FAMILY,
                 0x0040_df50,

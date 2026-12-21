@@ -15,6 +15,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `hkpCapsuleShape` (Xbox PDB), 0x40 bytes (offsets checked against
@@ -537,8 +538,9 @@ fn cast_ray_against_capsule(
         e.global::<f32>(MINUS_ONE)
     } else {
         let parameter = x87_quiet(e.mem.f32(parameter_address)) as f64;
-        let quotient = ((radius as f64 * radius as f64 - distance_squared as f64)
-            / perpendicular_squared as f64) as f32;
+        let quotient = ((x87_step(radius as f64) * radius as f64 - distance_squared as f64)
+            / perpendicular_squared as f64)
+            .single();
         let root = e.call(X87_SQRT, &args![quotient as f64]).f64() as f32;
         (parameter - root as f64) as f32
     };

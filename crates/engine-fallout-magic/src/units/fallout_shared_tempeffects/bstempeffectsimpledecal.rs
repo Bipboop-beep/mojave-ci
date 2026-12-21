@@ -995,7 +995,7 @@ pub fn bstempeffectsimpledecal_process_geometry(
             .u32();
         copy_words(e, local_origin, result, 3);
         let scale = e.call(NODE_WORLD_SCALE, &args![geometry]).f64();
-        let inverse_scale = (1.0 / scale) as f32;
+        let inverse_scale = (x87_step(1.0) / scale).single();
         let scaled = frame.take(12);
         let result = e
             .call(POINT3_SCALE, &args![local_origin, scaled, inverse_scale])
@@ -1009,7 +1009,11 @@ pub fn bstempeffectsimpledecal_process_geometry(
     for field in [Decal::fWidth, Decal::fHeight, Decal::fDepth] {
         let scale = e.call(NODE_WORLD_SCALE, &args![geometry]).f64();
         let value = e.get(this, field);
-        e.set(this, field, ((1.0 / scale) * value as f64) as f32);
+        e.set(
+            this,
+            field,
+            ((x87_step(1.0) / scale) * value as f64).single(),
+        );
     }
     copy_words(e, t + Decal::pDecalCenter.off, center, 3);
     copy_words(e, t + Decal::pDecalNormal.off, normal, 3);
@@ -1059,9 +1063,9 @@ pub fn bstempeffectsimpledecal_process_geometry(
     )
     .into_ret()
     .f64() as f32;
-    let left = (-(width as f64 * half - along_u as f64)) as f32;
+    let left = (-(x87_step(width as f64) * half - along_u as f64)).single();
     store_plane(e, plane_scratch, planes, [ux, uy, uz], left);
-    let right = (-(width as f64 * half + along_u as f64)) as f32;
+    let right = (-(x87_step(width as f64) * half + along_u as f64)).single();
     store_plane(e, plane_scratch, planes + 0x10, [-ux, -uy, -uz], right);
 
     let along_v = typed_call!(
@@ -1071,9 +1075,9 @@ pub fn bstempeffectsimpledecal_process_geometry(
     )
     .into_ret()
     .f64() as f32;
-    let bottom = (-(height as f64 * half - along_v as f64)) as f32;
+    let bottom = (-(x87_step(height as f64) * half - along_v as f64)).single();
     store_plane(e, plane_scratch, planes + 0x20, [vx, vy, vz], bottom);
-    let top = (-(height as f64 * half + along_v as f64)) as f32;
+    let top = (-(x87_step(height as f64) * half + along_v as f64)).single();
     store_plane(e, plane_scratch, planes + 0x30, [-vx, -vy, -vz], top);
 
     let normal_address = t + Decal::pDecalNormal.off;
@@ -1129,7 +1133,7 @@ pub fn bstempeffectsimpledecal_process_geometry(
         )
         .into_ret()
         .f64();
-        let mut u = (dot_u * inverse_width as f64 + half) as f32;
+        let mut u = (x87_step(dot_u) * inverse_width as f64 + half).single();
         let dot_v = typed_call!(
             leaf::FAMILY,
             0x004b_6190,
@@ -1139,15 +1143,15 @@ pub fn bstempeffectsimpledecal_process_geometry(
         .f64();
         let sub_texture = e.get(this, Decal::cSubTexture);
         let two: f64 = e.global(TWO);
-        u = (u as f64 / two) as f32;
-        let mut v = ((dot_v * inverse_height as f64 + half) as f32 as f64 / two) as f32;
+        u = (x87_step(u as f64) / two).single();
+        let mut v = ((x87_step(dot_v) * inverse_height as f64 + half).single() as f64 / two) as f32;
         match sub_texture {
             0 => {}
-            1 => u = (u as f64 + half) as f32,
-            2 => v = (v as f64 + half) as f32,
+            1 => u = (x87_step(u as f64) + half).single(),
+            2 => v = (x87_step(v as f64) + half).single(),
             3 => {
-                u = (u as f64 + half) as f32;
-                v = (v as f64 + half) as f32;
+                u = (x87_step(u as f64) + half).single();
+                v = (x87_step(v as f64) + half).single();
             }
             _ => {
                 u = u + u;

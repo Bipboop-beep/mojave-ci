@@ -333,7 +333,11 @@ fn run_console_script(e: &mut Engine, this: Ptr<MenuConsole>, script: u32, text:
     )
     .into_ret()
     .u32();
-    let reference = e.call(0x0070_31c0, &args![interface]).u32();
+    let reference = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_31c0,
+        crate::interface::interface_cpp::fn_007031c0(e, crate::word_as(interface))
+    );
     typed_call!(
         crate::scripts::FAMILY,
         0x005a_c400,
@@ -395,7 +399,11 @@ pub fn menu_console_idle(e: &mut Engine, this: Ptr<MenuConsole>, message: u32) -
     )
     .into_ret()
     .u32();
-    if !e.call(0x0070_23a0, &args![interface]).bool() {
+    if !engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_23a0,
+        crate::interface::interface_cpp::fn_007023a0(e, crate::word_as(interface))
+    ) {
         return 0;
     }
     if message == 0 {
@@ -963,7 +971,15 @@ fn idle_run_command(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32, interface:
         );
         let width = e.mem.u32(at(ebp, frame::USZ_WIDTH));
         let height = e.mem.u32(at(ebp, frame::USZ_HEIGHT));
-        e.call(0x0070_30c0, &args![width, height]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_30c0,
+            crate::interface::interface_cpp::fn_007030c0(
+                e,
+                crate::word_as(width),
+                crate::word_as(height)
+            )
+        );
         return;
     }
     if typed_call!(
@@ -1095,7 +1111,11 @@ fn idle_run_command(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32, interface:
             0x00a1_c800,
             crate::dispatch::menu_archive::clear(e)
         );
-        e.call(0x0070_38e0, &args![3u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_38e0,
+            crate::interface::interface_cpp::interface_toggle_safe_zone(e, crate::word_as(3u32))
+        );
         return;
     }
     if typed_call!(
@@ -1335,7 +1355,11 @@ fn idle_run_command(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32, interface:
         return;
     }
     if starts_with_b(e, ebp, EMERGENCY_TEXTURE_RELEASE_COMMAND, 0x19) {
-        e.call(0x0070_3920, &args![]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_3920,
+            crate::interface::interface_cpp::interface_set_first_chance_texture_release(e)
+        );
         e.call(0x0071_d030, &args![this, TEXTURE_RELEASE_MESSAGE]);
         return;
     }
@@ -1431,11 +1455,23 @@ fn idle_run_command(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32, interface:
         if line_byte(e, ebp, 4) == b'1' {
             second = 1;
         }
-        e.call(0x0070_2c80, &args![first, second]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_2c80,
+            crate::interface::interface_cpp::interface_isolate_menu_elements(
+                e,
+                crate::word_as(first),
+                crate::word_as(second)
+            )
+        );
         return;
     }
     if starts_with_b(e, ebp, RESTORE_MENUS_COMMAND, 0xd) {
-        e.call(0x0070_2dd0, &args![]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_2dd0,
+            crate::interface::interface_cpp::interface_restore_menu_elements(e)
+        );
         return;
     }
     if starts_with_b(e, ebp, USE_WORKBOOK_COMMAND, 0xc) {
@@ -1485,7 +1521,11 @@ fn idle_run_command(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32, interface:
 /// `tag`: describes the object under the cursor (name and form id) with
 /// `a10c00` on the tile found for its form type.
 fn idle_tag(e: &mut Engine, ebp: u32, interface: u32) {
-    let object = e.call(0x0070_31c0, &args![interface]).u32();
+    let object = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_31c0,
+        crate::interface::interface_cpp::fn_007031c0(e, crate::word_as(interface))
+    );
     if object == 0 {
         return;
     }

@@ -10,6 +10,7 @@ use super::FAMILY;
 use crate::native::{float_precision, Real};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, X87Ext};
 use engine_core::{args, entry, typed_call, Engine};
 
@@ -2766,7 +2767,8 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
                 0x0055_3b90,
                 crate::game_update::cells::sound_range(e, crate::word_as(sound))
             );
-            range = R::narrow(f64::from(byte) * e.global::<f64>(RANGE_SCALE)).store();
+            range = R::narrow((x87_step(f64::from(byte)) * e.global::<f64>(RANGE_SCALE)).value())
+                .store();
         } else if is_actor_speaker {
             let setting = typed_call!(
                 crate::game_update::FAMILY,

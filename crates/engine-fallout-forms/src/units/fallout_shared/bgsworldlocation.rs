@@ -8,6 +8,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `BGSWorldLocation` (Xbox PDB), 0x10 bytes (the PC offsets agree).
@@ -76,7 +77,7 @@ fn x87_mul_store(a: f32, b: f32) -> f32 {
         (true, false) => a,
         (false, true) => x87_quiet(b),
         (false, false) => {
-            let product = a as f64 * b as f64;
+            let product = (x87_step(a as f64) * b as f64).value();
             if product.is_nan() {
                 f32::from_bits(0xffc0_0000)
             } else {

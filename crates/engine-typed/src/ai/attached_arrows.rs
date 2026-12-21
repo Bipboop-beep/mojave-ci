@@ -4,9 +4,9 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 fn process_array(e: &mut Engine) -> Ptr {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(0x011e_0e80u32))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(0x011e_0e80u32))
     ))
     .ptr()
 }

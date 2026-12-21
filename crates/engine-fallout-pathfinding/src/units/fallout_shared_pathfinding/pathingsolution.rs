@@ -48,6 +48,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use super::pathfind::{PathingLocation, PathingSolution};
 use crate::types::{BSSimpleArray, NiPoint3};
@@ -340,7 +341,7 @@ pub fn fn_006e7800(e: &mut Engine, this: Ptr<PathingSolution>) -> f32 {
             let to = node_position(e, node.addr(), position);
             let delta = e.call(POINT_SUBTRACT, &args![to, difference, from]).u32();
             let step = e.call(POINT_LENGTH_2D, &args![delta]).f64();
-            length = (step + length as f64) as f32;
+            length = (x87_step(step) + length as f64).single();
             index += 1;
         }
     });
@@ -379,7 +380,7 @@ pub fn fn_006e78d0(e: &mut Engine, this: Ptr<PathingSolution>) -> f32 {
             let to = node_position(e, node.addr(), position);
             let delta = e.call(POINT_SUBTRACT, &args![to, difference, from]).u32();
             let step = e.call(POINT_LENGTH, &args![delta]).f64();
-            length = (step + length as f64) as f32;
+            length = (x87_step(step) + length as f64).single();
             index += 1;
         }
     });

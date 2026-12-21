@@ -1154,7 +1154,7 @@ pub fn detailed_actor_path_handler_init(
         let first = e.call(FLOAT_AT_74, &args![request]).f64();
         let request = request_of(e, this);
         let second = e.call(FLOAT_AT_74, &args![request]).f64();
-        let product = x87_quiet((second * first) as f32);
+        let product = x87_quiet((x87_step(second) * first).single());
         let mut radius = e.call(FLOAT_MAX_OF, &args![product, minimum]).f64() as f32;
         let path = path_of(e, this);
         let source = e.call(PATH_END_NODE, &args![path]).u32();
@@ -1205,7 +1205,7 @@ pub fn detailed_actor_path_handler_init(
             let location = actor_location(e, this);
             e.call(POINT_SUBTRACT_ASSIGN, &args![target, location]);
             let length = e.call(POINT_LENGTH, &args![target]).f64();
-            let limit = length * double(e, NINETY_FIVE_HUNDREDTHS);
+            let limit = (x87_step(length) * double(e, NINETY_FIVE_HUNDREDTHS)).value();
             let z = fld(e, target.addr() + 8);
             let z_abs = e.call(FLOAT_ABS, &args![z]).f64();
             if z_abs >= limit {
@@ -1770,7 +1770,7 @@ fn no_path_turn(e: &mut Engine, this: Ptr<H>, seconds: f32, immobile: bool, bloc
     let distance_squared = e.call(POINT_LENGTH_SQUARED_XY, &args![offset]).f64();
     let radius_a = e.call(ACTOR_GET_RADIUS, &args![actor]).f64();
     let radius_b = e.call(ACTOR_GET_RADIUS, &args![actor]).f64();
-    if radius_b * radius_a * double(e, QUARTER) > distance_squared {
+    if (x87_step(radius_b) * radius_a * double(e, QUARTER)).value() > distance_squared {
         // Inside a quarter of the radius squared: nothing to turn to.
         return 0.0;
     }
@@ -1806,7 +1806,7 @@ fn no_path_turn(e: &mut Engine, this: Ptr<H>, seconds: f32, immobile: bool, bloc
         e.call(FLOAT_ABS, &args![turn]).f64() as f32
     };
     let rate = e.vcall(actor.addr(), ACTOR_SLOT_TURN_SPEED, &[]).f64();
-    let mut step = (rate * double(e, DEGREES_TO_RADIANS) * seconds as f64) as f32;
+    let mut step = (x87_step(rate) * double(e, DEGREES_TO_RADIANS) * seconds as f64).single();
     let flagged = e.vcall(actor.addr(), ACTOR_SLOT_21C, &[]).bool();
     let byte = e.call(BYTE_AT_104, &args![actor]).bool();
     let factor = match (flagged, byte) {
@@ -1825,7 +1825,7 @@ fn no_path_turn(e: &mut Engine, this: Ptr<H>, seconds: f32, immobile: bool, bloc
     if !immobile && e.get(this, H::fMinRotateTime) as f64 > double(e, ZERO_DOUBLE) {
         let left = (e.get(this, H::fMinRotateTime) as f64 - seconds as f64) as f32;
         e.set(this, H::fMinRotateTime, left);
-        heading = (turn as f64 * dir as f64 + heading as f64) as f32;
+        heading = (x87_step(turn as f64) * dir as f64 + heading as f64).single();
     } else if e.global::<f32>(TURN_THRESHOLD) < difference_abs {
         if !immobile {
             let minimum = e.call(SETTING_VALUE, &args![SETTING_MIN_ROTATE_TIME]).u32();
@@ -1841,7 +1841,7 @@ fn no_path_turn(e: &mut Engine, this: Ptr<H>, seconds: f32, immobile: bool, bloc
         }
     } else {
         mode = e.call(MOVER_MOVE_MODE_BASE, &args![mover]).u32();
-        heading = (turn as f64 * dir as f64 + heading as f64) as f32;
+        heading = (x87_step(turn as f64) * dir as f64 + heading as f64).single();
     }
     if !e.call(MOVER_BYTE_71, &args![mover]).bool() {
         e.set(this, H::MoveMode, mode);
@@ -1893,7 +1893,7 @@ pub fn detailed_actor_path_handler_update_while_player_waits(
         }
     }
     let traveled = e.vcall(this.addr(), SLOT_GET_DISTANCE_TRAVELED, &[]).f64();
-    let _remaining = (e.get(this, H::fPathLength) as f64 - traveled) as f32;
+    let _remaining = (x87_step(e.get(this, H::fPathLength) as f64) - traveled).single();
     e.with_stack(0x30, |e, block| {
         let destination = block;
         let first = block.byte_add(0x0c);
@@ -1908,10 +1908,10 @@ pub fn detailed_actor_path_handler_update_while_player_waits(
         let cell = e.call(LOCATION_GET_CELL, &args![location]).u32();
         let worldspace = e.call(LOCATION_GET_WORLDSPACE, &args![location]).u32();
         let time_scale = e.call(CALENDAR_GET_TIME_SCALE, &args![CALENDAR]).f64();
-        let hours = (double(e, SECONDS_PER_HOUR) / time_scale) as f32;
+        let hours = (x87_step(double(e, SECONDS_PER_HOUR)) / time_scale).single();
         let actor = e.get(this, H::pActor);
         let speed = e.call(ACTOR_GET_CURRENT_SPEED, &args![actor]).f64();
-        let _distance = (speed * hours as f64) as f32;
+        let _distance = (x87_step(speed) * hours as f64).single();
         let mover = mover_of(e, this);
         let next = e.get(Ptr::<ActorMover>::new(mover), ActorMover::iNextNode) as u32 + 1;
         let path = path_of(e, this);
@@ -2139,10 +2139,10 @@ pub fn detailed_actor_path_handler_is_door_in_path(
     loop {
         let path = path_of(e, this);
         let count = e.call(PATH_NODE_COUNT, &args![path]).u32();
-        if (t as f64) >= count as f64 - double(e, ONE_DOUBLE) || t.is_nan() {
+        if (t as f64) >= (x87_step(count as f64) - double(e, ONE_DOUBLE)).value() || t.is_nan() {
             return false;
         }
-        let next = (t as f64 + double(e, HALF)) as f32;
+        let next = (x87_step(t as f64) + double(e, HALF)).single();
         let hit = e.with_stack(0x58, |e, block| {
             let start = block;
             let end = block.byte_add(0x0c);
@@ -2170,7 +2170,7 @@ pub fn detailed_actor_path_handler_is_door_in_path(
         if hit {
             return true;
         }
-        t = (t as f64 + double(e, HALF)) as f32;
+        t = (x87_step(t as f64) + double(e, HALF)).single();
     }
 }
 
@@ -2272,7 +2272,7 @@ pub fn fn_009e27e0(e: &mut Engine, this: Ptr<H>) -> bool {
     let request = request_of(e, this);
     let radius = e.call(FLOAT_AT_68, &args![request]).f64() as f32;
     e.set(this, H::fTetherDistFromActor, radius);
-    let half = (e.get(this, H::fTetherDistFromActor) as f64 * double(e, HALF)) as f32;
+    let half = (x87_step(e.get(this, H::fTetherDistFromActor) as f64) * double(e, HALF)).single();
     e.set(this, H::fTetherMinMove, half);
     false
 }
@@ -2387,7 +2387,7 @@ fn actor_group_loaded(e: &mut Engine, this: Ptr<H>, group: u32) -> bool {
 /// `_fabs` on the double).
 fn pitch_off_vertical(e: &mut Engine, pitch: f32) -> f64 {
     let pitch_abs = e.call(FLOAT_ABS, &args![pitch]).f64();
-    let off = pitch_abs - double(e, HALF_PI);
+    let off = (x87_step(pitch_abs) - double(e, HALF_PI)).value();
     e.call(DOUBLE_ABS, &args![off]).f64()
 }
 
@@ -2494,7 +2494,7 @@ pub fn fn_009e2aa0(e: &mut Engine, this: Ptr<H>, seconds: f32) -> bool {
             if e.get(this, H::fTimeInAnim) as f64 > double(e, QUARTER) {
                 let turn_abs = e.call(FLOAT_ABS, &args![x87_quiet(turn)]).f64();
                 if turn_abs > double(e, DEGREES_TO_RADIANS) {
-                    let degrees = (turn as f64 * double(e, RADIANS_TO_DEGREES)) as f32;
+                    let degrees = (x87_step(turn as f64) * double(e, RADIANS_TO_DEGREES)).single();
                     let mut chosen = None;
                     let degrees_abs = e.call(FLOAT_ABS, &args![x87_quiet(degrees)]).f64();
                     if degrees_abs > double(e, LARGE_TURN) && actor_group_loaded(e, this, 4) {
@@ -2559,7 +2559,11 @@ pub fn fn_009e2aa0(e: &mut Engine, this: Ptr<H>, seconds: f32) -> bool {
                 let duration = e
                     .call(ACTOR_GET_ANIM_GROUP_DURATION, &args![actor, 3u32])
                     .f64();
-                e.set(this, H::fRunWalkTime, (duration * double(e, HALF)) as f32);
+                e.set(
+                    this,
+                    H::fRunWalkTime,
+                    (x87_step(duration) * double(e, HALF)).single(),
+                );
             }
             start
         }
@@ -2800,18 +2804,23 @@ pub fn fn_009e3560(e: &mut Engine, this: Ptr<H>, _unused_1: u32) {
             let water = e.call(REFERENCE_WATER_HEIGHT, &args![actor]).f64() as f32;
             if water as f64 != double(e, NO_WATER_HEIGHT) && water < e.mem.f32(tether + 8) {
                 let height = e.call(REFERENCE_WATER_HEIGHT, &args![actor]).f64();
-                e.mem
-                    .set_f32(tether + 8, (height - double(e, UNDER_WATER)) as f32);
+                e.mem.set_f32(
+                    tether + 8,
+                    (x87_step(height) - double(e, UNDER_WATER)).single(),
+                );
             }
             let controller = e.call(ACTOR_GET_CHAR_CONTROLLER, &args![actor]).u32();
             let actor_position = e.call(REFERENCE_POSITION, &args![actor]).u32();
             copy_point(e, position.addr(), actor_position);
             if controller != 0 {
-                let half_height = e.call(ACTOR_GET_HEIGHT, &args![actor]).f64() * double(e, HALF);
+                let half_height = (x87_step(e.call(ACTOR_GET_HEIGHT, &args![actor]).f64())
+                    * double(e, HALF))
+                .value();
                 let factor = e
                     .call(0x009e_3970, &engine_core::args![Ptr::<()>::new(controller)])
                     .f32() as f64;
-                let z = (factor * half_height + e.mem.f32(position.addr() + 8) as f64) as f32;
+                let z = (x87_step(factor) * half_height + e.mem.f32(position.addr() + 8) as f64)
+                    .single();
                 e.mem.set_f32(position.addr() + 8, z);
                 e.call(POINT_SUBTRACT_ASSIGN, &args![point, position]);
             } else {
@@ -2821,7 +2830,9 @@ pub fn fn_009e3560(e: &mut Engine, this: Ptr<H>, _unused_1: u32) {
             let height = e.call(ACTOR_GET_HEIGHT, &args![actor]).f64();
             let position_z = e.mem.f32(position.addr() + 8);
             let tether_z = e.mem.f32(tether + 8);
-            if tether_z as f64 >= position_z as f64 - height && position_z > tether_z {
+            if tether_z as f64 >= (x87_step(position_z as f64) - height).value()
+                && position_z > tether_z
+            {
                 e.mem.set_f32(point.addr() + 8, 0.0);
             }
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
@@ -2831,10 +2842,10 @@ pub fn fn_009e3560(e: &mut Engine, this: Ptr<H>, _unused_1: u32) {
             let z = fld(e, point.addr() + 8);
             let pitch = if z as f64 >= double(e, ZERO_DOUBLE) {
                 let angle = e.call(TRIG_004F6E40, &args![z]).f64() as f32;
-                (double(e, HALF_PI) - angle as f64) as f32
+                (x87_step(double(e, HALF_PI)) - angle as f64).single()
             } else {
                 let angle = e.call(TRIG_004F6E40, &args![-z]).f64() as f32;
-                (angle as f64 - double(e, HALF_PI)) as f32
+                (x87_step(angle as f64) - double(e, HALF_PI)).single()
             };
             let delta_y = e.mem.f32(this.addr() + H::MoveDelta.off + 4);
             let pitch =
@@ -2877,7 +2888,7 @@ pub fn fn_009e3560(e: &mut Engine, this: Ptr<H>, _unused_1: u32) {
             _ => 0.0,
         };
         let heading = actor_heading(e, this);
-        let facing = (heading + offset as f64) as f32;
+        let facing = (x87_step(heading) + offset as f64).single();
         let turn = (angle as f64 - facing as f64) as f32;
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
         e.inline_helper()
@@ -3075,7 +3086,8 @@ fn tether_measures(e: &mut Engine, this: Ptr<H>, block: Ptr, first: bool) -> (f3
         e.call(POINT_SUBTRACT, &args![tether, to_tether, location]);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, ahead));
     }
-    let parameter = (e.get(this, H::fCurrentSplineT) as f64 + double(e, SPLINE_STEP)) as f32;
+    let parameter =
+        (x87_step(e.get(this, H::fCurrentSplineT) as f64) + double(e, SPLINE_STEP)).single();
     let path = path_of(e, this);
     e.call(PATH_POINT_AT, &args![path, parameter, ahead]);
     e.call(POINT_SUBTRACT_ASSIGN, &args![ahead, tether]);
@@ -3169,7 +3181,7 @@ pub fn fn_009e3d50(e: &mut Engine, this: Ptr<H>, _unused_1: u32) {
         e.call(MATRIX_TIMES_POINT, &args![matrix, direction, delta]);
         let (mut along, mut ahead, mut distance) = tether_measures(e, this, block, true);
         let length = e.call(POINT_LENGTH_SQUARED, &args![delta]).f64();
-        let limit = (length * double(e, FOUR)) as f32;
+        let limit = (x87_step(length) * double(e, FOUR)).single();
         let min_move = e.get(this, H::fTetherMinMove);
         let min_move_squared = (min_move as f64 * min_move as f64) as f32;
         let limit = e
@@ -3203,7 +3215,9 @@ pub fn fn_009e3d50(e: &mut Engine, this: Ptr<H>, _unused_1: u32) {
         }
         let mut previous = x87_quiet(along);
         loop {
-            let spline = (e.get(this, H::fCurrentSplineT) as f64 + double(e, SPLINE_STEP)) as f32;
+            let spline = (x87_step(e.get(this, H::fCurrentSplineT) as f64)
+                + double(e, SPLINE_STEP))
+            .single();
             e.set(this, H::fCurrentSplineT, spline);
             let path = path_of(e, this);
             e.call(
@@ -3300,7 +3314,7 @@ pub fn detailed_actor_path_handler_compute_heading_and_looking(
             let distance_squared = e.call(POINT_LENGTH_SQUARED_XY, &args![offset]).f64();
             let radius_a = e.call(ACTOR_GET_RADIUS, &args![actor]).f64();
             let radius_b = e.call(ACTOR_GET_RADIUS, &args![actor]).f64();
-            if radius_b * radius_a * double(e, QUARTER) > distance_squared {
+            if (x87_step(radius_b) * radius_a * double(e, QUARTER)).value() > distance_squared {
                 return (actor_heading(e, this) as f32, looking);
             }
             let tx = e.mem.u32(target.addr());
@@ -3333,8 +3347,9 @@ pub fn detailed_actor_path_handler_compute_heading_and_looking(
                 e.call(PATH_NODE_COUNT, &args![path]).u32() != 0
             };
             if has_nodes {
-                let parameter =
-                    (e.get(this, H::fCurrentSplineT) as f64 + double(e, SPLINE_STEP)) as f32;
+                let parameter = (x87_step(e.get(this, H::fCurrentSplineT) as f64)
+                    + double(e, SPLINE_STEP))
+                .single();
                 let path = path_of(e, this);
                 e.call(PATH_POINT_AT, &args![path, parameter, point]);
             } else {
@@ -3344,7 +3359,7 @@ pub fn detailed_actor_path_handler_compute_heading_and_looking(
             e.call(POINT_SUBTRACT, &args![point, vector, location]);
             let keep = e.call(ACTOR_BYTE_14D, &args![actor]).bool() && {
                 let length = e.call(POINT_LENGTH, &args![vector]).f64();
-                let limit = length * double(e, NINETY_FIVE_HUNDREDTHS);
+                let limit = (x87_step(length) * double(e, NINETY_FIVE_HUNDREDTHS)).value();
                 let z = fld(e, vector.addr() + 8);
                 e.call(FLOAT_ABS, &args![z]).f64() >= limit
             };
@@ -3442,16 +3457,17 @@ pub fn fn_009e4800(e: &mut Engine, this: Ptr<H>, seconds: f32, scale_out: Ptr) -
                 let wrapped_value = fld(e, wrapped.addr());
                 let off = e.call(FLOAT_ABS, &args![wrapped_value]).f64();
                 e.mem
-                    .set_f32(factor.addr(), (off / double(e, HALF_PI)) as f32);
+                    .set_f32(factor.addr(), (x87_step(off) / double(e, HALF_PI)).single());
                 let low = fld(e, MIN_TURN_FACTOR);
                 e.call(FLOAT_CLAMP, &args![factor, low, 1.0f32]);
             }
             let rate = e.vcall(actor.addr(), ACTOR_SLOT_TURN_SPEED, &[]).f64();
-            let step = (rate
+            let step = (x87_step(rate)
                 * double(e, DEGREES_TO_RADIANS)
                 * seconds as f64
                 * double(e, THREE)
-                * e.mem.f32(factor.addr()) as f64) as f32;
+                * e.mem.f32(factor.addr()) as f64)
+                .single();
             let turn_value = fld(e, turn.addr());
             if (step as f64) < e.call(FLOAT_ABS, &args![turn_value]).f64() {
                 let abs = |e: &mut Engine| {
@@ -3479,7 +3495,7 @@ pub fn fn_009e4800(e: &mut Engine, this: Ptr<H>, seconds: f32, scale_out: Ptr) -
                     let distance_squared = e.call(POINT_LENGTH_SQUARED_XY, &args![offset]).f64();
                     let radius_a = e.call(ACTOR_GET_RADIUS, &args![actor]).f64();
                     let radius_b = e.call(ACTOR_GET_RADIUS, &args![actor]).f64();
-                    if radius_b * radius_a > distance_squared {
+                    if (x87_step(radius_b) * radius_a).value() > distance_squared {
                         let scale = fld(e, SCALE_NEAR_END);
                         e.mem.set_f32(scale_out.addr(), scale);
                     }
@@ -3600,15 +3616,15 @@ fn mark_avoid_nodes(e: &mut Engine, this: Ptr<H>) {
                         let distance_squared = e.call(POINT_LENGTH_SQUARED, &args![offset]).f64();
                         let radius_a = e.call(AVOID_NODE_RADIUS, &args![node]).f64();
                         let radius_b = e.call(AVOID_NODE_RADIUS, &args![node]).f64();
-                        if radius_b * radius_a > distance_squared {
+                        if (x87_step(radius_b) * radius_a).value() > distance_squared {
                             let radius = e.call(AVOID_NODE_RADIUS, &args![node]).f64();
                             if radius < double(e, RADIUS_LIMIT) {
                                 let radius = e.call(AVOID_NODE_RADIUS, &args![node]).f64();
-                                let doubled = (radius + radius) as f32;
+                                let doubled = (x87_step(radius) + radius).single();
                                 e.call(AVOID_NODE_SET_RADIUS, &args![node, x87_quiet(doubled)]);
                             } else {
                                 let value = e.call(AVOID_NODE_FLOAT_1C, &args![node]).f64();
-                                let scaled = (value * double(e, TEN)) as f32;
+                                let scaled = (x87_step(value) * double(e, TEN)).single();
                                 e.call(AVOID_NODE_SET_FLOAT_1C, &args![node, x87_quiet(scaled)]);
                             }
                             none_near = false;
@@ -3677,7 +3693,7 @@ pub fn fn_009e4cf0(e: &mut Engine, this: Ptr<H>, seconds: f32) -> bool {
                     .into_ret()
                     .f64();
             let expected = e.get(this, H::fLastFrameMinMoveDelta) as f64;
-            expected * expected * double(e, EIGHTH) > moved_squared
+            (x87_step(expected) * expected * double(e, EIGHTH)).value() > moved_squared
         } else {
             e.call(POINT_LENGTH_SQUARED, &args![tether_from_last]);
             e.call(POINT_LENGTH, &args![tether_from_last]);
@@ -3694,7 +3710,7 @@ pub fn fn_009e4cf0(e: &mut Engine, this: Ptr<H>, seconds: f32) -> bool {
             )
             .into_ret()
             .f64();
-            expected * double(e, EIGHTH) > moved_squared
+            (x87_step(expected) * double(e, EIGHTH)).value() > moved_squared
         };
         if short {
             let controller = e.call(ACTOR_GET_CHAR_CONTROLLER, &args![actor]).u32();
@@ -3708,7 +3724,8 @@ pub fn fn_009e4cf0(e: &mut Engine, this: Ptr<H>, seconds: f32) -> bool {
     });
     if stuck {
         let time = if obstacle {
-            (seconds as f64 * double(e, FIFTH) + e.get(this, H::fBlockTime) as f64) as f32
+            (x87_step(seconds as f64) * double(e, FIFTH) + e.get(this, H::fBlockTime) as f64)
+                .single()
         } else {
             (e.get(this, H::fBlockTime) as f64 + seconds as f64) as f32
         };
@@ -3911,7 +3928,7 @@ pub fn fn_009e5690(
                 continue;
             }
             let other_radius = e.call(ACTOR_GET_RADIUS, &args![other]).f64() as f32;
-            let third = radius as f64 * double(e, THIRD);
+            let third = (x87_step(radius as f64) * double(e, THIRD)).value();
             if (other_radius as f64) < third || other_radius.is_nan() || third.is_nan() {
                 continue;
             }
@@ -3923,7 +3940,8 @@ pub fn fn_009e5690(
             let relative_length = e.call(POINT_UNITIZE, &args![relative]).f64() as f32;
             let near_a = e.call(SETTING_VALUE, &args![SETTING_AVOID_NEAR]).u32();
             let near_b = e.call(SETTING_VALUE, &args![SETTING_AVOID_NEAR]).u32();
-            let near_squared = e.mem.f32(near_a) as f64 * e.mem.f32(near_b) as f64;
+            let near_squared =
+                (x87_step(e.mem.f32(near_a) as f64) * e.mem.f32(near_b) as f64).value();
             if distance_squared as f64 > near_squared {
                 let other_location = e.vcall(other, ACTOR_SLOT_LOCATION, &[]).u32();
                 copy_point(e, to_other.addr(), other_location);
@@ -4071,7 +4089,8 @@ fn add_avoid_nodes(e: &mut Engine, this: Ptr<H>, nodes: u32, block: Ptr) {
             )
             .u32();
         let distance = e.call(POINT_LENGTH, &args![offset]).f64() as f32;
-        let reach = e.call(ACTOR_GET_RADIUS, &args![other]).f64() + own_radius as f64;
+        let reach =
+            (x87_step(e.call(ACTOR_GET_RADIUS, &args![other]).f64()) + own_radius as f64).value();
         if (distance as f64) < reach {
             near_factor = fld(e, AVOID_RADIUS_WALK);
         }
@@ -4417,7 +4436,7 @@ pub fn fn_009e6900(
         copy_point(e, offset.addr(), result);
         let forward = e.call(ACTOR_GET_FORWARD_LENGTH, &args![actor]).f64() as f32;
         let radius = e.call(ACTOR_GET_RADIUS, &args![other]).f64();
-        let reach = (radius + distance as f64 + forward as f64) as f32;
+        let reach = (x87_step(radius) + distance as f64 + forward as f64).single();
         let reach_squared = (reach as f64 * reach as f64) as f32;
         let distance_squared = e.call(POINT_LENGTH_SQUARED_XY, &args![offset]).f64();
         if reach_squared as f64 <= distance_squared
@@ -4481,7 +4500,7 @@ pub fn fn_009e6900(
         e.mem
             .set_f32(ratio.addr(), (remaining as f64 / reach as f64) as f32);
         e.call(FLOAT_CLAMP, &args![ratio, 0.0f32, 1.0f32]);
-        let scaled = e.mem.f32(ratio.addr()) as f64 * double(e, FOUR);
+        let scaled = (x87_step(e.mem.f32(ratio.addr()) as f64) * double(e, FOUR)).value();
         let quarters = e.call(FTOL, &args![scaled]).u32();
         let mut value = x87_quiet(dot);
         // The compiler's jump table at 009e6b90 (on quarters - 1).
@@ -4589,7 +4608,7 @@ pub fn detailed_actor_path_handler_set_wait_for_updated_path(
         }
         lead = (lead as f64 + lead as f64) as f32;
         if lead > request_length {
-            lead = (request_length as f64 * double(e, HALF)) as f32;
+            lead = (x87_step(request_length as f64) * double(e, HALF)).single();
         }
         let offset = e
             .call(POINT_SUBTRACT, &args![here, to_tether, tether])
@@ -4627,7 +4646,8 @@ pub fn detailed_actor_path_handler_set_wait_for_updated_path(
         copy_point(e, start.addr(), tether);
         let mut use_heading = true;
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, ahead));
-        let parameter = (e.get(this, H::fCurrentSplineT) as f64 + double(e, SPLINE_STEP)) as f32;
+        let parameter =
+            (x87_step(e.get(this, H::fCurrentSplineT) as f64) + double(e, SPLINE_STEP)).single();
         let path = path_of(e, this);
         e.call(PATH_POINT_AT, &args![path, parameter, ahead]);
         e.call(POINT_SUBTRACT_ASSIGN, &args![ahead, tether]);
@@ -4763,11 +4783,14 @@ fn avoid_node_radius(
     let small = kind == 4 || e.vcall(other, ACTOR_SLOT_214, &[]).u32() == 9;
     let radius = e.call(ACTOR_GET_RADIUS, &args![other]).f64();
     if small {
-        ((radius * double(e, HALF) * multiplier as f64) as f32, 0)
+        (
+            (x87_step(radius) * double(e, HALF) * multiplier as f64).single(),
+            0,
+        )
     } else {
-        let scaled = radius * multiplier as f64;
+        let scaled = (x87_step(radius) * multiplier as f64).value();
         let scaled = match factor {
-            Some(factor) => scaled * factor as f64,
+            Some(factor) => (x87_step(scaled) * factor as f64).value(),
             None => scaled,
         };
         (scaled as f32, 2)
@@ -4887,7 +4910,7 @@ pub fn detailed_actor_path_handler_init_rotation_mode(
     let mut heading = heading;
     if (heading as f64) < double(e, ZERO_DOUBLE) {
         let full = fld(e, TWO_PI_FLOAT);
-        let raised = (heading as f64 + double(e, TWO_PI_DOUBLE)) as f32;
+        let raised = (x87_step(heading as f64) + double(e, TWO_PI_DOUBLE)).single();
         heading = e.call(FLOAT_MODULO, &args![x87_quiet(raised), full]).f64() as f32;
     } else if heading as f64 >= double(e, TWO_PI_DOUBLE) {
         let full = fld(e, TWO_PI_FLOAT);
@@ -5024,8 +5047,8 @@ pub fn fn_009e77d0(e: &mut Engine, this: Ptr<H>, start_distance: f32) {
         .f64() as f32;
         let behind = (side as f64) < double(e, ZERO_DOUBLE);
         let length = e.get(this, H::fPathLength);
-        let step = (double(e, FIVE) / length as f64) as f32;
-        let spacing = (step as f64 * double(e, FOUR)) as f32;
+        let step = (x87_step(double(e, FIVE)) / length as f64).single();
+        let spacing = (x87_step(step as f64) * double(e, FOUR)).single();
         let mut best_distance = fld(e, FLOAT_MAX);
         let mut best_parameter = 0.0f32;
         let mut best_index = 0u32;
@@ -5033,8 +5056,9 @@ pub fn fn_009e77d0(e: &mut Engine, this: Ptr<H>, start_distance: f32) {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
         let mut found = false;
         for k in 0..4i32 {
-            let distance =
-                ((start_distance as f64 + step as f64) + k as f64 * spacing as f64) as f32;
+            let distance = ((x87_step(start_distance as f64) + step as f64)
+                + x87_step(k as f64) * spacing as f64)
+                .single();
             let length = fld(e, this.addr() + H::fPathLength.off);
             let path = path_of(e, this);
             let parameter = e
@@ -5128,7 +5152,7 @@ pub fn detailed_actor_path_handler_update_rotation(
         let turn_value = fld(e, turn.addr());
         if e.call(FLOAT_ABS, &args![turn_value]).f64() > double(e, DEGREES_TO_RADIANS) {
             let rate = e.vcall(actor.addr(), ACTOR_SLOT_TURN_SPEED, &[]).f64();
-            let step = (rate * double(e, DEGREES_TO_RADIANS) * seconds as f64) as f32;
+            let step = (x87_step(rate) * double(e, DEGREES_TO_RADIANS) * seconds as f64).single();
             let flagged = e.vcall(actor.addr(), ACTOR_SLOT_21C, &[]).bool();
             let byte = e.call(BYTE_AT_104, &args![actor]).bool();
             let factor = match (flagged, byte) {
@@ -5488,7 +5512,7 @@ pub fn detailed_actor_path_handler_warp_to_next_node(e: &mut Engine, this: Ptr<H
         if e.call(PATH_BYTE_40, &args![path]).bool() {
             let actor = e.get(this, H::pActor).addr();
             let value = e.call(ACTOR_MEASURE_008BE350, &args![actor]).f64();
-            end_limit = (value * double(e, WARP_END_FACTOR)) as f32;
+            end_limit = (x87_step(value) * double(e, WARP_END_FACTOR)).single();
         }
         let path = path_of(e, this);
         if e.call(PATH_NODE_COUNT, &args![path]).u32() == 0 {

@@ -2244,7 +2244,9 @@ fn push_array(e: &mut Engine, array: u32, item: u32) {
 }
 
 fn range_value(min: f32, max: f32, ratio: f32) -> f32 {
-    super::narrow((f64::from(max) - f64::from(min)) * f64::from(ratio) + f64::from(min))
+    super::narrow(
+        ((x87_step(f64::from(max)) - f64::from(min)) * f64::from(ratio) + f64::from(min)).value(),
+    )
 }
 
 fn row_array_size(count: u32) -> u32 {
@@ -2327,7 +2329,7 @@ fn show_current_points(e: &mut Engine, base: u32) {
 
 fn slider_ratio(e: &Engine, option: Ptr) -> f32 {
     let value = f64::from(e.mem.u32(option.addr() + 0x14) as i32);
-    super::narrow(value / last_step(e, option))
+    super::narrow((x87_step(value) / last_step(e, option)).value())
 }
 
 fn slider_step_index(e: &mut Engine, scaled: f32) -> u32 {
@@ -2640,7 +2642,7 @@ fn start_menu_create_inner_body(
             e,
             Ptr::new(tile),
             START_TRAIT_Y,
-            super::narrow(f64::from(y) + offset),
+            super::narrow((x87_step(f64::from(y)) + offset).value()),
             1,
         );
     }
@@ -9955,7 +9957,7 @@ fn show_options(e: &mut Engine, mode: u32) {
 }
 
 fn save_step(e: &mut Engine, option: Ptr, offset: u32, ratio: f64) {
-    let scaled = super::narrow(last_step(e, option) * ratio);
+    let scaled = super::narrow((x87_step(last_step(e, option)) * ratio).value());
     let step = slider_step_index(e, scaled);
     e.mem.set_u32(option.addr() + offset, step);
 }

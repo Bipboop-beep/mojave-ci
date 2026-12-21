@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 type Vec4 = [f32; 4];
 
 const AXIS: u32 = 0x00;
@@ -238,7 +239,7 @@ pub fn hk_display_cylinder_build_geometry(e: &mut Engine, this: Ptr) {
     let spoke: Vec4 = perpendicular.map(|lane| factor * lane * radius);
     let sides = e.mem.i32(me + 0x84);
     let full_turn: f64 = e.global(FULL_TURN);
-    let step_angle = crate::native::to_float(full_turn / f64::from(sides));
+    let step_angle = (x87_step(full_turn) / f64::from(sides)).single();
     e.with_stack(FRAME_SIZE, |e, frame| {
         let frame = frame.addr();
         store_vec(e, frame + AXIS, direction);

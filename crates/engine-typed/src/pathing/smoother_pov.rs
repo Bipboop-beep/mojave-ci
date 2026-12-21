@@ -8,6 +8,7 @@ use crate::game_update;
 use engine_core::abi::{Ret, RetVal};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
 
@@ -1714,7 +1715,7 @@ fn scale_offset(e: &mut Engine, offset: u32, radius: f32, angle: Option<f64>, le
     let three = e.mem.f32(THREE);
     scale_assign(e, offset, three);
     let squared = e.call(POINT_LENGTH_SQUARED, &args![offset]).f64();
-    if f64::from(length) * f64::from(length) < squared {
+    if (x87_step(f64::from(length)) * f64::from(length)).value() < squared {
         e.call(POINT_NORMALIZE, &args![offset]);
         scale_assign(e, offset, length);
     }
@@ -1756,7 +1757,7 @@ pub fn write_solution(e: &mut Engine, this: Ptr, retry_failed: u8) {
                 e.call(ARC_RANGE, &args![l.at(0x74), lower, upper, 0u32]);
                 let angle = e.call(ANGLE_FLOAT, &args![l.at(0x60)]).f64();
                 let radius = node_radius(e, s, i);
-                if f64::from(radius) * angle < f64_at(e, D_50)
+                if (x87_step(f64::from(radius)) * angle).value() < f64_at(e, D_50)
                     && e.call(ARC_CONTAINS, &args![l.at(0x74), l.at(0x60)]).bool()
                 {
                     add_exit = false;
@@ -1857,9 +1858,9 @@ pub fn write_solution(e: &mut Engine, this: Ptr, retry_failed: u8) {
         let solution = e.mem.u32(s + SOLUTION);
         let node = e.call(LAST_NODE, &args![solution]).u32();
         let point = engine_core::typed_call!(
-            crate::forms::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x005d_8a70,
-            crate::forms::script_functions_p7::fn_005d8a70(e, crate::word_as(node))
+            engine_core::typed::leaf::address_plus_2c(e, crate::word_as(node))
         );
         copy3(e, l.at(0xd8), point);
         let heading_to = typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(l.at(0xd8))); registers l.at(0xd8)).f64() as f32;
@@ -1891,9 +1892,11 @@ pub fn write_solution(e: &mut Engine, this: Ptr, retry_failed: u8) {
         let reach = e.call(LENGTH_2D, &args![l.at(0xd8)]).f64() as f32;
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, l.at(0xec)));
         let cos = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(x87_quiet(heading))); registers x87_quiet(heading)).f64();
-        e.mem.set_f32(l.at(0xec), (cos * f64::from(reach)) as f32);
+        e.mem
+            .set_f32(l.at(0xec), (x87_step(cos) * f64::from(reach)).single());
         let sin = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(x87_quiet(heading))); registers x87_quiet(heading)).f64();
-        e.mem.set_f32(l.at(0xe8), (sin * f64::from(reach)) as f32);
+        e.mem
+            .set_f32(l.at(0xe8), (x87_step(sin) * f64::from(reach)).single());
         e.mem.set_f32(l.at(0xe4), 0.0);
         let solution = e.mem.u32(s + SOLUTION);
         let node = e.call(LAST_NODE, &args![solution]).u32();
@@ -1943,9 +1946,9 @@ fn add_crossing(e: &mut Engine, s: u32, l: Frame) {
     }
     let node = e.call(LAST_NODE, &args![solution]).u32();
     let field = engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(node))
     );
     let point = typed_call!(
         crate::scripts::FAMILY,
@@ -1966,9 +1969,9 @@ fn add_crossing(e: &mut Engine, s: u32, l: Frame) {
     if e.mem.u8(s + UNDER_WATER) != 0 {
         let node = e.call(LAST_NODE, &args![solution]).u32();
         let field = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(node))
         );
         let cell = e.call(PATHING_LOCATION_GET_CELL, &args![field]).u32();
         let tes = e.mem.u32(TES_SINGLETON);

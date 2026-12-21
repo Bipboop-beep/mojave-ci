@@ -144,9 +144,9 @@ fn float_to_int(e: &mut Engine, value: f64) -> (i32, u32) {
 /// `00717e50` then `005c3420`: copies the position of the node into `buffer`, answers `buffer`.
 fn node_position(e: &mut Engine, node: u32, buffer: u32) -> u32 {
     let location = engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(node))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(node))
     );
     typed_call!(
         crate::scripts::FAMILY,

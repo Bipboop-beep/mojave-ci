@@ -228,9 +228,9 @@ fn kind_is_permanent(e: &mut Engine, item: u32) -> bool {
 fn for_each_effect(e: &mut Engine, actor: u32, mut visit: impl FnMut(&mut Engine, u32, bool)) {
     let base = base_form(e, actor);
     let mut node = engine_core::typed_call!(
-        crate::ai::FAMILY,
+        engine_core::typed::leaf::FAMILY,
         0x0071_7e50,
-        crate::ai::baseprocess::fn_00717e50(e, crate::word_as(base.wrapping_add(0x7c)))
+        engine_core::typed::leaf::address_plus_4(e, crate::word_as(base.wrapping_add(0x7c)))
     );
     while node != 0 {
         let effect = node_value(e, node);
@@ -240,9 +240,9 @@ fn for_each_effect(e: &mut Engine, actor: u32, mut visit: impl FnMut(&mut Engine
     let mut node = if e.vcall(actor, 0x37c, &[]).u32() != 0 {
         let owner = e.vcall(actor, 0x37c, &[]).u32();
         engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(owner.wrapping_add(0x2c)))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(owner.wrapping_add(0x2c)))
         )
     } else {
         0
@@ -686,9 +686,9 @@ pub fn cast_permanent_magic(e: &mut Engine, this: Ptr, from_worn_items: bool) {
     if !from_worn_items {
         let base = base_form(e, actor);
         let mut node = engine_core::typed_call!(
-            crate::ai::FAMILY,
+            engine_core::typed::leaf::FAMILY,
             0x0071_7e50,
-            crate::ai::baseprocess::fn_00717e50(e, crate::word_as(base.wrapping_add(0x7c)))
+            engine_core::typed::leaf::address_plus_4(e, crate::word_as(base.wrapping_add(0x7c)))
         );
         while node != 0 {
             cast_list_entry(e, actor, node);
@@ -697,9 +697,12 @@ pub fn cast_permanent_magic(e: &mut Engine, this: Ptr, from_worn_items: bool) {
         let mut node = if e.vcall(actor, 0x37c, &[]).u32() != 0 {
             let owner = e.vcall(actor, 0x37c, &[]).u32();
             engine_core::typed_call!(
-                crate::ai::FAMILY,
+                engine_core::typed::leaf::FAMILY,
                 0x0071_7e50,
-                crate::ai::baseprocess::fn_00717e50(e, crate::word_as(owner.wrapping_add(0x2c)))
+                engine_core::typed::leaf::address_plus_4(
+                    e,
+                    crate::word_as(owner.wrapping_add(0x2c))
+                )
             )
         } else {
             0

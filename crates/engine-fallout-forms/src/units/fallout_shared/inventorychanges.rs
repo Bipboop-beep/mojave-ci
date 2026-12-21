@@ -1209,7 +1209,7 @@ pub fn item_change_get_item_health(e: &mut Engine, this: Ptr<ItemChange>, as_per
             let cap: f32 = e.global(HUNDRED_FLOAT);
             let limited = e.call(FLOAT_MIN, &args![cap, ratio]).f32();
             let hundred: f64 = e.global(HUNDRED_DOUBLE);
-            return (limited as f64 * hundred) as f32;
+            return (x87_step(limited as f64) * hundred).single();
         }
     }
     if as_percent {
@@ -3982,10 +3982,12 @@ pub fn fn_004c1c90(
                             .inline_helper()
                             .call(0x004b_cf60, &args![base, MOD_EFFECT_HEALTH, 0u8])
                             .f32();
-                        health = truncate_to_low_word(health as f64 + bonus as f64);
+                        health =
+                            truncate_to_low_word((x87_step(health as f64) + bonus as f64).value());
                     }
-                    let scaled =
-                        truncate_to_low_word(health as f64 * e.global::<f64>(NEAR_FULL_HEALTH));
+                    let scaled = truncate_to_low_word(
+                        (x87_step(health as f64) * e.global::<f64>(NEAR_FULL_HEALTH)).value(),
+                    );
                     health = e
                         .call(UNSIGNED_MINIMUM, &args![scaled, health.wrapping_sub(1)])
                         .u32();
@@ -4019,8 +4021,9 @@ pub fn fn_004c1c90(
                 let base = reference_base_form(e, reference);
                 let health_form = base_health_form(e, base);
                 let health = e.vcall(health_form, 0x10, &args![]).u32();
-                let scaled =
-                    truncate_to_low_word(health as f64 / e.global::<f64>(NEAR_FULL_HEALTH));
+                let scaled = truncate_to_low_word(
+                    (x87_step(health as f64) / e.global::<f64>(NEAR_FULL_HEALTH)).value(),
+                );
                 let health = e
                     .call(UNSIGNED_MINIMUM, &args![scaled, health.wrapping_sub(1)])
                     .u32();

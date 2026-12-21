@@ -60,7 +60,15 @@ pub fn fn_009ab390(e: &mut Engine, this: Ptr, time: f32) {
         let angle_x = ebp - 0x20;
         let angle_z = ebp - 0x1c;
 
-        e.call(0x009c_3190, &args![this, x87_quiet_bits(time.to_bits())]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009c_3190,
+            crate::ai::projectile::projectile_check_explosion(
+                e,
+                crate::word_as(this),
+                crate::word_as(x87_quiet_bits(time.to_bits()))
+            )
+        );
         let candidate = typed_call!(
             crate::setup::FAMILY,
             0x0087_4480,
@@ -120,7 +128,11 @@ pub fn fn_009ab390(e: &mut Engine, this: Ptr, time: f32) {
             .f64();
             // `FCOMP`/`TEST AH,5`/`JP`: only an ordered "below" ends it.
             if life < e.global::<f64>(MIN_LIFE) {
-                e.call(KILL, &args![this]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009b_c8f0,
+                    crate::ai::projectile::fn_009bc8f0(e, crate::word_as(this))
+                );
             }
         }
         if shooter != 0 {
@@ -354,7 +366,16 @@ pub fn fn_009ab390(e: &mut Engine, this: Ptr, time: f32) {
                 );
             }
         }
-        e.call(0x009b_f470, &args![this, 1u32, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009b_f470,
+            crate::ai::projectile::projectile_sync_3d_with_reference(
+                e,
+                crate::word_as(this),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
         let length = x87_quiet_bits(e.global::<u32>(BEAM_LENGTH));
         typed_call!(
             crate::ai::FAMILY,

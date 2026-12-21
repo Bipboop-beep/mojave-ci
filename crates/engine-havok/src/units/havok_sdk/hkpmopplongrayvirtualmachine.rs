@@ -199,7 +199,7 @@ fn wide(value: f32) -> f64 {
 /// `a / (a - b)` on the x87, stored as a `float`: where the segment between two signed
 /// plane distances crosses the plane.
 fn crossing(a: f32, b: f32) -> f32 {
-    (wide(a) / (wide(a) - wide(b))) as f32
+    (x87_step(wide(a)) / (x87_step(wide(a)) - wide(b))).single()
 }
 
 /// `(1 - t) * a + t * b` lane by lane (SSE, `1` from the vector at `010ec7f0`).
@@ -413,14 +413,14 @@ fn run_split(
     let one: f32 = 1.0;
     if end_high > start_high {
         // Rising: the first child gets the part up to the high plane.
-        if wide(end_high) * wide(start_high) < zero {
+        if (x87_step(wide(end_high)) * wide(start_high)).value() < zero {
             let t = crossing(start_high, end_high);
             let clipped = blend(e, t, point, other);
             store_lanes(e, ray + 0x10, clipped);
         }
         e.call(0x00dd_1f30, &args![this, state, first, ray, chunk]);
         // The second child gets the part from the low plane on.
-        if wide(end_low) * wide(start_low) < zero {
+        if (x87_step(wide(end_low)) * wide(start_low)).value() < zero {
             let t = crossing(start_low, end_low);
             let (a, b) = (lanes(e, segment), lanes(e, segment + 0x10));
             let clipped = blend(e, t, a, b);
@@ -437,14 +437,14 @@ fn run_split(
         Some(second)
     } else {
         // Falling (or level): the second child first, down to the low plane.
-        if wide(end_low) * wide(start_low) < zero {
+        if (x87_step(wide(end_low)) * wide(start_low)).value() < zero {
             let t = crossing(start_low, end_low);
             let clipped = blend(e, t, point, other);
             store_lanes(e, ray + 0x10, clipped);
         }
         e.call(0x00dd_1f30, &args![this, state, second, ray, chunk]);
         // Then the first child, from the high plane on.
-        if wide(end_high) * wide(start_high) < zero {
+        if (x87_step(wide(end_high)) * wide(start_high)).value() < zero {
             let t = crossing(start_high, end_high);
             let (a, b) = (lanes(e, segment), lanes(e, segment + 0x10));
             let clipped = blend(e, t, a, b);
@@ -485,14 +485,14 @@ fn run_bounds(e: &mut Engine, segment: u32, frame: u32, axis: u32, low: f32, hig
     let other = lanes(e, frame + FRAME_BODY);
     let start_high = (wide(start) - wide(high)) as f32;
     let end_high = (wide(end) - wide(high)) as f32;
-    if 0.0 > wide(end_high) * wide(start_high) {
+    if 0.0 > (x87_step(wide(end_high)) * wide(start_high)).value() {
         let t = crossing(start_high, end_high);
         let clipped = blend(e, t, point, other);
         store_lanes(e, segment + 0x10 - 0x10 * falling, clipped);
     }
     let start_low = (wide(start) - wide(low)) as f32;
     let end_low = (wide(end) - wide(low)) as f32;
-    if wide(end_low) * wide(start_low) < 0.0 {
+    if (x87_step(wide(end_low)) * wide(start_low)).value() < 0.0 {
         let t = crossing(start_low, end_low);
         let clipped = blend(e, t, point, other);
         store_lanes(e, segment + 0x10 * falling, clipped);

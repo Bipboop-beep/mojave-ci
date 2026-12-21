@@ -11,6 +11,7 @@ use crate::ai::combat_behavior::component_setting_bits as setting_bits;
 use crate::ai::process_actions::component_save_bytes as save_bytes;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, NiPoint3};
+use engine_core::x87::x87_step;
 use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet, x87_quiet_bits, x87_store32, x87_sub,
 };
@@ -1999,7 +2000,9 @@ pub fn combat_controller_combat_controller(
     let count: i32 = e.global(CONTROLLER_COUNT);
     let remainder = count.wrapping_rem(10);
     let one_tenth: f64 = e.global(ONE_TENTH);
-    let stagger = f32::from_bits(x87_store32(remainder as f64 * one_tenth));
+    let stagger = f32::from_bits(x87_store32(
+        (x87_step(remainder as f64) * one_tenth).value(),
+    ));
     let count: i32 = e.global(CONTROLLER_COUNT);
     e.set_global(CONTROLLER_COUNT, count.wrapping_add(1));
 

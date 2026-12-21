@@ -29,6 +29,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- Layout offsets used throughout (PC build)
 
@@ -1386,7 +1387,7 @@ pub fn fn_008c39b0(e: &mut Engine, this: Ptr, target: Ptr) {
             if e.mem.u32(caster + 4) != 0 {
                 let current = e.call(FLOAT_FIELD_30, &args![effect]).f64();
                 let scale: f64 = e.global(LIGHT_SCALE_0101DE30);
-                let value = (current * scale) as f32;
+                let value = (x87_step(current) * scale).single();
                 let light = e.mem.u32(caster + 4);
                 e.call(FN_0081C470, &args![light, 1u32, quiet(value)]);
             }

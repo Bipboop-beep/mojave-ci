@@ -14,6 +14,7 @@
 //! pointers are reference counted (`+4`, freed by vtable slot `+4`).
 
 use super::FAMILY;
+use crate::animation::accum_blend::append_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::sync_direct::{interlocked_decrement, interlocked_increment};
 use engine_core::x87::{x87_load32, x87_quiet_bits};
@@ -1068,28 +1069,6 @@ const SEQUENCE_HOLDER_SECOND: u32 = 0x011f_36f8;
 /// (`0096ae90`, `thiscall (array, index, &string)`).
 const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
-
-/// The inline append of a viewer string (`NiTPrimitiveArray<char*>`: size `u16` +0xA, capacity +0x8,
-/// growth step +0xE): `text` goes into the stack word at `slot`; when the size has reached the
-/// capacity the array is resized to the step plus the size (`0096ad30`); then the string is stored
-/// at the old size (`0096ae90`, given `slot`).
-fn append_viewer_string(e: &mut Engine, strings: Ptr, slot: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings.addr().wrapping_add(0xa)));
-    e.mem.set_u32(slot, text);
-    if size >= u32::from(e.mem.u16(strings.addr().wrapping_add(8))) {
-        let step = u32::from(e.mem.u16(strings.addr().wrapping_add(0xe)));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(strings),
-                crate::word_as(step.wrapping_add(size))
-            )
-        );
-    }
-    e.call(STRINGS_SET_AT, &args![strings, size, slot]);
-}
 
 // Typed from 00a38080
 /// `NiBlendInterpolator::GetViewerStrings` (Xbox PDB): `NiInterpolator`'s strings, then the class

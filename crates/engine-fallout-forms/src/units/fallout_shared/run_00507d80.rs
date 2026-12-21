@@ -340,11 +340,11 @@ fn scaled_factor(e: &mut Engine, this: Ptr, span: f32, gate_fn: u32, rate_fn: u3
         return 1.0;
     }
     let gate = e.call(gate_fn, &args![this]).f64();
-    let scaled = f64::from(span) * f64::from(e.global::<f32>(SCALE_011C84F8));
+    let scaled = (x87_step(f64::from(span)) * f64::from(e.global::<f32>(SCALE_011C84F8))).value();
     let rate = e.call(rate_fn, &args![this]).f64();
-    let argument = (rate * scaled) as f32;
+    let argument = (x87_step(rate) * scaled).single();
     let result = e.call(0x004e_44b0, &args![argument.to_bits()]).f64();
-    x87_quiet((result * gate) as f32)
+    x87_quiet((x87_step(result) * gate).single())
 }
 
 // Translated from 005081d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -414,7 +414,7 @@ pub fn fn_005082b0(
                 let inverse = (x87_step(1.0) / f64::from(decay_span)).value();
                 let range = (f64::from(upper) - f64::from(lower)) as f32;
                 let curve = e.call(0x0040_8840, &args![range.to_bits()]).f64();
-                factor = (curve * inverse) as f32;
+                factor = (x87_step(curve) * inverse).single();
             }
             if !parity_even(
                 fcom(f64::from(factor), e.global::<f64>(FACTOR_FLOOR_01026998)),

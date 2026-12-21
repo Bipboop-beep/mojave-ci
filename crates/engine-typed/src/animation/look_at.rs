@@ -9,6 +9,7 @@
 //! x87 helpers ([`engine_core::x87`]): they round as the running thread's control word does
 //! (24-bit on main, 53-bit on the other threads), which is exactly the exe's arithmetic.
 
+use crate::animation::geom_morpher::add_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{
     x87_add, x87_load32, x87_m32, x87_mul, x87_quiet, x87_quiet_bits, x87_store32, x87_sub,
@@ -1071,26 +1072,6 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         let interpolator = e.mem.u32(slot);
         e.vcall(stream, SLOT_SAVE_LINK_ID, &args![interpolator]);
     }
-}
-
-/// The viewer-string array append the compiler inlined with the string in the stack word
-/// `slot`: grows the array (16-bit size +0xA, capacity +8, grow-by +0xE) when full, then
-/// `SetAt` at the old size with the slot's address.
-fn add_viewer_string(e: &mut Engine, strings: u32, slot: u32) {
-    let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
-    if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
-        let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(strings),
-                crate::word_as(step + size)
-            )
-        );
-    }
-    e.call(VIEWER_STRINGS_SET_AT, &args![strings, size, slot]);
 }
 
 // Typed from 00a4c780

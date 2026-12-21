@@ -30,6 +30,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::NiPoint3;
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------------
 // Layouts (PC offsets; names from the Xbox PDB where it has the class)
@@ -4917,7 +4918,7 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
 
         let distance = e.call(COVER_MAX_DISTANCE, &args![request]).f64();
         let distance_again = e.call(COVER_MAX_DISTANCE, &args![request]).f64();
-        let maximum_squared = (distance_again * distance) as f32;
+        let maximum_squared = (x87_step(distance_again) * distance).single();
         e.mem.set_f32(f.at(-0x30), maximum_squared);
 
         let navmeshes = f.at(-0x108);
@@ -5060,8 +5061,9 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
                 let threat_y = e.mem.f32(f.at(-0x9c)) as f64;
                 let direction_x = e.mem.f32(f.at(-0x78)) as f64;
                 let direction_y = e.mem.f32(f.at(-0x74)) as f64;
-                let mut side = ((center_x - threat_x) * direction_x
-                    + (center_y - threat_y) * direction_y) as f32;
+                let mut side = ((x87_step(center_x) - threat_x) * direction_x
+                    + (x87_step(center_y) - threat_y) * direction_y)
+                    .single();
                 if e.call(0x006d6df0, &args![request]).u8() != 0 {
                     side = -side;
                 }
@@ -5247,8 +5249,9 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
 /// precision, stored as a `float`.
 fn adjust_cover_key(e: &mut Engine, f: Frame, dot: f32) {
     let key = e.mem.f32(f.at(-0xb8)) as f64;
-    let part = dot as f64 * dot as f64 / key;
-    e.mem.set_f32(f.at(-0xb8), (part + part + key) as f32);
+    let part = (x87_step(dot as f64) * dot as f64 / key).value();
+    e.mem
+        .set_f32(f.at(-0xb8), (x87_step(part) + part + key).single());
 }
 
 // Translated from 006d6d60 (decompiled, FalloutNV.exe 1.4.0.525)

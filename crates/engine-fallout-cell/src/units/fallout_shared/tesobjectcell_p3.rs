@@ -3694,14 +3694,14 @@ pub fn fn_00558330(e: &mut Engine, cell: Ptr, position: Ptr, config: Ptr) -> boo
         for _ in 0..3 {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, x_rotation));
             let factor: f64 = e.global(DEGREES_TO_RADIANS);
-            let angle = (f64::from(x_degrees) * factor) as f32;
+            let angle = (x87_step(f64::from(x_degrees)) * factor).single();
             e.call(MAKE_X_ROTATION, &args![x_rotation, angle]);
             x_degrees -= 0x2d;
             let mut z_degrees = 0i32;
             for _ in 0..8 {
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, z_rotation));
                 let factor: f64 = e.global(DEGREES_TO_RADIANS);
-                let angle = (f64::from(z_degrees) * factor) as f32;
+                let angle = (x87_step(f64::from(z_degrees)) * factor).single();
                 e.call(ROTATION_MATRIX_BUILD, &args![z_rotation, angle]);
                 z_degrees += 0x2d;
                 e.call(MATRIX_PRODUCT, &args![z_rotation, product, x_rotation]);
@@ -3941,7 +3941,8 @@ pub fn tes_object_cell_render_test_cell(e: &mut Engine, cell: Ptr, config: Ptr, 
                                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
                             nav_mesh_get_center(e, Ptr::new(mesh), centre, triangle as u16);
                             let lift: f64 = e.global(TRIANGLE_LIFT);
-                            let height = (f64::from(e.mem.f32(centre.addr() + 8)) + lift) as f32;
+                            let height =
+                                (x87_step(f64::from(e.mem.f32(centre.addr() + 8))) + lift).single();
                             e.mem.set_f32(centre.addr() + 8, height);
                             if !e
                                 .call(0x00558330, &engine_core::args![cell, centre, config])

@@ -1188,9 +1188,9 @@ pub fn fn_0094cae0(e: &mut Engine, this: Ptr<PlayerCharacter>, cell: Ptr) {
         let cell_y = typed_call!(crate::game_update::FAMILY, 0x0054_4c60, crate::game_update::frame::cell_grid_y(e, crate::word_as(cell))).into_ret().i32();
         let cell_size: f64 = e.global(CELL_SIZE);
         let west = (cell_x << 12) as f32;
-        let east = (west as f64 + cell_size) as f32;
+        let east = (x87_step(west as f64) + cell_size).single();
         let south = (cell_y << 12) as f32;
-        let north = (south as f64 + cell_size) as f32;
+        let north = (x87_step(south as f64) + cell_size).single();
         for (corner, x, y) in [
             (FRAME_CORNER_A, west, south),
             (FRAME_CORNER_B, west, north),
@@ -1439,7 +1439,7 @@ pub fn fn_0094cae0(e: &mut Engine, this: Ptr<PlayerCharacter>, cell: Ptr) {
         let first = e.mem.u32(pair);
         let second = e.mem.u32(pair + 4);
         let occupied = e.mem.u32(player + 0x760);
-        e.call(0x0070_5420, &args![occupied, first, second, 1u32]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0070_5420, crate::interface::interface_cpp::fn_00705420(e, crate::word_as(occupied), crate::word_as(first), crate::word_as(second), crate::word_as(1u32)));
         typed_call!(crate::ai::FAMILY, 0x0094_7d80, crate::ai::player_character::fn_00947d80(e, crate::word_as(player)));
         typed_call!(crate::ai::FAMILY, 0x0094_80c0, crate::ai::player_character::player_character_reset_map_marker_struct_list(e, crate::word_as(player)));
 
@@ -1946,7 +1946,7 @@ pub fn player_character_load_3d(e: &mut Engine, this: Ptr<PlayerCharacter>, flag
             let value = typed_call!(crate::cell_refs::FAMILY, 0x004a_3a20, crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(built))).into_ret().u32();
             e.vcall(proxy, 0xd0, &args![node, 1u32, 0u32, value, 0u32]);
         }
-        e.call(0x0070_59d0, &args![]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0070_59d0, crate::interface::interface_cpp::fn_007059d0(e));
         if e.get(this, PlayerCharacter::bIsToddler) {
             e.set(this, PlayerCharacter::bIsToddler, false);
             typed_call!(crate::ai::FAMILY, 0x0096_97c0, crate::ai::playercharacter_p4::fn_009697c0(e, crate::word_as(player), crate::word_as(1u32)));
@@ -2809,7 +2809,11 @@ pub fn player_character_resurrect(
 ) {
     let player = this.addr();
     e.set(this, PlayerCharacter::fHealthModifier, 0.0);
-    e.call(0x0070_4e10, &args![0x10u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_4e10,
+        crate::interface::interface_cpp::interface_update_actor_value(e, crate::word_as(0x10u32))
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x0040_fbf0,
@@ -3986,7 +3990,14 @@ pub fn fn_00951a10(e: &mut Engine, this: Ptr<PlayerCharacter>, hide_first_person
             }
         }
         if show_scope {
-            e.call(0x0070_9c40, &args![1u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_9c40,
+                crate::interface::interface_cpp_p3::interface_set_gun_scope_visible(
+                    e,
+                    crate::word_as(1u32)
+                )
+            );
         }
         if !handled {
             let first = typed_call!(
@@ -5334,7 +5345,7 @@ fn focus_ease_view(e: &mut Engine, this: Ptr<PlayerCharacter>, bound: u32, delta
         )
         .into_ret()
         .f64();
-        let ratio = (product / distance) as f32;
+        let ratio = (x87_step(product) / distance).single();
         e.set_global(FOCUS_RATIO, ratio);
         let angle = typed_call!(
             crate::dispatch::FAMILY,
@@ -5356,10 +5367,12 @@ fn focus_ease_view(e: &mut Engine, this: Ptr<PlayerCharacter>, bound: u32, delta
     let first_diff = (f64::from(limit) - f64::from(first)) as f32;
     let second_diff = (f64::from(limit) - f64::from(second)) as f32;
     let step = focus_step(e, blend);
-    let first_new = step * f64::from(first_diff) + f64::from(e.mem.f32(player + 0x670));
+    let first_new =
+        (x87_step(step) * f64::from(first_diff) + f64::from(e.mem.f32(player + 0x670))).value();
     e.mem.set_f32(player + 0x670, first_new as f32);
     let step = focus_step(e, blend);
-    let second_new = step * f64::from(second_diff) + f64::from(e.mem.f32(player + 0x674));
+    let second_new =
+        (x87_step(step) * f64::from(second_diff) + f64::from(e.mem.f32(player + 0x674))).value();
     e.mem.set_f32(player + 0x674, second_new as f32);
 }
 
@@ -5370,10 +5383,10 @@ fn focus_wrap_angle(e: &mut Engine, mut angle: f32) -> f32 {
     let two_pi = e.global::<f64>(TWO_PI_DOUBLE);
     let minus_pi = e.global::<f64>(MINUS_PI_DOUBLE);
     while f64::from(angle) > pi {
-        angle = (f64::from(angle) - two_pi) as f32;
+        angle = (x87_step(f64::from(angle)) - two_pi).single();
     }
     while f64::from(angle) < minus_pi {
-        angle = (f64::from(angle) + two_pi) as f32;
+        angle = (x87_step(f64::from(angle)) + two_pi).single();
     }
     angle
 }
@@ -5382,11 +5395,11 @@ fn focus_wrap_angle(e: &mut Engine, mut angle: f32) -> f32 {
 /// `frame_time * (turn * rate)`.
 fn focus_turn_amount(e: &mut Engine, blend: f32, turn: f32) -> f64 {
     if blend < 1.0 {
-        focus_step(e, blend) * f64::from(turn)
+        (x87_step(focus_step(e, blend)) * f64::from(turn)).value()
     } else {
         let rate = setting_float(e, FOCUS_RATE_SETTING);
-        let scaled = f64::from(turn) * f64::from(rate);
-        focus_frame_time(e) * scaled
+        let scaled = (x87_step(f64::from(turn)) * f64::from(rate)).value();
+        (x87_step(focus_frame_time(e)) * scaled).value()
     }
 }
 
@@ -5542,7 +5555,7 @@ fn focus_turn(
                 ((x87_step(z_angle) - heading) - f64::from(current)).single(),
             );
             let amount = focus_turn_amount(e, blend, turn);
-            let updated = amount + f64::from(e.mem.f32(player + 0x6e4));
+            let updated = (x87_step(amount) + f64::from(e.mem.f32(player + 0x6e4))).value();
             e.mem.set_f32(player + 0x6e4, updated as f32);
         }
         let size = typed_call!(
@@ -5804,9 +5817,26 @@ pub fn fn_00953ff0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32, count:
     )
     .into_ret()
     .u32();
-    if !e.call(0x0070_2680, &args![0x3f1u32, 0u32]).bool()
-        && !e.call(0x0070_5020, &args![]).bool()
-        && !e.call(0x0070_5000, &args![]).bool()
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_2680,
+        crate::interface::interface_cpp::interface_is_menu_id_visible(
+            e,
+            crate::word_as(0x3f1u32),
+            crate::word_as(0u32)
+        )
+    ))
+    .bool()
+        && !engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_5020,
+            crate::interface::interface_cpp::fn_00705020(e)
+        )
+        && !engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_5000,
+            crate::interface::interface_cpp::fn_00705000(e)
+        )
     {
         let owner = typed_call!(
             crate::cell_refs::FAMILY,
@@ -9986,7 +10016,11 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
             crate::word_as(1u32)
         )
     );
-    e.call(0x0096_7290, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_7290,
+        crate::ai::playercharacter_p3::fn_00967290(e, crate::word_as(this))
+    );
 
     // The list at +0xd48 (items of a form pointer and two bytes).
     let count = buffer_read_count(e, buffer);
@@ -10651,7 +10685,7 @@ pub fn fn_0095c0a0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     let owner = player + ACTOR_VALUE_OWNER;
     let current = e.vcall(owner, 0xc, &args![0x10u32]).f64();
     let maximum = e.vcall(owner, 0x20, &args![0x10u32]).f64();
-    let ratio = (current / maximum) as f32;
+    let ratio = (x87_step(current) / maximum).single();
     let upper = setting_float(e, HEARTBEAT_UPPER_SETTING);
     let lower = setting_float(e, HEARTBEAT_LOWER_SETTING);
     let above_upper = upper < ratio;
@@ -10922,7 +10956,11 @@ pub fn fn_0095c9c0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
         0x0096_90a0,
         crate::ai::playercharacter_p4::player_character_clear_rock_it_ammo(e, crate::word_as(this))
     );
-    e.call(0x0096_7290, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_7290,
+        crate::ai::playercharacter_p3::fn_00967290(e, crate::word_as(this))
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x008d_56a0,

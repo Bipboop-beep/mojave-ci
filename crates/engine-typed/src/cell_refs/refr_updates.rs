@@ -86,7 +86,15 @@ pub fn fn_0056d640(e: &mut Engine, this: Ptr, shape_type: u32) -> Ptr {
     e.mem.set_u32(this.addr(), VTABLE_HKP_SHAPE);
     e.call(TRIVIAL_CONSTRUCTOR, &args![this.addr() + 0xc]);
     e.mem.set_u32(this.addr() + 8, 0);
-    e.call(0x0053_7e90, &args![this.addr() + 0xc, shape_type]);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0053_7e90,
+        crate::save::unloaded_form_buffer::bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(
+            e,
+            crate::word_as(this.addr() + 0xc),
+            crate::word_as(shape_type)
+        )
+    );
     this
 }
 

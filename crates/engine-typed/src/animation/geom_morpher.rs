@@ -363,7 +363,7 @@ fn is_kind_of(e: &mut Engine, object: u32, rtti: u32) -> bool {
 /// The viewer-string array append the compiler inlined with the string in the stack word
 /// `slot`: grows the array (16-bit size +0xA, capacity +8, grow-by +0xE) when full, then `SetAt`
 /// at the old size with the slot's address.
-fn add_viewer_string(e: &mut Engine, strings: u32, slot: u32) {
+pub(crate) fn add_viewer_string(e: &mut Engine, strings: u32, slot: u32) {
     let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
     if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
         let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));
@@ -384,7 +384,7 @@ fn add_viewer_string(e: &mut Engine, strings: u32, slot: u32) {
 /// size +0xA, capacity +8, used count +0xC, grow-by +0xE): grows when full; a slot at or past the
 /// (new) size makes the size one more, the used count counting a non-null string; inside it the
 /// used count follows the change between null and non-null; then the slot is set.
-fn set_at_grow(e: &mut Engine, strings: u32, string: u32) {
+pub(crate) fn set_at_grow(e: &mut Engine, strings: u32, string: u32) {
     let index = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
     if index >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
         let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));
