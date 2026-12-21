@@ -1729,7 +1729,33 @@ fn forward_from_0066e910() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0076_87b0, forward::hackingmenu_forward(Ptr)))
-        .with_forward(1, 0x0083_fd60, false)
+        .family(&DISPATCH)
+        .family(&engine_typed::interface::INTERFACE)
+        .family(&engine_typed::scene::SCENE)
+        .family(&engine_typed::draw_f::DRAW_F)
+        .family(&engine_typed::crt::CRT)
+        .family(&engine_typed::scripts::SCRIPTS)
+        .family(&engine_typed::forms::FORMS)
+        .family(&engine_typed::bs_core::BS_CORE)
+        .inputs(&[Input::Of(WORDS)])
+        .setup(|e, case| {
+            use super::unplaced_b_g1::{alloc_sentinel, register_allocator_stubs};
+            use engine_core::abi::RetVal;
+            register_allocator_stubs(e, false);
+            let head = alloc_sentinel(e, 8);
+            let tail = alloc_sentinel(e, 8);
+            e.mem.set_u32(head, 0x1234);
+            e.mem.set_u32(head + 4, tail);
+            e.mem.set_u32(tail, 0x5678);
+            e.mem.set_u32(tail + 4, 0);
+            e.register_double(0x005a_e380, |_, _| 2u32.into_ret());
+            // The hacking menu's comparator chooses a sign from this generator.
+            e.map(0x011c_4000, 0x1000);
+            e.mem.set_u32(0x011c_4b4c, 1);
+            e.mem.set_u32(0x011c_4188, case.word(0));
+            e.mem.set_u32(0x011c_4b48, 0);
+            vec![head]
+        })
         .run()
         .assert_same();
     Diff::new(entry!(0x0076_a3d0, forward::hackingmenu_forward_2(Ptr, Ptr) -> bool))
