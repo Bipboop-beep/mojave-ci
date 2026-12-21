@@ -701,22 +701,18 @@ fn compose() {
     .setup(compose_words)
     .run()
     .assert_same();
-    // Under the main thread's, the case's floats in 2^-4 to 4 ([`unit`]): the rotation's entries and
-    // the rotated translation are sums of three products, which the exe rounds at each step, at most
-    // 4 * 2^-24 of the products' sizes (below 48 here) from the native sum; the translation scales
-    // that by up to 4. Within 4 ulps, or 2^-13 in value.
+    // Fractional inputs exercise each operation at the selected precision and rounding mode.
     let report = Diff::new(entry!(
         0x0062_c250,
         math::compose(Ptr<_>, Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
     .common(0x0062_c250)
-    .main_thread(4)
-    .float_abs(2f32.powi(-13))
+    .control_words(&[MAIN_THREAD, OTHER_THREADS, 0x047f, 0x087f, 0x0c7f])
     .inputs(&inputs(&[&P3, &P3]))
     .max_cases(128)
     .setup(|e, case| compose_words(e, &folded(case, unit)))
     .run();
-    println!("compose on the main thread: {report}");
+    println!("compose across control words: {report}");
     report.assert_same();
 }
 
@@ -741,20 +737,17 @@ fn invert_non_uniform() {
     .setup(invert_words)
     .run()
     .assert_same();
-    // Under the main thread's, in 2^-4 to 4 ([`unit`]): the translation is the rotated vector (sums
-    // of three products, as in `rotate`) times the inverse scale, up to 16. Within 4 ulps, or 2^-12 in
-    // value.
+    // Fractional inputs exercise each operation at the selected precision and rounding mode.
     let report = Diff::new(entry!(
         0x004b_4880,
         math::invert_non_uniform(Ptr<_>, Ptr<_>)
     ))
     .common(0x004b_4880)
-    .main_thread(4)
-    .float_abs(2f32.powi(-12))
+    .control_words(&[MAIN_THREAD, OTHER_THREADS, 0x047f, 0x087f, 0x0c7f])
     .inputs(&P3)
     .setup(|e, case| invert_words(e, &folded(case, unit)))
     .run();
-    println!("invert_non_uniform on the main thread: {report}");
+    println!("invert_non_uniform across control words: {report}");
     report.assert_same();
 }
 
@@ -822,20 +815,18 @@ fn multiply() {
     .setup(multiply_words)
     .run()
     .assert_same();
-    // Under the main thread's, in 2^-4 to 4 ([`unit`]): each entry as `rotate`'s components. Within 4
-    // ulps, or 2^-16 in value.
+    // Fractional inputs exercise each operation at the selected precision and rounding mode.
     let report = Diff::new(entry!(
         0x0043_f8d0,
         math::multiply(Ptr<_>, Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
     .common(0x0043_f8d0)
-    .main_thread(4)
-    .float_abs(2f32.powi(-16))
+    .control_words(&[MAIN_THREAD, OTHER_THREADS, 0x047f, 0x087f, 0x0c7f])
     .inputs(&inputs(&[&P3, &P3]))
     .max_cases(128)
     .setup(|e, case| multiply_words(e, &folded(case, unit)))
     .run();
-    println!("multiply on the main thread: {report}");
+    println!("multiply across control words: {report}");
     report.assert_same();
 }
 
