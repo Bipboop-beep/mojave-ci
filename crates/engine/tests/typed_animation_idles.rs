@@ -293,7 +293,7 @@ fn runtime_beside_forms(diff: Diff) -> Diff {
         .family(&GAME_UPDATE)
         .family(&engine_typed::interface::INTERFACE)
         .family(&MULTIBOUND)
-        .family(&SCENE)
+        .family_with_doubles(&SCENE)
         .family(&SCENE_NODE)
 }
 

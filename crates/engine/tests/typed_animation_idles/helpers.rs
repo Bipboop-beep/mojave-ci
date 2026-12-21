@@ -3,10 +3,8 @@
 //! group the sequence map's entry offers, the smallest value up through the parents, the
 //! manager getter, the actor's add-on flag and the add-on's detach hand-off.
 //!
-//! The world is the idle runtime's (the root's `idle_world` and `runtime_stand_ins`). What
-//! stands in beyond it: the sequence-to-group helper
-//! (`0048f7f0`), the object value (`00c81b90`) and the root node's add (`004f05c0`), each not
-//! native and each logging its words.
+//! The idle world supplies the shared stand-ins. The detach test logs the hand-off in
+//! one case and runs the root's real controller walk on an empty chain in another.
 
 use super::{block, dirty, idle_world, log_call, ret, runtime_stand_ins, words, Runtime, VT_FN};
 use engine_core::abi::Ret;
@@ -16,14 +14,12 @@ use engine_typed::animation::helpers;
 
 /// `FLT_MAX`, the executable's float at `0101d890`.
 const FLOAT_MAX: u32 = 0x0101_d890;
-/// The sequence-to-group helper, the object value and the root node's
-/// add: none of them native, so each needs a stand-in.
 const OBJECT_VALUE: u32 = 0x00c8_1b90;
 const ROOT_NODE_NOTIFY: u32 = 0x004f_05c0;
 /// The cell the slot 0x10 stand-in answers from (past the runtime's answer cells).
 const GROUP_ANSWER: u32 = super::CTRL + 0x5c;
 
-/// The idle runtime's world with the float constant filled and the four stand-ins registered.
+/// The idle runtime's world with the float constant filled and the sequence and object stand-ins.
 fn world_for(e: &mut Engine) {
     idle_world(e);
     runtime_stand_ins(e);
@@ -39,10 +35,6 @@ fn world_for(e: &mut Engine) {
             st0: e.mem.f32(a[0] + 0x30) as f64,
             ..Ret::default()
         }
-    });
-    e.register(ROOT_NODE_NOTIFY, |e, a| {
-        log_call(e, ROOT_NODE_NOTIFY, a);
-        ret(0)
     });
 }
 
@@ -251,19 +243,30 @@ fn actor_add_on_flag_stores_the_byte() {
 }
 
 /// Hands the add-on to the animation's root node when there is one (`pAnimRoot`, +8); with no
-/// root the add is skipped.
+/// root the controller walk is skipped.
 #[test]
 fn add_on_removed_hands_the_object_to_the_root() {
     Diff::new(entry!(0x0049_bd90, helpers::add_on_removed(Ptr<_>, Ptr)))
         .runtime()
-        .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0])])
+        .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0])])
         .setup(|e, case| {
             world_for(e);
             let animation = dirty(e, 0x13c);
             let object = dirty(e, 0x20);
             let root = match case.word(0) {
                 0 => 0,
-                _ => dirty(e, 0x40),
+                1 => {
+                    e.register_double(ROOT_NODE_NOTIFY, |e, a| {
+                        log_call(e, ROOT_NODE_NOTIFY, a);
+                        ret(0)
+                    });
+                    dirty(e, 0x40)
+                }
+                _ => {
+                    let root = dirty(e, 0x40);
+                    e.mem.set_u32(root + 0xc, 0);
+                    root
+                }
             };
             e.mem.set_u32(animation + 8, root);
             vec![animation, object]
