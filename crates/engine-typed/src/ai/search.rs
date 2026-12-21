@@ -568,7 +568,15 @@ impl Search {
                 crate::word_as(self.grid)
             )
         );
-        e.call(0x009d_9ec0, &args![request, pointer]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x009d_9ec0,
+            crate::dispatch::unplaced_b_g2::assign_pointer_b0(
+                e,
+                crate::word_as(request),
+                crate::word_as(pointer)
+            )
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x0045_cec0,

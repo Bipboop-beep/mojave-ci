@@ -461,18 +461,19 @@ fn dialogue_allowed(e: &mut Engine, pair: &Encounter) -> bool {
 fn run_dialogue(e: &mut Engine, pair: &Encounter, topic: u32, dialogue: u32) -> bool {
     let actor = pair.actor;
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, dialogue));
-    if e.call(0x0061_9df0, &args![id]).bool()
-        && typed_call!(
-            interface::FAMILY,
-            0x0083_c7b0,
-            interface::dialogue_item::dialogue_item_first_response(e, Ptr::new(dialogue))
-        )
-        && !typed_call!(
-            interface::FAMILY,
-            0x0083_c7e0,
-            interface::dialogue_item::dialogue_item_next_response(e, Ptr::new(dialogue))
-        )
-    {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_9df0,
+        crate::forms::unplaced_a_006::topic_flag_bit_0(e, crate::word_as(id))
+    ) && typed_call!(
+        interface::FAMILY,
+        0x0083_c7b0,
+        interface::dialogue_item::dialogue_item_first_response(e, Ptr::new(dialogue))
+    ) && !typed_call!(
+        interface::FAMILY,
+        0x0083_c7e0,
+        interface::dialogue_item::dialogue_item_next_response(e, Ptr::new(dialogue))
+    ) {
         typed_call!(
             cell_refs::FAMILY,
             0x0057_b7c0,

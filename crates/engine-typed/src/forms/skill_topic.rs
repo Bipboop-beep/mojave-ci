@@ -88,9 +88,26 @@ fn delete_infos(e: &mut Engine, entry: u32) {
         }
         e.with_stack(4, |e, out| {
             let array = e.call(0x0071_7e50, &args![entry]).u32();
-            e.call(0x0061_bd20, &args![array, index, out]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0061_bd20,
+                crate::forms::unplaced_a_006::large_array_set_at(
+                    e,
+                    crate::word_as(array),
+                    crate::word_as(index),
+                    crate::word_as(out)
+                )
+            );
         });
-        e.call(0x0061_f340, &args![info, 0xffffu32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_f340,
+            crate::forms::unplaced_a_006::topic_info_set_word_20(
+                e,
+                crate::word_as(info),
+                crate::word_as(0xffffu32)
+            )
+        );
         e.vcall(info, 0x10, &args![1u32]);
     }
 }
@@ -316,9 +333,25 @@ pub fn load_topic(e: &mut Engine, topic: Ptr, file: Ptr) -> bool {
                     let array = e.call(0x0071_7e50, &args![entry]).u32();
                     let n = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array));
                     let array = e.call(0x0071_7e50, &args![entry]).u32();
-                    e.call(0x0086_4280, &args![array, n.wrapping_add(100)]);
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0086_4280,
+                        crate::dispatch::unplaced_b_g2::large_array_set_size(
+                            e,
+                            crate::word_as(array),
+                            crate::word_as(n.wrapping_add(100))
+                        )
+                    );
                     let array = e.call(0x0071_7e50, &args![entry]).u32();
-                    e.call(0x0060_0ab0, &args![array, 10u32]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0060_0ab0,
+                        crate::forms::unplaced_a_006::set_word_14(
+                            e,
+                            crate::word_as(array),
+                            crate::word_as(10u32)
+                        )
+                    );
                 }
             }
             b"INFC" => {
@@ -501,9 +534,21 @@ fn initialize_infos(e: &mut Engine, entry: u32) {
     if infos == 0 {
         return;
     }
-    e.call(0x0061_bdc0, &args![infos]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_bdc0,
+        crate::forms::unplaced_a_006::large_array_compact(e, crate::word_as(infos))
+    );
     let count = info_count(e, infos);
-    e.call(0x0086_4280, &args![infos, count]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0086_4280,
+        crate::dispatch::unplaced_b_g2::large_array_set_size(
+            e,
+            crate::word_as(infos),
+            crate::word_as(count)
+        )
+    );
     for index in 0..info_count(e, infos) {
         let info = info_at(e, infos, index);
         if info != 0 {
@@ -518,7 +563,15 @@ fn initialize_infos(e: &mut Engine, entry: u32) {
                 )
             );
             e.vcall(info, 0x88, &[]);
-            e.call(0x0061_f340, &args![info, index & 0xffff]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0061_f340,
+                crate::forms::unplaced_a_006::topic_info_set_word_20(
+                    e,
+                    crate::word_as(info),
+                    crate::word_as(index & 0xffff)
+                )
+            );
         }
     }
 }

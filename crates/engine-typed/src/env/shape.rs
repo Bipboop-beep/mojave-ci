@@ -111,7 +111,15 @@ pub fn dynamic_mass(e: &mut Engine, body: Ptr) -> f64 {
             crate::forms::methods::globalfunc_query_body_of_object(e, body)
         ))
     } else {
-        e.call(0x00c8_6430, &args![motion]).f64()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_6430,
+            crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(
+                e,
+                crate::word_as(motion)
+            )
+        ))
+        .f64()
     };
     x87_load32(x87_store32(mass))
 }

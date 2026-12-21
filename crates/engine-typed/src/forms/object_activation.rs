@@ -34,7 +34,12 @@ fn reference_lock(e: &mut Engine, reference: Ptr) -> u32 {
     )
 }
 fn lock_engaged(e: &mut Engine, lock: u32) -> bool {
-    lock != 0 && e.call(0x0050_21a0, &args![lock]).bool()
+    lock != 0
+        && engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_21a0,
+            crate::forms::unplaced_a_004::flag_bit_0_at_8(e, crate::word_as(lock))
+        )
 }
 fn release_lock(e: &mut Engine, reference: Ptr) {
     let extra = e.call(0x0056_91f0, &args![reference]).u32();

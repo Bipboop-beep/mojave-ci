@@ -34,7 +34,15 @@ fn attach(e: &mut Engine, instance: u32) {
             0x0043_b5d0,
             dispatch::scene::loaded_lock(e, Ptr::new(owner))
         );
-        e.call(0x0063_1540, &args![manager, temp]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0063_1540,
+            crate::havok::unplaced_a_006::ni_pointer_list_push_front(
+                e,
+                crate::word_as(manager),
+                crate::word_as(temp)
+            )
+        );
         typed_call!(
             dispatch::FAMILY,
             0x0045_cec0,

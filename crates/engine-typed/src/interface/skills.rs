@@ -443,7 +443,11 @@ fn menu_tile(e: &mut Engine) -> u32 {
 fn show_help(e: &mut Engine) {
     use crate::forms::{self, actorvalue};
     let items = active_menu(e).addr().wrapping_add(ITEM_LIST);
-    let highlighted = e.call(0x007d_6e90, &args![items]).u32();
+    let highlighted = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x007d_6e90,
+        crate::dispatch::unplaced_a_011::vcall_slot_14_zero_zero(e, crate::word_as(items))
+    );
     let items = Ptr::new(active_menu(e).addr().wrapping_add(ITEM_LIST));
     let value = typed_call!(
         FAMILY,

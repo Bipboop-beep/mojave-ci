@@ -2157,9 +2157,14 @@ pub fn fn_008133f0(
             )
         ))
         .u32();
-        e.call(
-            TEMP_EFFECT_SET_IDLE,
-            &args![effect, TEXT_SPECIAL_IDLE_AREA_EFFECT],
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0068_9920,
+            crate::magic::temp_effects::bs_temp_effect_particle_play_sequence(
+                e,
+                crate::word_as(effect),
+                crate::word_as(TEXT_SPECIAL_IDLE_AREA_EFFECT)
+            )
         );
     });
     let form = typed_call!(

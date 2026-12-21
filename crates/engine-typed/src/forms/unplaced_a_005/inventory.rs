@@ -234,9 +234,19 @@ pub fn ref_equip_item(
     let changes = get_inventory_changes(e, this);
     if this.addr() == e.global::<u32>(PLAYER_GLOBAL) {
         for kind in [10u32, 6] {
-            e.call(
-                PLAYER_NOTIFY,
-                &args![kind, count, item, 0u32, 0u32, 0u32, 0u32],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_5950,
+                crate::forms::challenge::count_event(
+                    e,
+                    crate::word_as(kind),
+                    crate::word_as(count),
+                    crate::word_as(item),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
             );
         }
     }
@@ -286,14 +296,34 @@ pub fn ref_pick_up_item(
     });
     if reference == e.mem.u32(PLAYER_GLOBAL) {
         let base_form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, item));
-        e.call(
-            PLAYER_NOTIFY,
-            &args![10u32, count, base_form, 0u32, 0u32, 0u32, 0u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_5950,
+            crate::forms::challenge::count_event(
+                e,
+                crate::word_as(10u32),
+                crate::word_as(count),
+                crate::word_as(base_form),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
         let base_form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, item));
-        e.call(
-            PLAYER_NOTIFY,
-            &args![6u32, count, base_form, 0u32, 0u32, 0u32, 0u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_5950,
+            crate::forms::challenge::count_event(
+                e,
+                crate::word_as(6u32),
+                crate::word_as(count),
+                crate::word_as(base_form),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
     }
     let item_list = extra_data_list(e, item.addr());
@@ -529,13 +559,33 @@ pub fn ref_add_item(e: &mut Engine, this: Ptr, item: Ptr, extra_list: u32, count
         ) != 0
     });
     if reference == e.mem.u32(PLAYER_GLOBAL) {
-        e.call(
-            PLAYER_NOTIFY,
-            &args![10u32, count, item, 0u32, 0u32, 0u32, 0u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_5950,
+            crate::forms::challenge::count_event(
+                e,
+                crate::word_as(10u32),
+                crate::word_as(count),
+                crate::word_as(item),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
-        e.call(
-            PLAYER_NOTIFY,
-            &args![6u32, count, item, 0u32, 0u32, 0u32, 0u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_5950,
+            crate::forms::challenge::count_event(
+                e,
+                crate::word_as(6u32),
+                crate::word_as(count),
+                crate::word_as(item),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
     }
     {

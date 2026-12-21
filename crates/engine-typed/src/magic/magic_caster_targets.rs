@@ -1061,7 +1061,15 @@ fn area_effect_shader(
             )
         ))
         .u32();
-        e.call(SET_IDLE, &args![shader, TEXT_SPECIAL_IDLE_AREA_EFFECT]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0068_9920,
+            crate::magic::temp_effects::bs_temp_effect_particle_play_sequence(
+                e,
+                crate::word_as(shader),
+                crate::word_as(TEXT_SPECIAL_IDLE_AREA_EFFECT)
+            )
+        );
         if typed_call!(
             crate::animation::FAMILY,
             0x0049_0e40,

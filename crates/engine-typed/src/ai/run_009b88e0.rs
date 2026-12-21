@@ -1360,7 +1360,11 @@ fn hinge_and_test(
         crate::scene::unplaced_a_004::motion_member_at_10(e, crate::word_as(converted))
     )
     .addr();
-    e.call(TRANSFORM_FROM, &args![hit_frame, transform]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_2b40,
+        crate::env::view::copy_transform(e, crate::word_as(hit_frame), crate::word_as(transform))
+    );
     let converted = typed_call!(
         crate::dispatch::FAMILY,
         0x004a_e750,
@@ -1372,7 +1376,11 @@ fn hinge_and_test(
         crate::scene::unplaced_a_004::motion_member_at_10(e, crate::word_as(converted))
     )
     .addr();
-    e.call(TRANSFORM_FROM, &args![own_frame, transform]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_2b40,
+        crate::env::view::copy_transform(e, crate::word_as(own_frame), crate::word_as(transform))
+    );
     let rotation = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, hit_frame));
     engine_core::typed_call!(
         crate::havok::FAMILY,

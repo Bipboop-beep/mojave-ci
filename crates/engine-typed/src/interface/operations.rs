@@ -2968,7 +2968,11 @@ pub fn list_box_file_entry_sort(e: &mut Engine, this: Ptr, argument: u32) {
             argument
         )
     );
-    e.call(0x007d_9590, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_9590,
+        crate::interface::menu_lists::file_entry_synchronize(e, crate::word_as(this))
+    );
 }
 
 // Typed from 007d8d60

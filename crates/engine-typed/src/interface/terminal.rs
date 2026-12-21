@@ -137,7 +137,15 @@ fn projection(e: &mut Engine, camera: Ptr, frustum: u32) {
     let near = setting(e, 0x0120_3144);
     e.mem.set_u32(frustum + 16, near);
     let ratio = x87_store32(x87_div(x87_load32(e.mem.u32(frustum + 20)), x87_m32(near)));
-    e.call(0x0050_7700, &args![camera, quiet(ratio)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_7700,
+        crate::forms::unplaced_a_004::set_float_fc(
+            e,
+            crate::word_as(camera),
+            crate::word_as(quiet(ratio))
+        )
+    );
     let width = if e.mem.u8(WIDE) != 0 {
         e.global::<i32>(0x011f_9434)
     } else {

@@ -560,7 +560,11 @@ pub fn test_point_in_frustum(
         e.mem.set_u32(point, point_x);
         e.mem.set_u32(point.wrapping_add(4), point_y);
         e.mem.set_u32(point.wrapping_add(8), point_z);
-        e.call(FRUSTUM_LOCAL_CTOR, &args![local]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(local))
+        );
         typed_call!(
             crate::ai::FAMILY,
             0x0098_ddd0,
@@ -1871,7 +1875,11 @@ pub fn list_push_item(e: &mut Engine, this: Ptr, item: Ptr) {
 /// and runs base destructor `004eda30`.
 pub fn map_destruct_31f4(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0102_31f4);
-    e.call(MAP_CLEAR_438AF0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x004e_da30, map_base_destruct_3254(e, this));
 }
 
@@ -1880,7 +1888,11 @@ pub fn map_destruct_31f4(e: &mut Engine, this: Ptr) {
 /// releases the bucket table at `+8` via `00aa10f0`.
 pub fn map_base_destruct_3254(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0102_3254);
-    e.call(MAP_CLEAR_438AF0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.addr().wrapping_add(8));
     typed_call!(
         crate::dispatch::FAMILY,
@@ -1894,7 +1906,11 @@ pub fn map_base_destruct_3254(e: &mut Engine, this: Ptr) {
 /// and runs base destructor `004edb30`.
 pub fn map_destruct_3214(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0102_3214);
-    e.call(MAP_CLEAR_438AF0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x004e_db30, map_base_destruct_3274(e, this));
 }
 
@@ -1903,7 +1919,11 @@ pub fn map_destruct_3214(e: &mut Engine, this: Ptr) {
 /// releases the bucket table at `+8` via `00aa10f0`.
 pub fn map_base_destruct_3274(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0102_3274);
-    e.call(MAP_CLEAR_438AF0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.addr().wrapping_add(8));
     typed_call!(
         crate::dispatch::FAMILY,
@@ -1917,7 +1937,11 @@ pub fn map_base_destruct_3274(e: &mut Engine, this: Ptr) {
 /// `01023234`, clears via `00438af0`, and runs base destructor `004edc30`.
 pub fn wading_water_map_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0102_3234);
-    e.call(MAP_CLEAR_438AF0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x004e_dc30, wading_water_map_base_destruct(e, this));
 }
 
@@ -1926,7 +1950,11 @@ pub fn wading_water_map_destruct(e: &mut Engine, this: Ptr) {
 /// clears via `00438af0`, and releases the bucket array at `+8` via `00aa10f0`.
 pub fn wading_water_map_base_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0102_3294);
-    e.call(MAP_CLEAR_438AF0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.addr().wrapping_add(8));
     typed_call!(
         crate::dispatch::FAMILY,

@@ -1907,7 +1907,11 @@ pub fn pick_attack(
     }
     if !attacking {
         if weapon != 0 {
-            let group = e.call(0x0051_f5f0, &args![weapon]).u32();
+            let group = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0051_f5f0,
+                crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon))
+            );
             if group != 0xff {
                 return group;
             }
@@ -1923,8 +1927,18 @@ pub fn pick_attack(
     let chosen = match direction {
         0x33..=0x38 => 0x26 + 6 * u32::from(direction - 0x33),
         0x6c => 0x1a,
-        _ if weapon != 0 && e.call(0x0051_f5f0, &args![weapon]).u32() != 0xff => {
-            e.call(0x0051_f5f0, &args![weapon]).u32()
+        _ if weapon != 0
+            && engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0051_f5f0,
+                crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon))
+            ) != 0xff =>
+        {
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0051_f5f0,
+                crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon))
+            )
         }
         _ => 0x20,
     };

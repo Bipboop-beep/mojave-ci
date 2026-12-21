@@ -1845,7 +1845,31 @@ fn splash_particles(e: &mut Engine, f: &Frame, at: [u32; 3]) {
     arguments.extend_from_slice(&matrix_words);
     arguments.extend_from_slice(&at_water);
     arguments.extend_from_slice(&[rate, 1, 0]);
-    e.call(CREATE_SPLASH_EFFECT, &arguments);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_9210,
+        crate::magic::temp_effects::bs_temp_effect_particle_create(
+            e,
+            crate::word_as(arguments[0]),
+            crate::word_as(arguments[1]),
+            crate::word_as(arguments[2]),
+            crate::word_as(arguments[3]),
+            crate::word_as(arguments[4]),
+            crate::word_as(arguments[5]),
+            crate::word_as(arguments[6]),
+            crate::word_as(arguments[7]),
+            crate::word_as(arguments[8]),
+            crate::word_as(arguments[9]),
+            crate::word_as(arguments[10]),
+            crate::word_as(arguments[11]),
+            crate::word_as(arguments[12]),
+            crate::word_as(arguments[13]),
+            crate::word_as(arguments[14]),
+            crate::word_as(arguments[15]),
+            crate::word_as(arguments[16]),
+            crate::word_as(arguments[17])
+        )
+    );
     let object = e.vcall(actor, SLOT_3D, &[]).u32();
     let size = engine_core::abi::RetVal::into_ret(typed_call!(
         crate::task_queue::FAMILY,

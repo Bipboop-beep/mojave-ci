@@ -151,7 +151,16 @@ pub fn insert_idle(e: &mut Engine, idle: Ptr) -> bool {
             return false;
         }
         let count = array_count(e, list);
-        e.call(0x0061_bc10, &args![list, count, idle]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_bc10,
+            crate::forms::unplaced_a_006::large_array_insert(
+                e,
+                crate::word_as(list),
+                crate::word_as(count),
+                crate::word_as(idle)
+            )
+        );
         return true;
     }
     let list = if parent == 0 {
@@ -177,7 +186,16 @@ pub fn insert_idle(e: &mut Engine, idle: Ptr) -> bool {
     if index == u32::MAX || typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, idle)) {
         index = array_count(e, list).wrapping_add(1);
     }
-    e.call(0x0061_bc10, &args![list, index, idle]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_bc10,
+        crate::forms::unplaced_a_006::large_array_insert(
+            e,
+            crate::word_as(list),
+            crate::word_as(index),
+            crate::word_as(idle)
+        )
+    );
     typed_call!(FAMILY, 0x005f_efa0, order_successors(e, idle, list));
     true
 }
@@ -222,13 +240,39 @@ pub fn order_successors(e: &mut Engine, current: Ptr, list: u32) {
     }
     e.with_stack(4, |e, removed| {
         e.mem.set_u32(removed.addr(), 0);
-        e.call(0x0061_bd20, &args![list, index, removed]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_bd20,
+            crate::forms::unplaced_a_006::large_array_set_at(
+                e,
+                crate::word_as(list),
+                crate::word_as(index),
+                crate::word_as(removed)
+            )
+        );
     });
-    e.call(0x0061_bdc0, &args![list]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_bdc0,
+        crate::forms::unplaced_a_006::large_array_compact(e, crate::word_as(list))
+    );
     skipped = skipped.wrapping_add(u32::from(index < position));
     let insert = position.wrapping_sub(skipped).wrapping_add(1);
-    e.call(0x0061_bc10, &args![list, insert, successor]);
-    e.call(0x0061_bdc0, &args![list]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_bc10,
+        crate::forms::unplaced_a_006::large_array_insert(
+            e,
+            crate::word_as(list),
+            crate::word_as(insert),
+            crate::word_as(successor)
+        )
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_bdc0,
+        crate::forms::unplaced_a_006::large_array_compact(e, crate::word_as(list))
+    );
     typed_call!(
         FAMILY,
         0x005f_efa0,

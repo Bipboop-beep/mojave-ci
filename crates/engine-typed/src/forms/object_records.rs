@@ -378,7 +378,11 @@ fn biped_data(e: &mut Engine, file: Ptr, data: Ptr, scratch: Option<Ptr>) {
     } else {
         read_sized(e, file, data, 8);
         if swapped(e, file) {
-            e.call(0x0050_3210, &args![data]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_3210,
+                crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(data))
+            );
         }
     }
     e.mem
@@ -619,7 +623,15 @@ fn sound_entry(e: &mut Engine, form: Ptr, file: Ptr, slot: Ptr) {
         );
     }
     let list = e.mem.u32(at);
-    e.call(0x005a_e3d0, &args![list, slot]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005a_e3d0,
+        crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+            e,
+            crate::word_as(list),
+            crate::word_as(slot)
+        )
+    );
 }
 fn armor_data(e: &mut Engine, form: Ptr, file: Ptr, small: Ptr) {
     let expected = typed_call!(

@@ -215,7 +215,15 @@ fn into_node_space(e: &mut Engine, top: u32, body: u32, node: Ptr, point: u32) {
         0x0047_6a80,
         dispatch::math::transform_new(e, local)
     );
-    e.call(0x0062_4ad0, &args![local, transform]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_4ad0,
+        crate::havok::unplaced_a_006::hk_to_ni_transform_copy(
+            e,
+            crate::word_as(local),
+            crate::word_as(transform)
+        )
+    );
     e.mem.set_f32(top - 0xf4, 1.0);
     let inverse = Ptr::new(top - 0x158);
     typed_call!(

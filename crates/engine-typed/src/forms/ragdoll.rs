@@ -48,7 +48,15 @@ impl Group {
     }
     fn element(self, e: &mut Engine, array: u32, index: u32) -> u32 {
         match self {
-            Self::Foot => e.call(0x005e_edc0, &args![array, index]).u32(),
+            Self::Foot => engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005e_edc0,
+                crate::forms::unplaced_a_005::recipes_ragdoll::simple_array_elem_38(
+                    e,
+                    crate::word_as(array),
+                    crate::word_as(index)
+                )
+            ),
             Self::Look => typed_call!(
                 crate::pathing::FAMILY,
                 0x0069_1750,

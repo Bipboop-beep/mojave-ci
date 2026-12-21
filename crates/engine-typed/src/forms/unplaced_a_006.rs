@@ -627,7 +627,11 @@ pub fn tesnpc_destruct_body(e: &mut Engine, this: Ptr) {
     for (offset, vtable) in TESNPC_VTABLES {
         e.mem.set_u32(base + offset, vtable);
     }
-    e.call(NPC_CLEAN_UP, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0060_1750,
+        crate::forms::actor_inventory::clear_npc_face(e, crate::word_as(this))
+    );
     if typed_call!(
         FAMILY,
         0x0046_1580,

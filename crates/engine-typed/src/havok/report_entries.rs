@@ -18,7 +18,17 @@ pub fn insert(e: &mut Engine, this: Ptr, key: u32, value: u32) {
             crate::forms::lifecycle::query_thread_memory_router(e, local, this.addr())
         )
     });
-    e.call(0x00cb_1870, &args![this, router, key, value]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1870,
+        crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(
+            e,
+            crate::word_as(this),
+            crate::word_as(router),
+            crate::word_as(key),
+            crate::word_as(value)
+        )
+    );
 }
 
 // Typed from 00626600
@@ -31,7 +41,16 @@ pub fn reserve_map(e: &mut Engine, this: Ptr, count: u32) {
             crate::forms::lifecycle::query_thread_memory_router(e, local, this.addr())
         )
     });
-    e.call(0x00cb_1fe0, &args![this, router, count]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fe0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+            e,
+            crate::word_as(this),
+            crate::word_as(router),
+            crate::word_as(count)
+        )
+    );
 }
 
 // Typed from 00626630

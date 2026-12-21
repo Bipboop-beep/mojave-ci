@@ -3571,7 +3571,11 @@ pub fn tesobjectcell_destruct_3(e: &mut Engine, this: Ptr) {
     const NI_T_MAP_REFERENCE_NODE_VTABLE: u32 = 0x0102_f2f8;
     {
         e.mem.set_u32(this.addr(), NI_T_MAP_REFERENCE_NODE_VTABLE);
-        e.call(0x0043_8af0, &args![this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+        );
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0055_8f80,
@@ -3595,7 +3599,11 @@ pub fn tesobjectcell_destruct_4(e: &mut Engine, this: Ptr) {
     const NI_T_MAP_FORM_REFERENCE_VTABLE: u32 = 0x0102_f318;
     {
         e.mem.set_u32(this.addr(), NI_T_MAP_FORM_REFERENCE_VTABLE);
-        e.call(0x0043_8af0, &args![this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+        );
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0055_9080,
@@ -3619,7 +3627,11 @@ pub fn tesobjectcell_destruct_5(e: &mut Engine, this: Ptr) {
     const NI_T_MAP_MULTI_BOUND_VTABLE: u32 = 0x0102_f338;
     {
         e.mem.set_u32(this.addr(), NI_T_MAP_MULTI_BOUND_VTABLE);
-        e.call(0x0043_8af0, &args![this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+        );
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0055_9230,

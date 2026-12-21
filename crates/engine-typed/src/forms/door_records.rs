@@ -252,7 +252,15 @@ pub fn load_door(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
             let id = local_id(e, file);
             let copy = e.mem.alloc(4);
             e.mem.set_u32(copy, id);
-            e.call(0x005a_e3d0, &args![base + 0x88, copy]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_e3d0,
+                crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                    e,
+                    crate::word_as(base + 0x88),
+                    crate::word_as(copy)
+                )
+            );
             e.mem.free(copy);
         }
         _ => {}

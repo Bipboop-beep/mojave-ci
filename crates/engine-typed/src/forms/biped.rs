@@ -17,7 +17,11 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
 
 fn swap_if_needed(e: &mut Engine, data: Ptr) {
     if typed_call!(FAMILY, 0x0040_1500, fields::read_byte_order_flag(e)) != 0 {
-        e.call(0x0050_3210, &args![data]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3210,
+            crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(data))
+        );
     }
 }
 

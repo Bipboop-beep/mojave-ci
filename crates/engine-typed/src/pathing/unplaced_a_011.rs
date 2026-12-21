@@ -675,9 +675,16 @@ pub fn unique_vert_construct(e: &mut Engine, this: Ptr, heap: u32) -> Ptr {
             leaf::same_word(e, base.wrapping_add(offset))
         );
     }
-    e.call(
-        SCRAP_ARRAY_CONSTRUCT,
-        &args![base.wrapping_add(0x2c), 0u32, 0u32, heap],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x006f_2510,
+        crate::ai::ai_059::fn_006f2510(
+            e,
+            crate::word_as(base.wrapping_add(0x2c)),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(heap)
+        )
     );
     this
 }
@@ -770,7 +777,14 @@ pub fn alloc_bounds_edge(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 006ee050
 /// Constructs a `BoundsEdge` by initializing its edge handle at `+8` (`thiscall`).
 pub fn bounds_edge_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(HANDLE_CONSTRUCT, &args![this.addr().wrapping_add(8)]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(
+            e,
+            crate::word_as(this.addr().wrapping_add(8))
+        )
+    );
     this
 }
 
@@ -801,7 +815,14 @@ pub fn path_edge_construct(e: &mut Engine, this: Ptr) -> Ptr {
             leaf::same_word(e, base.wrapping_add(offset))
         );
     }
-    e.call(HANDLE_CONSTRUCT, &args![base.wrapping_add(0x3c)]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(
+            e,
+            crate::word_as(base.wrapping_add(0x3c))
+        )
+    );
     this
 }
 
@@ -2700,7 +2721,11 @@ pub fn apply_obstacle_avoidance(e: &mut Engine, this: Ptr) {
                 e.mem.set_u32(obs.wrapping_add(4 * w), val);
             }
             let node = at(0x60);
-            e.call(HANDLE_CONSTRUCT, &args![node]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_40d0,
+                crate::havok::collision_listener::construct_record(e, crate::word_as(node))
+            );
             let center = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, obs));
             copy_point(e, node, center);
             let radius = x87_store32(

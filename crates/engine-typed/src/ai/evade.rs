@@ -37,7 +37,15 @@ fn avoid(e: &mut Engine, p: Ptr, actor: Ptr, request: Ptr, base: Ptr, position: 
                 game_update::readers::setting_float(e, 0x011c_ea80u32)
             );
             let distance = x87_quiet_bits(e.mem.u32(setting));
-            e.call(0x0050_7610, &args![request, distance]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_7610,
+                crate::forms::unplaced_a_004::set_float_b0(
+                    e,
+                    crate::word_as(request),
+                    crate::word_as(distance)
+                )
+            );
             clear_goal(e, request);
             let group = roster(e, p);
             typed_call!(
@@ -62,7 +70,15 @@ fn avoid(e: &mut Engine, p: Ptr, actor: Ptr, request: Ptr, base: Ptr, position: 
                 )
             );
             let distance = x87_quiet_bits(e.mem.u32(0x0101_e704));
-            e.call(0x0050_7610, &args![request, distance]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_7610,
+                crate::forms::unplaced_a_004::set_float_b0(
+                    e,
+                    crate::word_as(request),
+                    crate::word_as(distance)
+                )
+            );
             let goal = base.byte_add(0x44);
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, goal.addr()));
             if typed_call!(

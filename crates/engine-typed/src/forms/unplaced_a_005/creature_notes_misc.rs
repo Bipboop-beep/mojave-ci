@@ -134,7 +134,11 @@ pub fn vcall_slot_a0_or_zero(e: &mut Engine, _this: Ptr, object: u32) -> u8 {
 /// frees the bucket array at `+0x8` (`00aa10f0`).
 fn destroy_ni_tmap(e: &mut Engine, this: Ptr, vtable: u32) {
     e.mem.set_u32(this.addr(), vtable);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let buckets = e.mem.u32(this.addr().wrapping_add(8));
     typed_call!(
         dispatch::FAMILY,
@@ -747,7 +751,11 @@ fn handle_typed_note(
             } else {
                 u32::from(e.mem.u8(note.wrapping_add(4))) - 0xb
             };
-            let sound = e.call(PICK_CREATURE_SOUND, &args![base, kind]).u32();
+            let sound = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_92d0,
+                crate::forms::creature::pick_sound(e, crate::word_as(base), crate::word_as(kind))
+            );
             let pos = ref_position(e, reference);
             if sound == 0 || !sound_in_range(e, sound, pos) {
                 return frequency;
@@ -789,7 +797,15 @@ fn handle_typed_note(
                     let strength = x87_store32(raw);
                     if x87_load32(strength) > e.global::<f64>(CONST_ZERO_F64) {
                         let pt = e.vcall(reference, 0x1f4, &[]).u32();
-                        e.call(SHAKE_CAMERA, &args![x87_quiet_bits(strength), pt]);
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x008d_1960,
+                            crate::ai::camera_shake::shake(
+                                e,
+                                crate::word_as(x87_quiet_bits(strength)),
+                                crate::word_as(pt)
+                            )
+                        );
                     }
                 }
             }

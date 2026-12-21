@@ -674,7 +674,11 @@ fn faction_flags(e: &mut Engine, form: Ptr, file: Ptr) {
             super::lifecycle::tes_file_get_b_must_endian_convert(e, file)
         ) != 0
         {
-            e.call(0x0050_3210, &args![flags]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_3210,
+                crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(flags))
+            );
         }
     }
 }

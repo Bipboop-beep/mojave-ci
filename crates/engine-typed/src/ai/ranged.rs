@@ -95,7 +95,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
         }
         let projectile = e.call(0x0052_5a90, &args![weapon, attacker]).u32();
         let automatic = u8::from(typed_call!(crate::forms::FAMILY,0x0052_4b40,crate::forms::operations::tesobjectweap_address_of_data(e, crate::word_as(weapon))));
-        let bursts = automatic != 0 || e.call(0x0064_5c80, &args![weapon]).bool();
+        let bursts = automatic != 0 || engine_core::typed_call!(crate::forms::FAMILY, 0x0064_5c80, crate::forms::unplaced_a_009::weapon_has_flag_0x200(e, crate::word_as(weapon)));
         let mut too_close = false;
         typed_call!(super::FAMILY,0x009d_1c90,super::combat_behavior::calculate_targeted_point(e, crate::word_as(this), crate::word_as(Ptr::<()>::new(targeted)), 0u32); inline);
         let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, attacker));
@@ -482,8 +482,8 @@ f64::from(typed_call!(super::FAMILY,0x009a_7e00,super::combat_utilities::los::co
         let attack = match direction_attack(direction) {
             Some(attack) => attack,
             None => {
-                if weapon != 0 && e.call(0x0051_f5f0, &args![weapon]).u32() != 0xff {
-                    e.call(0x0051_f5f0, &args![weapon]).u32()
+                if weapon != 0 && engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f5f0, crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon))) != 0xff {
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f5f0, crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon)))
                 } else {
                     0x20
                 }
@@ -499,7 +499,7 @@ f64::from(typed_call!(super::FAMILY,0x009a_7e00,super::combat_utilities::los::co
                 f64::from(typed_call!(super::FAMILY,0x009d_1b30,super::methods::combatprocedureattackranged_get_step_2(e, style))),
                 low_scale,
             ));
-            let high_scale = e.call(0x0064_5c60, &args![weapon]).f64();
+            let high_scale = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0064_5c60, crate::forms::unplaced_a_009::weapon_refraction_a(e, crate::word_as(weapon)))).f64();
             let controller = combat_procedures::controller(e,this).addr();
             let style = typed_call!(super::FAMILY,0x0098_0070,super::fields::combatcontroller_read_u32_at_f4(e, crate::word_as(controller)));
             let high = x87_store32(x87_mul(

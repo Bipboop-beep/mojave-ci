@@ -3182,7 +3182,7 @@ pub fn turn_emitters(e: &mut Engine, this: Ptr, node: u32) {
         engine_core::typed_call!(crate::magic::FAMILY, 0x0068_abb0, crate::magic::operations::ni_t_array_construct(e, crate::word_as(array), crate::word_as(10u32), crate::word_as(1u32)); words array, 10u32, 1u32);
         let count = local(0x20);
         e.mem.set_u32(count, 0);
-        e.call(COLLECT, &args![this, node, array, count]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0068_a8f0, crate::magic::temp_effects::fn_0068a8f0(e, crate::word_as(this), crate::word_as(node), crate::word_as(array), crate::word_as(count)));
         let mut i = 0u32;
         while i < engine_core::typed_call!(crate::dispatch::FAMILY, 0x0065_8930, crate::dispatch::scene::array_size(e, crate::word_as(array)); registers array).u32() {
             let slot = typed_call!(leaf::FAMILY, 0x0087_7a30, leaf::array_element(e, array, i));

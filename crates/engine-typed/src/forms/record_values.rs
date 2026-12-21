@@ -292,7 +292,15 @@ pub fn add_setting(e: &mut Engine, this: Ptr, setting: u32) {
         }
         e.with_stack(4, |e, value| {
             e.mem.set_u32(value.addr(), setting);
-            e.call(0x005a_e3d0, &args![head, value]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_e3d0,
+                crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                    e,
+                    crate::word_as(head),
+                    crate::word_as(value)
+                )
+            );
         });
     });
 }

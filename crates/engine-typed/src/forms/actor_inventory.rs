@@ -12953,7 +12953,11 @@ fn swap_npc_data(e: &mut Engine, data: u32) {
     }
 }
 fn save_appearance(e: &mut Engine, npc: Ptr<TESNPC>) {
-    let mut node = e.call(0x0060_2170, &args![npc]).u32();
+    let mut node = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0060_2170,
+        crate::forms::unplaced_a_006::member_at_1dc(e, crate::word_as(npc))
+    );
     while node != 0 && !node_is_empty(e, node) {
         let part = node_item(e, node);
         npc_reference(e, b"PNAM", part);

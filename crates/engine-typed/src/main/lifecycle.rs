@@ -211,7 +211,11 @@ pub fn bgsreconstructformsinallfilesmap_construct(
     bucket_count: u32,
 ) -> Ptr {
     const FORMS_MAP_NITMAP_VTABLE: u32 = 0x0107_ebc8;
-    e.call(0x0084_4590, &args![this, bucket_count]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0084_4590,
+        crate::ai::ai_059::fn_00844590(e, crate::word_as(this), crate::word_as(bucket_count))
+    );
     e.mem.set_u32(this.addr(), FORMS_MAP_NITMAP_VTABLE);
     this
 }
@@ -223,7 +227,11 @@ pub fn bgsreconstructformsinallfilesmap_construct_2(
     bucket_count: u32,
 ) -> Ptr {
     const CELLS_MAP_NITMAP_VTABLE: u32 = 0x0107_ebe8;
-    e.call(0x0084_4690, &args![this, bucket_count]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0084_4690,
+        crate::ai::ai_059::fn_00844690(e, crate::word_as(this), crate::word_as(bucket_count))
+    );
     e.mem.set_u32(this.addr(), CELLS_MAP_NITMAP_VTABLE);
     this
 }

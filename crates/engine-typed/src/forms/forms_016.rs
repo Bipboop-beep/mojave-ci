@@ -1080,7 +1080,7 @@ pub mod bgstalkingactivator {
                             _ => {}
                         }
                         if in_range {
-                            e.call(LIST_ADD, &args![stations, station_slot]);
+                            engine_core::typed_call!(crate::forms::FAMILY, 0x005a_e3d0, crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(e, crate::word_as(stations), crate::word_as(station_slot)));
                             if !distances.is_null() {
                                 typed_call!(
                                     crate::forms::FAMILY,

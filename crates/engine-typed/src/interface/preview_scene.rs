@@ -312,7 +312,15 @@ fn edge(e: &mut Engine, angle: f32) -> f32 {
 fn camera_projection(e: &mut Engine, slot: u32, frustum: u32) {
     let ratio = depth_ratio(e, frustum);
     let camera = held(e, slot);
-    e.call(0x0050_7700, &args![camera, ratio]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_7700,
+        crate::forms::unplaced_a_004::set_float_fc(
+            e,
+            crate::word_as(camera),
+            crate::word_as(ratio)
+        )
+    );
     let angle = field_of_view(e);
     for offset in [0, 4, 12, 8] {
         let value = edge(e, angle);
@@ -627,7 +635,15 @@ fn menu_camera(e: &mut Engine, menu: Ptr, frame: u32) {
     let camera = super::terminal::make_camera(e, frame + 0x1e8, frame + 0x180);
     let frustum = frame + 0x164;
     let ratio = depth_ratio(e, frustum);
-    e.call(0x0050_7700, &args![camera, ratio]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_7700,
+        crate::forms::unplaced_a_004::set_float_fc(
+            e,
+            crate::word_as(camera),
+            crate::word_as(ratio)
+        )
+    );
     let width = if e.mem.u8(0x011f_9426) != 0 {
         e.global::<i32>(0x011f_9434)
     } else {

@@ -228,7 +228,15 @@ fn missing(e: &mut Engine, owner: Ptr, format: u32, id: u32, include_text: bool)
     let quest = if topic == 0 {
         0
     } else {
-        e.call(0x0061_9d00, &args![topic, info]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_9d00,
+            crate::forms::unplaced_a_006::topic_find_quest_for_info(
+                e,
+                crate::word_as(topic),
+                crate::word_as(info)
+            )
+        )
     };
     e.with_stack(8, |e, string| {
         construct(e, string);

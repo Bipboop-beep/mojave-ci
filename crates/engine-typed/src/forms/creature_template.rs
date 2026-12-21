@@ -77,8 +77,20 @@ fn copy_model(e: &mut Engine, dst: Ptr, src: Ptr) {
         0x0050_eaa0,
         object::copy_bound(e, dst.addr(), src.addr())
     );
-    let value = e.call(0x005f_9b30, &args![src]).u32();
-    e.call(0x005f_8bb0, &args![dst, value]);
+    let value = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_9b30,
+        crate::forms::unplaced_a_006::creature_word_14c(e, crate::word_as(src))
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_8bb0,
+        crate::forms::unplaced_a_005::creature_notes_misc::set_word_14c(
+            e,
+            crate::word_as(dst),
+            crate::word_as(value)
+        )
+    );
     let value = e.vcall(src.addr() + 0x30, 0x58, &[]).u32();
     e.vcall(dst.addr() + 0x30, 0x5c, &args![value]);
     typed_call!(
@@ -182,10 +194,30 @@ fn copy_stats(e: &mut Engine, dst: Ptr, src: Ptr) {
         0x005f_a2c0,
         fields::tescreature_write_u8_at_12d(e, dst, skill)
     );
-    let reach = e.call(0x005f_9ad0, &args![src]).u8();
-    e.call(0x005f_9af0, &args![dst, reach]);
+    let reach = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_9ad0,
+        crate::forms::unplaced_a_006::creature_byte_130(e, crate::word_as(src))
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_9af0,
+        crate::forms::unplaced_a_006::creature_set_byte_130(
+            e,
+            crate::word_as(dst),
+            crate::word_as(reach)
+        )
+    );
     let value=typed_call!(magic::FAMILY,0x0082_1640,magic::fields::magicshaderhiteffect_read_f32_at_134(e,src); registers src).f64();
-    e.call(0x0050_7780, &args![dst, x87_store32(value)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_7780,
+        crate::forms::unplaced_a_005::weapons::set_float_134(
+            e,
+            crate::word_as(dst),
+            crate::word_as(x87_store32(value))
+        )
+    );
     let value=typed_call!(cell_refs::FAMILY,0x0056_7470,cell_refs::refr_ownership::base_scale(e,src.addr()); registers src.addr()).f64();
     let scale = f32::from_bits(x87_store32(value));
     typed_call!(
@@ -194,7 +226,15 @@ fn copy_stats(e: &mut Engine, dst: Ptr, src: Ptr) {
         magic::absorb_effect::fn_00803a90(e, dst, scale)
     );
     let value=typed_call!(magic::FAMILY,0x0082_1660,magic::fields::magicshaderhiteffect_read_f32_at_138(e,src); registers src).f64();
-    e.call(0x005f_9b10, &args![dst, x87_store32(value)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_9b10,
+        crate::forms::unplaced_a_006::creature_set_float_138(
+            e,
+            crate::word_as(dst),
+            crate::word_as(x87_store32(value))
+        )
+    );
 }
 
 fn copy_groups(e: &mut Engine, dst: Ptr, src: Ptr) {
@@ -273,7 +313,11 @@ fn choose_source(e: &mut Engine, data: Ptr, given: u32, local: Ptr) -> Ptr {
     ) {
         0
     } else {
-        e.call(0x0059_bb30, &args![data]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0059_bb30,
+            crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(e, crate::word_as(data))
+        )
     };
     if given != 0 {
         let candidate = Ptr::new(given);
@@ -286,7 +330,11 @@ fn choose_source(e: &mut Engine, data: Ptr, given: u32, local: Ptr) -> Ptr {
         return local;
     }
     let base = template + 0x30;
-    if e.call(0x0059_bb30, &args![base]).u32() != 0
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0059_bb30,
+        crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(e, crate::word_as(base))
+    ) != 0
         && !typed_call!(FAMILY, 0x0047_cca0, data::template_use_flag_15(e, base))
     {
         e.vcall(base, 0x10, &args![0u32]);
@@ -296,7 +344,13 @@ fn choose_source(e: &mut Engine, data: Ptr, given: u32, local: Ptr) -> Ptr {
 
 // Typed from 005fb450
 pub fn apply(e: &mut Engine, base: Ptr, given: u32) {
-    if e.call(0x0059_bb30, &args![base]).u32() == 0 && given == 0 {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0059_bb30,
+        crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(e, crate::word_as(base))
+    ) == 0
+        && given == 0
+    {
         return;
     }
     let dst = Ptr::new(base.addr().wrapping_sub(0x30));

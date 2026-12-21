@@ -119,7 +119,17 @@ pub fn destroy_listener(e: &mut Engine, listener: Ptr) {
     let zone = listener.byte_add(0x14);
     e.mem.set_u32(listener.addr(), 0x0104_e450);
     e.mem.set_u32(zone.addr(), 0x0104_e440);
-    e.call(0x0063_1370, &args![listener, 0u32, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0063_1370,
+        crate::havok::unplaced_a_006::water_listener_prune_contacts(
+            e,
+            crate::word_as(listener),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
     let levels = e.mem.u32(listener.addr() + 0x20);
     typed_call!(
         crate::draw_f::FAMILY,
@@ -345,7 +355,11 @@ pub fn water_holder(e: &mut Engine, reference: u32) -> u32 {
     if world == 0 {
         return 0;
     }
-    e.call(0x0059_bb30, &args![world]).u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0059_bb30,
+        crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(e, crate::word_as(world))
+    )
 }
 
 // Typed from 0062fe80
@@ -556,7 +570,15 @@ fn with_entity(
 // Typed from 0062f5b0
 pub fn enter_water(e: &mut Engine, listener: Ptr, collidable: Ptr, _unused: u32) -> bool {
     with_entity(e, listener, collidable, |e, list, pointer| {
-        e.call(0x0063_1540, &args![list, pointer]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0063_1540,
+            crate::havok::unplaced_a_006::ni_pointer_list_push_front(
+                e,
+                crate::word_as(list),
+                crate::word_as(pointer)
+            )
+        );
     });
     false
 }

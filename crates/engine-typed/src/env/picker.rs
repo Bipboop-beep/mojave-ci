@@ -47,7 +47,12 @@ impl Cast {
         .addr();
         let filter_word = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, word));
         e.mem.set_u32(at(0x550), filter_word);
-        let body_transform = e.call(BODY_TRANSFORM, &args![group]).u32();
+        let body_transform = engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_4f00,
+            crate::scene::unplaced_a_004::motion_member_at_10(e, crate::word_as(group))
+        )
+        .addr();
         typed_call!(crate::env::FAMILY,0x0063_2b40,crate::env::view::copy_transform(e,Ptr::new(transform),Ptr::new(body_transform));inline);
         typed_call!(
             crate::havok::FAMILY,

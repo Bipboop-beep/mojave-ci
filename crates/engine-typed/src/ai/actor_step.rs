@@ -1887,7 +1887,11 @@ pub fn flash_update(e: &mut Engine, this: Ptr, elapsed: f32, reference: Ptr) {
         e.mem.set_u8(flash.wrapping_add(FLASH_MPS_ENABLED), 0);
     }
     if e.mem.u8(flash.wrapping_add(FLASH_UPDATE_LIGHT)) != 0 {
-        e.call(UPDATE_LIGHT, &args![flash]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009b_b8a0,
+            crate::ai::ai_059::muzzle_flash_update_light(e, crate::word_as(flash))
+        );
     }
     // The elapsed time stays the stored float argument (`[EBP+8]`), which the x87 takes as a memory
     // operand (`FDIVR`/`FSUB float`): of a NaN pair a quiet one wins over a signalling one, else

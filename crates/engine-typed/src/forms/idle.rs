@@ -55,7 +55,11 @@ fn unlink_idle(e: &mut Engine, array: u32, idle: Ptr, root: bool) {
         0x0048_6b80,
         scene::containers::words_remove_at(e, Ptr::new(array), index)
     );
-    e.call(0x0061_bdc0, &args![array]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_bdc0,
+        crate::forms::unplaced_a_006::large_array_compact(e, crate::word_as(array))
+    );
 }
 
 // Typed from 005fe180
@@ -162,7 +166,11 @@ pub fn copy_for_reference(e: &mut Engine, idle: Ptr, flag: u8, reference: u32) -
     set_previous(e, Ptr::new(copy), previous);
     let array = e.mem.u32(base + 0x40);
     if array != 0 {
-        e.call(0x0061_bdc0, &args![array]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_bdc0,
+            crate::forms::unplaced_a_006::large_array_compact(e, crate::word_as(array))
+        );
         let array = e.mem.u32(base + 0x40);
         let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, array));
         let target = typed_call!(
@@ -170,7 +178,15 @@ pub fn copy_for_reference(e: &mut Engine, idle: Ptr, flag: u8, reference: u32) -
             0x005f_e770,
             methods::update_allocate(e, Ptr::new(copy))
         );
-        e.call(0x0086_4280, &args![target, count]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0086_4280,
+            crate::dispatch::unplaced_b_g2::large_array_set_size(
+                e,
+                crate::word_as(target),
+                crate::word_as(count)
+            )
+        );
         for index in 0..count {
             let current = e.mem.u32(base + 0x40);
             let slot = typed_call!(
@@ -182,7 +198,16 @@ pub fn copy_for_reference(e: &mut Engine, idle: Ptr, flag: u8, reference: u32) -
             let value = e.vcall(element, 0x40, &args![flag, reference]).u32();
             e.with_stack(4, |e, local| {
                 e.mem.set_u32(local.addr(), value);
-                e.call(0x0061_bd20, &args![target, index, local]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0061_bd20,
+                    crate::forms::unplaced_a_006::large_array_set_at(
+                        e,
+                        crate::word_as(target),
+                        crate::word_as(index),
+                        crate::word_as(local)
+                    )
+                );
             });
         }
     }

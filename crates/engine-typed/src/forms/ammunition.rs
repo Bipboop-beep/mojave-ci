@@ -346,7 +346,7 @@ pub fn effect_text(e: &mut Engine, effect: Ptr, buffer: u32, size: u32) {
     e.mem.set_u8(sign.addr(),0);
     let operation=typed_call!(leaf::FAMILY,0x0045_cd60,leaf::word_at_28(e,effect));
     if let Some(&symbol)=SIGNS.get(operation as usize){copy_text(e,sign,2,symbol);}
-    let kind=e.call(0x0059_bb30,&args![effect]).u32();
+    let kind=engine_core::typed_call!(crate::forms::FAMILY, 0x0059_bb30, crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(e, crate::word_as(effect)));
     if let Some(&setting)=SETTINGS.get(kind as usize){
        let text=typed_call!(crate::game_update::FAMILY,0x0040_3df0,crate::game_update::readers::setting_string(e,setting));
        copy_text(e,name,0x40,text);

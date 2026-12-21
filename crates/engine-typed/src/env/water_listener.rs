@@ -907,7 +907,17 @@ fn update_bodies(e: &mut Engine, this: Ptr, delta: f32, point: u32, level: u32, 
         zone = if next == 0 { 0 } else { next - 4 };
     }
     // 0x0063_1370 is not yet converted.
-    e.call(0x0063_1370, &args![this.addr(), 0u32, 1u32, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0063_1370,
+        crate::havok::unplaced_a_006::water_listener_prune_contacts(
+            e,
+            crate::word_as(this.addr()),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -992,7 +1002,17 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: u32) -> bool {
     );
     water_group_call(e, 0x0087_b4a0, 0x004e_5c80, water, target, 0);
     // 0x0063_1370 is not yet converted.
-    e.call(0x0063_1370, &args![this.addr(), target, 0u32, 1u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0063_1370,
+        crate::havok::unplaced_a_006::water_listener_prune_contacts(
+            e,
+            crate::word_as(this.addr()),
+            crate::word_as(target),
+            crate::word_as(0u32),
+            crate::word_as(1u32)
+        )
+    );
     true
 }
 
@@ -1238,7 +1258,16 @@ pub fn carry_out_removal(e: &mut Engine, this: Ptr, removal: u32) {
             splash_enter_water(e, this, body, height)
         );
         // 0x0062_8f30 (OBJECT_SET_LAYER) is not yet converted.
-        e.call(0x0062_8f30, &args![body, 0x80u32, 0u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_8f30,
+            crate::havok::unplaced_a_006::set_or_clear_flags_10(
+                e,
+                crate::word_as(body),
+                crate::word_as(0x80u32),
+                crate::word_as(0u32)
+            )
+        );
     }
     let target = e.mem.u32(removal + QR_PTARGET);
     if zone != 0 {
@@ -1355,7 +1384,12 @@ pub fn water_test(
         let base = frame.addr() + 0x80;
         let at = move |offset: u32| base - offset;
         // 0x004b_4ec0 (body position getter) is not yet converted.
-        let source = e.call(0x004b_4ec0, &args![body]).u32();
+        let source = engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_4ec0,
+            crate::scene::unplaced_a_004::motion_position_from_part(e, crate::word_as(body))
+        )
+        .addr();
         typed_call!(
             crate::dispatch::FAMILY,
             0x004a_3c90,
@@ -1505,7 +1539,12 @@ pub fn buoyancy_of(
         let at = move |offset: u32| base - offset;
         let mut result = 0;
         // 0x004b_4ec0 (body position getter) is not yet converted.
-        let source = e.call(0x004b_4ec0, &args![body]).u32();
+        let source = engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_4ec0,
+            crate::scene::unplaced_a_004::motion_position_from_part(e, crate::word_as(body))
+        )
+        .addr();
         typed_call!(
             crate::dispatch::FAMILY,
             0x004a_3c90,
@@ -1544,7 +1583,16 @@ pub fn buoyancy_of(
                 result = 2;
             }
             // 0x0062_8f30 (OBJECT_SET_LAYER) is not yet converted.
-            e.call(0x0062_8f30, &args![object, layer, 0u32]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_8f30,
+                crate::havok::unplaced_a_006::set_or_clear_flags_10(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(layer),
+                    crate::word_as(0u32)
+                )
+            );
             return result;
         }
         let state = typed_call!(
@@ -1570,7 +1618,16 @@ pub fn buoyancy_of(
             0x0056_31e0,
             crate::cell_refs::operations::tesobjectrefr_test(e, Ptr::new(object), layer)
         ) {
-            e.call(0x0062_8f30, &args![object, layer, 1u32]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_8f30,
+                crate::havok::unplaced_a_006::set_or_clear_flags_10(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(layer),
+                    crate::word_as(1u32)
+                )
+            );
             let height = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0045_87d0,
@@ -1665,7 +1722,12 @@ fn buoyancy_apply(
         crate::dispatch::math::copy_16(e, Ptr::new(at(0x80)), Ptr::new(velocity))
     );
     // 0x004b_4ea0 (body mass getter) is not yet converted.
-    let mass = e.call(0x004b_4ea0, &args![body]).f32();
+    let mass = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4ea0,
+        crate::scene::unplaced_a_004::motion_get_mass(e, crate::word_as(body))
+    ))
+    .f32();
     let bounds = at(0x50);
     let top = component(e, at(0x40), 2);
     let bottom = component(e, bounds, 2);

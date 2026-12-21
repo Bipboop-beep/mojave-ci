@@ -866,14 +866,22 @@ pub fn destroy_contact(e: &mut Engine, this: Ptr) {
 pub fn construct_cell_listener(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(FAMILY, 0x0062_41c0, construct_cell_listener_base(e, this));
     let second = this.addr().wrapping_add(4);
-    e.call(0x0061_f580, &args![second]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0061_f580,
+        crate::havok::unplaced_a_006::hkp_entity_listener_construct(e, crate::word_as(second))
+    );
     e.mem.set_u32(this.addr(), 0x0104_de00);
     e.mem.set_u32(second, 0x0104_dde4);
     this
 }
 // Typed from 00624190
 pub fn delete_cell_listener(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0062_4230, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_4230,
+        crate::havok::unplaced_a_006::fo_island_listener_destruct(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,

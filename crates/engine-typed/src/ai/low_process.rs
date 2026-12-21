@@ -857,7 +857,17 @@ pub fn update_package_target_for_combat(
             return false;
         }
         e.mem.set_u32(data.wrapping_add(4), 1);
-    } else if !e.call(PATROL_SET_NEXT_REFERENCE, &args![data, 1u32]).bool() {
+    } else if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009f_2ea0,
+        crate::ai::ai_059::patrol_actor_package_data_set_next_reference_for_patrol(
+            e,
+            crate::word_as(data),
+            crate::word_as(1u32)
+        )
+    ))
+    .bool()
+    {
         return false;
     }
     set_patrol_extra_target(e, data, actor);
@@ -1621,9 +1631,16 @@ pub fn process_patrol_at_ref(e: &mut Engine, this: Ptr, actor: Ptr, data: Ptr, t
     );
     let mut left = to_float(loaded(time.to_bits()) - f64::from(wait));
     if f64::from(left) > e.mem.f64(ZERO_DOUBLE) {
-        if !e
-            .call(PATROL_SET_NEXT_REFERENCE, &args![data_word, 1u32])
-            .bool()
+        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009f_2ea0,
+            crate::ai::ai_059::patrol_actor_package_data_set_next_reference_for_patrol(
+                e,
+                crate::word_as(data_word),
+                crate::word_as(1u32)
+            )
+        ))
+        .bool()
         {
             add_to_procedure_index_running_slot(e, process, actor.addr(), 1);
             return 0.0;

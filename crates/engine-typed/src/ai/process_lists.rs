@@ -6283,7 +6283,13 @@ pub fn fn_00974e90(e: &mut Engine, this: Ptr, kind: u32, test: u32) -> bool {
                 0x0096_11e0,
                 super::actor_frame::word_at_18(e, Ptr::new(effect))
             );
-            if owner != 0 && e.call(0x0062_1b00, &args![effect]).f32() < best_value {
+            if owner != 0
+                && engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x0062_1b00,
+                    crate::havok::decal_caster::float_at_10(e, crate::word_as(effect))
+                ) < best_value
+            {
                 let texture = crate::forms::unplaced_a_005::read_word_24(e, owner);
                 if texture != 0 {
                     let texture = crate::forms::unplaced_a_005::read_word_24(e, owner);

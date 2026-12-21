@@ -1751,11 +1751,16 @@ pub fn menu_topic_construct(
             .addr();
             let matching = if refusal_topic != 0 {
                 let player = e.global::<u32>(PLAYER);
-                e.call(
-                    UNTYPED_TOPIC_GET_MATCHING_INFO,
-                    &args![refusal_topic, speaker, player],
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0061_a720,
+                    crate::forms::operations::matching_info(
+                        e,
+                        crate::word_as(refusal_topic),
+                        crate::word_as(speaker),
+                        crate::word_as(player)
+                    )
                 )
-                .u32()
             } else {
                 0
             };

@@ -4251,9 +4251,14 @@ pub fn script_play_magic_effect(e: &mut Engine, a: ScriptArgs) -> bool {
             )
         ))
         .u32();
-        e.call(
-            PARTICLE_EFFECT_SET_NAME,
-            &args![effect, SPECIAL_IDLE_HIT_EFFECT_NAME],
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0068_9920,
+            crate::magic::temp_effects::bs_temp_effect_particle_play_sequence(
+                e,
+                crate::word_as(effect),
+                crate::word_as(SPECIAL_IDLE_HIT_EFFECT_NAME)
+            )
         );
         echo_reference_name(
             e,

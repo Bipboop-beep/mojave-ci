@@ -724,7 +724,14 @@ pub fn bstempeffectgeometrydecal_initialize_field_c(
 pub fn update_restart_impact_sounds(e: &mut Engine, this: Ptr, impact_data: u32) {
     const OFFSET_58: u32 = 0x58;
     e.mem.set_u32(this.addr() + OFFSET_58, impact_data);
-    e.call(0x0068_a600, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_a600,
+        crate::magic::temp_effects::bs_temp_effect_particle_restart_impact_sounds(
+            e,
+            crate::word_as(this)
+        )
+    );
 }
 
 // Typed from 0068ab80

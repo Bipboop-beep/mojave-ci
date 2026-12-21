@@ -582,9 +582,19 @@ fn copy_point_words(e: &mut Engine, from: u32, to: u32) {
 fn sideways_part(e: &mut Engine, half_pi: f64, angle: f32, forward: f32) -> f64 {
     // `FSUBR qword` (`009ea12c`/`009ea174`), `FMUL dword` (`009ea144`/`009ea18c`).
     let complement = x87_sub(half_pi, x87_load32(angle.to_bits())) as f32;
-    let sine = e.call(COSINE_X87, &args![complement.to_bits()]).f64();
+    let sine = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_4470,
+        crate::cell_refs::operations::teswater_query_2(e, crate::word_as(complement.to_bits()))
+    ))
+    .f64();
     let product = x87_mul(sine, x87_m32(forward.to_bits())) as f32;
-    e.call(FLOAT_ABS_X87, &args![product.to_bits()]).f64()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x0040_8840,
+        crate::pathing::point::abs(e, crate::word_as(product.to_bits()))
+    ))
+    .f64()
 }
 
 // Typed from 009e9e50
@@ -781,7 +791,12 @@ pub fn player_mover_update(e: &mut Engine, this: Ptr, seconds: f32) {
                         x87_mul(x87_load32(side_x.to_bits()), x87_m32(seconds.to_bits()));
                     // `TESObjectREFR::GetScale` (Xbox PDB). Kept as e.call: the typed form
                     // returns f32 but the exe leaves the full double in ST0.
-                    let scale = e.call(GET_SCALE_X87, &args![player]).f64();
+                    let scale = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0056_7400,
+                        crate::cell_refs::refr_ownership::scale(e, crate::word_as(player))
+                    ))
+                    .f64();
                     // `FMUL qword` (`009ea106`) on the scale `GetScale` left in ST0.
                     let scaled = x87_mul(scale, distance) as f32;
                     let quarter_pi: f64 = e.global(QUARTER_PI_DOUBLE);
@@ -810,7 +825,15 @@ pub fn player_mover_update(e: &mut Engine, this: Ptr, seconds: f32) {
                         );
                     }
                     // Kept as e.call: x87 word-in/f64-out mismatch with the typed form.
-                    let cosine = e.call(COSINE_X87, &args![angle.to_bits()]).f64();
+                    let cosine = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004e_4470,
+                        crate::cell_refs::operations::teswater_query_2(
+                            e,
+                            crate::word_as(angle.to_bits())
+                        )
+                    ))
+                    .f64();
                     let forward = e.mem.f32(vector + NI_POINT3_Y);
                     // `FMUL dword` (`009ea1b6`).
                     e.mem.set_f32(

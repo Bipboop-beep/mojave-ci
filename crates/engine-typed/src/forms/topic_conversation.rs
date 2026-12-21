@@ -233,7 +233,12 @@ impl Conversation {
         }
         self.write(e, ITEM, 0);
         self.write(e, PICK, u32::MAX);
-        let seed = e.call(0x0061_b9d0, &args![0u32]).u32();
+        let seed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_b9d0,
+            crate::forms::unplaced_a_006::time64_wrapper(e, crate::word_as(0u32))
+        ))
+        .u32();
         typed_call!(crt::FAMILY, 0x00ec_ada6, crt::math::srand(e, seed));
         while self.read(e, TOPIC) != 0 && list_count(e, self.read(e, LIST)) < 100 {
             let item = self.make_item(e);

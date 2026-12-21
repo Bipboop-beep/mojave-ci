@@ -123,7 +123,11 @@ pub fn reset_quest(e: &mut Engine, quest: Ptr) {
         );
         e.mem.set_u32(field, fresh.addr());
     }
-    e.call(0x0061_9b60, &args![quest]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_9b60,
+        crate::forms::unplaced_a_006::reset_all_topics_for_quest(e, crate::word_as(quest))
+    );
     let flag = typed_call!(FAMILY, 0x0060_d8d0, methods::test_quest_flags_2(e, quest));
     typed_call!(
         scripts::FAMILY,
@@ -199,7 +203,15 @@ pub fn fill_quest_log(e: &mut Engine, list: Ptr, quest: u32, matched: u8, front:
                 if (matched != u8::from(state) && any == 0) || contains_slot(e, seen, quest_slot) {
                     continue;
                 }
-                e.call(0x005a_e3d0, &args![seen, quest_slot]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005a_e3d0,
+                    crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                        e,
+                        crate::word_as(seen),
+                        crate::word_as(quest_slot)
+                    )
+                );
             }
             if typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, objective)) == 0
                 || typed_call!(
@@ -217,7 +229,15 @@ pub fn fill_quest_log(e: &mut Engine, list: Ptr, quest: u32, matched: u8, front:
                     ai::actor_state::highprocess_update_operator_new(e, list, objective_slot)
                 );
             } else {
-                e.call(0x005a_e3d0, &args![list, objective_slot]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005a_e3d0,
+                    crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(objective_slot)
+                    )
+                );
             }
         }
         clear_list(e, seen);

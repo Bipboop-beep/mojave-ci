@@ -919,7 +919,31 @@ fn sound_effects(
         words.extend(matrix);
         words.extend(position);
         words.extend_from_slice(&[actor_scale, 7, target]);
-        let created = e.call(0x0068_9210, &words).u32();
+        let created = engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0068_9210,
+            crate::magic::temp_effects::bs_temp_effect_particle_create(
+                e,
+                crate::word_as(words[0]),
+                crate::word_as(words[1]),
+                crate::word_as(words[2]),
+                crate::word_as(words[3]),
+                crate::word_as(words[4]),
+                crate::word_as(words[5]),
+                crate::word_as(words[6]),
+                crate::word_as(words[7]),
+                crate::word_as(words[8]),
+                crate::word_as(words[9]),
+                crate::word_as(words[10]),
+                crate::word_as(words[11]),
+                crate::word_as(words[12]),
+                crate::word_as(words[13]),
+                crate::word_as(words[14]),
+                crate::word_as(words[15]),
+                crate::word_as(words[16]),
+                crate::word_as(words[17])
+            )
+        );
         if typed_call!(
             multibound::FAMILY,
             0x0067_33e0,

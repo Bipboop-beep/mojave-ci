@@ -2926,7 +2926,16 @@ pub fn playercharacter_query_is_god_mode(
 
 // Typed from 0095e670
 pub fn playercharacter_invoke_function(e: &mut Engine, this: Ptr, a: Ptr, b: u32) {
-    e.call(0x008c_1d20, &args![this, a, b]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008c_1d20,
+        crate::ai::ai_059::fn_008c1d20(
+            e,
+            crate::word_as(this),
+            crate::word_as(a),
+            crate::word_as(b)
+        )
+    );
     let extra = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0084_e3a0,

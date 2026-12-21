@@ -253,7 +253,15 @@ pub fn lodge(e: &mut Engine, source: Ptr, object: Ptr) {
                 typed_call!(super::FAMILY,0x0062_ab20,super::shape::dynamic_mass(e,body);inline);
             e.mem.set_u32(record.wrapping_add(8), x87_store32(mass));
             e.mem.set_u32(record.wrapping_add(12), 0);
-            e.call(0x005a_e3d0, &args![RECORDS, slot]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_e3d0,
+                crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                    e,
+                    crate::word_as(RECORDS),
+                    crate::word_as(slot)
+                )
+            );
         }
         adjust(e, top, slot, body, source, Change::Lodge);
     });

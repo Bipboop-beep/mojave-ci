@@ -178,7 +178,11 @@ pub fn save_global_data(e: &mut Engine, game: Ptr, file: Ptr) {
     );
     let id = location_id(e, world);
     write(e, game, file, &id.to_le_bytes());
-    let first = e.call(0x0059_bb30, &args![tes]).u32();
+    let first = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0059_bb30,
+        crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(e, crate::word_as(tes))
+    );
     let second = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, tes));
     write(e, game, file, &first.to_le_bytes());
     write(e, game, file, &second.to_le_bytes());
@@ -243,7 +247,11 @@ pub fn save_global_data(e: &mut Engine, game: Ptr, file: Ptr) {
             interface::interface_cpp_p2::interface_save_game(e)
         );
     });
-    let size = e.call(0x004f_12b0, &args![]).u16();
+    let size = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_12b0,
+        crate::forms::unplaced_a_004::region_save_size(e)
+    );
     section(e, game, file, size, 0x0108_06c4, |e| {
         typed_call!(FAMILY, 0x004f_1300, super::region::save_region_game(e));
     });

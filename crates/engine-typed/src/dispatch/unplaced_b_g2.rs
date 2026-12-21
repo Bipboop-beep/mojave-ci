@@ -135,7 +135,11 @@ pub fn map_delete_values_and_empty(e: &mut Engine, this: Ptr) {
             }
         }
     });
-    e.call(EMPTY_MAP, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
 }
 
 /// Resizes an `NiTLargeArray` of plain 32-bit elements, trimming excess slots when shrinking and
@@ -463,12 +467,16 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
             .call(USE_DISTANCE_FOR_MOVEMENT, &args![state_object])
             .bool()
         {
-            let distance = e
-                .call(
-                    GET_DISTANCE_SQUARED,
-                    &args![actor_location, target_location],
+            let distance = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_7a40,
+                crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                    e,
+                    crate::word_as(actor_location),
+                    crate::word_as(target_location)
                 )
-                .f64();
+            ))
+            .f64();
             if combat_setting_squared(e) > distance {
                 1
             } else {
@@ -617,7 +625,16 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
                             Ptr::new(here),
                         )
                     );
-                    let distance = e.call(GET_DISTANCE_SQUARED, &args![here, candidate]).f64();
+                    let distance = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0052_7a40,
+                        crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                            e,
+                            crate::word_as(here),
+                            crate::word_as(candidate)
+                        )
+                    ))
+                    .f64();
                     if distance > e.mem.f64(HUNDRED_DOUBLE) {
                         typed_call!(
                             crate::ai::FAMILY,
@@ -665,12 +682,16 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
                         )
                     );
                 } else {
-                    let distance = e
-                        .call(
-                            GET_DISTANCE_SQUARED,
-                            &args![actor_location, target_location],
+                    let distance = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0052_7a40,
+                        crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                            e,
+                            crate::word_as(actor_location),
+                            crate::word_as(target_location)
                         )
-                        .f64();
+                    ))
+                    .f64();
                     if combat_setting_squared(e) > distance {
                         let state_object = e.mem.u32(at.wrapping_add(0x9c));
                         typed_call!(

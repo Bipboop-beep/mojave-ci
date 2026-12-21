@@ -1136,7 +1136,7 @@ pub fn load_screen_record(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
           e.mem.set_u32(slot.addr(),location.addr());
           read_sized(e,file,location,12);
           if convert_endian(e,file){typed_call!(FAMILY,0x005a_6b10,actor_forms::tesloadscreen_call_member_swap_word_in_place(e,location); inline);}
-          e.call(0x005a_e3d0,&args![form.byte_add(0x2c),slot]);
+          engine_core::typed_call!(crate::forms::FAMILY, 0x005a_e3d0, crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(e, crate::word_as(form.byte_add(0x2c)), crate::word_as(slot)));
        });
         }
         b"FNAM" => {
@@ -1439,7 +1439,11 @@ pub fn load_reputation(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
                 tesform::load_data(e, form.addr(), file.addr(), amount, 4u16)
             );
             if convert_endian(e, file) {
-                e.call(0x0050_3210, &args![amount]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_3210,
+                    crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(amount))
+                );
             }
         }
         _ => {}

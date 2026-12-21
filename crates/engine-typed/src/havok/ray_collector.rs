@@ -65,7 +65,13 @@ pub fn configure_layer(e: &mut Engine, this: Ptr, layer: i32, source: Ptr) {
         0x0043_b4d0,
         super::filter::layer_of(e, Ptr::new(filter))
     );
-    let mask = e.call(0x00ec_7810, &args![1u64, shift]).u64() | 0x0002_2757;
+    let mask = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7810,
+        crate::crt::unplaced_b_g5::allshl(e, 1u64, crate::word_as(shift))
+    ))
+    .u64()
+        | 0x0002_2757;
     typed_call!(
         FAMILY,
         0x0062_a430,
@@ -91,7 +97,15 @@ pub fn construct_listener(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 0062a480
 pub fn construct_base(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0061_f4d0, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0061_f4d0,
+        crate::havok::unplaced_a_006::bhk_entity_listener_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(this.addr(), 0x0104_e254);
     this
 }

@@ -374,9 +374,14 @@ pub fn summon_start(e: &mut Engine, this: Ptr) {
                 words[6], words[7], words[8], words[9], words[10], words[11]
         )
         .u32();
-        e.call(
-            PARTICLE_SET_NAME,
-            &args![particle, SPECIAL_IDLE_SUMMON_EFFECT],
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0068_9920,
+            crate::magic::temp_effects::bs_temp_effect_particle_play_sequence(
+                e,
+                crate::word_as(particle),
+                crate::word_as(SPECIAL_IDLE_SUMMON_EFFECT)
+            )
         );
         let animation = engine_core::typed_call!(
             crate::animation::FAMILY,

@@ -367,7 +367,11 @@ pub fn unload_textures(e: &mut Engine, sky: u32) {
     }
     let sun = e.mem.u32(sky + 0x28);
     if sun != 0 {
-        e.call(0x0064_2940, &args![sun]);
+        engine_core::typed_call!(
+            crate::sky::FAMILY,
+            0x0064_2940,
+            crate::sky::unplaced_a_009::reset_sun_billboard_textures(e, crate::word_as(sun))
+        );
     }
     let stars = e.mem.u32(sky + 0x24);
     if stars != 0 {
@@ -633,7 +637,15 @@ pub fn add_sounds(e: &mut Engine, sky: u32, weather: u32) {
                 let list = e.mem.u32(sky + 0xfc);
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), item);
-                    e.call(0x005a_e3d0, &args![list, slot]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x005a_e3d0,
+                        crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                            e,
+                            crate::word_as(list),
+                            crate::word_as(slot)
+                        )
+                    );
                 });
                 if kind == 3 {
                     let count = e.global::<u8>(0x011c_cb74);

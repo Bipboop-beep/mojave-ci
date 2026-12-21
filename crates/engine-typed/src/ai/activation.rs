@@ -65,7 +65,12 @@ fn reached_grab(e: &mut Engine, anim: Ptr) -> bool {
     if name == 0 {
         return false;
     }
-    let separator = e.call(0x00ec_6e30, &args![name, 0x5fu32]).u32();
+    let separator = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6e30,
+        crate::crt::unplaced_b_g5::strrchr(e, crate::word_as(name), crate::word_as(0x5fu32))
+    )
+    .addr();
     let grab = if separator == 0 {
         0
     } else {

@@ -124,7 +124,18 @@ fn apply(e: &mut Engine, body: Ptr, out: Ptr, vector: Ptr, replace: bool, motion
         );
         xyz[axis as usize] = x87_quiet_bits(e.mem.u32(lane.addr()));
     }
-    e.call(0x004b_4d50, &args![out, xyz[0], xyz[1], xyz[2], 0u32]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4d50,
+        crate::scene::unplaced_a_004::store_four_floats_raw(
+            e,
+            crate::word_as(out),
+            crate::word_as(xyz[0]),
+            crate::word_as(xyz[1]),
+            crate::word_as(xyz[2]),
+            crate::word_as(0u32)
+        )
+    );
     if !replace {
         let current = match motion {
             Motion::Linear => typed_call!(

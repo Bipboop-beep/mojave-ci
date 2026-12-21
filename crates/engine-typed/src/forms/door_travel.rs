@@ -299,7 +299,15 @@ pub fn update_door_followers(e: &mut Engine) {
         } else {
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), actor);
-                e.call(0x005a_e3d0, &args![leaving, slot]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005a_e3d0,
+                    crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                        e,
+                        crate::word_as(leaving),
+                        crate::word_as(slot)
+                    )
+                );
             });
         }
     });

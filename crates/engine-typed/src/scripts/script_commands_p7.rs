@@ -308,7 +308,15 @@ pub fn text_and_byte(e: &mut Engine, a: ScriptArgs) -> bool {
     let parsed = a.parse(e, &[text, value]);
     if parsed {
         let byte = e.mem.u32(value) & 0xff;
-        e.call(0x004d_eed0, &args![text, byte]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004d_eed0,
+            crate::scene::unplaced_a_004::splatter_load_texture(
+                e,
+                crate::word_as(text),
+                crate::word_as(byte)
+            )
+        );
     }
     e.mem.free(text);
     e.mem.free(value);
@@ -423,7 +431,15 @@ pub fn update_reference(e: &mut Engine, a: ScriptArgs) -> bool {
     {
         e.with_stack(4, |e, cell| {
             e.mem.set_u32(cell.addr(), object.addr());
-            e.call(0x005a_e3d0, &args![0x011c_acb8u32, cell]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_e3d0,
+                crate::forms::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                    e,
+                    crate::word_as(0x011c_acb8u32),
+                    crate::word_as(cell)
+                )
+            );
         });
     }
     true

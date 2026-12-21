@@ -848,7 +848,11 @@ pub fn contact_shape(e: &mut Engine, this: Ptr) -> u32 {
 pub fn controller_world(e: &mut Engine, this: Ptr) -> u32 {
     let shape = typed_call!(FAMILY, 0x0062_1a90, contact_shape(e, this));
     let world = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, shape));
-    e.call(0x0062_1480, &args![world]).u32()
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1480,
+        crate::havok::unplaced_a_006::bhk_world_from_hk_world(e, crate::word_as(world))
+    )
 }
 
 // Typed from 00621c40
