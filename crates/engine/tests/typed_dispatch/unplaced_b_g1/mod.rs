@@ -47,7 +47,7 @@ pub(super) fn write_wide(e: &mut Engine, s: &str) -> u32 {
 }
 
 pub(super) fn map_rdata(e: &mut Engine) {
-    super::super::trig_fixture::install_trig(e);
+    super::trig_fixture::install_trig(e);
     for page in [
         0x0101_1000u32,
         0x0101_2000,
