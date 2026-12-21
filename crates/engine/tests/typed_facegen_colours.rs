@@ -278,6 +278,7 @@ fn facegen_colours_assign() {
             vec![this, case.word(1), value]
         })
         .max_cases(200)
+        .goes_by_address(&[0x005c_a4f0, 0x004b_0460])
         .run()
         .assert_same();
 }
@@ -296,6 +297,7 @@ fn facegen_colours_resize_and_clear() {
             let value = own_colour(e);
             vec![this, case.word(1), value]
         })
+        .goes_by_address(&[0x005c_a4f0, 0x004b_0460])
         .run()
         .assert_same();
     Diff::new(entry!(0x0064_db70, colours::clear(Ptr)))
@@ -361,6 +363,7 @@ fn facegen_colours_erase() {
         let result = e.mem.alloc(8);
         vec![this, result, owner, from, owner, to]
     })
+    .goes_by_address(&[0x005c_a4f0, 0x004b_0460])
     .run()
     .assert_same();
 }

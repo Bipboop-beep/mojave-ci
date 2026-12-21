@@ -2382,6 +2382,7 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
         words
     })
     .goes_by_address(&[0x0057_b0a0])
+    .goes_by_address(&[0x0050_7700])
     .run()
     .assert_same();
 }

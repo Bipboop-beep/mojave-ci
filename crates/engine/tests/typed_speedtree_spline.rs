@@ -1207,6 +1207,7 @@ fn spline_cache_constructs_copies_and_drops_objects() {
     })
     .max_calls(20000)
     .goes_by_address(&[0x00aa_7830])
+    .goes_by_address(&[0x0065_d3a0])
     .run()
     .assert_same();
     Diff::new(entry!(
