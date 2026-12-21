@@ -28,11 +28,10 @@
 //! The truncations are the exe's `FISTP` under the chopping control word it sets
 //! ([`x87_fistp64_chop`]) or the C runtime's typed `_ftol2_sse`.
 
-use crate::{ai, animation, crt, draw_f, game_update, pathing};
+use crate::{ai, crt, draw_f, game_update, pathing};
 use engine_core::x87::{
-    x87_add, x87_div, x87_fistp64_chop, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32,
-    x87_sub, X87Ext,
-};
+    x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_store32,
+    x87_sub, };
 use engine_core::{args, typed_call, Engine, Ptr};
 use std::cmp::Ordering::{Equal, Less};
 

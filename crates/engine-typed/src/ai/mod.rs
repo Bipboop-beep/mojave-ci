@@ -242,6 +242,16 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::{entry, typed_call, AbiFn, Engine};
 
+pub mod combat_action_move;
+pub mod combat_group_strategy;
+pub mod combat_state_arrays;
+pub mod detailed_path_handler;
+pub mod high_process;
+pub mod high_process_packages;
+pub mod high_process_queries;
+pub mod high_process_state;
+pub mod high_process_updates;
+pub mod mobile_object_updates;
 pub mod active_process;
 pub mod actor_alert;
 pub mod actor_ammo;
@@ -2518,5 +2528,15 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(process_actions::funcs());
     all.extend(components::funcs());
     all.extend(records::funcs());
+    all.extend(combat_action_move::funcs());
+    all.extend(combat_group_strategy::funcs());
+    all.extend(combat_state_arrays::funcs());
+    all.extend(detailed_path_handler::funcs());
+    all.extend(high_process::funcs());
+    all.extend(high_process_packages::funcs());
+    all.extend(high_process_queries::funcs());
+    all.extend(high_process_state::funcs());
+    all.extend(high_process_updates::funcs());
+    all.extend(mobile_object_updates::funcs());
     all
 }

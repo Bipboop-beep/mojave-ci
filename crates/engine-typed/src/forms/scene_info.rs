@@ -22,10 +22,10 @@
 //! word: the budget through `FILD` and stored as a `float`, the share's multiply and divide and the
 //! unit divides, each stored as the `f32` the exe stores.
 
-use super::{actor_base_data, FAMILY};
+use super::{FAMILY};
 use crate::{
-    ai, ai_queries, cell_refs, crt, dispatch, distant_terrain, draw, draw_f, extra_data,
-    game_update, multibound, pathing, render, save, scene, scene_node,
+    ai_queries, cell_refs, crt, dispatch, distant_terrain, draw, draw_f, extra_data,
+    multibound, pathing, render, save, scene, scene_node,
 };
 use engine_core::typed::leaf;
 use engine_core::x87::{x87_div, x87_load32, x87_m32, x87_mul, x87_store32};
@@ -947,7 +947,7 @@ pub fn build_m_number_string(e: &mut Engine, value: f32, text: u32, actor_budget
             crate::forms::FAMILY,
             0x004a_9050,
             crate::forms::record_values::tes_read_global(e)
-        ) /*ret i32 was u32*/
+        ) as u32
     };
     let hundred = e.mem.f64(HUNDRED);
     let megabyte = e.mem.f64(MEGABYTE);

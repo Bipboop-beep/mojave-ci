@@ -158,6 +158,21 @@ use engine_core::{entry, AbiFn};
 use bgs_entry_point::handle_entry_point_words;
 use engine_core::ptr::Ptr;
 use run_005e::{CreatureSound, CreatureSounds};
+pub mod data_handler;
+pub mod destructible_form;
+pub mod entry_list_lookup;
+pub mod form_3d;
+pub mod form_copy_compare;
+pub mod form_record_io;
+pub mod global_functions;
+pub mod grass_points;
+pub mod inventory_changes;
+pub mod leveled_loads;
+pub mod leveled_picks;
+pub mod local_map_seen;
+pub mod npc;
+pub mod race;
+pub mod weapon;
 pub mod actionpoints;
 pub mod actor_base;
 pub mod actor_base_data;
@@ -1465,6 +1480,21 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(unplaced_a_005::funcs());
     all.extend(unplaced_a_006::funcs());
     all.extend(unplaced_a_009::funcs());
+    all.extend(data_handler::funcs());
+    all.extend(destructible_form::funcs());
+    all.extend(entry_list_lookup::funcs());
+    all.extend(form_3d::funcs());
+    all.extend(form_copy_compare::funcs());
+    all.extend(form_record_io::funcs());
+    all.extend(global_functions::funcs());
+    all.extend(grass_points::funcs());
+    all.extend(inventory_changes::funcs());
+    all.extend(leveled_loads::funcs());
+    all.extend(leveled_picks::funcs());
+    all.extend(local_map_seen::funcs());
+    all.extend(npc::funcs());
+    all.extend(race::funcs());
+    all.extend(weapon::funcs());
     all
 }
 

@@ -39,8 +39,12 @@ pub enum Arg {
     Word,
     /// One of these.
     Of(&'static [u32]),
+    /// A byte, a half word or a flag: mostly a small number, with the word's other bytes set for some seeds.
+    Small,
     /// A float, bits that are asymmetric and round differently at 24 and 53 bits.
     Float,
+    /// Two words, the low one first: such a float times a third.
+    Double,
 }
 
 #[derive(Default)]
@@ -71,6 +75,20 @@ fn mix(seed: u32, at: u32) -> u32 {
 fn float(h: u32) -> u32 {
     let whole = f32::from(((h >> 8) & 0xfff) as u16) - 1900.0;
     (whole / 7.3).to_bits()
+}
+
+fn small(h: u32) -> u32 {
+    let low = match h >> 29 {
+        0 | 1 => 0,
+        2 | 3 => 1,
+        4 | 5 => h % 8,
+        _ => h & 0xffff,
+    };
+    if h & 0x1000_0000 == 0 {
+        low
+    } else {
+        low | 0x5a6b_0000
+    }
 }
 
 fn object(n: u32) -> u32 {
@@ -149,11 +167,16 @@ fn build(e: &mut Engine, seed: u32, world: &World, said: &Worlds) -> Vec<u32> {
     said.args
         .iter()
         .zip(1..)
-        .map(|(arg, k)| match arg {
-            Arg::Object(n) => object(*n),
-            Arg::Word => word(seed, k),
-            Arg::Of(words) => words[mix(seed, k) as usize % words.len()],
-            Arg::Float => float(mix(seed, k)),
+        .flat_map(|(arg, k)| match arg {
+            Arg::Object(n) => vec![object(*n)],
+            Arg::Word => vec![word(seed, k)],
+            Arg::Of(words) => vec![words[mix(seed, k) as usize % words.len()]],
+            Arg::Small => vec![small(mix(seed, k))],
+            Arg::Float => vec![float(mix(seed, k))],
+            Arg::Double => {
+                let bits = (f64::from(f32::from_bits(float(mix(seed, k)))) / 3.0).to_bits();
+                vec![bits as u32, (bits >> 32) as u32]
+            }
         })
         .collect()
 }

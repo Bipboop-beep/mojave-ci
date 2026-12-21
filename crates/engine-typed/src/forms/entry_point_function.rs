@@ -22,7 +22,7 @@
 //! values the unit only moves go through `FLD`/`FSTP` as in the exe, which quiets a signalling NaN.
 
 use super::{tesform, FAMILY};
-use crate::{cell_refs, crt, draw_f, extra_data, facegen, pathing, scripts};
+use crate::{cell_refs, crt, extra_data, facegen, pathing, scripts};
 use engine_core::typed::leaf;
 use engine_core::x87::{
     x87_add, x87_fistp64_chop, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, X87Ext,

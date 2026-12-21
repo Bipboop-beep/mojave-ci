@@ -67,6 +67,12 @@
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::AbiFn;
 
+pub mod caravan_menu_play;
+pub mod console_input;
+pub mod hacking_menu;
+pub mod map_menu_updates;
+pub mod start_menu;
+pub mod surgery_menu;
 pub mod barter_menu;
 pub mod blackjack_menu;
 pub mod caravan_menu;
@@ -178,6 +184,12 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(streams::funcs());
     all.extend(records::funcs());
     all.extend(unplaced_a_012::funcs());
+    all.extend(caravan_menu_play::funcs());
+    all.extend(console_input::funcs());
+    all.extend(hacking_menu::funcs());
+    all.extend(map_menu_updates::funcs());
+    all.extend(start_menu::funcs());
+    all.extend(surgery_menu::funcs());
     all
 }
 

@@ -13,7 +13,7 @@
 //! **Which thread.** Main and the loaders' threads (`Load`, `InitItem`). No floats.
 
 use super::{conditions, object, tesform, unplaced_members, FAMILY};
-use crate::{ai, crt, dispatch, draw_f, extra_data, interface, magic, multibound, scene, scripts};
+use crate::{ai, crt, dispatch, extra_data, interface, magic, multibound, scene, scripts};
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
 

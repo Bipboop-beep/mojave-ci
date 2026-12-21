@@ -27,7 +27,7 @@
 //! function writes with 1.0 as the exe's `FLD1`/`FCOMP` does (exactly, false on a NaN).
 
 use super::{entry_point_function, tesform, FAMILY};
-use crate::{crt, dispatch, draw_f, extra_data, game_update};
+use crate::{crt, dispatch, extra_data, game_update};
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
 /// The sizes the maker and the duplicates allocate.
