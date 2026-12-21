@@ -1121,7 +1121,12 @@ pub fn append_item(e: &mut Engine, this: u32, item: u32) {
         let built = if node == 0 {
             0
         } else {
-            e.call(0x0063_17f0, &args![node, item]).u32()
+            typed_call!(
+                crate::env::FAMILY,
+                0x0063_17f0,
+                crate::env::water::construct_link(e, crate::word_as(node), item)
+            )
+            .addr()
         };
         e.mem.set_u32(at(last, 4), built);
     } else {

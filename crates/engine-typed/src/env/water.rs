@@ -99,8 +99,154 @@ pub fn broadcast_from(e: &mut Engine, out: u32, source: u32, lane: u32) {
     splat(e, out, source, lane);
 }
 
+const ARRAY_TABLE: u32 = 0x0104_e4bc;
+const MAP_TABLE: u32 = 0x0104_e4f0;
+const BASE_TABLE: u32 = 0x0104_e510;
+
+fn delete_if_owned(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    if flags & 1 != 0 {
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, this)
+        );
+    }
+    this
+}
+
+// Typed from 0062e750
+pub fn delete_listener(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    e.call(0x0062_e860, &args![this]);
+    delete_if_owned(e, this, flags)
+}
+
+// Typed from 00631840
+pub fn delete_zone_listener(e: &mut Engine, zone: u32, flags: u32) -> u32 {
+    let owner = Ptr::new(zone.wrapping_sub(0x14));
+    typed_call!(super::FAMILY, 0x0062_e750, delete_listener(e, owner, flags); inline).addr()
+}
+
+// Typed from 00631750
+pub fn construct_collidables(e: &mut Engine, this: Ptr) -> Ptr {
+    e.mem.set_u32(this.addr(), ARRAY_TABLE);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_3eb0,
+        crate::pathing::search::init_vertices(e, this.cast(), 0, 0)
+    );
+    this
+}
+
+// Typed from 00631780
+pub fn destroy_collidables(e: &mut Engine, this: Ptr) {
+    e.mem.set_u32(this.addr(), ARRAY_TABLE);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_54f0,
+        crate::dispatch::refs::array_clear(e, this, 1)
+    );
+}
+
+// Typed from 006317c0
+pub fn delete_collidables(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    typed_call!(super::FAMILY, 0x0063_1780, destroy_collidables(e,this); inline);
+    delete_if_owned(e, this, flags)
+}
+
+// Typed from 006317f0
+pub fn construct_link(e: &mut Engine, this: Ptr, source: u32) -> Ptr {
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0055_9a40,
+        crate::scene::helpers::pointer_copy(e, this, Ptr::new(source))
+    );
+    e.mem.set_u32(this.addr() + 4, 0);
+    this
+}
+
+// Typed from 006318b0
+pub fn construct_map_base(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
+    let base = this.addr();
+    e.mem.set_u32(base, BASE_TABLE);
+    e.mem.set_u32(base + 4, buckets);
+    e.mem.set_u32(base + 12, 0);
+    let bytes = e.mem.u32(base + 4) << 2;
+    let table = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, bytes)
+    );
+    e.mem.set_u32(base + 8, table.addr());
+    // The allocator can change the bucket count before the clear.
+    let clear_bytes = e.mem.u32(base + 4) << 2;
+    let out = Ptr::new(e.mem.u32(base + 8));
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(e, out, 0, clear_bytes)
+    );
+    this
+}
+
+// Typed from 00631850
+pub fn construct_body_map(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
+    typed_call!(super::FAMILY, 0x0063_18b0, construct_map_base(e,this,buckets); inline);
+    e.mem.set_u32(this.addr(), MAP_TABLE);
+    this
+}
+
+fn clear_map(e: &mut Engine, this: Ptr, table: u32) {
+    e.mem.set_u32(this.addr(), table);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, this)
+    );
+}
+
+// Typed from 00631980
+pub fn destroy_map_base(e: &mut Engine, this: Ptr) {
+    clear_map(e, this, BASE_TABLE);
+    let table = Ptr::new(e.mem.u32(this.addr() + 8));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, table)
+    );
+}
+
+// Typed from 00631920
+pub fn destroy_body_map(e: &mut Engine, this: Ptr) {
+    clear_map(e, this, MAP_TABLE);
+    typed_call!(super::FAMILY, 0x0063_1980, destroy_map_base(e,this); inline);
+}
+
+// Typed from 00631880
+pub fn delete_body_map(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    typed_call!(super::FAMILY, 0x0063_1920, destroy_body_map(e,this); inline);
+    delete_if_owned(e, this, flags)
+}
+
+// Typed from 006319b0
+pub fn delete_map_base(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    typed_call!(super::FAMILY, 0x0063_1980, destroy_map_base(e,this); inline);
+    delete_if_owned(e, this, flags)
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0062_e750, delete_listener(Ptr,u32) -> Ptr),
+        entry!(0x0063_1840, delete_zone_listener(u32,u32) -> u32),
+        entry!(0x0063_1750, construct_collidables(Ptr) -> Ptr),
+        entry!(0x0063_1780, destroy_collidables(Ptr)),
+        entry!(0x0063_17c0, delete_collidables(Ptr,u32) -> Ptr),
+        entry!(0x0063_17f0, construct_link(Ptr,u32) -> Ptr),
+        entry!(0x0063_18b0, construct_map_base(Ptr,u32) -> Ptr),
+        entry!(0x0063_1850, construct_body_map(Ptr,u32) -> Ptr),
+        entry!(0x0063_1980, destroy_map_base(Ptr)),
+        entry!(0x0063_1920, destroy_body_map(Ptr)),
+        entry!(0x0063_1880, delete_body_map(Ptr,u32) -> Ptr),
+        entry!(0x0063_19b0, delete_map_base(Ptr,u32) -> Ptr),
         entry!(0x0062_f310, set_water_form(u32)),
         entry!(0x0062_f8e0, set_contact_flag(bool)),
         entry!(0x0062_f8f0, set_contact_height(f32)),

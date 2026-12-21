@@ -459,7 +459,7 @@ pub fn water_target_entry_water_target_entry(
     e.call(0x0061_fba0, &args![this, key, 0u32]);
     e.mem.set_u32(this.addr(), TARGET_ENTRY_VTABLE);
     let list = this.addr() + COLLIDABLES;
-    fn_00631750(e, Ptr::new(list));
+    e.inline_helper().call(0x0063_1750, &args![list]);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), collidable);
         let index = e
@@ -1880,7 +1880,7 @@ pub fn fn_00631780(e: &mut Engine, this: Ptr) {
 /// `BSSimpleArray<hkpCollidable const *,1024>::_scalar_deleting_destructor_`
 /// (Xbox PDB).
 pub fn bs_simple_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00631780(e, this);
+    e.inline_helper().call(0x0063_1780, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -1905,15 +1905,17 @@ pub fn fn_00631820(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
 /// Thunk in vtable slot 0 of the listener's `BGSZoneTargetListener` part
 /// (+0x14): `this - 0x14` to `0062e750`.
 pub fn fn_00631840(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    let listener = Ptr::new(this.wrapping_sub(ZONE_LISTENER));
-    tes_water_listener_scalar_deleting_destructor(e, listener, flags).addr()
+    let listener = this.wrapping_sub(ZONE_LISTENER);
+    e.inline_helper()
+        .call(0x0062_e750, &args![listener, flags])
+        .u32()
 }
 
 // Translated from 00631850 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `NiTMap<hkpRigidBody *,bool>` constructor: base map with `hash_size`
 /// buckets, then the `NiTMap` vtable.
 pub fn fn_00631850(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
-    fn_006318b0(e, this, hash_size);
+    e.inline_helper().call(0x0063_18b0, &args![this, hash_size]);
     e.mem.set_u32(this.addr(), BODY_MAP_VTABLE);
     this
 }
@@ -1921,7 +1923,7 @@ pub fn fn_00631850(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
 // Translated from 00631880 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `NiTMap<hkpRigidBody *,bool>::_scalar_deleting_destructor_` (Xbox PDB).
 pub fn ni_t_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00631920(e, this);
+    e.inline_helper().call(0x0063_1920, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -1952,7 +1954,7 @@ pub fn fn_006318b0(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
 pub fn fn_00631920(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), BODY_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_00631980(e, this);
+    e.inline_helper().call(0x0063_1980, &args![this]);
 }
 
 // Translated from 00631980 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1968,7 +1970,7 @@ pub fn fn_00631980(e: &mut Engine, this: Ptr) {
 /// `NiTMapBase<DFALL<NiTMapItem<hkpRigidBody *,bool>>,hkpRigidBody *,bool>::_scalar_deleting_destructor_`
 /// (Xbox PDB).
 pub fn ni_t_map_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00631980(e, this);
+    e.inline_helper().call(0x0063_1980, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

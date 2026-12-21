@@ -164,3 +164,231 @@ fn broadcast_from() {
         .run()
         .assert_same();
 }
+
+fn marked_block(e: &mut Engine) -> u32 {
+    let base = e.mem.alloc(64);
+    for offset in (0..64).step_by(4) {
+        e.mem.set_u32(base + offset, 0xdead_0000 + offset);
+    }
+    base
+}
+fn deleted(e: &mut Engine, a: &[u32]) -> Ret {
+    e.mem.set_u32(a[0] + 28, 0xfeed_1234);
+    Ret::default()
+}
+fn listener_args(e: &mut Engine, flags: u32, offset: u32) -> Vec<u32> {
+    let base = marked_block(e);
+    e.register(0x0062_e860, |e, a| {
+        e.mem.set_u32(a[0] + 8, 0);
+        Ret::default()
+    });
+    e.register_double(0x0040_1030, deleted);
+    vec![base + offset, flags]
+}
+
+const FLAGS: &[u32] = &[0, 1, 2, 3, 0xffff_fffe];
+#[test]
+fn delete_listener() {
+    Diff::new(entry!(0x0062_e750, water::delete_listener(Ptr,u32) -> Ptr))
+        .goes_by_address(&[0x0040_1030])
+        .inputs(&[Input::Of(FLAGS)])
+        .setup(|e, c| listener_args(e, c.word(0), 0))
+        .run()
+        .assert_same();
+}
+#[test]
+fn delete_zone_listener() {
+    Diff::new(entry!(0x0063_1840, water::delete_zone_listener(u32,u32) -> u32))
+        .family(&env::ENV)
+        .goes_by_address(&[0x0040_1030])
+        .inputs(&[Input::Of(FLAGS)])
+        .setup(|e, c| listener_args(e, c.word(0), 0x14))
+        .run()
+        .assert_same();
+}
+#[test]
+fn construct_collidables() {
+    Diff::new(entry!(0x0063_1750, water::construct_collidables(Ptr) -> Ptr))
+        .family(&engine_typed::pathing::PATHING)
+        .setup(|e, _| vec![marked_block(e)])
+        .run()
+        .assert_same();
+}
+
+fn collidable_array(e: &mut Engine, populated: bool) -> u32 {
+    let base = marked_block(e);
+    let data = if populated { marked_block(e) } else { 0 };
+    e.mem.set_u32(base + 4, data);
+    e.mem.set_u32(base + 8, u32::from(populated));
+    e.mem.set_u32(base + 12, 4);
+    e.map(0x0104_e000, 4096);
+    e.mem.set_u32(0x0104_e4bc + 8, 0x0f01_3120);
+    e.register_double(0x0f01_3120, move |e, a| {
+        assert_eq!(a, [base, data]);
+        e.mem.set_u32(data, 0xfeed_4567);
+        Ret::default()
+    });
+    e.register_double(0x0040_1030, deleted);
+    base
+}
+#[test]
+fn destroy_collidables() {
+    Diff::new(entry!(0x0063_1780, water::destroy_collidables(Ptr)))
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_typed::pathing::PATHING)
+        .goes_by_address(&[0x0072_ba80])
+        .inputs(&[Input::Flag])
+        .setup(|e, c| vec![collidable_array(e, c.word(0) != 0)])
+        .run()
+        .assert_same();
+}
+#[test]
+fn delete_collidables() {
+    Diff::new(entry!(0x0063_17c0, water::delete_collidables(Ptr,u32) -> Ptr))
+        .family(&env::ENV)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_typed::pathing::PATHING)
+        .goes_by_address(&[0x0072_ba80, 0x0040_1030])
+        .inputs(&[Input::Flag, Input::Of(FLAGS)])
+        .setup(|e, c| vec![collidable_array(e, c.word(0) != 0), c.word(1)])
+        .run()
+        .assert_same();
+}
+#[test]
+fn construct_link() {
+    Diff::new(entry!(0x0063_17f0, water::construct_link(Ptr,u32) -> Ptr))
+        .family(&engine_typed::scene::SCENE)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            let object = marked_block(e);
+            let source = marked_block(e);
+            e.register_double(0x00fd_f1c0, move |e, a| {
+                assert_eq!(a, [object + 4]);
+                let count = e.mem.u32(a[0]).wrapping_add(1);
+                e.mem.set_u32(a[0], count);
+                Ret {
+                    eax: count,
+                    ..Ret::default()
+                }
+            });
+            e.mem
+                .set_u32(source, if c.word(0) == 0 { 0 } else { object });
+            vec![marked_block(e), source]
+        })
+        .run()
+        .assert_same();
+}
+
+fn map_creation(e: &mut Engine, count: u32) -> Vec<u32> {
+    let map = marked_block(e);
+    e.register_double(0x00aa_1070, move |e, a| {
+        assert_eq!(a, [count << 2]);
+        if count == 7 {
+            e.mem.set_u32(map + 4, 3);
+        }
+        marked_block(e).into_ret()
+    });
+    vec![map, count]
+}
+#[test]
+fn construct_map_base() {
+    Diff::new(entry!(0x0063_18b0, water::construct_map_base(Ptr,u32) -> Ptr))
+        .family(&engine_typed::crt::CRT)
+        .goes_by_address(&[0x00aa_1070])
+        .inputs(&[Input::Of(&[0, 1, 7, 0x4000_0002])])
+        .setup(|e, c| map_creation(e, c.word(0)))
+        .run()
+        .assert_same();
+}
+#[test]
+fn construct_body_map() {
+    Diff::new(entry!(0x0063_1850, water::construct_body_map(Ptr,u32) -> Ptr))
+        .family(&env::ENV)
+        .family(&engine_typed::crt::CRT)
+        .goes_by_address(&[0x00aa_1070])
+        .inputs(&[Input::Of(&[0, 1, 7, 0x4000_0002])])
+        .setup(|e, c| map_creation(e, c.word(0)))
+        .run()
+        .assert_same();
+}
+
+fn body_map(e: &mut Engine, count: u32) -> u32 {
+    let map = marked_block(e);
+    let buckets = marked_block(e);
+    e.mem.set_u32(map + 4, 2);
+    e.mem.set_u32(map + 8, buckets);
+    e.mem.set_u32(map + 12, count);
+    let mut head = 0;
+    for _ in 0..count {
+        let node = marked_block(e);
+        e.mem.set_u32(node, head);
+        head = node;
+    }
+    e.mem.set_u32(buckets, 0);
+    e.mem.set_u32(buckets + 4, head);
+    e.map(0x0104_e000, 4096);
+    for table in [0x0104_e4f0, 0x0104_e510] {
+        e.mem.set_u32(table + 16, 0x0f01_3100);
+        e.mem.set_u32(table + 24, 0x0f01_3110);
+    }
+    e.register(0x0f01_3100, |e, a| {
+        e.mem.set_u32(a[1] + 4, e.mem.u32(a[0]));
+        Ret::default()
+    });
+    e.register(0x0f01_3110, |e, a| {
+        e.mem.set_u32(a[1] + 8, 0);
+        Ret::default()
+    });
+    e.register_double(0x00aa_10f0, move |e, a| {
+        assert_eq!(a, [buckets]);
+        assert_eq!(e.mem.u32(map + 12), 0);
+        e.mem.set_u32(buckets, 0xbaad_f00d);
+        Ret::default()
+    });
+    e.register_double(0x0040_1030, deleted);
+    map
+}
+#[test]
+fn destroy_map_base() {
+    Diff::new(entry!(0x0063_1980, water::destroy_map_base(Ptr)))
+        .family(&engine_typed::forms::FORMS)
+        .goes_by_address(&[0x00aa_10f0])
+        .inputs(&[Input::Of(&[0, 1, 3])])
+        .setup(|e, c| vec![body_map(e, c.word(0))])
+        .run()
+        .assert_same();
+}
+#[test]
+fn destroy_body_map() {
+    Diff::new(entry!(0x0063_1920, water::destroy_body_map(Ptr)))
+        .family(&env::ENV)
+        .family(&engine_typed::forms::FORMS)
+        .goes_by_address(&[0x00aa_10f0])
+        .inputs(&[Input::Of(&[0, 1, 3])])
+        .setup(|e, c| vec![body_map(e, c.word(0))])
+        .run()
+        .assert_same();
+}
+#[test]
+fn delete_body_map() {
+    Diff::new(entry!(0x0063_1880, water::delete_body_map(Ptr,u32) -> Ptr))
+        .family(&env::ENV)
+        .family(&engine_typed::forms::FORMS)
+        .goes_by_address(&[0x00aa_10f0, 0x0040_1030])
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(FLAGS)])
+        .setup(|e, c| vec![body_map(e, c.word(0)), c.word(1)])
+        .run()
+        .assert_same();
+}
+#[test]
+fn delete_map_base() {
+    Diff::new(entry!(0x0063_19b0, water::delete_map_base(Ptr,u32) -> Ptr))
+        .family(&env::ENV)
+        .family(&engine_typed::forms::FORMS)
+        .goes_by_address(&[0x00aa_10f0, 0x0040_1030])
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(FLAGS)])
+        .setup(|e, c| vec![body_map(e, c.word(0)), c.word(1)])
+        .run()
+        .assert_same();
+}

@@ -899,16 +899,26 @@ fn fs_0052a980_formats_the_temp_text() {
 fn fs_0052a9b0_appends_an_item() {
     Diff::new(entry!(0x0052_a9b0, fallout_shared::append_item(u32, u32)))
         .goes_by_address(&[0x0040_1000, 0x0052_aa80, 0x006e_5cc0, 0x0082_2510])
+        .family(&engine_typed::env::ENV)
+        .goes_by_address(&[0x0055_9a40])
         .cases()
         .inputs(&[Input::Of(&[0x33, 0x44]), Input::Of(&[0, 1]), Input::Flag])
         .setup(|e, case| {
             let (last_has_item, refuse) = (case.word(1), case.word(2));
             e.register_double(0x0082_2510, move |_, _| ret(refuse));
             e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0])));
-            e.register(0x0063_17f0, |e, a| {
-                e.mem.set_u32(a[0], a[1]);
-                e.mem.set_u32(a[0] + 4, 0);
-                ret(a[0])
+            let item = e.mem.alloc(4);
+            let held = e.mem.alloc(8);
+            e.mem.set_u32(held + 4, case.word(0));
+            e.mem.set_u32(item, held);
+            e.register_double(0x00fd_f1c0, move |e, a| {
+                assert_eq!(a, [held + 4]);
+                let count = e.mem.u32(a[0]).wrapping_add(1);
+                e.mem.set_u32(a[0], count);
+                Ret {
+                    eax: count,
+                    ..Ret::default()
+                }
             });
             e.register(0x006e_5cc0, |e, a| {
                 e.mem.set_u32(a[0], a[1]);
@@ -920,7 +930,7 @@ fn fs_0052a9b0_appends_an_item() {
             e.mem.set_u32(first + 4, second);
             e.mem.set_u32(second, last_has_item);
             e.mem.set_u32(second + 4, 0);
-            vec![first, case.word(0)]
+            vec![first, item]
         })
         .run()
         .assert_same();
