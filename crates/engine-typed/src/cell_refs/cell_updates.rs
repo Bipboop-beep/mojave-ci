@@ -76,101 +76,30 @@ layout! {
 pub(crate) fn form_id(e: &mut Engine, form: Ptr) -> u32 {
     typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form))
 }
-/// `CellRefLockEnter` and the matching leave (the cell's reference lock).
-const CELL_LOCK_ENTER: u32 = 0x0054_1ac0;
-const CELL_LOCK_LEAVE: u32 = 0x0054_1ae0;
-/// The list of references of the cell (`this + 0xAC`).
-const CELL_REFERENCE_LIST: u32 = 0x0096_04f0;
-/// The child `index` of the cell's 3D node (`ret 4`).
-const CELL_CHILD_NODE: u32 = 0x0045_6fc0;
-
-/// Reference-counted slot constructor (`(slot, value)`), assignment and
-/// destructor, and the slot reader.
-const SLOT_CONSTRUCT: u32 = 0x0063_3c90;
-const SLOT_ASSIGN: u32 = 0x0066_b0d0;
-const SLOT_RELEASE: u32 = 0x0045_cec0;
-const FORM_TYPE: u32 = 0x0040_1170;
-/// The parent cell of a reference (`+0x40`).
-const REFERENCE_PARENT_CELL: u32 = 0x008d_6f30;
-/// The reference's `ExtraDataList` (`this + 0x44`).
-const REFERENCE_EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 /// `printf`-style diagnostic output.
 const DEBUG_PRINT: u32 = 0x005b_5e40;
-/// Heap allocation of the memory manager and of the scene graph.
-const ALLOCATE: u32 = 0x0040_1000;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 /// `TESObjectREFR` virtual slots used here.
 const REFERENCE_SLOT_IS_ACTOR: u32 = 0x100;
 const REFERENCE_SLOT_GET_3D: u32 = 0x1d0;
-/// Entry type `0x63`, field `+0xC`: the room key of a reference.
-const EXTRA_LIST_GET_ROOM_KEY: u32 = 0x0042_1e10;
-const EXTRA_LIST_GET_LINK_LIST: u32 = 0x0042_07b0;
-const EXTRA_LIST_GET_LINKED_KEY: u32 = 0x0042_0bc0;
-const EXTRA_LIST_GET_OCCLUSION_PLANE: u32 = 0x0042_2120;
-/// `008c7aa0`: when it answers yes the callers queue their scene graph work
-/// (`fn_0054abd0`) instead of doing it at once.
-const ATTACHES_ARE_QUEUED: u32 = 0x008c_7aa0;
-const PLAYER_GET_CURRENT_3D_FIRST: u32 = 0x0095_0be0;
 const TASK_MANAGER_POINTER: u32 = 0x0120_2d98;
 const TASK_MANAGER_SLOT_QUEUE: u32 = 0x48;
-const REFERENCE_NOTE_ROOM: u32 = 0x0056_9ae0;
 const REFERENCE_CHECKS_ROOM_DATA: u32 = 0x0056_95a0;
-const REFERENCE_FITS_ROOM_DATA: u32 = 0x0056_9620;
 const REFERENCE_SLOT_POSITION: u32 = 0x1f4;
 /// `TESObjectCELL` virtual slot `+0x130`: the cell's name.
 const CELL_SLOT_GET_NAME: u32 = 0x130;
-/// The cell's portal graph (`spPortalGraph`, `+0xD4`), and the version that
-/// creates it when missing.
-const CELL_PORTAL_GRAPH: u32 = 0x009d_9f20;
-const CELL_PORTAL_GRAPH_CREATE: u32 = 0x0054_5b30;
-/// The node the cell uses for a reference that fits `target`:
-/// `(parent_cell, target)`.
-const CELL_NODE_FOR_TARGET: u32 = 0x0054_5960;
-const SETTING_FIRST_CHAR: u32 = 0x0045_4af0;
-
-// --- Scene graph -----------------------------------------------------------
-
-/// The 3D's parent (`+0x18`), world bound and bound center.
-const NODE_PARENT: u32 = 0x0096_11e0;
 const NODE_SLOT_ATTACH_CHILD: u32 = 0xdc;
 const NODE_SLOT_DETACH_CHILD: u32 = 0xe8;
-/// The first word of an item (the node a slot holds).
-const ITEM_SLOT_GET: u32 = 0x0045_c4c0;
-/// Portal graph: nodes, planes, portals, rooms.
-const PORTAL_GRAPH_LIST: u32 = 0x007d_6bb0;
-const PORTAL_GRAPH_ADD_NODE: u32 = 0x00c5_b370;
-const PORTAL_GRAPH_REMOVE_NODE: u32 = 0x00c5_b1c0;
-const PORTAL_GRAPH_ADD_PLANE: u32 = 0x00c5_ae70;
-/// The word at `+8` of a list is zero.
-const LIST_COUNT_IS_ZERO: u32 = 0x0076_b610;
-/// Address `+0xB4` of a room node (its children container); the container's
-/// count (word `+8`) and the iteration step that fills the cursor.
-const ADDRESS_PLUS_B4: u32 = 0x006a_b360;
-const CHILD_ARRAY_NEXT: u32 = 0x0057_cbe0;
-/// `BSOcclusionPlane::TestIntersection(item, bound)` (Xbox PDB).
-const ROOM_TEST_INTERSECTION: u32 = 0x00c3_4890;
 /// Room node virtual slots: children (+0x104), contains point (+0x108),
 /// contains bound (+0x110).
 const ROOM_NODE_SLOT_CHILDREN: u32 = 0x104;
 const ROOM_NODE_SLOT_CONTAINS_POINT: u32 = 0x108;
 const ROOM_NODE_SLOT_CONTAINS_BOUND: u32 = 0x110;
-const ROOM_CHILDREN_ADD_PLANE: u32 = 0x00c3_9a80;
-const SLOT_AT_AC_GET: u32 = 0x0066_29f0;
-const PLANE_CENTER_ADDRESS: u32 = 0x0041_3f40;
 
 // --- Queues and maps --------------------------------------------------------
 
 const LOADED_DATA_ROOM_MAP: u32 = 0x3c;
-const MAP_FIRST_POSITION: u32 = 0x004b_9ba0;
-const MAP_GET_AT: u32 = 0x006c_62d0;
-const MAP_GET_NEXT: u32 = 0x0055_9120;
-const QUEUED_ROOM_MAP_SET_AT: u32 = 0x0084_4700;
 const ROOM_TASK_MAP: u32 = 0x011c_a0e0;
-/// The scrap map of visited keys: constructor `(0x25, 0)`, set, get, release.
-const SCRAP_MAP_CONSTRUCT: u32 = 0x0055_95e0;
-const SCRAP_MAP_SET: u32 = 0x0055_94e0;
-const SCRAP_MAP_GET: u32 = 0x0057_c850;
-const SCRAP_MAP_RELEASE: u32 = 0x0055_96e0;
 const ROOM_MARKER_FORM_238: u32 = 0x011c_a238;
 const PORTAL_MARKER_FORM_23C: u32 = 0x011c_a23c;
 const FORM_TYPE_1E: u32 = 0x1e;
@@ -179,13 +108,6 @@ const FEATURE_SETTING: u32 = 0x011c_a118;
 /// `FLT_MAX`, the fade-in start value, and the constant `SaveGameTest` hands
 /// to the actor's slot `0x460`.
 const FLOAT_MAX: u32 = 0x0101_6970;
-const VECTOR_ADD: u32 = 0x0043_9e90;
-const VECTOR_SUBTRACT: u32 = 0x0043_9ef0;
-const VECTOR_DIVIDE: u32 = 0x0053_d280;
-const FLOAT_SMALLER: u32 = 0x0040_ebd0;
-const FLOAT_LARGER: u32 = 0x0040_4010;
-const FLOAT_ABS: u32 = 0x0040_8840;
-const WORLD_SCALE: u32 = 0x0045_87d0;
 /// The three zero floats the code uses as the default position.
 const DEFAULT_VECTOR: u32 = 0x011f_426c;
 /// Floats: `2.0`, the limit `fn_0054c030` scales (`3250.0`), the start value
@@ -202,8 +124,6 @@ const POSITION_LIMIT: u32 = 0x0102_efb8;
 const MESSAGE_RETURN_TO_START: u32 = 0x0102_ef68;
 const MESSAGE_MOVE_TO_SAFE_PLACE: u32 = 0x0102_ef18;
 const MESSAGE_INTERIOR_TOO_LARGE: u32 = 0x0102_ee68;
-/// `BaseExtraList::GetExtraData(list, type)`.
-const EXTRA_LIST_GET_EXTRA_DATA: u32 = 0x0041_0220;
 /// The call that puts a reference at a position `(reference, position)`
 /// (the decompiler names it `SetLocationOnReference`).
 const REFERENCE_SET_LOCATION: u32 = 0x0057_5830;

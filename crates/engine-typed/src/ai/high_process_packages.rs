@@ -214,20 +214,8 @@ layout! {
 
 /// The global holding the `PlayerCharacter` pointer.
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-/// `BSSoundHandle` destructor (`00483710`).
-const SOUND_HANDLE_DESTRUCTOR: u32 = 0x0048_3710;
 /// The frame-time timer object whose `0084d030` returns the elapsed time.
 const FRAME_TIMER: u32 = 0x011f_6394;
-/// `0084d030`: elapsed time of the timer in `this` (an `f32` in `ST0`).
-const FRAME_TIME: u32 = 0x0084_d030;
-/// A game setting's value address (`00403e20`): `this` is the setting.
-const SETTING_VALUE: u32 = 0x0040_3e20;
-/// Package type word (`0041ca90`).
-const PACKAGE_TYPE: u32 = 0x0041_ca90;
-/// `Actor::GetCurrentPackage` (`009344a0`).
-const ACTOR_CURRENT_PACKAGE: u32 = 0x0093_44a0;
-/// `Actor::GetMoveMode` (`008846e0`).
-const ACTOR_MOVE_MODE: u32 = 0x0088_46e0;
 
 // Virtual slots of `HighProcess` (Xbox PDB names).
 const SLOT_SET_EXTRA_HEAD_TRACK: u32 = 0x628;

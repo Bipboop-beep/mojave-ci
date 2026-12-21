@@ -4,10 +4,6 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 const FLOAT_HALF: u32 = 0x0101_6248;
 const DOUBLE_HALF: u32 = 0x0101_1588;
-const POINT3_SCALED: u32 = 0x0045_bb20;
-
-/// The allocation `00401000` (`cdecl`: the size).
-const ALLOCATE_00401000: u32 = 0x0040_1000;
 
 // Typed from 004a4f80
 /// Unnamed in the engine map (`cdecl`, two words: the address of a two-float
@@ -55,34 +51,13 @@ pub fn fn_004a5040(e: &mut Engine, size: Ptr, word: u32) -> u32 {
     e.mem.set_u32(shape.wrapping_add(4), 1);
     shape
 }
-const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
-
-/// `005495f0` (`thiscall` on a geometry; its data), `0045cd60` (`thiscall`
-/// on the data; its colour array), `NiGeometryData::MarkAsChanged`
-/// (`00a67090`, `RET 4`), `TESActorBaseData::GetFatigue` (engine map name of
-/// `004a8ae0`, here the data's 16-bit vertex count) and `00450f90`
-/// (`thiscall`, `RET 4`: a byte; the alpha switch).
-const GEOMETRY_DATA: u32 = 0x0054_95f0;
-const MARK_AS_CHANGED: u32 = 0x00a6_7090;
-
-/// `00408840` (`cdecl`, a float; the magnitude in `ST0`), `00416870`
-/// (`thiscall` on a point, `RET 0xc`: three floats; answers the point),
-/// `007af430` (`thiscall` on geometry data; its vertex array), `0043d410`
-/// (`thiscall` on a point, `RET 0xc`: a float and two words), `006240d0`
-/// (`thiscall`, no stack words: a bound's constructor), `004a5200` and
-/// `00a59c60` (`thiscall`, `RET 4`: a bound's or a point's address).
-const MAGNITUDE_00408840: u32 = 0x0040_8840;
-const POINT3_ZERO_0043D410: u32 = 0x0043_d410;
 const BOUND_CONSTRUCT_006240D0: u32 = 0x0062_40d0;
-const NODE_SET_00A59C60: u32 = 0x00a5_9c60;
 /// The 0x70 unit-sphere vertices (three `double`s each, 0x18 bytes apart,
 /// from `01187ac8`).
 const SPHERE_POINTS: u32 = 0x0118_7ac8;
 /// The vertex count and strip length of the sphere (0x70) and its triangle
 /// count (0x6E).
 const SPHERE_VERTICES: u32 = 0x70;
-/// Scales a point by a float (`00439180`, `RET 4`).
-const POINT3_SCALE_IN_PLACE: u32 = 0x0043_9180;
 
 /// `FLD dword` then `FSTP dword` of a float word (a signalling NaN comes out
 /// quiet).

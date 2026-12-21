@@ -40,80 +40,19 @@ use std::cmp::Ordering::{Equal, Less};
 const RANDOM: u32 = 0x0048_7f50;
 /// `BGSEntryPoint::HandleEntryPoint` (`cdecl`: the entry point, its forms, the float it updates).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-/// The damage figure (13 words, translated by address in its own unit).
-const DAMAGE_FIGURE: u32 = 0x0064_5380;
-/// A perk entry's float (`cdecl(entry, form, float)`).
-const APPLY_PERK_ENTRY_FLOAT: u32 = 0x0059_a030;
-/// `RandomFloat(low, high)`.
-const RANDOM_FLOAT: u32 = 0x0047_6b70;
-/// A float rounded (`00476b20`).
-const ROUND_FLOAT: u32 = 0x0047_6b20;
-/// The clamps of the word a pointer addresses (`cdecl(&word, low, high)`): signed, unsigned.
-const CLAMP_INT: u32 = 0x0064_7ba0;
-const CLAMP_UINT: u32 = 0x0064_7bd0;
-/// The weapon's current ammunition (`thiscall(weapon, holder)`; JIP LN may replace it) and its
-/// ammunition object (`00525a90`, the same).
-const WEAPON_CURRENT_AMMO: u32 = 0x0052_5980;
-const WEAPON_AMMO_OBJECT: u32 = 0x0052_5a90;
-/// The weapon's projectiles a shot (`thiscall(weapon, mod, 0, actor)`, a byte).
-const WEAPON_PROJECTILES: u32 = 0x0052_5b20;
-/// The weapon's flag byte +0x100 bit 1 test, and its spread (`thiscall(weapon, 0)`).
-const WEAPON_FLAG_2: u32 = 0x0052_4b40;
 const WEAPON_SPREAD: u32 = 0x0052_4b80;
 /// The weapon's type (signed byte +0xf4).
 const WEAPON_TYPE: u32 = 0x0044_6390;
-/// The weapon type tests: 3 to 13, 3 to 9, thrown.
-const WEAPON_IS_GUN: u32 = 0x004c_0c30;
 const WEAPON_IS_GUN_3_TO_9: u32 = 0x004c_0c60;
 const WEAPON_IS_THROWN: u32 = 0x004c_0bf0;
-/// The weapon's skill requirement (`008d8160`), its float getters `008d1eb0` and `00821640`, its
-/// speed (`004e4620`, +0xf8), its mod effect value (`thiscall(weapon, effect, 0)`), its clip
-/// (`thiscall(weapon, mod)`), its class (`00522c80`).
-const WEAPON_SKILL_REQUIREMENT: u32 = 0x008d_8160;
-const WEAPON_FLOAT_8D1EB0: u32 = 0x008d_1eb0;
-const WEAPON_FLOAT_821640: u32 = 0x0082_1640;
-const WEAPON_SPEED: u32 = 0x004e_4620;
-const WEAPON_MOD_EFFECT_VALUE: u32 = 0x004b_cf60;
-const WEAPON_CLIP_ROUNDS: u32 = 0x004f_e160;
-const WEAPON_CLASS: u32 = 0x0052_2c80;
-/// The inventory entry's mod effect tests: with its value (`004bd8d0`), and the plain one (JIP LN
-/// may replace it).
-const ITEM_MOD_EFFECT_VALUE: u32 = 0x004b_d8d0;
-const ITEM_HAS_MOD_EFFECT: u32 = 0x004b_da70;
-/// The weapon's attack animation groups and their lookups (`00645dc0`).
-const WEAPON_ATTACK_GROUP: u32 = 0x0051_e2a0;
-const WEAPON_ATTACK_GROUP_2: u32 = 0x0051_f5f0;
-const ANIMATIONS_FIND_GROUP: u32 = 0x0049_5740;
-const ANIMATIONS_SEQUENCE: u32 = 0x0049_6500;
-/// The table of the weapon types' animation entries.
-const WEAPON_TYPE_ANIMATIONS: u32 = 0x0118_a838;
-/// The ammunition's value word (`004fd3c0`), the factor of it (`006479e0`), the projectile's byte
-/// (`005dc980`), an actor's ammunition (`008a7f80`), the dismemberment override (`008a16b0`), the
-/// reference's flag test (`00452370`), the tangent (`0057dd70`).
-const AMMO_VALUE: u32 = 0x004f_d3c0;
-const AMMO_FACTOR: u32 = 0x0064_79e0;
 const PROJECTILE_BYTE: u32 = 0x005d_c980;
-const ACTOR_AMMO: u32 = 0x008a_7f80;
 const DISMEMBER_OVERRIDE: u32 = 0x008a_16b0;
 const REFERENCE_FLAG_TEST: u32 = 0x0045_2370;
 const TANGENT: u32 = 0x0057_dd70;
 /// An actor value (`thiscall(owner, index)`, a float in `ST0`; `0066ef20` an integer).
 const ACTOR_VALUE: u32 = 0x0066_ef50;
-const ACTOR_VALUE_INT: u32 = 0x0066_ef20;
-/// The weapon condition's damage factor (JIP LN replaces it).
-const CONDITION_DAMAGE_FACTOR: u32 = 0x0064_6d00;
 /// The combat style's getters of other classes' units (folded bodies, one field each).
 const STYLE_POWER_ATTACK_CHANCE: u32 = 0x0055_24b0;
-const STYLE_BLOCK_SKILL_MULT: u32 = 0x0088_5d70;
-const STYLE_BLOCK_DURING_ATTACK_MULT: u32 = 0x009a_5480;
-const STYLE_BLOCK_NO_ATTACK_MULT: u32 = 0x004e_45e0;
-const STYLE_ATTACK_HAND_BONUS: u32 = 0x0051_b8e0;
-const STYLE_ATTACK_SKILL_BASE: u32 = 0x004e_4600;
-const STYLE_ATTACK_SKILL_MULT: u32 = 0x0096_6a20;
-const STYLE_ATTACK_NO_ATTACK_MULT: u32 = 0x004e_4620;
-const STYLE_DODGE_SPEED_BASE: u32 = 0x0099_e040;
-const STYLE_DODGE_FATIGUE_BASE: u32 = 0x0048_ee50;
-const STYLE_DODGE_NO_ATTACK_MULT: u32 = 0x009a_1260;
 const STYLE_DODGE_BACK_DURING_ATTACK_MULT: u32 = 0x0045_36e0;
 const STYLE_DODGE_BACK_NO_ATTACK_MULT: u32 = 0x0045_3700;
 const STYLE_DODGE_FORWARD_ATTACKING_MULT: u32 = 0x0097_9260;
@@ -124,32 +63,18 @@ const STYLE_DODGE_FORWARD_NOT_ATTACKING_MULT: u32 = 0x0088_5bd0;
 const PLAYER: u32 = 0x011d_ea3c;
 /// The `ActorValueOwner` inside an actor.
 const ACTOR_VALUE_OWNER: u32 = 0xa4;
-/// The type descriptors the casts name.
-const TYPE_ACTOR_VALUE_OWNER: u32 = 0x0119_9c1c;
-const TYPE_ACTOR: u32 = 0x0118_46d4;
-const TYPE_REFERENCE: u32 = 0x0118_41cc;
-/// The objects `00525430` and `0084d030` are asked about in `CalcWeaponDamage`.
-const VATS_MODE: u32 = 0x011f_2250;
-const MELEE_SCALE: u32 = 0x011f_6394;
 /// The doubles and floats the code reads.
 const DOUBLE_ZERO: u32 = 0x0101_2060;
 const DOUBLE_ONE: u32 = 0x0101_2070;
 const DOUBLE_HALF: u32 = 0x0101_1588;
-const DOUBLE_TWO: u32 = 0x0101_1590;
 const DOUBLE_THREE: u32 = 0x0102_1928;
-const DOUBLE_TEN: u32 = 0x0102_0758;
 const DOUBLE_HUNDRED: u32 = 0x0101_7a40;
-const DOUBLE_THOUSAND: u32 = 0x0101_7b70;
-const DOUBLE_TEN_THOUSAND: u32 = 0x0102_f078;
 const DOUBLE_ONE_AND_A_HALF: u32 = 0x0101_6ff0;
 const DOUBLE_FORTY_EIGHT: u32 = 0x0103_57a0;
 const DOUBLE_HUNDREDTH: u32 = 0x0101_6408;
-const DOUBLE_FIVE_HUNDREDTHS: u32 = 0x0103_c7c8;
 const DOUBLE_PI: u32 = 0x0101_ff40;
 const DOUBLE_DEGREES_TO_RADIANS: u32 = 0x0102_3128;
-const DOUBLE_SPLIT_BEAM: u32 = 0x0105_1678;
 const FLOAT_HUNDRED: u32 = 0x0101_6410;
-const FLOAT_QUARTER: u32 = 0x0101_622c;
 /// The V.A.T.S. log's texts.
 const EMPTY_TEXT: u32 = 0x0101_1584;
 const LOG_TWO_TEXTS: u32 = 0x0101_996c;
@@ -168,113 +93,35 @@ const LOG_MELEE_OUT_OF_RANGE: u32 = 0x0105_16a8;
 const LOG_STEALTH_BONUS: u32 = 0x0105_1688;
 /// The log's variadic slot, and its two leading words.
 const SLOT_LOG: u32 = 0x14;
-
-// ---- game settings ----
-const KNOCKDOWN_AGIL_MULT: u32 = 0x011c_e064;
 const VATS_MAX_CHANCE: u32 = 0x011c_e10c;
 const COMBAT_EXPLODE_PART_CHANCE: u32 = 0x011c_e2fc;
-const DAMAGE_WEAPON_MULT: u32 = 0x011c_e2c0;
-const AI_MELEE_WEAPON_MULT: u32 = 0x011c_e448;
-const WEAP_STRENGTH_REQ_PENALTY: u32 = 0x011c_e534;
-const CRIPPLED_ARMS_1H_SPREAD_PENALTY: u32 = 0x011c_e60c;
-const KNOCKBACK_AGIL_BASE: u32 = 0x011c_e660;
-const DAMAGE_POWER_ATTACK_BONUS: u32 = 0x011c_e678;
 const VATS_DESTRUCTIBLE_MULT: u32 = 0x011c_e6fc;
-const KNOCKDOWN_AGIL_BASE: u32 = 0x011c_e78c;
-const KNOCKDOWN_CHANCE: u32 = 0x011c_e808;
-const RUNNING_SPREAD_PENALTY: u32 = 0x011c_e830;
-const BLOCK_SKILL_BASE: u32 = 0x011c_e840;
 const VATS_SKILL_FACTOR: u32 = 0x011c_e99c;
-const KNOCKBACK_AGIL_MULT: u32 = 0x011c_ea68;
 const VATS_GRENADE_TARGET_AREA: u32 = 0x011c_eb20;
-const MIN_GUN_SPREAD_VALUE: u32 = 0x011c_eb8c;
-const KNOCKDOWN_CURRENT_HEALTH_THRESHOLD: u32 = 0x011c_ebc8;
-const AI_MELEE_HAND_MULT: u32 = 0x011c_ec70;
-const ARROW_GRAVITY_MULT: u32 = 0x011c_ec88;
-const KNOCKDOWN_DAMAGE_MULT: u32 = 0x011c_ecd0;
-const DAMAGE_SKILL_BASE: u32 = 0x011c_ece8;
 const VATS_GRENADE_RANGE_MULT: u32 = 0x011c_ed00;
-const UNAIMED_SPREAD_PENALTY: u32 = 0x011c_edd0;
 const VATS_STEALTH_MULT: u32 = 0x011c_ee54;
-const KNOCKDOWN_DAMAGE_BASE: u32 = 0x011c_eecc;
-const CRIPPLED_ARMS_2H_SPREAD_PENALTY: u32 = 0x011c_ef38;
 const VATS_THROWN_WEAPON_RANGE_MULT: u32 = 0x011c_ef80;
-const CRIPPLED_ARM_2H_SPREAD_PENALTY: u32 = 0x011c_f008;
-const ARROW_GRAVITY_BASE: u32 = 0x011c_f044;
 const CRIPPLED_ARM_1H_SPREAD_PENALTY: u32 = 0x011c_f068;
-const DAMAGE_TO_ARMOR_PERCENTAGE: u32 = 0x011c_f0fc;
-const KNOCKDOWN_BASE_HEALTH_THRESHOLD: u32 = 0x011c_f1a4;
-const BLOCK_SCORE_NO_SHIELD_MULT: u32 = 0x011c_f258;
 const AI_DODGE_FAVOR_LEFT_RIGHT_MULT: u32 = 0x011c_f288;
 const COMBAT_DISMEMBER_PART_CHANCE: u32 = 0x011c_f2ec;
-const DAMAGE_SKILL_MULT: u32 = 0x011c_f350;
 const VATS_HIT_CHANCE_MULT: u32 = 0x011c_f504;
 const VATS_GRENADE_SKILL_FACTOR: u32 = 0x011c_f528;
-const DEATH_FORCE_DAMAGE_MIN: u32 = 0x011c_f618;
-const DEATH_FORCE_RANGED_DAMAGE_MAX: u32 = 0x011c_f624;
-const STANDING_SPREAD_PENALTY: u32 = 0x011c_f648;
-const WALKING_SPREAD_PENALTY: u32 = 0x011c_f654;
 const VATS_MELEE_MAX_DISTANCE: u32 = 0x011c_f678;
-const DEATH_FORCE_FORCE_MIN: u32 = 0x011c_f724;
-const WOBBLE_TO_SKILL_CONVERSION: u32 = 0x011c_f7f8;
-const COMBAT_DISTANCE: u32 = 0x011c_f84c;
 const VATS_GRENADE_CHANCE_MULT: u32 = 0x011c_f8bc;
 const AI_DODGE_DECISION_BASE: u32 = 0x011c_f8f8;
-const DEATH_FORCE_RANGED_FORCE_MAX: u32 = 0x011c_f950;
-const KNOCKBACK_DAMAGE_BASE: u32 = 0x011c_f9bc;
-const KNOCKBACK_DAMAGE_MULT: u32 = 0x011c_fa1c;
 const VATS_SCREEN_PERCENT_FACTOR: u32 = 0x011c_fab0;
-const DAMAGE_ARM_CONDITION_MULT: u32 = 0x011c_faec;
-const DEATH_FORCE_FORCE_MAX: u32 = 0x011c_fb9c;
 const VATS_GRENADE_RANGE_MIN: u32 = 0x011c_fba8;
-const DAMAGE_ARM_CONDITION_BASE: u32 = 0x011c_fcb0;
-const DEATH_FORCE_RANGED_FORCE_MIN: u32 = 0x011c_fd04;
-const DEATH_FORCE_RANGED_DAMAGE_MIN: u32 = 0x011c_fd58;
-const BLOCK_SKILL_MULT: u32 = 0x011c_fd8c;
-const ARROW_WEAK_GRAVITY: u32 = 0x011c_fdf0;
 const VATS_SPREAD_MULT: u32 = 0x011c_fe08;
 const VATS_RANGE_SPREAD_MAX: u32 = 0x011c_fe50;
-const DEATH_FORCE_DAMAGE_MAX: u32 = 0x011c_fe74;
-/// The ten `fWeaponConditionJam` and `fWeaponConditionReloadJam` settings, by condition decile.
-const JAM_SETTINGS: u32 = 0x0119_b26c;
-const RELOAD_JAM_SETTINGS: u32 = 0x0119_b2bc;
-
-// ---- fields ----
-/// `TESCombatStyle` (Xbox PDB): the dodge chance and its left/right chance, the block chance,
-/// the attack's recoil-stagger and unconscious bonuses, the power attack's unconscious bonus, the
-/// dodge-during-attack multiplier, the block skill base, the attack's during-attack and
-/// during-block multipliers, the power attack's fatigue base and multiplier.
-const STYLE_DODGE_CHANCE: u32 = 0x58;
-const STYLE_DODGE_LEFT_RIGHT_CHANCE: u32 = 0x59;
-const STYLE_BLOCK_CHANCE: u32 = 0x7c;
-const STYLE_ATTACK_RECOIL_STAGGER_BONUS: u32 = 0x80;
-const STYLE_ATTACK_UNCONSCIOUS_BONUS: u32 = 0x84;
-const STYLE_POWER_ATTACK_UNCONSCIOUS_BONUS: u32 = 0x94;
-const STYLE_DODGE_DURING_ATTACK_MULT: u32 = 0xc4;
-const STYLE_BLOCK_SKILL_BASE: u32 = 0xe0;
-const STYLE_ATTACK_DURING_ATTACK_MULT: u32 = 0xf4;
-const STYLE_ATTACK_DURING_BLOCK_MULT: u32 = 0xfc;
-const STYLE_POWER_ATTACK_FATIGUE_BASE: u32 = 0x100;
-const STYLE_POWER_ATTACK_FATIGUE_MULT: u32 = 0x104;
 /// `TESObjectWEAP`: the type (signed byte), the flag byte, the byte +0x11c, the range float, the
 /// flags word +0x12c, the attack speed float; the sub-object at +0x9c whose slot 0x10 gives the
 /// damage.
 const WEAPON_TYPE_BYTE: u32 = 0xf4;
-const WEAPON_FLAGS: u32 = 0x100;
-const WEAPON_BYTE_11C: u32 = 0x11c;
-const WEAPON_RANGE: u32 = 0x124;
-const WEAPON_FLAGS_12C: u32 = 0x12c;
-const WEAPON_ATTACK_SPEED: u32 = 0x130;
-const WEAPON_DAMAGE_OBJECT: u32 = 0x9c;
-const SLOT_DAMAGE: u32 = 0x10;
 /// A reference's slots: whether it is an actor, whether it is a grenade target, its ammunition.
 const SLOT_IS_ACTOR: u32 = 0x100;
 const SLOT_IS_GRENADE: u32 = 0x224;
-const SLOT_AMMO: u32 = 0x188;
 /// An actor value owner's slots: an integer value, a value's base, a value.
 const SLOT_VALUE_INT: u32 = 0x8;
-const SLOT_VALUE_BASE: u32 = 0x4;
-const SLOT_VALUE: u32 = 0xc;
 
 // ---- helpers ----
 fn at(base: u32, offset: u32) -> u32 {

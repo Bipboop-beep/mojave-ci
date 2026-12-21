@@ -30,10 +30,6 @@ use crate::{
 use engine_core::typed::leaf;
 use engine_core::x87::{x87_div, x87_load32, x87_m32, x87_mul, x87_store32};
 use engine_core::{args, typed_call, Engine, Ptr};
-
-// ---- `BGSSceneInfo` ----
-/// `BGSSceneInfo`'s vtable; its scene data (+4: sixteen counters, 0x40 bytes).
-const SCENE_INFO_VTABLE: u32 = 0x0101_ec68;
 const SCENE_DATA: u32 = 4;
 const SCENE_DATA_SIZE: u32 = 0x40;
 /// The counters (offsets in a scene data): references, marker forms, time controllers, new
@@ -61,8 +57,6 @@ const COUNT_SCORE: u32 = 0x3c;
 const TES: u32 = 0x011d_ea10;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-/// The static bytes: whether the texture tracker is cleared after a collection, `bIncludeAddons`.
-const CLEAR_TEXTURE_TRACKER: u32 = 0x0118_868c;
 const INCLUDE_ADDONS: u32 = 0x0118_868d;
 /// The statics: the addon nodes' scene-data array, the actor map, the light map, the texture
 /// tracker and the animated forms' list.
@@ -74,12 +68,6 @@ const ANIMATED_FORMS: u32 = 0x011c_5b30;
 /// The settings: `uLightExcessGeometry`, `uLoadedAreaNonActorMemoryBudgetCap`,
 /// `uWastelandLODBudgetAdjustment`, `uCityLODBudgetAdjustment`, `uActorMemoryBudgetCap`.
 const LIGHT_EXCESS_GEOMETRY: u32 = 0x011c_5a90;
-const AREA_BUDGET: u32 = 0x011c_5b20;
-const WASTELAND_ADJUSTMENT: u32 = 0x011c_5ae0;
-const CITY_ADJUSTMENT: u32 = 0x011c_5c04;
-const ACTOR_BUDGET: u32 = 0x011c_59e0;
-/// The wasteland's form id.
-const WASTELAND_ID: u32 = 0x3c;
 /// The doubles `100.0`, `1048576.0`, `1024.0`.
 const HUNDRED: u32 = 0x0101_7a40;
 const MEGABYTE: u32 = 0x0101_ece0;
@@ -128,8 +116,6 @@ const CHILD_BUFFER: u32 = 0x200;
 const CELL_REFERENCES: u32 = 0x24;
 /// An addon node's name holder (+0x30).
 const ADDON_NAME: u32 = 0x30;
-/// Geometry's data pointer (+0xb8).
-const GEOMETRY_DATA: u32 = 0xb8;
 
 /// The slots: a scene object as a node (+0xc), a node with a reference (+0x10), as geometry
 /// (+0x18), a geometry's data (+0x1c), a property's visit (+0xbc), the geometry data's vertex
@@ -140,7 +126,6 @@ const SLOT_REFERENCE_NODE: u32 = 0x10;
 const SLOT_AS_GEOMETRY: u32 = 0x18;
 const SLOT_GEOMETRY_DATA: u32 = 0x1c;
 const SLOT_VISIT: u32 = 0xbc;
-const SLOT_VERTEX_COUNT: u32 = 0x90;
 const SLOT_OWNER: u32 = 0x1d0;
 const SLOT_NAME_TEXT: u32 = 0x14;
 const SLOT_ALLOCATE: u32 = 4;
@@ -180,7 +165,6 @@ const STRING_FORMAT: u32 = 0x0040_6f60;
 const SCENE_DATA_CLEAR: u32 = 0x004a_7c80;
 const FIRST_OBJECT: u32 = 0x0054_5710;
 const HAS_UVS: u32 = 0x0049_ec60;
-const NORMALS: u32 = 0x0059_bb30;
 const NAME_TEXT: u32 = 0x0043_b1b0;
 const ADDON_INDEX: u32 = 0x009e_e040;
 const IS_DELETED: u32 = 0x0044_4ed0;
@@ -196,11 +180,6 @@ const STREAM_SIZE: u32 = 0x00a7_2550;
 const TES_UPDATE: u32 = 0x0045_a1c0;
 /// The bucket array's allocate and free (cdecl).
 const ALLOCATE: u32 = 0x00aa_1070;
-const DEALLOCATE: u32 = 0x00aa_10f0;
-
-// ---- the scene-data array and the maps ----
-/// The array's vtable; its buffer (+4), size (+8) and capacity (+0xc).
-const ARRAY_VTABLE: u32 = 0x0101_edac;
 const BUFFER: u32 = 4;
 const SIZE: u32 = 8;
 const CAPACITY: u32 = 0xc;
@@ -208,20 +187,11 @@ const CAPACITY: u32 = 0xc;
 const BUCKETS: u32 = 4;
 const TABLE: u32 = 8;
 const COUNT: u32 = 0xc;
-/// The maps' vtables, the map's then its base's: `NiTexture *` to `TEX_USER_DATA *`,
-/// `TESObjectCELL *` to `bool`, `NiTexture *` to `bool`, `TESActorBase *` to `bool`, `int` to
-/// `int`, `ShadowSceneLight *` to `int`.
-const TEXTURE_DATA_MAP_VTABLE: u32 = 0x0101_ecec;
 const TEXTURE_DATA_MAP_BASE_VTABLE: u32 = 0x0101_ed2c;
-const CELL_MAP_VTABLE: u32 = 0x0101_ed0c;
 const CELL_MAP_BASE_VTABLE: u32 = 0x0101_ed4c;
-const TEXTURE_FLAG_MAP_VTABLE: u32 = 0x0101_ed6c;
 const TEXTURE_FLAG_MAP_BASE_VTABLE: u32 = 0x0101_ed8c;
-const ACTOR_MAP_VTABLE: u32 = 0x0101_edc0;
 const ACTOR_MAP_BASE_VTABLE: u32 = 0x0101_ede0;
-const INT_MAP_VTABLE: u32 = 0x0101_ee00;
 const INT_MAP_BASE_VTABLE: u32 = 0x0101_ee20;
-const LIGHT_MAP_VTABLE: u32 = 0x0101_ee40;
 const LIGHT_MAP_BASE_VTABLE: u32 = 0x0101_ee60;
 
 /// The pointer stored at `slot` (`00559450`).
@@ -305,17 +275,6 @@ fn clear(e: &mut Engine, block: u32, size: u32) {
         0x0040_3d30,
         crt::mem::memset_wrapper(e, Ptr::new(block), 0, size)
     );
-}
-
-/// `operator delete` when bit 0 of `flags` is set (a scalar deleting destructor's tail).
-fn delete_if(e: &mut Engine, this: u32, flags: u32) {
-    if flags & 1 != 0 {
-        typed_call!(
-            draw_f::FAMILY,
-            0x0040_1030,
-            draw_f::memory::operator_delete(e, Ptr::new(this))
-        );
-    }
 }
 
 /// The memory estimate of geometry data `data` both collectors add: with the vertex count's low
@@ -1206,21 +1165,6 @@ fn map_base_construct(e: &mut Engine, this: u32, vtable: u32, buckets: u32) -> u
     let size = e.mem.u32(this.wrapping_add(BUCKETS)) << 2;
     clear(e, table, size);
     this
-}
-
-/// The `NiTMapBase` destructor bodies' body: the vtable, the map emptied (`00438af0`), the bucket
-/// array freed (`00aa10f0`).
-fn map_base_destruct(e: &mut Engine, this: u32, vtable: u32) {
-    e.mem.set_u32(this, vtable);
-    e.call(MAP_REMOVE_ALL, &args![this]);
-    let table = e.mem.u32(this.wrapping_add(TABLE));
-    e.call(DEALLOCATE, &args![table]);
-}
-
-/// The `NiTMap` destructor bodies' start: the vtable, the map emptied (`00438af0`).
-fn map_destruct_start(e: &mut Engine, this: u32, vtable: u32) {
-    e.mem.set_u32(this, vtable);
-    e.call(MAP_REMOVE_ALL, &args![this]);
 }
 
 // Typed from 004a97e0

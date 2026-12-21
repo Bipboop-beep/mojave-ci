@@ -123,62 +123,10 @@ const BURST_SETTING_B: u32 = 0x011d_b458;
 const IS_TOP_MENU_ID: u32 = 0x0070_2450;
 /// `Interface::GetPipboy` (engine map), cdecl: an object.
 const GET_PIPBOY: u32 = 0x0070_5990;
-/// Thiscall on the pip-boy object: `AL`.
-const PIPBOY_FLAG_00974D90: u32 = 0x0097_4d90;
-/// Cdecl, no arguments: the interface manager (`011d8a80`).
-const INTERFACE_MANAGER: u32 = 0x004b_7210;
-/// Cdecl, no arguments: `AL`.
-const FLAG_004B71D0: u32 = 0x004b_71d0;
-/// Thiscall: the word at +0x174.
-const WORD_AT_174: u32 = 0x0070_4370;
-/// Thiscall on a tile (trait id, integer), `RET 8`.
-const TILE_SET_INT: u32 = 0x0070_0320;
-/// Thiscall on a tile (trait id), `RET 4`: a float in `ST0`.
-const TILE_GET_FLOAT: u32 = 0x00a0_11b0;
-/// Thiscall on a tile (trait id, float, word), `RET 0xC`.
-const TILE_SET_FLOAT: u32 = 0x00a0_12d0;
-/// Thiscall on a tile (trait id, text, word), `RET 0xC`.
-const TILE_SET_STRING: u32 = 0x00a0_1350;
-/// `Tile::GetString` (engine map), thiscall (trait id), `RET 4`.
-const TILE_GET_STRING: u32 = 0x00a0_11f0;
-/// `Tile::IsTrue` (engine map), thiscall (trait id), `RET 4`: `AL`.
-const TILE_IS_TRUE: u32 = 0x00a0_1230;
-/// `Tile::GetValue` (engine map), thiscall (trait id), `RET 4`.
-const TILE_GET_VALUE: u32 = 0x00a0_0f30;
 /// `Tile::Value::CalculateValue` (engine map), thiscall (word), `RET 4`.
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
-/// `Tile::TextToTrait` (engine map), cdecl (name).
-const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
-/// `Tile::AddUserTrait` (engine map), cdecl (name, word).
-const ADD_USER_TRAIT: u32 = 0x00a0_0940;
-/// `Tile::GetChildByName` (engine map), thiscall (name), `RET 4`.
-const TILE_GET_CHILD_BY_NAME: u32 = 0x00a0_3da0;
-/// `Tile::GetChildByID` (engine map), thiscall (id), `RET 4`.
-const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
-/// Thiscall on a tile (`tile.cpp`): a float in `ST0` (with `00a01440`, the
-/// two the map position code subtracts from x and y).
-const TILE_GETTER_00A013D0: u32 = 0x00a0_13d0;
-const TILE_GETTER_00A01440: u32 = 0x00a0_1440;
-/// `Tile::AddNeedsUpdate` (engine map), thiscall (flags), `RET 4`.
-const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
-/// `Tile::Value::AddAction_ov2` (engine map), thiscall (action, tile, trait
-/// id), `RET 0xC`.
-const VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
-/// Thiscall: the word at +4 of a non-null object, 0 for null.
-const OBJECT_FIELD_00403DF0: u32 = 0x0040_3df0;
-/// Thiscall: the address of the float the object holds (`effectitem.cpp`).
-const OBJECT_VALUE_ADDRESS_00403E20: u32 = 0x0040_3e20;
 /// Cdecl (buffer, size, format, ...): formats into a character buffer.
 const BUFFER_FORMAT: u32 = 0x0040_6d00;
-/// `__stricmp`, cdecl.
-const STRICMP: u32 = 0x00ec_68e4;
-/// The compiler's float to integer conversion (`_ftol2`): the value in
-/// `ST0` (a leading `f64`), the integer in `EAX`.
-const FTOL2: u32 = 0x00ec_62c0;
-/// The allocator and its free, cdecl.
-const ALLOCATE: u32 = 0x0040_1000;
-/// `BSAudio::QInstance` (engine map), cdecl.
-const AUDIO_INSTANCE: u32 = 0x0045_3a70;
 /// `BSAudio::GetSoundHandleByName` (engine map), thiscall (result, name,
 /// flags), `RET 0xC`: the result.
 const AUDIO_SOUND_BY_NAME: u32 = 0x00ad_7550;
@@ -190,127 +138,16 @@ const AUDIO_SOUND_BY_ID: u32 = 0x00ad_73b0;
 const AUDIO_SOUND_BY_FILENAME: u32 = 0x00ad_7480;
 /// `BSAudio::EnterDialogue` (engine map), thiscall.
 const AUDIO_ENTER_DIALOGUE: u32 = 0x00ad_85a0;
-/// `BSSoundHandle::Play` (engine map), thiscall (word), `RET 4`.
-const SOUND_PLAY: u32 = 0x00ad_8830;
 /// `BSSoundHandle::SetVolume` (engine map), thiscall (float), `RET 4`.
 const SOUND_SET_VOLUME: u32 = 0x00ad_89e0;
-/// The sound handle constructor and destructor (12-byte handle), thiscall.
-const SOUND_HANDLE_CONSTRUCT: u32 = 0x0041_a250;
-const SOUND_HANDLE_DESTRUCT: u32 = 0x0048_3710;
-/// Thiscall on a sound handle (handle), `RET 4`: the assignment.
-const SOUND_HANDLE_ASSIGN: u32 = 0x0041_8900;
-/// `BSSimpleList<BSSoundHandle>::AddTail` (engine map), thiscall (handle),
-/// `RET 4`.
-const SOUND_LIST_ADD_TAIL: u32 = 0x007a_19a0;
-/// Thiscall on a list box (word), `RET 4` (`statsmenu.cpp`): the item of a
-/// tile.
-const LIST_BOX_ITEM_OF_007E1110: u32 = 0x007e_1110;
-/// `MapMenu::UpdateCurrentPage` (engine map), thiscall.
-const UPDATE_CURRENT_PAGE: u32 = 0x0079_af30;
-/// `MapMenu::LoadNote` (engine map), thiscall (note), `RET 4`.
-const LOAD_NOTE: u32 = 0x0079_93d0;
-/// `MapMenu::StopNoteSound` (engine map), thiscall.
-const STOP_NOTE_SOUND: u32 = 0x0079_8ad0;
-/// `MapMenu::ToggleNotesChallengeMode` (engine map), thiscall (word), `RET 4`.
-const TOGGLE_NOTES_CHALLENGE_MODE: u32 = 0x0079_b460;
-/// `MapMenu::MapToWorldCoord` (engine map), thiscall (result, x, y, z, world
-/// space), `RET 0x14`.
-const MAP_TO_WORLD_COORD: u32 = 0x0079_c450;
-/// `MapMenu::WorldToMapCoord` (engine map), thiscall (result, x, y, z, world
-/// space), `RET 0x14`.
-const WORLD_TO_MAP_COORD: u32 = 0x0079_c380;
-/// `MapMenu::CalculatePlayerMarkerSpace` (engine map), thiscall (x, y, z),
-/// `RET 0xC`.
-const CALCULATE_PLAYER_MARKER_SPACE: u32 = 0x0079_84d0;
-/// `MapMenu::GetWorldMapTrackingRef` (engine map), thiscall (reference,
-/// word), `RET 8`.
-const GET_WORLD_MAP_TRACKING_REF: u32 = 0x0079_f7e0;
-/// Thiscall on the hacking-menu object: a float in `ST0` (x), and on the map
-/// menu object (`007983c0`): y.
-const CURSOR_X_007697F0: u32 = 0x0076_97f0;
-const CURSOR_Y_007983C0: u32 = 0x0079_83c0;
-/// Cdecl: `AL` (`mapmenu.cpp`).
-const FLAG_00798440: u32 = 0x0079_8440;
-/// Thiscall on a note: `AL` (`mapmenu.cpp`).
-const NOTE_FLAG_00798420: u32 = 0x0079_8420;
-/// Thiscall on the player: `EAX` (`mapmenu.cpp`).
-const PLAYER_FLAG_00798400: u32 = 0x0079_8400;
-/// Cdecl (word) (`mapmenu.cpp`).
-const TAB_KNOB_0079C340: u32 = 0x0079_c340;
-/// Thiscall on `011dea0c` (`main.cpp`): an object.
-const OBJECT_00877720: u32 = 0x0087_7720;
-/// `ListBox<StartMenu::Option_P>::GetTileFor` (engine map; folded code),
-/// thiscall (address of the item), `RET 4`.
-const LIST_BOX_GET_TILE_FOR: u32 = 0x007a_22d0;
 /// Thiscall on a note (word), `RET 4` (`bgsnote.cpp`).
 const NOTE_SET_READ_005E9300: u32 = 0x005e_9300;
-/// Thiscall on a note: its type (`bgsnote.cpp`).
-const NOTE_TYPE: u32 = 0x005e_8d40;
-/// Thiscall on a note: its sound (`bgsnote.cpp`).
-const NOTE_SOUND_005E9100: u32 = 0x005e_9100;
-/// Thiscall on a note: its topic (`bgsnote.cpp`).
-const NOTE_TOPIC_005E9240: u32 = 0x005e_9240;
-/// `BGSNote::GetNoteSpeaker` (engine map), thiscall.
-const NOTE_GET_SPEAKER: u32 = 0x005e_92a0;
-/// Thiscall: `this + 0x10`.
-const PLUS_10: u32 = 0x0046_0140;
-/// `Character::Character_ov2` (engine map), thiscall (word), `RET 4`.
-const CHARACTER_CONSTRUCT: u32 = 0x008d_1f40;
-/// `TESForm::SetTemporary` (engine map), thiscall.
-const FORM_SET_TEMPORARY: u32 = 0x0048_4490;
-/// `TESObjectREFR::SetObjectReference` (engine map), thiscall (form),
-/// `RET 4`.
-const REFR_SET_OBJECT_REFERENCE: u32 = 0x0057_5690;
-/// `Conversation::Conversation_ov2` (engine map), thiscall (speaker, player,
-/// topic), `RET 0xC`.
-const CONVERSATION_CONSTRUCT: u32 = 0x0083_b850;
-/// `Conversation::FirstItem` (engine map), thiscall.
-const CONVERSATION_FIRST_ITEM: u32 = 0x0083_b9a0;
-/// `DialogueItem::GetCurrentResponse` (engine map), thiscall.
-const GET_CURRENT_RESPONSE: u32 = 0x0083_c820;
-/// `DialogueItem::FirstResponse` / `NextResponse` (engine map), thiscall:
-/// `AL`.
-const FIRST_RESPONSE: u32 = 0x0083_c7b0;
-const NEXT_RESPONSE: u32 = 0x0083_c7e0;
-/// Thiscall on the subtitle array at +0xA8 (address of the text), `RET 4`.
-const SUBTITLES_ADD_007A1AC0: u32 = 0x007a_1ac0;
-/// `TESTopicInfo::RunResult` (engine map), thiscall (word, speaker), `RET 8`.
-const TOPIC_INFO_RUN_RESULT: u32 = 0x0061_f170;
-/// Cdecl (word) (`dialogmenu.cpp`).
-const DIALOG_FLAG_00762150: u32 = 0x0076_2150;
-/// `PlayerCharacter::SetActiveQuest` (engine map), thiscall (quest), `RET 4`.
-const SET_ACTIVE_QUEST: u32 = 0x0095_29d0;
-/// Thiscall on a quest: `AL` (`tesconditionfunctions.cpp`).
-const QUEST_FLAG_0059E400: u32 = 0x0059_e400;
 /// `Interface::PlayMenuSound` (engine map), cdecl (sound).
 const PLAY_MENU_SOUND: u32 = 0x0070_6f30;
-/// Thiscall on the radio list box (callback, word, word), `RET 0xC`
-/// (`bartermenu.cpp`).
-const LIST_BOX_FILTER_007314C0: u32 = 0x0073_14c0;
 /// The radio list filter callback the code passes (`0079be80`).
 const RADIO_FILTER_CALLBACK: u32 = 0x0079_be80;
-/// `FalloutRadio::PipboyRadioEnable` (engine map), cdecl (word).
-const RADIO_ENABLE: u32 = 0x0083_24e0;
-/// Cdecl (station, word) (`falloutradio.cpp`).
-const RADIO_SET_STATION_00832240: u32 = 0x0083_2240;
-/// `ListBox<BGSNote_P>::Filter` (`007a2e30`), `ListBox<TESChallenge_P>::Filter`
-/// (`007a5730`), `ListBox<TESObjectREFR_P>::Filter` (`007a3d20`) and
-/// `ListBox<BGSQuestObjective_P>::Filter` (`007a49e0`) (engine map), thiscall
-/// (callback), `RET 4`, with the callbacks the code passes.
-const NOTE_LIST_FILTER: u32 = 0x007a_2e30;
 const NOTE_FILTER_CALLBACK: u32 = 0x0079_b390;
-const CHALLENGE_LIST_FILTER: u32 = 0x007a_5730;
 const CHALLENGE_FILTER_CALLBACK: u32 = 0x0079_b720;
-/// Thiscall on a point (result, float), `RET 8`: the result (`tesland.cpp`).
-const POINT_SCALE_0053D280: u32 = 0x0053_d280;
-/// Thiscall on a form: its type byte (+4).
-const FORM_TYPE: u32 = 0x0040_1170;
-/// `TESWorldSpace::AdjustMapMarkerCoord` (engine map), thiscall (point,
-/// word), `RET 8`.
-const ADJUST_MAP_MARKER_COORD: u32 = 0x0058_8e40;
-/// `TESObjectCELL::AdjustCoordForNorthRotation` (engine map), thiscall
-/// (point, point, word), `RET 0xC`.
-const ADJUST_FOR_NORTH_ROTATION: u32 = 0x0055_5b10;
 /// Cdecl (text, word, word, callback, word, word, float, float, ...): the
 /// message box the map shows (`interface.cpp`).
 const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
@@ -318,23 +155,10 @@ const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
 /// fast travel one).
 const SET_PLAYER_MARKER_CALLBACK: u32 = 0x0079_8840;
 const FAST_TRAVEL_CALLBACK: u32 = 0x0079_8710;
-/// `TESQuestTarget::GetReference` (engine map), thiscall (word), `RET 4`.
-const QUEST_TARGET_GET_REFERENCE: u32 = 0x0061_01b0;
-/// `TESObjectREFR::GetWorldSpace` (engine map), thiscall.
-const REFR_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 /// Thiscall on the player: `AL` (`playercharacter.cpp`).
 const PLAYER_FLAG_0093D660: u32 = 0x0093_d660;
-/// `TESObjectREFR::GetMapMarkerData` (engine map), thiscall.
-const REFR_GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
-/// `MapMarkerData::GetTravelLoc` (engine map), thiscall: `AL`.
-const MARKER_GET_TRAVEL_LOC: u32 = 0x0043_8ef0;
-/// Thiscall on map marker data: its name (`mapmarkerdata.cpp`).
-const MARKER_NAME_00438EB0: u32 = 0x0043_8eb0;
 /// Cdecl (text, word, word, word, float, word) (`interface.cpp`).
 const SHOW_MESSAGE_007052F0: u32 = 0x0070_52f0;
-/// `FORenderedMenu::TriggerBurst` (engine map), thiscall (float, float,
-/// float), `RET 0xC`.
-const TRIGGER_BURST: u32 = 0x007f_b150;
 /// Cdecl: `AL` (`interface.cpp`).
 const FLAG_00709D40: u32 = 0x0070_9d40;
 
@@ -1036,32 +860,8 @@ fn node_item(e: &mut Engine, node: u32) -> u32 {
     let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     e.mem.u32(node)
 }
-/// `Menu::RenderTemplate` (engine map), thiscall (parent, template, word),
-/// `RET 0xC`.
-const MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
-/// `Tile::Value::ClearActions` (engine map), thiscall.
-const VALUE_CLEAR_ACTIONS: u32 = 0x00a0_9200;
-/// `Tile::Value::AddAction` (engine map), thiscall (action, float), `RET 8`.
-const VALUE_ADD_ACTION_FLOAT: u32 = 0x00a0_9080;
-/// `Tile::Poke` (engine map), thiscall (trait, float), `RET 8`.
-const TILE_POKE: u32 = 0x00a0_1290;
 const SET_IN_CODE_TEXT: u32 = 0x0107_0250;
-/// `PathingLocation::PathingLocation` (engine map), thiscall; the `ov6`
-/// overload (point, reference), `RET 8`; `operator=` (location), `RET 4`;
-/// and the destructor `004ff7e0`.
-const PATHING_LOCATION_CONSTRUCT: u32 = 0x006d_cbb0;
-const PATHING_LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
-/// Thiscall: the word at +0x14 (`00825c00`; on a list box its scroll bar,
-/// on the timer the current time).
-const WORD_AT_14: u32 = 0x0082_5c00;
 const TEXT_SCROLLBAR_NAME: u32 = 0x0107_4ec8;
-
-/// Thiscall on the input object (`00877720`'s result) (word, axis), `RET 8`:
-/// a stick axis as an integer.
-const INPUT_AXIS_00A23390: u32 = 0x00a2_3390;
-/// Cdecl (float): a float in `ST0` (`DoGamepad` compares it with the dead
-/// zones and scales the zoom by it).
-const MAGNITUDE_00408820: u32 = 0x0040_8820;
 /// The `double`s `DoGamepad` uses: the zoom stick's dead zone (`010718f0`),
 /// the axis range (`01029790`), the zoom factor (`01074f38`), the pan
 /// sticks' dead zone (`010745f8`) and the pan speeds (`01074f30`,
@@ -1084,7 +884,6 @@ const INTERFACE_PLAY_MENU_SOUND: u32 = 0x0071_7280;
 /// `Interface::SetStatsMenuVisible` (cdecl, two words) (engine map).
 const SET_INVENTORY_MENU_VISIBLE: u32 = 0x0070_48f0;
 const SET_STATS_MENU_VISIBLE: u32 = 0x0070_4c10;
-const LIST_STEP_0057CBE0: u32 = 0x0057_cbe0;
 
 /// `FILD`, `FSTP float [ESP]`, `00408820`: whether the result is above
 /// `limit` or unordered (`FCOMP; TEST AH,0x41; JP` taken).
@@ -1335,39 +1134,11 @@ const HALF_ALPHA_DOUBLE: u32 = 0x0102_e430;
 const STATION_NAME_0055D520: u32 = 0x0055_d520;
 /// Thiscall on a tile (text), `RET 4` (`00707e10`).
 const TILE_TEXT_SETTER_00707E10: u32 = 0x0070_7e10;
-
-/// Thiscall on the player: its current cell (`008d6f30`).
-const PLAYER_CELL_008D6F30: u32 = 0x008d_6f30;
-/// `TESObjectREFR::GetInterior` (engine map), thiscall: `AL`.
-const REFR_GET_INTERIOR: u32 = 0x0057_5d10;
-/// Thiscall on a reference: its teleport data (`00568e50`), and
-/// `DoorTeleportData::GetTeleportCellMapName` (engine map), thiscall
-/// (string), `RET 4`.
-const REFERENCE_TELEPORT_00568E50: u32 = 0x0056_8e50;
-
-/// `TeleportPath::TeleportPath` and `~TeleportPath` (engine map), thiscall
-/// (0x38 bytes, `Doors` at +0x10).
-const TELEPORT_PATH_CONSTRUCT: u32 = 0x006f_48b0;
-const TELEPORT_PATH_DESTRUCT: u32 = 0x006f_4930;
-/// `ActorLockData::ActorLockData` (engine map), thiscall (actor), `RET 4`
-/// (0xC bytes).
-const ACTOR_LOCK_DATA_CONSTRUCT: u32 = 0x0050_2670;
 /// `PathingLocation::PathingLocation_ov3` (engine map), thiscall
 /// (reference), `RET 4`.
 const PATHING_LOCATION_OF_REFERENCE: u32 = 0x006d_cd70;
-/// `Pathing::BuildTeleportDoorPath` (engine map), cdecl (to, from, path,
-/// word, float, lock data, word): `AL`.
-const BUILD_TELEPORT_DOOR_PATH: u32 = 0x006d_4d20;
-const ARRAY_FIRST_006CEDB0: u32 = 0x006c_edb0;
-/// Thiscall on a cell: its north rotation in `ST0` (`00555ad0`).
-const CELL_NORTH_ROTATION_00555AD0: u32 = 0x0055_5ad0;
 /// The `double` subtracted from the negated heading (`010290d0`).
 const HEADING_OFFSET_DOUBLE: u32 = 0x0102_90d0;
-/// `Tile::HasFadeControl` (thiscall (trait), `RET 4`) and
-/// `Tile::AddFadeControl` (thiscall (trait, float, float, float, word), `RET
-/// 0x14`) (engine map).
-const TILE_HAS_FADE_CONTROL: u32 = 0x00a0_7ed0;
-const TILE_ADD_FADE_CONTROL: u32 = 0x00a0_7c60;
 
 /// `AddMapIcons`' player reference on the local map in an interior: the
 /// player's word +0x604; without one, the teleport door path from the
@@ -1539,11 +1310,6 @@ pub fn map_menu_add_map_icons(e: &mut Engine, this: Ptr<MapMenu>) {
         typed_call!(crate::interface::FAMILY, 0x0079_f360, crate::interface::map_menu_p3::map_menu_create_player_marker(e, crate::word_as(this)));
     }
 }
-
-/// Thiscall on a tile's child list (+4) (address of a child), `RET 4`:
-/// removes it (`0057c730`); `Tile::Release` (engine map), thiscall.
-const CHILD_LIST_REMOVE_0057C730: u32 = 0x0057_c730;
-const TILE_RELEASE: u32 = 0x009f_f690;
 /// `"WorldMapQuestMarkerTemplate"`, `"LocalMapQuestMarkerTemplate"` and
 /// the marker icon path.
 const WORLD_QUEST_MARKER_TEMPLATE: u32 = 0x0107_53a8;
@@ -1570,12 +1336,6 @@ fn remove_map_children(e: &mut Engine, this: Ptr<MapMenu>, id: u32) {
         }
     });
 }
-
-/// Thiscall on the player: its first companion node (`005eb7e0`).
-const PLAYER_COMPANIONS_005EB7E0: u32 = 0x005e_b7e0;
-/// `PlayerCharacter::BuildPathToTarget` (engine map), thiscall (target,
-/// path, word), `RET 0xC`.
-const PLAYER_BUILD_PATH_TO_TARGET: u32 = 0x0095_2d60;
 /// `sprintf` (engine map), cdecl.
 const SPRINTF: u32 = 0x00ec_623a;
 /// `"%s Marker"` and the companion icon path.
@@ -1591,13 +1351,7 @@ const WORLD_LABEL_OFFSET_DOUBLE: u32 = 0x0101_ecb8;
 const LABEL_WIDTH_FLOAT: u32 = 0x0102_226c;
 const LABEL_HEIGHT_FLOAT: u32 = 0x0103_4294;
 const MARKER_DEPTH_FLOAT: u32 = 0x0101_712c;
-/// `TESObjectREFR::GetDistanceFromReference` (engine map), thiscall
-/// (reference, word, word), `RET 0xC`, and the distance under which a
-/// companion's world map marker is left out (`01016968`).
-const REFR_GET_DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
 const COMPANION_NEAR_DOUBLE: u32 = 0x0101_6968;
-/// `Tile::BuildTile` (engine map), cdecl (type).
-const TILE_BUILD_TILE: u32 = 0x00a0_0c20;
 
 /// The companion's tracked reference: on page 0x21 the path to it is built
 /// (`PlayerCharacter::BuildPathToTarget`) and `GetWorldMapTrackingRef`

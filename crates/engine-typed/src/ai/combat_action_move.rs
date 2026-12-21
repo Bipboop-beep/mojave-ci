@@ -1,20 +1,7 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-
-// The actions' `GetCost`, `CanExecute`, `Execute` and `GetDebugText`
-// overrides, and the small accessors they use. `controller` is the word the
-// callers pass first (its +0x9C object, `00586150`, is the one the getters
-// below read; `CombatController`'s procedure setters take it as `this`).
-
-/// `operator new` (`00401000`, `cdecl(size)`).
-const OPERATOR_NEW: u32 = 0x0040_1000;
 const SET_MOVEMENT_PROCEDURE: u32 = 0x0098_01b0;
-/// The controller's +0x9C object (`00586150`, `thiscall`).
-const CONTROLLER_STATE: u32 = 0x0058_6150;
-/// `00778970` (`thiscall`) on that object: the object the move actions read.
-const STATE_MOVE_TARGET: u32 = 0x0077_8970;
 const PROCEDURE_009D5AD0: u32 = 0x009d_5ad0;
 const PROCEDURE_009D69F0: u32 = 0x009d_69f0;
 

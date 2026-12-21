@@ -101,35 +101,12 @@ layout! {
         0x24 m_filterInfo: u32,
     }
 }
-
-/// Returns the address of a global `hkVector4` (`0x01267e30`), the default
-/// the pick data's length vector is set to.
-const DEFAULT_LENGTH_VECTOR: u32 = 0x0045_8b20;
-/// Setter in `tesobjectrefr.cpp` taking a `hkVector4` pointer; its body
-/// copies the 16 bytes to `this` (it calls `fn_004a3f10`).
-const REFR_SET_VECTOR: u32 = 0x0056_d340;
-/// List iteration helper: advances the iterator word at the argument to
-/// the next node and returns the address of the current node's element.
-const LIST_ITERATE: u32 = 0x0057_cbe0;
 /// `NiTPointerListBase::RemoveAll`.
 const LIST_REMOVE_ALL: u32 = 0x004e_d900;
-/// Called on `pInstance + 8` (the pending simple decal list) by the
-/// shutdown.
-const PENDING_LIST_RESET: u32 = 0x004a_4650;
-/// `BGSDecalManager::GetInstance`.
-const DECAL_MANAGER_INSTANCE: u32 = 0x0049_fef0;
-/// `BGSDecalEmitter` scalar deleting destructor.
-const DECAL_EMITTER_DELETE: u32 = 0x004a_0490;
-/// Returns the global at `0x011f4748` (a singleton the decal code calls
-/// around the pending-list clean-up).
-const PENDING_LOCK_OWNER: u32 = 0x0043_c4b0;
 /// Called on that singleton before the clean-up.
 const PENDING_LOCK_BEGIN: u32 = 0x004a_0370;
 /// Called on that singleton after the clean-up.
 const PENDING_LOCK_END: u32 = 0x004a_03c0;
-/// Releases the occlusion query (`this` is the query; arguments: a pointer
-/// to a zero word and `1`).
-const OCCLUSION_QUERY_RELEASE: u32 = 0x00c4_edf0;
 /// The four decal counters of `BGSDecalManager` (`iDecalsThisFrame`,
 /// `iSkinnedDecalsThisFrame`, `iDecalCount`, `iSkinnedDecalCount`).
 const DECAL_COUNTERS: u32 = 0x011c_57e4;

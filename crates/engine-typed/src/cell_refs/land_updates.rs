@@ -175,17 +175,6 @@ fn write_point3(e: &mut Engine, out: Ptr, x: f32, y: f32, z: f32) {
     write_words(e, out.addr(), &point);
 }
 const F64_128: u32 = 0x0102_e430;
-/// Vector calls (`NiPoint3` unless noted): `this + other`
-/// (`__thiscall(this, result, other)`), `this - other` (same form),
-/// `this += other` (`__thiscall(this, other)`), `this -= other`,
-/// `scalar * vector` (`__cdecl(result, scalar, vector)`), `this * scalar`
-/// (`__thiscall(this, result, scalar)`), the cross product (same form as
-/// the sum), the length, the equality of x and y (`__thiscall(this,
-/// other)`), the function `00525340` the face normals are passed through
-/// (`__cdecl(vector)`) and `NiPoint3::UnitizeVectors` (`__cdecl(array,
-/// count, stride)`).
-const NI_POINT3_ADD: u32 = 0x0043_9e90;
-const NI_POINT3_ADD_IN_PLACE: u32 = 0x0063_c8a0;
 
 /// A float stored the way an `FSTP float` does after a sum computed in
 /// extended precision.
@@ -203,7 +192,6 @@ fn cell_centre_vector(e: &mut Engine, this: Ptr<TESObjectLAND>) -> Vec<u32> {
     ni_point3(e, x, y, 0.0)
 }
 const HK_ARRAY_CAPACITY: u32 = 0x0062_a100;
-const HK_ARRAY_RESERVE: u32 = 0x00c9_08c0;
 
 /// What `fn_0053e290` accumulates for one vertex: the position the
 /// neighbours are asked about, the normal a neighbour gave, the running sum

@@ -117,13 +117,6 @@ pub(crate) const ZERO_DOUBLE: u32 = 0x0101_2060;
 /// Type descriptors `__RTDynamicCast` takes: `TESForm` and the targets.
 pub(crate) const TYPE_TES_FORM: u32 = 0x0118_3028;
 pub(crate) const TYPE_TES_NPC: u32 = 0x0118_3a1c;
-/// `__RTDynamicCast(object, vfDelta, sourceType, targetType, isReference)`.
-pub(crate) const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
-/// `memcmp(a, b, size)` (`00ec4835`, cdecl).
-pub(crate) const MEMCMP: u32 = 0x00ec_4835;
-/// `TESActorBase::GetSex` (Xbox PDB): 1 when the female flag (bit 0) of a
-/// `TESNPC` is set, 0 when not, -1 when it is not an NPC.
-pub(crate) const GET_SEX: u32 = 0x005f_0cc0;
 /// The combat style getter/setter slots of `TESActorBase`.
 pub(crate) const VSLOT_GET_COMBAT_STYLE: u32 = 0x188;
 pub(crate) const VSLOT_SET_COMBAT_STYLE: u32 = 0x18c;
@@ -132,22 +125,6 @@ pub(crate) const VSLOT_SET_COMBAT_STYLE: u32 = 0x18c;
 pub(crate) const VSLOT_GET_FORM_NAME: u32 = 0x130;
 /// `TESActorBaseData::GetBloodImpactMaterial` / `SetBloodImpactMaterial`.
 pub(crate) const VSLOT_GET_BLOOD_IMPACT_MATERIAL: u32 = 0x58;
-/// `FaceGenCoordsDiffer(a, b)` (cdecl, two words): true when they differ.
-pub(crate) const FACEGEN_COORDS_DIFFER: u32 = 0x0065_2900;
-/// The face-gen coordinate of an NPC (`00601800`, thiscall): `pAlternateFaceOffsetCoord`
-/// when it is set, otherwise the `RaceFaceOffsetCoord` embedded at `+0x134`.
-pub(crate) const NPC_FACE_COORD_POINTER: u32 = 0x0060_1800;
-/// `&listHeadParts`, `fHairLength`, `pEyeColor`, `iHairColor` accessors.
-pub(crate) const NPC_GET_HEAD_PARTS: u32 = 0x0060_2170;
-pub(crate) const NPC_GET_HAIR_LENGTH: u32 = 0x0060_2130;
-pub(crate) const NPC_GET_EYE_COLOR: u32 = 0x0060_2150;
-pub(crate) const NPC_GET_HAIR_COLOR: u32 = 0x0041_69d0;
-/// `TESRaceForm` getter of `pFormRace` (`004ac110`).
-pub(crate) const NPC_GET_RACE: u32 = 0x004a_c110;
-/// `TESNPC::pCl` getter (`00502430`).
-pub(crate) const NPC_GET_CLASS: u32 = 0x0050_2430;
-/// `&NPC_DATA` (`00634890`: `this + 0x114`).
-pub(crate) const NPC_GET_DATA: u32 = 0x0063_4890;
 
 // Typed from 00603880
 /// `TESNPC::Compare` (virtual `0x10c`): true when `other` (cast to `TESNPC`
@@ -241,19 +218,8 @@ pub fn tesnpc_compare(e: &mut Engine, this: Ptr<TESNPC>, other: Ptr) -> bool {
 }
 /// The form id of the player's base NPC form.
 const PLAYER_BASE_FORM_ID: u32 = 7;
-
-// ---------------------------------------------------------------------------
-// Face textures, voice type, worn objects
-
-/// `TESForm::GetOwnerMaster` (`00484ee0`): the first master file in the
-/// form's source-file list, or null.
-const GET_OWNER_MASTER: u32 = 0x0048_4ee0;
 /// `sprintf_s(buffer, size, format, ...)` (`00406d00`, cdecl).
 const SPRINTF_S: u32 = 0x0040_6d00;
-/// The file name of a `TESFile` (`00891170`: `this + 0x20`).
-const FILE_NAME: u32 = 0x0089_1170;
-/// `_strnicmp(a, b, count)` (the wrapper `004564f0`, cdecl).
-const STRNICMP: u32 = 0x0045_64f0;
 /// `"FalloutNV.ESM"`, `"update"` and the three file-name formats of the
 /// face-mod textures.
 const MASTER_FILE_NAME: u32 = 0x0104_a704;
@@ -326,7 +292,6 @@ pub fn tesnpc_get_head_part_mod_texture_file_name(
     }
     true
 }
-const SET_WORD_AT_4: u32 = 0x006e_cd40;
 
 /// `source ? source + offset : 0`: the compiler's null-checked address of a
 /// component (`&source->component`).
@@ -337,8 +302,6 @@ fn component_of(source: u32, offset: u32) -> u32 {
         0
     }
 }
-/// `operator new(size)` (`00401000`).
-const OPERATOR_NEW: u32 = 0x0040_1000;
 
 // ---------------------------------------------------------------------------
 // Loading an NPC record
@@ -392,87 +355,12 @@ const TAG_SPLO: u32 = chunk_tag(b"SPLO");
 const TAG_TPLT: u32 = chunk_tag(b"TPLT");
 const TAG_VTCK: u32 = chunk_tag(b"VTCK");
 const TAG_ZNAM: u32 = chunk_tag(b"ZNAM");
-
-/// `TESFile` methods (`this` is the file): the form type of the record being
-/// read, the current chunk tag, the chunk size, whether the chunk's data
-/// needs byte-swapping, advancing to the next chunk (true when there is
-/// one), the file's name (`this + 0x20`) and the file offset of the record.
-const FILE_GET_FORM_TYPE: u32 = 0x0047_2660;
-const FILE_GET_CHUNK_TAG: u32 = 0x0047_26b0;
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
-const FILE_NEEDS_SWAP: u32 = 0x0040_1680;
-const FILE_RECORD_OFFSET: u32 = 0x0046_7bb0;
-/// `TESFile::GetChunkData(destination)` (`004727f0`, a word),
-/// `GetChunkData_ov2` (`00472840`, a 16-bit value) and `GetChunkData_ov3`
-/// (`00472890(destination, size)`).
-const FILE_GET_CHUNK_WORD: u32 = 0x0047_27f0;
-const FILE_GET_CHUNK_U16: u32 = 0x0047_2840;
-const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
-/// The file's format version (`00403570`, a 16-bit value).
-const FILE_VERSION: u32 = 0x0040_3570;
-/// `memset(destination, value, size)` (`00403d30`, cdecl).
-const MEMSET: u32 = 0x0040_3d30;
-/// `TESForm::LoadForm(file)` (`00485110`), `TESForm::LoadData(file,
-/// destination, size)` (`004861f0`) and the expected size of the data chunk
-/// (`00486620`).
-const FORM_LOAD_FORM: u32 = 0x0048_5110;
-const FORM_LOAD_DATA: u32 = 0x0048_61f0;
-const FORM_DATA_HEADER_SIZE: u32 = 0x0048_6620;
-/// `TESForm::AddCompileIndex(&formId, file)` (`00485d50`, cdecl) and the
-/// lookup by form id (`004839c0`).
-const FORM_ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
-const LOOKUP_FORM: u32 = 0x0048_39c0;
 /// The log function with a format string (`005b5e40`, cdecl).
 const LOG_MESSAGE: u32 = 0x005b_5e40;
-/// Byte-swap helpers called when the chunk needs swapping: a float or 32-bit
-/// word (`00401080(address, 0)`), a 16-bit value (`00407a90(address, 0)`),
-/// and the structures (`00462230` container entry, `00503210` faction entry,
-/// `00503240` AI data, `0047cb90` actor-base data).
-const SWAP_WORD: u32 = 0x0040_1080;
-const SWAP_U16: u32 = 0x0040_7a90;
-const SWAP_CONTAINER_ENTRY: u32 = 0x0046_2230;
-const SWAP_FACTION_ENTRY: u32 = 0x0050_3210;
-const SWAP_AI_DATA: u32 = 0x0050_3240;
-const SWAP_ACTOR_BASE_DATA: u32 = 0x0047_cb90;
 /// The container item `CNTO` created and `COED` is waiting to extend
 /// (exe global `011cb7d8`).
 const CONTAINER_ITEM_BEING_LOADED: u32 = 0x011c_b7d8;
-/// `TESContainer::AddObject(entry)` (`004817f0`) returns the new item.
-const CONTAINER_ADD_ENTRY: u32 = 0x0048_17f0;
-/// `ContainerItemExtra::ContainerItemExtra` (`0040e690`) and the loader of
-/// its chunk (`0040e780`).
-const CONTAINER_EXTRA_CONSTRUCT: u32 = 0x0040_e690;
-const CONTAINER_EXTRA_LOAD: u32 = 0x0040_e780;
-/// The chunk loaders of the components: `BGSDestructibleObjectForm::
-/// LoadChunk(component, file)`, `TESFullName` (`00487050`), `TESModel::
-/// LoadModelChunk` (`004892d0`), `TESAnimation` (`0047faa0`).
-const DESTRUCTIBLE_LOAD_CHUNK: u32 = 0x0047_81e0;
-const FULL_NAME_LOAD: u32 = 0x0048_7050;
 const MODEL_LOAD_CHUNK: u32 = 0x0048_92d0;
-const ANIMATION_LOAD: u32 = 0x0047_faa0;
-/// Other component setters: `TESAIForm` package (`0047f500`) and AI data
-/// (`0047f0b0`), `TESSpellList::AddSpell` (`0048d290`), touch-spell
-/// animation (`00483170`), `TESActorBaseData::SetFactionRank(id, rank)`
-/// (`0047d800`), the script form's `InitItem` (`0048cd90`).
-const AI_FORM_ADD_PACKAGE: u32 = 0x0047_f500;
-const AI_FORM_SET_DATA: u32 = 0x0047_f0b0;
-const SPELL_LIST_ADD_SPELL: u32 = 0x0048_d290;
-const TOUCH_SPELL_SET_ANIMATION: u32 = 0x0048_3170;
-const SET_FACTION_RANK: u32 = 0x0047_d800;
-const SCRIPTABLE_INIT_ITEM: u32 = 0x0048_cd90;
-/// `TESNPC::SetHairLength` (`00601c10(float)`).
-const NPC_SET_HAIR_LENGTH: u32 = 0x0060_1c10;
-/// `std::vector<float>` helpers of a face-gen matrix: resize (`0060b340`),
-/// the iterator at an index (`0060b370(&iterator, index)`) and its
-/// dereference (`00629ab0`, a word on the stack).
-const MATRIX_RESIZE: u32 = 0x0060_b340;
-const MATRIX_ITERATOR_AT: u32 = 0x0060_b370;
-const ITERATOR_ELEMENT: u32 = 0x0062_9ab0;
-/// `TESObjectREFR::SetObjectReference(baseForm)` (`00575690`).
-const REFERENCE_SET_OBJECT_REFERENCE: u32 = 0x0057_5690;
-/// `TESActorBaseData::GetSpeedMultiplier` (`008f21d0`, a 16-bit value).
-const GET_SPEED_MULTIPLIER: u32 = 0x008f_21d0;
 /// The `TESForm` virtual slots `Load` calls: `LoadObjectBound(file)`
 /// (`0xe0`) and the editor id setter (`0x134`, `const char *`).
 const VSLOT_LOAD_OBJECT_BOUND: u32 = 0xe0;
@@ -1046,10 +934,6 @@ pub fn fn_00606540(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Ptr, fo
 const OVERLOAD_TAG: u32 = 0x0065_e750;
 /// Returns its first argument (`0065fd70`).
 const RETURN_FIRST_ARGUMENT: u32 = 0x0065_fd70;
-/// Returns the word its argument points to (`0065fe40`, unchecked iterator).
-const UNWRAP_ITERATOR: u32 = 0x0065_fe40;
-/// `_Uninitialized_copy(first, last, destination, allocator, tag, tag)` (`0060c270`).
-const UNINITIALIZED_COPY: u32 = 0x0060_c270;
 /// `_Copy_backward(first, last, destinationEnd, ...)` (`0060c290`).
 const COPY_BACKWARD: u32 = 0x0060_c290;
 

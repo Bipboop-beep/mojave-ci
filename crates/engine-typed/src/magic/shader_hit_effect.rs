@@ -50,22 +50,6 @@ const MAGIC_SHADER_HIT_EFFECT_VTABLE: u32 = 0x0107_b70c;
 /// The player (`011dea3c`), the object at `011dea10` (`TES`), the model loader (`011c3b3c`).
 const PLAYER: u32 = 0x011d_ea3c;
 const MODEL_LOADER_011C3B3C: u32 = 0x011c_3b3c;
-const MAGIC_HIT_EFFECT_CONSTRUCTOR: u32 = 0x0081_b700; // [2]
-const NI_POINTER_FROM_00633C90: u32 = 0x0063_3c90; // [1]
-const NI_POINTER_ASSIGN_0066B0D0: u32 = 0x0066_b0d0; // [1]
-const WORD_DIFFERS_0052AA80: u32 = 0x0052_aa80; // [1]
-const ARRAY_AT_006A7AD0: u32 = 0x006a_7ad0; // [1]
-const PLAYER_NODE_00950BB0: u32 = 0x0095_0bb0; // [1]
-const QUERY_00456610: u32 = 0x0045_6610;
-const WORD_AT_10C_005A29B0: u32 = 0x005a_29b0;
-const LIST_HEAD_00409140: u32 = 0x0040_9140;
-const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080; // [6]
-const WORD_AT_18_009611E0: u32 = 0x0096_11e0;
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb; // cdecl [5]
-const POINT_SET_0043D410: u32 = 0x0043_d410; // [3]
-const SET_TRANSLATE_00A59C60: u32 = 0x00a5_9c60; // [1]
-const CAMERA_POSITION_0045BB80: u32 = 0x0045_bb80;
-const POINT_SUBTRACT_00439EF0: u32 = 0x0043_9ef0; // [2]
 /// The `double` 0.0 at `01012060` that `fn_00820c10` compares the bound radius with.
 const ZERO_01012060: u32 = 0x0101_2060;
 const RTTI_01183108: u32 = 0x0118_3108;
@@ -97,79 +81,25 @@ fn walk_addon_models(e: &mut Engine, shader: u32, mut model: impl FnMut(&mut Eng
 fn load_model(e: &mut Engine, loader: u32, name: u32) {
     typed_call!(crate::cell_refs::FAMILY, 0x0044_7080, crate::cell_refs::model_requests::model_loader_load_file(e, crate::word_as(loader), crate::word_as(name), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)));
 }
-const SHADER_VALUE_00567470: u32 = 0x0056_7470;
-const FLOAT_HELPER_00404010: u32 = 0x0040_4010;
 const PARTICLE_STEP_00BA52D0: u32 = 0x00ba_52d0;
-const NODE_SET_0043FA80: u32 = 0x0043_fa80;
-const UPDATE_PARTICLES: u32 = 0x00ba_7b60;
-const ACTOR_GET_ALPHA_MULT: u32 = 0x008c_4850;
-const ACTOR_SET_ALPHA_MULT: u32 = 0x008c_4890;
-const ACTOR_UPDATE_ALPHA: u32 = 0x008c_4640;
-const SET_SCALE_00440490: u32 = 0x0044_0490;
 const NODE_ARGUMENT_011A9448: u32 = 0x011a_9448;
 const ALPHA_LIMIT_0106D508: u32 = 0x0106_d508;
 const LOWER_ALPHA_0106682C: u32 = 0x0106_682c;
 const ADDON_SCALE_01013EA4: u32 = 0x0101_3ea4;
 const HIT_EFFECT_UPDATE: u32 = 0x0081_b860;
-const HIT_EFFECT_LOAD_GAME: u32 = 0x0081_bde0;
-const HIT_EFFECT_0081BC70: u32 = 0x0081_bc70;
 /// The largest finite `float` (`01016970`) the second constructor stores for
 /// a negative lifetime.
 const LONGEST_LIFETIME: u32 = 0x0101_6970;
 /// `0080d0d0` (no arguments): the effect shader the alpha code skips.
 const SKIPPED_SHADER_0080D0D0: u32 = 0x0080_d0d0;
-/// `0043b300` (`cdecl`, two words) with `011f9140`, and `006d2c40`
-/// (`thiscall`, `ST0`): the 3D's value the alpha scale takes; otherwise
-/// the target's slot +0x420.
-const NODE_TEST_0043B300: u32 = 0x0043_b300;
 const NODE_TEST_ARGUMENT_011F9140: u32 = 0x011f_9140;
-const NODE_VALUE_006D2C40: u32 = 0x006d_2c40;
-/// `006a78f0` (`thiscall`, `ST0`: a particle property's rate), `00507da0`
-/// (`thiscall` on the shader, four words), `0040ebd0` (`cdecl`, two
-/// floats: the smaller), `004fd380` (`thiscall`: the property's live
-/// count; the engine map's `TESWorldSpace::GetParentWorldSimple` is a
-/// folded body), `008133b0` / `00567470` / `00821680` and `00821640` /
-/// `00821660` / `008216a0` (the shader's fade times, `ST0`), `00507e30`
-/// (`thiscall` on the shader, five words: the texture effect's update),
-/// `BSShaderUtil::RecursiveSetPropertyFadeAlpha` (`00b6bb30`, `cdecl`, two
-/// words) and the `double` -1.0 (`0101a6b0`).
-const PARTICLE_RATE_006A78F0: u32 = 0x006a_78f0;
-const SHADER_PARTICLES_00507DA0: u32 = 0x0050_7da0;
-const MIN_0040EBD0: u32 = 0x0040_ebd0;
-const PARTICLE_LIVE_004FD380: u32 = 0x004f_d380;
-const SHADER_FADE_IN_008133B0: u32 = 0x0081_33b0;
 const SHADER_TEXTURE_UPDATE_00507E30: u32 = 0x0050_7e30;
-const RECURSIVE_SET_PROPERTY_FADE_ALPHA: u32 = 0x00b6_bb30;
 const MINUS_ONE_DOUBLE: u32 = 0x0101_a6b0;
-/// `009a7c40` and `00759450` (`thiscall` on the shader, `ST0`) and
-/// `00ba6cf0` (`thiscall` on a particle property, one `float`).
-const SHADER_TIME_009A7C40: u32 = 0x009a_7c40;
-const SHADER_TIME_00759450: u32 = 0x0075_9450;
-const PARTICLE_SET_TIME_00BA6CF0: u32 = 0x00ba_6cf0;
-/// `PathingLocation::GetWorldspace` (the engine map's name for `00441110`:
-/// the hit effect's target word), `00461130` (a node's rotation),
-/// `NiMatrix3::Inverse` (`004b45b0`, one word), `NiMatrix3::operatorP`
-/// (`0043f8d0`, two words), `004b4500` (two words: a matrix times a point)
-/// and `00653270` (`cdecl`) with `011f4428`.
-const TARGET_00441110: u32 = 0x0044_1110;
-const NODE_ROTATION_00461130: u32 = 0x0046_1130;
-const MATRIX_INVERSE: u32 = 0x004b_45b0;
-const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
-const MATRIX_TIMES_POINT_004B4500: u32 = 0x004b_4500;
-const NODE_LOOKUP_00653270: u32 = 0x0065_3270;
 const NODE_LOOKUP_ARGUMENT_011F4428: u32 = 0x011f_4428;
-/// `00440460` (`thiscall`, one word: set a translation).
-const SET_TRANSLATE_00440460: u32 = 0x0044_0460;
 /// The save/load game object (`011de45c`), its version (`008df040`), write
 /// and read (`008579b0`, `008579e0`) and `TESSaveLoadGame::SaveNumericID` /
 /// `LoadNumericID` (`00857a10`, `00857aa0`).
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-const SAVE_VERSION: u32 = 0x008d_f040;
-const LOAD_READ: u32 = 0x0085_79e0;
-const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
-/// `004839c0` (`cdecl`: the form of an id) and the type descriptors
-/// `01183028` (`TESForm`), `01183918` (`TESEffectShader`).
-const LOOKUP_FORM_004839C0: u32 = 0x0048_39c0;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 
 /// Stores `value` at `address` as a `float` (`FSTP`).

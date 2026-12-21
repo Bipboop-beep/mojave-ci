@@ -32,50 +32,13 @@ layout! {
     }
 }
 
-const OPERATOR_DELETE: u32 = 0x0040_1030;
-
 /// `BSTempEffectGeometryDecal`'s vtable (RTTI `.?AVBSTempEffectGeometryDecal@@`).
 const GEOMETRY_DECAL_VTABLE: u32 = 0x0106_99bc;
-/// The `BSTempEffect` constructor (`006827b0`, `thiscall`, `RET 8`: the
-/// cell and the lifetime).
-const TEMP_EFFECT_CONSTRUCTOR: u32 = 0x0068_27b0;
-/// `00633c90` (`thiscall`, `RET 4`): constructs a smart pointer with an object.
-const POINTER_CONSTRUCT_00633C90: u32 = 0x0063_3c90;
-/// `0066b0d0` (`thiscall`, `RET 4`): assigns a smart pointer.
-const POINTER_SET_0066B0D0: u32 = 0x0066_b0d0;
-/// `0045cec0` (no stack word): a smart pointer's destructor.
-const POINTER_DESTRUCT_0045CEC0: u32 = 0x0045_cec0;
 /// `006815c0` (no stack word): run on the point members before they are set.
 const LOCAL_INIT_006815C0: u32 = 0x0068_15c0;
-/// `009611e0` (no stack word): an object's parent node.
-const PARENT_009611E0: u32 = 0x0096_11e0;
-const WORD_AT_24_0059BB30: u32 = 0x0059_bb30;
-/// `0043fad0` (no stack word): a test of the target geometry (non-zero to
-/// initialize).
-const GEOMETRY_TEST_0043FAD0: u32 = 0x0043_fad0;
 /// The `TESSaveLoadGame` singleton pointer.
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-/// `TESSaveLoadGame::UseSaveGameBlocks` (`00862110`, engine map).
-const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
-/// `00408d60` (no stack word) on the object at `011de4e8`: the address of
-/// a byte flag (the size and save reports).
-const REPORT_FLAG_00408D60: u32 = 0x0040_8d60;
 const REPORT_FLAG_OWNER: u32 = 0x011d_e4e8;
-/// `TES::GetWorldSpace` (`004fd3e0`, engine map name; no stack word): here
-/// the record of the form being saved (id, then flags at +5).
-const SAVING_RECORD_004FD3E0: u32 = 0x004f_d3e0;
-/// `004fd3c0` (no stack word): the record of the form being loaded (id,
-/// flags at +5, version byte at +9).
-const LOADING_RECORD_004FD3C0: u32 = 0x004f_d3c0;
-/// `008df040` (no stack word): the current version byte.
-const VERSION_008DF040: u32 = 0x008d_f040;
-/// `00825c00` (no stack word): the save buffer's current position.
-const BUFFER_POSITION_00825C00: u32 = 0x0082_5c00;
-/// `008579b0` / `008579e0` (`thiscall`, `RET 8`: data, size): write / read bytes.
-const SAVE_DATA_008579B0: u32 = 0x0085_79b0;
-const LOAD_DATA_008579E0: u32 = 0x0085_79e0;
-/// `004839c0` (cdecl, the id): the form of an id.
-const LOOKUP_FORM_004839C0: u32 = 0x0048_39c0;
 /// The form's text slot (+0x130) the reports print.
 const SLOT_FORM_TEXT: u32 = 0x130;
 /// `005b5e40` (cdecl, a format and its words): prints a warning.
@@ -482,44 +445,9 @@ pub fn bs_temp_effect_geometry_decal_load_game(e: &mut Engine, _this: Ptr) -> bo
     });
     true
 }
-
-/// The calls [`fn_00687d90`] makes, by address (none is in this unit but
-/// [`fn_00688470`] and [`fn_00688430`]).
-const NI_ALLOCATE: u32 = 0x00aa_13e0;
-const MEMORY_ALLOCATE: u32 = 0x0040_1000;
-const NI_TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
-const SET_NAME_00A5B950: u32 = 0x00a5_b950;
-const SHADER_PROPERTY_CONSTRUCT_00BB4080: u32 = 0x00bb_4080;
-const ATTACH_PROPERTY_00439410: u32 = 0x0043_9410;
-const PROPERTY_SET_FLOAT_004EE4B0: u32 = 0x004e_e4b0;
 const TEXTURE_SET_SLOT_90: u32 = 0x90;
-const IS_KIND_0043B300: u32 = 0x0043_b300;
 const KIND_011F444C: u32 = 0x011f_444c;
-const SKIN_DATA_OF_005585E0: u32 = 0x0055_85e0;
-const BONE_COUNT_008041A0: u32 = 0x0080_41a0;
-const ROOT_0048D150: u32 = 0x0048_d150;
-const SKIN_DATA_CONSTRUCT_00A854C0: u32 = 0x00a8_54c0;
-const BONES_00825C00: u32 = 0x0082_5c00;
-const SKIN_ROOT_0044EDB0: u32 = 0x0044_edb0;
-const SET_PARTITION_004ADDC0: u32 = 0x004a_ddc0;
-const SET_SKIN_INSTANCE_004ADDE0: u32 = 0x004a_dde0;
-const PARTITION_CONSTRUCT_00A81F90: u32 = 0x00a8_1f90;
-const PARTITION_MAKE_00A84980: u32 = 0x00a8_4980;
-const GEOMETRY_DATA_005495F0: u32 = 0x0054_95f0;
-const SET_TRANSLATE_00440460: u32 = 0x0044_0460;
-const SET_ROTATE_0043FA80: u32 = 0x0043_fa80;
-const SET_SCALE_00440490: u32 = 0x0044_0490;
-const TRANSLATION_0043C490: u32 = 0x0043_c490;
-const ROTATION_006A9540: u32 = 0x006a_9540;
-const SCALE_009CDAE0: u32 = 0x009c_dae0;
-const WORLD_POSITION_0045BB80: u32 = 0x0045_bb80;
-const SET_WORLD_POSITION_004F00E0: u32 = 0x004f_00e0;
-const WORLD_TRANSFORM_00461130: u32 = 0x0046_1130;
-const VALUE_008D01E0: u32 = 0x008d_01e0;
-const SET_FLOAT_006427A0: u32 = 0x0064_27a0;
 const SHAPE_SLOT_BC: u32 = 0xbc;
-const UPDATE_PROPERTIES_00A5A040: u32 = 0x00a5_a040;
-const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 
 // Typed from 00687d90
 /// Unnamed (`thiscall`, nine words, `RET 0x24`): builds the skinned decal
@@ -703,37 +631,17 @@ pub fn fn_00687d90(
         });
     });
 }
-
-/// The calls of the decal builds ([`fn_00685ef0`], [`fn_00683c10`]) by address.
-const IS_KIND_0045BAD0: u32 = 0x0045_bad0;
 const DISMEMBER_SKIN_INSTANCE_RTTI: u32 = 0x011f_49d8;
-const FIRST_CONTROLLER_0043B230: u32 = 0x0043_b230;
-const MATRIX_INVERSE_004B45B0: u32 = 0x004b_45b0;
-const MATRIX_TIMES_POINT_004B4500: u32 = 0x004b_4500;
 const MATRIX_ANGLE_004A0C90: u32 = 0x004a_0c90;
-const ROTATION_Z_TO_VECTOR: u32 = 0x00c4_b600;
-const MATRIX_MULTIPLY_0043F8D0: u32 = 0x0043_f8d0;
-const SET_TRANSLATION_004578C0: u32 = 0x0045_78c0;
-const BONE_DATA_008D6F30: u32 = 0x008d_6f30;
-const PARTITION_FLAGS_009E32D0: u32 = 0x009e_32d0;
-const FILL_MEMORY_00403D30: u32 = 0x0040_3d30;
 const EH_VECTOR_CONSTRUCT_00EC782F: u32 = 0x00ec_782f;
-const VECTOR_CONSTRUCT_00401050: u32 = 0x0040_1050;
 const PARTITION_CONSTRUCT_00A81BA0: u32 = 0x00a8_1ba0;
 const PARTITION_DESTRUCT_00A81BD0: u32 = 0x00a8_1bd0;
 const BONE_CONSTRUCT_00A84C90: u32 = 0x00a8_4c90;
 const WEIGHT_CONSTRUCT_00A84C60: u32 = 0x00a8_4c60;
-const POINT_TIMES_FLOAT_00439180: u32 = 0x0043_9180;
-const TRANSFORM_VERTICES: u32 = 0x00a5_82f0;
 const POINT_ZERO: u32 = 0x011f_426c;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const TWO_FIFTY_SIX: u32 = 0x0102_31d8;
-const MAX_00404010: u32 = 0x0040_4010;
-const ABS_00408840: u32 = 0x0040_8840;
-const NI_ALLOCATE_00AA1070: u32 = 0x00aa_1070;
-const COPY_MEMORY_00401460: u32 = 0x0040_1460;
 const DEBUG_BREAK: u32 = 0x00fd_f0c8;
-const VERTEX_COUNT_004A8AE0: u32 = 0x004a_8ae0;
 
 /// `MemoryManager` allocation of `count * size` bytes with the compiler's
 /// overflow check (0xFFFFFFFF on overflow).
@@ -1284,20 +1192,6 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
         }
     });
 }
-
-/// The calls only [`fn_00683c10`] makes, by address.
-const STREAM_CONSTRUCT_00534550: u32 = 0x0053_4550;
-const STREAM_VALUE_00534570: u32 = 0x0053_4570;
-const SKIN_PARTITION_DATA_004A8A90: u32 = 0x004a_8a90;
-const STREAM_VERTEX_COUNT_0047D370: u32 = 0x0047_d370;
-const DATA_LOCK_00A67360: u32 = 0x00a6_7360;
-const DATA_UNLOCK_00A673D0: u32 = 0x00a6_73d0;
-const DATA_STREAM_00A67410: u32 = 0x00a6_7410;
-const DATA_STREAM_00A675B0: u32 = 0x00a6_75b0;
-const DATA_STREAM_00A67720: u32 = 0x00a6_7720;
-const DATA_STREAM_00A674B0: u32 = 0x00a6_74b0;
-const DATA_STREAM_00A67530: u32 = 0x00a6_7530;
-const SKIN_DEFORM_00A85510: u32 = 0x00a8_5510;
 const WEIGHT_CONSTRUCT_00685D40: u32 = 0x0068_5d40;
 const SMALL_WEIGHT: u32 = 0x0103_0f28;
 

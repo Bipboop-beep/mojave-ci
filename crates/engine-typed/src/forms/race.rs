@@ -1,38 +1,11 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-const LIST_ADD_00905820: u32 = 0x0090_5820;
-/// The race's hair list and eye list (`__thiscall`, no stack words).
-const HAIR_LIST: u32 = 0x0045_bb80;
-const EYE_LIST: u32 = 0x0050_3650;
-/// `TESActorBase::GetSex` (engine map).
-const GET_SEX: u32 = 0x005f_0cc0;
 const PLAYER: u32 = 0x011d_ea3c;
 /// The face-generation switch string (`00408d60` gives its text).
 const FACEGEN_SWITCH: u32 = 0x011c_b99c;
-const STRING_TEXT: u32 = 0x0040_8d60;
-/// `strcpy_s`/`strcat_s`-style helpers (cdecl: buffer, size, text).
-const STRING_COPY: u32 = 0x0040_6d30;
-const STRING_APPEND: u32 = 0x0040_6d50;
 /// The error printer (`005b5e40`, cdecl, format and arguments).
 const PRINT_ERROR: u32 = 0x005b_5e40;
-/// A reference-counted holder: constructed empty (`00633c90` with 0),
-/// assigned (`0066b0d0`) and released (`0045cec0`).
-const HOLDER_INIT: u32 = 0x0063_3c90;
-const HOLDER_SET: u32 = 0x0066_b0d0;
-const HOLDER_RELEASE: u32 = 0x0045_cec0;
-/// `BSStringT` construction and destruction (8 bytes).
-const STRING_INIT: u32 = 0x0040_37b0;
-const STRING_FREE: u32 = 0x0040_37d0;
-/// A face coordinate set for the race and sex (`005d9fb0`, `__thiscall`),
-/// the default set (`BSFaceGenManager::GetFaceGenCoord`) and the copy
-/// (`BSFaceGenManager::CopyFaceGenCoord`, cdecl: from, to, 0, 0).
-const RACE_FACE_COORD: u32 = 0x005d_9fb0;
-const DEFAULT_FACE_COORD: u32 = 0x0065_21e0;
-const COPY_FACE_COORD: u32 = 0x0065_29a0;
-/// The EGT path built from a model path (`006537d0`, cdecl: string, path).
-const EGT_PATH: u32 = 0x0065_37d0;
 const MESHES_PREFIX: u32 = 0x0101_6fac;
 
 /// Appends the race's head part model path to `path`: `Meshes\` and the
@@ -227,47 +200,10 @@ pub fn tes_race_get_body_texture(
     e.mem.free(frame);
     result
 }
-
-const GET_TES_FORM: u32 = 0x0047_2660;
-const TES_FORM_LOAD_FORM: u32 = 0x0048_5110;
-const GET_TES_CHUNK: u32 = 0x0047_26b0;
-/// The current chunk's size (the word at `file + 0x25c`).
-const CHUNK_SIZE: u32 = 0x0040_1660;
-/// The byte at `file + 0x299` (non-zero: the data needs byte swapping).
-const FILE_SWAPS: u32 = 0x0040_1680;
-/// `TESFile::GetChunkData_ov3` (destination, size), `TESFile::GetChunkData`
-/// (a word) and `TESFile::GetChunkData_ov2` (engine map), `__thiscall`.
-const GET_CHUNK_DATA: u32 = 0x0047_2890;
-const GET_CHUNK_WORD: u32 = 0x0047_27f0;
-const GET_CHUNK_DATA_OV2: u32 = 0x0047_2840;
-const NEXT_CHUNK: u32 = 0x0047_26f0;
-/// Swaps the bytes of the word at the pointer (cdecl: pointer, 0).
-const SWAP_WORD: u32 = 0x0040_1080;
-/// `TESForm::LoadData` (engine map): `__thiscall`, file, destination, size.
-const TES_FORM_LOAD_DATA: u32 = 0x0048_61f0;
-/// `TESForm::AddCompileIndex` (engine map), cdecl: id pointer, file.
-const ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
-/// The form with an id (`004839c0`, cdecl) and `__RTDynamicCast`.
-const LOOKUP_FORM: u32 = 0x0048_39c0;
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TES_FORM_TYPE: u32 = 0x0118_3028;
-/// The game's allocator (`00401000`, cdecl size) and its free (`00401030`).
-const ALLOCATE: u32 = 0x0040_1000;
-const FREE: u32 = 0x0040_1030;
-const MEMSET: u32 = 0x0040_3d30;
-/// `TESTexture::IsTextureChunk`, `TESModel::IsModelChunk`,
-/// `TESTexture::LoadTextureChunk`, `TESModel::LoadModelChunk` (engine map),
-/// all cdecl.
-const IS_TEXTURE_CHUNK: u32 = 0x0048_e3b0;
 const IS_MODEL_CHUNK: u32 = 0x0048_9280;
 const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-/// The face-geometry float vectors: `0060b340` resizes one (count, 1),
-/// `0060b370` gives an iterator at an index into a temporary and
-/// `00629ab0` the element it points at.
-const VECTOR_RESIZE: u32 = 0x0060_b340;
-const VECTOR_AT: u32 = 0x0060_b370;
-const ITERATOR_ELEMENT: u32 = 0x0062_9ab0;
 /// Default model paths (pointer tables in `.data`): head parts by sex
 /// (8 each), head part textures (8 each), body parts by sex (3 each) and
 /// the body models by sex.
@@ -681,44 +617,12 @@ pub fn tes_race_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     }
     true
 }
-
-/// `TESForm::StartForm` (`004855a0`) and `TESForm::CloseForm` (`00485680`),
-/// `thiscall` on the form, no stack words.
-const START_FORM: u32 = 0x0048_55a0;
-const CLOSE_FORM: u32 = 0x0048_5680;
-/// The component saves (engine map; `thiscall`): `TESFullName::Save`
-/// (`00487010`), `TESDescription::Save` (`00482cb0`), `TESSpellList::Save`
-/// (`0048d330`), the reaction form's save (`0048bb70`), `TESModel::Save`
-/// (`004891d0`, two tags), `TESModel::SaveFlags` (`00489240`, a tag) and
-/// `TESTexture::Save` (`0048e370`, a tag).
-const FULL_NAME_SAVE: u32 = 0x0048_7010;
-const DESCRIPTION_SAVE: u32 = 0x0048_2cb0;
-const SPELL_LIST_SAVE: u32 = 0x0048_d330;
 const REACTION_SAVE: u32 = 0x0048_bb70;
-const MODEL_SAVE: u32 = 0x0048_91d0;
-const MODEL_SAVE_FLAGS: u32 = 0x0048_9240;
-const TEXTURE_SAVE: u32 = 0x0048_e370;
 /// `00401500`: the byte at `011c54ba` (whether saved words are byte-swapped).
 const SAVE_SWAPS_BYTES: u32 = 0x0040_1500;
-/// `TESForm` chunk writers (cdecl): `__SaveData` (`00485e20`, `thiscall`,
-/// `RET 8`: data, size), a word (`00485910`: chunk, word), an empty chunk
-/// (`TESForm::AddChunk`, `004856d0`: chunk), `AddChunkArray` (`004856f0`:
-/// chunk, data, size), `AddChunkArray_ov2` (`00485710`: chunk, data, count)
-/// and `AddChunk_ov2` (`00485950`: chunk, 16-bit word).
-const SAVE_DATA: u32 = 0x0048_5e20;
-const ADD_CHUNK_WORD: u32 = 0x0048_5910;
-const ADD_CHUNK_EMPTY: u32 = 0x0048_56d0;
-const ADD_CHUNK_ARRAY: u32 = 0x0048_56f0;
-const ADD_CHUNK_ARRAY_OV2: u32 = 0x0048_5710;
-const ADD_CHUNK_SHORT: u32 = 0x0048_5950;
-/// The attributes components (`thiscall`): their count (`009d2510`, always
-/// 7) and their copy into a buffer (`00480100`, `RET 4`).
-const ATTRIBUTE_COUNT: u32 = 0x009d_2510;
-const ATTRIBUTE_COPY: u32 = 0x0048_0100;
 /// `005ae380` (`thiscall` on a list): the number of nodes with an item;
 /// `009611e0` (`thiscall` on a face-geometry vector): its size (+0x18).
 const LIST_COUNT: u32 = 0x005a_e380;
-const VECTOR_SIZE: u32 = 0x0096_11e0;
 /// The model and texture chunk tags.
 const CHUNK_MODL: u32 = u32::from_le_bytes(*b"MODL");
 const CHUNK_MODT: u32 = u32::from_le_bytes(*b"MODT");

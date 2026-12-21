@@ -45,12 +45,6 @@ layout! {
     }
 }
 
-/// `008454f0` (unnamed in the engine map): `thiscall`, `this` plus one stack word (`RET 4`). When the
-/// buffer pointer (+4) is set it runs the instance's element destroy step; with the word non-zero it
-/// then calls the array's virtual slot +8 on the buffer and clears the buffer pointer and the reserved
-/// size (+0xc); finally it clears the size (+8).
-const ARRAY_RELEASE_008454F0: u32 = 0x0084_54f0;
-
 /// `CaravanMenu::pMe` (Xbox PDB static): the menu singleton.
 const CARAVAN_MENU: u32 = 0x011d_917c;
 /// `CaravanMenu::iUT_CurrentValue` (user trait `_current_value`, read at
@@ -67,41 +61,10 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// The global `0074a270` hands to `00877720` (whose result's
 /// `Controls::ClearUserActions` it calls).
 const CONTROLS_OWNER: u32 = 0x011d_ea0c;
-/// `operator delete` (cdecl, block).
-const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `operator new` (cdecl, size).
-const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `_ftol2_sse`: the value in ST0 truncated to an integer.
-const FTOL: u32 = 0x00ec_62c0;
 /// `InterfaceManager::GetScreenWidth` (no arguments; result in ST0).
 const SCREEN_WIDTH: u32 = 0x0071_5d40;
-/// The address of element `index` of a `BSSimpleArray` (`this`, index):
-/// `006a7ad0` (through `00877a30`, buffer + 4 * index).
-const ARRAY_SLOT: u32 = 0x006a_7ad0;
-/// `00470470` (`this` only): run on the player's two card lists when the
-/// deck is saved.
-const CARD_LIST_CLEAR_00470470: u32 = 0x0047_0470;
-/// `005ae3d0` (`this`, address of a card slot): adds the card to a list.
-const CARD_LIST_ADD_005AE3D0: u32 = 0x005a_e3d0;
-/// `00877720` (`this`): the `Controls` instance of the global at `011dea0c`.
-const CONTROLS_INSTANCE: u32 = 0x0087_7720;
-/// Reads a float trait of a tile (`this`, trait; result in ST0).
-const GET_FLOAT_TRAIT: u32 = 0x00a0_11b0;
-/// Sets a float trait of a tile (`this`, trait, value, flag).
-const SET_FLOAT_TRAIT: u32 = 0x00a0_12d0;
-/// The word at +0xb4 of a card (`008d80e0`, `this` only).
-const CARD_WORD_B4: u32 = 0x008d_80e0;
-/// The word at +0xb8 of a card (`004036b0`, `this` only).
-const CARD_WORD_B8: u32 = 0x0040_36b0;
 /// Sets an object's local translation (`this`, x, y, z): `004bc1f0`.
 const SET_LOCAL_TRANSLATE: u32 = 0x004b_c1f0;
-/// Fills an update-data block on the stack (`this`, time, two bytes; answers
-/// `this`): `0043d410`.
-const UPDATE_DATA_INIT: u32 = 0x0043_d410;
-/// `NiAVObject::Update`-like call (`this`, update data): `00a59c60`.
-const OBJECT_UPDATE: u32 = 0x00a5_9c60;
-/// `004b71d0` (no arguments; `bool`): when true `DoKey` does nothing.
-const KEYS_BLOCKED_004B71D0: u32 = 0x004b_71d0;
 /// `Interface::IsTopMenuID` (cdecl, one word).
 const IS_TOP_MENU_ID: u32 = 0x0070_2450;
 
@@ -189,44 +152,12 @@ fn update_object(e: &mut Engine, object: u32) {
         typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(object), crate::word_as(data)));
     });
 }
-/// Stores a byte at +0x98 of a card (`this`, byte): `006e2b50`.
-const CARD_SET_BYTE_98: u32 = 0x006e_2b50;
-/// `BSSimpleArray::AddUninitialized`-like append (`this`, address of the
-/// element): `007cb2e0`.
-const ARRAY_APPEND: u32 = 0x007c_b2e0;
-/// Sorts a `BSSimpleArray` with `qsort` (`this`, compare function):
-/// `00729970`.
-const ARRAY_SORT: u32 = 0x0072_9970;
-/// Sets a tile's float trait twice (`Tile::Poke`: `this`, trait, value).
-const TILE_POKE: u32 = 0x00a0_1290;
-/// Sets an integer trait of a tile (`this`, trait, value).
-const SET_TRAIT_FROM_INT: u32 = 0x0070_0320;
-/// `ActorValueOwner::GetClampedActorFloatValue` (`this`, actor value;
-/// result in ST0).
-const CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef50;
 /// `double` 100.0 (`01017a40`).
 const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
-/// The smaller of two integers (cdecl).
-const MIN_OF: u32 = 0x004a_8f20;
-/// The larger of two integers (cdecl).
-const MAX_OF: u32 = 0x0064_7b70;
-/// A random integer in `[low, high)` (cdecl: low, high): `00944460`.
-const RANDOM_RANGE: u32 = 0x0094_4460;
-/// `NiObjectNET::GetController` (`this`, RTTI).
-const GET_CONTROLLER: u32 = 0x00a5_c570;
 /// `NiControllerManager`'s RTTI record (`011f36ac`).
 const CONTROLLER_MANAGER_RTTI: u32 = 0x011f_36ac;
-/// Makes an `NiFixedString` in a stack slot (`this` = slot, text): `00438170`.
-const FIXED_STRING_INIT: u32 = 0x0043_8170;
-/// Releases an `NiFixedString` stack slot (`this` = slot): `004381b0`.
-const FIXED_STRING_RELEASE: u32 = 0x0043_81b0;
 /// The controller manager's sequence by name (`this`, name slot): `0047a520`.
 const GET_SEQUENCE: u32 = 0x0047_a520;
-/// Activates a sequence (`this` = manager, sequence, 0, 0, 1.0, 0.0, 0):
-/// `0047aab0`.
-const ACTIVATE_SEQUENCE: u32 = 0x0047_aab0;
-/// `NiTimeController::StartAnimations` (cdecl, one word).
-const START_ANIMATIONS: u32 = 0x00a6_d2d0;
 /// The node pointer the coins and bills are attached to (`011d91e4`, read
 /// through `00559450`).
 const MONEY_ROOT: u32 = 0x011d_91e4;
@@ -235,8 +166,6 @@ const TRACK_ALPHA: u32 = 0x0102_3cd8;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 /// The bounded `sprintf` (cdecl: buffer, size, format, ...).
 const PRINT_BOUNDED: u32 = 0x0040_6d00;
-/// A child object by name (cdecl: root, name): `004aae30`.
-const OBJECT_BY_NAME: u32 = 0x004a_ae30;
 
 /// More `CaravanMenu` offsets (Xbox PDB names).
 const BET_PERCENTAGE: u32 = 0x10c;
@@ -281,19 +210,11 @@ fn clamp_calls(e: &mut Engine, low: i32, value: i32, high: i32) -> i32 {
     let raised = typed_call!(crate::forms::FAMILY, 0x0064_7b70, crate::forms::methods::object_get_3(e, crate::word_as(low), crate::word_as(value))).into_ret().i32();
     typed_call!(crate::forms::FAMILY, 0x004a_8f20, crate::forms::methods::object_get_2(e, crate::word_as(raised), crate::word_as(high))).into_ret().i32()
 }
-/// A setting's string value (`ECX` = the setting): `00403df0`.
-const SETTING_STRING: u32 = 0x0040_3df0;
-/// The interface manager singleton getter (`004b7210`).
-const INTERFACE_SINGLETON: u32 = 0x004b_7210;
 /// The format and prefix the texture path is built with (`%s%s`,
 /// `Textures\`).
 const PATH_FORMAT: u32 = 0x0101_996c;
-/// `ModelLoader::LoadFile` (`this` = loader, path, 0, 1, 0, 0, 0).
-const MODEL_LOAD_FILE: u32 = 0x0044_7080;
 /// The model loader global (`011c3b3c`).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-/// `NiControllerManager::DeactivateAll` (`this`, time).
-const DEACTIVATE_ALL: u32 = 0x0048_fef0;
 /// The camera pointer (`CaravanMenu::sp3DCamera`, Xbox PDB static name;
 /// `011d91a8`).
 const CAMERA_POINTER: u32 = 0x011d_91a8;
@@ -328,18 +249,8 @@ fn sequence_by_name(e: &mut Engine, manager: u32, name: u32) -> u32 {
         sequence
     })
 }
-/// `BSAudio::QInstance` (no arguments).
-const AUDIO_INSTANCE: u32 = 0x0045_3a70;
 /// `BSAudio::GetSoundHandleByName` (`this`, out handle, name, flags; RET 0xc).
 const SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-/// `BSSoundHandle::Play` (`this`, one word; RET 4).
-const SOUND_PLAY: u32 = 0x00ad_8830;
-/// The sound handle's release (does nothing; `00483710`).
-const SOUND_HANDLE_RELEASE: u32 = 0x0048_3710;
-/// `Tile::GetChildByName` (`this`, name).
-const TILE_GET_CHILD_BY_NAME: u32 = 0x00a0_3da0;
-/// `Tile::AddNeedsUpdate` (`this`, flags).
-const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
 /// `double` 150.0, added to an info rectangle's trait `0xfb1`.
 const INFO_RECT_GROWTH: u32 = 0x0106_c948;
 /// The won/lost games format (`%i/%i`).
@@ -347,33 +258,20 @@ const GAMES_FORMAT: u32 = 0x0107_14ec;
 /// Sets a float trait from an unsigned integer (`this`, trait, value):
 /// `00715c60`.
 const SET_TRAIT_FROM_UNSIGNED: u32 = 0x0071_5c60;
-/// Sets a string trait of a tile (`this`, trait, text, flag).
-const SET_STRING_TRAIT: u32 = 0x00a0_1350;
-/// The word at +0x24 of an object (`0059bb30`): the deck parameter's list.
-const WORD_AT_0X24: u32 = 0x0059_bb30;
 /// The trait the meter is poked with (`_SetInCode`).
 const SET_IN_CODE_TRAIT_NAME: u32 = 0x0107_0250;
-/// `Tile::TextToTrait` (cdecl, one word).
-const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 /// A byte global `Create` clears (`011d9184`).
 const CREATE_BYTE: u32 = 0x011d_9184;
-/// The tutorial manager's has-shown test and show (`this` = interface +
-/// 0x4d4, index): `00718840`, `007185e0`.
-const TUTORIAL_SHOWN: u32 = 0x0071_8840;
-const TUTORIAL_MARK: u32 = 0x0071_85e0;
 /// `TESForm::GetFormByEditorID` (cdecl, one word), the help message's
 /// editor ID (`HelpCaravanBetting`), `__RTDynamicCast` (cdecl, five words)
 /// and its two type records.
 const FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const CAST_SOURCE_TYPE: u32 = 0x0118_3028;
 const CAST_TARGET_TYPE: u32 = 0x0118_6130;
 /// `TutorialMenu::Create` (cdecl, message, 0).
 const TUTORIAL_MENU_CREATE: u32 = 0x007e_8890;
 /// The money model paths (format, folder) of `PrepareAnteMenu`.
 const MONEY_FOLDER: u32 = 0x0107_12b4;
-/// A tile's child by name (cdecl: tile, name): `00a08b20`.
-const TILE_CHILD_NAMED: u32 = 0x00a0_8b20;
 
 /// More `CaravanMenu` offsets (Xbox PDB names).
 const DECK_PARAM: u32 = 0x104;
@@ -444,12 +342,6 @@ const TRACK_GRIDS: u32 = 0xe54;
 /// instance (`intlistbills`, `intlistcoins`, `jokerLocations`).
 const INT_ARRAY_CONSTRUCT: u32 = 0x0069_4de0;
 const INT_ARRAY_DESTRUCT: u32 = 0x0069_4e10;
-/// `ModelLoader`'s model release by path (`this` = loader, path): `0045a5e0`.
-const MODEL_RELEASE: u32 = 0x0045_a5e0;
-/// The number of children of a node (`00453470`, `this` only).
-const CHILD_COUNT: u32 = 0x0045_3470;
-/// The address of a pointer array's last element (`this` only): `006f2270`.
-const ARRAY_LAST_SLOT: u32 = 0x006f_2270;
 const GAME_MENU_FOLDER_MODELS: [u32; 4] = [0x0107_113c, 0x0107_1124, 0x0107_1114, 0x0107_1100];
 /// The track models (folder, track + 1, row + 1) of the player's and the
 /// opponent's tracks.
@@ -481,8 +373,6 @@ fn release_if_filled(e: &mut Engine, array: u32) {
         typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(array), crate::word_as(1u32)));
     }
 }
-/// Sets an object's culled flag (`this`, flag): `00450f90`.
-const SET_CULLED: u32 = 0x0045_0f90;
 
 /// Culls `node` (`00450f90(node, 1)`) and updates it with a zeroed stack
 /// update-data block (`0043d410`, then `00a59c60(node, block)`).
@@ -493,18 +383,10 @@ fn cull_and_update(e: &mut Engine, node: u32) {
         typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(node), crate::word_as(block)));
     });
 }
-/// Removes elements from a `BSSimpleArray` (`this`, index, count):
-/// `009a4320`.
-const ARRAY_REMOVE: u32 = 0x009a_4320;
 
 /// The active and inactive deck models and their animation names.
 const ACTIVE_DECK_MODEL: u32 = 0x0107_121c;
 const INACTIVE_DECK_MODEL: u32 = 0x0107_11e4;
-
-/// `BSSimpleArray::Remove`-like removal (`this`, index, count): `006bf8f0`.
-const ARRAY_REMOVE_AT: u32 = 0x006b_f8f0;
-/// `QuantityMenu::Create` (cdecl: maximum, callback, limit).
-const QUANTITY_MENU_CREATE: u32 = 0x007a_ba00;
 /// `CaravanMenu::ItemSelectCallback`, the quantity menu's callback.
 const ITEM_SELECT_CALLBACK: u32 = 0x0074_a090;
 /// The sounds of `DoGamepad`.
@@ -1344,16 +1226,8 @@ const PACKAGE_SET_ROW: u32 = 0x0043_7730;
 const PACKAGE_SET_DECK_CARD: u32 = 0x0060_0ab0;
 const PACKAGE_SET_PRIORITY: u32 = 0x0098_4f60;
 const PACKAGE_SET_ACTION: u32 = 0x0040_3550;
-/// A package's `iPriority` (`009611e0`, `this` only).
-const PACKAGE_PRIORITY: u32 = 0x0096_11e0;
 /// The package compare function the candidates are sorted with.
 const PACKAGE_COMPARE: u32 = 0x0073_b6e0;
-/// `memset` (cdecl: block, value, size).
-const MEMSET: u32 = 0x00ec_61c0;
-/// `abs` (cdecl, one word).
-const ABS: u32 = 0x00ec_7d40;
-/// Whether a `BSSimpleArray` is empty (`0076b610`, `this` only).
-const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 
 /// `CaravanAIPackage::ActionType` (Xbox PDB enum).
 const BUILDTRACK: u32 = 0;
@@ -2113,46 +1987,9 @@ const IDLE_TIME_STATE: u32 = 0x011d_9204;
 /// The object whose word +0x14 (`00825c00`) `DoIdle` reads as its tick
 /// (`011f6394`).
 const IDLE_TICK_SOURCE: u32 = 0x011f_6394;
-/// The word at +0x14 of an object (`00825c00`, `this` only).
-const WORD_AT_0X14: u32 = 0x0082_5c00;
-/// The word at +0x10 of an object (`0044edb0`, `this` only).
-const WORD_AT_0X10: u32 = 0x0044_edb0;
-/// Stores a word at +0xc (`0041fd00`) and at +0x10 (`00437730`) of an
-/// object (`this`, word).
-const SET_WORD_AT_0XC: u32 = 0x0041_fd00;
-const SET_WORD_AT_0X10: u32 = 0x0043_7730;
-/// The address +0x8c of an object (`0045bb80`, `this` only).
-const PLUS_0X8C: u32 = 0x0045_bb80;
-/// The float at +0x30 of a controller sequence, in ST0 (`00508100`, `this`
-/// only): compared with the idle timer to end an animation state.
-const SEQUENCE_TIME_00508100: u32 = 0x0050_8100;
-/// The float at +0x48 of the interface manager, in ST0 (`00639aa0`, `this`
-/// only).
-const INTERFACE_FLOAT_00639AA0: u32 = 0x0063_9aa0;
-/// `00a23390` (`this` = controls, two words): a controller axis value.
-const CONTROLS_AXIS_00A23390: u32 = 0x00a2_3390;
-/// `00a23a50` (`this` = controls, two words): a controller button test.
-const CONTROLS_BUTTON_00A23A50: u32 = 0x00a2_3a50;
-/// The absolute value of a `float` (cdecl, result in ST0): `00408820`
-/// (forwards to `00408840`) and `00408840`.
-const FLOAT_MAGNITUDE_00408820: u32 = 0x0040_8820;
-const FLOAT_MAGNITUDE_00408840: u32 = 0x0040_8840;
-/// The absolute value of an integer (cdecl): `00ec7d40`.
-const INTEGER_MAGNITUDE: u32 = 0x00ec_7d40;
-/// `0043b4a0` (`this`, word): the node the idle animations update through
-/// (`this` = the word at `011d91e4`).
-const MODEL_NODE_0043B4A0: u32 = 0x0043_b4a0;
-/// `0047b220` (`this` = manager, sequence, `float`): stops a sequence.
-const DEACTIVATE_SEQUENCE: u32 = 0x0047_b220;
-/// `Menu::StartFadeOut` and `Menu::InstantFadeOut` (`this` only).
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
-const MENU_INSTANT_FADE_OUT: u32 = 0x00a1_d9e0;
 /// A byte global `DoIdle` sets when the menu fades out on closing; when it
 /// was already set the fade is instant (`011d9200`).
 const CLOSE_FADED_BYTE: u32 = 0x011d_9200;
-/// `NiCamera::WorldPtToScreenPt` (`this` = camera, point, x out, y out,
-/// tolerance).
-const WORLD_POINT_TO_SCREEN: u32 = 0x00a6_fc50;
 /// The divisor of the elapsed ticks (`double` 1000.0 at `01017b70`).
 const TICKS_PER_SECOND: u32 = 0x0101_7b70;
 /// The stick dead zone and range (`double` 7849.0 at `010718f0`, 32767.0 at

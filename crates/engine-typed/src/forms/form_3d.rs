@@ -1,56 +1,19 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-
-/// `0050ee20` (thiscall, reference): the object's vtable +0x14C with (reference, 0),
-/// the node this function returns.
-const OBJECT_3D: u32 = 0x0050_ee20;
-/// `00407820` (thiscall): the word at +0x78 (the object's sound, null for none).
-const OBJECT_SOUND: u32 = 0x0040_7820;
 /// `00453a70` `BSAudio::QInstance` (Xbox PDB name in the engine map).
 const BS_AUDIO_INSTANCE: u32 = 0x0045_3a70;
-/// `005bb4d0` (thiscall): the byte at +6 of the audio system (non-zero skips
-/// the precache).
-const AUDIO_SKIPS_PRECACHE: u32 = 0x005b_b4d0;
-/// `00511840` (thiscall): the sound's file name (`00408da0` on `this +
-/// 0x30`).
-const SOUND_FILE_NAME: u32 = 0x0051_1840;
 /// `00ad8100` `BSAudio::Precache_ov3` (Xbox PDB name in the engine map;
 /// thiscall: name, flags, sound).
 const BS_AUDIO_PRECACHE: u32 = 0x00ad_8100;
-/// `NiObjectNET::GetController` (`00a5c570`, thiscall, RTTI).
-const GET_CONTROLLER: u32 = 0x00a5_c570;
 /// The RTTI record `NiObjectNET::GetController` is asked for.
 const CONTROLLER_RTTI: u32 = 0x011d_feac;
-/// `00517fa0` (thiscall): flag 2 of the byte at +0x84.
-const OBJECT_ANIMATES: u32 = 0x0051_7fa0;
-/// `00477ba0` (thiscall): bit 0x00800000 of the reference's flags.
-const REFERENCE_FLAG_00800000: u32 = 0x0047_7ba0;
-/// `00aa13e0` (cdecl, byte count): `NiNew`'s allocator.
-const NI_ALLOCATE: u32 = 0x00aa_13e0;
-/// `008d15d0` (thiscall): the controller's constructor (0x3C bytes).
-const CONTROLLER_CONSTRUCT: u32 = 0x008d_15d0;
 /// The setting whose value (+4) the new controller gets (`00403e20` on it).
 const CONTROLLER_RATE_HOLDER: u32 = 0x011c_93c4;
-/// `00403e20` (thiscall): `this + 4`, or a zeroed global for a null `this`.
-const FLOAT_ADDRESS: u32 = 0x0040_3e20;
-/// `00929240` (thiscall, float).
-const CONTROLLER_SET_FLOAT: u32 = 0x0092_9240;
-/// `0040e500` (thiscall, callback).
-const CONTROLLER_SET_CALLBACK: u32 = 0x0040_e500;
 /// The callback `0040e500` receives (`00518f80`).
 const CONTROLLER_CALLBACK: u32 = 0x0051_8f80;
 /// `00448a80`: the word at `01202ddc` (the BSX extra data's name).
 const BSX_NAME: u32 = 0x0044_8a80;
-/// `NiObjectNET::GetExtraData` (`00a5bdd0`, thiscall, name).
-const GET_EXTRA_DATA: u32 = 0x00a5_bdd0;
-/// `BSXFlags::BSXFlags` (`00c42f70`, thiscall).
-const BSX_FLAGS_CONSTRUCT: u32 = 0x00c4_2f70;
-/// `NiObjectNET::AddExtraData` (`00a5bc40`, thiscall: name, data).
-const ADD_EXTRA_DATA: u32 = 0x00a5_bc40;
-/// `NiObjectNET::RemoveController` (`00a5c480`, thiscall, controller).
-const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
 
 // Typed from 00519040
 /// Unnamed in the engine map: makes the object's 3D for `reference`

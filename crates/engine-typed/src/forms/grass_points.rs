@@ -4,18 +4,8 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// The `TES` pointer.
 const TES_POINTER: u32 = 0x011d_ea10;
-/// Scope guard constructor (`00404eb0`, `thiscall`, four words) and
-/// destructor (`00404ee0`).
-const SCOPE_GUARD_OPEN: u32 = 0x0040_4eb0;
-const SCOPE_GUARD_CLOSE: u32 = 0x0040_4ee0;
 /// `"D:\_Fallout3\Platforms\Common\Code\Fallout Shared\TESTerrainLODManager.cpp"`.
 const SOURCE_FILE: u32 = 0x0103_10d8;
-/// `_ftol2` (`00ec62c0`): truncates ST0 (the leading `f64` argument).
-const FTOL: u32 = 0x00ec_62c0;
-/// A bool setting's value pointer (`00408d60`, `thiscall`).
-const BOOL_SETTING_VALUE: u32 = 0x0040_8d60;
-/// A float setting's value pointer (`00403e20`, `thiscall`).
-const FLOAT_SETTING_VALUE: u32 = 0x0040_3e20;
 /// The settings `0057d0a0` reads (static objects; their names are set by
 /// the static initializers).
 const SETTING_ENABLED: u32 = 0x011c_a4f0;

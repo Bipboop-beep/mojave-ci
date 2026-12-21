@@ -75,11 +75,6 @@ layout! {
         0x04 eType: u32,
     }
 }
-
-
-/// Takes a byte count and returns a heap block or null (cdecl; the game's
-/// `new`).
-const ALLOCATE: u32 = 0x0040_1000;
 /// cdecl, printf-style: formats and prints a debug message (`005b5e40`).
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// `"COMBAT: Could not create combat group strategy of type %i"`.
@@ -95,35 +90,7 @@ const CHOICE_DISABLED_HOLDER: u32 = 0x011f_18d8;
 const SORT_CENTER_START: u32 = 0x011f_426c;
 /// `double` 0.5: the ranged share above which Flank sends ranged members.
 const FLANK_RANGED_SHARE: u32 = 0x0101_1588;
-/// `00844160`: address of element `i` of a `BSSimpleArray<GroupMemberData>`.
-const ARRAY_ELEMENT: u32 = 0x0084_4160;
-/// `006950d0`: address of element `i` (the sort's swap uses this one).
-const ARRAY_ELEMENT_REF: u32 = 0x0069_50d0;
-/// `009863b0`: `CombatGroupData` destructor.
-const DATA_DESTROY: u32 = 0x0098_63b0;
-/// `0098a390` (`CombatGroup::SetMemberGroupStrategyAssignment`): sets
-/// member `i`'s assignment.
-const GROUP_SET_ASSIGNMENT: u32 = 0x0098_a390;
-/// `0098a3c0`: called on the group before a newly chosen strategy runs.
-const GROUP_BEFORE_EXECUTE: u32 = 0x0098_a3c0;
-/// `0098e980`: strategy `i` of the table (cdecl).
-const STRATEGY_AT: u32 = 0x0098_e980;
 const ACTOR_SLOT_POSITION: u32 = 0x1f4;
-
-/// `NiPoint3` operations: `0063c8a0` `+=`, `004941c0` `/=` (float),
-/// `00439ef0` difference into an out point, `004a7290` squared length (ST0).
-const POINT_ADD: u32 = 0x0063_c8a0;
-const POINT_DIVIDE: u32 = 0x0049_41c0;
-const POINT_SUBTRACT: u32 = 0x0043_9ef0;
-const POINT_LENGTH_SQUARED: u32 = 0x004a_7290;
-
-/// String helpers: `00406d30` bounded copy (dst, size, src), `00eca7f4`
-/// `toupper`, `004812f0` compare (nonzero when equal).
-const STRING_COPY: u32 = 0x0040_6d30;
-const TO_UPPER: u32 = 0x00ec_a7f4;
-const STRING_EQUAL: u32 = 0x0048_12f0;
-/// `00408d60` on `CHOICE_DISABLED_HOLDER`.
-const CHOICE_DISABLED: u32 = 0x0040_8d60;
 const DATA_RANGED_MEMBERS: u32 = 0x18;
 
 /// `FISTP qword` with truncation, low word: NaN and values outside the

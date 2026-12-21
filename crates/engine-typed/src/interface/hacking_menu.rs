@@ -5,9 +5,6 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// `1280.0` (`double`, `0106e960`).
 const SCALE_0106E960: u32 = 0x0106_e960;
-/// `004dc1f0` (`renderer.cpp`, no words): the integer at `0118947c` (the screen width
-/// the scale is divided by, by its use here; not confirmed).
-const SCREEN_SIZE_004DC1F0: u32 = 0x004d_c1f0;
 
 // Typed from 007697f0
 /// Unnamed in the engine map (hacking menu; `thiscall`, plain `RET`, the result in ST0):

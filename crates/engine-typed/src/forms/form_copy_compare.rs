@@ -1,33 +1,8 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-
-/// `__RTDynamicCast` (`00ec43fb`, `cdecl`, five words) from `.?AVTESForm@@`
-/// (`01183028`) to `.?AVTESObjectARMO@@` (`01183a34`).
-const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_OBJECT_ARMO: u32 = 0x0118_3a34;
-/// `TESForm::CopyAllComponents` and `CompareAllComponents` (`004851b0`,
-/// `00485270`, engine map; `thiscall`, one word).
-const COPY_ALL_COMPONENTS: u32 = 0x0048_51b0;
-const COMPARE_ALL_COMPONENTS: u32 = 0x0048_5270;
-/// `memcmp` (`00ec4835`, `cdecl`).
-const MEMCMP: u32 = 0x00ec_4835;
-/// `00470470` (`thiscall` on the list), the list's deleting destructor
-/// `004702f0` (`thiscall`, one word), the list constructor `0096a2d0`
-/// (`thiscall`) and the list's add `005ae3d0` (`thiscall`, one word: the
-/// address of the item).
-const LIST_00470470: u32 = 0x0047_0470;
-const LIST_DELETE: u32 = 0x0047_02f0;
-const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
-const LIST_ADD: u32 = 0x005a_e3d0;
-/// The allocator (`00401000`, `cdecl`: size), its free (`00401030`,
-/// `cdecl`) and the 0xC-byte entry constructor `00513d60`
-/// (`tesobjectarmo.rs`).
-const ALLOCATE: u32 = 0x0040_1000;
-const FREE: u32 = 0x0040_1030;
-const ENTRY_CONSTRUCT: u32 = 0x0051_3d60;
 
 /// `form` cast to `TESObjectARMO`, or 0.
 fn cast_to_armo(e: &mut Engine, form: u32) -> u32 {

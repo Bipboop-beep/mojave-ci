@@ -39,13 +39,6 @@ layout! {
         0x18 LocationZ: f32,
     }
 }
-
-/// `TESForm::cFormType` (`00401170`, the byte at +4), `iFormID`
-/// (`0084e3a0`, +0x0c), `iFormFlags` getter (`0044ddc0`, +8) and setter
-/// (`00403550`).
-const FORM_TYPE: u32 = 0x0040_1170;
-const MAKE_VELOCITY: u32 = 0x0043_d410;
-const SET_3D_VELOCITY: u32 = 0x00a5_9c60;
 const GLOBAL_PLAYER: u32 = 0x011d_ea3c;
 
 /// Gives the 3D object `node` a velocity record built from `value` and the
@@ -56,36 +49,16 @@ fn set_velocity(e: &mut Engine, node: u32, value: f32, a: u32, b: u32) {
         typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(node), crate::word_as(record)));
     });
 }
-/// The scale setter: the checks before it runs (`00444ed0`), the formatting
-/// through the scrap heap (`00406d00` is `sprintf` with a size, format
-/// `"%.2f"` at `01030018`, `atof` `00eca573`), the memory manager getter
-/// (`00401020`), the thread's scrap heap (`00aa42e0`), its allocation
-/// (`00aa54a0(heap, size, alignment)`, alignment from `010a2720`) and
-/// release (`00aa5610`), the limits (0.01 as `double` `01016408` and
-/// `float` `01013ea4`; 10.0 as `double` `01020758` and `float`
-/// `01017b78`), the node scale setter (`00440490`), the player's 3D by view
-/// (`00950bb0(player, first_person)`), the character controller
-/// (`009306d0`), `MiddleHighProcess::GetSavedAcquireObject` (`008d8520`),
-/// a one-word handle constructor (`00633c90`) and the player refresh
-/// (`00962450`).
-const GATE_00444ED0: u32 = 0x0044_4ed0;
-const MEMORY_MANAGER_GET: u32 = 0x0040_1020;
 const SCRAP_HEAP_OF_THREAD: u32 = 0x00aa_42e0;
 const SCRAP_HEAP_ALLOCATE: u32 = 0x00aa_54a0;
 const SCRAP_HEAP_DEALLOCATE: u32 = 0x00aa_5610;
 const FORMAT_TO_BUFFER: u32 = 0x0040_6d00;
-const ATOF: u32 = 0x00ec_a573;
 const FORMAT_TWO_DECIMALS: u32 = 0x0103_0018;
 const SCRAP_ALIGNMENT: u32 = 0x010a_2720;
 const SCALE_MIN_DOUBLE: u32 = 0x0101_6408;
 const SCALE_MIN_FLOAT: u32 = 0x0101_3ea4;
 const SCALE_MAX_DOUBLE: u32 = 0x0102_0758;
 const SCALE_MAX_FLOAT: u32 = 0x0101_7b78;
-const SET_NODE_SCALE: u32 = 0x0044_0490;
-const PLAYER_3D: u32 = 0x0095_0bb0;
-const CHAR_CONTROLLER: u32 = 0x0093_06d0;
-const HANDLE_CONSTRUCT: u32 = 0x0063_3c90;
-const REFRESH_PLAYER: u32 = 0x0096_2450;
 
 // Typed from 00567490
 /// Not named in the Xbox PDB: sets the reference's scale (`fRefScale`) from
