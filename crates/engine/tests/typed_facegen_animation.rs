@@ -1400,8 +1400,12 @@ fn animation_copy() {
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Of(&[0, 1, 0xff])])
         .setup(|e, case: &Case| {
             stand_ins(e);
-            // NiObject construction increments the global live-object count.
+            // The class tag points to an empty NiFixedString.
             e.map(0x0109_b000, 0x1000);
+            let name = e.mem.alloc(4);
+            e.mem.set_u32(name, 0);
+            e.mem.set_u32(TAG, name);
+            // NiObject construction increments the global live-object count.
             e.register(0x00fd_f1c0, |e, a| {
                 let count = e.mem.u32(a[0]).wrapping_add(1);
                 e.mem.set_u32(a[0], count);
