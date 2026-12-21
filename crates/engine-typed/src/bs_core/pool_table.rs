@@ -115,11 +115,8 @@ pub fn fn_00aa7030(e: &mut Engine) {
     for index in 0..POOL_COUNT {
         if pool(e, index) != 0 {
             let p = pool(e, index);
-            engine_core::typed_call!(
-                crate::bs_core::FAMILY,
-                0x00aa_6f90,
-                crate::bs_core::memorypool::memory_pool_free_unused_pages(e, crate::word_as(p))
-            );
+            // HeapReplacer can replace MemoryPool::FreeUnusedPages.
+            e.call(0x00aa_6f90, &args![p]);
         }
     }
     e.call(LEAVE_CRITICAL_SECTION, &args![FREE_PAGES_SECTION]);

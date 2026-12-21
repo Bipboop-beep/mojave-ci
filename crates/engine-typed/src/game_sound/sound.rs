@@ -2734,10 +2734,11 @@ fn copy_buffer(e: &mut Engine, this: Ptr, source: Ptr, load: u32, locals: u32) {
     let format = field(e, this, WAVE_FORMAT);
     let rate = e.mem.u16(format + 4);
     e.mem.set_u16(this.addr() + SAMPLES_PER_SECOND, rate);
-    let kept = fistp_chop(multiply(f64::from(rate), x87_m32(ratio)));
-    #[allow(clippy::cast_possible_truncation)] // The sound keeps the low word.
-    let kept = kept as u16;
-    e.mem.set_u16(this.addr() + MOD_SAMPLES_PER_SECOND, kept);
+    let [lo, hi, ..] = fistp_chop(multiply(f64::from(rate), x87_m32(ratio))).to_le_bytes();
+    e.mem.set_u16(
+        this.addr() + MOD_SAMPLES_PER_SECOND,
+        u16::from_le_bytes([lo, hi]),
+    );
     let sample_bytes = u32::from(e.mem.u16(format + 0xe)) >> 3;
     let per_millisecond = u32::from(rate) / 1000;
     let bytes = field(e, this, DATA_BYTES);
