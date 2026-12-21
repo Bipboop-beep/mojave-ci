@@ -511,6 +511,7 @@ const WORD_AT_1C_GETTER: u32 = 0x0044_1110;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const DECISION_CALLS: &[u32] = &[
+    0x0099_7600,
     0x0099_a420,
     GROUP_ADD_MEMBER,
     0x0098_7530,
@@ -3786,8 +3787,9 @@ fn prepare_constructor_sets_defaults_and_updates_package_data(
             0x0098_0ae0,
         ],
     );
-    stub(e, OPERATOR_NEW, 0x0050_0000);
-    stub(e, 0x0099_7600, 0x0060_0000);
+    state_constructor_world(e);
+    let block = e.mem.alloc(0x22c);
+    stub(e, OPERATOR_NEW, block);
     e.set_global(CONTROLLER_COUNT, 13i32);
     let this: Ptr<CombatController> = e.new_object();
     let attacker = object(e, 0x7100_0000, 0x100);
@@ -3832,8 +3834,9 @@ fn prepare_h16_seams_in_the_constructor_variant_0(e: &mut Engine, stage: u32) ->
             0x0098_0ae0,
         ],
     );
-    stub(e, OPERATOR_NEW, 0x0050_0000);
-    stub(e, 0x0099_7600, 0x0060_0000);
+    state_constructor_world(e);
+    let block = e.mem.alloc(0x22c);
+    stub(e, OPERATOR_NEW, block);
     e.on_site(
         SiteSlot::new(Owner::Jip, 0x0097_d55f),
         record_controller_clear,
@@ -3877,8 +3880,9 @@ fn prepare_h16_seams_in_the_constructor_variant_0(e: &mut Engine, stage: u32) ->
             0x0098_0ae0,
         ],
     );
-    stub(e, OPERATOR_NEW, 0x0050_0000);
-    stub(e, 0x0099_7600, 0x0060_0000);
+    state_constructor_world(e);
+    let block = e.mem.alloc(0x22c);
+    stub(e, OPERATOR_NEW, block);
     e.set_jip_patches(word);
     HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
 
@@ -3918,8 +3922,9 @@ fn prepare_h16_seams_in_the_constructor_variant_1(e: &mut Engine, stage: u32) ->
             0x0098_0ae0,
         ],
     );
-    stub(e, OPERATOR_NEW, 0x0050_0000);
-    stub(e, 0x0099_7600, 0x0060_0000);
+    state_constructor_world(e);
+    let block = e.mem.alloc(0x22c);
+    stub(e, OPERATOR_NEW, block);
     e.on_site(
         SiteSlot::new(Owner::Jip, 0x0097_d55f),
         record_controller_clear,
@@ -3963,8 +3968,9 @@ fn prepare_h16_seams_in_the_constructor_variant_1(e: &mut Engine, stage: u32) ->
             0x0098_0ae0,
         ],
     );
-    stub(e, OPERATOR_NEW, 0x0050_0000);
-    stub(e, 0x0099_7600, 0x0060_0000);
+    state_constructor_world(e);
+    let block = e.mem.alloc(0x22c);
+    stub(e, OPERATOR_NEW, block);
     e.set_jip_patches(word);
     HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
 
@@ -4004,8 +4010,9 @@ fn prepare_h16_seams_in_the_constructor_variant_2(e: &mut Engine, stage: u32) ->
             0x0098_0ae0,
         ],
     );
-    stub(e, OPERATOR_NEW, 0x0050_0000);
-    stub(e, 0x0099_7600, 0x0060_0000);
+    state_constructor_world(e);
+    let block = e.mem.alloc(0x22c);
+    stub(e, OPERATOR_NEW, block);
     e.on_site(
         SiteSlot::new(Owner::Jip, 0x0097_d55f),
         record_controller_clear,
@@ -4049,8 +4056,9 @@ fn prepare_h16_seams_in_the_constructor_variant_2(e: &mut Engine, stage: u32) ->
             0x0098_0ae0,
         ],
     );
-    stub(e, OPERATOR_NEW, 0x0050_0000);
-    stub(e, 0x0099_7600, 0x0060_0000);
+    state_constructor_world(e);
+    let block = e.mem.alloc(0x22c);
+    stub(e, OPERATOR_NEW, block);
     e.set_jip_patches(word);
     HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
 
@@ -4090,8 +4098,9 @@ fn prepare_h16_seams_in_the_constructor_variant_3(e: &mut Engine, stage: u32) ->
             0x0098_0ae0,
         ],
     );
-    stub(e, OPERATOR_NEW, 0x0050_0000);
-    stub(e, 0x0099_7600, 0x0060_0000);
+    state_constructor_world(e);
+    let block = e.mem.alloc(0x22c);
+    stub(e, OPERATOR_NEW, block);
     e.on_site(
         SiteSlot::new(Owner::Jip, 0x0097_d55f),
         record_controller_clear,
@@ -4135,8 +4144,9 @@ fn prepare_h16_seams_in_the_constructor_variant_3(e: &mut Engine, stage: u32) ->
             0x0098_0ae0,
         ],
     );
-    stub(e, OPERATOR_NEW, 0x0050_0000);
-    stub(e, 0x0099_7600, 0x0060_0000);
+    state_constructor_world(e);
+    let block = e.mem.alloc(0x22c);
+    stub(e, OPERATOR_NEW, block);
     e.set_jip_patches(word);
     HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
 
@@ -5883,6 +5893,65 @@ fn cover_safe() {
         e.register_double(0x006d_ce10, |_, a| a[0].into_ret());
         e.register_double(0x006d_7490, move |_, _| (mode == 4).into_ret());
         vec![state, cover, point, actor, c.word(1)]
+    })
+    .run()
+    .assert_same();
+}
+
+fn state_constructor_world(e: &mut Engine) {
+    for page in [0x0101_6000, 0x0106_c000, 0x0108_d000, 0x011c_f000] {
+        e.map(page, 4096);
+    }
+    e.mem.set_f32(0x0101_6410, 100.0);
+    e.mem.set_f32(0x0106_cb30, f32::MAX);
+    e.mem.set_f32(0x0108_df70, f32::MAX);
+    e.mem.set_f32(0x011c_f808, 5.0);
+    e.mem.set_f32(0x011c_f7f0, 1.5);
+    e.mem.set_f32(0x011c_fdd0, 0.5);
+    e.mem.set_f32(0x011f_1bf0, 12.0);
+    e.register_double(0x0047_6b70, |_, a| {
+        ((f32::from_bits(a[0]) + f32::from_bits(a[1])) * 0.5).into_ret()
+    });
+}
+
+#[test]
+fn construct_combat_state() {
+    Diff::new(entry!(
+        0x0099_7600,
+        combat_decisions::construct_combat_state(Ptr<CombatState>, u32, u32) -> Ptr<CombatState>
+    ))
+    .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[
+        0x009a_33e0,
+        0x0043_5de0,
+        0x0090_6f60,
+        0x0043_00a0,
+        0x006d_32e0,
+        0x009a_3430,
+        0x009a_35c0,
+        0x0040_1050,
+        0x006e_bf60,
+        0x0040_3d30,
+        0x0040_3e20,
+        0x0047_6b70,
+        0x008d_7f40,
+    ])
+    .inputs(&[
+        Input::Of(&[0, 0xfeed_beef]),
+        Input::Of(&[0, 0x7f80_1234]),
+        Input::Of(&[0, 0xabab_abab]),
+    ])
+    .setup(|e, c| {
+        for page in [0x0101_2000, 0x011f_1000, 0x011f_4000] {
+            e.map(page, 4096);
+        }
+        e.mem.set_f32(MINUS_ONE, -1.0);
+        state_constructor_world(e);
+        let block = e.mem.alloc(0x22c);
+        for offset in (0..0x22c).step_by(4) {
+            e.mem.set_u32(block + offset, c.word(2));
+        }
+        vec![block, c.word(0), c.word(1)]
     })
     .run()
     .assert_same();

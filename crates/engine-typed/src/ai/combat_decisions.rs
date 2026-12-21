@@ -2006,7 +2006,12 @@ pub fn combat_controller_combat_controller(
     )
     .addr();
     let state = if block != 0 {
-        e.call(0x0099_7600, &args![block, this, stagger]).u32()
+        typed_call!(
+            super::FAMILY,
+            0x0099_7600,
+            construct_combat_state(e, Ptr::new(block), this.addr(), stagger.to_bits())
+        )
+        .addr()
     } else {
         0
     };
@@ -7617,8 +7622,184 @@ pub fn cover_safe(
     })
 }
 
+// Typed from 00997600
+pub fn construct_combat_state(
+    e: &mut Engine,
+    this: Ptr<CombatState>,
+    combat_controller: u32,
+    _stagger_bits: u32,
+) -> Ptr<CombatState> {
+    let at = |off: u32| member(this, off);
+    e.set(this, CombatState::bBlocking, false);
+    e.set(this, CombatState::iLocationUnreachable, 0);
+    let ratio = constant_bits(e, 0x0101_6410);
+    e.set(this, CombatState::fThreatRatio, f32::from_bits(ratio));
+    typed_call!(
+        super::FAMILY,
+        0x009a_33e0,
+        super::lifecycle::bs_simple_array_construct(e, Ptr::new(at(0x24)))
+    );
+    e.set(this, CombatState::pCurrentEmbeddedWeapon, 0);
+    e.set(this, CombatState::iHasCombatWeapon, 0);
+    e.set(this, CombatState::fMaxCombatWeaponDPS, 0.0);
+    e.set(this, CombatState::fMaxRangedWeaponDPS, 0.0);
+    e.set(this, CombatState::fMaxModifiedCombatWeaponDPS, 0.0);
+    e.set(this, CombatState::fDisarmedDPS, 0.0);
+    e.set(this, CombatState::fBetterWeaponOutOfRangeDistance, 0.0);
+    e.set(this, CombatState::iTargetDetectionLevel, -1);
+    e.set(this, CombatState::bTargetLineOfSight, 0);
+    e.set(this, CombatState::bTarget360LineOfSight, 0);
+    e.set(this, CombatState::bTargetBlocked, 0);
+    e.set(this, CombatState::cTargetFlushed, -1);
+    e.set(this, CombatState::bTargetSpaceDifferent, 0);
+    e.set(this, CombatState::bHasHandToHandEquip, 0);
+    e.set(this, CombatState::bGrenadeThrowHighArc, 0);
+    e.set(this, CombatState::bInventoryDirty, 0);
+    e.set(this, CombatState::pExplosiveProjectileBlocked, 0);
+    e.set(this, CombatState::eTargetSegmentInView, 3);
+    e.set(this, CombatState::fThreatScore, 0.0);
+    for offset in [0, 4, 8] {
+        let coordinate = e.mem.u32(0x011f_426c + offset);
+        e.mem.set_u32(at(0x84 + offset), coordinate);
+    }
+    e.set(this, CombatState::iCombatPermissions, 0);
+    for off in [0x94, 0x98, 0x9c, 0xa0, 0xa4] {
+        let bits = negative_max_bits(e);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_5de0,
+            crate::cell_refs::methods::extradataobjects_construct(
+                e,
+                Ptr::new(at(off)),
+                f32::from_bits(bits)
+            )
+        );
+    }
+    for off in [0xa8, 0xb0, 0xb8] {
+        typed_call!(
+            super::FAMILY,
+            0x0090_6f60,
+            super::lifecycle::construct_2(e, Ptr::new(at(off)))
+        );
+    }
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0043_00a0,
+        crate::forms::lifecycle::initialize(e, Ptr::new(at(0xc0)))
+    );
+    e.set(this, CombatState::pLocationTarget, 0);
+    e.set(this, CombatState::cStartingConfidence, 0);
+    e.set(this, CombatState::cCurrentConfidence, 0);
+    let minus_one = f32::from_bits(constant_bits(e, MINUS_ONE));
+    e.set(this, CombatState::fCombatStrength, minus_one);
+    e.set(this, CombatState::fDamagePerSecond, minus_one);
+    e.set(this, CombatState::cFleeState, 0);
+    e.set(this, CombatState::iLastFleeDoor, 0);
+    let bits = negative_max_bits(e);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_5de0,
+        crate::cell_refs::methods::extradataobjects_construct(
+            e,
+            Ptr::new(at(0xe0)),
+            f32::from_bits(bits)
+        )
+    );
+    e.set(this, CombatState::pCoverLocation, 0);
+    e.set(this, CombatState::pSecondaryCoverLocation, 0);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_32e0,
+        crate::pathing::pathfind_cover_objects::combat_cover_search_info_new(e, Ptr::new(at(0xec)))
+    );
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_32e0,
+        crate::pathing::pathfind_cover_objects::combat_cover_search_info_new(
+            e,
+            Ptr::new(at(0x128))
+        )
+    );
+    typed_call!(
+        super::FAMILY,
+        0x009a_3430,
+        super::operations::bs_simple_array_construct(e, Ptr::new(at(0x164)))
+    );
+    typed_call!(
+        super::FAMILY,
+        0x009a_35c0,
+        super::operations::bs_simple_array_construct_2(e, Ptr::new(at(0x174)))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0043_00a0,
+        crate::forms::lifecycle::initialize(e, Ptr::new(at(0x184)))
+    );
+    e.set(this, CombatState::cLastDodgeDirection, 0xff);
+    e.set(this, CombatState::pCombatLocation, 0);
+    // `vector constructor iterator` (stdcall): two 8-byte timers built by
+    // `00906f60`.
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1050,
+        crate::dispatch::math::construct_array(e, at(0x1ac), 8, 2, 0x0090_6f60)
+    );
+    e.set(this, CombatState::iHasCombatItem, 0);
+    e.set(this, CombatState::pLastTarget, 0);
+    e.set(this, CombatState::pCombatController, combat_controller);
+    e.set(this, CombatState::bInitializing, 1);
+    for off in [
+        0x1cc, 0x1d4, 0x1dc, 0x1e4, 0x1ec, 0x1f4, 0x1fc, 0x204, 0x20c, 0x214, 0x21c,
+    ] {
+        typed_call!(
+            super::FAMILY,
+            0x0090_6f60,
+            super::lifecycle::construct_2(e, Ptr::new(at(off)))
+        );
+    }
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_bf60,
+        crate::pathing::path_holders::holder_new(e, Ptr::new(at(0x224)), 0)
+    );
+    e.set(this, CombatState::iQueuedPathCheck, -1);
+
+    // Clear weapon pointers, damage values, combat items and usable items in that order.
+    for (offset, bytes) in [(0xc, 0x18), (0x3c, 0x1c), (0x190, 0x14), (0x1a4, 8)] {
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_3d30,
+            crate::crt::mem::memset_wrapper(e, Ptr::new(at(offset)), 0, bytes)
+        );
+    }
+    let high = f32::from_bits(state_setting_bits(e, 0x011c_f804));
+    let delay = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_6b70,
+        crate::forms::operations::random_float(e, 0.0, high)
+    );
+    typed_call!(
+        super::FAMILY,
+        0x008d_7f40,
+        super::methods::highprocess_update_clock(e, Ptr::new(at(0x20c)), delay)
+    );
+    let high = f32::from_bits(state_setting_bits(e, 0x011c_f7ec));
+    let low = f32::from_bits(state_setting_bits(e, 0x011c_fdcc));
+    let modifier = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_6b70,
+        crate::forms::operations::random_float(e, low, high)
+    );
+    e.set(this, CombatState::fConfidenceModifier, modifier);
+    this
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(
+            0x0099_7600,
+            construct_combat_state(Ptr<CombatState>, u32, u32) -> Ptr<CombatState>
+        ),
         entry!(
             0x0099_ccd0,
             cover_safe(Ptr<CombatState>, u32, u32, u32, u8) -> bool
