@@ -1,20 +1,20 @@
 //! Differential tests for batch `unplaced-b-008` (28 functions: `00a259b0`..`00a26a50`).
 
 use engine_core::prelude::*;
-use engine_core::typed::diff::{Case, Input};
+use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::dispatch::unplaced_b_g1::input_rumble;
 
 use super::{
-    alloc_sentinel, diff_dispatch, diff_dispatch_float, diff_with_by_addr, map_rdata,
-    register_allocator_stubs,
+    alloc_sentinel, map_rdata, register_allocator_stubs, DispatchDiff, ROUNDING_BY_THREAD,
 };
 
 #[test]
 fn platform_singleton_construct_diff() {
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x00a2_59b0,
         input_rumble::platform_singleton_construct(u32) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, _| {
         let this = alloc_sentinel(e, 0x14280);
@@ -26,16 +26,13 @@ fn platform_singleton_construct_diff() {
 
 #[test]
 fn platform_singleton_destruct_diff() {
-    // Branch 0: global singleton == 0, non-empty node list at +0x3ac.
-    // Branch 1: global singleton != 0 (recursive destruct clears global inside MEMORY_FREE? No,
-    // note the exe calls fn_00a25b00(singleton) while SINGLETON != 0; to exercise the branch without
-    // infinite recursion, the test clears SINGLETON on the recursive entry via an outer check?
-    // Wait: we cannot stub 0x00a2_5b00 in DISPATCH, so only test singleton == 0 with a 3-node list,
-    // which exercises node_list_destruct recursively!).
-    diff_dispatch(entry!(
+    // A non-null global recurses before any store can clear it.
+    // Exercise the terminating path with both empty and chained lists.
+    Diff::new(entry!(
         0x00a2_5b00,
         input_rumble::platform_singleton_destruct(u32)
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.map(0x011f_3000, 0x1000);
@@ -59,73 +56,112 @@ fn platform_singleton_destruct_diff() {
 
 #[test]
 fn platform_noops_and_getter_diff() {
-    for &(addr, func) in &[
-        (
-            0x00a2_5bb0u32,
-            entry!(0x00a2_5bb0, input_rumble::platform_noop_00a25bb0(u32)),
-        ),
-        (
-            0x00a2_5bc0,
-            entry!(0x00a2_5bc0, input_rumble::platform_noop_00a25bc0(u32)),
-        ),
-        (
-            0x00a2_5bd0,
-            entry!(0x00a2_5bd0, input_rumble::platform_noop_00a25bd0(u32)),
-        ),
-        (
-            0x00a2_5be0,
-            entry!(0x00a2_5be0, input_rumble::platform_noop_00a25be0(u32)),
-        ),
-        (
-            0x00a2_5d30,
-            entry!(0x00a2_5d30, input_rumble::platform_noop_00a25d30(u32)),
-        ),
-        (
-            0x00a2_5d40,
-            entry!(0x00a2_5d40, input_rumble::platform_noop_00a25d40(u32)),
-        ),
-        (
-            0x00a2_5d90,
-            entry!(0x00a2_5d90, input_rumble::platform_noop_00a25d90(u32)),
-        ),
-        (
-            0x00a2_5db0,
-            entry!(0x00a2_5db0, input_rumble::platform_noop_00a25db0(u32)),
-        ),
-        (
-            0x00a2_5de0,
-            entry!(0x00a2_5de0, input_rumble::platform_noop_00a25de0(u32)),
-        ),
-        (
-            0x00a2_5df0,
-            entry!(0x00a2_5df0, input_rumble::platform_noop_00a25df0(u32)),
-        ),
-        (
-            0x00a2_6300,
-            entry!(0x00a2_6300, input_rumble::rumble_noop_00a26300(u32)),
-        ),
-    ] {
-        let _ = addr;
-        diff_dispatch(func)
-            .inputs(&[Input::Of(&[0, 0x1234_5678])])
-            .run()
-            .assert_same();
-    }
-
-    for func in [
-        entry!(0x00a2_5dc0, input_rumble::platform_noop_00a25dc0(u32, u32)),
-        entry!(0x00a2_5dd0, input_rumble::platform_noop_2(u32, u32)),
-    ] {
-        diff_dispatch(func)
-            .inputs(&[Input::Of(&[0, 0x1234]), Input::Of(&[0, 0x99])])
-            .run()
-            .assert_same();
-    }
-
-    diff_dispatch(entry!(
-        0x00a2_5fb0,
-        input_rumble::platform_noop_00a25fb0(u32, u32, u32)
+    Diff::new(entry!(
+        0x00a2_5bb0,
+        input_rumble::platform_empty_method_1(u32)
     ))
+    .dispatch()
+    .inputs(&[Input::Of(&[0, 0x1234_5678])])
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_5bc0,
+        input_rumble::platform_empty_method_2(u32)
+    ))
+    .dispatch()
+    .inputs(&[Input::Of(&[0, 0x1234_5678])])
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_5bd0,
+        input_rumble::platform_empty_method_3(u32)
+    ))
+    .dispatch()
+    .inputs(&[Input::Of(&[0, 0x1234_5678])])
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_5be0,
+        input_rumble::platform_empty_method_4(u32)
+    ))
+    .dispatch()
+    .inputs(&[Input::Of(&[0, 0x1234_5678])])
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_5d30,
+        input_rumble::platform_empty_method_5(u32)
+    ))
+    .dispatch()
+    .inputs(&[Input::Of(&[0, 0x1234_5678])])
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_5d40,
+        input_rumble::platform_empty_method_6(u32)
+    ))
+    .dispatch()
+    .inputs(&[Input::Of(&[0, 0x1234_5678])])
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_5d90,
+        input_rumble::platform_empty_method_7(u32)
+    ))
+    .dispatch()
+    .inputs(&[Input::Of(&[0, 0x1234_5678])])
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_5db0,
+        input_rumble::platform_empty_method_8(u32)
+    ))
+    .dispatch()
+    .inputs(&[Input::Of(&[0, 0x1234_5678])])
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_5de0,
+        input_rumble::platform_empty_method_10(u32)
+    ))
+    .dispatch()
+    .inputs(&[Input::Of(&[0, 0x1234_5678])])
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_5df0,
+        input_rumble::platform_empty_method_11(u32)
+    ))
+    .dispatch()
+    .inputs(&[Input::Of(&[0, 0x1234_5678])])
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x00a2_6300, input_rumble::rumble_noop(u32)))
+        .dispatch()
+        .inputs(&[Input::Of(&[0, 0x1234_5678])])
+        .run()
+        .assert_same();
+    Diff::new(entry!(
+        0x00a2_5dc0,
+        input_rumble::platform_empty_method_9(u32, u32)
+    ))
+    .dispatch()
+    .inputs(&[Input::Of(&[0, 0x1234_5678]), Input::Of(&[0, 0x99])])
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_5dd0,
+        input_rumble::platform_ignore_value(u32, u32)
+    ))
+    .dispatch()
+    .inputs(&[Input::Of(&[0, 0x1234_5678]), Input::Of(&[0, 0x99])])
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_5fb0,
+        input_rumble::platform_empty_method_12(u32, u32, u32)
+    ))
+    .dispatch()
     .inputs(&[
         Input::Of(&[0x1234]),
         Input::Of(&[7]),
@@ -134,10 +170,11 @@ fn platform_noops_and_getter_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x00a2_5d50,
         input_rumble::platform_get_word_14278(u32) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 0x1234_5678, 0xffff_ffff])])
     .setup(|e, case| {
         let this = alloc_sentinel(e, 0x14280);
@@ -152,16 +189,16 @@ fn setup_redeemed(e: &mut Engine, mode: u32, initial_bits: u32) -> Vec<u32> {
     map_rdata(e);
     e.map(0x011f_3000, 0x1000);
     e.map(0x0120_2000, 0x1000);
-    e.mem.set_u32(0x011f_35a0, 0x5000);
+    let settings = alloc_sentinel(e, 0x114);
+    e.mem.set_u32(0x011f_35a0, settings);
     e.mem.set_u32(0x0120_2800, 0x6b6b_6b6b);
     let setting = alloc_sentinel(e, 0x10);
     e.mem.set_u32(setting + 4, initial_bits);
     let present = mode & 1 != 0;
-    e.register_double(0x004d_e4a0, |_, _| Ret::default());
-    e.register_double(0x005e_0860, move |e, a| {
-        e.mem.set_u32(a[2], if present { setting } else { 0 });
-        u32::from(present).into_ret()
-    });
+    e.mem.set_u32(setting + 8, 0x0108_b5bc);
+    e.mem
+        .set_u32(settings + 0x10c, if present { setting } else { 0 });
+    e.mem.set_u32(settings + 0x110, 0);
     let names: [&[u8]; 5] = [b"classic", b"Tribal", b"CARAVAN", b"Mercenary", b"Unknown"];
     let name_buf = e.mem.alloc(0x20);
     e.mem.set_cstr(name_buf, names[(mode >> 1) as usize % 5]);
@@ -170,42 +207,41 @@ fn setup_redeemed(e: &mut Engine, mode: u32, initial_bits: u32) -> Vec<u32> {
 
 #[test]
 fn redeemed_content_functions_diff() {
-    let by_addr = &[0x004d_e4a0, 0x005e_0860];
+    Diff::new(entry!(0x00a2_6020, input_rumble::redeemed_content_is_set(u32, u32) -> bool))
+        .dispatch()
+        .family(&engine_typed::forms::FORMS)
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
+            Input::Of(&[0, 0x5, 0xa, 0xf]),
+        ])
+        .setup(|e, c: &Case| setup_redeemed(e, c.word(0), c.word(1)))
+        .run()
+        .assert_same();
 
-    diff_with_by_addr(
-        entry!(0x00a2_6020, input_rumble::redeemed_content_is_set(u32, u32) -> bool),
-        by_addr,
-    )
-    .inputs(&[
-        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
-        Input::Of(&[0, 0x5, 0xa, 0xf]),
-    ])
-    .setup(|e, c: &Case| setup_redeemed(e, c.word(0), c.word(1)))
-    .run()
-    .assert_same();
+    Diff::new(entry!(0x00a2_6090, input_rumble::redeemed_content_set(u32, u32) -> bool))
+        .dispatch()
+        .family(&engine_typed::forms::FORMS)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 5, 7, 9]), Input::Of(&[0, 0x5, 0xf])])
+        .setup(|e, c: &Case| setup_redeemed(e, c.word(0), c.word(1)))
+        .run()
+        .assert_same();
 
-    diff_with_by_addr(
-        entry!(0x00a2_6090, input_rumble::redeemed_content_set(u32, u32) -> bool),
-        by_addr,
-    )
+    Diff::new(entry!(
+        0x00a2_6120,
+        input_rumble::redeemed_content_clear(u32, u32)
+    ))
+    .dispatch()
+    .family(&engine_typed::forms::FORMS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 5, 7, 9]), Input::Of(&[0, 0x5, 0xf])])
     .setup(|e, c: &Case| setup_redeemed(e, c.word(0), c.word(1)))
     .run()
     .assert_same();
 
-    diff_with_by_addr(
-        entry!(0x00a2_6120, input_rumble::redeemed_content_clear(u32, u32)),
-        by_addr,
-    )
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 5, 7, 9]), Input::Of(&[0, 0x5, 0xf])])
-    .setup(|e, c: &Case| setup_redeemed(e, c.word(0), c.word(1)))
-    .run()
-    .assert_same();
-
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x00a2_61a0,
         input_rumble::redeemed_content_bit(u32, u32) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c: &Case| {
         map_rdata(e);
@@ -220,10 +256,11 @@ fn redeemed_content_functions_diff() {
 
 #[test]
 fn node_list_destruct_diff() {
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x00a2_6240,
         input_rumble::node_list_destruct(u32) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 4])])
     .setup(|e, c: &Case| {
         register_allocator_stubs(e, false);
@@ -245,10 +282,11 @@ fn node_list_destruct_diff() {
 
 #[test]
 fn rumble_attach_and_ramps_diff() {
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x00a2_6310,
         input_rumble::rumble_attach_channel(u32, u32, u32)
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 450])])
     .setup(|e, c: &Case| {
         let this = alloc_sentinel(e, 0x40);
@@ -263,10 +301,11 @@ fn rumble_attach_and_ramps_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x00a2_6480,
         input_rumble::rumble_attack_step(u32, u32, u32) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 7, 13]), Input::Of(&[0, 5, 0x1_0009])])
     .setup(|e, c: &Case| {
         let block = alloc_sentinel(e, 0x30);
@@ -278,10 +317,11 @@ fn rumble_attach_and_ramps_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x00a2_64d0,
         input_rumble::rumble_decay_step(u32, u32, u32) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 9, 17]), Input::Of(&[0, 4, 0x2_000b])])
     .setup(|e, c: &Case| {
         let block = alloc_sentinel(e, 0x30);
@@ -296,10 +336,12 @@ fn rumble_attach_and_ramps_diff() {
 
 #[test]
 fn rumble_eval_kind_and_wave_diff() {
-    diff_dispatch_float(entry!(
+    Diff::new(entry!(
         0x00a2_6410,
         input_rumble::rumble_eval_kind(u32, u32, u32) -> u16
     ))
+    .dispatch()
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[12345, 70000]),
@@ -315,10 +357,12 @@ fn rumble_eval_kind_and_wave_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch_float(entry!(
+    Diff::new(entry!(
         0x00a2_6a50,
         input_rumble::rumble_eval_wave(u32, u32, u32) -> u16
     ))
+    .dispatch()
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[17321, 54321]),
         Input::Of(&[13, 179, 180, 317, 523]),
@@ -335,10 +379,12 @@ fn rumble_eval_kind_and_wave_diff() {
 
 #[test]
 fn rumble_step_channel_diff() {
-    diff_dispatch_float(entry!(
+    Diff::new(entry!(
         0x00a2_6520,
         input_rumble::rumble_step_channel(u32, u32, u32, u32)
     ))
+    .dispatch()
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1]),            // which
         Input::Of(&[0, 1, 2, 3, 4]),   // kind
@@ -369,4 +415,36 @@ fn rumble_step_channel_diff() {
     })
     .run()
     .assert_same();
+}
+
+#[test]
+fn list_destruction_frees_each_detached_node_once() {
+    let mut e = Engine::new();
+    let head = alloc_sentinel(&mut e, 8);
+    let mut nodes = Vec::new();
+    let mut tail = head;
+    for _ in 0..4 {
+        let node = alloc_sentinel(&mut e, 8);
+        e.mem.set_u32(tail + 4, node);
+        nodes.push(node);
+        tail = node;
+    }
+    e.mem.set_u32(tail + 4, 0);
+    e.register_double(super::MEMORY_FREE, |e, a| {
+        assert_eq!(e.mem.u32(a[1]), 0);
+        assert_eq!(e.mem.u32(a[1] + 4), 0);
+        Ret::default()
+    });
+    e.call_log = Some(Vec::new());
+    assert_eq!(input_rumble::node_list_destruct(&mut e, head), head);
+    let freed: Vec<_> = e
+        .call_log
+        .take()
+        .unwrap()
+        .into_iter()
+        .filter(|(addr, _)| *addr == super::MEMORY_FREE)
+        .map(|(_, words)| words[1])
+        .collect();
+    assert_eq!(freed, nodes);
+    assert_eq!(e.mem.u64(head), 0);
 }

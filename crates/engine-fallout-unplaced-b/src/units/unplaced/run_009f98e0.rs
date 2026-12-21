@@ -1290,7 +1290,7 @@ pub fn fn_009fc0b0(e: &mut Engine, this: Ptr, receiver: Ptr, media_type: Ptr) ->
                 e.vcall(interface, 0x30, &args![enumerator_slot]).u32()
             };
             if !failed(hr) {
-                let enumerator = Ptr::new(e.mem.u32(enumerator_slot.addr()));
+                let enumerator = e.mem.u32(enumerator_slot.addr());
                 let tried = e
                     .call(0x009f_bfc0, &args![this, receiver, media_type, enumerator])
                     .u32();
@@ -2207,11 +2207,8 @@ pub fn fn_009fd970(e: &mut Engine, this: Ptr, sample: Ptr) -> u32 {
         let span_time = quad(e, end).wrapping_sub(start_time);
         let span = e.call(ALLDIV, &args![span_time, TIME_UNITS, 0u32]).u64();
         let mut span_low = span as u32;
-        let reader = Ptr::new(field(e, this, 0xa4));
-        e.call(
-            0x009f_e090,
-            &args![reader, Ptr::new(total), Ptr::new(other)],
-        );
+        let reader = field(e, this, 0xa4);
+        e.call(0x009f_e090, &args![reader, total, other]);
         // CDQ of the low word, ADD/ADC with the first second.
         let finish = i64::from(span_low as i32).wrapping_add(first as i64);
         if finish > quad(e, total) as i64 {
@@ -2280,7 +2277,7 @@ pub fn fn_009fdaf0(e: &mut Engine, this: Ptr, timeout: u32, out: Ptr, user: Ptr)
         let length_slot = offset(locals, 0x4);
         e.mem.set_u32(length_slot.addr(), user.addr());
         e.mem.set_u32(sample_slot.addr(), 0);
-        let reader = Ptr::new(field(e, this, 0xa4));
+        let reader = field(e, this, 0xa4);
         let hr = e
             .call(
                 0x009f_e570,
@@ -4529,12 +4526,7 @@ fn register_filter(e: &mut Engine, this: Ptr, register: u32) -> Option<u32> {
             return hr;
         }
         let mapper = e.mem.u32(slot.addr());
-        let hr = e
-            .call(
-                0x009f_b290,
-                &args![Ptr::new(setup), Ptr::new(mapper), register],
-            )
-            .u32();
+        let hr = e.call(0x009f_b290, &args![setup, mapper, register]).u32();
         let mapper = e.mem.u32(slot.addr());
         e.vcall(mapper, 0x8, &args![]);
         hr
@@ -5180,11 +5172,8 @@ pub fn fn_009fd7f0(e: &mut Engine, this: Ptr, sample: Ptr, user: u32) -> u32 {
         let mut span_low = span as u32;
         e.mem.set_u64(total, 0);
         e.mem.set_u64(other, 0);
-        let reader = Ptr::new(field(e, this, 0xa4));
-        e.call(
-            0x009f_e090,
-            &args![reader, Ptr::new(total), Ptr::new(other)],
-        );
+        let reader = field(e, this, 0xa4);
+        e.call(0x009f_e090, &args![reader, total, other]);
         // CDQ of the low word, ADD/ADC with the first second.
         let finish = i64::from(span_low as i32).wrapping_add(first as i64);
         if finish > quad(e, total) as i64 {
@@ -5213,7 +5202,7 @@ pub fn fn_009fd7f0(e: &mut Engine, this: Ptr, sample: Ptr, user: u32) -> u32 {
             return hr;
         }
         let data = e.mem.u32(buffer);
-        let reader = Ptr::new(field(e, this, 0xa4));
+        let reader = field(e, this, 0xa4);
         e.call(
             0x009f_e960,
             &args![
@@ -10494,21 +10483,18 @@ mod gap1_tests {
         e.mem.set_u32(this + 0xc, self_vt);
         e.mem.set_u8(this + 0x26, 0);
         let flag_addr = this + 0x26;
-        // Pass 0 calls receiver's vtable +0x30 (since pass == 0 == [this+0x26]),
-        // which mutates [this+0x26] from 0 to 1 and fails. Pass 1 must re-read
-        // [this+0x26] (now 1 == pass) and call receiver's vtable +0x30 a second time,
-        // NOT self's vtable +0x30.
+        // The first enumeration switches the flag, so the receiver must run twice.
         let recv_hits = e.mem.alloc(4);
         let self_hits = e.mem.alloc(4);
         e.mem.set_u32(recv_vt + 0x30, 0x00fe_1000);
         e.mem.set_u32(self_vt + 0x30, 0x00fe_1004);
-        e.register(0x00fe_1000, move |e, _| {
+        e.register_double(0x00fe_1000, move |e, _| {
             let n = e.mem.u32(recv_hits) + 1;
             e.mem.set_u32(recv_hits, n);
             e.mem.set_u8(flag_addr, 1);
             E_FAIL.into_ret()
         });
-        e.register(0x00fe_1004, move |e, _| {
+        e.register_double(0x00fe_1004, move |e, _| {
             let n = e.mem.u32(self_hits) + 1;
             e.mem.set_u32(self_hits, n);
             E_FAIL.into_ret()

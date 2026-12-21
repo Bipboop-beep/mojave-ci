@@ -482,7 +482,6 @@ const TIMER: u32 = 0x011f_6394;
 const TITLE_FONT_SCALE: u32 = 0x0102_1928;
 const TITLE_ICON_MARGIN: u32 = 0x0103_56b0;
 const TITLE_MARGIN: u32 = 0x0107_2310;
-const TOPIC_CONSTRUCT: u32 = 0x0083_db00;
 const TOPIC_GET_MATCHING_INFO: u32 = 0x0061_a720;
 const TOPIC_ID_FORMAT: u32 = 0x0106_eb00;
 const TOPIC_NAME_FORMAT: u32 = 0x0107_27d8;
@@ -7209,7 +7208,7 @@ pub fn dialog_menu_load_next_screen(e: &mut Engine, this: Ptr<DialogMenu>, chall
                         let count = engine_core::typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(topic)));
                         engine_core::typed_call!(
                             crate::dispatch::FAMILY,
-                            TOPIC_CONSTRUCT,
+                            0x0083_db00,
                             crate::dispatch::unplaced_b_g1::vats_camera::menu_topic_construct(
                                 e,
                                 Ptr::new(block),

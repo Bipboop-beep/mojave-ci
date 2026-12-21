@@ -1952,7 +1952,7 @@ pub fn initialize_globals_2(e: &mut Engine) {
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a2_5de0,
-        crate::dispatch::unplaced_b_g1::input_rumble::platform_noop_00a25de0(e, singleton)
+        crate::dispatch::unplaced_b_g1::input_rumble::platform_empty_method_10(e, singleton)
     );
 }
 

@@ -123,34 +123,34 @@ pub fn platform_singleton_destruct(e: &mut Engine, this: u32) {
             platform_singleton_destruct(e, singleton)
         );
         component_memory_free(e, singleton);
-        typed_call!(FAMILY, 0x00a2_5dd0, platform_noop_2(e, this, 0u32));
+        typed_call!(FAMILY, 0x00a2_5dd0, platform_ignore_value(e, this, 0u32));
     }
     typed_call!(FAMILY, 0x00a2_6240, node_list_destruct(e, this + 0x3ac));
 }
 
 // Typed from 00a25bb0
 /// No-op stub method (`thiscall`, 0 stack words).
-pub fn platform_noop_00a25bb0(_e: &mut Engine, _this: u32) {}
+pub fn platform_empty_method_1(_e: &mut Engine, _this: u32) {}
 
 // Typed from 00a25bc0
 /// No-op stub method (`thiscall`, 0 stack words).
-pub fn platform_noop_00a25bc0(_e: &mut Engine, _this: u32) {}
+pub fn platform_empty_method_2(_e: &mut Engine, _this: u32) {}
 
 // Typed from 00a25bd0
 /// No-op stub method (`thiscall`, 0 stack words).
-pub fn platform_noop_00a25bd0(_e: &mut Engine, _this: u32) {}
+pub fn platform_empty_method_3(_e: &mut Engine, _this: u32) {}
 
 // Typed from 00a25be0
 /// No-op stub method (`thiscall`, 0 stack words).
-pub fn platform_noop_00a25be0(_e: &mut Engine, _this: u32) {}
+pub fn platform_empty_method_4(_e: &mut Engine, _this: u32) {}
 
 // Typed from 00a25d30
 /// No-op stub method (`thiscall`, 0 stack words).
-pub fn platform_noop_00a25d30(_e: &mut Engine, _this: u32) {}
+pub fn platform_empty_method_5(_e: &mut Engine, _this: u32) {}
 
 // Typed from 00a25d40
 /// No-op stub method (`thiscall`, 0 stack words).
-pub fn platform_noop_00a25d40(_e: &mut Engine, _this: u32) {}
+pub fn platform_empty_method_6(_e: &mut Engine, _this: u32) {}
 
 // Typed from 00a25d50
 /// Returns the word at `+0x14278` of the platform singleton.
@@ -160,31 +160,31 @@ pub fn platform_get_word_14278(e: &mut Engine, this: u32) -> u32 {
 
 // Typed from 00a25d90
 /// No-op stub method (`thiscall`, 0 stack words).
-pub fn platform_noop_00a25d90(_e: &mut Engine, _this: u32) {}
+pub fn platform_empty_method_7(_e: &mut Engine, _this: u32) {}
 
 // Typed from 00a25db0
 /// No-op stub method (`thiscall`, 0 stack words).
-pub fn platform_noop_00a25db0(_e: &mut Engine, _this: u32) {}
+pub fn platform_empty_method_8(_e: &mut Engine, _this: u32) {}
 
 // Typed from 00a25dc0
 /// No-op stub method (`thiscall`, 1 stack word).
-pub fn platform_noop_00a25dc0(_e: &mut Engine, _this: u32, _unused_1: u32) {}
+pub fn platform_empty_method_9(_e: &mut Engine, _this: u32, _unused_1: u32) {}
 
 // Typed from 00a25dd0
 /// No-op stub method (`thiscall`, 1 stack word).
-pub fn platform_noop_2(_e: &mut Engine, _this: u32, _unused_1: u32) {}
+pub fn platform_ignore_value(_e: &mut Engine, _this: u32, _unused_1: u32) {}
 
 // Typed from 00a25de0
 /// No-op stub method (`thiscall`, 0 stack words).
-pub fn platform_noop_00a25de0(_e: &mut Engine, _this: u32) {}
+pub fn platform_empty_method_10(_e: &mut Engine, _this: u32) {}
 
 // Typed from 00a25df0
 /// No-op stub method (`thiscall`, 0 stack words).
-pub fn platform_noop_00a25df0(_e: &mut Engine, _this: u32) {}
+pub fn platform_empty_method_11(_e: &mut Engine, _this: u32) {}
 
 // Typed from 00a25fb0
 /// No-op stub method (`thiscall`, 2 stack words).
-pub fn platform_noop_00a25fb0(_e: &mut Engine, _this: u32, _unused_1: u32, _unused_2: u32) {}
+pub fn platform_empty_method_12(_e: &mut Engine, _this: u32, _unused_1: u32, _unused_2: u32) {}
 
 // Typed from 00a26020
 /// Returns whether the redeemed-content INI setting has the bit for `name` set.
@@ -260,7 +260,7 @@ pub fn node_list_destruct(e: &mut Engine, this: u32) -> u32 {
 
 // Typed from 00a26300
 /// No-op stub destructor (`thiscall`, 0 stack words).
-pub fn rumble_noop_00a26300(_e: &mut Engine, _this: u32) {}
+pub fn rumble_noop(_e: &mut Engine, _this: u32) {}
 
 // Typed from 00a26310
 /// Loads rumble waveform `block` into channel 0 (`which == 0`) or channel 1 of the rumble controller.
@@ -339,7 +339,7 @@ pub fn rumble_step_channel(e: &mut Engine, this: u32, which: u32, state: u32, va
     let amount = |e: &Engine| f64::from(e.mem.u32(block));
     let rising = || x87_div(x87_load32(phase), x87_m32(half));
     let falling = || x87_div(x87_sub(x87_load32(phase), x87_m32(half)), x87_m32(half));
-    let square = |e: &Engine| {
+    let square_level = |e: &Engine| {
         let past_half = x87_load32(half) < x87_load32(phase);
         if past_half != mirrored {
             e.mem.u16(block)
@@ -348,7 +348,7 @@ pub fn rumble_step_channel(e: &mut Engine, this: u32, which: u32, state: u32, va
         }
     };
     let level = match e.mem.u32(block + 4) {
-        1 => square(e),
+        1 => square_level(e),
         2 => {
             let time = f64::from(e.mem.u32(channel + 0xc));
             let ramp = if !mirrored {
@@ -364,7 +364,7 @@ pub fn rumble_step_channel(e: &mut Engine, this: u32, which: u32, state: u32, va
                 x87_mul(amount(e), x87_sub(x87_m32(phase), unit))
             };
             let _replaced = chop_low_u16(ramp);
-            square(e)
+            square_level(e)
         }
         3 => {
             let up = x87_load32(half) > x87_load32(phase);
@@ -412,26 +412,26 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x00a2_59b0, platform_singleton_construct(u32) -> u32),
         entry!(0x00a2_5b00, platform_singleton_destruct(u32)),
-        entry!(0x00a2_5bb0, platform_noop_00a25bb0(u32)),
-        entry!(0x00a2_5bc0, platform_noop_00a25bc0(u32)),
-        entry!(0x00a2_5bd0, platform_noop_00a25bd0(u32)),
-        entry!(0x00a2_5be0, platform_noop_00a25be0(u32)),
-        entry!(0x00a2_5d30, platform_noop_00a25d30(u32)),
-        entry!(0x00a2_5d40, platform_noop_00a25d40(u32)),
+        entry!(0x00a2_5bb0, platform_empty_method_1(u32)),
+        entry!(0x00a2_5bc0, platform_empty_method_2(u32)),
+        entry!(0x00a2_5bd0, platform_empty_method_3(u32)),
+        entry!(0x00a2_5be0, platform_empty_method_4(u32)),
+        entry!(0x00a2_5d30, platform_empty_method_5(u32)),
+        entry!(0x00a2_5d40, platform_empty_method_6(u32)),
         entry!(0x00a2_5d50, platform_get_word_14278(u32) -> u32),
-        entry!(0x00a2_5d90, platform_noop_00a25d90(u32)),
-        entry!(0x00a2_5db0, platform_noop_00a25db0(u32)),
-        entry!(0x00a2_5dc0, platform_noop_00a25dc0(u32, u32)),
-        entry!(0x00a2_5dd0, platform_noop_2(u32, u32)),
-        entry!(0x00a2_5de0, platform_noop_00a25de0(u32)),
-        entry!(0x00a2_5df0, platform_noop_00a25df0(u32)),
-        entry!(0x00a2_5fb0, platform_noop_00a25fb0(u32, u32, u32)),
+        entry!(0x00a2_5d90, platform_empty_method_7(u32)),
+        entry!(0x00a2_5db0, platform_empty_method_8(u32)),
+        entry!(0x00a2_5dc0, platform_empty_method_9(u32, u32)),
+        entry!(0x00a2_5dd0, platform_ignore_value(u32, u32)),
+        entry!(0x00a2_5de0, platform_empty_method_10(u32)),
+        entry!(0x00a2_5df0, platform_empty_method_11(u32)),
+        entry!(0x00a2_5fb0, platform_empty_method_12(u32, u32, u32)),
         entry!(0x00a2_6020, redeemed_content_is_set(u32, u32) -> bool),
         entry!(0x00a2_6090, redeemed_content_set(u32, u32) -> bool),
         entry!(0x00a2_6120, redeemed_content_clear(u32, u32)),
         entry!(0x00a2_61a0, redeemed_content_bit(u32, u32) -> u32),
         entry!(0x00a2_6240, node_list_destruct(u32) -> u32),
-        entry!(0x00a2_6300, rumble_noop_00a26300(u32)),
+        entry!(0x00a2_6300, rumble_noop(u32)),
         entry!(0x00a2_6310, rumble_attach_channel(u32, u32, u32)),
         entry!(0x00a2_6410, rumble_eval_kind(u32, u32, u32) -> u16),
         entry!(0x00a2_6480, rumble_attack_step(u32, u32, u32) -> u32),

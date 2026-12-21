@@ -260,7 +260,7 @@ pub fn base_filter_join_graph(e: &mut Engine, this: Ptr, owner: Ptr, name: Ptr) 
     if owner.is_null() {
         e.mem.set_u32(base.wrapping_add(0x38), 0);
     } else {
-        let slot = Ptr::new(base.wrapping_add(0x38));
+        let slot = base.wrapping_add(0x38);
         let hr = e
             .vcall(owner.addr(), 0x0, &args![IID_FILTER_SINK, slot])
             .u32();
@@ -330,10 +330,7 @@ pub fn media_sample_release(e: &mut Engine, this: Ptr) -> u32 {
         0
     } else {
         let count = e
-            .call(
-                INTERLOCKED_DECREMENT,
-                &args![Ptr::new(base.wrapping_add(0x44))],
-            )
+            .call(INTERLOCKED_DECREMENT, &args![base.wrapping_add(0x44)])
             .u32();
         if count != 0 {
             return count;
@@ -959,7 +956,7 @@ pub fn base_pin_try_media_types(
     }
     e.with_stack(8, |e, locals| {
         let fetched_count = locals;
-        let type_slot = Ptr::new(locals.addr().wrapping_add(0x4));
+        let type_slot = Ptr::<()>::new(locals.addr().wrapping_add(0x4));
         e.mem.set_u32(type_slot.addr(), 0);
         e.mem.set_u32(fetched_count.addr(), 0);
         let mut kept: u32 = 0;
@@ -985,8 +982,7 @@ pub fn base_pin_try_media_types(
                 result = typed_call!(
                     FAMILY,
                     0x009f_bf00,
-                    crate::dispatch::object_callbacks::e_fail_get_slot(e, this, receiver, fetched)
-                );
+                    crate::dispatch::object_callbacks::e_fail_get_slot(e, this, receiver, fetched); inline);
                 if hr_failed(result) && !hr_failed(kept) && !is_generic_connect_error(result) {
                     kept = result;
                 }
@@ -1027,8 +1023,7 @@ pub fn base_pin_agree_media_type(e: &mut Engine, this: Ptr, receiver: Ptr, media
         return typed_call!(
             FAMILY,
             0x009f_bf00,
-            crate::dispatch::object_callbacks::e_fail_get_slot(e, this, receiver, media_type)
-        );
+            crate::dispatch::object_callbacks::e_fail_get_slot(e, this, receiver, media_type); inline);
     }
     e.with_stack(4, |e, enumerator_slot| {
         let mut result = VFW_E_NO_ACCEPTABLE_TYPES;
@@ -1183,8 +1178,7 @@ pub fn mem_allocator_alloc(e: &mut Engine, this: Ptr) -> u32 {
             typed_call!(
                 FAMILY,
                 0x009f_b170,
-                crate::dispatch::object_callbacks::virtual_free_update_virtual_free(e, this)
-            );
+                crate::dispatch::object_callbacks::virtual_free_update_virtual_free(e, this); inline);
         }
         let mut size = e
             .mem
@@ -1358,8 +1352,7 @@ pub fn base_list_add_tail_list(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
             if typed_call!(
                 FAMILY,
                 0x009f_d270,
-                crate::dispatch::object_callbacks::initialize_2(e, this, Ptr::new(object))
-            )
+                crate::dispatch::object_callbacks::initialize_2(e, this, Ptr::new(object)); inline)
             .is_null()
             {
                 return 0;
@@ -1600,8 +1593,7 @@ pub fn async_output_pin_sync_read_aligned(e: &mut Engine, this: Ptr, sample: Ptr
                 data,
                 Ptr::new(length),
                 s
-            )
-        );
+            ); inline);
         let actual = e.mem.u32(length);
         e.vcall(s, 0x30, &args![actual]);
         result
@@ -1834,8 +1826,7 @@ pub fn async_io_destruct(e: &mut Engine, this: Ptr) {
     typed_call!(
         FAMILY,
         0x009f_d140,
-        crate::dispatch::object_callbacks::clear(e, list)
-    );
+        crate::dispatch::object_callbacks::clear(e, list); inline);
     for offset in [0x7cu32, 0x78, 0x6c, 0x68] {
         typed_call!(
             FAMILY,
@@ -1846,17 +1837,12 @@ pub fn async_io_destruct(e: &mut Engine, this: Ptr) {
     typed_call!(
         FAMILY,
         0x009f_d320,
-        crate::dispatch::object_callbacks::destruct(e, list)
-    );
+        crate::dispatch::object_callbacks::destruct(e, list); inline);
     typed_call!(
         FAMILY,
         0x009f_d320,
-        crate::dispatch::object_callbacks::destruct(e, Ptr::new(base.wrapping_add(0x38)))
-    );
-    e.call(
-        DELETE_CRITICAL_SECTION,
-        &args![Ptr::new(base.wrapping_add(0x1c))],
-    );
+        crate::dispatch::object_callbacks::destruct(e, Ptr::new(base.wrapping_add(0x38))); inline);
+    e.call(DELETE_CRITICAL_SECTION, &args![base.wrapping_add(0x1c)]);
     e.call(DELETE_CRITICAL_SECTION, &args![this]);
 }
 
@@ -1919,8 +1905,7 @@ pub fn async_io_request(
                 e,
                 this,
                 Ptr::new(block)
-            )
-        );
+            ); inline);
         if !hr_failed(hr) {
             return hr;
         }

@@ -44,9 +44,6 @@ pub const IN_PLACE: &[u32] = &[
 
 /// The allocator's free (cdecl).
 pub(super) const FREE: u32 = 0x0040_1030;
-/// The embedded list's sort (thiscall on the list box's +4; its constructor, two
-/// zero words, is done in place).
-const LIST_SORT: u32 = 0x0083_fd60;
 pub(super) const ITEM_DELETE: u32 = 0x0044_59e0;
 /// `ListBoxBase`'s vtable (RTTI `.?AVListBoxBase@@`).
 const LIST_BOX_BASE_VTABLE: u32 = 0x0107_0418;
@@ -790,7 +787,7 @@ pub(super) fn remove_all(e: &mut Engine, of: Of, this: Ptr) {
 pub(super) fn sort(e: &mut Engine, of: Of, this: Ptr, compare: u32) {
     typed_call!(
         crate::dispatch::FAMILY,
-        LIST_SORT,
+        0x0083_fd60,
         crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(
             e,
             Ptr::new(this.addr().wrapping_add(4)),

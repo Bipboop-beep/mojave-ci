@@ -17088,8 +17088,6 @@ const NO_ANIMATION_FORMAT: u32 = 0x0108_4bb8;
 const MAGIC_CASTER_OFFSET: u32 = 0x88;
 /// Magic caster slot `0x40`: sets the spell's magic item.
 const MAGIC_CASTER_SLOT_SET_SPELL: u32 = 0x40;
-/// `00824110`: thiscall on `Actor + 0x94`, takes the spell's magic item.
-const MAGIC_TARGET_FN_824110: u32 = 0x0082_4110;
 /// Actor slot `0x338`: applies the health and fatigue damage and returns
 /// whether it kills (`fn_0089d6f0`).
 const ACTOR_SLOT_APPLY_DAMAGE: u32 = 0x338;
@@ -17744,7 +17742,7 @@ fn hit_me_cast_effect(e: &mut Engine, this: Ptr<Actor>, mut spell: impl FnMut(&m
     let item = if second != 0 { second + 0x18 } else { 0 };
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
-        MAGIC_TARGET_FN_824110,
+        0x0082_4110,
         crate::dispatch::unplaced_b_g1::vats_camera::magic_target_update_effects_of_kind(
             e,
             Ptr::new(this.addr() + 0x94),
@@ -18014,7 +18012,7 @@ fn hit_me_player_spell(e: &mut Engine, s: &mut HitMe) {
     );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
-        MAGIC_TARGET_FN_824110,
+        0x0082_4110,
         crate::dispatch::unplaced_b_g1::vats_camera::magic_target_update_effects_of_kind(
             e,
             Ptr::new(this.addr() + 0x94),

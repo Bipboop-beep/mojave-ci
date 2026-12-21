@@ -60,11 +60,6 @@ layout! {
 }
 
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
-/// `0083fd60`: sorts a topic list.
-const TOPIC_LIST_SORT: u32 = 0x0083_fd60;
-/// The `MenuTopic` destructor body `0083dec0` and constructor `0083db00`.
-const MENU_TOPIC_DESTRUCTOR: u32 = 0x0083_dec0;
-const MENU_TOPIC_CONSTRUCTOR: u32 = 0x0083_db00;
 /// `TESTopicInfo::AddTopicList` (`0061f150`) and `TESTopicInfo::RunResult` (`0061f170`).
 const RUN_RESULT: u32 = 0x0061_f170;
 /// `00619df0` and `00619b20`: bytes of a topic or an info.
@@ -319,7 +314,7 @@ fn report_load(e: &mut Engine, line: u32, form_message: u32, message: u32) {
 pub fn fn_00425ff0(e: &mut Engine, this: Ptr<MenuTopic>, flags: u32) -> Ptr<MenuTopic> {
     typed_call!(
         crate::dispatch::FAMILY,
-        MENU_TOPIC_DESTRUCTOR,
+        0x0083_dec0,
         crate::dispatch::unplaced_b_g1::vats_camera::menu_topic_destruct(e, this)
     );
     if flags & 1 != 0 {
@@ -664,7 +659,7 @@ pub fn menu_topic_manager_initialize(
                     let speaker = e.get(this, MenuTopicManager::pSpeaker);
                     typed_call!(
                         crate::dispatch::FAMILY,
-                        MENU_TOPIC_CONSTRUCTOR,
+                        0x0083_db00,
                         crate::dispatch::unplaced_b_g1::vats_camera::menu_topic_construct(
                             e,
                             Ptr::new(block),
@@ -993,7 +988,7 @@ pub fn menu_topic_manager_fill_topic_list(
                     let speaker = e.get(this, MenuTopicManager::pSpeaker);
                     typed_call!(
                         crate::dispatch::FAMILY,
-                        MENU_TOPIC_CONSTRUCTOR,
+                        0x0083_db00,
                         crate::dispatch::unplaced_b_g1::vats_camera::menu_topic_construct(
                             e,
                             Ptr::new(block),
@@ -1062,7 +1057,7 @@ pub fn menu_topic_manager_fill_topic_list(
         let shown = typed_call!(super::FAMILY, 0x0083_f260, fn_0083f260(e, this));
         typed_call!(
             crate::dispatch::FAMILY,
-            TOPIC_LIST_SORT,
+            0x0083_fd60,
             crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(
                 e,
                 Ptr::new(shown),
@@ -1254,7 +1249,7 @@ pub fn menu_topic_manager_do_speech_challenge_check(
             let quest = e.call(INFO_QUEST, &args![failure, matching]).u32();
             typed_call!(
                 crate::dispatch::FAMILY,
-                MENU_TOPIC_CONSTRUCTOR,
+                0x0083_db00,
                 crate::dispatch::unplaced_b_g1::vats_camera::menu_topic_construct(
                     e,
                     Ptr::new(block),

@@ -266,9 +266,7 @@ pub fn c_media_sample_query_interface_id(e: &mut Engine, this: Ptr, id: Ptr, out
     const INTERFACE_ID_3: u32 = 0x0109_3f14;
     const E_NOINTERFACE: u32 = 0x8000_4002;
     for own in [INTERFACE_ID, INTERFACE_ID_2, INTERFACE_ID_3] {
-        if e.inline_helper()
-            .call(0x009f_9980, &args![id, Ptr::<()>::new(own)])
-            .u32()
+        if engine_core::typed_call!(crate::dispatch::FAMILY, 0x009f_9980, crate::dispatch::unplaced_b_g1::directshow::guid_equal(e, id, Ptr::<()>::new(own)); inline)
             != 0
         {
             return engine_core::typed_call!(
@@ -2368,14 +2366,9 @@ pub fn e_pointer_update_e_pointer(e: &mut Engine, this: Ptr, out: Ptr) -> u32 {
     }
     let name = e.mem.u32(this.addr().wrapping_add(ARGUMENT_2));
     if name != 0 {
-        e.inline_helper().call(
-            0x009f_cff0,
-            &args![
-                Ptr::<()>::new(out.addr().wrapping_add(ARGUMENT_2)),
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x009f_cff0, crate::dispatch::unplaced_b_g1::directshow::wide_string_copy_n(e, Ptr::<()>::new(out.addr().wrapping_add(ARGUMENT_2)),
                 Ptr::<()>::new(name),
-                ARGUMENT_3
-            ],
-        );
+                ARGUMENT_3); inline);
     } else {
         e.mem.set_u16(out.addr().wrapping_add(STEP_2), 0);
     }
@@ -2601,9 +2594,7 @@ pub fn c_async_reader_update_e_pointer(e: &mut Engine, this: Ptr, name: Ptr, out
     while index < count {
         let pin = e.vcall(filter, SLOT_2, &args![index]).u32();
         let pin_name = e.mem.u32(pin.wrapping_add(STEP));
-        if e.inline_helper()
-            .call(0x009f_d030, &args![Ptr::<()>::new(pin_name), name])
-            .i32()
+        if engine_core::typed_call!(crate::dispatch::FAMILY, 0x009f_d030, crate::dispatch::unplaced_b_g1::directshow::wide_string_cmp(e, Ptr::<()>::new(pin_name), name); inline)
             == 0
         {
             let interface = pin.wrapping_add(STEP_2);
@@ -2741,10 +2732,7 @@ pub fn e_pointer_query_e_pointer(e: &mut Engine, this: Ptr, receiver: Ptr, media
         return VFW_E_NOT_STOPPED;
     }
     let pin = Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT_2));
-    let hr = e
-        .inline_helper()
-        .call(0x009f_c0b0, &args![pin, receiver, media_type])
-        .u32();
+    let hr = engine_core::typed_call!(crate::dispatch::FAMILY, 0x009f_c0b0, crate::dispatch::unplaced_b_g1::directshow::base_pin_agree_media_type(e, pin, receiver, media_type); inline);
     if (i32::from_ne_bytes(hr.to_ne_bytes())) < 0 {
         e.vcall(pin.addr(), SLOT, &args![]);
         component_leave(e, section);
@@ -2812,33 +2800,15 @@ pub fn query_argument(e: &mut Engine, this: Ptr, media_type: Ptr) -> u32 {
     let section = e.mem.u32(this.addr().wrapping_add(ARGUMENT));
     component_enter(e, section);
     let owner = Ptr::<()>::new(e.mem.u32(this.addr().wrapping_add(ARGUMENT_2)));
-    let accepted = (e
-        .inline_helper()
-        .call(
-            0x009f_9980,
-            &args![
-                Ptr::<()>::new(owner.addr().wrapping_add(ARGUMENT_3)),
-                media_type
-            ],
-        )
-        .u32()
+    let accepted = (engine_core::typed_call!(crate::dispatch::FAMILY, 0x009f_9980, crate::dispatch::unplaced_b_g1::directshow::guid_equal(e, Ptr::<()>::new(owner.addr().wrapping_add(ARGUMENT_3)),
+                media_type); inline)
         != 0)
         && ({
             let subtype = Ptr::<()>::new(owner.addr().wrapping_add(ARGUMENT_4));
-            (e.inline_helper()
-                .call(0x009f_9980, &args![subtype, Ptr::<()>::new(INTERFACE_ID)])
-                .u32()
+            (engine_core::typed_call!(crate::dispatch::FAMILY, 0x009f_9980, crate::dispatch::unplaced_b_g1::directshow::guid_equal(e, subtype, Ptr::<()>::new(INTERFACE_ID)); inline)
                 != 0)
-                || (e
-                    .inline_helper()
-                    .call(
-                        0x009f_9980,
-                        &args![
-                            subtype,
-                            Ptr::<()>::new(media_type.addr().wrapping_add(ARGUMENT_5))
-                        ],
-                    )
-                    .u32()
+                || (engine_core::typed_call!(crate::dispatch::FAMILY, 0x009f_9980, crate::dispatch::unplaced_b_g1::directshow::guid_equal(e, subtype,
+                            Ptr::<()>::new(media_type.addr().wrapping_add(ARGUMENT_5))); inline)
                     != 0)
         });
     component_leave(e, section);

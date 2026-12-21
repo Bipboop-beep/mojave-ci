@@ -124,8 +124,6 @@ const TILE_SET_INTEGER_VALUE: u32 = 0x0071_5c60;
 /// `00715860` (`thiscall`, `RET 0xc`): the current focus target; `004b71d0` (no
 /// arguments, a `bool`).
 const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
-/// The embedded list's sort (`0083fd60`, `thiscall`, `RET 4`).
-const LIST_SORT: u32 = 0x0083_fd60;
 /// `"_num_filtered"`, `"_current_value"`, `"_SetInCode"`, `"_enabled"`.
 const NUM_FILTERED_TEXT: u32 = 0x0106_f8d0;
 const CURRENT_VALUE_TEXT: u32 = 0x0107_02d8;
@@ -479,7 +477,7 @@ pub fn list_box_item_change_remove_all(e: &mut Engine, this: Ptr<ListBox>) {
 pub fn list_box_item_change_sort(e: &mut Engine, this: Ptr<ListBox>, compare: u32) {
     typed_call!(
         crate::dispatch::FAMILY,
-        LIST_SORT,
+        0x0083_fd60,
         crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(
             e,
             Ptr::new(this.addr() + 4),

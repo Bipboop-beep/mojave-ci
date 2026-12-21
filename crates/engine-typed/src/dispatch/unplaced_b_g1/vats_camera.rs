@@ -18,51 +18,51 @@ const ACTOR_MESSAGE: u32 = 0x0107_8e10;
 const NO_ACTOR_MESSAGE: u32 = 0x0107_8e44;
 const LIST_FULL_MESSAGE: u32 = 0x0107_8e78;
 
-const SETTING_011DB694: u32 = 0x011d_b694;
-const SETTING_011DB6D8: u32 = 0x011d_b6d8;
-const SETTING_011DB6E4: u32 = 0x011d_b6e4;
-const SETTING_011DB714: u32 = 0x011d_b714;
-const SETTING_011DB720: u32 = 0x011d_b720;
-const SETTING_011DB750: u32 = 0x011d_b750;
-const SETTING_011DB75C: u32 = 0x011d_b75c;
-const SETTING_011DB778: u32 = 0x011d_b778;
-const SETTING_011DB79C: u32 = 0x011d_b79c;
-const SETTING_011DB7B4: u32 = 0x011d_b7b4;
-const SETTING_011D1758: u32 = 0x011d_1758;
-const SETTING_011D0DC8: u32 = 0x011d_0dc8;
+const FADE_SECOND_SETTING: u32 = 0x011d_b694;
+const TARGET_DURATION: u32 = 0x011d_b6d8;
+const SCAN_LIMIT: u32 = 0x011d_b6e4;
+const GLOW_FIRST_SETTING: u32 = 0x011d_b714;
+const GLOW_SECOND_SETTING: u32 = 0x011d_b720;
+const TARGET_STRENGTH: u32 = 0x011d_b750;
+const SCAN_INTERVAL: u32 = 0x011d_b75c;
+const GLOW_LEVEL_SETTING: u32 = 0x011d_b778;
+const SCAN_GLOW_SETTING: u32 = 0x011d_b79c;
+const FADE_FIRST_SETTING: u32 = 0x011d_b7b4;
+const BEAM_SETTING: u32 = 0x011d_1758;
+const TOPIC_LEVEL_SETTING: u32 = 0x011d_0dc8;
 
 const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 const HALF_DOUBLE: u32 = 0x0101_1588;
-const EFFECT_VALUE_0101E2BC: u32 = 0x0101_e2bc;
-const SEPARATOR_01012630: u32 = 0x0101_2630;
-const SKIN_TABLE_011F49D8: u32 = 0x011f_49d8;
+const EFFECT_DURATION: u32 = 0x0101_e2bc;
+const NAME_SEPARATOR: u32 = 0x0101_2630;
+const SKIN_RTTI: u32 = 0x011f_49d8;
 const PLAYER: u32 = 0x011d_ea3c;
 const SAVE_LOAD_OBJECT: u32 = 0x011d_e134;
 const SAVE_OPTION: u32 = 0x0107_fabc;
-const CALLBACK_008527D0: u32 = 0x0085_27d0;
+const SAVE_CALLBACK: u32 = 0x0085_27d0;
 
 const SHADER_ON: u32 = 0x0120_07fc;
-const FADE_FLOAT_01201F2C: u32 = 0x0120_1f2c;
-const FADE_COLOR_01201F30: u32 = 0x0120_1f30;
-const FADE_HELD_01201F40: u32 = 0x0120_1f40;
-const FADE_TEXTURE_01201F44: u32 = 0x0120_1f44;
-const FADE_FLOAT_011AE614: u32 = 0x011a_e614;
-const FADE_FLOAT_011AE618: u32 = 0x011a_e618;
-const GLOW_TEXTURE_01200818: u32 = 0x0120_0818;
-const GLOW_FLOAT_012007F0: u32 = 0x0120_07f0;
-const GLOW_FLOAT_011AE5F8: u32 = 0x011a_e5f8;
-const GLOW_FLOAT_012007F4: u32 = 0x0120_07f4;
-const GLOW_BYTE_012007F8: u32 = 0x0120_07f8;
-const GLOW_FLOAT_012007E8: u32 = 0x0120_07e8;
-const GLOW_HELD_01200810: u32 = 0x0120_0810;
-const GLOW_COLOR_01200800: u32 = 0x0120_0800;
-const GLOW_FLOAT_011AE5EC: u32 = 0x011a_e5ec;
-const GLOW_FLOAT_011AE5E8: u32 = 0x011a_e5e8;
-const GLOW_FLOAT_011AE5FC: u32 = 0x011a_e5fc;
-const GLOW_FLOAT_011AE5F0: u32 = 0x011a_e5f0;
-const GLOW_FLOAT_011AE5F4: u32 = 0x011a_e5f4;
-const GLOW_FLAG_012007EC: u32 = 0x0120_07ec;
+const FADE_PROGRESS: u32 = 0x0120_1f2c;
+const FADE_COLOR: u32 = 0x0120_1f30;
+const FADE_HELD: u32 = 0x0120_1f40;
+const FADE_TEXTURE: u32 = 0x0120_1f44;
+const FADE_FIRST: u32 = 0x011a_e614;
+const FADE_SECOND: u32 = 0x011a_e618;
+const GLOW_TEXTURE: u32 = 0x0120_0818;
+const SCAN_WIDTH: u32 = 0x0120_07f0;
+const SCAN_GLOW: u32 = 0x011a_e5f8;
+const SCAN_PROGRESS: u32 = 0x0120_07f4;
+const SCAN_FLAG: u32 = 0x0120_07f8;
+const GLOW_OFFSET: u32 = 0x0120_07e8;
+const GLOW_HELD: u32 = 0x0120_0810;
+const GLOW_COLOR: u32 = 0x0120_0800;
+const GLOW_FIRST: u32 = 0x011a_e5ec;
+const GLOW_SECOND: u32 = 0x011a_e5e8;
+const GLOW_PROGRESS: u32 = 0x011a_e5fc;
+const GLOW_LEVEL: u32 = 0x011a_e5f0;
+const GLOW_SCALE: u32 = 0x011a_e5f4;
+const GLOW_FLAG: u32 = 0x0120_07ec;
 
 // Overridable or still-untyped callees called by address.
 const OVERRIDE_LOCK: u32 = 0x004a_0370;
@@ -242,7 +242,7 @@ fn vats_walk_skins(e: &mut Engine, root: u32, other: u8, mut found: impl FnMut(&
                     let instance = typed_call!(
                         FAMILY,
                         0x0065_3270,
-                        crate::dispatch::scene::cast_if(e, SKIN_TABLE_011F49D8, skin)
+                        crate::dispatch::scene::cast_if(e, SKIN_RTTI, skin)
                     );
                     if instance != 0 {
                         found(e, instance);
@@ -322,8 +322,7 @@ pub fn vats_manager_destruct(e: &mut Engine, this: Ptr) {
     typed_call!(
         FAMILY,
         0x0080_0ed0,
-        crate::dispatch::object_callbacks::update_set_pointer(e, this)
-    );
+        crate::dispatch::object_callbacks::update_set_pointer(e, this); inline);
     for offset in [0x2ccu32, 0x2c4, 0x114] {
         typed_call!(
             FAMILY,
@@ -483,7 +482,7 @@ pub fn vats_scan_update(e: &mut Engine, this: Ptr, now: u32) {
     let limit_slot = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
-        crate::game_update::readers::setting_float(e, SETTING_011DB6E4)
+        crate::game_update::readers::setting_float(e, SCAN_LIMIT)
     );
     let limit = x87_add(x87_load32(e.mem.u32(limit_slot)), e.mem.f64(ONE_DOUBLE));
     if x87_load32(e.mem.u32(at + 0x28c)) > limit {
@@ -492,7 +491,7 @@ pub fn vats_scan_update(e: &mut Engine, this: Ptr, now: u32) {
         let modulus = typed_call!(
             crate::multibound::FAMILY,
             0x0043_d4d0,
-            crate::multibound::getters::setting_value(e, Ptr::new(SETTING_011DB75C))
+            crate::multibound::getters::setting_value(e, Ptr::new(SCAN_INTERVAL))
         );
         let remainder = random.wrapping_rem(e.mem.i32(modulus));
         let next = x87_add(f64::from(remainder), x87_m32(now));
@@ -551,15 +550,14 @@ pub fn vats_set_target(e: &mut Engine, this: Ptr, actor: u32, index: u32, flag: 
     if e.mem.u8(at + 0x129) != 0 && e.mem.u8(at + 0x2b4) == 0 && actor != 0 {
         let root = e.vcall(actor, 0x1d0, &[]).u32();
         if root == typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, at + 8)) {
-            let strength = vats_setting_bits(e, SETTING_011DB750);
-            let duration = vats_setting_bits(e, SETTING_011DB6D8);
+            let strength = vats_setting_bits(e, TARGET_STRENGTH);
+            let duration = vats_setting_bits(e, TARGET_DURATION);
             typed_call!(
                 FAMILY,
                 0x0080_0650,
                 crate::dispatch::runtime_objects::update_timer_read(
                     e, this, duration, strength, 1u32
-                )
-            );
+                ); inline);
         }
     }
     e.mem.set_u8(at + 0x118, flag);
@@ -935,22 +933,18 @@ pub fn vats_apply_fade_shader(
     let at = this.addr();
     let color = vats_system_color_1(e);
     let value = e.mem.u32(at + 0x2bc);
-    e.mem.set_u32(FADE_FLOAT_01201F2C, x87_quiet_bits(value));
-    let value = vats_setting_bits(e, SETTING_011DB7B4);
-    e.mem.set_u32(FADE_FLOAT_011AE614, value);
-    let value = vats_setting_bits(e, SETTING_011DB694);
-    e.mem.set_u32(FADE_FLOAT_011AE618, value);
+    e.mem.set_u32(FADE_PROGRESS, x87_quiet_bits(value));
+    let value = vats_setting_bits(e, FADE_FIRST_SETTING);
+    e.mem.set_u32(FADE_FIRST, value);
+    let value = vats_setting_bits(e, FADE_SECOND_SETTING);
+    e.mem.set_u32(FADE_SECOND, value);
     for (i, &word) in (0u32..).zip(&color) {
-        e.mem.set_u32(FADE_COLOR_01201F30 + 4 * i, word);
+        e.mem.set_u32(FADE_COLOR + 4 * i, word);
     }
     typed_call!(
         crate::ai::FAMILY,
         0x006e_5cc0,
-        crate::ai::movement::ni_pointer_assign(
-            e,
-            Ptr::new(FADE_HELD_01201F40),
-            Ptr::new(at + 0x2c4)
-        )
+        crate::ai::movement::ni_pointer_assign(e, Ptr::new(FADE_HELD), Ptr::new(at + 0x2c4))
     );
     let image = typed_call!(
         crate::scene::FAMILY,
@@ -960,7 +954,7 @@ pub fn vats_apply_fade_shader(
     typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
-        crate::scene::helpers::pointer_assign(e, Ptr::new(FADE_TEXTURE_01201F44), Ptr::new(image))
+        crate::scene::helpers::pointer_assign(e, Ptr::new(FADE_TEXTURE), Ptr::new(image))
     );
     let second = component_element(e, 0xb);
     e.call(OVERRIDE_SWITCH, &args![second, 1u32]);
@@ -989,64 +983,60 @@ pub fn vats_apply_glow_shader(
     typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
-        crate::scene::helpers::pointer_assign(e, Ptr::new(GLOW_TEXTURE_01200818), Ptr::new(image))
+        crate::scene::helpers::pointer_assign(e, Ptr::new(GLOW_TEXTURE), Ptr::new(image))
     );
     if e.mem.u8(at + 0x284) != 0 {
-        let value = vats_setting_bits(e, SETTING_011DB6E4);
-        e.mem.set_u32(GLOW_FLOAT_012007F0, value);
-        let value = vats_setting_bits(e, SETTING_011DB79C);
-        e.mem.set_u32(GLOW_FLOAT_011AE5F8, value);
+        let value = vats_setting_bits(e, SCAN_LIMIT);
+        e.mem.set_u32(SCAN_WIDTH, value);
+        let value = vats_setting_bits(e, SCAN_GLOW_SETTING);
+        e.mem.set_u32(SCAN_GLOW, value);
         let value = e.mem.u32(at + 0x28c);
-        e.mem.set_u32(GLOW_FLOAT_012007F4, x87_quiet_bits(value));
-        e.mem.set_u8(GLOW_BYTE_012007F8, 0);
+        e.mem.set_u32(SCAN_PROGRESS, x87_quiet_bits(value));
+        e.mem.set_u8(SCAN_FLAG, 0);
     } else {
-        e.mem.set_u32(GLOW_FLOAT_012007F0, 0.0f32.to_bits());
-        e.mem.set_u32(GLOW_FLOAT_011AE5F8, 0.0f32.to_bits());
+        e.mem.set_u32(SCAN_WIDTH, 0.0f32.to_bits());
+        e.mem.set_u32(SCAN_GLOW, 0.0f32.to_bits());
         let value = e.mem.u32(MINUS_ONE_FLOAT);
-        e.mem.set_u32(GLOW_FLOAT_012007F4, x87_quiet_bits(value));
+        e.mem.set_u32(SCAN_PROGRESS, x87_quiet_bits(value));
     }
-    e.mem.set_u32(GLOW_FLOAT_012007E8, 0.0f32.to_bits());
+    e.mem.set_u32(GLOW_OFFSET, 0.0f32.to_bits());
     typed_call!(
         crate::ai::FAMILY,
         0x006e_5cc0,
-        crate::ai::movement::ni_pointer_assign(
-            e,
-            Ptr::new(GLOW_HELD_01200810),
-            Ptr::new(at + 0x2c4)
-        )
+        crate::ai::movement::ni_pointer_assign(e, Ptr::new(GLOW_HELD), Ptr::new(at + 0x2c4))
     );
     for (i, &word) in (0u32..).zip(&color) {
-        e.mem.set_u32(GLOW_COLOR_01200800 + 4 * i, word);
+        e.mem.set_u32(GLOW_COLOR + 4 * i, word);
     }
-    let value = vats_setting_bits(e, SETTING_011DB714);
-    e.mem.set_u32(GLOW_FLOAT_011AE5EC, value);
-    let value = vats_setting_bits(e, SETTING_011DB720);
-    e.mem.set_u32(GLOW_FLOAT_011AE5E8, value);
+    let value = vats_setting_bits(e, GLOW_FIRST_SETTING);
+    e.mem.set_u32(GLOW_FIRST, value);
+    let value = vats_setting_bits(e, GLOW_SECOND_SETTING);
+    e.mem.set_u32(GLOW_SECOND, value);
     let sum = x87_add(
-        x87_load32(e.mem.u32(GLOW_FLOAT_011AE5EC)),
+        x87_load32(e.mem.u32(GLOW_FIRST)),
         x87_m32(e.mem.u32(at + 0x2ac)),
     );
-    e.mem.set_u32(GLOW_FLOAT_011AE5EC, x87_store32(sum));
+    e.mem.set_u32(GLOW_FIRST, x87_store32(sum));
     let sum = x87_add(
-        x87_load32(e.mem.u32(GLOW_FLOAT_011AE5E8)),
+        x87_load32(e.mem.u32(GLOW_SECOND)),
         x87_m32(e.mem.u32(at + 0x2b0)),
     );
-    e.mem.set_u32(GLOW_FLOAT_011AE5E8, x87_store32(sum));
+    e.mem.set_u32(GLOW_SECOND, x87_store32(sum));
     if e.mem.u8(at + 0x298) != 0 {
         let half = x87_mul(x87_load32(e.mem.u32(at + 0x2a8)), e.mem.f64(HALF_DOUBLE));
         let scale = x87_add(half, 1.0);
-        let value = x87_mul(scale, x87_m32(e.mem.u32(GLOW_FLOAT_011AE5EC)));
-        e.mem.set_u32(GLOW_FLOAT_011AE5EC, x87_store32(value));
+        let value = x87_mul(scale, x87_m32(e.mem.u32(GLOW_FIRST)));
+        e.mem.set_u32(GLOW_FIRST, x87_store32(value));
         let scale = x87_add(x87_load32(e.mem.u32(at + 0x2a8)), 1.0);
-        let value = x87_mul(scale, x87_m32(e.mem.u32(GLOW_FLOAT_011AE5E8)));
-        e.mem.set_u32(GLOW_FLOAT_011AE5E8, x87_store32(value));
+        let value = x87_mul(scale, x87_m32(e.mem.u32(GLOW_SECOND)));
+        e.mem.set_u32(GLOW_SECOND, x87_store32(value));
     }
     let value = e.mem.u32(at + 0x2c0);
-    e.mem.set_u32(GLOW_FLOAT_011AE5FC, x87_quiet_bits(value));
-    let value = vats_setting_bits(e, SETTING_011DB778);
-    e.mem.set_u32(GLOW_FLOAT_011AE5F0, value);
-    e.mem.set_u32(GLOW_FLOAT_011AE5F4, 1.0f32.to_bits());
-    e.mem.set_u32(GLOW_FLAG_012007EC, u32::from(flag != 0));
+    e.mem.set_u32(GLOW_PROGRESS, x87_quiet_bits(value));
+    let value = vats_setting_bits(e, GLOW_LEVEL_SETTING);
+    e.mem.set_u32(GLOW_LEVEL, value);
+    e.mem.set_u32(GLOW_SCALE, 1.0f32.to_bits());
+    e.mem.set_u32(GLOW_FLAG, u32::from(flag != 0));
 }
 
 // Typed from 00801da0
@@ -1280,7 +1270,7 @@ pub fn debug_table_list_names(e: &mut Engine, this: Ptr, callback: u32) {
                             e,
                             Ptr::new(text),
                             0x200u32,
-                            Ptr::new(SEPARATOR_01012630)
+                            Ptr::new(NAME_SEPARATOR)
                         )
                     );
                 }
@@ -1388,7 +1378,7 @@ pub fn beam_projectile_finish_load_game(e: &mut Engine, this: Ptr, first: u32, s
             0
         };
         if shooter != e.mem.u32(PLAYER) {
-            let value = vats_setting_bits(e, SETTING_011D1758);
+            let value = vats_setting_bits(e, BEAM_SETTING);
             typed_call!(
                 crate::magic::FAMILY,
                 0x0080_fae0,
@@ -1660,7 +1650,7 @@ pub fn magic_target_update_effects_of_kind(e: &mut Engine, this: Ptr, kind: u32)
                 crate::dispatch::lifecycle::get_field_11(e, Ptr::new(effect))
             ) == 0
             {
-                let value = x87_quiet_bits(e.mem.u32(EFFECT_VALUE_0101E2BC));
+                let value = x87_quiet_bits(e.mem.u32(EFFECT_DURATION));
                 typed_call!(
                     crate::magic::FAMILY,
                     0x0080_4560,
@@ -1772,7 +1762,7 @@ pub fn menu_topic_construct(
         let setting = typed_call!(
             crate::multibound::FAMILY,
             0x0043_d4d0,
-            crate::multibound::getters::setting_value(e, Ptr::new(SETTING_011D0DC8))
+            crate::multibound::getters::setting_value(e, Ptr::new(TOPIC_LEVEL_SETTING))
         );
         let topic_text = level <= e.mem.i32(setting)
             && typed_call!(
@@ -1827,8 +1817,7 @@ pub fn menu_topic_construct(
             let text = typed_call!(
                 FAMILY,
                 0x0083_d8b0,
-                crate::dispatch::object_callbacks::initialize(e, Ptr::new(base), stripped)
-            );
+                crate::dispatch::object_callbacks::initialize(e, Ptr::new(base), stripped); inline);
             typed_call!(
                 crate::extra_data::FAMILY,
                 0x0043_8470,
@@ -2181,7 +2170,7 @@ pub fn save_load_manager_init(e: &mut Engine) {
         crate::ai::records::low_process_set_generic_location(
             e,
             Ptr::new(utility),
-            Ptr::new(CALLBACK_008527D0)
+            Ptr::new(SAVE_CALLBACK)
         )
     );
 }

@@ -1,12 +1,12 @@
 //! Differential tests for batches `unplaced-b-005`..`007` (40 DirectShow functions: `009f9980`..`009fe960`).
 
 use engine_core::prelude::*;
-use engine_core::typed::diff::{Case, Input};
+use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::dispatch::unplaced_b_g1::directshow;
 
 use super::{
-    alloc_sentinel, diff_dispatch, diff_dispatch_float, make_obj, make_vtable, map_rdata,
-    register_allocator_stubs, register_win_stubs, write_wide,
+    alloc_sentinel, make_obj, make_vtable, map_rdata, register_allocator_stubs, register_win_stubs,
+    write_wide, DispatchDiff, ROUNDING_BY_THREAD,
 };
 
 const VT_FN: u32 = 0x00fe_6000;
@@ -20,7 +20,8 @@ fn map_ds_globals(e: &mut Engine) {
 
 #[test]
 fn guid_equal_and_media_type_match_diff() {
-    diff_dispatch(entry!(0x009f_9980, directshow::guid_equal(Ptr, Ptr) -> u32))
+    Diff::new(entry!(0x009f_9980, directshow::guid_equal(Ptr, Ptr) -> u32))
+        .dispatch()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c: &Case| {
             let a = e.mem.alloc(16);
@@ -46,10 +47,11 @@ fn guid_equal_and_media_type_match_diff() {
         .run()
         .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_9a80,
         directshow::media_type_matches_partial(Ptr, Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -102,10 +104,11 @@ fn guid_equal_and_media_type_match_diff() {
 
 #[test]
 fn base_filter_join_and_run_diff() {
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_9e50,
         directshow::base_filter_join_graph(Ptr, Ptr, Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -141,10 +144,11 @@ fn base_filter_join_and_run_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_b860,
         directshow::base_filter_run(Ptr, u64) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -187,10 +191,11 @@ fn base_filter_join_and_run_diff() {
 
 #[test]
 fn base_pin_check_segment_construct_diff() {
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_a350,
         directshow::base_pin_check_connect(Ptr, Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c: &Case| {
         let this = alloc_sentinel(e, 0x30);
@@ -207,10 +212,12 @@ fn base_pin_check_segment_construct_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch_float(entry!(
+    Diff::new(entry!(
         0x009f_a520,
         directshow::base_pin_new_segment(Ptr, u32, u32, u32, u32, f64) -> u32
     ))
+    .dispatch()
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c: &Case| {
         let this = alloc_sentinel(e, 0x90);
@@ -226,10 +233,12 @@ fn base_pin_check_segment_construct_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch_float(entry!(
+    Diff::new(entry!(
         0x009f_c890,
         directshow::base_pin_construct(Ptr, Ptr, Ptr, Ptr, u32, Ptr, u32) -> Ptr
     ))
+    .dispatch()
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -247,10 +256,11 @@ fn base_pin_check_segment_construct_diff() {
 
 #[test]
 fn media_sample_release_time_properties_diff() {
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_a5f0,
         directshow::media_sample_release(Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -277,10 +287,11 @@ fn media_sample_release_time_properties_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_a680,
         directshow::media_sample_get_time(Ptr, Ptr, Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 0x10, 0x100, 0x110]), Input::Of(&[0, 1])])
     .setup(|e, c: &Case| {
         let this = alloc_sentinel(e, 0x48);
@@ -297,10 +308,11 @@ fn media_sample_release_time_properties_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_aa20,
         directshow::media_sample_set_properties(Ptr, u32, Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -379,10 +391,11 @@ fn media_sample_release_time_properties_diff() {
 
 #[test]
 fn base_allocator_methods_diff() {
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_aca0,
         directshow::base_allocator_get_properties(Ptr, Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -402,10 +415,11 @@ fn base_allocator_methods_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_ad00,
         directshow::base_allocator_get_buffer(Ptr, Ptr, u32, u32, u32) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -423,6 +437,7 @@ fn base_allocator_methods_diff() {
         let out = alloc_sentinel(e, 4);
         e.register_double(0x00fd_f1c8, move |e, _| {
             // Wake on wait: put sample onto free list so loop terminates on iteration 2.
+            assert_eq!(e.mem.u32(this + 0x28), 1);
             e.mem.set_u32(this + 0x1c, sample);
             e.mem.set_u32(this + 0x20, 1);
             0u32.into_ret()
@@ -432,10 +447,11 @@ fn base_allocator_methods_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_ada0,
         directshow::base_allocator_set_notify(Ptr, Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -453,10 +469,11 @@ fn base_allocator_methods_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_ae30,
         directshow::base_allocator_get_free_count(Ptr, Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -471,10 +488,11 @@ fn base_allocator_methods_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_ae90,
         directshow::base_allocator_commit(Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -496,10 +514,11 @@ fn base_allocator_methods_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_af50,
         directshow::base_allocator_decommit(Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -523,10 +542,11 @@ fn base_allocator_methods_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_b050,
         directshow::base_allocator_set_properties(Ptr, Ptr, Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -558,10 +578,11 @@ fn base_allocator_methods_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_c480,
         directshow::base_allocator_release_buffer(Ptr, Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -596,10 +617,11 @@ fn base_allocator_methods_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_cc60,
         directshow::mem_allocator_alloc(Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -612,7 +634,7 @@ fn base_allocator_methods_diff() {
         e.mem.set_u32(this + 0x2c, 0);
         e.mem.set_u32(this + 0x38, if mode == 0 { 0 } else { 3 });
         e.mem.set_u32(this + 0x3c, 0);
-        e.mem.set_u32(this + 0x40, if mode == 0 { 0 } else { 60 });
+        e.mem.set_u32(this + 0x40, if mode == 0 { 0 } else { 57 });
         e.mem.set_u32(this + 0x44, 16);
         e.mem.set_u32(this + 0x48, 4);
         e.mem.set_u32(this + 0x4c, u32::from(mode != 1));
@@ -629,10 +651,11 @@ fn base_allocator_methods_diff() {
 
 #[test]
 fn filter_mapper_and_register_diff() {
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_b290,
         directshow::filter_mapper_apply(Ptr, Ptr, u32) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -730,19 +753,21 @@ fn filter_mapper_and_register_diff() {
         vec![this]
     };
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_ba40,
         directshow::base_filter_register(Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(move |e, c: &Case| setup_reg(e, c.word(0)))
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_bab0,
         directshow::base_filter_unregister(Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(move |e, c: &Case| setup_reg(e, c.word(0)))
     .run()
@@ -751,10 +776,11 @@ fn filter_mapper_and_register_diff() {
 
 #[test]
 fn enum_and_agree_media_types_diff() {
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_bcc0,
         directshow::enum_media_types_next(Ptr, u32, Ptr, Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -775,6 +801,7 @@ fn enum_and_agree_media_types_diff() {
             if pos >= 2 {
                 return 1u32.into_ret();
             }
+            assert!(pos < 2);
             e.mem.set_u32(a[2], 0x300 + pos);
             0u32.into_ret()
         });
@@ -793,17 +820,33 @@ fn enum_and_agree_media_types_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_bfc0,
         directshow::base_pin_try_media_types(Ptr, Ptr, Ptr, Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
         let mode = c.word(0);
-        let this_vt = make_vtable(e, 0x50, &[(0x30, VT_FN + 16), (0x38, VT_FN + 20)]);
+        let this_vt = make_vtable(
+            e,
+            0x50,
+            &[
+                (0x20, VT_FN + 16),
+                (0x24, VT_FN + 20),
+                (0x28, VT_FN + 20),
+                (0x2c, VT_FN + 20),
+                (0x30, VT_FN + 20),
+            ],
+        );
         let this = make_obj(e, 0x90, this_vt);
-        let recv_vt = make_vtable(e, 0x20, &[(0x10, VT_FN + 24)]);
+        e.mem.set_u32(this + 0x18, 0);
+        let recv_vt = make_vtable(
+            e,
+            0x20,
+            &[(4, VT_FN + 24), (8, VT_FN + 24), (0x10, VT_FN + 24)],
+        );
         let receiver = make_obj(e, 0x20, recv_vt);
         let enum_vt = make_vtable(e, 0x20, &[(0xc, VT_FN), (0x14, VT_FN + 4)]);
         let enumerator = make_obj(e, 0x10, enum_vt);
@@ -836,7 +879,7 @@ fn enum_and_agree_media_types_diff() {
             e.mem.set_u32(a[3], 1);
             0u32.into_ret()
         });
-        // CheckMediaType (+0x30): step 1 returns non-generic error (0x8004020e), step 2 succeeds on mode 2.
+        // Reject the second type with a specific error, then let mode 2 connect.
         e.register_double(VT_FN + 16, move |e, _| {
             let s = e.mem.u32(step_cell);
             if s == 2 {
@@ -855,23 +898,44 @@ fn enum_and_agree_media_types_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_c0b0,
         directshow::base_pin_agree_media_type(Ptr, Ptr, Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
         let mode = c.word(0);
-        let this_vt = make_vtable(e, 0x50, &[(0x30, VT_FN + 16), (0x38, VT_FN + 20)]);
+        let this_vt = make_vtable(
+            e,
+            0x50,
+            &[
+                (0x20, VT_FN + 16),
+                (0x24, VT_FN + 20),
+                (0x28, VT_FN + 20),
+                (0x2c, VT_FN + 20),
+                (0x30, VT_FN + 20),
+            ],
+        );
         let self_iface_vt = make_vtable(e, 0x40, &[(0x30, VT_FN + 4)]);
-        let recv_vt = make_vtable(e, 0x40, &[(0x10, VT_FN + 24), (0x30, VT_FN)]);
+        let recv_vt = make_vtable(
+            e,
+            0x40,
+            &[
+                (4, VT_FN + 24),
+                (8, VT_FN + 24),
+                (0x10, VT_FN + 24),
+                (0x30, VT_FN),
+            ],
+        );
         let enum_vt = make_vtable(
             e,
             0x20,
             &[(0x8, VT_FN + 8), (0xc, VT_FN + 12), (0x14, VT_FN + 28)],
         );
         let this = make_obj(e, 0x90, this_vt);
+        e.mem.set_u32(this + 0x18, 0);
         e.mem.set_u32(this + 0xc, self_iface_vt);
         e.mem.set_u8(this + 0x26, 0);
         let receiver = make_obj(e, 0x20, recv_vt);
@@ -884,7 +948,7 @@ fn enum_and_agree_media_types_diff() {
                 .set_u32(mt + 0x2c + i * 4, if mode == 0 { 0x222 + i } else { 0 });
         }
         let flag_addr = this + 0x26;
-        // Mode 3 mutates [this+0x26] during pass 0 to exercise the reload fix!
+        // The receiver can change which pin supplies the next enumerator.
         e.register_double(VT_FN, move |e, a| {
             if mode == 3 {
                 e.mem.set_u8(flag_addr, 1);
@@ -912,10 +976,11 @@ fn enum_and_agree_media_types_diff() {
 
 #[test]
 fn wide_strings_lists_and_allocator_factory_diff() {
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_cff0,
         directshow::wide_string_copy_n(Ptr, Ptr, u32) -> Ptr
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 3, 8])])
     .setup(|e, c: &Case| {
         let src = write_wide(e, "Hello");
@@ -925,10 +990,11 @@ fn wide_strings_lists_and_allocator_factory_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_d030,
         directshow::wide_string_cmp(Ptr, Ptr) -> i32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c: &Case| {
         let (sa, sb) = match c.word(0) {
@@ -942,10 +1008,11 @@ fn wide_strings_lists_and_allocator_factory_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_d080,
         directshow::wide_string_len(Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c: &Case| {
         let s = if c.word(0) == 0 { "" } else { "FalloutNV" };
@@ -954,10 +1021,11 @@ fn wide_strings_lists_and_allocator_factory_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_d1c0,
         directshow::base_list_find(Ptr, Ptr) -> Ptr
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c: &Case| {
         let list = alloc_sentinel(e, 0x18);
@@ -979,10 +1047,11 @@ fn wide_strings_lists_and_allocator_factory_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_d2d0,
         directshow::base_list_add_tail_list(Ptr, Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -1007,20 +1076,25 @@ fn wide_strings_lists_and_allocator_factory_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_d5a0,
         directshow::create_memory_allocator(Ptr) -> u32
     ))
-    .inputs(&[Input::Of(&[0, 1, 2])])
+    .dispatch()
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
         if c.word(0) == 2 {
             register_allocator_stubs(e, true);
         }
-        // Map CMemAllocator vtables at 01093d28 and 01093cf8 so vcall on interface +0xc works.
+        let mode = c.word(0);
+        e.register_double(0x00fd_f0b4, move |_, _| u32::from(mode != 3).into_ret());
         e.mem.set_u32(0x0109_3cf8, VT_FN);
         e.mem.set_u32(0x0109_3d28 + 0xc, VT_FN + 4);
-        e.register_double(VT_FN, |e, a| {
+        e.register_double(VT_FN, move |e, a| {
+            if mode == 4 {
+                return 0x8000_4002u32.into_ret();
+            }
             e.mem.set_u32(a[2], a[0]);
             0u32.into_ret()
         });
@@ -1054,6 +1128,7 @@ fn async_output_pin_and_io_diff() {
         e.mem.set_u32(reader + 0x40, 0);
         e.mem.set_u32(reader + 0x44, 0);
         e.mem.set_u32(reader + 0x50, 0);
+        e.mem.set_u32(reader + 0x5c, 0);
         e.mem.set_u32(reader + 0x68, 0x7100);
         e.mem.set_u32(reader + 0x6c, 0x7200);
         e.mem.set_u32(reader + 0x70, 0);
@@ -1098,10 +1173,11 @@ fn async_output_pin_and_io_diff() {
         (pin, sample)
     };
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_d7f0,
         directshow::async_output_pin_request(Ptr, Ptr, u32) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(move |e, c: &Case| {
         let mode = c.word(0);
@@ -1111,10 +1187,11 @@ fn async_output_pin_and_io_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_d970,
         directshow::async_output_pin_sync_read_aligned(Ptr, Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(move |e, c: &Case| {
         let mode = c.word(0);
@@ -1124,10 +1201,11 @@ fn async_output_pin_and_io_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_daf0,
         directshow::async_output_pin_wait_for_next(Ptr, u32, Ptr, Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(move |e, c: &Case| {
         let mode = c.word(0);
@@ -1155,10 +1233,11 @@ fn async_output_pin_and_io_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_e090,
         directshow::async_io_length(Ptr, Ptr, Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c: &Case| {
         let vt = make_vtable(e, 0x20, &[(0xc, VT_FN)]);
@@ -1177,10 +1256,11 @@ fn async_output_pin_and_io_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_e570,
         directshow::async_io_wait_for_next(Ptr, u32, Ptr, Ptr, Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -1193,6 +1273,7 @@ fn async_output_pin_and_io_diff() {
         e.mem.set_u32(this + 0x50, 0);
         e.mem.set_u32(this + 0x54, 0);
         e.mem.set_u32(this + 0x58, 0);
+        e.mem.set_u32(this + 0x5c, 0);
         e.mem.set_u32(this + 0x6c, 0x7200);
         e.mem.set_u32(this + 0x74, 0);
         if mode >= 4 {
@@ -1218,6 +1299,7 @@ fn async_output_pin_and_io_diff() {
         e.mem.set_u32(tries, 0);
         e.register_double(0x00fd_f1c8, move |e, _| {
             let n = e.mem.u32(tries);
+            assert!(n < 2, "unexpected retry after timeout");
             e.mem.set_u32(tries, n + 1);
             if mode == 1 || (mode == 3 && n >= 1) {
                 0x102u32.into_ret()
@@ -1233,10 +1315,11 @@ fn async_output_pin_and_io_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_e690,
         directshow::async_io_begin_flush(Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -1272,10 +1355,11 @@ fn async_output_pin_and_io_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_e780,
         directshow::async_io_start_thread(Ptr) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);
@@ -1295,7 +1379,8 @@ fn async_output_pin_and_io_diff() {
     .run()
     .assert_same();
 
-    diff_dispatch(entry!(0x009f_e870, directshow::async_io_destruct(Ptr)))
+    Diff::new(entry!(0x009f_e870, directshow::async_io_destruct(Ptr)))
+        .dispatch()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c: &Case| {
             map_ds_globals(e);
@@ -1325,10 +1410,11 @@ fn async_output_pin_and_io_diff() {
         .run()
         .assert_same();
 
-    diff_dispatch(entry!(
+    Diff::new(entry!(
         0x009f_e960,
         directshow::async_io_request(Ptr, u32, u32, u32, u32, u32, u32, u32) -> u32
     ))
+    .dispatch()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c: &Case| {
         map_ds_globals(e);

@@ -11,7 +11,6 @@ mod vats_camera;
 
 pub(super) const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 pub(super) const SENTINEL_BYTE: u8 = 0x6b;
-pub(super) const SENTINEL_WORD: u32 = 0x6b6b_6b6b;
 
 pub(super) const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 pub(super) const MEMORY_FREE: u32 = 0x00aa_4060;
@@ -48,6 +47,7 @@ pub(super) fn write_wide(e: &mut Engine, s: &str) -> u32 {
 }
 
 pub(super) fn map_rdata(e: &mut Engine) {
+    e.map(0x0126_f000, 0x1000); // CRT uses the unchanged C locale.
     for page in [
         0x0101_1000u32,
         0x0101_2000,
@@ -172,22 +172,15 @@ pub(super) fn register_win_stubs(e: &mut Engine) {
     });
 }
 
-pub(super) fn diff_dispatch(e: (u32, AbiFn)) -> Diff {
-    Diff::new(e)
-        .family(&dispatch::DISPATCH)
-        .family(&leaf::LEAVES)
-        .family(&crt::CRT)
-        .family(&draw_f::DRAW_F)
+trait DispatchDiff {
+    fn dispatch(self) -> Self;
 }
 
-pub(super) fn diff_dispatch_float(e: (u32, AbiFn)) -> Diff {
-    diff_dispatch(e).control_words(ROUNDING_BY_THREAD)
-}
-
-pub(super) fn diff_with_by_addr(e: (u32, AbiFn), by_addr: &[u32]) -> Diff {
-    diff_dispatch(e).goes_by_address(by_addr)
-}
-
-pub(super) fn diff_with_by_addr_float(e: (u32, AbiFn), by_addr: &[u32]) -> Diff {
-    diff_dispatch_float(e).goes_by_address(by_addr)
+impl DispatchDiff for Diff {
+    fn dispatch(self) -> Self {
+        self.family(&dispatch::DISPATCH)
+            .family(&leaf::LEAVES)
+            .family(&crt::CRT)
+            .family(&draw_f::DRAW_F)
+    }
 }
