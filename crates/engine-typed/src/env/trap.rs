@@ -459,7 +459,11 @@ pub fn construct_pair(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 0062e1d0
 pub fn initialize_hits(e: &mut Engine, array: Ptr, count: u32) -> Ptr {
     let buffer = array.addr().wrapping_add(12);
-    e.call(0x0062_e230, &args![array, buffer, count, 16u32]);
+    typed_call!(
+        FAMILY,
+        0x0062_e230,
+        borrow_hit_storage(e, array, buffer, count, 16u32)
+    );
     array
 }
 // Typed from 0062d310
@@ -1133,8 +1137,25 @@ pub fn remove_collidable_entity(e: &mut Engine, listener: Ptr, collidable: Ptr) 
     );
 }
 
+// Typed from 0062e230
+pub fn borrow_hit_storage(
+    e: &mut Engine,
+    array: Ptr,
+    storage: u32,
+    size: u32,
+    capacity: u32,
+) -> Ptr {
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004a_4960,
+        crate::forms::methods::initialize_offset_2(e, array, storage, size, capacity)
+    );
+    array
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0062_e230,borrow_hit_storage(Ptr,u32,u32,u32)->Ptr),
         entry!(0x0062_e350, release_hit_array(Ptr, Ptr)),
         entry!(0x0062_e940, remove_collidable_entity(Ptr, Ptr)),
         entry!(0x0062_e3a0,delete_listener_from_phantom(Ptr,u32)->u32),

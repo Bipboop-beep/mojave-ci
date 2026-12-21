@@ -706,9 +706,16 @@ pub fn hit_array_destructor(e: &mut Engine, this: u32) {
 /// with `00621c40` (`00401050`, the vector constructor iterator). Returns `this`. The FS:[0]
 /// exception frame is not modelled.
 pub fn hit_array_construct(e: &mut Engine, this: u32, value: u32) -> u32 {
-    e.call(
+    engine_core::typed_call!(
+        crate::env::FAMILY,
         0x0062_e230,
-        &args![this, this.wrapping_add(0x10), value, 8u32],
+        crate::env::trap::borrow_hit_storage(
+            e,
+            Ptr::new(this),
+            this.wrapping_add(0x10),
+            value,
+            8u32
+        )
     );
     typed_call!(
         crate::dispatch::FAMILY,

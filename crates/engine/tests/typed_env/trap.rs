@@ -164,16 +164,6 @@ fn listener_fixture(e: &mut Engine, count: u32) -> u32 {
     e.register_double(0x004e_e920, nothing);
     base
 }
-fn hit_array(e: &mut Engine) {
-    e.register(0x0062_e230, |e, a| {
-        assert_eq!(a[1], a[0] + 12);
-        assert_eq!(a[3], 16);
-        e.mem.set_u32(a[0], a[1]);
-        e.mem.set_u32(a[0] + 4, a[2]);
-        e.mem.set_u32(a[0] + 8, 0x8000_0010);
-        a[0].into_ret()
-    });
-}
 fn collector_fixture(e: &mut Engine) -> u32 {
     let router = object(e);
     let allocator = object(e);
@@ -355,7 +345,6 @@ fn update_fixture(e: &mut Engine, mode: u32) -> (u32, u32) {
     e.mem.set_u32(phantom + 0x164, u32::from(mode == 7));
     if mode == 7 {
         collector_fixture(e);
-        hit_array(e);
         e.mem.set_u32(table + 0x44, 0x0f01_2020);
         e.register_double(0x0f01_2020, move |e, a| {
             assert_eq!(a[0], phantom);
@@ -840,10 +829,8 @@ fn reset_pair() {
         .family(&env::ENV)
         .family(&leaf::LEAVES)
         .family(&havok::HAVOK)
-        .setup(|e, _| {
-            hit_array(e);
-            vec![object(e)]
-        })
+        .goes_by_address(&[0x004a_4960])
+        .setup(|e, _| vec![object(e)])
         .run()
         .assert_same();
 }
@@ -853,10 +840,8 @@ fn construct_pair() {
         .family(&env::ENV)
         .family(&leaf::LEAVES)
         .family(&havok::HAVOK)
-        .setup(|e, _| {
-            hit_array(e);
-            vec![object(e)]
-        })
+        .goes_by_address(&[0x004a_4960])
+        .setup(|e, _| vec![object(e)])
         .run()
         .assert_same();
 }
@@ -866,10 +851,8 @@ fn initialize_hits() {
         .family(&env::ENV)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 16, u32::MAX])])
-        .setup(|e, c| {
-            hit_array(e);
-            vec![object(e), c.word(0)]
-        })
+        .goes_by_address(&[0x004a_4960])
+        .setup(|e, c| vec![object(e), c.word(0)])
         .run()
         .assert_same();
 }
@@ -879,10 +862,8 @@ fn reset_all_pairs() {
         .family(&env::ENV)
         .family(&leaf::LEAVES)
         .family(&havok::HAVOK)
-        .setup(|e, _| {
-            hit_array(e);
-            vec![object(e)]
-        })
+        .goes_by_address(&[0x004a_4960])
+        .setup(|e, _| vec![object(e)])
         .run()
         .assert_same();
 }
@@ -892,10 +873,8 @@ fn construct_all_pairs() {
         .family(&env::ENV)
         .family(&leaf::LEAVES)
         .family(&havok::HAVOK)
-        .setup(|e, _| {
-            hit_array(e);
-            vec![object(e)]
-        })
+        .goes_by_address(&[0x004a_4960])
+        .setup(|e, _| vec![object(e)])
         .run()
         .assert_same();
 }
@@ -1308,7 +1287,7 @@ fn remove_body() {
 fn update_trigger() {
     Diff::new(entry!(0x0062_cc90, trap::update_trigger(Ptr, u32) -> u8))
         .trigger_cases()
-        .goes_by_address(&[0x004a_4840])
+        .goes_by_address(&[0x004a_4840, 0x004a_4960])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| {
             let (listener, entry) = update_fixture(e, c.word(0));
@@ -1324,6 +1303,7 @@ fn update_listener() {
         .trigger_cases()
         .goes_by_address(&[0x004a_4840])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
+        .goes_by_address(&[0x004a_4960])
         .setup(|e, c| {
             let (listener, entry) = update_fixture(e, c.word(0));
             let _ = entry;
@@ -1463,4 +1443,36 @@ fn delete_bhk_from_phantom() {
         .setup(|e, c| vec![listener_fixture(e, c.word(0)) + 20, c.word(1)])
         .run()
         .assert_same();
+}
+
+#[test]
+fn borrow_hit_storage() {
+    Diff::new(entry!(0x0062_e230,trap::borrow_hit_storage(Ptr,u32,u32,u32)->Ptr))
+        .family(&engine_typed::forms::FORMS)
+        .inputs(&[
+            Input::Of(&[0, 1, 16, u32::MAX]),
+            Input::Of(&[0, 8, 16, 0x4000_0004]),
+        ])
+        .setup(|e, c| {
+            let array = object(e);
+            vec![array, array + 12, c.word(0), c.word(1)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn hit_storage_borrows_sixteen_inline_slots() {
+    let mut e = Engine::new_untyped_for_test();
+    e.typed_apply_for_test(&engine_core::typed::all_families(), "env,forms");
+    let array = e.mem.alloc(12 + 16 * 16);
+    for count in [0, 1, 16, u32::MAX] {
+        assert_eq!(
+            trap::initialize_hits(&mut e, Ptr::new(array), count).addr(),
+            array
+        );
+        assert_eq!(e.mem.u32(array), array + 12);
+        assert_eq!(e.mem.u32(array + 4), count);
+        assert_eq!(e.mem.u32(array + 8), 0x8000_0010);
+    }
 }

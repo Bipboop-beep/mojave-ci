@@ -297,12 +297,9 @@ fn callbacks_from_004a2cf0() {
     .assert_same();
     Diff::new(entry!(0x004a_4730, lifecycle::bgsdecalmanager_construct(Ptr, u32) -> Ptr))
         .family(&CELL_REFS)
-        .with_method(
-            &[Object(0x14), Word],
-            &[],
-            &[0x0062_e230, 0x0040_1050],
-            false,
-        )
+        .family(&engine_typed::env::ENV)
+        .family(&engine_typed::forms::FORMS)
+        .with_method(&[Object(0x14), Word], &[], &[0x0040_1050], false)
         .run()
         .assert_same();
     Diff::new(entry!(

@@ -4928,9 +4928,10 @@ pub fn explosion_query_in_order(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn explosion_query_field_c(e: &mut Engine, this: Ptr, count: u32) -> Ptr {
     const FIELD_C: u32 = 0xc;
     const ARGUMENT_4: u32 = 0x80;
-    e.call(
+    engine_core::typed_call!(
+        crate::env::FAMILY,
         0x0062_e230,
-        &args![this, this.addr() + FIELD_C, count, ARGUMENT_4],
+        crate::env::trap::borrow_hit_storage(e, this, this.addr() + FIELD_C, count, ARGUMENT_4)
     );
     this
 }

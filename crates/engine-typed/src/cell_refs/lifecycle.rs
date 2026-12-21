@@ -809,7 +809,11 @@ pub fn bgsdecalmanager_construct(e: &mut Engine, this: Ptr, argument: u32) -> Pt
     const ARGUMENT_3: u32 = 8;
     const HIT_CONSTRUCTOR: u32 = 0x004a_3d00;
     let storage = this.addr() + OFFSET_10;
-    e.call(0x0062_e230, &args![this, storage, argument, ARGUMENT_4]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_e230,
+        crate::env::trap::borrow_hit_storage(e, this, storage, argument, ARGUMENT_4)
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0040_1050,

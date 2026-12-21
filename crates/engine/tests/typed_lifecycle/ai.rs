@@ -880,7 +880,9 @@ fn callbacks_from_009a31b0() {
         .assert_same();
     Diff::new(entry!(0x009b_2e30, lifecycle::explosion_query_field_c(Ptr, u32) -> Ptr))
         .family(&AI)
-        .with_method(&[Object(0x10), Word], &[], &[0x0062_e230], false)
+        .family(&engine_typed::env::ENV)
+        .family(&engine_typed::forms::FORMS)
+        .with_method(&[Object(0x10), Word], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(

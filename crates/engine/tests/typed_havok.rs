@@ -23482,6 +23482,8 @@ fn havok_env_camera_caster_pick() {
         Input::Of(&[0, 1]),
     ])
     .max_cases(80)
+    .family(&engine_typed::env::ENV)
+    .goes_by_address(&[0x004a_4960])
     .setup(|e, c| {
         camera_constants(e);
         e.map(0x011d_e000, 0x1000);
@@ -23541,7 +23543,6 @@ fn havok_env_camera_caster_pick() {
         e.register(0x0045_8620, |_, _| Ret::default());
         hit_storage::allocator_fixture(e);
         e.register(0x009b_2ed0, |_, _| Ret::default());
-        e.register(0x0062_e230, |_, _| Ret::default());
         e.register(0x0040_1050, |_, _| Ret::default());
         e.register(0x004a_3e00, |_, _| Ret::default());
         e.register(0x00a2_9680, |_, _| Ret::default());
@@ -23564,10 +23565,11 @@ fn havok_env_camera_all_collector_construct() {
     .ignore_calls(&[0x0062_6790])
     .goes_by_address(&[0x0040_1050])
     .max_cases(1)
+    .family(&engine_typed::env::ENV)
+    .goes_by_address(&[0x004a_4960])
     .setup(|e, _| {
         camera_constants(e);
         let this = block(e, 0x3b0, &[0x5555_5555; 0xec]);
-        e.register(0x0062_e230, |_, _| Ret::default());
         e.register(0x0040_1050, |_, _| Ret::default());
         vec![this]
     })
@@ -23871,9 +23873,10 @@ fn havok_env_camera_hit_array_construct() {
     .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Word])
     .max_cases(20)
+    .family(&engine_typed::env::ENV)
+    .goes_by_address(&[0x004a_4960])
     .setup(|e, c| {
         let this = block(e, 0x400, &[0x5555_5555; 0x100]);
-        e.register(0x0062_e230, |_, _| Ret::default());
         e.register(0x0040_1050, |_, _| Ret::default());
         vec![this, c.word(0)]
     })

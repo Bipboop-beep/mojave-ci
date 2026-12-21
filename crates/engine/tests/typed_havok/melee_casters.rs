@@ -94,6 +94,8 @@ trait PhantomCalls {
 impl PhantomCalls for Diff {
     fn phantom_calls(self) -> Self {
         self.family(&engine_core::typed::leaf::LEAVES)
+            .family(&engine_typed::env::ENV)
+            .goes_by_address(&[0x004a_4960])
             .goes_by_address(&[
                 0x0040_1050,
                 0x0063_3c90,
@@ -115,7 +117,6 @@ fn phantom_setup(e: &mut Engine, fail_size: u32) {
     e.map(0x0104_d000, 4096);
     e.mem.set_u32(0x0104_da48, 0x7f7f_ffee);
     for addr in [
-        0x0062_e230,
         0x0040_1050,
         0x0063_3c90,
         0x0056_e090,
