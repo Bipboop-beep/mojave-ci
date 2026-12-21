@@ -702,16 +702,31 @@ fn moves_the_collision_into_the_world() {
         projectile::fn_009c6160(Ptr<Projectile>, u32)
     ))
     .common()
-    .inputs(&[Input::Word])
+    .goes_by_address(&[0x0062_1480])
+    .inputs(&[Input::Word, Input::Flag])
     .setup(|e, case| {
         world(e);
         let this = projectile(e);
-        // A character controller exists, and the projectile's cell has a world.
-        stub(e, 0x0093_06d0, 0x8100);
+        let has_controller = case.word(1) != 0;
+        stub(e, 0x0093_06d0, if has_controller { 0x8100 } else { 0 });
         stub(e, 0x008d_6f30, 0x8200);
         let world = object(e, 0x40);
         let old_world = object(e, 0x40);
         stub(e, 0x0045_43c0, world);
+        if !has_controller {
+            let collision = object(e, 0x30);
+            let held = object(e, 0x40);
+            let hk_world = e.mem.alloc(0x354);
+            e.mem.set_u32(hk_world + 0x350, old_world);
+            stub(e, 0x004b_5260, collision);
+            stub(e, 0x006f_a820, held);
+            answer(
+                e,
+                held,
+                0x94,
+                if case.word(0) & 1 == 0 { hk_world } else { 0 },
+            );
+        }
         stub(
             e,
             0x0062_1ad0,

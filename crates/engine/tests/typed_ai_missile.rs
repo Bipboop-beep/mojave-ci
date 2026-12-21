@@ -453,8 +453,10 @@ fn impact_handling() {
         });
         e.register_double(0x0046_0140, |_, a| ret(a[0] + 0x10));
         e.register_double(0x004b_5820, |_, _| ret(0xa0));
+        let target = e.mem.alloc(0x14);
+        e.mem.set_u32(target + 0x10, 0x200);
         e.register_double(0x004b_5a80, move |_, _| {
-            ret(if missing_target { 0 } else { 0xb0 })
+            ret(if missing_target { 0 } else { target })
         });
         e.register(0x0043_b4d0, |_, _| ret(1));
         e.register(0x004b_5260, |_, _| ret(0xd0));
@@ -481,7 +483,6 @@ fn impact_handling() {
             0x0044_4d00,
             0x0046_10f0,
             0x005a_e3d0,
-            0x0062_8f30,
             0x005d_e0a0,
             0x0057_5830,
             0x009b_f470,
@@ -511,6 +512,8 @@ fn impact_handling() {
         e.mem.set_u32(this.addr() + 0x88, impact);
         vec![this.addr()]
     })
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
+    .goes_by_address(&[0x0062_8f30])
     .goes_by_address(&[0x004b_5820, 0x009b_7010, 0x00c6_9f50, 0x00c6_a350])
     .goes_by_address(&[0x004b_5260])
     .run()

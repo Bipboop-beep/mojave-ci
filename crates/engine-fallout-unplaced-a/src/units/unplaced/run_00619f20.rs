@@ -122,19 +122,24 @@ pub fn fn_0061a040(e: &mut Engine) {
                     let word = e.mem.u32(entry + 4);
                     let topic = e.mem.u32(entry);
                     e.vcall(topic, 0x128, &args![word, 1u32]);
+                    let entry = topic_entry(e, kind, index as u32);
                     let name = e.mem.u32(entry + 8);
                     let topic = e.mem.u32(entry);
                     e.vcall(topic, 0x134, &args![name]);
+                    let entry = topic_entry(e, kind, index as u32);
                     let name = e.mem.u32(entry + 8);
                     let text = e.call(0x0046_4f30, &args![name, 0u32]).u32();
+                    let entry = topic_entry(e, kind, index as u32);
                     let topic = e.mem.u32(entry);
                     e.call(0x0048_9100, &args![topic + 0x18, text]);
+                    let entry = topic_entry(e, kind, index as u32);
                     let topic = e.mem.u32(entry);
                     let handler = e.mem.u32(0x011c_3f2c);
                     e.call(0x0046_1780, &args![handler, topic]);
                     // JohnnyGuitar NVSE's seam at the call `0x61A243` (its no-op there, its setter
                     // having registered the name, while its row is on).
                     if e.site(0x0061_a243, &[]).is_none() {
+                        let entry = topic_entry(e, kind, index as u32);
                         let topic = e.mem.u32(entry);
                         let name = e.mem.u32(entry + 8);
                         let map = e.mem.u32(0x011c_54c8);

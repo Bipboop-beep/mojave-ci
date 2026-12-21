@@ -511,7 +511,7 @@ fn idle_array_compact_packs_shrinks_and_handles_empty() {
             }
             _ => {
                 // interspersed nulls and non-nulls
-                let items = [0u32, 0x1001, 0, 0x2002, 0x3003, 0];
+                let items = [0x1001u32, 0, 0, 0x2002, 0x3003, 0];
                 for (i, &w) in items.iter().enumerate() {
                     e.mem.set_u32(old + (i as u32) * 4, w);
                 }
@@ -866,7 +866,12 @@ fn topic_find_quest_for_info_handles_null_redirect_and_scan() {
         let e1 = build_quest_entry(e, 0xaa01, &[0x1111], 0);
         let e2 = build_quest_entry(e, 0xaa02, &[0x2222, 0x5555], 0);
         let er = build_quest_entry(e, 0xbb99, &[0x5555], 0);
-        build_list_nodes(e, topic + 0x30, &[e1, e2]);
+        let empty = build_quest_entry(e, 0xaa03, &[], 0);
+        if case.word(0) == 3 {
+            build_list_nodes(e, topic + 0x30, &[empty, e1, e2, 0]);
+        } else {
+            build_list_nodes(e, topic + 0x30, &[e1, e2]);
+        }
         build_list_nodes(e, redirected + 0x30, &[er]);
 
         e.register_double(0x0061_a2d0, move |_, a| {
@@ -975,7 +980,7 @@ fn create_default_topics_populates_tables_and_honors_jg_seam() {
         .family_with_doubles(&FORMS)
         .family_with_doubles(&CRT)
         .family_with_doubles(&SCENE)
-        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .expect_stops(|case| case.word(0) == 3)
         .setup(|e, case| {
             let scenario = case.word(0);
@@ -994,12 +999,27 @@ fn create_default_topics_populates_tables_and_honors_jg_seam() {
             let f134 = VT_BASE + 0x84;
             e.mem.set_u32(vt + 0x128, f128);
             e.mem.set_u32(vt + 0x134, f134);
+            // The kind-zero array may move at any callback. Give each
+            // replacement a distinct editor ID and a fresh topic receiver.
+            let relocate = move |e: &mut Engine, tag: u32| {
+                if scenario != 4 {
+                    return;
+                }
+                let replacement = alloc_sentinel(e, 0x18);
+                let topic = alloc_sentinel(e, 0x48);
+                e.mem.set_u32(topic, vt);
+                e.mem.set_u32(replacement + 0xc, topic);
+                e.mem.set_u32(replacement + 0x14, tag);
+                e.set_global(TOPIC_ARRAYS, replacement);
+            };
             e.register_double(f128, move |e, a| {
                 push_log(e, log, 0x128, a[0], a[1]);
+                relocate(e, 0x128);
                 Ret::default()
             });
             e.register_double(f134, move |e, a| {
                 push_log(e, log, 0x134, a[0], a[1]);
+                relocate(e, 0x134);
                 Ret::default()
             });
 
@@ -1048,13 +1068,18 @@ fn create_default_topics_populates_tables_and_honors_jg_seam() {
                 e.mem.set_u32(a[0], vt);
                 a[0].into_ret()
             });
-            e.register_double(0x0046_4f30, |_, a| a[0].wrapping_add(0x1000).into_ret());
+            e.register_double(0x0046_4f30, move |e, a| {
+                relocate(e, 0x4f30);
+                a[0].wrapping_add(0x1000).into_ret()
+            });
             e.register_double(0x0048_9100, move |e, a| {
                 push_log(e, log, 0x9100, a[0], a[1]);
+                relocate(e, 0x9100);
                 Ret::default()
             });
             e.register_double(0x0046_1780, move |e, a| {
                 push_log(e, log, 0x1780, a[0], a[1]);
+                relocate(e, 0x1780);
                 Ret::default()
             });
             e.register_double(0x0047_0200, move |e, a| {
@@ -1445,7 +1470,7 @@ fn large_array_compact_packs_reallocates_and_handles_empty() {
         let arr = match case.word(0) {
             0 => build_large_array(e, &[0x11, 0x22], 4, 2),
             1 => build_large_array(e, &[0, 0, 0], 4, 2),
-            _ => build_large_array(e, &[0, 0xaa, 0, 0xbb, 0xcc, 0], 6, 2),
+            _ => build_large_array(e, &[0xaa, 0, 0, 0xbb, 0xcc, 0], 6, 2),
         };
         e.register_double(0x0096_afc0, move |e, a| {
             push_log(e, log, 0xafc0, a[0], 0);

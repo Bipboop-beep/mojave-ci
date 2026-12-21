@@ -2377,13 +2377,13 @@ pub fn tesobjectcell_update_extra_list_get_type_1(e: &mut Engine, this: Ptr) {
         crate::extra_data::cell_data::havok_world(e, crate::word_as(list))
     ))
     .ptr::<()>();
-    let object = e.mem.u32(STATIC_OBJECT);
-    if (!extra.is_null()) && (object != 0) {
+    if !extra.is_null() && e.mem.u32(STATIC_OBJECT) != 0 {
         let value = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0054_1c80,
             crate::cell_refs::operations::tesobjectcell_query(e, crate::word_as(extra))
         );
+        let object = e.mem.u32(STATIC_OBJECT);
         engine_core::typed_call!(crate::havok::FAMILY, 0x0062_42f0, crate::havok::unplaced_a_006::fo_island_listener_detach(e, crate::word_as(object), crate::word_as(value)); registers object, value);
     }
     e.call(0x0045_12a0, &args![this, 1u32]);

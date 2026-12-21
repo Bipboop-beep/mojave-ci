@@ -3902,9 +3902,9 @@ pub fn fn_00546950(e: &mut Engine, this: Ptr) -> bool {
 pub fn fn_00546970(e: &mut Engine, this: Ptr<TESObjectCELL>) {
     let list = this.byte_add(EXTRA_DATA_OFFSET);
     let extra = e.call(EXTRA_LIST_GET_TYPE_1, &args![list]).ptr::<()>();
-    let object: u32 = e.global(STATIC_OBJECT);
-    if !extra.is_null() && object != 0 {
+    if !extra.is_null() && e.global::<u32>(STATIC_OBJECT) != 0 {
         let value = e.call(0x0054_1c80, &engine_core::args![extra]).u32();
+        let object: u32 = e.global(STATIC_OBJECT);
         e.call(STATIC_RELEASE_HELPER, &args![object, value]);
     }
     e.call(CELL_SET_STATE, &args![this, 1u32]);
@@ -9569,7 +9569,11 @@ mod tests {
         let helper = wide_object(&mut e);
         e.set_global(STATIC_OBJECT, helper.addr());
         let extra = wide_object(&mut e);
-        answer(&mut e, extra, 0x94, 0x4321);
+        let replacement = wide_object(&mut e).addr();
+        e.register_double(wide(0x94), move |e, _| {
+            e.set_global(STATIC_OBJECT, replacement);
+            0x4321u32.into_ret()
+        });
         let extra_address = extra.addr();
         e.register_double(EXTRA_LIST_GET_TYPE_1, move |_, _| extra_address.into_ret());
         quiet(
@@ -9591,7 +9595,7 @@ mod tests {
         // The object at 011ca088 is told the extra data's value (slot 0x94).
         assert_eq!(
             calls_to(&log, STATIC_RELEASE_HELPER),
-            vec![vec![helper.addr(), 0x4321]]
+            vec![vec![replacement, 0x4321]]
         );
         assert_eq!(
             calls_to(&log, CELL_SET_STATE),

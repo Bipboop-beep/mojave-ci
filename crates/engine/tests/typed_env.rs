@@ -2016,25 +2016,17 @@ fn collision_check_transforms_both_shapes_then_tests_mode_seven() {
         env::loadedareabound::fn_00629930(Ptr, Ptr) -> u32
     ))
     .family(&env::ENV)
+    .family(&engine_typed::havok::HAVOK)
     .family(&engine_typed::cell_refs::CELL_REFS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         const BOUNDS_BYTES: u32 = 0x30;
-        const SHAPE_COMBINE: u32 = 0x0062_8cc0;
         const LANES: u32 = 4;
         let this = e.mem.alloc(BOUNDS_BYTES);
         let other = e.mem.alloc(BOUNDS_BYTES);
         if case.word(0) < LANES {
             e.mem.set_f32(this + 4 * case.word(0), 2.0);
         }
-        e.register(SHAPE_COMBINE, |e, a| {
-            for lane in 0..LANES {
-                let offset = 4 * lane;
-                let mask = e.mem.u32(a[1] + offset) & e.mem.u32(a[2] + offset);
-                e.mem.set_u32(a[0] + offset, mask);
-            }
-            Ret::default()
-        });
         vec![this, other]
     })
     .run()
