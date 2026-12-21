@@ -440,6 +440,7 @@ fn words_add() {
             stand_ins(e);
             vec![array, item]
         })
+        .goes_by_address(&[0x0061_bd20])
         .run()
         .assert_same();
 }
