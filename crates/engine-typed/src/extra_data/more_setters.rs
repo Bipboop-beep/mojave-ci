@@ -83,7 +83,6 @@ const FOLLOWER_SWIM_BREADCRUMBS_INIT: u32 = 0x0043_7c40;
 /// (`thiscall(map, &key, &out, &other)`), and the patrol reference's `GetCanBeUsedBy`
 /// (`thiscall(extra, user)`, a byte).
 const LIST_COUNT: u32 = 0x005a_e380;
-const MENU_TOPIC_FORWARD: u32 = 0x0083_df80;
 const SAID_ONCE_ADD: u32 = 0x005a_e3d0;
 const WATER_ZONE_MAP_KEY: u32 = 0x004b_9ba0;
 const WATER_ZONE_MAP_LOOKUP: u32 = 0x006b_7f20;
@@ -248,9 +247,17 @@ pub fn topic_forward(e: &mut Engine, this: u32, argument: u32) {
     let first = word_at(e, this, 0x14);
     let second = word_at(e, this, 0x28);
     let third = word_at(e, this, 0x18);
-    e.call(
-        MENU_TOPIC_FORWARD,
-        &args![this, first, second, third, argument],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0083_df80,
+        crate::dispatch::unplaced_b_g1::vats_camera::menu_topic_build_responses(
+            e,
+            Ptr::new(this),
+            first,
+            second,
+            third,
+            argument
+        )
     );
 }
 

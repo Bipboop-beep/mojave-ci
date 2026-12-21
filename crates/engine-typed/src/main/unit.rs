@@ -1679,7 +1679,14 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
                     0x0070_5910,
                     crate::interface::interface_cpp::fn_00705910(e)
                 );
-                e.call(0x0080_26b0, &args![object]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0080_26b0,
+                    crate::dispatch::unplaced_b_g1::vats_camera::vats_flush_queries(
+                        e,
+                        Ptr::new(object)
+                    )
+                );
                 if (typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0044_6e10,

@@ -111,7 +111,6 @@ const FIND_FIRST_FILE: u32 = 0x00fd_f070;
 const FIND_NEXT_FILE: u32 = 0x00fd_f068;
 const FIND_CLOSE: u32 = 0x00fd_f064;
 const FILE_ENTRY_COMPARE: u32 = 0x0084_fbe0;
-const LIST_SORT: u32 = 0x0083_fd60;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const SHOW_NOTICE: u32 = 0x0070_52f0;
@@ -1564,7 +1563,15 @@ pub fn fn_00851330(e: &mut Engine, this: Ptr) {
         }
         e.call(FIND_CLOSE, &args![handle]);
         let list = e.mem.u32(this.addr());
-        e.call(LIST_SORT, &args![list, FILE_ENTRY_COMPARE]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0083_fd60,
+            crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(
+                e,
+                Ptr::new(list),
+                FILE_ENTRY_COMPARE
+            )
+        );
         let head = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
         let first = e.mem.u32(head);
         if first != 0 && e.mem.u32(this.addr() + 0x08) <= 1 {

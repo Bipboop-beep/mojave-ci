@@ -41,14 +41,10 @@ const CATEGORY_SKY: u32 = 0x0103_9584;
 const CATEGORY_SYSTEM: u32 = 0x0103_962c;
 const CATEGORY_WATER: u32 = 0x0102_3014;
 const CHECK_QUEST_TARGET_UPDATE: u32 = 0x0095_2c30;
-const CODE_CLEAR_REDEEMED: u32 = 0x00a2_6120;
-const CODE_IS_REDEEMED: u32 = 0x00a2_6020;
-const CODE_SET_REDEEMED: u32 = 0x00a2_6090;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
 const CUSTOM_INI_NAME: u32 = 0x011a_2ff4;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const DEBUG_OBJECT_SECONDS: u32 = 0x0101_8f5c;
-const DEBUG_TEXT_TABLE_LIST: u32 = 0x0080_2880;
 const DEFAULT_ARCHIVE_PROFILE: u32 = 0x0103_9790;
 const DEFAULT_MEM_STATS: u32 = 0x0103_96b0;
 const DEFAULT_PERCENT: u32 = 0x0101_6410;
@@ -90,9 +86,6 @@ const LOADED_AREA_TEXTURE_BYTES: u32 = 0x004a_8bb0;
 const ACTOR_IS_ITEM_EQUIPPED: u32 = 0x0057_5400;
 const NPC_UPDATE_BIPED: u32 = 0x0060_6540;
 const SKY_ACCELERATE_WEATHER_BLEND: u32 = 0x0063_e860;
-const INTERFACE_SET_TIMED_OBJECT: u32 = 0x0080_0ac0;
-const INTERFACE_SELECT_OBJECT: u32 = 0x0080_0d50;
-const INTERFACE_UPDATE_OBJECT: u32 = 0x0080_0e50;
 const PLAYER_SET_MODE: u32 = 0x0096_1e30;
 const FORMAT_BYTES: u32 = 0x0103_96d8;
 const FORMAT_IS_CODE_REDEEMED: u32 = 0x0103_d0e0;
@@ -3433,7 +3426,15 @@ pub fn select_debug_text(e: &mut Engine, a: ScriptArgs) -> bool {
                 crate::scripts::methods::tesscriptfunctions_read_global(e)
             );
             if e.mem.u8(name.addr()) == 0 {
-                e.call(DEBUG_TEXT_TABLE_LIST, &args![table, CONSOLE_PRINT]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0080_2880,
+                    crate::dispatch::unplaced_b_g1::vats_camera::debug_table_list_names(
+                        e,
+                        Ptr::new(table),
+                        CONSOLE_PRINT
+                    )
+                );
             } else {
                 let value = e.mem.u32(value.addr());
                 engine_core::typed_call!(
@@ -3866,9 +3867,16 @@ pub fn set_timed_object(e: &mut Engine, a: ScriptArgs) -> bool {
             0x0070_5910,
             crate::interface::interface_cpp::fn_00705910(e)
         );
-        e.call(
-            INTERFACE_SET_TIMED_OBJECT,
-            &args![target, a.this_obj, ticks, 0u32],
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0080_0ac0,
+            crate::dispatch::unplaced_b_g1::vats_camera::vats_set_target(
+                e,
+                Ptr::new(target),
+                a.this_obj.addr(),
+                ticks,
+                0u8
+            )
         );
         set_interface_object_word(e, 0);
     }
@@ -3891,13 +3899,29 @@ pub fn set_interface_object(e: &mut Engine, a: ScriptArgs) -> bool {
             0x0070_5910,
             crate::interface::interface_cpp::fn_00705910(e)
         );
-        e.call(INTERFACE_SELECT_OBJECT, &args![target, a.this_obj]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0080_0d50,
+            crate::dispatch::unplaced_b_g1::vats_camera::vats_add_actor(
+                e,
+                Ptr::new(target),
+                a.this_obj
+            )
+        );
         let target = engine_core::typed_call!(
             crate::interface::FAMILY,
             0x0070_5910,
             crate::interface::interface_cpp::fn_00705910(e)
         );
-        e.call(INTERFACE_UPDATE_OBJECT, &args![target, a.this_obj]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0080_0e50,
+            crate::dispatch::unplaced_b_g1::vats_camera::vats_select_actor(
+                e,
+                Ptr::new(target),
+                a.this_obj
+            )
+        );
         set_interface_object_word(e, 1);
     }
     true
@@ -3919,7 +3943,17 @@ pub fn clear_interface_object(e: &mut Engine, a: ScriptArgs) -> bool {
             0x0070_5910,
             crate::interface::interface_cpp::fn_00705910(e)
         );
-        e.call(INTERFACE_SET_TIMED_OBJECT, &args![target, 0u32, 0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0080_0ac0,
+            crate::dispatch::unplaced_b_g1::vats_camera::vats_set_target(
+                e,
+                Ptr::new(target),
+                0u32,
+                0u32,
+                0u8
+            )
+        );
         let target = engine_core::typed_call!(
             crate::interface::FAMILY,
             0x0070_5910,
@@ -4628,7 +4662,11 @@ pub fn script_is_code_redeemed_function(e: &mut Engine, a: ScriptArgs) -> u8 {
         0x00a2_5920,
         crate::dispatch::operations::initialize_globals_3(e)
     );
-    let redeemed = e.call(CODE_IS_REDEEMED, &args![records, text]).u8();
+    let redeemed = u8::from(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_6020,
+        crate::dispatch::unplaced_b_g1::input_rumble::redeemed_content_is_set(e, records, text)
+    ));
     let answer = if redeemed != 0 { TEXT_YES } else { TEXT_NO };
     let line = e.mem.alloc(200);
     e.call(
@@ -4653,7 +4691,11 @@ pub fn set_command_code(e: &mut Engine, a: ScriptArgs) -> u8 {
         0x00a2_5920,
         crate::dispatch::operations::initialize_globals_3(e)
     );
-    let known = e.call(CODE_SET_REDEEMED, &args![records, text]).u8();
+    let known = u8::from(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_6090,
+        crate::dispatch::unplaced_b_g1::input_rumble::redeemed_content_set(e, records, text)
+    ));
     e.mem
         .set_f64(a.result.addr(), if known != 0 { 1.0 } else { 0.0 });
     e.mem.free(text);
@@ -4670,7 +4712,11 @@ pub fn clear_command_code(e: &mut Engine, a: ScriptArgs) -> bool {
         0x00a2_5920,
         crate::dispatch::operations::initialize_globals_3(e)
     );
-    e.call(CODE_CLEAR_REDEEMED, &args![records, text]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_6120,
+        crate::dispatch::unplaced_b_g1::input_rumble::redeemed_content_clear(e, records, text)
+    );
     e.mem.free(text);
     true
 }

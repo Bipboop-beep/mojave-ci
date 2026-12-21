@@ -326,9 +326,15 @@ pub fn fn_0083db00(
             .u32();
         let current_info = e.get(this, MenuTopic::pInfo);
         if final_quest == info_quest && final_topic == owner_topic {
-            fn_0083df80(e, this, final_quest, final_topic, current_info, speaker);
+            e.call(
+                0x0083_df80,
+                &args![this, final_quest, final_topic, current_info, speaker],
+            );
         } else {
-            fn_0083df80(e, this, info_quest, owner_topic, current_info, speaker);
+            e.call(
+                0x0083_df80,
+                &args![this, info_quest, owner_topic, current_info, speaker],
+            );
         }
     }
 

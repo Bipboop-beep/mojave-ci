@@ -58,6 +58,8 @@ mod tile_menu;
 mod tile_rect;
 #[path = "typed_dispatch/tile_text.rs"]
 mod tile_text;
+#[path = "typed_dispatch/unplaced_b_g1/mod.rs"]
+mod unplaced_b_g1;
 #[path = "typed_dispatch/unplaced_b_g2.rs"]
 mod unplaced_b_g2;
 #[path = "typed_dispatch/xui.rs"]
@@ -74,6 +76,8 @@ mod crt_fixture;
 mod printf_fixture;
 #[path = "typed_dispatch/settings.rs"]
 mod settings;
+#[path = "speedtree/trig_fixture.rs"]
+mod trig_fixture;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input, Value};

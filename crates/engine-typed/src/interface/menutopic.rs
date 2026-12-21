@@ -22,14 +22,26 @@ layout! {
     /// `MenuTopic` (Xbox PDB), 0x2c bytes (the PC code allocates 0x2c); the fields this
     /// unit reads.
     pub struct MenuTopic: 0x2c {
+        /// `bTopicIsChoice` (Xbox PDB).
+        0x08 bTopicIsChoice: u8,
+        /// `bInfoRefusal` (Xbox PDB).
+        0x09 bInfoRefusal: u8,
+        /// `bPersuasion` (Xbox PDB).
+        0x0a bPersuasion: u8,
         /// `pQuest` (Xbox PDB): `TESQuest*`.
         0x14 pQuest: u32,
         /// `pInfo` (Xbox PDB): `TESTopicInfo*`.
         0x18 pInfo: u32,
+        /// `pOrigTopic` (Xbox PDB): `TESTopic*`.
+        0x1c pOrigTopic: u32,
         /// `pCurrentResponse` (Xbox PDB): `BSSimpleList<DialogueResponse *>*`.
         0x20 pCurrentResponse: u32,
         /// `bGeneralTopic` (Xbox PDB).
         0x24 bGeneralTopic: u8,
+        /// `bTopicIsNew` (Xbox PDB).
+        0x25 bTopicIsNew: u8,
+        /// `pTopic` (Xbox PDB): `TESTopic*`.
+        0x28 pTopic: u32,
     }
 
     /// `MenuTopicManager` (Xbox PDB), 0x18 bytes (the PC code allocates 0x18).
@@ -48,11 +60,6 @@ layout! {
 }
 
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
-/// `0083fd60`: sorts a topic list.
-const TOPIC_LIST_SORT: u32 = 0x0083_fd60;
-/// The `MenuTopic` destructor body `0083dec0` and constructor `0083db00`.
-const MENU_TOPIC_DESTRUCTOR: u32 = 0x0083_dec0;
-const MENU_TOPIC_CONSTRUCTOR: u32 = 0x0083_db00;
 /// `TESTopicInfo::AddTopicList` (`0061f150`) and `TESTopicInfo::RunResult` (`0061f170`).
 const RUN_RESULT: u32 = 0x0061_f170;
 /// `00619df0` and `00619b20`: bytes of a topic or an info.
@@ -305,7 +312,11 @@ fn report_load(e: &mut Engine, line: u32, form_message: u32, message: u32) {
 /// flags): runs the destructor body and frees the topic (`00401030`) when bit 0 of the flags is
 /// set. Returns `this`.
 pub fn fn_00425ff0(e: &mut Engine, this: Ptr<MenuTopic>, flags: u32) -> Ptr<MenuTopic> {
-    e.call(MENU_TOPIC_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0083_dec0,
+        crate::dispatch::unplaced_b_g1::vats_camera::menu_topic_destruct(e, this)
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,
@@ -646,11 +657,20 @@ pub fn menu_topic_manager_initialize(
                 .addr();
                 let greeting = if block != 0 {
                     let speaker = e.get(this, MenuTopicManager::pSpeaker);
-                    e.call(
-                        MENU_TOPIC_CONSTRUCTOR,
-                        &args![block, quest, topic, info, speaker, 0u32],
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0083_db00,
+                        crate::dispatch::unplaced_b_g1::vats_camera::menu_topic_construct(
+                            e,
+                            Ptr::new(block),
+                            quest,
+                            topic,
+                            info,
+                            speaker,
+                            false
+                        )
                     )
-                    .u32()
+                    .addr()
                 } else {
                     0
                 };
@@ -966,11 +986,21 @@ pub fn menu_topic_manager_fill_topic_list(
                 let made = if block != 0 {
                     let flag = u32::from(e.mem.u8(found));
                     let speaker = e.get(this, MenuTopicManager::pSpeaker);
-                    e.call(
-                        MENU_TOPIC_CONSTRUCTOR,
-                        &args![block, quest, topic, info, speaker, flag],
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0083_db00,
+                        crate::dispatch::unplaced_b_g1::vats_camera::menu_topic_construct(
+                            e,
+                            Ptr::new(block),
+                            quest,
+                            topic,
+                            info,
+                            speaker,
+                            crate::word_as(flag)
+                        );
+                        words block, quest, topic, info, speaker, flag
                     )
-                    .u32()
+                    .addr()
                 } else {
                     0
                 };
@@ -1025,7 +1055,15 @@ pub fn menu_topic_manager_fill_topic_list(
     });
     if keep_order == 0 {
         let shown = typed_call!(super::FAMILY, 0x0083_f260, fn_0083f260(e, this));
-        e.call(TOPIC_LIST_SORT, &args![shown, 0x0083_f110u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0083_fd60,
+            crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(
+                e,
+                Ptr::new(shown),
+                0x0083_f110u32
+            )
+        );
     }
 }
 
@@ -1209,11 +1247,20 @@ pub fn menu_topic_manager_do_speech_challenge_check(
         .addr();
         let made = if block != 0 {
             let quest = e.call(INFO_QUEST, &args![failure, matching]).u32();
-            e.call(
-                MENU_TOPIC_CONSTRUCTOR,
-                &args![block, quest, failure, matching, speaker(e), 0u32],
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0083_db00,
+                crate::dispatch::unplaced_b_g1::vats_camera::menu_topic_construct(
+                    e,
+                    Ptr::new(block),
+                    quest,
+                    failure,
+                    matching,
+                    speaker(e),
+                    false
+                )
             )
-            .u32()
+            .addr()
         } else {
             0
         };

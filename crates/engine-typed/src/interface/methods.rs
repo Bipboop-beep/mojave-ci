@@ -2828,9 +2828,17 @@ pub fn fo_rendered_terminal_release_static_geometry(e: &mut Engine) {
 // Typed from 00801420
 pub fn fovatseffectmanager_invoke_draw(e: &mut Engine, this: Ptr, flag: u8, word: u32) {
     if e.mem.u32(this.addr()) == 0 {
-        e.call(0x0080_1450, &args![this, u32::from(flag), word]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0080_1450,
+            crate::dispatch::unplaced_b_g1::vats_camera::vats_draw_target(e, this, flag, word)
+        );
     } else {
-        e.call(0x0080_1880, &args![this]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0080_1880,
+            crate::dispatch::unplaced_b_g1::vats_camera::vats_draw_list(e, this)
+        );
     }
 }
 

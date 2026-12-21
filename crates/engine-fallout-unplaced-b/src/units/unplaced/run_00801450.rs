@@ -195,7 +195,7 @@ pub fn fn_00801450(e: &mut Engine, this: Ptr, flag: u8, mode: u32) {
         return;
     }
     if switches_parts(e, at, flag, mode) {
-        fn_00801da0(e, this);
+        e.call(0x0080_1da0, &args![this]);
     }
     e.call(OBJECT_0043C4B0, &[]);
     let source = e.call(OBJECT_0045C670, &[]).u32();
@@ -260,7 +260,7 @@ pub fn fn_00801450(e: &mut Engine, this: Ptr, flag: u8, mode: u32) {
     e.call(SET_004A0FD0, &args![accumulator, 0u32]);
     e.call(SET_004FB0B0, &args![accumulator, 0u32]);
     if switches_parts(e, at, flag, mode) {
-        fn_008022c0(e, this);
+        e.call(0x0080_22c0, &args![this]);
     }
 }
 

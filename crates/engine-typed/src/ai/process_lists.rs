@@ -3229,7 +3229,6 @@ pub fn remove_actor_crimes(e: &mut Engine, this: Ptr, actor: u32) {
 /// package's crime test and removal (`009ec810`, `009ec850`) and the package the actor runs
 /// (`009344a0`).
 const ALARM_DISTANCE_SETTING: u32 = 0x011c_dbec;
-const LIST_SORT: u32 = 0x0083_fd60;
 
 /// Whether `actor` is within the alarm distance of `reference`: `005723b0` (the distance
 /// between two references) is not above the integer setting.
@@ -3443,7 +3442,15 @@ pub fn send_actors_yell_alarm(e: &mut Engine, this: Ptr, reference: u32, nodes: 
             list_push_value(e, list, actor);
         }
     }
-    e.call(LIST_SORT, &args![list, 0x0097_0ee0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0083_fd60,
+        crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(
+            e,
+            Ptr::new(list),
+            0x0097_0ee0u32
+        )
+    );
     list
 }
 
@@ -4902,7 +4909,15 @@ pub fn actors_detecting_reference(e: &mut Engine, this: Ptr, reference: u32) -> 
         index = index.wrapping_add(1);
     }
     if list != 0 {
-        e.call(LIST_SORT, &args![list, 0x0097_0ee0u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0083_fd60,
+            crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(
+                e,
+                Ptr::new(list),
+                0x0097_0ee0u32
+            )
+        );
     }
     list
 }

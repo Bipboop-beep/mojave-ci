@@ -118,7 +118,6 @@ const CLAMP: u32 = 0x0040_ebd0;
 const MENU_SHOWN: u32 = 0x0059_bb30;
 const ACTOR_MODE: u32 = 0x0042_5fd0;
 const LIST_COUNT: u32 = 0x005a_e380;
-const LIST_SORT: u32 = 0x0083_fd60;
 const COMPASS_ORDER: u32 = 0x0077_b300;
 const PROCESS_ACTIVE: u32 = 0x0045_0ff0;
 const ENTRY_POINT: u32 = 0x005e_58f0;
@@ -912,7 +911,15 @@ pub fn update_compass(
     let mut count = e.call(LIST_COUNT, &args![vats]).u32();
     let all = e.call(LIST_COUNT, &args![vats]).u32();
     if all > setting(e, TICK_CAP) as u32 {
-        e.call(LIST_SORT, &args![vats, COMPASS_ORDER]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0083_fd60,
+            crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(
+                e,
+                Ptr::new(vats),
+                COMPASS_ORDER
+            )
+        );
         count = setting(e, TICK_CAP) as u32;
     }
     while vats != 0

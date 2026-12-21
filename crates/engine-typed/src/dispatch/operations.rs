@@ -19,9 +19,21 @@ pub fn invoke_check(e: &mut Engine, this: Ptr, first: u32, texture: u32, third: 
         return;
     }
     if e.mem.u8(at + FIELD_2B4) != 0 {
-        e.call(0x0080_1ad0, &args![this, first, texture, third, flag]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0080_1ad0,
+            crate::dispatch::unplaced_b_g1::vats_camera::vats_apply_fade_shader(
+                e, this, first, texture, third, flag
+            )
+        );
     } else {
-        e.call(0x0080_1bb0, &args![this, first, texture, third, flag]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0080_1bb0,
+            crate::dispatch::unplaced_b_g1::vats_camera::vats_apply_glow_shader(
+                e, this, first, texture, third, flag
+            )
+        );
     }
 }
 
@@ -200,17 +212,20 @@ pub fn query_interface_id(e: &mut Engine, media_type: Ptr) -> u32 {
     const INTERFACE_ID: u32 = 0x0109_3f04;
     const ARGUMENT: u32 = 0x2c;
     let any = Ptr::<()>::new(INTERFACE_ID);
-    if (e.call(0x009f_9980, &args![media_type, any]).u32() == 0)
-        && (e
-            .call(
-                0x009f_9980,
-                &args![
-                    Ptr::<()>::new(media_type.addr().wrapping_add(ARGUMENT)),
-                    any
-                ],
+    if (engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_9980,
+        crate::dispatch::unplaced_b_g1::directshow::guid_equal(e, media_type, any)
+    ) == 0)
+        && (engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x009f_9980,
+            crate::dispatch::unplaced_b_g1::directshow::guid_equal(
+                e,
+                Ptr::<()>::new(media_type.addr().wrapping_add(ARGUMENT)),
+                any
             )
-            .u32()
-            == 0)
+        ) == 0)
     {
         return 0;
     }
@@ -351,7 +366,16 @@ pub fn e_pointer_update_e_pointer(e: &mut Engine, this: Ptr, out: Ptr) -> u32 {
     }
     let name = e.mem.u32(this.addr().wrapping_add(ARGUMENT));
     if name != 0 {
-        e.call(0x009f_cff0, &args![out, Ptr::<()>::new(name), ARGUMENT_3]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x009f_cff0,
+            crate::dispatch::unplaced_b_g1::directshow::wide_string_copy_n(
+                e,
+                out,
+                Ptr::<()>::new(name),
+                ARGUMENT_3
+            )
+        );
     } else {
         e.mem.set_u16(out.addr(), 0);
     }
@@ -857,9 +881,13 @@ pub fn c_mem_allocator_destruct_2(e: &mut Engine, this: Ptr) {
         .set_u32(this.addr().wrapping_add(0), MEM_ALLOCATOR_VTABLE);
     e.mem
         .set_u32(this.addr().wrapping_add(ARGUMENT), MEM_ALLOCATOR_VTABLE_C);
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_af50,
-        &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT))],
+        crate::dispatch::unplaced_b_g1::directshow::base_allocator_decommit(
+            e,
+            Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT))
+        )
     );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -1106,9 +1134,11 @@ pub fn e_pointer_update_e_pointer_2(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr
     if out.is_null() {
         return E_POINTER;
     }
-    if e.call(0x009f_9980, &args![id, Ptr::<()>::new(INTERFACE_ID)])
-        .u32()
-        != 0
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_9980,
+        crate::dispatch::unplaced_b_g1::directshow::guid_equal(e, id, Ptr::<()>::new(INTERFACE_ID))
+    ) != 0
     {
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
@@ -1268,7 +1298,11 @@ pub fn get_u32_6(e: &mut Engine, this: Ptr) -> u32 {
 pub fn clear_2(e: &mut Engine, this: Ptr, pin: Ptr) -> u32 {
     const ARGUMENT: u32 = 0xa0;
     e.mem.set_u32(this.addr().wrapping_add(ARGUMENT), 0);
-    e.call(0x009f_a350, &args![this, pin]).u32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_a350,
+        crate::dispatch::unplaced_b_g1::directshow::base_pin_check_connect(e, this, pin)
+    )
 }
 
 // Typed from 009fd460
@@ -1305,9 +1339,11 @@ pub fn e_pointer_update_e_pointer_3(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr
     if out.is_null() {
         return E_POINTER;
     }
-    if e.call(0x009f_9980, &args![id, Ptr::<()>::new(INTERFACE_ID)])
-        .u32()
-        != 0
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_9980,
+        crate::dispatch::unplaced_b_g1::directshow::guid_equal(e, id, Ptr::<()>::new(INTERFACE_ID))
+    ) != 0
     {
         e.mem.set_u32(this.addr().wrapping_add(ARGUMENT), 1);
         return engine_core::typed_call!(
@@ -1400,14 +1436,22 @@ pub fn query_argument_2(
 pub fn query_argument_3(e: &mut Engine, this: Ptr, out: Ptr, word_2: Ptr) -> u32 {
     const ARGUMENT: u32 = 0xa4;
     let reader = Ptr::<()>::new(e.mem.u32(this.addr().wrapping_add(ARGUMENT)));
-    e.call(0x009f_e090, &args![reader, out, word_2]).u32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_e090,
+        crate::dispatch::unplaced_b_g1::directshow::async_io_length(e, reader, out, word_2)
+    )
 }
 
 // Typed from 009fdbb0
 pub fn query_argument_4(e: &mut Engine, this: Ptr) -> u32 {
     const ARGUMENT: u32 = 0xa4;
     let reader = Ptr::<()>::new(e.mem.u32(this.addr().wrapping_add(ARGUMENT)));
-    e.call(0x009f_e690, &args![reader]).u32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_e690,
+        crate::dispatch::unplaced_b_g1::directshow::async_io_begin_flush(e, reader)
+    )
 }
 
 // Typed from 009fdbd0
@@ -1462,9 +1506,13 @@ pub fn c_async_reader_destruct(e: &mut Engine, this: Ptr) {
             crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_4)))
         )
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_e870,
-        &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_5))],
+        crate::dispatch::unplaced_b_g1::directshow::async_io_destruct(
+            e,
+            Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_5))
+        )
     );
     e.call(
         0x00fd_f058,
@@ -1617,9 +1665,11 @@ pub fn c_async_output_pin_construct(
     const ASYNC_OUTPUT_PIN_VTABLE_18: u32 = 0x0109_3d84;
     const ARGUMENT_5: u32 = 0xa4;
     let pin = Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT));
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_c890,
-        &args![
+        crate::dispatch::unplaced_b_g1::directshow::base_pin_construct(
+            e,
             pin,
             Ptr::<()>::NULL,
             filter,
@@ -1627,7 +1677,7 @@ pub fn c_async_output_pin_construct(
             status,
             Ptr::<()>::new(NAME_STRING),
             1u32
-        ],
+        )
     );
     e.mem.set_u32(
         this.addr().wrapping_add(ARGUMENT),
@@ -1902,14 +1952,24 @@ pub fn initialize_globals_2(e: &mut Engine) {
     if e.mem.u32(SINGLETON) == 0 {
         let block = e.call(0x00aa_3e40, &args![MEMORY_MANAGER, ARGUMENT]).u32();
         let object = if block != 0 {
-            e.call(0x00a2_59b0, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a2_59b0,
+                crate::dispatch::unplaced_b_g1::input_rumble::platform_singleton_construct(
+                    e, block
+                )
+            )
         } else {
             0u32
         };
         e.mem.set_u32(SINGLETON, object);
     }
     let singleton = e.mem.u32(SINGLETON);
-    e.call(0x00a2_5de0, &args![singleton]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_5de0,
+        crate::dispatch::unplaced_b_g1::input_rumble::platform_empty_method_10(e, singleton)
+    );
 }
 
 // Typed from 00a25920
@@ -1920,7 +1980,13 @@ pub fn initialize_globals_3(e: &mut Engine) -> u32 {
     if e.mem.u32(SINGLETON) == 0 {
         let block = e.call(0x00aa_3e40, &args![MEMORY_MANAGER, ARGUMENT]).u32();
         let object = if block != 0 {
-            e.call(0x00a2_59b0, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a2_59b0,
+                crate::dispatch::unplaced_b_g1::input_rumble::platform_singleton_construct(
+                    e, block
+                )
+            )
         } else {
             0u32
         };
@@ -1931,7 +1997,11 @@ pub fn initialize_globals_3(e: &mut Engine) -> u32 {
 
 // Typed from 00a26220
 pub fn query_4(e: &mut Engine, this: u32) -> u32 {
-    e.call(0x00a2_6240, &args![this]).u32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_6240,
+        crate::dispatch::unplaced_b_g1::input_rumble::node_list_destruct(e, this)
+    )
 }
 
 // Typed from 00a5b660

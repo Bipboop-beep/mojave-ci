@@ -26,15 +26,9 @@ fn component_enumerator_lookup(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr, own
     if out.is_null() {
         return E_POINTER;
     }
-    if (e
-        .inline_helper()
-        .call(0x009f_9980, &args![id, Ptr::<()>::new(own)])
-        .u32()
+    if (engine_core::typed_call!(crate::dispatch::FAMILY, 0x009f_9980, crate::dispatch::unplaced_b_g1::directshow::guid_equal(e, id, Ptr::<()>::new(own)); inline)
         == 0)
-        && (e
-            .inline_helper()
-            .call(0x009f_9980, &args![id, Ptr::<()>::new(INTERFACE_ID)])
-            .u32()
+        && (engine_core::typed_call!(crate::dispatch::FAMILY, 0x009f_9980, crate::dispatch::unplaced_b_g1::directshow::guid_equal(e, id, Ptr::<()>::new(INTERFACE_ID)); inline)
             == 0)
     {
         e.mem.set_u32(out.addr(), 0);
@@ -2321,9 +2315,7 @@ pub fn e_pointer_update_enum_pins_refresh(
             return VFW_E_ENUM_OUT_OF_SYNC;
         }
         let list = Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_5));
-        if e.inline_helper()
-            .call(0x009f_d1c0, &args![list, Ptr::<()>::new(pin)])
-            .ptr::<()>()
+        if engine_core::typed_call!(crate::dispatch::FAMILY, 0x009f_d1c0, crate::dispatch::unplaced_b_g1::directshow::base_list_find(e, list, Ptr::<()>::new(pin)); inline)
             .is_null()
         {
             let interface = pin.wrapping_add(STEP);
@@ -2596,7 +2588,11 @@ pub fn e_pointer_update_allocator_make(
                 return 0;
             }
         }
-        let hr = e.call(0x009f_d5a0, &args![new_slot]).u32();
+        let hr = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x009f_d5a0,
+            crate::dispatch::unplaced_b_g1::directshow::create_memory_allocator(e, new_slot)
+        );
         if (i32::from_ne_bytes(hr.to_ne_bytes())) < 0 {
             return hr;
         }
@@ -3471,7 +3467,7 @@ pub fn vfw_e_wrong_state_query_set_event(e: &mut Engine, this: Ptr, request: Ptr
     {
         let event = e.mem.u32(this.addr().wrapping_add(ARGUMENT_3));
         e.call(0x00fd_f0d0, &args![event]);
-        e.inline_helper().call(0x009f_e780, &args![this]).u32()
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x009f_e780, crate::dispatch::unplaced_b_g1::directshow::async_io_start_thread(e, this); inline)
     } else {
         E_OUTOFMEMORY
     };

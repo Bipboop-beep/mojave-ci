@@ -3016,7 +3016,7 @@ fn process_lists_p2_alarms_and_packages() {
     ))
     .common()
     .goes_by_address(&[0x005d_43c0, 0x0043_d4d0])
-    .goes_by_address(&[0x008d_6f30, 0x0042_5fd0, 0x0041_8460])
+    .goes_by_address(&[0x008d_6f30, 0x0042_5fd0, 0x0041_8460, 0x0083_fd60])
     .inputs(&[Input::Of(&SEEDS[..16])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
@@ -3422,7 +3422,7 @@ fn process_lists_p2_actors_detecting_reference() {
         process_lists::actors_detecting_reference(Ptr, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x004f_8960])
+    .goes_by_address(&[0x004f_8960, 0x0083_fd60])
     .inputs(&[Input::Of(&SEEDS[..16])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));

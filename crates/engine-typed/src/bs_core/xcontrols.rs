@@ -188,7 +188,6 @@ const PAD_BUTTONS: u32 = 0x011f_35ac;
 /// the strengths are scaled by (`010217d0`, read from the executable's data).
 const ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
-const QUEUE_ADD: u32 = 0x00a2_6310;
 const XINPUT_SET_STATE: u32 = 0x00ee_820a;
 const STRENGTH_SCALE: u32 = 0x0102_17d0;
 /// The import slot of KERNEL32 `WaitForSingleObject`.
@@ -312,11 +311,19 @@ pub fn controls_rumble(
     let level = queue_level(right, scale(e));
     e.mem.set_u32(effect, level);
     let queue = e.mem.u32(base + RUMBLE_QUEUE);
-    e.call(QUEUE_ADD, &args![queue, 1u32, effect]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_6310,
+        crate::dispatch::unplaced_b_g1::input_rumble::rumble_attach_channel(e, queue, 1u32, effect)
+    );
     let level = queue_level(left, scale(e));
     e.mem.set_u32(effect, level);
     let queue = e.mem.u32(base + RUMBLE_QUEUE);
-    e.call(QUEUE_ADD, &args![queue, 0u32, effect]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_6310,
+        crate::dispatch::unplaced_b_g1::input_rumble::rumble_attach_channel(e, queue, 0u32, effect)
+    );
     let left_speed = motor_speed(e, left);
     let right_speed = motor_speed(e, right);
     e.with_stack(4, |e, vibration| {

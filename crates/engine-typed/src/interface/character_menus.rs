@@ -498,7 +498,6 @@ const LIMB_WOUNDS: u32 = 0x011d_ae48;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_APPEND: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
-const LIST_SORT: u32 = 0x0083_fd60;
 const LOST_FORMAT: u32 = 0x0101_c178;
 const LOST_ICON: u32 = 0x0102_08a0;
 const LUCK: u32 = 0x007c_58f0;
@@ -7921,7 +7920,15 @@ pub fn surgery_menu_update_flesh(e: &mut Engine, this: Ptr) -> f32 {
         let ebp = frame.addr() + 0x2a0;
         let local = |offset: u32| ebp - offset;
         let list = e.mem.u32(wound);
-        e.call(LIST_SORT, &args![list, 0x007e_5250u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0083_fd60,
+            crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(
+                e,
+                Ptr::new(list),
+                0x007e_5250u32
+            )
+        );
         let mut burning = false;
         let cursor = local(0x18);
         let list = e.mem.u32(wound);
