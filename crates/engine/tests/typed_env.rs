@@ -2636,3 +2636,6 @@ fn construct_bound() {
 
 #[path = "typed_env/trap.rs"]
 mod trap;
+
+#[path = "typed_env/water.rs"]
+mod water_tests;

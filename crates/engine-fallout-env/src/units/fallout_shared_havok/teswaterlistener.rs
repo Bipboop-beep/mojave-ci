@@ -736,7 +736,7 @@ pub fn tes_water_listener_update(e: &mut Engine, this: Ptr<TESWaterListener>, de
         let player = e.global::<u32>(PLAYER_POINTER);
         let cell = e.call(REFERENCE_CELL, &args![player]).u32();
         let water = e.call(GET_WATER_TYPE, &args![cell]).u32();
-        fn_0062f310(e, water);
+        e.inline_helper().call(0x0062_f310, &args![water]);
     }
 }
 
@@ -1043,11 +1043,11 @@ pub fn tes_water_listener_contact_point_added_callback(
         }
         let bound = e.vcall(water, 0x1f4, &args![]).u32();
         let height = fld(e, bound + 8);
-        fn_0062f8f0(e, height);
+        e.inline_helper().call(0x0062_f8f0, &args![height]);
         e.call(0x0057_5c90, &args![1u32]);
-        fn_0062f8e0(e, true);
+        e.inline_helper().call(0x0062_f8e0, &args![true]);
         let form = e.vcall(cast, 0x140, &args![]).u32();
-        fn_0062f310(e, form);
+        e.inline_helper().call(0x0062_f310, &args![form]);
         return true;
     }
     let water = find_ref_at(e, event + 0x20);
@@ -1060,7 +1060,7 @@ pub fn tes_water_listener_contact_point_added_callback(
     }
     if target == e.global::<u32>(PLAYER_POINTER) {
         let form = e.vcall(cast, 0x140, &args![]).u32();
-        fn_0062f310(e, form);
+        e.inline_helper().call(0x0062_f310, &args![form]);
     }
     let zone = e
         .call(
@@ -1147,8 +1147,8 @@ pub fn tes_water_listener_contact_point_removed_callback(
             let player = e.global::<u32>(PLAYER_POINTER);
             let cell = e.call(REFERENCE_CELL, &args![player]).u32();
             let height = e.call(GET_WATER_HEIGHT, &args![cell]).f32();
-            fn_0062f8f0(e, height);
-            fn_0062f8e0(e, false);
+            e.inline_helper().call(0x0062_f8f0, &args![height]);
+            e.inline_helper().call(0x0062_f8e0, &args![false]);
             let player = e.global::<u32>(PLAYER_POINTER);
             let extra = e.call(0x005d_43c0, &args![player]).u32();
             let zone_data = e.call(0x0042_f180, &args![extra]).u32();
@@ -1157,12 +1157,12 @@ pub fn tes_water_listener_contact_point_removed_callback(
                     typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, zone_data + 4));
                 let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, item));
                 let water_form = e.vcall(form, 0x140, &args![]).u32();
-                fn_0062f310(e, water_form);
+                e.inline_helper().call(0x0062_f310, &args![water_form]);
             } else {
                 let player = e.global::<u32>(PLAYER_POINTER);
                 let cell = e.call(REFERENCE_CELL, &args![player]).u32();
                 let water_form = e.call(GET_WATER_TYPE, &args![cell]).u32();
-                fn_0062f310(e, water_form);
+                e.inline_helper().call(0x0062_f310, &args![water_form]);
             }
             return true;
         }
@@ -1383,9 +1383,13 @@ pub fn fn_0062ff10(
             let cell_y = e.call(0x0040_6d90, &args![y.to_bits()]).i32() >> 12;
             let cell_x = cell_x.wrapping_sub(e.get(this, TESWaterListener::iBaseCellNumberX));
             let cell_y = cell_y.wrapping_sub(e.get(this, TESWaterListener::iBaseCellNumberY));
-            fn_00630120(e, this, cell_x, cell_y)
+            e.inline_helper()
+                .call(0x0063_0120, &args![this, cell_x, cell_y])
+                .f32()
         } else {
-            fn_00630120(e, this, 0, 0)
+            e.inline_helper()
+                .call(0x0063_0120, &args![this, 0u32, 0u32])
+                .f32()
         };
         e.mem.set_f32(level, height);
         let margin = setting_float(e, 0x011d_1248);
@@ -1711,11 +1715,14 @@ pub fn fn_00630bb0(e: &mut Engine, this: u32, a: u32, b: u32) {
         let constant = load4(e, VECTOR_010C71E0);
         store4(e, data, constant);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x30)));
-        fn_00630fa0(e, at(0x30), a, 3);
+        e.inline_helper()
+            .call(0x0063_0fa0, &args![at(0x30), a, 3u32]);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x40)));
-        fn_00630d90(e, at(0x40), at(0x20), at(0x30), at(0x30));
+        e.inline_helper()
+            .call(0x0063_0d90, &args![at(0x40), at(0x20), at(0x30), at(0x30)]);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x50)));
-        fn_00630ce0(e, at(0x50), b, at(0x40));
+        e.inline_helper()
+            .call(0x0063_0ce0, &args![at(0x50), b, at(0x40)]);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x60)));
         let rotation = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, a));
         let product = e.call(0x0062_b0a0, &args![rotation, at(0x70), b]).u32();
@@ -1723,13 +1730,16 @@ pub fn fn_00630bb0(e: &mut Engine, this: u32, a: u32, b: u32) {
         let target = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x60)));
         let value = load4(e, source);
         store4(e, target, value);
-        fn_00630ed0(e, at(0x60), 0);
+        e.inline_helper().call(0x0063_0ed0, &args![at(0x60), 0u32]);
         let rotation = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, a));
-        fn_00630d30(e, at(0x50), at(0x60), rotation);
+        e.inline_helper()
+            .call(0x0063_0d30, &args![at(0x50), at(0x60), rotation]);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x80)));
         let rotation = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, a));
-        fn_00630df0(e, at(0x80), rotation, b);
-        fn_00630d30(e, at(0x50), at(0x30), at(0x80));
+        e.inline_helper()
+            .call(0x0063_0df0, &args![at(0x80), rotation, b]);
+        e.inline_helper()
+            .call(0x0063_0d30, &args![at(0x50), at(0x30), at(0x80)]);
         e.call(0x0045_8880, &args![this, at(0x50), at(0x50)]);
     });
 }

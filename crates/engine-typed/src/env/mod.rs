@@ -20,6 +20,7 @@ use engine_core::AbiFn;
 pub mod havokstream;
 pub mod loadedareabound;
 pub mod trap;
+pub mod water;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(57);
@@ -40,5 +41,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         .into_iter()
         .chain(loadedareabound::funcs())
         .chain(trap::funcs())
+        .chain(water::funcs())
         .collect()
 }
