@@ -9,6 +9,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use super::hkpsphereshape::{copy_vec, load_vec, shufps, store_vec, sum3, unpckhps, zip_with};
 
@@ -98,7 +99,7 @@ pub fn hkp_first_person_gun_calc_velocity_to_target(
     }
     let time = (f64::from(length) / f64::from(speed)) as f32;
     let factor: f64 = e.global(TIME_FACTOR);
-    let scale = (f64::from(time) * factor) as f32;
+    let scale = (x87_step(f64::from(time)) * factor).single();
     let gravity = load_vec(e, gravity.addr());
     let mut correction = gravity.map(|lane| scale * lane);
     let correction_length = sum3(zip_with(correction, correction, |p, q| p * q)).sqrt();

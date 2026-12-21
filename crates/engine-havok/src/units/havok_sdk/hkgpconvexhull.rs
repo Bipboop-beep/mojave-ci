@@ -4011,10 +4011,11 @@ pub fn fn_00d7b160(e: &mut Engine, data: u32, low: i32, high: i32, extra: u32) {
         let mut left = low;
         let mut right = high;
         loop {
-            while (fld(e.mem.f32(record(left) + 8)) - pivot) * minus_one > 0.0 {
+            while ((x87_step(fld(e.mem.f32(record(left) + 8))) - pivot) * minus_one).value() > 0.0 {
                 left += 1;
             }
-            while (pivot - fld(e.mem.f32(record(right) + 8))) * minus_one > 0.0 {
+            while ((x87_step(pivot) - fld(e.mem.f32(record(right) + 8))) * minus_one).value() > 0.0
+            {
                 right -= 1;
             }
             if right < left {
@@ -4058,10 +4059,10 @@ pub fn fn_00d7b270(e: &mut Engine, data: u32, low: i32, high: i32, extra: u32) {
         let mut left = low;
         let mut right = high;
         loop {
-            while fld(e.mem.f32(record(left) + 4)) - pivot > 0.0 {
+            while (x87_step(fld(e.mem.f32(record(left) + 4))) - pivot).value() > 0.0 {
                 left += 1;
             }
-            while pivot - fld(e.mem.f32(record(right) + 4)) > 0.0 {
+            while (x87_step(pivot) - fld(e.mem.f32(record(right) + 4))).value() > 0.0 {
                 right -= 1;
             }
             if right < left {
@@ -4127,7 +4128,7 @@ fn grid_coordinate(e: &mut Engine, limits: &GridLimits, value: f32) -> i32 {
     } else {
         (x87_quiet(e.mem.f32(HALF_FLOAT)), m)
     };
-    let sum = fld(rounding) + fld(base);
+    let sum = (x87_step(fld(rounding)) + fld(base)).value();
     e.call(FTOL, &args![sum]).i32()
 }
 

@@ -1924,7 +1924,7 @@ pub fn fn_00c70de0(e: &mut Engine, upper: Ptr, lower: Ptr, radius: f32, height: 
         let mut top = scaled_point(e, upper.addr());
         let half: f64 = e.global(HALF);
         let half_radius = (x87_step(half) * r as f64).value();
-        top[2] = crate::native::to_float(half_radius + top[2] as f64);
+        top[2] = (x87_step(half_radius) + top[2] as f64).single();
         for i in 0..8 {
             let x: f32 = e.global(RING_X + 4 * i);
             let y: f32 = e.global(RING_Y + 4 * i);
@@ -1933,7 +1933,7 @@ pub fn fn_00c70de0(e: &mut Engine, upper: Ptr, lower: Ptr, radius: f32, height: 
             vertex[1] = crate::native::to_float(r as f64 * y as f64);
             push_vector(e, array, vertex);
         }
-        top[2] = crate::native::to_float(top[2] as f64 + half_radius);
+        top[2] = (x87_step(top[2] as f64) + half_radius).single();
         push_vector(e, array, top);
         let shape = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::dispatch::FAMILY,

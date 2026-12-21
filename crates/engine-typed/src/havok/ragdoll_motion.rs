@@ -870,8 +870,10 @@ fn do_foot_ik_foot(
     let total = e.mem.f32(FOOT_TIME_TOTAL);
     let scale = e.mem.f64(FOOT_TIME_SCALE);
     let elapsed = ((x87_step(f64::from(finished)) - f64::from(started)) * scale).value();
-    e.mem
-        .set_f32(FOOT_TIME_TOTAL, to_float(elapsed + f64::from(total)));
+    e.mem.set_f32(
+        FOOT_TIME_TOTAL,
+        (x87_step(elapsed) + f64::from(total)).single(),
+    );
     let pose = e.mem.u32(base + 0x88);
     let output = synced_bone_output(e, pose, bone, constants);
     let mut solved = load_transform(e, output);

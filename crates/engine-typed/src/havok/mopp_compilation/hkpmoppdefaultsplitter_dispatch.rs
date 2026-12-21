@@ -1,19 +1,20 @@
 use crate::havok::vehicle_meshes::component_add_word as add_word;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 
 const WEIGHT: f64 = 0.6600000262260437;
 
 fn axis_weight(top: f32, extent: f32) -> f32 {
     let difference = sub_f32(top, extent);
     let ratio = crate::native::to_float(f64::from(difference) / f64::from(top));
-    let square = f64::from(ratio) * f64::from(ratio);
-    let cube = f64::from(ratio) * square;
-    let scaled = crate::native::to_float(SIXTEEN * cube);
-    crate::native::to_float(FALLOFF * f64::from(scaled))
+    let square = (x87_step(f64::from(ratio)) * f64::from(ratio)).value();
+    let cube = (x87_step(f64::from(ratio)) * square).value();
+    let scaled = (x87_step(SIXTEEN) * cube).single();
+    (x87_step(FALLOFF) * f64::from(scaled)).single()
 }
 
 pub(in crate::havok) fn mul_f32(a: f32, factor: f64) -> f32 {
-    crate::native::to_float(f64::from(a) * factor)
+    (x87_step(f64::from(a)) * factor).single()
 }
 
 pub(in crate::havok) fn sub_f32(a: f32, b: f32) -> f32 {
@@ -205,15 +206,15 @@ pub fn the_size_cost_is_the_fourth_power_of_the_scaled_distance(
     let value = if (e.mem.u32(s) as i32) >= (e.mem.u32(s + 4) as i32) {
         crate::native::to_float(f64::from(scaled) * f64::from(scaled))
     } else {
-        let shifted = crate::native::to_float(f64::from(scaled) - THREE_QUARTERS);
+        let shifted = (x87_step(f64::from(scaled)) - THREE_QUARTERS).single();
         let steep = mul_f32(shifted, SIX);
         if steep < 0.0 {
             return 0.0;
         }
         steep
     };
-    let square = f64::from(value) * f64::from(value);
-    let cube = square * f64::from(value);
-    let fourth = crate::native::to_float(f64::from(value) * cube);
+    let square = (x87_step(f64::from(value)) * f64::from(value)).value();
+    let cube = (x87_step(square) * f64::from(value)).value();
+    let fourth = (x87_step(f64::from(value)) * cube).single();
     mul_f32(fourth, f64::from(e.mem.f32(settings + 0x10)))
 }

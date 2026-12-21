@@ -187,7 +187,7 @@ pub fn hkp_vehicle_data_init(e: &mut Engine, this: Ptr, wheel_transforms: u32, c
             // `float` when stored; the `double` here holds the 48-bit product exactly.
             let product = (x87_step(f64::from(e.mem.f32(wheel + 4))) * f64::from(e.mem.f32(wheel))).value();
             let sum_address = description + DESCRIPTION_AXLE_SUMS + axle.wrapping_mul(4);
-            let sum = product + f64::from(e.mem.f32(sum_address));
+            let sum = (x87_step(product) + f64::from(e.mem.f32(sum_address))).value();
             e.mem.set_f32(sum_address, crate::native::to_float(sum));
         }
         engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_93f0, crate::havok::vehicle_controls::hkpvehiclefrictionsolver_scene::hk_vehicle_friction_description_init_values(e,crate::word_as(Ptr::<()>::new(description)),crate::word_as(Ptr::<()>::new(data + 0xa4))));

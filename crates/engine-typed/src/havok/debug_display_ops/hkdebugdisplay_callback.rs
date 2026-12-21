@@ -3,6 +3,7 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 const ARROW_HEAD_START: u32 = 0x0101_9de0;
 
 const ARROW_HEAD_WIDTH: u32 = 0x010c_69c4;
@@ -339,7 +340,7 @@ pub fn lit_triangle(e: &mut Engine, a: u32, b: u32, c: u32, argb: u32) {
     let scale_one = inverse_length(e, sum3(mul_lanes(light_one, light_one)));
     let scale_two = inverse_length(e, sum3(mul_lanes(light_two, light_two)));
     let key: f64 = e.global(BYTE_TO_UNIT);
-    let channel = |byte: u32| crate::native::to_float((byte as f64) * key);
+    let channel = |byte: u32| (x87_step(byte as f64) * key).single();
     let colour = [
         channel((argb >> 16) & 0xff),
         channel((argb >> 8) & 0xff),

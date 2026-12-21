@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 
 const ONE_DOUBLE: u32 = 0x0101_2070;
 
@@ -147,8 +148,8 @@ pub fn hk_display_sphere_build_geometry(e: &mut Engine, this: Ptr) {
     let radius = x87_quiet(e.mem.f32(me + 0x6c));
     let small: f64 = e.global(ICOSAHEDRON_SMALL);
     let large: f64 = e.global(ICOSAHEDRON_LARGE);
-    let a = crate::native::to_float(small * f64::from(radius));
-    let b = crate::native::to_float(f64::from(radius) * large);
+    let a = (x87_step(small) * f64::from(radius)).single();
+    let b = (x87_step(f64::from(radius)) * large).single();
     reserve_at_least(e, block, 12);
     let minus_zero: f32 = e.global(MINUS_ZERO);
     let (minus_a, minus_b) = (minus_zero - a, minus_zero - b);

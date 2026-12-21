@@ -10,6 +10,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use super::hkdisplaygeometry::allocate_geometry_block;
 use super::hkpprimitivedrawer::{normalised, rotate_by_quaternion};
@@ -92,7 +93,7 @@ pub fn hk_display_cone_generate_cone_vertices(e: &mut Engine, this: Ptr, out: Pt
     perpendicular[second_lane] = -x87_quiet(e.mem.f32(me + 0x70 + 4 * first_lane as u32));
     let tilt_angle = f32::from_bits(x87_quiet_bits(e.mem.u32(me + 0x84)));
     let perpendicular = normalised(e, perpendicular);
-    let step_angle = (e.global::<f64>(FULL_TURN) / f64::from(count)) as f32;
+    let step_angle = (x87_step(e.global::<f64>(FULL_TURN)) / f64::from(count)).single();
     e.with_stack(FRAME_SIZE, |e, frame| {
         let frame = frame.addr();
         store_vec(e, frame + PERPENDICULAR, perpendicular);

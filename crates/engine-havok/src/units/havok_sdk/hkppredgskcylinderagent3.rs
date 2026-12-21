@@ -68,7 +68,7 @@ fn replace_with_capsule(e: &mut Engine, cell: u32, record: u32) -> u32 {
     let radius = x87_quiet(e.mem.f32(shape + 0x10));
     let cylinder_radius = e.call(CYLINDER_RADIUS, &args![shape]).f64();
     let margin: f64 = e.global(CAPSULE_MARGIN);
-    let capsule_radius = ((cylinder_radius + f64::from(radius)) + margin) as f32;
+    let capsule_radius = ((x87_step(cylinder_radius) + f64::from(radius)) + margin).single();
     let capsule = e
         .call(
             CAPSULE_CONSTRUCT,
@@ -324,7 +324,8 @@ fn contact_points(
     let normal = load_bits(e, separating);
     let count = e.mem.u8(agent_data + 0xe);
     store_bits(e, f + PROCESS_NORMAL_COPY, normal);
-    let sum = ((f64::from(tolerance) + f64::from(radius_a)) + f64::from(radius_b)) as f32;
+    let sum =
+        ((x87_step(f64::from(tolerance)) + f64::from(radius_a)) + f64::from(radius_b)).single();
     e.mem.set_f32(f + PROCESS_THRESHOLD, sum);
     // The square of the sum: the last word of the block above the work points (normal, radii,
     // tolerance, square) that the manifold finish reads.
@@ -473,8 +474,11 @@ pub fn pred_gsk_cylinder_agent3_process(
             let shape = e.mem.u32(body);
             let from = load_vec(e, shape + 0x20);
             let to = load_vec(e, shape + 0x30);
-            let axis = zip_with(to, from, |a, b| a - b);
-            let inverse = inverse_length(e, sum3(zip_with(axis, axis, |a, b| a * b)));
+            let axis = zip_with(to, from, |a, b| (x87_step(a) - b).value());
+            let inverse = inverse_length(
+                e,
+                sum3(zip_with(axis, axis, |a, b| (x87_step(a) * b).value())),
+            );
             let direction = axis.map(|lane| inverse * lane);
             store_vec(e, f + PROCESS_DIRECTION, direction);
             let body = e.mem.u32(e.mem.u32(f + PROCESS_SLOTS + 4 * index));
@@ -486,7 +490,10 @@ pub fn pred_gsk_cylinder_agent3_process(
             let selected = e.mem.u32(f + PROCESS_SELECTED + 4 * index);
             let direction = load_vec(e, f + PROCESS_DIRECTION);
             let vector = load_vec(e, f + PROCESS_VECTOR);
-            let alignment = x87_quiet(sum3(zip_with(vector, direction, |a, b| a * b))).abs();
+            let alignment = x87_quiet(sum3(zip_with(vector, direction, |a, b| {
+                (x87_step(a) * b).value()
+            })))
+            .abs();
             if selected != 0 {
                 let limit: f64 = e.global(CHECK_AGAIN_LIMIT);
                 if f64::from(alignment) > limit {

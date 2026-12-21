@@ -216,7 +216,7 @@ pub fn hkp_vehicle_instance_get_axle_params_from_wheel(
     .value();
     let old = f64::from(e.mem.f32(output + 0x4c));
     e.mem
-        .set_f32(output + 0x4c, crate::native::to_float(last + old));
+        .set_f32(output + 0x4c, (x87_step(last) + old).single());
 }
 
 // Typed from 00e375a0

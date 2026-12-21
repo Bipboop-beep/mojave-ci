@@ -140,10 +140,10 @@ fn rate_body(
     }
     let (y, z) = (e.mem.f32(f + 0x44).abs(), e.mem.f32(f + 0x48).abs());
     let sum = (f64::from(z) + f64::from(y)) as f32;
-    let mut score = (f64::from(sum) / (f64::from(x) + e.mem.f64(ONE))) as f32;
+    let mut score = (x87_step(f64::from(sum)) / (x87_step(f64::from(x)) + e.mem.f64(ONE))).single();
     let mass = e.call(GET_MASS, &args![body + 0xe0]).f64() as f32;
     if e.mem.f32(gun + 0x30) < mass {
-        score = (f64::from(score) + e.mem.f64(TENTH)) as f32;
+        score = (x87_step(f64::from(score)) + e.mem.f64(TENTH)).single();
     }
     if best_score < score {
         return None;

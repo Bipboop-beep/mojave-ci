@@ -199,7 +199,7 @@ pub fn hk_geometry_utils_create_capsule_geometry(
             turn + turn
         };
         // The top pole.
-        let apex = f64::from(radius_float) + half_length_double;
+        let apex = (x87_step(f64::from(radius_float)) + half_length_double).value();
         emit(e, [zero, zero, apex as f32, zero]);
         // The top hemisphere, from the ring nearest the pole down to the equator.
         let mut ring = half_sides.wrapping_sub(1);

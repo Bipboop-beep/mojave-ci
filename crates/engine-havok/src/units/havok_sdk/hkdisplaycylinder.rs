@@ -8,6 +8,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use super::hkdisplaygeometry::{allocate_geometry_block, push_back_slot, reset_transform};
 use super::hkpprimitivedrawer::{normalised, rotate_by_quaternion};
@@ -148,7 +149,7 @@ pub fn hk_display_cylinder_build_geometry(e: &mut Engine, this: Ptr) {
     let spoke: Vec4 = perpendicular.map(|lane| factor * lane * radius);
     let sides = e.mem.i32(me + 0x84);
     let full_turn: f64 = e.global(FULL_TURN);
-    let step_angle = (full_turn / f64::from(sides)) as f32;
+    let step_angle = (x87_step(full_turn) / f64::from(sides)).single();
     e.with_stack(FRAME_SIZE, |e, frame| {
         let frame = frame.addr();
         store_vec(e, frame + AXIS, direction);
