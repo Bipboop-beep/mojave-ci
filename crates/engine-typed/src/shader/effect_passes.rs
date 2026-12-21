@@ -154,7 +154,7 @@ pub(super) fn new_shader_param(e: &mut Engine) -> u32 {
     }
 }
 
-fn manager_shader(e: &Engine, manager: u32, offset: u32) -> u32 {
+pub(super) fn manager_shader(e: &Engine, manager: u32, offset: u32) -> u32 {
     let table = e.mem.u32(manager + 8);
     e.mem.u32(table.wrapping_add(offset))
 }

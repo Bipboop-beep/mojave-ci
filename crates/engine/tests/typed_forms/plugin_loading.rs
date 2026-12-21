@@ -5798,7 +5798,7 @@ fn record_decompress_current_form() {
         0x0047_40a0,
         plugin_loading::decompress_current_form(Ptr<TESFile>)
     ))
-    .goes_by_address(&[0x00b4_5db0])
+    .goes_by_address(&[0x00b4_4000, 0x00b4_5db0])
     .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)

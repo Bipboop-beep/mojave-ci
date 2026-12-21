@@ -1543,7 +1543,12 @@ pub fn update_2(e: &mut Engine, state: u32, buffer: u32, length: u32, header: u3
     const VALUE: u32 = 8;
     const MASK: u32 = 0xff;
     const SHIFT: u32 = 8;
-    e.inline_helper().call(0x00b4_dbe0, &args![state]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b4_dbe0,
+        crate::archives::unplaced_b_g3::bi_windup(e, state);
+        inline
+    );
     e.mem.set_u32(state + TS_LAST_END_LENGTH, VALUE);
     if header != 0 {
         super::runtime_objects::component_tree_put_byte(e, state, length & MASK);
@@ -2953,21 +2958,27 @@ pub fn update_step(
         super::runtime_objects::component_send_bits(e, state, length, ARGUMENT_3);
         rank += FIELD_1;
     }
-    e.inline_helper().call(
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
         0x00b4_c670,
-        &args![
+        crate::archives::unplaced_b_g3::send_tree(
+            e,
             state,
             state + TS_LITERAL_TREE,
             literal_codes.wrapping_sub(1)
-        ],
+        );
+        inline
     );
-    e.inline_helper().call(
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
         0x00b4_c670,
-        &args![
+        crate::archives::unplaced_b_g3::send_tree(
+            e,
             state,
             state + TS_DISTANCE_TREE,
             distance_codes.wrapping_sub(1)
-        ],
+        );
+        inline
     );
 }
 

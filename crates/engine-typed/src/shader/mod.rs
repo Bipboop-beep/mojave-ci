@@ -191,6 +191,9 @@ pub mod tree_property;
 pub mod unlit;
 pub mod unlit_shader;
 pub mod unlit_slots;
+pub mod unplaced_b_014;
+pub mod unplaced_b_015;
+pub mod unplaced_b_015_passes;
 pub mod variants;
 pub mod volume_fog;
 pub mod water_delete;
@@ -2386,6 +2389,9 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(unlit_shader::funcs());
     all.extend(reloads::funcs());
     all.extend(variants::funcs());
+    all.extend(unplaced_b_014::funcs());
+    all.extend(unplaced_b_015::funcs());
+    all.extend(unplaced_b_015_passes::funcs());
     all
 }
 

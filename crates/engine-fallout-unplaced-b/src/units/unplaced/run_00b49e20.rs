@@ -985,11 +985,11 @@ pub fn fn_00b4b250(e: &mut Engine, state: u32, buffer: u32, length: u32, last: u
     let (optimal, fixed);
     if e.mem.i32(state + TS_LEVEL) > 0 {
         if e.mem.u8(state + TS_DATA_TYPE) == 2 {
-            fn_00b4da00(e, state);
+            e.call(0x00b4_da00, &args![state]);
         }
-        fn_00b4b600(e, state, state + TS_LITERAL_DESCRIPTOR);
-        fn_00b4b600(e, state, state + TS_DISTANCE_DESCRIPTOR);
-        max_index = fn_00b4bf10(e, state);
+        e.call(0x00b4_b600, &args![state, state + TS_LITERAL_DESCRIPTOR]);
+        e.call(0x00b4_b600, &args![state, state + TS_DISTANCE_DESCRIPTOR]);
+        max_index = e.call(0x00b4_bf10, &args![state]).i32();
         let mut best = e.mem.u32(state + TS_OPTIMAL_LENGTH).wrapping_add(0xa) >> 3;
         let static_bytes = e.mem.u32(state + TS_STATIC_LENGTH).wrapping_add(0xa) >> 3;
         if static_bytes <= best {
@@ -1006,7 +1006,10 @@ pub fn fn_00b4b250(e: &mut Engine, state: u32, buffer: u32, length: u32, last: u
             .call(0x00b4_ac50, &args![state, buffer, length, last]);
     } else if fixed == optimal {
         send_bits(e, state, last.wrapping_add(2), 3);
-        fn_00b4d210(e, state, STATIC_LITERAL_TREE, STATIC_DISTANCE_TREE);
+        e.call(
+            0x00b4_d210,
+            &args![state, STATIC_LITERAL_TREE, STATIC_DISTANCE_TREE],
+        );
     } else {
         send_bits(e, state, last.wrapping_add(4), 3);
         let literal_codes = e.mem.i32(state + TS_LITERAL_DESCRIPTOR + 4).wrapping_add(1);
@@ -1023,11 +1026,14 @@ pub fn fn_00b4b250(e: &mut Engine, state: u32, buffer: u32, length: u32, last: u
                 max_index.wrapping_add(1)
             ],
         );
-        fn_00b4d210(e, state, state + TS_LITERAL_TREE, state + TS_DISTANCE_TREE);
+        e.call(
+            0x00b4_d210,
+            &args![state, state + TS_LITERAL_TREE, state + TS_DISTANCE_TREE],
+        );
     }
-    fn_00b4ab80(e, state);
+    e.call(0x00b4_ab80, &args![state]);
     if last != 0 {
-        fn_00b4dbe0(e, state);
+        e.call(0x00b4_dbe0, &args![state]);
     }
 }
 
@@ -1154,7 +1160,7 @@ pub fn fn_00b4b600(e: &mut Engine, state: u32, descriptor: u32) {
     e.mem.set_i32(descriptor + 4, max_code);
     let mut n = e.mem.i32(state + TS_HEAP_LENGTH) / 2;
     while n >= 1 {
-        fn_00b4b9a0(e, state, tree, n);
+        e.call(0x00b4_b9a0, &args![state, tree, n]);
         n -= 1;
     }
     let mut node = elements;
@@ -1164,7 +1170,7 @@ pub fn fn_00b4b600(e: &mut Engine, state: u32, descriptor: u32) {
         set_heap_at(e, state, 1, last);
         let length = e.mem.i32(state + TS_HEAP_LENGTH).wrapping_sub(1);
         e.mem.set_i32(state + TS_HEAP_LENGTH, length);
-        fn_00b4b9a0(e, state, tree, 1);
+        e.call(0x00b4_b9a0, &args![state, tree, 1i32]);
         let m = heap_at(e, state, 1);
         let top = e.mem.i32(state + TS_HEAP_MAX).wrapping_sub(1);
         e.mem.set_i32(state + TS_HEAP_MAX, top);
@@ -1191,7 +1197,7 @@ pub fn fn_00b4b600(e: &mut Engine, state: u32, descriptor: u32) {
         }
         set_heap_at(e, state, 1, node);
         node += 1;
-        fn_00b4b9a0(e, state, tree, 1);
+        e.call(0x00b4_b9a0, &args![state, tree, 1i32]);
         if e.mem.i32(state + TS_HEAP_LENGTH) < 2 {
             break;
         }
@@ -1200,8 +1206,11 @@ pub fn fn_00b4b600(e: &mut Engine, state: u32, descriptor: u32) {
     e.mem.set_i32(state + TS_HEAP_MAX, top);
     let root = heap_at(e, state, 1);
     set_heap_at(e, state, top, root);
-    fn_00b4bb30(e, state, descriptor);
-    fn_00b4be40(e, tree, max_code, state + TS_BIT_LENGTH_COUNT);
+    e.call(0x00b4_bb30, &args![state, descriptor]);
+    e.call(
+        0x00b4_be40,
+        &args![tree, max_code, state + TS_BIT_LENGTH_COUNT],
+    );
 }
 
 // Translated from 00b4bb30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1369,10 +1378,10 @@ pub fn fn_00b4be40(e: &mut Engine, tree: u32, max_code: i32, counts: u32) {
 /// length, adds `3 * (index + 1) + 14` to the optimal length and answers the index.
 pub fn fn_00b4bf10(e: &mut Engine, state: u32) -> i32 {
     let max = e.mem.i32(state + TS_LITERAL_DESCRIPTOR + 4);
-    fn_00b4bfd0(e, state, state + TS_LITERAL_TREE, max);
+    e.call(0x00b4_bfd0, &args![state, state + TS_LITERAL_TREE, max]);
     let max = e.mem.i32(state + TS_DISTANCE_DESCRIPTOR + 4);
-    fn_00b4bfd0(e, state, state + TS_DISTANCE_TREE, max);
-    fn_00b4b600(e, state, state + TS_BIT_LENGTH_DESCRIPTOR);
+    e.call(0x00b4_bfd0, &args![state, state + TS_DISTANCE_TREE, max]);
+    e.call(0x00b4_b600, &args![state, state + TS_BIT_LENGTH_DESCRIPTOR]);
     let mut index = 0x12i32;
     while index >= 3 {
         let code = u32::from(e.mem.u8(BIT_LENGTH_ORDER + index as u32));

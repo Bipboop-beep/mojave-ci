@@ -23,8 +23,6 @@ const SCALE: u32 = 0x011a_e5e8;
 
 const PASSES: u32 = 0x0120_0ec0;
 
-const CALL: u32 = 0x00c0_72c0;
-
 const FOG_RTTI: u32 = 0x0120_07e0;
 
 const LABEL: u32 = 0x010b_9ecc;
@@ -46,7 +44,7 @@ fn inverse_dimension(e: &mut Engine, object: u32, slot: u32) -> f64 {
 
 use super::effect_passes::new_shader_param;
 
-fn set_pixel_constant(e: &mut Engine, parameter: u32, index: u32, words: [u32; 4]) {
+pub(super) fn set_pixel_constant(e: &mut Engine, parameter: u32, index: u32, words: [u32; 4]) {
     typed_call!(
         FAMILY,
         0x00b8_a790,
@@ -734,14 +732,22 @@ pub fn allocate_passes(e: &mut Engine, this: Ptr) -> bool {
             crate::shader::decal_passes::new_pass(e, crate::word_as(PASSES + 4 * index))
         );
     }
-    e.call(CALL, &args![this]);
+    typed_call!(
+        FAMILY,
+        0x00c0_72c0,
+        super::unplaced_b_015_passes::setup_lighting30_pass_table(e, this)
+    );
     true
 }
 
 // Typed from 00bb9590
 pub fn initialize(e: &mut Engine, this: Ptr) {
     e.vcall(this.addr(), 0x148, &args![]);
-    e.call(CALL, &args![this]);
+    typed_call!(
+        FAMILY,
+        0x00c0_72c0,
+        super::unplaced_b_015_passes::setup_lighting30_pass_table(e, this)
+    );
 }
 
 // Typed from 00bb9640

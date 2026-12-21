@@ -302,6 +302,10 @@ mod unlit;
 mod unlit_shader;
 #[path = "typed_shader/unlit_slots.rs"]
 mod unlit_slots;
+#[path = "typed_shader/unplaced_b_014.rs"]
+mod unplaced_b_014;
+#[path = "typed_shader/unplaced_b_015.rs"]
+mod unplaced_b_015;
 #[path = "typed_shader/variants.rs"]
 mod variants;
 #[path = "typed_shader/volume_fog.rs"]
@@ -17672,17 +17676,24 @@ fn lighting30_stage_constants() {
                 0x00c0_bb20,
                 0x00c0_bb50,
                 0x00c0_bba0,
-                0x00c0_bc00,
                 0x00c0_bcf0,
             ] {
                 e.register(addr, marked);
             }
+            let acc = e.mem.alloc(0x1a0);
+            e.register(0x00b4_f5c0, move |_, _| ret(acc));
             e.register(VT_FN + 0xf4, slot_answer::<0xf4>);
             set(e, RETS + 0xf4, 0x7c00_00f4);
             let property = stage_property(e, true, 0, 0);
             vec![p.d.w.shader, c.word(0), property]
         })
-        .goes_by_address(&[0x00c0_bae0, 0x00c0_bb50, 0x00c0_bba0, 0x00c0_bcf0])
+        .goes_by_address(&[
+            0x00b4_f5c0,
+            0x00c0_bae0,
+            0x00c0_bb50,
+            0x00c0_bba0,
+            0x00c0_bcf0,
+        ])
         .run()
         .assert_same();
 }
