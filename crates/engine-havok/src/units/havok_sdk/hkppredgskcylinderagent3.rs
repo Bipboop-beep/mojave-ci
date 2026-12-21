@@ -474,11 +474,8 @@ pub fn pred_gsk_cylinder_agent3_process(
             let shape = e.mem.u32(body);
             let from = load_vec(e, shape + 0x20);
             let to = load_vec(e, shape + 0x30);
-            let axis = zip_with(to, from, |a, b| (x87_step(a) - b).value());
-            let inverse = inverse_length(
-                e,
-                sum3(zip_with(axis, axis, |a, b| (x87_step(a) * b).value())),
-            );
+            let axis = zip_with(to, from, |a, b| a - b);
+            let inverse = inverse_length(e, sum3(zip_with(axis, axis, |a, b| a * b)));
             let direction = axis.map(|lane| inverse * lane);
             store_vec(e, f + PROCESS_DIRECTION, direction);
             let body = e.mem.u32(e.mem.u32(f + PROCESS_SLOTS + 4 * index));
@@ -490,10 +487,7 @@ pub fn pred_gsk_cylinder_agent3_process(
             let selected = e.mem.u32(f + PROCESS_SELECTED + 4 * index);
             let direction = load_vec(e, f + PROCESS_DIRECTION);
             let vector = load_vec(e, f + PROCESS_VECTOR);
-            let alignment = x87_quiet(sum3(zip_with(vector, direction, |a, b| {
-                (x87_step(a) * b).value()
-            })))
-            .abs();
+            let alignment = x87_quiet(sum3(zip_with(vector, direction, |a, b| a * b))).abs();
             if selected != 0 {
                 let limit: f64 = e.global(CHECK_AGAIN_LIMIT);
                 if f64::from(alignment) > limit {
