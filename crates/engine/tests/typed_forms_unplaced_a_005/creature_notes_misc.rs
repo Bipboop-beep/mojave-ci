@@ -28,7 +28,7 @@ fn record_20_alloc_and_init() {
         0x0053_7e30,
         creature_notes_misc::init_record_20(Ptr) -> Ptr
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&save::SAVE)
     .family(&ai::AI)
     .family(&cell_refs::CELL_REFS)
@@ -44,7 +44,7 @@ fn record_20_alloc_and_init() {
         0x0053_7d60,
         creature_notes_misc::alloc_and_init_record_20(u32, u32, u32, u32, u32) -> Ptr
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family_with_doubles(&crt::CRT)
     .family(&save::SAVE)
     .family(&ai::AI)
@@ -78,7 +78,7 @@ fn vcall_slot_a0_or_zero_paths() {
         0x0053_80d0,
         creature_notes_misc::vcall_slot_a0_or_zero(Ptr, u32) -> u8
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let this = alloc_filled(e, 0x10);
@@ -125,7 +125,7 @@ fn ni_tmap_destructors_and_set_u16_0e() {
         0x0055_8f80,
         creature_notes_misc::map_refr_node_destruct(Ptr)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family_with_doubles(&dispatch::DISPATCH)
     .setup(map_destruction)
     .run()
@@ -134,7 +134,7 @@ fn ni_tmap_destructors_and_set_u16_0e() {
         0x0055_9080,
         creature_notes_misc::map_form_refr_destruct(Ptr)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family_with_doubles(&dispatch::DISPATCH)
     .setup(map_destruction)
     .run()
@@ -143,7 +143,7 @@ fn ni_tmap_destructors_and_set_u16_0e() {
         0x0055_9230,
         creature_notes_misc::map_refr_multibound_destruct(Ptr)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family_with_doubles(&dispatch::DISPATCH)
     .setup(map_destruction)
     .run()
@@ -153,7 +153,7 @@ fn ni_tmap_destructors_and_set_u16_0e() {
         0x0055_9490,
         creature_notes_misc::set_u16_at_0e(Ptr, u16)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .inputs(&[Input::Of(&[0x0000, 0x1234, 0xabcd])])
     .setup(|e, case| {
         let this = alloc_filled(e, 0x14);
@@ -169,7 +169,7 @@ fn map_set_at_u8_insert_update_and_collision() {
         0x0055_94e0,
         creature_notes_misc::map_set_at_u8(Ptr, u32, u8)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let mode = case.word(0);
@@ -245,20 +245,20 @@ fn shape_construction(e: &mut Engine, _: &Case) -> Vec<u32> {
 #[test]
 fn bhk_shape_constructors_and_simple_readers() {
     Diff::new(entry!(0x0056_e6c0, creature_notes_misc::bhk_sphere_rep_shape_construct(Ptr) -> Ptr))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family_with_doubles(&havok::HAVOK)
         .setup(shape_construction)
         .run()
         .assert_same();
     Diff::new(entry!(0x0056_e690, creature_notes_misc::bhk_convex_shape_construct(Ptr) -> Ptr))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family_with_doubles(&havok::HAVOK)
         .setup(shape_construction)
         .run()
         .assert_same();
 
     Diff::new(entry!(0x0059_bb30, creature_notes_misc::word_at_24(Ptr) -> u32))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .inputs(&[Input::Of(&[0, 0x1357_9bdf, 0xffff_fffe])])
         .setup(|e, case| {
             let this = alloc_filled(e, 0x30);
@@ -269,7 +269,7 @@ fn bhk_shape_constructors_and_simple_readers() {
         .assert_same();
 
     Diff::new(entry!(0x005a_e270, creature_notes_misc::reset_tls_words()))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .setup(|e, _| {
             let tls = e.tls();
             for off in 0x274..0x294 {
@@ -287,7 +287,7 @@ fn simple_list_prepend_all_paths() {
         0x005a_e3d0,
         creature_notes_misc::simple_list_prepend(Ptr, Ptr)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&crt::CRT)
     .family(&scene::SCENE)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -498,7 +498,7 @@ fn anim_note_at_bounds() {
         0x005f_3710,
         creature_notes_misc::anim_note_at(Ptr, u32) -> u32
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 5])])
     .setup(|e, case| {
         let this = alloc_filled(e, 0x40);
@@ -872,7 +872,7 @@ fn actor_value_numeric_operations() {
         0x005f_7480,
         creature_notes_misc::actor_value_get_f64(Ptr, u32) -> f64
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0u32,
@@ -905,7 +905,7 @@ fn actor_value_numeric_operations() {
         0x005f_74b0,
         creature_notes_misc::actor_value_set_from_f32(Ptr, u32, u32) -> u32
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&crt::CRT)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(SET_FROM_F32_INPUTS)])
@@ -929,7 +929,7 @@ fn actor_value_numeric_operations() {
         0x005f_74e0,
         creature_notes_misc::actor_value_mod_i32(Ptr, u32, u32) -> u32
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .inputs(&[Input::Of(&[0, 17, (-29i32) as u32])])
     .setup(|e, case| {
         let this = alloc_filled(e, 0x120);
@@ -962,7 +962,7 @@ fn actor_value_numeric_operations() {
         0x005f_7520,
         creature_notes_misc::actor_value_mod_f32(Ptr, u32, u32) -> u32
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(MOD_F32_DELTAS)])
     .setup(|e, case| {
@@ -994,7 +994,7 @@ fn actor_value_numeric_operations() {
         0x005f_7570,
         creature_notes_misc::actor_value_owner_to_actor_base(Ptr) -> Ptr
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .inputs(&[Input::Of(&[0x100, 0x2000_0100, 0x5555_0140])])
     .setup(|_, case| vec![case.word(0)])
     .run()
@@ -1033,7 +1033,7 @@ fn creature_set_word() {
         0x005f_8bb0,
         creature_notes_misc::set_word_14c(Ptr, u32)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .inputs(&[Input::Of(&[0, 0xdead_beef])])
     .setup(|e, case| {
         let this = alloc_filled(e, 0x160);

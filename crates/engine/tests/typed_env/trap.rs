@@ -395,7 +395,7 @@ fn find_trigger() {
     Diff::new(entry!(0x0062_db40, trap::find_trigger(Ptr, u32) -> Ptr))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .family(&havok::HAVOK)
+        .family_with_doubles(&havok::HAVOK)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| linked(e, c.word(0)))
         .run()
@@ -442,7 +442,7 @@ fn construct_trap_listener() {
     Diff::new(entry!(0x0062_d5c0, trap::construct_trap_listener(Ptr) -> Ptr))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .family(&havok::HAVOK)
+        .family_with_doubles(&havok::HAVOK)
         .setup(|e, _| {
             e.register(0x0061_f4d0, |e, a| {
                 assert_eq!(a[1], 0);
@@ -487,7 +487,7 @@ fn store_empty() {
     Diff::new(entry!(0x0062_e120, trap::store_empty(Ptr, Ptr) -> Ptr))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .family(&havok::HAVOK)
+        .family_with_doubles(&havok::HAVOK)
         .inputs(&[Input::Of(&[0, 1, u32::MAX])])
         .setup(|e, c| {
             let a = object(e);
@@ -551,7 +551,7 @@ fn construct_trigger() {
     Diff::new(entry!(0x0062_dc50, trap::construct_trigger(Ptr, u32, u32) -> Ptr))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .family(&havok::HAVOK)
+        .family_with_doubles(&havok::HAVOK)
         .goes_by_address(&[OPERATOR_NEW])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -844,7 +844,7 @@ fn reset_pair() {
     Diff::new(entry!(0x0062_d330, trap::reset_pair(Ptr)))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .family(&havok::HAVOK)
+        .family_with_doubles(&havok::HAVOK)
         .goes_by_address(&[0x004a_4960])
         .setup(|e, _| vec![object(e)])
         .run()
@@ -855,7 +855,7 @@ fn construct_pair() {
     Diff::new(entry!(0x0062_d3c0, trap::construct_pair(Ptr) -> Ptr))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .family(&havok::HAVOK)
+        .family_with_doubles(&havok::HAVOK)
         .goes_by_address(&[0x004a_4960])
         .setup(|e, _| vec![object(e)])
         .run()
@@ -877,7 +877,7 @@ fn reset_all_pairs() {
     Diff::new(entry!(0x0062_d310, trap::reset_all_pairs(Ptr)))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .family(&havok::HAVOK)
+        .family_with_doubles(&havok::HAVOK)
         .goes_by_address(&[0x004a_4960])
         .setup(|e, _| vec![object(e)])
         .run()
@@ -888,7 +888,7 @@ fn construct_all_pairs() {
     Diff::new(entry!(0x0062_d350, trap::construct_all_pairs(Ptr) -> Ptr))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .family(&havok::HAVOK)
+        .family_with_doubles(&havok::HAVOK)
         .goes_by_address(&[0x004a_4960])
         .setup(|e, _| vec![object(e)])
         .run()
@@ -1076,7 +1076,7 @@ fn create_zone() {
     Diff::new(entry!(0x0062_d7c0, trap::create_zone(Ptr, u32, u32) -> u32))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .family(&havok::HAVOK)
+        .family_with_doubles(&havok::HAVOK)
         .goes_by_address(&[OPERATOR_NEW])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -1099,7 +1099,7 @@ fn construct_zone() {
     Diff::new(entry!(0x0062_d840, trap::construct_zone(Ptr, u32, u32) -> Ptr))
         .family(&env::ENV)
         .family(&leaf::LEAVES)
-        .family(&havok::HAVOK)
+        .family_with_doubles(&havok::HAVOK)
         .goes_by_address(&[OPERATOR_NEW])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -1342,7 +1342,7 @@ impl TrapCases for Diff {
     fn trigger_cases(self) -> Diff {
         self.family(&env::ENV)
             .family(&leaf::LEAVES)
-            .family(&havok::HAVOK)
+            .family_with_doubles(&havok::HAVOK)
             .family(&engine_typed::pathing::PATHING)
             .family(&engine_typed::dispatch::DISPATCH)
             .family(&engine_typed::extra_data::EXTRA_DATA)
@@ -1363,7 +1363,7 @@ impl TrapCases for Diff {
     fn listener_cases(self) -> Diff {
         self.family(&env::ENV)
             .family(&leaf::LEAVES)
-            .family(&havok::HAVOK)
+            .family_with_doubles(&havok::HAVOK)
             .family(&engine_typed::pathing::PATHING)
             .family(&cell_refs::CELL_REFS)
             .family(&engine_typed::dispatch::DISPATCH)
@@ -1372,7 +1372,7 @@ impl TrapCases for Diff {
     fn collector_cases(self) -> Diff {
         self.family(&env::ENV)
             .family(&leaf::LEAVES)
-            .family(&havok::HAVOK)
+            .family_with_doubles(&havok::HAVOK)
             .family(&engine_typed::facegen::FACEGEN)
             .family(&engine_typed::forms::FORMS)
             .family(&engine_typed::dispatch::DISPATCH)
@@ -1382,7 +1382,7 @@ impl TrapCases for Diff {
 #[test]
 fn release_hit_array() {
     Diff::new(entry!(0x0062_e350, trap::release_hit_array(Ptr, Ptr)))
-        .family(&havok::HAVOK)
+        .family_with_doubles(&havok::HAVOK)
         .inputs(&[Input::Of(&[0, 4, 0x4000_0004, 0x8000_0004, 0xffff_ffff])])
         .setup(|e, c| {
             let array = object(e);

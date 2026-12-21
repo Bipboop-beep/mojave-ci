@@ -6,7 +6,7 @@ trait ListenerCases {
 }
 impl ListenerCases for Diff {
     fn listener_cases(self, deleting: bool) -> Self {
-        self.family(&HAVOK)
+        self.family_with_doubles(&HAVOK)
             .goes_by_address(&[0x0096_a2d0, 0x0047_0470, 0x0040_1030])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(move |e, c| {
@@ -90,7 +90,7 @@ fn construct_cell_listener_base() {
 #[test]
 fn collidable_root() {
     Diff::new(entry!(0x0062_4020,collision_listener::collidable_root(u32)->u32))
-        .family(&HAVOK)
+        .family_with_doubles(&HAVOK)
         .inputs(&[Input::Of(&[0, 1, 5])])
         .setup(|e, c| {
             let mut root = 0;
@@ -107,7 +107,7 @@ fn collidable_root() {
 #[test]
 fn filter_kind() {
     Diff::new(entry!(0x0062_40b0,collision_listener::filter_kind(Ptr)->u32))
-        .family(&HAVOK)
+        .family_with_doubles(&HAVOK)
         .family(&engine_typed::cell_refs::CELL_REFS)
         .inputs(&[Input::Of(&[0, 0x1100, 0x201f, 0xffff_ffff])])
         .setup(|e, c| {

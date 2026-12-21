@@ -72,6 +72,26 @@ pub mod task_queue;
 pub mod varargs;
 pub mod wrapped;
 
+/// Calls the function at the address `$callee`: one of the natives listed goes directly, any other by address.
+/// The answer is a [`Ret`](engine_core::Ret).
+macro_rules! call_one_of {
+    ($e:ident, $callee:expr, $args:tt; $(($family:expr, $addr:literal, $($f:ident)::+)),+ $(,)?) => {
+        match $callee {
+            $($addr => crate::call_one_of!(@typed $e, $family, $addr, [$($f)::+], $args),)+
+            other => crate::call_one_of!(@address $e, other, $args),
+        }
+    };
+    (@typed $e:ident, $family:expr, $addr:literal, [$($f:tt)+], ($($a:expr),*)) => {
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            $family, $addr, $($f)+($e $(, crate::word_as($a))*)
+        ))
+    };
+    (@address $e:ident, $callee:expr, ($($a:expr),*)) => {
+        $e.call($callee, &engine_core::args![$($a),*])
+    };
+}
+pub(crate) use call_one_of;
+
 /// A word as the typed callee's parameter reads it ([`engine_core::abi::Arg::take`]): what a call by address passes,
 /// so a pointer goes as its address and a flag as its low byte.
 #[inline(always)]

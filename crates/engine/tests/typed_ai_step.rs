@@ -918,7 +918,7 @@ trait Common {
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        self.family(&AI)
+        self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
             .family(&engine_typed::sky::SKY)
             .goes_by_address(BY_ADDRESS)
@@ -927,7 +927,9 @@ impl Common for Diff {
             .stack_bytes(0x40)
     }
     fn plain(self) -> Diff {
-        self.family(&AI).family(&leaf::LEAVES).max_calls(100)
+        self.family_with_doubles(&AI)
+            .family(&leaf::LEAVES)
+            .max_calls(100)
     }
 }
 

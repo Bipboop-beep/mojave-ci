@@ -16,7 +16,7 @@ fn map(e: &mut Engine) -> u32 {
 #[test]
 fn construct_map() {
     Diff::new(entry!(0x0062_6560, report_entries::construct_map(Ptr, u32) -> Ptr))
-        .family(&HAVOK)
+        .family_with_doubles(&HAVOK)
         .goes_by_address(&[0x004a_4840])
         .inputs(&[Input::Word])
         .setup(|e, c| vec![map(e), c.word(0)])
@@ -26,7 +26,7 @@ fn construct_map() {
 #[test]
 fn insert() {
     Diff::new(entry!(0x0062_65c0, report_entries::insert(Ptr, u32, u32)))
-        .family(&HAVOK)
+        .family_with_doubles(&HAVOK)
         .goes_by_address(&[0x004a_4840])
         .inputs(&[Input::Word])
         .setup(|e, c| vec![map(e), c.word(0), 0xfedc_ba98])
@@ -36,7 +36,7 @@ fn insert() {
 #[test]
 fn reserve_map() {
     Diff::new(entry!(0x0062_6600, report_entries::reserve_map(Ptr, u32)))
-        .family(&HAVOK)
+        .family_with_doubles(&HAVOK)
         .goes_by_address(&[0x004a_4840])
         .inputs(&[Input::Word])
         .setup(|e, c| vec![map(e), c.word(0)])
@@ -46,7 +46,7 @@ fn reserve_map() {
 #[test]
 fn empty_map() {
     Diff::new(entry!(0x0062_6630, report_entries::empty_map(Ptr) -> Ptr))
-        .family(&HAVOK)
+        .family_with_doubles(&HAVOK)
         .setup(|e, _| vec![pair(e)])
         .run()
         .assert_same();
@@ -54,7 +54,7 @@ fn empty_map() {
 #[test]
 fn element() {
     Diff::new(entry!(0x0062_6660, report_entries::element(Ptr, u32) -> u32))
-        .family(&HAVOK)
+        .family_with_doubles(&HAVOK)
         .inputs(&[Input::Of(&[0, 1, 0x2000_0000, u32::MAX])])
         .setup(|e, c| vec![pair(e), c.word(0)])
         .run()
@@ -63,7 +63,7 @@ fn element() {
 #[test]
 fn append() {
     Diff::new(entry!(0x0062_66f0, report_entries::append(Ptr, u32, u32)))
-        .family(&HAVOK)
+        .family_with_doubles(&HAVOK)
         .family(&engine_typed::pathing::PATHING)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -85,7 +85,7 @@ fn append() {
 #[test]
 fn copy_entry() {
     Diff::new(entry!(0x0062_67c0, report_entries::copy_entry(u32, u32)))
-        .family(&HAVOK)
+        .family_with_doubles(&HAVOK)
         .inputs(&[Input::Of(&[0, 4, 8])])
         .setup(|e, c| {
             let data = pair(e);
@@ -97,7 +97,7 @@ fn copy_entry() {
 #[test]
 fn fill() {
     Diff::new(entry!(0x0062_6800, report_entries::fill(u32, i32, u32)))
-        .family(&HAVOK)
+        .family_with_doubles(&HAVOK)
         .family(&engine_typed::pathing::PATHING)
         .inputs(&[Input::Of(&[u32::MAX, 0, 1, 3])])
         .setup(|e, c| vec![e.mem.alloc(24), c.word(0), pair(e)])

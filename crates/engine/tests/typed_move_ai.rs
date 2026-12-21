@@ -6,11 +6,11 @@ use engine_typed::{ai, cell_refs, dispatch, pathing, scene, scripts};
 #[test]
 fn avoidance_without_threat_nodes() {
     Diff::new(entry!(0x009d_82e0, ai::move_ai::build_avoidance(Ptr, Ptr)))
-        .family(&ai::AI)
+        .family_with_doubles(&ai::AI)
         .family(&scene::SCENE)
-        .family(&dispatch::DISPATCH)
+        .family_with_doubles(&dispatch::DISPATCH)
         .family(&pathing::PATHING)
-        .family(&cell_refs::CELL_REFS)
+        .family_with_doubles(&cell_refs::CELL_REFS)
         .family(&scripts::SCRIPTS)
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_core::typed::leaf::LEAVES)
@@ -56,9 +56,9 @@ fn display_movement_and_timers() {
         0x009d_8520,
         ai::move_ai::display_move(Ptr, u32, u32, u32)
     ))
-    .family(&ai::AI)
+    .family_with_doubles(&ai::AI)
     .family(&engine_core::typed::leaf::LEAVES)
-    .family(&cell_refs::CELL_REFS)
+    .family_with_doubles(&cell_refs::CELL_REFS)
     .family(&pathing::PATHING)
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x0042_5fd0, 0x0041_d460])
@@ -125,9 +125,9 @@ fn engage_target_diagnostics() {
         ai::engage_debug::display(Ptr, u32, u32, u32)
     ))
     .goes_by_address(&[0x0052_7a80])
-    .family(&ai::AI)
+    .family_with_doubles(&ai::AI)
     .family(&engine_core::typed::leaf::LEAVES)
-    .family(&cell_refs::CELL_REFS)
+    .family_with_doubles(&cell_refs::CELL_REFS)
     .family(&pathing::PATHING)
     .family(&engine_typed::magic::MAGIC)
     .inputs(&[
@@ -190,12 +190,12 @@ fn search_diagnostics() {
         0x009d_9fd0,
         ai::search_debug::display(Ptr, Ptr, u32, u32)
     ))
-    .family(&ai::AI)
+    .family_with_doubles(&ai::AI)
     .family(&engine_core::typed::leaf::LEAVES)
-    .family(&cell_refs::CELL_REFS)
+    .family_with_doubles(&cell_refs::CELL_REFS)
     .family(&pathing::PATHING)
-    .family(&dispatch::DISPATCH)
-    .family(&engine_typed::forms::FORMS)
+    .family_with_doubles(&dispatch::DISPATCH)
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&engine_typed::game_update::GAME_UPDATE)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
@@ -259,13 +259,13 @@ fn search_diagnostics() {
 fn hiding_timeout_and_cover_changes() {
     Diff::new(entry!(0x009d_6140, ai::hiding::update(Ptr)))
         .goes_by_address(&[0x0052_7a40])
-        .family(&ai::AI)
+        .family_with_doubles(&ai::AI)
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&cell_refs::CELL_REFS)
+        .family_with_doubles(&cell_refs::CELL_REFS)
         .family(&pathing::PATHING)
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_typed::facegen::FACEGEN)
-        .family(&engine_typed::interface::INTERFACE)
+        .family_with_doubles(&engine_typed::interface::INTERFACE)
         .family(&engine_typed::game_update::GAME_UPDATE)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6]), Input::Flag, Input::Flag])
         .setup(|e, c| {
@@ -331,13 +331,13 @@ fn hiding_timeout_and_cover_changes() {
 #[test]
 fn cover_waiting_holding_and_expiry() {
     Diff::new(entry!(0x009d_25b0, ai::in_cover::update(Ptr)))
-        .family(&ai::AI)
+        .family_with_doubles(&ai::AI)
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&cell_refs::CELL_REFS)
+        .family_with_doubles(&cell_refs::CELL_REFS)
         .family(&pathing::PATHING)
         .family(&engine_typed::magic::MAGIC)
-        .family(&engine_typed::forms::FORMS)
-        .family(&dispatch::DISPATCH)
+        .family_with_doubles(&engine_typed::forms::FORMS)
+        .family_with_doubles(&dispatch::DISPATCH)
         .inputs(&[
             Input::Of(&[3, 7, 8]),
             Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -403,13 +403,13 @@ fn cover_waiting_holding_and_expiry() {
 #[test]
 fn search_start_fade_and_look_around() {
     Diff::new(entry!(0x009d_8d40, ai::search::update(Ptr)))
-        .family(&ai::AI)
+        .family_with_doubles(&ai::AI)
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&cell_refs::CELL_REFS)
+        .family_with_doubles(&cell_refs::CELL_REFS)
         .family(&pathing::PATHING)
         .family(&engine_typed::magic::MAGIC)
-        .family(&engine_typed::forms::FORMS)
-        .family(&dispatch::DISPATCH)
+        .family_with_doubles(&engine_typed::forms::FORMS)
+        .family_with_doubles(&dispatch::DISPATCH)
         .inputs(&[
             Input::Of(&[0, 4, 5, 6, 7, 9]),
             Input::Of(&[0, 1, 2]),
@@ -458,14 +458,14 @@ fn search_start_fade_and_look_around() {
 #[test]
 fn search_travel_wait_failure_and_arrival() {
     Diff::new(entry!(0x009d_8d40, ai::search::update(Ptr)))
-        .family(&ai::AI)
+        .family_with_doubles(&ai::AI)
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&cell_refs::CELL_REFS)
+        .family_with_doubles(&cell_refs::CELL_REFS)
         .family(&pathing::PATHING)
         .family(&engine_typed::magic::MAGIC)
-        .family(&engine_typed::forms::FORMS)
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&engine_typed::game_update::GAME_UPDATE)
-        .family(&dispatch::DISPATCH)
+        .family_with_doubles(&dispatch::DISPATCH)
         .inputs(&[Input::Of(&[1, 2, 3, 8]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             for page in [
@@ -525,21 +525,21 @@ fn ranged_g91_seam(e: &mut Engine, _: &[u32]) -> Option<u32> {
 fn ranged_update_and_g91_seam() {
     use engine_core::extend::{jip_patches, Owner, SiteSlot};
     Diff::new(entry!(0x009d_0a30, ai::ranged::update(Ptr)))
-        .family(&ai::AI)
+        .family_with_doubles(&ai::AI)
         .family(&engine_typed::ai_queries::AI_QUERIES)
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::animation::ANIMATION)
-        .family(&engine_typed::cell_refs::CELL_REFS)
+        .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::collision::COLLISION)
         .family(&engine_typed::crt::CRT)
-        .family(&dispatch::DISPATCH)
+        .family_with_doubles(&dispatch::DISPATCH)
         .family(&engine_typed::draw_f::DRAW_F)
         .family(&engine_typed::extra_data::EXTRA_DATA)
         .family(&engine_typed::facegen::FACEGEN)
-        .family(&engine_typed::forms::FORMS)
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family(&engine_typed::havok::HAVOK)
-        .family(&engine_typed::interface::INTERFACE)
+        .family_with_doubles(&engine_typed::interface::INTERFACE)
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_typed::multibound::MULTIBOUND)
         .family(&engine_typed::pathing::PATHING)
@@ -726,17 +726,17 @@ fn ranged_update_and_g91_seam() {
 #[test]
 fn engage_target_update_states() {
     Diff::new(entry!(0x009d_3b80, ai::engage_target::update(Ptr)))
-        .family(&ai::AI)
+        .family_with_doubles(&ai::AI)
         .family(&engine_typed::ai_queries::AI_QUERIES)
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::animation::ANIMATION)
-        .family(&engine_typed::cell_refs::CELL_REFS)
-        .family(&dispatch::DISPATCH)
+        .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
+        .family_with_doubles(&dispatch::DISPATCH)
         .family(&engine_typed::extra_data::EXTRA_DATA)
         .family(&engine_typed::facegen::FACEGEN)
-        .family(&engine_typed::forms::FORMS)
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&engine_typed::game_update::GAME_UPDATE)
-        .family(&engine_typed::interface::INTERFACE)
+        .family_with_doubles(&engine_typed::interface::INTERFACE)
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_typed::pathing::PATHING)
         .family(&scripts::SCRIPTS)
@@ -848,12 +848,12 @@ fn engage_target_update_states() {
 #[test]
 fn move_update_states() {
     Diff::new(entry!(0x009d_6ca0, ai::move_update::update(Ptr)))
-        .family(&ai::AI)
+        .family_with_doubles(&ai::AI)
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&cell_refs::CELL_REFS)
-        .family(&dispatch::DISPATCH)
-        .family(&engine_typed::forms::FORMS)
+        .family_with_doubles(&cell_refs::CELL_REFS)
+        .family_with_doubles(&dispatch::DISPATCH)
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&engine_typed::pathing::PATHING)
         .family(&scene::SCENE)
         .family(&scripts::SCRIPTS)

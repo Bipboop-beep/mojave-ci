@@ -3467,7 +3467,7 @@ fn fs_00592010_inserts_by_threshold() {
         fallout_shared::insert_radiation_stage(u32)
     ))
     .family(&leaf::LEAVES)
-    .family(&engine_typed::forms::FORMS)
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family_with_doubles(&engine_typed::crt::CRT)
     .goes_by_address(&[0x0040_1030, 0x0050_0940])
     .goes_by_address(&[0x0040_24e0])
@@ -3495,7 +3495,7 @@ fn fs_00592110_removes_a_listed_stage() {
         fallout_shared::remove_radiation_stage(u32)
     ))
     .family(&leaf::LEAVES)
-    .family(&engine_typed::forms::FORMS)
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family_with_doubles(&engine_typed::crt::CRT)
     .goes_by_address(&[0x0040_1030])
     .goes_by_address(&[0x0040_24e0])
@@ -3918,7 +3918,7 @@ mod survival_stages {
             0x0040_1e20,
             fallout_shared::insert_hunger_stage(u32)
         ))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
@@ -3939,7 +3939,7 @@ mod survival_stages {
             0x0040_17a0,
             fallout_shared::remove_dehydration_stage(Ptr)
         ))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
@@ -3957,7 +3957,7 @@ mod survival_stages {
             0x0040_1f20,
             fallout_shared::remove_hunger_stage(u32)
         ))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
@@ -3971,7 +3971,7 @@ mod survival_stages {
     #[test]
     fn hunger_at() {
         Diff::new(entry!(0x0040_20b0,fallout_shared::hunger_at(u32)->u32))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
             .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
             .setup(|e, c| {
@@ -3986,7 +3986,7 @@ mod survival_stages {
     #[test]
     fn dehydration_for_value() {
         Diff::new(entry!(0x0040_18b0,fallout_shared::dehydration_for_value(f32)->Ptr))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
             .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
             .setup(|e, c| {
@@ -4006,7 +4006,7 @@ mod survival_stages {
     #[test]
     fn hunger_for_value() {
         Diff::new(entry!(0x0040_2030,fallout_shared::hunger_for_value(u32)->u32))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
             .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
             .setup(|e, c| {
@@ -4025,7 +4025,7 @@ mod survival_stages {
     #[test]
     fn insert_sleep_stage() {
         Diff::new(entry!(0x0040_2550, fallout_shared::insert_sleep_stage(u32)))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
             .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
             .setup(|e, c| {
@@ -4043,7 +4043,7 @@ mod survival_stages {
     #[test]
     fn remove_sleep_stage() {
         Diff::new(entry!(0x0040_2650, fallout_shared::remove_sleep_stage(u32)))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
             .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
             .setup(|e, c| {
@@ -4057,7 +4057,7 @@ mod survival_stages {
     #[test]
     fn sleep_at() {
         Diff::new(entry!(0x0040_27e0,fallout_shared::sleep_at(u32)->u32))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
             .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
             .setup(|e, c| {
@@ -4072,7 +4072,7 @@ mod survival_stages {
     #[test]
     fn sleep_for_value() {
         Diff::new(entry!(0x0040_2760,fallout_shared::sleep_for_value(u32)->u32))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
             .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
             .setup(|e, c| {
@@ -4103,7 +4103,7 @@ mod alchemy_flags {
     #[test]
     fn alchemy_flag() {
         Diff::new(entry!(0x0040_29d0,fallout_shared::alchemy_flag(u32,u32)->u32))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .goes_by_address(&[0x0040_5da0])
             .inputs(&[Input::Of(FLAGS), Input::Of(MASKS)])
             .max_cases(108)
@@ -4117,7 +4117,7 @@ mod alchemy_flags {
             0x0040_2a20,
             fallout_shared::edit_alchemy_flags(u32, u32, u8)
         ))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .goes_by_address(&[0x0040_5da0])
         .inputs(&[Input::Of(FLAGS), Input::Of(MASKS), Input::Of(&[0, 1, 255])])
         .max_cases(108)
@@ -4128,7 +4128,7 @@ mod alchemy_flags {
     #[test]
     fn uses_effect_cost() {
         Diff::new(entry!(0x0040_29b0,fallout_shared::uses_effect_cost(u32)->u32))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .goes_by_address(&[0x0040_5da0])
             .inputs(&[Input::Of(FLAGS)])
             .max_cases(108)
@@ -4139,7 +4139,7 @@ mod alchemy_flags {
     #[test]
     fn set_effect_cost() {
         Diff::new(entry!(0x0040_29f0,fallout_shared::set_effect_cost(u32,u8)->u32))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .goes_by_address(&[0x0040_5da0])
             .inputs(&[Input::Of(FLAGS), Input::Of(&[0, 1, 255])])
             .max_cases(108)
@@ -4150,7 +4150,7 @@ mod alchemy_flags {
     #[test]
     fn effect_list_flag_four() {
         Diff::new(entry!(0x0040_2ae0,fallout_shared::effect_list_flag_four(u32)->u32))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .goes_by_address(&[0x0040_5da0])
             .inputs(&[Input::Of(FLAGS)])
             .max_cases(108)
@@ -4161,7 +4161,7 @@ mod alchemy_flags {
     #[test]
     fn non_poison_list() {
         Diff::new(entry!(0x0040_2a90,fallout_shared::non_poison_list(u32)->bool))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .goes_by_address(&[0x0040_5da0])
             .inputs(&[Input::Of(FLAGS), Input::Flag])
             .max_cases(108)
@@ -4792,7 +4792,7 @@ mod ragdoll_ik {
     #[test]
     fn same_foot() {
         Diff::new(entry!(0x005e_c760,ragdoll::same_foot(u32,u32)->bool))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .family(&leaf::LEAVES)
             .goes_by_address(CALLS)
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
@@ -4803,7 +4803,7 @@ mod ragdoll_ik {
     #[test]
     fn foot_differs() {
         Diff::new(entry!(0x005e_c920,ragdoll::foot_differs(u32,u32)->bool))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .family(&leaf::LEAVES)
             .goes_by_address(CALLS)
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -4814,7 +4814,7 @@ mod ragdoll_ik {
     #[test]
     fn copy_foot() {
         Diff::new(entry!(0x005e_cb30, ragdoll::copy_foot(u32, u32)))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .family(&leaf::LEAVES)
             .goes_by_address(CALLS)
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -4825,7 +4825,7 @@ mod ragdoll_ik {
     #[test]
     fn same_look() {
         Diff::new(entry!(0x005e_cd10,ragdoll::same_look(u32,u32)->bool))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .family(&leaf::LEAVES)
             .goes_by_address(CALLS)
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
@@ -4836,7 +4836,7 @@ mod ragdoll_ik {
     #[test]
     fn look_differs() {
         Diff::new(entry!(0x005e_ce50,ragdoll::look_differs(u32,u32)->bool))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .family(&leaf::LEAVES)
             .goes_by_address(CALLS)
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -4847,7 +4847,7 @@ mod ragdoll_ik {
     #[test]
     fn copy_look() {
         Diff::new(entry!(0x005e_cfd0, ragdoll::copy_look(u32, u32)))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .family(&leaf::LEAVES)
             .goes_by_address(CALLS)
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -4858,7 +4858,7 @@ mod ragdoll_ik {
     #[test]
     fn same_grab() {
         Diff::new(entry!(0x005e_d160,ragdoll::same_grab(u32,u32)->bool))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .family(&leaf::LEAVES)
             .goes_by_address(CALLS)
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -4869,7 +4869,7 @@ mod ragdoll_ik {
     #[test]
     fn grab_differs() {
         Diff::new(entry!(0x005e_d1e0,ragdoll::grab_differs(u32,u32)->bool))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .family(&leaf::LEAVES)
             .goes_by_address(CALLS)
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -4880,7 +4880,7 @@ mod ragdoll_ik {
     #[test]
     fn copy_grab() {
         Diff::new(entry!(0x005e_d360, ragdoll::copy_grab(u32, u32)))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .family(&leaf::LEAVES)
             .goes_by_address(CALLS)
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -4891,7 +4891,7 @@ mod ragdoll_ik {
     #[test]
     fn reset() {
         Diff::new(entry!(0x005e_dd00, ragdoll::reset(u32)))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .family(&leaf::LEAVES)
             .goes_by_address(CALLS)
             .inputs(&[Input::Of(&[0, 1, 2])])
@@ -4902,7 +4902,7 @@ mod ragdoll_ik {
     #[test]
     fn clear_groups() {
         Diff::new(entry!(0x005e_dfb0, ragdoll::clear_groups(u32)))
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .family(&leaf::LEAVES)
             .goes_by_address(CALLS)
             .inputs(&[Input::Of(&[0, 1, 2])])

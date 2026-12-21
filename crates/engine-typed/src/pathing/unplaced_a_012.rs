@@ -243,7 +243,7 @@ pub fn smoother_state_ctor(e: &mut Engine, this: Ptr) -> Ptr {
         (0x90, MEMBER_CONSTRUCT_F2510),
     ] {
         let heap = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, base + 0x30));
-        e.call(ctor, &args![base + offset, 0u32, 0u32, heap]);
+        crate::call_one_of!(e, ctor, (base + offset, 0u32, 0u32, heap); (crate::ai::FAMILY, 0x006f_2510, crate::ai::ai_059::fn_006f2510), (crate::ai::FAMILY, 0x006f_2630, crate::ai::ai_059::fn_006f2630), (crate::ai::FAMILY, 0x006f_2750, crate::ai::ai_059::fn_006f2750));
     }
     typed_call!(
         FAMILY,

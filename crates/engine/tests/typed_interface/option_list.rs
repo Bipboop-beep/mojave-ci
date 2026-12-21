@@ -133,7 +133,7 @@ fn connect_lists() {
     Diff::new(entry!(0x007b_4050, options::connect_lists(u32, u32)))
         .family(&interface::INTERFACE)
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::scene::SCENE)
+        .family_with_doubles(&engine_typed::scene::SCENE)
         .goes_by_address(&[
             0x0048_3710,
             0x0040_1030,
@@ -152,7 +152,7 @@ fn refresh_selection() {
     Diff::new(entry!(0x007b_40d0, options::refresh_selection(u32)))
         .family(&interface::INTERFACE)
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::scene::SCENE)
+        .family_with_doubles(&engine_typed::scene::SCENE)
         .goes_by_address(&[
             0x0048_3710,
             0x0040_1030,
@@ -171,7 +171,7 @@ fn scroll_options() {
     Diff::new(entry!(0x007b_4530, options::scroll_options(u32, i32)))
         .family(&interface::INTERFACE)
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::scene::SCENE)
+        .family_with_doubles(&engine_typed::scene::SCENE)
         .goes_by_address(&[
             0x0048_3710,
             0x0040_1030,
@@ -190,7 +190,7 @@ fn clear_options() {
     Diff::new(entry!(0x007b_45b0, options::clear_options(u32)))
         .family(&interface::INTERFACE)
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::scene::SCENE)
+        .family_with_doubles(&engine_typed::scene::SCENE)
         .goes_by_address(&[
             0x0048_3710,
             0x0040_1030,
@@ -293,7 +293,7 @@ fn add_option() {
     Diff::new(entry!(0x007b_4650,options::add_option(Ptr,u32,u32,u32,u32)->Ptr))
         .family(&interface::INTERFACE)
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::scene::SCENE)
+        .family_with_doubles(&engine_typed::scene::SCENE)
         .goes_by_address(CREATION_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .expect_stops(|c| c.word(0) == 6)
@@ -307,7 +307,7 @@ fn add_submenu() {
     Diff::new(entry!(0x007b_3bb0,options::add_submenu(Ptr,u32,Ptr)->Ptr))
         .family(&interface::INTERFACE)
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::scene::SCENE)
+        .family_with_doubles(&engine_typed::scene::SCENE)
         .goes_by_address(CREATION_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
@@ -325,7 +325,7 @@ fn remove_option() {
     Diff::new(entry!(0x007b_3dd0, options::remove_option(u32, u32)))
         .goes_by_address(&[0x0070_6ff0, 0x007b_3fa0])
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::scene::SCENE)
+        .family_with_doubles(&engine_typed::scene::SCENE)
         .family(&engine_typed::multibound::MULTIBOUND)
         .goes_by_address(&[
             0x0048_3710,
