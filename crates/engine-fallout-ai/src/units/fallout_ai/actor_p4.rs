@@ -27,6 +27,7 @@
 use super::actor::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::{x87_add, x87_div, x87_load32, x87_m32, x87_store32};
 
 /// `MiddleHighProcess::GetSavedAcquireObject` (engine map name of `008d8520`):
 /// the word at `this + 0x68`, the actor's process.
@@ -5404,9 +5405,9 @@ pub fn actor_get_eye_vector(
         let point = point_at(e, at);
         set_point(e, position.addr(), point);
         let eye = e.call(0x008b_e940, &args![this]).f64();
-        let height = e.mem.f32(position.addr() + 8);
+        let height = x87_m32(e.mem.u32(position.addr() + 8));
         e.mem
-            .set_f32(position.addr() + 8, (eye + f64::from(height)) as f32);
+            .set_u32(position.addr() + 8, x87_store32(x87_add(eye, height)));
     }
     if offset && this.addr() == player && e.call(0x0052_4d10, &args![player]).bool() {
         e.with_stack(0x10, |e, scratch| {
@@ -5689,7 +5690,10 @@ pub fn fn_008ae660(e: &mut Engine, this: Ptr<Actor>, power_attack: u8) -> bool {
                     extra = f32::from(e.call(0x0064_5c20, &args![unarmed]).u32() as u16);
                 }
             }
-            damage = (f64::from(damage) + f64::from(extra)) as f32;
+            damage = f32::from_bits(x87_store32(x87_add(
+                x87_load32(damage.to_bits()),
+                f64::from(extra),
+            )));
         }
         let hit_owner = if weapon_form != 0 {
             weapon_form
@@ -5736,13 +5740,15 @@ pub fn fn_008ae660(e: &mut Engine, this: Ptr<Actor>, power_attack: u8) -> bool {
                         let form =
                             typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, chest));
                         let part = e.call(0x006b_9130, &args![form + 0x60]).f64();
-                        weight = (part + f64::from(weight)) as f32;
+                        weight =
+                            f32::from_bits(x87_store32(x87_add(part, x87_m32(weight.to_bits()))));
                     }
                     if hands != 0 {
                         let form =
                             typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, hands));
                         let part = e.call(0x006b_9130, &args![form + 0x60]).f64();
-                        weight = (part + f64::from(weight)) as f32;
+                        weight =
+                            f32::from_bits(x87_store32(x87_add(part, x87_m32(weight.to_bits()))));
                     }
                 } else {
                     weight = 0.0;
@@ -5756,7 +5762,7 @@ pub fn fn_008ae660(e: &mut Engine, this: Ptr<Actor>, power_attack: u8) -> bool {
                 }
             }
             let bonus: f64 = e.global(HIT_WEIGHT_BONUS);
-            weight = (f64::from(weight) + bonus) as f32;
+            weight = f32::from_bits(x87_store32(x87_add(x87_load32(weight.to_bits()), bonus)));
             let first = e.call(0x0046_0140, &args![caster]).u32();
             let entry = e.call(0x0080_7770, &args![first, 0u32]).u32();
             let slot = e.mem.u32(entry + 0x4c);
@@ -5789,7 +5795,10 @@ pub fn fn_008ae660(e: &mut Engine, this: Ptr<Actor>, power_attack: u8) -> bool {
             let limit = setting_float(e, SETTING_SPEED_LIMIT);
             if limit > speed {
                 let limit = setting_float(e, SETTING_SPEED_LIMIT);
-                let ratio = (f64::from(speed) / f64::from(limit)) as f32;
+                let ratio = f32::from_bits(x87_store32(x87_div(
+                    x87_load32(speed.to_bits()),
+                    x87_m32(limit.to_bits()),
+                )));
                 e.call(0x0043_9180, &args![push, ratio]);
             }
             let class = e.call(0x0043_b4f0, &args![body_ref, class_scratch_b]).u32();
@@ -5955,11 +5964,18 @@ pub fn fn_008ae660(e: &mut Engine, this: Ptr<Actor>, power_attack: u8) -> bool {
                         e.mem.set_f32(decal_info + 0x58, value);
                         let divisor: f64 = e.global(COLOR_CHANNEL_MAX);
                         let packed = e.call(0x004a_4220, &args![impact]).u32();
-                        let red = (f64::from((packed >> 16) as u8) / divisor) as f32;
+                        let red = f32::from_bits(x87_store32(x87_div(
+                            f64::from((packed >> 16) as u8),
+                            divisor,
+                        )));
                         let packed = e.call(0x004a_4220, &args![impact]).u32();
-                        let green = (f64::from((packed as u16 >> 8) as u8) / divisor) as f32;
+                        let green = f32::from_bits(x87_store32(x87_div(
+                            f64::from((packed as u16 >> 8) as u8),
+                            divisor,
+                        )));
                         let packed = e.call(0x004a_4220, &args![impact]).u32();
-                        let blue = (f64::from(packed as u8) / divisor) as f32;
+                        let blue =
+                            f32::from_bits(x87_store32(x87_div(f64::from(packed as u8), divisor)));
                         let tint = typed_call!(
                             leaf::FAMILY,
                             0x0041_6870,

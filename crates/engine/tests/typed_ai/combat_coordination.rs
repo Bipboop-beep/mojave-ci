@@ -8213,7 +8213,7 @@ fn coordination_choose_scored_procedure() {
     ))
     .goes_by_address(&[0x0056_8150, 0x0057_5d70])
     .family(&engine_typed::ai::AI)
-    .goes_by_address(&[GET_PROCEDURE_DURATION])
+    .goes_by_address(&[GET_PROCEDURE_DURATION, ACTIVITY_TIMES])
     .goes_by_address(COORDINATION_CALLS)
     .translation_calls_plainly(&[0x009f_3e20])
     .control_words(ROUNDING_BY_THREAD)
