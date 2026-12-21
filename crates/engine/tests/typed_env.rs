@@ -2633,3 +2633,6 @@ fn construct_bound() {
         .run()
         .assert_same();
 }
+
+#[path = "typed_env/trap.rs"]
+mod trap;

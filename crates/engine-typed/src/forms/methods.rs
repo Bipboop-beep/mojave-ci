@@ -2590,9 +2590,15 @@ pub fn query_slot(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 004d8610
 pub fn query_offset(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     const FIELD_18: u32 = 0x18;
-    let slot = e
-        .call(0x0062_e150, &args![this.addr() + FIELD_18, index])
-        .u32();
+    let slot = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_e150,
+        crate::env::trap::element_address(
+            e,
+            crate::word_as(this.addr() + FIELD_18),
+            crate::word_as(index)
+        )
+    );
     e.mem.u32(slot)
 }
 

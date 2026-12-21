@@ -119,6 +119,7 @@ fn update_block() {
         .family(&engine_typed::cell_refs::CELL_REFS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]), Input::Flag])
         .setup(|e, c| block_world(e, c.word(0), c.word(1) != 0))
+        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -136,6 +137,7 @@ fn reconsider_block() {
         .family(&engine_typed::cell_refs::CELL_REFS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]), Input::Flag])
         .setup(|e, c| block_world(e, c.word(0), c.word(1) != 0))
+        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -397,6 +399,7 @@ fn update_dodge() {
             }
             vec![p]
         })
+        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -520,6 +523,7 @@ fn choose_maneuver() {
             0x009b_0bd0,
             0x009c_fc60,
         ])
+        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -679,6 +683,7 @@ fn update_advance() {
             0x009c_ce70,
         ])
         .goes_by_address(&[0x009c_f090])
+        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -888,6 +893,7 @@ fn attempt_power_attack() {
         0x009c_ce70,
         0x009c_f660,
     ])
+    .goes_by_address(&[0x00aa_5230])
     .run()
     .assert_same();
 }
@@ -969,6 +975,7 @@ fn pick_attack() {
             0x009c_e870,
             0x0048_7f50,
         ])
+        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }

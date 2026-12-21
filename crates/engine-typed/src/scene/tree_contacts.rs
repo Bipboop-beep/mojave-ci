@@ -21,9 +21,6 @@ use engine_core::{args, typed_call, Engine};
 const STRSTR: u32 = 0x00ec_7750;
 /// `hkpAllCdBodyPairCollector`'s constructor and destructor, what fills it from a phantom, and an
 /// element of its hits.
-const COLLECTOR_CONSTRUCT: u32 = 0x0062_d350;
-const COLLECTOR_DESTRUCT: u32 = 0x0062_d4b0;
-const HIT: u32 = 0x0062_e150;
 /// `bhkCharacterController::FindBSReference` (`cdecl(property, object)`).
 /// `ImpactMixer::PlayCollisionSound` (`cdecl(record)`).
 const PLAY_COLLISION_SOUND: u32 = 0x0083_7550;
@@ -188,7 +185,11 @@ pub fn update(e: &mut Engine, this: Ptr<BSTreeNode>, time: f32) {
     let chance = throw_chance(e, this);
     e.with_stack(FRAME_SIZE, |e, frame| {
         let collector = frame.addr() + COLLECTOR;
-        e.call(COLLECTOR_CONSTRUCT, &args![collector]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_d350,
+            crate::env::trap::construct_all_pairs(e, crate::word_as(collector))
+        );
         typed_call!(
             crate::havok::FAMILY,
             0x0062_3150,
@@ -214,7 +215,11 @@ pub fn update(e: &mut Engine, this: Ptr<BSTreeNode>, time: f32) {
             contact.handle(e, chance);
             index += 1;
         }
-        e.call(COLLECTOR_DESTRUCT, &args![collector]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_d4b0,
+            crate::env::trap::destroy_all_pairs(e, crate::word_as(collector))
+        );
     });
 }
 
@@ -252,7 +257,15 @@ struct Contact {
 impl Contact {
     /// The collidable that is in the leaves.
     fn collidable(self, e: &mut Engine) -> u32 {
-        let hit = e.call(HIT, &args![self.hits, self.index]).u32();
+        let hit = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_e150,
+            crate::env::trap::element_address(
+                e,
+                crate::word_as(self.hits),
+                crate::word_as(self.index)
+            )
+        );
         e.mem.u32(hit.wrapping_add(HIT_COLLIDABLE))
     }
 

@@ -13494,7 +13494,7 @@ fn pl_subject_at_second_location() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .pl_caller()
-    .goes_by_address(&[0x0057_1600])
+    .goes_by_address(&[0x0057_1600, 0x0062_ddb0])
     .goes_by_address(&[0x0040_1170])
     .max_cases(4096)
     .inputs(&[
@@ -13574,7 +13574,7 @@ fn pl_target_at_location() {
     Diff::new(entry!(0x0067_73a0, package_place::target_at_location(u32, u32, i32) -> bool))
         .goes_by_address(LOCKFREE_HELPERS)
         .pl_actor_word(&[0, 15, 0xffff_ff00])
-        .goes_by_address(&[0x0057_1600])
+        .goes_by_address(&[0x0057_1600, 0x0062_ddb0])
         .goes_by_address(&[0x0040_1170])
         .run()
         .assert_same();

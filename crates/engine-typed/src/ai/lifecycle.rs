@@ -4917,7 +4917,11 @@ pub fn explosion_query_in_order(e: &mut Engine, this: Ptr) -> Ptr {
         0x004a_e750,
         crate::dispatch::scene::character_proxy(e, crate::word_as(this))
     );
-    e.call(0x0062_d2f0, &args![object]).ptr::<()>()
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_d2f0,
+        crate::env::trap::embedded_shape(e, crate::word_as(object))
+    )
 }
 
 // Typed from 009b2e30

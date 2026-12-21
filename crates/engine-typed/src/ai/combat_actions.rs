@@ -201,7 +201,11 @@ pub fn initialize_actions(e: &mut Engine) {
                 0x0097_ab30,
                 super::actor_state::combataction_update_operator_new(e, index, address)
             );
-            node = e.call(0x0062_d990, &args![node]).u32();
+            node = engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_d990,
+                crate::env::trap::next_trigger(e, crate::word_as(node))
+            );
         }
     }
 }

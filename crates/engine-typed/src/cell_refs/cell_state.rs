@@ -146,7 +146,6 @@ layout! {
     }
 }
 const ADD_ADDON_NODES: u32 = 0x0057_8060;
-const BROAD_PHASE_CONSTRUCT: u32 = 0x0062_d5c0;
 const BROAD_PHASE_SIZE: u32 = 0x0102_efc0;
 const BUFFER_FLAGS_GET: u32 = 0x0042_8110;
 const BUFFER_FLAGS_GET_OTHER: u32 = 0x0042_ce30;
@@ -4829,7 +4828,7 @@ pub fn build_interior_world(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 let broad_phase = if block == 0 {
                     0
                 } else {
-                    e.call(BROAD_PHASE_CONSTRUCT, &args![block]).u32()
+                    engine_core::typed_call!(crate::env::FAMILY, 0x0062_d5c0, crate::env::trap::construct_trap_listener(e, crate::word_as(block))).addr()
                 };
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_3480, crate::cell_refs::operations::tesobjectcell_update_holder_get_world(e, crate::word_as(world), crate::word_as(if broad_phase == 0 { 0 } else { broad_phase + 8 })));
                 let block = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, 0x28u32)).addr();
@@ -5073,7 +5072,7 @@ pub fn build_exterior_world(e: &mut Engine, centre: Ptr) -> Ptr {
             let broad_phase = if block == 0 {
                 0
             } else {
-                e.call(BROAD_PHASE_CONSTRUCT, &args![block]).u32()
+                engine_core::typed_call!(crate::env::FAMILY, 0x0062_d5c0, crate::env::trap::construct_trap_listener(e, crate::word_as(block))).addr()
             };
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_3480, crate::cell_refs::operations::tesobjectcell_update_holder_get_world(e, crate::word_as(world), crate::word_as(if broad_phase == 0 { 0 } else { broad_phase + 8 })));
             let water_listener = e.call(WATER_LISTENER_GET, &[]).u32();

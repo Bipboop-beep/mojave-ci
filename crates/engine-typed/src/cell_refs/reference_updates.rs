@@ -3387,7 +3387,11 @@ pub fn tes_object_refr_clean_up_traps(e: &mut Engine, this: Ptr) {
                     crate::word_as(me)
                 )
             );
-            e.call(0x0062_de90, &args![listener, me]);
+            engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_de90,
+                crate::env::trap::clear_current(e, crate::word_as(listener), crate::word_as(me))
+            );
         }
     }
 }

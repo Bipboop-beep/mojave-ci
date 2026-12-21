@@ -830,7 +830,11 @@ pub fn bstempeffectdebris_update_offset(e: &mut Engine, this: Ptr, position: Ptr
     if node == e.mem.u32(base + FIELD_4) {
         let next = e.mem.u32(node);
         e.mem.set_u32(position.addr(), next);
-        return e.call(0x0062_e0a0, &args![base]).u32();
+        return engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_e0a0,
+            crate::env::trap::remove_front(e, crate::word_as(base))
+        );
     }
     if node == e.mem.u32(base + FIELD_8) {
         e.mem.set_u32(position.addr(), 0);

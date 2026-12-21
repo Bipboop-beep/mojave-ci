@@ -12311,6 +12311,7 @@ fn actor_check_for_closed_door() {
         3 => prepare_test_fn_008e51b0_door_search_keeps_its_locals_in_the_frame(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0062_d350, 0x0062_d310, 0x0062_d4b0])
     .run()
     .assert_same();
 }

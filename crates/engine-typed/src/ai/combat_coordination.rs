@@ -694,7 +694,6 @@ const NEXT_TIME_TO_SCAN_WORLD: u32 = 0x30;
 const NINETY: u32 = 0x0102_49d8;
 const NINE_TENTHS_DOUBLE: u32 = 0x0106_b9e8;
 const NODE_FORMAT: u32 = 0x0108_dc54;
-const NODE_NEXT: u32 = 0x0062_d990;
 const NODE_SET_ITEM: u32 = 0x0072_6c60;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 const ONE_MILLION_FLOAT: u32 = 0x0108_cb00;
@@ -5544,7 +5543,7 @@ let mut effects=if first_list {
                                     leaf::word_at_0(e, effect)
                                 );
                                 engine_core::typed_call!(crate::ai::FAMILY, 0x009a_ae10, crate::ai::actor_state::invoke_state_value(e, crate::word_as(world), crate::word_as(effect_kind), crate::word_as(mapped)));
-                                effects = e.call(NODE_NEXT, &args![effects]).u32();
+                                effects = engine_core::typed_call!(crate::env::FAMILY, 0x0062_d990, crate::env::trap::next_trigger(e, crate::word_as(effects)));
                             }
                         }
                         let mut j = 0u32;
@@ -5613,7 +5612,7 @@ let mut effects=if first_list {
                                 let world = e.mem.u32(f + 4);
                                 engine_core::typed_call!(super::FAMILY, 0x0099_4ea0, super::components::initialize_offset(e, crate::word_as(world), crate::word_as(condition), crate::word_as(world)));
                             }
-                            needs = e.call(NODE_NEXT, &args![needs]).u32();
+                            needs = engine_core::typed_call!(crate::env::FAMILY, 0x0062_d990, crate::env::trap::next_trigger(e, crate::word_as(needs)));
                         }
                         cost = x87_store32(x87_add(x87_load32(cost), x87_m32(base_cost)));
                         connected = true;

@@ -8,6 +8,8 @@
 //!   `NiTMap`/`hkArray`/`BSSimpleArray` template bodies its hit map is made of
 //!   (`fallout_shared_havok/loadedareabound.rs`).
 //!
+//! - [`trap`]: trigger contacts, queued events, phantom listeners and body-pair collectors.
+//!
 //! The functions run on the main thread (Havok start-up and the streams) and on the Havok and AI
 //! threads (the error handler's reports during the physics step), so the row says
 //! [`Threads::Both`]. They are integer, pointer and memory work: no float is computed here.
@@ -17,6 +19,7 @@ use engine_core::AbiFn;
 
 pub mod havokstream;
 pub mod loadedareabound;
+pub mod trap;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(57);
@@ -36,5 +39,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     havokstream::funcs()
         .into_iter()
         .chain(loadedareabound::funcs())
+        .chain(trap::funcs())
         .collect()
 }

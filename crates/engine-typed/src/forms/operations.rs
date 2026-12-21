@@ -5635,11 +5635,15 @@ pub fn packagelocation_test_form_type_byte(
     if form_type != LIMIT {
         return false;
     }
-    let object = e.call(0x0062_ddb0, &args![reference]).u32();
+    let object = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_ddb0,
+        crate::env::trap::object_listener(e, crate::word_as(reference))
+    );
     if object == 0 {
         return true;
     }
-    let value = e.call(0x0062_df20, &args![object, second, reference]).u8();
+    let value = engine_core::typed_call!(crate::env::FAMILY, 0x0062_df20, crate::env::trap::listener_contains(e, crate::word_as(object), crate::word_as(second), crate::word_as(reference)); registers object, second, reference).u8();
     e.mem.set_u8(result.addr(), value);
     true
 }

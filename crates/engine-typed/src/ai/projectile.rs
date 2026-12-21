@@ -9401,7 +9401,11 @@ fn add_impact_decals(
         )
     );
     let collector = at(0x184);
-    e.call(0x0062_d350, &args![collector]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_d350,
+        crate::env::trap::construct_all_pairs(e, crate::word_as(collector))
+    );
     typed_call!(
         crate::havok::FAMILY,
         0x0062_3090,
@@ -9441,7 +9445,11 @@ fn add_impact_decals(
             0x0041_3f40,
             crate::extra_data::records::plane_center(e, crate::word_as(collector))
         );
-        let pair = e.call(0x0062_e150, &args![bodies, index]).u32();
+        let pair = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_e150,
+            crate::env::trap::element_address(e, crate::word_as(bodies), crate::word_as(index))
+        );
         let body = e.mem.u32(pair + 8);
         if body == 0 {
             continue;
@@ -9452,7 +9460,11 @@ fn add_impact_decals(
             0x0041_3f40,
             crate::extra_data::records::plane_center(e, crate::word_as(collector))
         );
-        let pair = e.call(0x0062_e150, &args![bodies, index]).u32();
+        let pair = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_e150,
+            crate::env::trap::element_address(e, crate::word_as(bodies), crate::word_as(index))
+        );
         let key = e.mem.u32(pair + 0xC);
         let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, body));
         let shape = typed_call!(
@@ -9616,7 +9628,11 @@ fn add_impact_decals(
     if count > 0 {
         e.set(this, Projectile::fDecalSize, 0.0);
     }
-    e.call(0x0062_d4b0, &args![collector]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_d4b0,
+        crate::env::trap::destroy_all_pairs(e, crate::word_as(collector))
+    );
 }
 
 /// The impact-effect part of `009c20e0`.

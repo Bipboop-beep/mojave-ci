@@ -475,10 +475,6 @@ const CHECK_TO_TALK_FIRST_SETTING: u32 = 0x011c_d328;
 const CHECK_TO_TALK_SECOND_SETTING: u32 = 0x011c_d038;
 const CLEAR_TALK_TO_LIST_SETTING: u32 = 0x011c_dcd8;
 const CLOSE_POINT_SET_LIMIT: u32 = 0x0050_7610;
-const COLLECTOR_CONSTRUCTOR: u32 = 0x0062_d350;
-const COLLECTOR_DESTRUCTOR: u32 = 0x0062_d4b0;
-const COLLECTOR_ENTRY: u32 = 0x0062_e150;
-const COLLECTOR_RESET: u32 = 0x0062_d310;
 const COMBAT_MANAGER_POINTER: u32 = 0x011f_1958;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const COVER_REQUEST_FLOAT: u32 = 0x0102_36e0;
@@ -4614,8 +4610,8 @@ fn door_search(e: &mut Engine, actor: Ptr, slot: u32) -> u32 {
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x0062_c250, crate::dispatch::math::compose(e, crate::word_as(transform), crate::word_as(composed), crate::word_as(rotation)));
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_df20, crate::cell_refs::reference_streams::bhk_shape_phantom_set_transform(e, crate::word_as(phantom), crate::word_as(composed)));
-        e.call(COLLECTOR_CONSTRUCTOR, &args![collector]);
-        e.call(COLLECTOR_RESET, &args![collector]);
+        engine_core::typed_call!(crate::env::FAMILY, 0x0062_d350, crate::env::trap::construct_all_pairs(e, crate::word_as(collector)));
+        engine_core::typed_call!(crate::env::FAMILY, 0x0062_d310, crate::env::trap::reset_all_pairs(e, crate::word_as(collector)));
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
         engine_core::typed_call!(crate::havok::FAMILY, 0x0062_3150, crate::havok::decal_caster::target_pointer_slot(e, crate::word_as(phantom), crate::word_as(collector)));
         let array = engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_3f40, crate::extra_data::records::plane_center(e, crate::word_as(collector)));
@@ -4625,7 +4621,7 @@ fn door_search(e: &mut Engine, actor: Ptr, slot: u32) -> u32 {
         let mut index = 0;
         while index < count {
             let array = engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_3f40, crate::extra_data::records::plane_center(e, crate::word_as(collector)));
-            let entry = e.call(COLLECTOR_ENTRY, &args![array, index as u32]).u32();
+            let entry = engine_core::typed_call!(crate::env::FAMILY, 0x0062_e150, crate::env::trap::element_address(e, crate::word_as(array), crate::word_as(index as u32)));
             let body = e.mem.u32(entry + 8);
             let object = engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_fa90, crate::havok::world::scene_object_of(e, crate::word_as(body)));
             let reference = engine_core::typed_call!(crate::scene::FAMILY, 0x0056_f930, crate::scene::helpers::reference_for_3d(e, crate::word_as(object)));
@@ -4639,7 +4635,7 @@ fn door_search(e: &mut Engine, actor: Ptr, slot: u32) -> u32 {
             }
             index += 1;
         }
-        e.call(COLLECTOR_DESTRUCTOR, &args![collector]);
+        engine_core::typed_call!(crate::env::FAMILY, 0x0062_d4b0, crate::env::trap::destroy_all_pairs(e, crate::word_as(collector)));
         door
     })
 }

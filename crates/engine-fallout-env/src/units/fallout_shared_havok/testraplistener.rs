@@ -121,7 +121,9 @@ pub fn fn_0062d6f0(e: &mut Engine, this: Ptr) -> Ptr {
 /// `0104e3a4` (`+0`) and `0104e38c` (`+0x14`). Returns `this`.
 pub fn fn_0062d680(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(0x0061_f4d0, &args![this, 0u32]);
-    fn_0062d6f0(e, Ptr::new(at(this, 0x14)));
+    e.inline_helper()
+        .call(0x0062_d6f0, &args![at(this, 0x14)])
+        .ptr::<()>();
     e.mem.set_u32(this.addr(), BHK_TRAP_LISTENER_VTABLE);
     e.mem.set_u32(at(this, 0x14), BHK_TRAP_LISTENER_VTABLE_14);
     this
@@ -136,7 +138,9 @@ pub fn fn_0062d680(e: &mut Engine, this: Ptr) -> Ptr {
 /// `this`.
 pub fn fn_0062d5c0(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(0x0061_ffb0, &args![this]);
-    fn_0062d680(e, Ptr::new(at(this, 8)));
+    e.inline_helper()
+        .call(0x0062_d680, &args![at(this, 8)])
+        .ptr::<()>();
     e.mem.set_u32(this.addr(), TRAP_LISTENER_VTABLE);
     e.mem.set_u32(at(this, 8), TRAP_LISTENER_VTABLE_8);
     e.mem.set_u32(at(this, 0x1c), TRAP_LISTENER_VTABLE_1C);
@@ -190,7 +194,9 @@ pub fn fn_0062dfa0(e: &mut Engine, this: Ptr) -> Ptr {
 /// in the engine map; `thiscall`, plain `RET`): the base constructor, then
 /// the vtable `0104e308`. Returns `this`.
 pub fn fn_0062c750(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0062dfa0(e, this);
+    e.inline_helper()
+        .call(0x0062_dfa0, &args![this])
+        .ptr::<()>();
     e.mem.set_u32(this.addr(), EVENT_POINTER_LIST_VTABLE);
     this
 }
@@ -200,7 +206,9 @@ pub fn fn_0062c750(e: &mut Engine, this: Ptr) -> Ptr {
 /// engine map; `thiscall`, plain `RET`): the base constructor, then the
 /// vtable `0104e2f8`. Returns `this`.
 pub fn fn_0062c6e0(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0062c750(e, this);
+    e.inline_helper()
+        .call(0x0062_c750, &args![this])
+        .ptr::<()>();
     e.mem.set_u32(this.addr(), EVENT_LIST_VTABLE);
     this
 }
@@ -212,7 +220,9 @@ pub fn fn_0062c6e0(e: &mut Engine, this: Ptr) -> Ptr {
 /// entry block of `capacity * 8` bytes (all ones when that overflows, as
 /// the exe's `SETO`/`NEG`/`OR`). Returns `this`.
 pub fn fn_0062c640(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0062c6e0(e, Ptr::new(at(this, REF_LIST_EVENTS)));
+    e.inline_helper()
+        .call(0x0062_c6e0, &args![at(this, REF_LIST_EVENTS)])
+        .ptr::<()>();
     e.mem.set_u32(at(this, 8), 0x14);
     e.mem.set_u32(at(this, 4), 0);
     let bytes = e
@@ -231,7 +241,9 @@ pub fn fn_0062c640(e: &mut Engine, this: Ptr) -> Ptr {
 /// reference list at `+0x10`. Returns `this`.
 pub fn fn_0062dc50(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ptr {
     e.call(0x0062_0720, &args![this, first, second]);
-    fn_0062c640(e, Ptr::new(at(this, ENTRY_REF_LIST)));
+    e.inline_helper()
+        .call(0x0062_c640, &args![at(this, ENTRY_REF_LIST)])
+        .ptr::<()>();
     this
 }
 
@@ -262,7 +274,7 @@ pub fn fn_0062e060(e: &mut Engine, this: Ptr, value: Ptr) {
     let node = e.vcall(this.addr(), 4, &[]).u32();
     let item = e.mem.u32(value.addr());
     e.mem.set_u32(node.wrapping_add(8), item);
-    fn_0062e2f0(e, this, Ptr::new(node));
+    e.inline_helper().call(0x0062_e2f0, &args![this, node]);
 }
 
 // Translated from 0062e0a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -292,11 +304,11 @@ pub fn fn_0062e0a0(e: &mut Engine, this: Ptr) -> u32 {
 /// the next event taken off the event list at `+0xc` (`0062e0a0`), or null
 /// when it is empty (`0069b080`).
 pub fn fn_0062cb60(e: &mut Engine, this: Ptr) -> u32 {
-    let events = Ptr::new(at(this, REF_LIST_EVENTS));
+    let events: Ptr = Ptr::new(at(this, REF_LIST_EVENTS));
     if e.call(LIST_IS_EMPTY, &args![events]).bool() {
         return 0;
     }
-    fn_0062e0a0(e, events)
+    e.inline_helper().call(0x0062_e0a0, &args![events]).u32()
 }
 
 /// A new 8-byte event (`id` at `+0`, `kind` at `+4`) queued on the reference
@@ -307,7 +319,8 @@ fn queue_event(e: &mut Engine, list: Ptr, id: u32, kind: u32) {
     e.mem.set_u32(event, id);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), event);
-        fn_0062e060(e, Ptr::new(at(list, REF_LIST_EVENTS)), slot);
+        e.inline_helper()
+            .call(0x0062_e060, &args![at(list, REF_LIST_EVENTS), slot]);
     });
 }
 
@@ -414,7 +427,9 @@ pub fn fn_0062d570(e: &mut Engine, this: Ptr, reference: Ptr) -> bool {
 /// Unnamed in the engine map (`thiscall`, `RET 4`; a trap entry): whether
 /// its reference list (`+0x10`) lists the reference (`0062d570`).
 pub fn fn_0062d550(e: &mut Engine, this: Ptr, reference: Ptr) -> bool {
-    fn_0062d570(e, Ptr::new(at(this, ENTRY_REF_LIST)), reference)
+    e.inline_helper()
+        .call(0x0062_d570, &args![at(this, ENTRY_REF_LIST), reference])
+        .bool()
 }
 
 // Translated from 0062df20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -422,12 +437,17 @@ pub fn fn_0062d550(e: &mut Engine, this: Ptr, reference: Ptr) -> bool {
 /// the entry for `key` in the chain at `+0x20` (`0062df60`) and answers
 /// whether it lists `reference` (`0062d550`); false without an entry.
 pub fn fn_0062df20(e: &mut Engine, this: Ptr, reference: Ptr, key: u32) -> bool {
-    let chain = Ptr::new(e.mem.u32(at(this, 0x20)));
-    let entry = fn_0062df60(e, chain, key);
+    let chain: Ptr = Ptr::new(e.mem.u32(at(this, 0x20)));
+    let entry = e
+        .inline_helper()
+        .call(0x0062_df60, &args![chain, key])
+        .ptr::<()>();
     if entry.is_null() {
         return false;
     }
-    fn_0062d550(e, entry, reference)
+    e.inline_helper()
+        .call(0x0062_d550, &args![entry, reference])
+        .bool()
 }
 
 // Translated from 0062c860 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -472,9 +492,9 @@ pub fn trigger_entry_ref_list_force_leave_trigger(e: &mut Engine, this: Ptr, tri
 /// clears the count and frees every queued event.
 pub fn fn_0062c980(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(at(this, 4), 0);
-    let events = Ptr::new(at(this, REF_LIST_EVENTS));
+    let events: Ptr = Ptr::new(at(this, REF_LIST_EVENTS));
     while !e.call(LIST_IS_EMPTY, &args![events]).bool() {
-        let event = fn_0062e0a0(e, events);
+        let event = e.inline_helper().call(0x0062_e0a0, &args![events]).u32();
         e.call(FREE, &args![event]);
     }
 }
@@ -494,14 +514,14 @@ pub fn fn_0062e040(e: &mut Engine, this: Ptr) {
 pub fn fn_0062dfe0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), EVENT_POINTER_LIST_VTABLE);
     e.call(0x0062_e290, &args![this]);
-    fn_0062e040(e, this);
+    e.inline_helper().call(0x0062_e040, &args![this]);
 }
 
 // Translated from 0062c700 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The `BSList<TriggerEntry::TriggerEvent*>` destructor (unnamed in the
 /// engine map; `thiscall`, plain `RET`): forwards to `0062dfe0`.
 pub fn fn_0062c700(e: &mut Engine, this: Ptr) {
-    fn_0062dfe0(e, this);
+    e.inline_helper().call(0x0062_dfe0, &args![this]);
 }
 
 // Translated from 0062c7a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -517,19 +537,20 @@ pub fn fn_0062c7a0(e: &mut Engine, this: Ptr) {
         e.call(FREE, &args![block]);
     }
     e.mem.set_u32(this.addr(), 0);
-    let events = Ptr::new(at(this, REF_LIST_EVENTS));
+    let events: Ptr = Ptr::new(at(this, REF_LIST_EVENTS));
     while !e.call(LIST_IS_EMPTY, &args![events]).bool() {
-        let event = fn_0062e0a0(e, events);
+        let event = e.inline_helper().call(0x0062_e0a0, &args![events]).u32();
         e.call(FREE, &args![event]);
     }
-    fn_0062c700(e, events);
+    e.inline_helper().call(0x0062_c700, &args![events]);
 }
 
 // Translated from 0062d9e0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The trap entry destructor (unnamed in the engine map; `thiscall`, plain
 /// `RET`): destroys the reference list at `+0x10` (`0062c7a0`).
 pub fn fn_0062d9e0(e: &mut Engine, this: Ptr) {
-    fn_0062c7a0(e, Ptr::new(at(this, ENTRY_REF_LIST)));
+    e.inline_helper()
+        .call(0x0062_c7a0, &args![at(this, ENTRY_REF_LIST)]);
 }
 
 // Translated from 0062d9b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -537,7 +558,7 @@ pub fn fn_0062d9e0(e: &mut Engine, this: Ptr) {
 /// `thiscall`, `RET 4`): the destructor, then `00401030` frees `this` when
 /// bit 0 of `flags` is set. Returns `this`.
 pub fn fn_0062d9b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0062d9e0(e, this);
+    e.inline_helper().call(0x0062_d9e0, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -551,14 +572,14 @@ pub fn fn_0062d9b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// `0084e3a0` word); then the list is emptied (`0062c980`).
 pub fn fn_0062d510(e: &mut Engine, this: Ptr) {
     let object = e.mem.u32(OBJECT_POINTER_011DDF38);
-    let list = Ptr::new(at(this, ENTRY_REF_LIST));
+    let list: Ptr = Ptr::new(at(this, ENTRY_REF_LIST));
     if !e.call(OBJECT_TEST, &args![object]).bool() {
-        let trigger = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this))
+        let trigger: Ptr = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this))
             .into_ret()
             .ptr();
-        trigger_entry_ref_list_force_leave_trigger(e, list, trigger);
+        e.inline_helper().call(0x0062_c860, &args![list, trigger]);
     }
-    fn_0062c980(e, list);
+    e.inline_helper().call(0x0062_c980, &args![list]);
 }
 
 // Translated from 0062de90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -569,10 +590,10 @@ pub fn tes_trap_listener_clear_current_refs(e: &mut Engine, this: Ptr, key: u32)
     let mut entry = e.mem.u32(at(this, 0x20));
     while entry != 0 {
         if typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, entry)) == key {
-            fn_0062d510(e, Ptr::new(entry));
+            e.inline_helper().call(0x0062_d510, &args![entry]);
             return;
         }
-        entry = fn_0062d990(e, Ptr::new(entry));
+        entry = e.inline_helper().call(0x0062_d990, &args![entry]).u32();
     }
 }
 
@@ -583,9 +604,11 @@ pub fn tes_trap_listener_clear_current_refs(e: &mut Engine, this: Ptr, key: u32)
 pub fn fn_0062d920(e: &mut Engine, this: Ptr) {
     let mut entry = e.mem.u32(at(this, 0x20));
     while entry != 0 {
-        let next = fn_0062d990(e, Ptr::new(entry));
+        let next = e.inline_helper().call(0x0062_d990, &args![entry]).u32();
         if entry != 0 {
-            fn_0062d9b0(e, Ptr::new(entry), 1);
+            e.inline_helper()
+                .call(0x0062_d9b0, &args![entry, 1u32])
+                .ptr::<()>();
         }
         entry = next;
     }
@@ -605,7 +628,7 @@ pub fn fn_0062d740(e: &mut Engine, this: Ptr) {
 /// plain `RET`): the `hkpPhantomListener` destructor on `this + 0x14`, then
 /// the base destructor `005545f0`.
 pub fn fn_0062d760(e: &mut Engine, this: Ptr) {
-    fn_0062d740(e, Ptr::new(at(this, 0x14)));
+    e.inline_helper().call(0x0062_d740, &args![at(this, 0x14)]);
     e.call(0x0055_45f0, &args![this]);
 }
 
@@ -619,8 +642,8 @@ pub fn fn_0062d8a0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), TRAP_LISTENER_VTABLE);
     e.mem.set_u32(at(this, 8), TRAP_LISTENER_VTABLE_8);
     e.mem.set_u32(at(this, 0x1c), TRAP_LISTENER_VTABLE_1C);
-    fn_0062d920(e, this);
-    fn_0062d760(e, Ptr::new(at(this, 8)));
+    e.inline_helper().call(0x0062_d920, &args![this]);
+    e.inline_helper().call(0x0062_d760, &args![at(this, 8)]);
     e.call(0x0062_0110, &args![this]);
 }
 
@@ -629,7 +652,7 @@ pub fn fn_0062d8a0(e: &mut Engine, this: Ptr) {
 /// `RET 4`): the destructor, then `00401030` frees `this` when bit 0 of
 /// `flags` is set. Returns `this`.
 pub fn tes_trap_listener_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0062d8a0(e, this);
+    e.inline_helper().call(0x0062_d8a0, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -650,7 +673,7 @@ pub fn hkp_cd_body_pair_collector_reset(e: &mut Engine, this: Ptr) {
 pub fn fn_0062d3c0(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), PAIR_COLLECTOR_VTABLE);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(this, 4)));
-    hkp_cd_body_pair_collector_reset(e, this);
+    e.inline_helper().call(0x0062_d330, &args![this]);
     this
 }
 
@@ -667,7 +690,7 @@ pub fn fn_0062e1d0(e: &mut Engine, this: Ptr, value: u32) -> Ptr {
 /// `00626870` on the hit array at `this + 8`, then the base `reset`.
 pub fn hkp_all_cd_body_pair_collector_reset(e: &mut Engine, this: Ptr) {
     e.call(0x0062_6870, &args![at(this, 8)]);
-    hkp_cd_body_pair_collector_reset(e, this);
+    e.inline_helper().call(0x0062_d330, &args![this]);
 }
 
 // Translated from 0062d350 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -676,10 +699,14 @@ pub fn hkp_all_cd_body_pair_collector_reset(e: &mut Engine, this: Ptr) {
 /// `thiscall`, plain `RET`): the base constructor, the vtable `0104e318`,
 /// the hit array at `+8` (`0062e1d0` with 0), then `reset`. Returns `this`.
 pub fn fn_0062d350(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0062d3c0(e, this);
+    e.inline_helper()
+        .call(0x0062_d3c0, &args![this])
+        .ptr::<()>();
     e.mem.set_u32(this.addr(), ALL_PAIR_COLLECTOR_VTABLE);
-    fn_0062e1d0(e, Ptr::new(at(this, 8)), 0);
-    hkp_all_cd_body_pair_collector_reset(e, this);
+    e.inline_helper()
+        .call(0x0062_e1d0, &args![at(this, 8), 0u32])
+        .ptr::<()>();
+    e.inline_helper().call(0x0062_d310, &args![this]);
     this
 }
 
@@ -699,7 +726,7 @@ pub fn fn_0062e260(e: &mut Engine, this: Ptr) {
 /// The hit array's destructor body (unnamed in the engine map; `thiscall`,
 /// plain `RET`): `0062e260`, then `00483710` on `this`.
 pub fn fn_0062e170(e: &mut Engine, this: Ptr) {
-    fn_0062e260(e, this);
+    e.inline_helper().call(0x0062_e260, &args![this]);
     e.call(CALL_00483710, &args![this]);
 }
 
@@ -707,7 +734,7 @@ pub fn fn_0062e170(e: &mut Engine, this: Ptr) {
 /// Unnamed in the engine map (`thiscall`, plain `RET`): forwards to
 /// `0062e170`.
 pub fn fn_0062df80(e: &mut Engine, this: Ptr) {
-    fn_0062e170(e, this);
+    e.inline_helper().call(0x0062_e170, &args![this]);
 }
 
 // Translated from 0062d420 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -724,8 +751,8 @@ pub fn fn_0062d420(e: &mut Engine, this: Ptr) {
 /// destroyed (`0062df80`), then the base destructor (`0062d420`).
 pub fn hkp_all_cd_body_pair_collector_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), ALL_PAIR_COLLECTOR_VTABLE);
-    fn_0062df80(e, Ptr::new(at(this, 8)));
-    fn_0062d420(e, this);
+    e.inline_helper().call(0x0062_df80, &args![at(this, 8)]);
+    e.inline_helper().call(0x0062_d420, &args![this]);
 }
 
 // Translated from 0062ddb0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -801,7 +828,10 @@ pub fn fn_0062db60(e: &mut Engine, this: Ptr, source: u32) {
     }
     let block = e.call(ALLOCATE, &args![0x2cu32]).u32();
     let entry = if block != 0 {
-        fn_0062dc50(e, Ptr::new(block), reference, object).addr()
+        e.inline_helper()
+            .call(0x0062_dc50, &args![block, reference, object])
+            .ptr::<()>()
+            .addr()
     } else {
         0
     };
@@ -822,8 +852,11 @@ pub fn fn_0062da90(e: &mut Engine, this: Ptr, source: u32) {
     if !is_trap_kind(kind) {
         return;
     }
-    let chain = Ptr::new(e.mem.u32(at(this, 4)));
-    let entry = fn_0062db40(e, chain, object);
+    let chain: Ptr = Ptr::new(e.mem.u32(at(this, 4)));
+    let entry = e
+        .inline_helper()
+        .call(0x0062_db40, &args![chain, object])
+        .ptr::<()>();
     if entry.is_null() {
         return;
     }
@@ -833,7 +866,9 @@ pub fn fn_0062da90(e: &mut Engine, this: Ptr, source: u32) {
     // The exe tests the entry again before deleting it (always non-null
     // here).
     if !entry.is_null() {
-        fn_0062d9b0(e, entry, 1);
+        e.inline_helper()
+            .call(0x0062_d9b0, &args![entry, 1u32])
+            .ptr::<()>();
     }
 }
 
@@ -883,7 +918,11 @@ fn trap_body_entered(e: &mut Engine, this: Ptr, body: u32) -> u8 {
     if ignorable && !forced {
         return 0;
     }
-    if !fn_0062c9d0(e, Ptr::new(at(this, ENTRY_REF_LIST)), Ptr::new(reference)) {
+    if !e
+        .inline_helper()
+        .call(0x0062_c9d0, &args![at(this, ENTRY_REF_LIST), reference])
+        .bool()
+    {
         return 0;
     }
     let owner = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
@@ -896,7 +935,10 @@ fn trap_body_entered(e: &mut Engine, this: Ptr, body: u32) -> u8 {
 /// true when there is nothing to look at.
 fn nothing_to_check(e: &mut Engine, list: u32) -> bool {
     e.with_stack(4, |e, flag| {
-        let out = fn_0062e120(e, Ptr::new(list), flag);
+        let out = e
+            .inline_helper()
+            .call(0x0062_e120, &args![list, flag])
+            .ptr::<()>();
         e.call(0x0056_09f0, &args![out]).bool()
     })
 }
@@ -945,11 +987,16 @@ pub fn fn_0062cc90(e: &mut Engine, this: Ptr, _unused_1: u32) -> u8 {
     let kind = e.vcall(phantom, 0x14, &[]).u32();
     lock_step(e);
     if kind == 1 {
-        let shape = fn_0062d2f0(e, Ptr::new(phantom));
+        let shape = e
+            .inline_helper()
+            .call(0x0062_d2f0, &args![phantom])
+            .ptr::<()>();
         if !nothing_to_check(e, shape.addr()) {
             e.with_stack(0x11c, |e, collector| {
-                fn_0062d350(e, collector);
-                hkp_all_cd_body_pair_collector_reset(e, collector);
+                e.inline_helper()
+                    .call(0x0062_d350, &args![collector])
+                    .ptr::<()>();
+                e.inline_helper().call(0x0062_d310, &args![collector]);
                 lock_step(e);
                 e.vcall(phantom, 0x44, &args![collector, 0u32]);
                 lock_step(e);
@@ -960,13 +1007,16 @@ pub fn fn_0062cc90(e: &mut Engine, this: Ptr, _unused_1: u32) -> u8 {
                         .i32();
                     let mut i = 0i32;
                     while i < count {
-                        let hit = fn_0062e150(e, Ptr::new(hits), i as u32);
+                        let hit = e
+                            .inline_helper()
+                            .call(0x0062_e150, &args![hits, i as u32])
+                            .u32();
                         let body = e.mem.u32(hit.wrapping_add(8));
                         changed |= trap_body_entered(e, this, body);
                         i = i.wrapping_add(1);
                     }
                 }
-                hkp_all_cd_body_pair_collector_destructor(e, collector);
+                e.inline_helper().call(0x0062_d4b0, &args![collector]);
             });
         }
     } else if e.vcall(phantom, 0x14, &[]).u32() == 0 {
@@ -984,9 +1034,9 @@ pub fn fn_0062cc90(e: &mut Engine, this: Ptr, _unused_1: u32) -> u8 {
             }
         }
     }
-    let list = Ptr::new(at(this, ENTRY_REF_LIST));
-    fn_0062cb90(e, list);
-    let event = fn_0062cb60(e, list);
+    let list: Ptr = Ptr::new(at(this, ENTRY_REF_LIST));
+    e.inline_helper().call(0x0062_cb90, &args![list]);
+    let event = e.inline_helper().call(0x0062_cb60, &args![list]).u32();
     if event != 0 {
         let flag = if e.mem.u32(event.wrapping_add(4)) == 1 {
             0x2000_0000u32
@@ -1015,8 +1065,13 @@ pub fn fn_0062cc90(e: &mut Engine, this: Ptr, _unused_1: u32) -> u8 {
 pub fn fn_0062de20(e: &mut Engine, this: Ptr, seconds: f32) {
     let mut entry = e.mem.u32(at(this, 0x18));
     while entry != 0 {
-        fn_0062cc90(e, Ptr::new(entry), x87_quiet_bits(seconds.to_bits()));
-        entry = fn_0062d990(e, Ptr::new(entry));
+        e.inline_helper()
+            .call(
+                0x0062_cc90,
+                &args![entry, x87_quiet_bits(seconds.to_bits())],
+            )
+            .u8();
+        entry = e.inline_helper().call(0x0062_d990, &args![entry]).u32();
     }
     let mut item = e.mem.u32(this.addr().wrapping_sub(4));
     while item != 0 {
@@ -1877,7 +1932,10 @@ mod b015_tests {
         e.call_log = Some(vec![]);
         e.call(0x0062_de20, &[this, 0x7f80_0001]);
         let log = take_log(&mut e);
-        assert_eq!(calls_to(&log, 0x0062_cc90), Vec::<Vec<u32>>::new());
+        assert_eq!(
+            calls_to(&log, 0x0062_cc90),
+            vec![vec![entry.addr(), 0x7fc0_0001]]
+        );
         assert_eq!(calls_to(&log, 0x004b_59d0).len(), 1);
         assert_eq!(calls_to(&log, 0x0098_1000), vec![vec![item]]);
         assert_eq!(calls_to(&log, 0x0062_0180), vec![vec![item]]);
@@ -1947,7 +2005,7 @@ pub fn trap_target_entry_run(e: &mut Engine, this: Ptr, trap: u32) {
 /// (`0062c700`), then `00401030` frees `this` when bit 0 of `flags` is set.
 /// Returns `this`.
 pub fn fn_0062c720(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0062c700(e, this);
+    e.inline_helper().call(0x0062_c700, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -1960,7 +2018,7 @@ pub fn fn_0062c720(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// destructor (`0062dfe0`), then `00401030` frees `this` when bit 0 of
 /// `flags` is set. Returns `this`.
 pub fn fn_0062c770(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0062dfe0(e, this);
+    e.inline_helper().call(0x0062_dfe0, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -1972,7 +2030,7 @@ pub fn fn_0062c770(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// engine map; `thiscall`, `RET 4`): the destructor (`0062d420`), then
 /// `006210d0` frees `this` when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_0062d3f0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0062d420(e, this);
+    e.inline_helper().call(0x0062_d420, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_006210D0, &args![this]);
     }
@@ -1988,9 +2046,9 @@ pub fn hkp_all_cd_body_pair_collector_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    hkp_all_cd_body_pair_collector_destructor(e, this);
+    e.inline_helper().call(0x0062_d4b0, &args![this]);
     if flags & 1 != 0 {
-        fn_0062d470(e, this.addr());
+        e.inline_helper().call(0x0062_d470, &args![this.addr()]);
     }
     this
 }
@@ -2023,7 +2081,7 @@ pub fn hkp_phantom_listener_phantom_shape_set_callback(e: &mut Engine, this: Ptr
 /// map; `thiscall`, `RET 4`): the destructor (`0062d760`), then `00401030`
 /// frees `this` when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_0062d6c0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0062d760(e, this);
+    e.inline_helper().call(0x0062_d760, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -2039,7 +2097,7 @@ pub fn hkp_phantom_listener_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0062d740(e, this);
+    e.inline_helper().call(0x0062_d740, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -2061,7 +2119,10 @@ pub fn tes_trap_listener_create_zone_entry(
     if block == 0 {
         return 0;
     }
-    fn_0062d840(e, Ptr::new(block), first, second).addr()
+    e.inline_helper()
+        .call(0x0062_d840, &args![block, first, second])
+        .ptr::<()>()
+        .addr()
 }
 
 // Translated from 0062d840 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2141,7 +2202,7 @@ pub fn fn_0062dee0(e: &mut Engine, this: Ptr, key: u32) -> bool {
         if typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, entry)) == key {
             return true;
         }
-        entry = fn_0062d990(e, Ptr::new(entry));
+        entry = e.inline_helper().call(0x0062_d990, &args![entry]).u32();
     }
     false
 }
@@ -2155,7 +2216,7 @@ pub fn bs_list_base_trigger_event_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0062e040(e, this);
+    e.inline_helper().call(0x0062_e040, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

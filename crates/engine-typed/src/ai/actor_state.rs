@@ -1800,7 +1800,11 @@ pub fn combat_action_can_execute(
                 return false;
             }
         }
-        node = e.call(0x0062_d990, &args![node]).u32();
+        node = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_d990,
+            crate::env::trap::next_trigger(e, crate::word_as(node))
+        );
     }
     e.with_stack(FRAME_BYTES, |e, out| {
         e.mem.set_u32(out.addr(), u32::MAX);
@@ -1972,7 +1976,11 @@ pub fn combat_goal_is_active(e: &mut Engine, this: Ptr, state: Ptr) -> bool {
                 }
             }
         }
-        node = e.call(0x0062_d990, &args![node]).u32();
+        node = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_d990,
+            crate::env::trap::next_trigger(e, crate::word_as(node))
+        );
     }
     true
 }
@@ -2365,7 +2373,11 @@ pub fn update_list_remove(e: &mut Engine, this: Ptr, value: u32) {
             );
             return;
         }
-        node = e.call(0x0062_d990, &args![node]).u32();
+        node = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_d990,
+            crate::env::trap::next_trigger(e, crate::word_as(node))
+        );
     }
 }
 
@@ -2393,7 +2405,11 @@ pub fn test_node_next(e: &mut Engine, this: Ptr, kind: u32, value: u32) -> bool 
         {
             return true;
         }
-        node = e.call(0x0062_d990, &args![node]).u32();
+        node = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_d990,
+            crate::env::trap::next_trigger(e, crate::word_as(node))
+        );
     }
     false
 }
@@ -2423,7 +2439,11 @@ pub fn test_node_next_2(e: &mut Engine, this: Ptr, kind: u32, out: u32) -> bool 
             e.mem.set_u32(out, value);
             return true;
         }
-        node = e.call(0x0062_d990, &args![node]).u32();
+        node = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_d990,
+            crate::env::trap::next_trigger(e, crate::word_as(node))
+        );
     }
     false
 }

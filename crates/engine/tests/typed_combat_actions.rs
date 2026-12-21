@@ -97,6 +97,7 @@ fn create_action() {
 fn initialize_actions() {
     Diff::new(entry!(0x0097_a990, combat_actions::initialize_actions()))
         .family(&engine_core::typed::leaf::LEAVES)
+        .family(&engine_typed::env::ENV)
         .goes_by_address(&[0x0040_3d30, 0x0097_9f90, 0x007d_6bb0, 0x0097_ab30])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -120,7 +121,6 @@ fn initialize_actions() {
                 ret(block)
             });
             e.register_double(0x007d_6bb0, |_, a| ret(a[0] + 0x14));
-            e.register_double(0x0062_d990, |e, a| ret(e.mem.u32(a[0] + 4)));
             e.register_double(0x0097_ab30, |e, a| {
                 e.mem.set_u32(LISTS + a[0] * 4, a[1]);
                 ret(0)

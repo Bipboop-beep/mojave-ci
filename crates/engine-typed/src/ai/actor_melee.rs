@@ -1178,14 +1178,14 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     let variant = crt::low_word(whole).to_le_bytes()[0];
                     for index in 0..count {
                         let list = collector_list(e, collector);
-                        let item = e.call(0x0062_e150, &args![list, index]).u32();
+                        let item = engine_core::typed_call!(crate::env::FAMILY, 0x0062_e150, crate::env::trap::element_address(e, crate::word_as(list), crate::word_as(index)));
                         let object = e.mem.u32(item + 8);
                         if object == 0 {
                             continue;
                         }
                         let mut found_material = 0x24u32;
                         let list = collector_list(e, collector);
-                        let item = e.call(0x0062_e150, &args![list, index]).u32();
+                        let item = engine_core::typed_call!(crate::env::FAMILY, 0x0062_e150, crate::env::trap::element_address(e, crate::word_as(list), crate::word_as(index)));
                         let item_slot = e.mem.u32(item + 0xc);
                         let node =
                             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, object));
@@ -1510,7 +1510,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                         0x0070_3350,
                         crate::interface::interface_cpp::fn_00703350(e)
                     )
-                && e.call(0x0062_dee0, &args![hit_form, hit_ref]).bool()
+                && engine_core::typed_call!(crate::env::FAMILY, 0x0062_dee0, crate::env::trap::has_trigger(e, crate::word_as(hit_form), crate::word_as(hit_ref)))
             {
                 let list = typed_call!(
                     crate::scripts::FAMILY,
@@ -1566,7 +1566,11 @@ pub fn impact_value_54(e: &mut Engine, this: Ptr) -> f64 {
 /// `bhkFilteredCdBodyCollector`'s constructor: the base's (`0062d350`), then its vtable
 /// (`01084e54`). Answers `this`.
 pub fn collector_new(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0062_d350, &args![this]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_d350,
+        crate::env::trap::construct_all_pairs(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), COLLECTOR_VTABLE);
     this
 }
@@ -1581,7 +1585,11 @@ pub fn collector_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
         crate::havok::lifecycle::destruct_3(e, crate::word_as(this))
     );
     if flags & 1 != 0 {
-        e.call(0x0062_d470, &args![this]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_d470,
+            crate::env::trap::free_all_pairs(e, crate::word_as(this))
+        );
     }
     this
 }

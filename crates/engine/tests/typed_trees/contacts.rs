@@ -574,7 +574,7 @@ trait Updates {
 impl Updates for Diff {
     fn updates(self) -> Diff {
         self.nodes()
-            .goes_by_address(&[0x005d_bf20])
+            .goes_by_address(&[0x005d_bf20, 0x0062_d350, 0x0062_e150, 0x0062_d4b0])
             .ignore_calls(IN_PLACE)
             .ignore_calls(UPDATE_IN_PLACE)
             .translation_calls_plainly(UPDATE_PLAIN)

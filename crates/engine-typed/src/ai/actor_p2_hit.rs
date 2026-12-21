@@ -93,9 +93,6 @@ const RANDOM_ANGLE: u32 = 0x004a_4240;
 const RANDOM_FLOAT: u32 = 0x0047_6b70;
 const DECAL_SCALE_MIN: u32 = 0x004a_40a0;
 const DECAL_SCALE_MAX: u32 = 0x004a_40c0;
-const COLLECTOR_CONSTRUCT: u32 = 0x0062_d350;
-const COLLECTOR_DESTROY: u32 = 0x0062_d4b0;
-const LIST_ENTRY: u32 = 0x0062_e150;
 const HIT_RECORD_CONSTRUCT: u32 = 0x004a_37b0;
 
 const PICK_CONSTRUCT: u32 = 0x004a_3c20;
@@ -728,7 +725,11 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
                 )
             );
             let collector = f.at(0x208);
-            e.call(COLLECTOR_CONSTRUCT, &args![collector]);
+            engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_d350,
+                crate::env::trap::construct_all_pairs(e, crate::word_as(collector))
+            );
             typed_call!(
                 crate::havok::FAMILY,
                 0x0062_3090,
@@ -755,7 +756,15 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
                 e.mem.set_u32(record + 0x30, hit_sound);
                 for index in 0..count {
                     let list = collector_list(e, collector);
-                    let list_entry = e.call(LIST_ENTRY, &args![list, index]).u32();
+                    let list_entry = engine_core::typed_call!(
+                        crate::env::FAMILY,
+                        0x0062_e150,
+                        crate::env::trap::element_address(
+                            e,
+                            crate::word_as(list),
+                            crate::word_as(index)
+                        )
+                    );
                     let collidable = e.mem.u32(list_entry.wrapping_add(8));
                     if collidable == 0 {
                         continue;
@@ -779,7 +788,11 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
                 let cell = parent_cell(e, actor);
                 typed_call!(crate::cell_refs::FAMILY, 0x004a_3fe0, crate::cell_refs::methods::bgs_decal_emitter_update_decal_manager_instance(e, crate::word_as(cell), crate::word_as(record), crate::word_as(FIRST_DECAL_HIT_KIND), crate::word_as(u32::from(creature))); words cell, record, FIRST_DECAL_HIT_KIND, u32::from(creature));
             }
-            e.call(COLLECTOR_DESTROY, &args![collector]);
+            engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_d4b0,
+                crate::env::trap::destroy_all_pairs(e, crate::word_as(collector))
+            );
         }
     }
     let spurt = entry != 0 && blood_spurt(e, &f, this, hit, entry, direction_a, point);

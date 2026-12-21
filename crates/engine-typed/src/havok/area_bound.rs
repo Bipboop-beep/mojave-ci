@@ -20,7 +20,6 @@ const VECTOR_COPY: u32 = 0x004a_3f10;
 const PHANTOM_SIZE: u32 = 0x18;
 const ISLAND_BODIES: u32 = 0x0062_4700;
 const TRANSFORM_CONSTRUCT: u32 = 0x0056_ded0;
-const ARRAY_IS_EMPTY: u32 = 0x0062_e120;
 /// `TESHavokUtilities::FindCollidableRef` and a body's motion type.
 const FIND_COLLIDABLE_REF: u32 = 0x0062_b4e0;
 /// `LoadedAreaBound`'s members outside this module.
@@ -236,7 +235,7 @@ pub fn update(e: &mut Engine, this: Ptr<LoadedAreaBound>, cell: u32, grid: Ptr<G
                 crate::cell_refs::tes_p2::fn_0045c650(e, crate::word_as(phantom))
             )
             .addr();
-            let empty = e.call(ARRAY_IS_EMPTY, &args![overlaps, frame + local::EMPTY]);
+            let empty = engine_core::typed_call!(crate::env::FAMILY, 0x0062_e120, crate::env::trap::store_empty(e, crate::word_as(overlaps), crate::word_as(frame + local::EMPTY)); registers overlaps, frame + local::EMPTY);
             if !typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0056_09f0,

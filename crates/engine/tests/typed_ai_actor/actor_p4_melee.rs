@@ -877,12 +877,14 @@ fn actor_p4_melee_getters_and_setters() {
         .assert_same();
     Diff::new(entry!(0x008a_ff30, actor_melee::collector_new(Ptr) -> Ptr))
         .on_world(&[0, 8], &[], |_, w, _| vec![w.block])
+        .goes_by_address(&[0x0062_d350])
         .run()
         .assert_same();
     Diff::new(entry!(0x008a_ff50, actor_melee::collector_delete(Ptr, u32) -> Ptr))
         .on_world(&[0, 8], &[Input::Of(&[0, 1, 2, 3])], |_, w, case| {
             vec![w.block, case.word(1)]
         })
+        .goes_by_address(&[0x0062_d470])
         .run()
         .assert_same();
 }
@@ -960,6 +962,7 @@ fn actor_p4_melee_swing() {
         .goes_by_address(&[0x00a6_d2d0])
         .goes_by_address(&[0x005f_bf20])
         .goes_by_address(&[0x00ad_8830])
+        .goes_by_address(&[0x0062_dee0, 0x0062_d350, 0x0062_e150])
         .run()
         .assert_same();
 }

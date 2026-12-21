@@ -8180,7 +8180,8 @@ fn coordination_combat_planner_get_node_connections() {
 23=>prepare_h16_seam_decides_the_applicable_test_variant_3(e, 3),
 _=>unreachable!(),
 })
-       .run().assert_same();
+       .goes_by_address(&[0x0062_d990])
+.run().assert_same();
 }
 
 #[test]
