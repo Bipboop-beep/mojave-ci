@@ -181,6 +181,7 @@ fn text(e: &mut Engine, s: &str) -> u32 {
 #[test]
 fn play_sounds() {
     Diff::new(entry!(0x004e_ef00, animation::play_sounds::play_sounds(Ptr, Ptr) -> bool))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[
             0x0059_8040,
             0x0063_9aa0,

@@ -5685,6 +5685,7 @@ fn record_load_record_by_id() {
         0x0046_7bd0,
         plugin_loading::load_record_by_id(Ptr<TESDataHandler>, Ptr, u8, Ptr, u8) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(RECORD_CALLS)
     .translation_calls_plainly(&[0x0046_0140, 0x0046_9500])
     .control_words(ROUNDING_BY_THREAD)
@@ -5705,6 +5706,7 @@ fn record_append_master_file() {
         0x0046_24b0,
         plugin_loading::append_master_file(Ptr<TESDataHandler>, Ptr) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0090_5330, 0x0090_5820])
     .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -6151,6 +6153,7 @@ fn record_add_form_to_data_handler() {
         0x0046_03b0,
         plugin_loading::add_form_to_data_handler(Ptr<TESDataHandler>, Ptr) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0054_8230])
     .goes_by_address(RECORD_CALLS)
     .translation_calls_plainly(&[0x0046_0140])
@@ -6206,6 +6209,7 @@ fn record_start_form() {
 #[test]
 fn record_create_form_of_type() {
     Diff::new(entry!(0x0046_5110, plugin_loading::create_form_of_type(u8) -> Ptr))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(RECORD_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .max_calls(4096)
@@ -6562,6 +6566,7 @@ fn record_tes_data_handler() {
         0x0045_d270,
         plugin_loading::tes_data_handler(Ptr<TESDataHandler>) -> Ptr<TESDataHandler>
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6662,6 +6667,7 @@ fn record_generate_default_objects() {
         0x0046_a370,
         plugin_loading::generate_default_objects(Ptr<TESDataHandler>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0058_ea10, 0x005e_3600, 0x0090_5330])
     .goes_by_address(RECORD_CALLS)
     .control_words(ROUNDING_BY_THREAD)

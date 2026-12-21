@@ -1010,6 +1010,7 @@ fn actor_p7_crime_against_a_victim_and_its_tests() {
         0x008c_00e0,
         actor_p7::alarm_crime_1(Ptr<_>, Ptr<_>, u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .on_world(FOUR, |e, w, case| {
         if case != 0 {
             e.mem.set_u32(PLAYER, w.actor);

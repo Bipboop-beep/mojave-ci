@@ -1256,6 +1256,7 @@ fn usable_door_references() {
         0x0054_dcf0,
         cell_walks::usable_door_references(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .walks_case()
     .goes_by_address(&[0x0051_94d0])
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1])])
@@ -1628,6 +1629,7 @@ fn marker_takes_items() {
         0x0055_12f0,
         cell_walks::marker_takes_items(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .walks_case()
     .goes_by_address(&[0x0046_f070])
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 2])])

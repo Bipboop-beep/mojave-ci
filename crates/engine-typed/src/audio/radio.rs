@@ -54,10 +54,6 @@ const SIGNAL_SETTING: u32 = 0x011d_d580;
 const PLAYER: u32 = 0x011d_ea3c;
 const TASK_QUEUE: u32 = 0x0120_2d98;
 
-/// List helpers: the add-at-head (address of the item), the removal (by the
-/// item's address), the membership test, the clear and the destructor bodies
-/// of a list, and the constructor of one.
-const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 /// The float list's clear and destructor bodies (`008373d0` builds one).
 const FLOAT_LIST_CLEAR: u32 = 0x0083_7410;
 /// `BGSTalkingActivator::GetRadioStationsInRangeOfRef` (cdecl: reference,
@@ -598,9 +594,9 @@ pub fn fn_008325b0(e: &mut Engine, radio: u32, on: u8) {
             e.mem.set_u8(at + RECEIVER_JUST_STARTED, 1);
             e.mem.set_u8(at + RECEIVER_IS_ACTOR, 0);
             if added {
-                e.call(LIST_ADD_HEAD, &args![RECEIVER_LIST, slot]);
+                crate::forms::unplaced_a_005::prepend(e, RECEIVER_LIST, slot);
             }
-            e.call(LIST_ADD_HEAD, &args![entry + STATION_USERS, slot]);
+            crate::forms::unplaced_a_005::prepend(e, entry + STATION_USERS, slot);
             let state = Ptr::new(entry + STATION_STATE);
             typed_call!(FAMILY, 0x0083_2440, fn_00832440(e, state, 1));
             if typed_call!(FAMILY, 0x0083_2420, fn_00832420(e, state)) {
@@ -1023,7 +1019,7 @@ pub fn fn_00832cb0(e: &mut Engine, reference: u32, other: u32) -> u32 {
     e.mem.set_u8(state + STATE_TARGET_POWER, 100);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), entry);
-        e.call(LIST_ADD_HEAD, &args![STATION_LIST, slot]);
+        crate::forms::unplaced_a_005::prepend(e, STATION_LIST, slot);
     });
     entry
 }
@@ -1986,7 +1982,7 @@ fn report_new_stations(e: &mut Engine, references: u32, ranges: u32) {
                     });
                 }
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-                e.call(LIST_ADD_HEAD, &args![DISCOVERED_LIST, slot]);
+                crate::forms::unplaced_a_005::prepend(e, DISCOVERED_LIST, slot);
             }
         }
         node = next_of(e, node);
@@ -3383,9 +3379,9 @@ pub fn fallout_radio_enable_npc_radio(e: &mut Engine, radio: u32, station_refere
         e.mem.set_u8(receiver + 0x1d, 1);
         e.mem.set_u8(receiver + 0x1f, 1);
         if created {
-            e.call(LIST_ADD_HEAD, &args![RECEIVER_LIST, slot]);
+            crate::forms::unplaced_a_005::prepend(e, RECEIVER_LIST, slot);
         }
-        e.call(LIST_ADD_HEAD, &args![station + STATION_USERS, slot]);
+        crate::forms::unplaced_a_005::prepend(e, station + STATION_USERS, slot);
         typed_call!(
             FAMILY,
             0x0083_2440,
@@ -3855,7 +3851,7 @@ pub fn fn_00836240(e: &mut Engine, this: Ptr, buffer: u32) {
             );
             e.mem.set_u32(receiver, found);
             if found != 0 {
-                e.call(LIST_ADD_HEAD, &args![base + 0x18, receiver]);
+                crate::forms::unplaced_a_005::prepend(e, base + 0x18, receiver);
             }
         }
         e.mem.set_u8(flag, 0);
@@ -4296,7 +4292,7 @@ pub fn fallout_radio_load_game(e: &mut Engine, buffer: u32) {
                 0x0083_5f80,
                 fn_00835f80(e, Ptr::new(receiver), buffer)
             );
-            e.call(LIST_ADD_HEAD, &args![RECEIVER_LIST, slot]);
+            crate::forms::unplaced_a_005::prepend(e, RECEIVER_LIST, slot);
         }
         let stations = typed_call!(
             crate::save::FAMILY,
@@ -4321,7 +4317,7 @@ pub fn fallout_radio_load_game(e: &mut Engine, buffer: u32) {
                 0x0083_6630,
                 fn_00836630(e, Ptr::new(station), buffer)
             );
-            e.call(LIST_ADD_HEAD, &args![STATION_LIST, slot]);
+            crate::forms::unplaced_a_005::prepend(e, STATION_LIST, slot);
         }
     });
     let current = read_bound_object(e, buffer);
@@ -4346,7 +4342,7 @@ pub fn fallout_radio_load_game(e: &mut Engine, buffer: u32) {
                         crate::word_as(slot)
                     )
                 );
-                e.call(LIST_ADD_HEAD, &args![DISCOVERED_LIST, slot]);
+                crate::forms::unplaced_a_005::prepend(e, DISCOVERED_LIST, slot);
             }
         });
     }

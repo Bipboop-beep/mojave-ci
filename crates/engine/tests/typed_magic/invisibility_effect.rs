@@ -144,6 +144,7 @@ fn create_constructs_or_answers_null() {
 #[test]
 fn start_fades_by_value_and_player() {
     Diff::new(entry!(0x0080_e110, effect::invisibility_effect_start(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0082_c000])
         .goes_by_address(&[0x0082_2b40, 0x00ec_43fb])
@@ -169,6 +170,7 @@ fn start_fades_by_value_and_player() {
 #[test]
 fn finish_fades_back_and_makes_the_hit_effect() {
     Diff::new(entry!(0x0080_e230, effect::invisibility_effect_finish(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0082_c810])
         .goes_by_address(&[

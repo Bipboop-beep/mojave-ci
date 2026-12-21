@@ -908,6 +908,7 @@ fn task_queue_target_producers() {
         0x0087_aec0,
         interface::fn_0087aec0(Ptr<TaskQueueInterface>, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0082_2b40])

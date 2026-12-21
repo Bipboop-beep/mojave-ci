@@ -593,8 +593,6 @@ const MESSAGE_NO_COLLISION_DATA: u32 = 0x0108_5c5c;
 const MESSAGE_NO_ACTOR: u32 = 0x0108_5c90;
 const MESSAGE_NO_REFERENCE: u32 = 0x0108_5cf0;
 
-/// `005ae3d0` (adds an item to the list `004610f0` gives).
-const ADD_LIST_ITEM: u32 = 0x005a_e3d0;
 
 const BODY_SET_FILTER: u32 = 0x0062_6cb0;
 /// `0062ab20`: a rigid body's dynamic mass.
@@ -871,7 +869,7 @@ pub fn hit_reference(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
         if list != 0 {
             let item = local(0x24);
             e.mem.set_u32(item, at);
-            e.call(ADD_LIST_ITEM, &args![list, item]);
+            crate::forms::unplaced_a_005::prepend(e, list, item);
         }
         if !body.is_null() {
             let mass = e.call(DYNAMIC_MASS, &args![hit_body]).f64();

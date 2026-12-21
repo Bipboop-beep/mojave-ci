@@ -1019,6 +1019,7 @@ fn actor_p4_life_state_moves() {
         0x008a_d1c0,
         actor_life_state::move_group(Ptr<_>, Ptr<_>, f32, u32, u32, bool, bool)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .on_world(
         &[5, 6, 8, 9, 11, 15],
         &[Input::Of(&[0, 1, 2, 3, 4, 5])],

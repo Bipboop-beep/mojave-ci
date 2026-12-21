@@ -332,6 +332,7 @@ fn conditions_from_00408da0() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0043_c430, methods::modelloader_query_texture_get_surface(Ptr) -> u32))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .with_paths(
             &[
                 &[

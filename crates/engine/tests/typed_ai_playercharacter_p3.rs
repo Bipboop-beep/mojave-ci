@@ -783,6 +783,7 @@ fn pc_p3_perk_lists() {
         0x0096_3790,
         playercharacter_p3::fn_00963790(Ptr<_>, u32, u8, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
     .goes_by_address(&[0x005e_58f0])
     .inputs(&[
@@ -963,6 +964,7 @@ fn pc_p3_action_list_add() {
         0x0096_3eb0,
         playercharacter_p3::fn_00963eb0(Ptr<_>, u32, f32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
     .inputs(&[
         Input::Of(&SEEDS),
@@ -1297,6 +1299,7 @@ fn pc_p3_notes() {
         0x0096_6a70,
         playercharacter_p3::player_character_add_note(Ptr<_>, u32, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
     .inputs(&[Input::Of(&SEEDS), Input::Flag, Input::Flag])
     .setup(|e, case| {
@@ -1498,6 +1501,7 @@ fn pc_p3_perceived_notes() {
         0x0096_6f20,
         playercharacter_p3::fn_00966f20(Ptr<_>, u32, u8, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
     .inputs(&[Input::Of(&SEEDS), Input::Flag, Input::Flag])
     .setup(|e, case| {

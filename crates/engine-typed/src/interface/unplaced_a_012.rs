@@ -35,7 +35,6 @@ const MAIN_OBJECT_GLOBAL: u32 = 0x011d_ea0c;
 const TES_GLOBAL: u32 = 0x011d_ea10;
 const FADE_STATE_GLOBAL: u32 = 0x011d_8a90;
 
-const MENU_FADE_KIND: u32 = 0x0059_bb30;
 const ENTER_STACK_TOP: u32 = 0x0071_4f00;
 const RECURSIVE_FADE: u32 = 0x0071_2450;
 
@@ -402,7 +401,7 @@ pub fn interface_manager_update_fades(e: &mut Engine, this: Ptr) {
                 pathing::point::abs(e, f32::from_bits(value))
             );
             let finished = f64::from(curve) == f64::from_bits(e.mem.u64(DOUBLE_ONE));
-            let kind = e.call(MENU_FADE_KIND, &args![menu]).u32();
+            let kind = crate::forms::unplaced_a_005::read_word_24(e, menu);
             let top = e.call(ENTER_STACK_TOP, &args![at]).u32();
             let first = typed_call!(
                 FAMILY,

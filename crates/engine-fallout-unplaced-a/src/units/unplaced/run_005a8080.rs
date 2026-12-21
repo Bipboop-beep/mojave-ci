@@ -52,7 +52,7 @@ const CHUNK_RCQY: u32 = 0x5951_4352;
 pub fn fn_005a80a0(e: &mut Engine, this: Ptr) {
     let conditions = e.call(CONDITIONS, &args![this]).u32();
     e.call(0x0068_0fe0, &args![conditions]);
-    let list = fn_005a8080(e, this);
+    let list = e.call(0x005a_8080, &args![this]).u32();
     e.call(LIST_CLEAR, &args![list]);
     let list = e.call(RCOD_LIST, &args![this]).u32();
     e.call(LIST_CLEAR, &args![list]);
@@ -109,80 +109,83 @@ pub fn fn_005a8110(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     }
     e.call(0x0048_5110, &args![this, file]);
     e.call(0x0048_4ab0, &args![this, 0u32]);
-    let entry = e.mem.alloc(4);
-    let mut id = 0u32;
-    let mut rcod = false;
-    loop {
-        let chunk = e.call(FILE_CHUNK_TYPE, &args![file]).u32();
-        if chunk == 0 {
-            break;
-        }
-        match chunk {
-            CHUNK_RCOD => {
-                rcod = true;
-                let new = new_entry(e);
-                e.mem.set_u32(entry, new);
-                id = read_form_id(e, this, file);
+    e.with_stack(4, |e, entry| {
+        let entry = entry.addr();
+        e.mem.set_u32(entry, 0);
+        let mut id = 0u32;
+        let mut rcod = false;
+        loop {
+            let chunk = e.call(FILE_CHUNK_TYPE, &args![file]).u32();
+            if chunk == 0 {
+                break;
             }
-            CHUNK_EDID => {
-                let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
-                // `__alloca_probe_16` (`00ec5ec0`): the buffer on the stack.
-                e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
-                    e.call(FILE_CHUNK_DATA_SIZED, &args![file, text, 0x200u32]);
-                    e.vcall(base, 0x134, &args![text]);
-                });
-            }
-            CHUNK_CTDA => {
-                let conditions = e.call(CONDITIONS, &args![this]).u32();
-                e.call(0x0068_0960, &args![conditions, file]);
-            }
-            CHUNK_DATA => {
-                e.call(0x0048_61f0, &args![this, file, base + 0x24, 0x10u32]);
-                if e.call(FILE_SWAPS_ENDIAN, &args![file]).bool() {
-                    e.call(0x0041_4220, &args![base + 0x24]);
+            match chunk {
+                CHUNK_RCOD => {
+                    rcod = true;
+                    let new = new_entry(e);
+                    e.mem.set_u32(entry, new);
+                    id = read_form_id(e, this, file);
                 }
+                CHUNK_EDID => {
+                    let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+                    // `__alloca_probe_16` (`00ec5ec0`): the buffer on the stack.
+                    e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
+                        e.call(FILE_CHUNK_DATA_SIZED, &args![file, text, 0x200u32]);
+                        e.vcall(base, 0x134, &args![text]);
+                    });
+                }
+                CHUNK_CTDA => {
+                    let conditions = e.call(CONDITIONS, &args![this]).u32();
+                    e.call(0x0068_0960, &args![conditions, file]);
+                }
+                CHUNK_DATA => {
+                    e.call(0x0048_61f0, &args![this, file, base + 0x24, 0x10u32]);
+                    if e.call(FILE_SWAPS_ENDIAN, &args![file]).bool() {
+                        e.call(0x0041_4220, &args![base + 0x24]);
+                    }
+                }
+                CHUNK_OBND => {
+                    e.vcall(base, 0xe0, &args![file]);
+                }
+                CHUNK_RCIL => {
+                    rcod = false;
+                    let new = new_entry(e);
+                    e.mem.set_u32(entry, new);
+                    id = read_form_id(e, this, file);
+                }
+                CHUNK_FULL => {
+                    let full = if this.is_null() { 0 } else { base + 0x18 };
+                    e.call(0x0048_7050, &args![full, file]);
+                }
+                CHUNK_RCQY => {
+                    let word = e.with_stack(4, |e, slot| {
+                        e.mem.set_u32(slot.addr(), 0);
+                        e.call(FILE_CHUNK_DATA, &args![file, slot]);
+                        e.mem.u32(slot.addr())
+                    });
+                    let current = e.mem.u32(entry);
+                    e.call(0x0053_7e90, &args![current, word]);
+                }
+                _ => {}
             }
-            CHUNK_OBND => {
-                e.vcall(base, 0xe0, &args![file]);
+            let current = e.mem.u32(entry);
+            if current != 0
+                && typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, current)) != 0
+                && id != 0
+            {
+                e.call(0x006e_cd40, &args![current, id]);
+                let list = if rcod {
+                    e.call(RCOD_LIST, &args![this]).u32()
+                } else {
+                    e.call(0x005a_8080, &args![this]).u32()
+                };
+                e.call(LIST_ADD, &args![list, entry]);
             }
-            CHUNK_RCIL => {
-                rcod = false;
-                let new = new_entry(e);
-                e.mem.set_u32(entry, new);
-                id = read_form_id(e, this, file);
+            if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+                break;
             }
-            CHUNK_FULL => {
-                let full = if this.is_null() { 0 } else { base + 0x18 };
-                e.call(0x0048_7050, &args![full, file]);
-            }
-            CHUNK_RCQY => {
-                let word = e.with_stack(4, |e, slot| {
-                    e.call(FILE_CHUNK_DATA, &args![file, slot]);
-                    e.mem.u32(slot.addr())
-                });
-                let current = e.mem.u32(entry);
-                e.call(0x0053_7e90, &args![current, word]);
-            }
-            _ => {}
         }
-        let current = e.mem.u32(entry);
-        if current != 0
-            && typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, current)) != 0
-            && id != 0
-        {
-            e.call(0x006e_cd40, &args![current, id]);
-            let list = if rcod {
-                e.call(RCOD_LIST, &args![this]).u32()
-            } else {
-                fn_005a8080(e, this).addr()
-            };
-            e.call(LIST_ADD, &args![list, entry]);
-        }
-        if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
-            break;
-        }
-    }
-    e.mem.free(entry);
+    });
     true
 }
 
@@ -266,7 +269,7 @@ pub fn fn_005a8490(e: &mut Engine, this: Ptr) {
     if e.call(0x0040_1500, &args![]).u8() != 0 {
         e.call(0x0041_4220, &args![base + 0x24]);
     }
-    let list = fn_005a8080(e, this).addr();
+    let list = e.call(0x005a_8080, &args![this]).u32();
     save_entries(e, list, CHUNK_RCIL);
     let list = e.call(RCOD_LIST, &args![this]).u32();
     save_entries(e, list, CHUNK_RCOD);
@@ -318,7 +321,7 @@ fn copy_entries(e: &mut Engine, this: Ptr, source: u32, list_of: ListOf) {
 type ListOf = fn(&mut Engine, Ptr) -> u32;
 
 fn other_list(e: &mut Engine, this: Ptr) -> u32 {
-    fn_005a8080(e, this).addr()
+    e.call(0x005a_8080, &args![this]).u32()
 }
 
 fn rcod_list(e: &mut Engine, this: Ptr) -> u32 {
@@ -847,5 +850,67 @@ mod recipe_tests {
         assert!(e.call(0x005a_8910, &args![one, same]).bool());
         e.register(DYNAMIC_CAST, |_, _| 0u32.into_ret());
         assert!(e.call(0x005a_8910, &args![one, same]).bool());
+    }
+
+    #[test]
+    fn fn_005a8110_zeroes_rcqy_local_before_reading_chunk_data() {
+        let mut e = Engine::new();
+        let this = e.mem.alloc(0x80);
+        let vtable = e.mem.alloc(0x140);
+        e.mem.set_u32(this, vtable);
+        e.mem.set_u32(vtable + 0x18, 0x0001_0018);
+        e.register(0x0001_0018, |_, _| Ret::default());
+        let file = e.mem.alloc(0x10);
+        let entry = e.mem.alloc(8);
+        e.register(FILE_FORM_TYPE, |_, _| 0x6au32.into_ret());
+        e.register(0x0048_5110, |_, _| Ret::default());
+        e.register(0x0048_4ab0, |_, _| Ret::default());
+        e.register_double(0x0040_1000, move |_, _| entry.into_ret());
+        e.register(0x005a_7be0, |_, a| a[0].into_ret());
+        e.register(FORM_GET_FILE, |_, _| 0u32.into_ret());
+        e.register(FORM_ADD_COMPILE_INDEX, |_, _| Ret::default());
+        let step = std::rc::Rc::new(std::cell::Cell::new(0u32));
+        let step_chunk = step.clone();
+        e.register_double(FILE_CHUNK_TYPE, move |_, _| {
+            match step_chunk.get() {
+                0 => CHUNK_RCIL,
+                1 => CHUNK_RCQY,
+                _ => 0,
+            }
+            .into_ret()
+        });
+        let step_next = step.clone();
+        e.register_double(FILE_NEXT_CHUNK, move |_, _| {
+            let n = step_next.get() + 1;
+            step_next.set(n);
+            u32::from(n < 2).into_ret()
+        });
+        // Leave the RCQY slot untouched so only pre-zeroing guarantees a 0 argument.
+        let step_data = step.clone();
+        e.register_double(FILE_CHUNK_DATA, move |e, a| {
+            if step_data.get() == 0 {
+                e.mem.set_u32(a[1], 0x42);
+            } else {
+                // Verify pre-zeroed stack slot before returning without writing.
+                assert_eq!(e.mem.u32(a[1]), 0);
+            }
+            Ret::default()
+        });
+        e.register(0x0053_7e90, |e, a| {
+            e.mem.set_u32(a[0], a[1]);
+            Ret::default()
+        });
+        e.register(0x006e_cd40, |_, _| Ret::default());
+        e.register(LIST_ADD, |_, _| Ret::default());
+        // Poison the stack top where `with_stack` allocates.
+        e.with_stack(0x20, |e, s| {
+            for off in (0..0x20).step_by(4) {
+                e.mem.set_u32(s.addr() + off, 0xdead_beef);
+            }
+        });
+        e.call_log = Some(vec![]);
+        assert!(e.call(0x005a_8110, &args![this, file]).bool());
+        let log = e.call_log.take().unwrap();
+        assert_eq!(calls(&log, 0x0053_7e90), vec![vec![entry, 0]]);
     }
 }

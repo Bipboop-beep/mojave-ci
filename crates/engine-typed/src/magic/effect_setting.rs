@@ -109,8 +109,6 @@ const RTTI_SOUND: u32 = 0x0118_32fc;
 const RTTI_EFFECT_SHADER: u32 = 0x0118_3918;
 /// The formatted warning (`cdecl`, variadic; an extender may replace it).
 const WARNING: u32 = 0x005b_5e40;
-/// `BSSimpleList`: adding an item (by its address) and counting the items.
-pub(super) const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 /// Whether any bit of `mask` is set in `data.iFlags` (+0x58): `0058cba0(effect, mask)`.
 pub(super) const TEST_DATA_FLAGS: u32 = 0x0058_cba0;
@@ -413,7 +411,7 @@ fn load_counter_effect(e: &mut Engine, this: Ptr<EffectSetting>, file: Ptr) {
             return;
         }
         let list = this.byte_add(COUNTER_EFFECTS);
-        e.call(LIST_ADD, &args![list, effect_at]);
+        crate::forms::unplaced_a_005::prepend(e, list, effect_at);
         let count = e.call(LIST_COUNT, &args![list]).u16();
         e.set(
             this,
@@ -827,7 +825,7 @@ pub fn set_counter_effects(e: &mut Engine, this: Ptr<EffectSetting>, node: Ptr) 
         }
         e.with_stack(4, |e, item_at| {
             e.mem.set_u32(item_at.addr(), item);
-            e.call(LIST_ADD, &args![list, item_at]);
+            crate::forms::unplaced_a_005::prepend(e, list, item_at);
         });
         let count = e.get(this, EffectSetting::iNumCounterEffects);
         e.set(

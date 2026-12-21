@@ -1140,7 +1140,7 @@ pub fn bgssceneinfo_query_offset(e: &mut Engine, this: Ptr) -> u32 {
         0x0055_9450,
         engine_core::typed::leaf::word_at_0(e, this.byte_add(FIELD_B8))
     );
-    e.call(0x0059_bb30, &args![data]).u32()
+    crate::forms::unplaced_a_005::read_word_24(e, data)
 }
 
 // Typed from 004a8050
@@ -4534,7 +4534,7 @@ pub fn construct_6(e: &mut Engine, this: Ptr) -> Ptr {
             crate::word_as(this.addr() + FIELD_4)
         )
     );
-    e.call(0x005e_ee30, &args![this.addr() + FIELD_40]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_ee30, crate::forms::unplaced_a_005::recipes_ragdoll::short_array_construct(e, crate::word_as(this.addr() + FIELD_40)));
     this
 }
 
@@ -4552,8 +4552,8 @@ pub fn construct_7(e: &mut Engine, this: Ptr) -> Ptr {
             crate::word_as(Ptr::<()>::new(this.addr() + FIELD_4))
         )
     );
-    e.call(0x005e_ede0, &args![this.addr() + FIELD_20]);
-    e.call(0x005e_efc0, &args![this.addr() + FIELD_30]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_ede0, crate::forms::unplaced_a_005::recipes_ragdoll::string_array_construct(e, crate::word_as(this.addr() + FIELD_20)));
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_efc0, crate::forms::unplaced_a_005::recipes_ragdoll::leg_array_construct(e, crate::word_as(this.addr() + FIELD_30)));
     this
 }
 
@@ -5248,7 +5248,7 @@ pub fn tesresponse_invoke_memcpy(e: &mut Engine, this: Ptr, source: Ptr) {
         0x0050_f9c0,
         crate::forms::object::set_word_20(e, crate::word_as(this), crate::word_as(speaker))
     );
-    let listener = e.call(0x0059_bb30, &args![source]).u32();
+    let listener = crate::forms::unplaced_a_005::read_word_24(e, source);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0070_37c0,

@@ -460,7 +460,6 @@ const KF_MODEL_MAP_CONSTRUCT: u32 = 0x0044_96a0;
 const KF_RUN_SOURCE_LINE: u32 = 0x529;
 const KF_WILDCARD: u32 = 0x0101_7124;
 const LIST_HEAD_OF_OBJECT: u32 = 0x0071_7e50;
-const LIST_PUSH_BACK: u32 = 0x005a_e3d0;
 const LIST_SIZE: u32 = 8;
 const LOADED_AREA_MARGIN: u32 = 0x0101_6968;
 const LOADED_FILE_MAP_CONSTRUCT: u32 = 0x0044_97c0;
@@ -1809,7 +1808,7 @@ fn queue_special_animations(
                     crate::word_as(item)
                 )
             );
-            e.call(LIST_PUSH_BACK, &args![list, holder]);
+            crate::forms::unplaced_a_005::prepend(e, list, holder);
         });
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }

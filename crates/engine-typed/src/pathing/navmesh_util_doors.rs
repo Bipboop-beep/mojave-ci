@@ -42,7 +42,6 @@ const CUTTER_DROP: u32 = 0x006b_bc50;
 const VECTOR_CTOR_ITERATOR: u32 = 0x00ec_782f;
 const VECTOR_DTOR_ITERATOR: u32 = 0x00ec_5fce;
 const COPY_WORD: u32 = 0x006e_5cc0;
-const WORD_ELEMENT: u32 = 0x005e_eda0;
 const SET_TRIANGLE_FLAGS: u32 = 0x0069_1570;
 const CLOSED_DOOR_APPEND: u32 = 0x0069_b030;
 const BOUNDS_REFERENCE: u32 = 0x0063_3c90;
@@ -197,7 +196,7 @@ pub fn obstacle_record_max_type(e: &mut Engine, this: Ptr<NavMesh>, obstacle: Pt
                     super::navmesh::entry_12(e, array.cast(), index)
                 )
             } else {
-                e.call(WORD_ELEMENT, &args![array, index]).u32()
+                crate::forms::unplaced_a_005::short_element(e, array, index)
             };
             let triangle_index = e.mem.u16(element);
             let triangle = typed_call!(
@@ -285,7 +284,7 @@ pub fn collect_closed_door_triangles(
         e.call(REFERENCE_DROP, &args![reference]);
         let mut index = 0u32;
         while index < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, triangles)) {
-            let element = e.call(WORD_ELEMENT, &args![triangles, index]).u32();
+            let element = crate::forms::unplaced_a_005::short_element(e, triangles, index);
             let triangle_index = e.mem.u16(element);
             let existing = typed_call!(
                 FAMILY,
@@ -293,7 +292,7 @@ pub fn collect_closed_door_triangles(
                 nav_mesh_get_closed_door_info_for_triangle(e, this, triangle_index)
             );
             if existing.is_null() || e.mem.u32(existing.addr()) != door.addr() {
-                let element = e.call(WORD_ELEMENT, &args![triangles, index]).u32();
+                let element = crate::forms::unplaced_a_005::short_element(e, triangles, index);
                 let triangle_index = e.mem.u16(element);
                 let triangle = typed_call!(
                     FAMILY,
@@ -308,7 +307,7 @@ pub fn collect_closed_door_triangles(
                     super::navmesh::portal_new(e, record.cast())
                 );
                 e.mem.set_u32(record.addr(), door.addr());
-                let element = e.call(WORD_ELEMENT, &args![triangles, index]).u32();
+                let element = crate::forms::unplaced_a_005::short_element(e, triangles, index);
                 let triangle_index = e.mem.u16(element);
                 e.mem.set_u16(record.addr() + 4, triangle_index);
                 e.call(
@@ -452,7 +451,7 @@ pub fn add_triangle_unique_edges(
     }
     let extras = this.byte_add(PREFERRED_VERTEX_ARRAY);
     if u32::from(triangle) < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, extras)) {
-        let extra = e.call(WORD_ELEMENT, &args![extras, triangle]).ptr::<()>();
+        let extra = engine_core::Ptr::<()>::new(crate::forms::unplaced_a_005::short_element(e, extras, triangle));
         if e.mem.u16(extra.addr()) != u16::MAX {
             typed_call!(
                 FAMILY,

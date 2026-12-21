@@ -149,6 +149,7 @@ fn destructor_releases_cached_models_and_item_changes() {
         0x0080_7ee0,
         effect::fn_00807ee0(Ptr<BoundItemEffect>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0048_cee0, 0x005f_0cc0, 0x00ec_43fb])
     .goes_by_address(&[0x0080_d930])
@@ -199,6 +200,7 @@ fn copy_copies_items_and_queues_the_cached_models() {
         0x0080_82c0,
         effect::bound_item_effect_copy(Ptr<BoundItemEffect>) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0048_cee0, 0x00ec_43fb])
@@ -272,6 +274,7 @@ fn start_dispels_without_an_actor_or_item() {
         0x0080_8680,
         effect::bound_item_effect_start(Ptr<BoundItemEffect>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_a300])
     .goes_by_address(&[0x0067_33e0, 0x0080_4210])
@@ -292,6 +295,7 @@ fn start_loads_the_setting_model_and_reads_its_time() {
         0x0080_8680,
         effect::bound_item_effect_start(Ptr<BoundItemEffect>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0048_cee0, 0x0067_33e0, 0x0082_2b40])
     .goes_by_address(&[0x0040_a300])
@@ -324,6 +328,7 @@ fn update_waits_for_the_appear_time_then_summons() {
         0x0080_8800,
         effect::bound_item_effect_update(Ptr<BoundItemEffect>, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0067_33e0, 0x00ec_43fb])
@@ -349,6 +354,7 @@ fn update_keeps_the_weapon_set_up_and_dispels_for_the_player() {
         0x0080_8800,
         effect::bound_item_effect_update(Ptr<BoundItemEffect>, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0041_ab70, 0x0067_33e0, 0x008a_6970, 0x00ec_43fb])
@@ -381,6 +387,7 @@ fn update_sets_up_a_worn_armor() {
         0x0080_8800,
         effect::bound_item_effect_update(Ptr<BoundItemEffect>, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004b_f220])
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
@@ -408,6 +415,7 @@ fn summon_swaps_the_held_weapon() {
         0x0080_8a30,
         effect::fn_00808a30(Ptr<BoundItemEffect>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004b_c550])
     .family(&leaf::LEAVES)
     .goes_by_address(&[
@@ -470,6 +478,7 @@ fn summon_remembers_the_worn_items_an_armor_displaces() {
         0x0080_8a30,
         effect::fn_00808a30(Ptr<BoundItemEffect>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004b_f220])
     .family(&leaf::LEAVES)
     .goes_by_address(&[
@@ -526,6 +535,7 @@ fn finish_gives_the_displaced_weapon_back() {
         0x0080_91a0,
         effect::bound_item_effect_finish(Ptr<BoundItemEffect>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004b_f220])
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
@@ -573,6 +583,7 @@ fn finish_releases_armor_slots_and_makes_the_hit_effect() {
         0x0080_91a0,
         effect::bound_item_effect_finish(Ptr<BoundItemEffect>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004b_f220])
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_a300])
@@ -776,6 +787,7 @@ fn init_load_game_requeues_models_and_unequips_displaced_items() {
         0x0080_a2d0,
         effect::bound_item_effect_init_load_game(Ptr<BoundItemEffect>, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_1000,

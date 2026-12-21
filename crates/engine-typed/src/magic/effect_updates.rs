@@ -235,7 +235,6 @@ const EFFECT_AGE: u32 = 0x0062_1b00;
 const EFFECT_SETTING_ASSOCIATED_FORM: u32 = 0x005f_5f80;
 const EFFECT_SETTING_IS_EFFECT_LOADED: u32 = 0x0040_8a00;
 const EFFECT_SETTING_IS_EFFECT_QUEUED: u32 = 0x0040_8a20;
-const EFFECT_TARGET: u32 = 0x0059_bb30;
 const EMPTY_CONSTRUCTOR: u32 = 0x0068_15c0;
 const FADE_SETTING: u32 = 0x011c_fbfc;
 const FIRE_SHADER_84A51: u32 = 0x0008_4a51;
@@ -1561,10 +1560,10 @@ fn store_plane(e: &mut Engine, scratch: u32, destination: u32, normal: [f32; 3],
 }
 
 fn target_actor(e: &mut Engine, this: Ptr<ActiveEffect>) -> u32 {
-    if e.call(EFFECT_TARGET, &args![this]).u32() == 0 {
+    if crate::forms::unplaced_a_005::read_word_24(e, this) == 0 {
         return 0;
     }
-    let target = e.call(EFFECT_TARGET, &args![this]).u32();
+    let target = crate::forms::unplaced_a_005::read_word_24(e, this);
     engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0082_2b40,

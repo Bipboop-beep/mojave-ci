@@ -680,6 +680,7 @@ fn magic_target_update_walk() {
         0x0082_3c40,
         target::update_target(Ptr<target::MagicTarget>, f32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .target()
     .goes_by_address(&[0x0040_6cc0, 0x006b_9130, 0x0083_3c20])
     .goes_by_address(&[0x0063_9b40])
@@ -743,6 +744,7 @@ fn magic_target_update_gate() {
         0x0082_3c40,
         target::update_target(Ptr<target::MagicTarget>, f32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .target()
     .goes_by_address(&[0x006b_9130, 0x0083_3c20])
     .goes_by_address(&[0x0058_cba0])
@@ -782,6 +784,7 @@ fn magic_target_update_wear_off() {
         0x0082_3c40,
         target::update_target(Ptr<target::MagicTarget>, f32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .target()
     .goes_by_address(&[0x0040_6cc0, 0x006b_9130, 0x0083_3c20])
     .goes_by_address(&[0x0058_db10])
@@ -2230,6 +2233,7 @@ fn magic_target_queue_dispel() {
         0x0082_4290,
         target::queue_dispel(Ptr<target::MagicTarget>, u32, u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .target()
     .goes_by_address(&[0x0082_4340])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])

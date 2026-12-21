@@ -283,7 +283,6 @@ const PACK_ANIM_GROUP: u32 = 0x005f_2370;
 const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
 const ANIM_GROUP_GET_TYPE: u32 = 0x005f_2440;
 const IDLE_POINTER_CONSTRUCTOR: u32 = 0x0063_3c90;
-const CURRENT_WEAPON_ANIM_TYPE: u32 = 0x0051_f610;
 const WEAPON_FORM_PREPARE: u32 = 0x0052_3150;
 const WEAPON_FORM_STATE: u32 = 0x0052_5620;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
@@ -541,7 +540,7 @@ pub fn pending_actions(e: &mut Engine, this: Ptr) {
             0x008a_1710,
             super::actor_update::current_weapon(e, Ptr::new(actor))
         );
-        let kind = e.call(CURRENT_WEAPON_ANIM_TYPE, &args![weapon]).u32();
+        let kind = engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f610, crate::forms::unplaced_a_005::weapons::byte_at_101(e, crate::word_as(weapon)));
         let process = process_of(e, actor);
         let entry = weapon_entry(e, process);
         let group = anim_group(e, actor, [kind, entry, 0, animation]);

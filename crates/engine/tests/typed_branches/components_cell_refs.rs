@@ -1319,6 +1319,7 @@ fn writes_from_004ed960() {
         0x0055_8f20,
         components::tesobjectcell_destruct_3(Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&CELL_REFS)
     .with_paths(
         &[&[
@@ -1348,6 +1349,7 @@ fn writes_from_004ed960() {
         0x0055_9020,
         components::tesobjectcell_destruct_4(Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&CELL_REFS)
     .with_paths(
         &[&[
@@ -1377,6 +1379,7 @@ fn writes_from_004ed960() {
         0x0055_91d0,
         components::tesobjectcell_destruct_5(Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&CELL_REFS)
     .with_paths(
         &[&[
@@ -1475,6 +1478,7 @@ fn writes_from_0056e550() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0056_e610, components::bhk_box_shape_bhk_box_shape(Ptr, Ptr) -> Ptr))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .with_paths(
             &[&[
                 Arguments(&[At(0), Sample(1)]),
@@ -2981,6 +2985,7 @@ fn conditions_from_00547610() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0055_9870, components::tesobjectcell_destruct_6(Ptr, u32) -> Ptr))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&CELL_REFS)
         .with_paths(
             &[
@@ -2999,6 +3004,7 @@ fn conditions_from_00547610() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0055_98a0, components::tesobjectcell_destruct_7(Ptr, u32) -> Ptr))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&CELL_REFS)
         .with_paths(
             &[
@@ -3017,6 +3023,7 @@ fn conditions_from_00547610() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0055_98d0, components::tesobjectcell_destruct_8(Ptr, u32) -> Ptr))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&CELL_REFS)
         .with_paths(
             &[
@@ -3398,6 +3405,7 @@ fn conditions_from_0055a130() {
     Diff::new(
         entry!(0x0056_e950, components::bhk_sphere_shape_bhk_sphere_shape(Ptr, f32, u8) -> Ptr),
     )
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .with_paths(
         &[
             &[

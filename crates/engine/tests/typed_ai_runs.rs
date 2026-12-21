@@ -1167,6 +1167,7 @@ fn sequence_world(e: &mut Engine, optional: bool, jip: bool) -> u32 {
 fn the_three_sequences_call_their_steps_in_order() {
     for jip in [false, true] {
         Diff::new(entry!(0x008c_7bd0, run_008c7790::sequence_1()))
+            .family_with_doubles(&engine_typed::forms::FORMS)
             .goes_by_address(&[0x008c_80d0, 0x0099_1500, 0x0099_1dc0])
             .goes_by_address(&[0x0047_72f0])
             .goes_by_address(&[
@@ -1207,6 +1208,7 @@ fn the_three_sequences_call_their_steps_in_order() {
             .run()
             .assert_same();
         Diff::new(entry!(0x008c_7da0, run_008c7790::sequence_2()))
+            .family_with_doubles(&engine_typed::forms::FORMS)
             .goes_by_address(&[0x008c_80d0, 0x0099_1500, 0x0099_1dc0])
             .goes_by_address(&[0x0047_72f0])
             .goes_by_address(&[
@@ -1238,6 +1240,7 @@ fn the_three_sequences_call_their_steps_in_order() {
             .run()
             .assert_same();
         Diff::new(entry!(0x008c_7f50, run_008c7790::sequence_3()))
+            .family_with_doubles(&engine_typed::forms::FORMS)
             .goes_by_address(&[0x008c_80d0, 0x0099_1500, 0x0099_1dc0])
             .goes_by_address(&[0x0047_72f0])
             .goes_by_address(&[
@@ -2517,6 +2520,7 @@ fn hit_reference_sticks_into_a_reference() {
         0x008c_d520,
         run_008caa70::hit_reference(Ptr, Ptr) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&AI)
     .family(&leaf::LEAVES)
     .goes_by_address(&[

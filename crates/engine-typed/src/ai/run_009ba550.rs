@@ -432,7 +432,7 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
             if holder != 0 {
                 e.with_stack(4, |e, reference| {
                     e.mem.set_u32(reference.addr(), this_addr);
-                    e.call(0x005a_e3d0, &args![holder, reference]);
+                    crate::forms::unplaced_a_005::prepend(e, holder, reference);
                 });
             }
         }

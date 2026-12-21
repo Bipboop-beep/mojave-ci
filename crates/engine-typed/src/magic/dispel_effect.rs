@@ -16,8 +16,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::{x87_load32, x87_mul};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `0059bb30` (thiscall): the effect's target (+0x24).
-const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// The setting whose value scales the magnitude (`011d1b20`).
 const MAGNITUDE_SETTING: u32 = 0x011d_1b20;
 
@@ -55,7 +53,7 @@ pub fn dispel_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 0080da00
 pub fn dispel_effect_start(e: &mut Engine, this: Ptr) {
-    let target = e.call(EFFECT_TARGET, &args![this]).u32();
+    let target = crate::forms::unplaced_a_005::read_word_24(e, this);
     let mut node = e.vcall(target, 8, &[]).u32();
     let item = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
     let with_caster = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, item)) == 0;

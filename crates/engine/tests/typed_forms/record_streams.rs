@@ -1828,6 +1828,7 @@ fn inventorychanges_get_offset_2_paths() {
 #[test]
 fn update_list_head_paths() {
     Diff::new(entry!(0x0050_c000, record_streams::update_list_head(Ptr, u32, u16) -> u32))
+        .family_with_doubles(&FORMS)
         .family(&LEAVES)
         .with_paths(
             &[
@@ -2207,6 +2208,7 @@ fn tes_save_load_game_save_numeric_id_paths() {
         0x0085_7a10,
         record_streams::tes_save_load_game_save_numeric_id(Ptr, Ptr, u32)
     ))
+    .family_with_doubles(&FORMS)
     .with_paths(
         &[
             &[Arguments(&[Zero, Zero, Zero])],
@@ -2241,6 +2243,7 @@ fn tes_save_load_game_add_form_to_deferred_deletions_list_paths() {
         0x0085_a3d0,
         record_streams::tes_save_load_game_add_form_to_deferred_deletions_list(Ptr, Ptr)
     ))
+    .family_with_doubles(&FORMS)
     .with_paths(
         &[
             &[
@@ -2319,6 +2322,7 @@ fn tessaveloadgame_update_list_contains_2_paths() {
         0x0085_f710,
         record_streams::tessaveloadgame_update_list_contains_2(Ptr, Ptr)
     ))
+    .family_with_doubles(&FORMS)
     .with_paths(
         &[
             &[
@@ -2499,6 +2503,7 @@ fn tes_save_load_game_add_created_base_object_paths() {
         0x0086_1780,
         record_streams::tes_save_load_game_add_created_base_object(Ptr, Ptr)
     ))
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -2922,6 +2927,7 @@ fn save_stats_add_extra_stat_paths() {
         0x0085_58a0,
         record_streams::save_stats_add_extra_stat(Ptr, u32, Ptr)
     ))
+    .family_with_doubles(&FORMS)
     .with_paths(
         &[&[
             Arguments(&[At(0), Sample(1), Sample(2)]),

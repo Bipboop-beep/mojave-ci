@@ -431,7 +431,6 @@ const POINT_NORMALIZE: u32 = 0x004a_0c10;
 const POINT_ADD_ASSIGN: u32 = 0x0063_c8a0;
 const POINT_SCALE_ASSIGN: u32 = 0x0043_9180;
 const POINT_LENGTH_SQUARED: u32 = 0x004a_7290;
-const NAVMESH_CELL: u32 = 0x0059_bb30;
 const NAVMESH_INFO: u32 = 0x0068_efb0;
 const NAVMESH_EDGE_VERTEX_INDEXES: u32 = 0x0068_efd0;
 const NAVMESH_VERTEX: u32 = 0x0068_f0a0;
@@ -1281,7 +1280,7 @@ fn under_water(
     let p = e.call(TRIANGLE_ELEMENT_POINT, &args![first, out]).u32();
     let first = element(e, Ptr::new(triangles)).addr();
     let navmesh = e.mem.u32(first);
-    let cell = e.call(NAVMESH_CELL, &args![navmesh]).u32();
+    let cell = crate::forms::unplaced_a_005::read_word_24(e, navmesh);
     let tes = e.mem.u32(TES_SINGLETON);
     let water = f64::from(typed_call!(
         game_update::FAMILY,
@@ -1328,7 +1327,7 @@ pub fn run(
 
         let first = triangle_first(e, Ptr::new(triangles.addr())).addr();
         let navmesh = e.mem.u32(first);
-        let cell = e.call(NAVMESH_CELL, &args![navmesh]).u32();
+        let cell = crate::forms::unplaced_a_005::read_word_24(e, navmesh);
         let start_under = if cell != 0 {
             under_water(
                 e,
@@ -1349,7 +1348,7 @@ pub fn run(
         if !e.call(BYTE_26_BIT_1, &args![field]).bool() {
             let last = triangle_last(e, Ptr::new(triangles.addr())).addr();
             let navmesh = e.mem.u32(last);
-            let cell = e.call(NAVMESH_CELL, &args![navmesh]).u32();
+            let cell = crate::forms::unplaced_a_005::read_word_24(e, navmesh);
             if cell != 0 && under_water(e, triangles.addr(), triangle_last, goal.addr(), l.at(0x54))
             {
                 goal_under = true;
@@ -1671,7 +1670,7 @@ fn node_radius(e: &mut Engine, s: u32, index: u32) -> f32 {
 fn clamp_to_water(e: &mut Engine, s: u32, index: u32, mesh: u32, point: u32) {
     let link = link_at(e, Ptr::new(s + LINKS), index).addr();
     let navmesh = e.mem.u32(link + mesh);
-    let cell = e.call(NAVMESH_CELL, &args![navmesh]).u32();
+    let cell = crate::forms::unplaced_a_005::read_word_24(e, navmesh);
     let link = link_at(e, Ptr::new(s + LINKS), index).addr();
     let tes = e.mem.u32(TES_SINGLETON);
     let water = typed_call!(
@@ -2405,7 +2404,7 @@ fn try_way(
     );
     let rise = (f64::from(e.mem.f32(l.at(0xdc))) - f64::from(e.mem.f32(l.at(0x60)))) as f32;
     let navmesh = e.mem.u32(l.at(0xd8));
-    let cell = e.call(NAVMESH_CELL, &args![navmesh]).u32();
+    let cell = crate::forms::unplaced_a_005::read_word_24(e, navmesh);
     let tes = e.mem.u32(TES_SINGLETON);
     let water = f64::from(typed_call!(
         game_update::FAMILY,
@@ -2632,7 +2631,7 @@ pub fn try_connection(e: &mut Engine, this: Ptr, node: Ptr, target: Ptr, connect
 #[allow(clippy::cast_possible_truncation)] // The exe keeps the water height in a float.
 fn raise_location_to_water(e: &mut Engine, location: u32, slot: u32) {
     let navmesh = e.mem.u32(location);
-    let cell = e.call(NAVMESH_CELL, &args![navmesh]).u32();
+    let cell = crate::forms::unplaced_a_005::read_word_24(e, navmesh);
     let tes = e.mem.u32(TES_SINGLETON);
     let water = typed_call!(
         game_update::FAMILY,

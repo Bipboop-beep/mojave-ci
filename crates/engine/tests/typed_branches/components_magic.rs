@@ -23,6 +23,7 @@ fn queries_from_0040df50() {
         0x0068_7d40,
         components::pack_skinned_positions(Ptr, u32, u32, u32, u32, u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&MAGIC)
     .family(&LEAVES)
     .with_paths(
@@ -197,6 +198,7 @@ fn writes_from_00685e20() {
 #[test]
 fn slots_from_00825810() {
     Diff::new(entry!(0x0082_5810, components::night_eye_effect_start(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .with_paths(
             &[
                 &[
@@ -227,6 +229,7 @@ fn slots_from_00825810() {
         0x0082_5860,
         components::night_eye_effect_finish(Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .with_paths(
         &[
             &[

@@ -445,6 +445,7 @@ fn radio_008325a0() {
 #[test]
 fn radio_008325b0() {
     Diff::new(entry!(0x008325b0, audio::radio::fn_008325b0(u32, u8)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .radio_world()
         .inputs(&[Input::Of(&[0, 1]), Input::Flag])
         .setup(|e, c| {
@@ -606,6 +607,7 @@ fn radio_00832c80() {
 #[test]
 fn radio_00832cb0() {
     Diff::new(entry!(0x00832cb0, audio::radio::fn_00832cb0(u32, u32) -> u32))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .radio_world()
         .goes_by_address(&[0x0094_4460])
         .inputs(&[Input::Of(&[0, 1])])
@@ -853,6 +855,7 @@ fn radio_00833d00() {
         0x00833d00,
         audio::radio::fallout_radio_update_stations(u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .radio_world()
     .goes_by_address(&[0x0045_8b30])
     .goes_by_address(&[0x0083_73f0])
@@ -1013,6 +1016,7 @@ fn radio_00835810() {
         0x00835810,
         audio::radio::fallout_radio_enable_npc_radio(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .radio_world()
     .inputs(&[Input::Of(&[0, 1]), Input::Flag])
     .setup(|e, c| {
@@ -1207,6 +1211,7 @@ fn radio_00836110() {
 #[test]
 fn radio_00836240() {
     Diff::new(entry!(0x00836240, audio::radio::fn_00836240(Ptr, u32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .radio_world()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -1357,6 +1362,7 @@ fn radio_008368b0() {
         0x008368b0,
         audio::radio::fallout_radio_load_game(u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .radio_world()
     .setup(|e, _| {
         world(e);

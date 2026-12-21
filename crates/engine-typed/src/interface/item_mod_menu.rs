@@ -47,7 +47,6 @@ const ITEM_GET_MOD_SLOTS: u32 = 0x004b_d820;
 const WEAPON_MOD: u32 = 0x004b_d570;
 const LIST_ADD_ITEM: u32 = 0x0071_a320;
 const GET_ITEM_MOD_GROUP: u32 = 0x004d_4ca0;
-const LIST_ADD_OBJECT: u32 = 0x005a_e3d0;
 const MOVE_KNOB: u32 = 0x007f_8610;
 const KNOB_STEP_SETTING: u32 = 0x011d_b2f0;
 const KNOB_TIME_SETTING: u32 = 0x011d_b358;
@@ -543,7 +542,7 @@ pub fn item_mod_menu_item_mod_item(e: &mut Engine, _this: Ptr, item: u32) -> boo
                 let other = node_item(e, node);
                 super::set_stack_count(e, other, other_count + 1);
                 let list = word_at_0(e, mod_item(e));
-                e.call(LIST_ADD_OBJECT, &args![list, node]);
+                crate::forms::unplaced_a_005::prepend(e, list, node);
                 merged = true;
             }
             node = word_at_4(e, node);
@@ -552,9 +551,9 @@ pub fn item_mod_menu_item_mod_item(e: &mut Engine, _this: Ptr, item: u32) -> boo
         if !merged {
             if count > 1 {
                 let list = word_at_0(e, entry);
-                e.call(LIST_ADD_OBJECT, &args![list, new_slot]);
+                crate::forms::unplaced_a_005::prepend(e, list, new_slot);
                 let list = word_at_0(e, mod_item(e));
-                e.call(LIST_ADD_OBJECT, &args![list, new_slot]);
+                crate::forms::unplaced_a_005::prepend(e, list, new_slot);
                 result = e.mem.u32(new_slot);
             } else {
                 typed_call!(
@@ -567,7 +566,7 @@ pub fn item_mod_menu_item_mod_item(e: &mut Engine, _this: Ptr, item: u32) -> boo
                     )
                 );
                 let list = word_at_0(e, mod_item(e));
-                e.call(LIST_ADD_OBJECT, &args![list, old_slot]);
+                crate::forms::unplaced_a_005::prepend(e, list, old_slot);
                 result = e.mem.u32(old_slot);
             }
         } else if count == 1 {
@@ -863,7 +862,7 @@ pub fn item_mod_menu_update(e: &mut Engine) {
                         while extra != 0 && node_item(e, extra) != 0 {
                             let element = extra;
                             let list = word_at_0(e, copy);
-                            e.call(LIST_ADD_OBJECT, &args![list, element]);
+                            crate::forms::unplaced_a_005::prepend(e, list, element);
                             extra = word_at_4(e, extra);
                         }
                         add_mod_entry(e, copy);

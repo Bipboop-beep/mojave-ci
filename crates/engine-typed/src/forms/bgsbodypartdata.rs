@@ -103,9 +103,6 @@ const FORM_SET_ALTERED_SLOT: u32 = 0xc8;
 /// `TESFile::GetChunkData_ov3` (Xbox PDB): `thiscall` (file, buffer, size).
 /// `TESModel::LoadModelChunk` (Xbox PDB), `cdecl` (model, file).
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-/// `TESDataHandler::AddFormToDataHandler` (Xbox PDB), `thiscall` (handler, form).
-/// Appends the word at the pointer to a list (`thiscall` (list, pointer), `005ae3d0`).
-const LIST_APPEND: u32 = 0x005a_e3d0;
 /// The `index`-th child getters of the limb functions (`thiscall` (container, index), `0043b4a0`
 /// for hiding, `0045bc00` for showing) and the child count (`thiscall`, `0043b480`).
 const CHILD_AT_FOR_HIDE: u32 = 0x0043_b4a0;
@@ -575,7 +572,7 @@ pub fn fn_005e5320(e: &mut Engine, this: Ptr, list: u32) {
         if typed_call!(FAMILY, 0x005e_5380, fn_005e5380(e, Ptr::new(part))) {
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), part);
-                e.call(LIST_APPEND, &args![list, slot]);
+                crate::forms::unplaced_a_005::prepend(e, list, slot);
             });
         }
     }

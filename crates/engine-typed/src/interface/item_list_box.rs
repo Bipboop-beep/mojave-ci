@@ -79,18 +79,9 @@ const TRAIT_FOCUS: u32 = 0xfc3;
 const ACTION_MULTIPLY: u32 = 0x7d3;
 /// The allocator (cdecl: size).
 const ALLOCATE: u32 = 0x0040_1000;
-/// The local list's append of the word at an address, its remove-all and destructor (thiscall).
-const LOCAL_APPEND: u32 = 0x005a_e3d0;
 /// `InterfaceManager::SetCurrentFocusTarget` (thiscall: tile, trait, 1).
 const SET_FOCUS_TARGET: u32 = 0x0071_5860;
 
-/// The inventory fill's callees: the reference's inventory walk (`00575510`, thiscall: the flags,
-/// the iterator's and the changes' slots), its next item (`004ca330`, thiscall on the changes: the
-/// iterator), the iterator's deleting destructor (`004bf630`, an `overridable.tsv` row), the
-/// item's mods test (`004bd820`, one too), the new item's constructor and copy (`0076b630`,
-/// `004bc810`), the name's length, copy and append (cdecl), `__RTDynamicCast` (cdecl, five words)
-/// and the suffix of a modded item's name.
-const INVENTORY_WALK: u32 = 0x0057_5510;
 const ITERATOR_DELETE: u32 = 0x004b_f630;
 const ITEM_HAS_MODS: u32 = 0x004b_d820;
 const STRING_LENGTH: u32 = 0x0044_a670;
@@ -159,7 +150,7 @@ pub fn list_box_remove_item_group(e: &mut Engine, this: Ptr, group: u32) {
             }
             let data = e.mem.u32(item.wrapping_add(ITEM_DATA));
             if data != 0 && e.mem.u32(data.wrapping_add(ITEM_FORM)) == group {
-                e.call(LOCAL_APPEND, &args![local, node]);
+                crate::forms::unplaced_a_005::prepend(e, local, node);
             }
             node = e.mem.u32(node.wrapping_add(4));
         }
@@ -799,10 +790,7 @@ pub fn fn_00719ef0(
         let iterator_slot = locals.addr();
         let changes_slot = iterator_slot.wrapping_add(4);
         let buffer = iterator_slot.wrapping_add(8);
-        e.call(
-            INVENTORY_WALK,
-            &args![reference, u32::from(flags), iterator_slot, changes_slot],
-        );
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5510, crate::forms::unplaced_a_005::inventory::ref_start_fast_inventory_iter(e, crate::word_as(reference), crate::word_as(u32::from(flags)), crate::word_as(iterator_slot), crate::word_as(changes_slot)); words reference, u32::from(flags), iterator_slot, changes_slot);
         let iterator = e.mem.u32(iterator_slot);
         let changes = e.mem.u32(changes_slot);
         if iterator == 0 || changes == 0 {

@@ -31,10 +31,6 @@ const LIST_NODE_SIZE: u32 = 8;
 /// The node's fields.
 const DECAL_LIST: u32 = 0xac;
 const SKINNED: u32 = 0xb0;
-/// List operations: an add (`005ae3d0`), a removal of an entry (`00905330`), a node's emptiness
-/// (`004a4460`), the list's clear (`004ee920`), a holder's object removal (`00631620`) and the
-/// head removal (`004ee8a0`, this module's).
-const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_CLEAR: u32 = 0x004e_e920;
 /// The slot a child answers its node with.
 const SLOT_CHILD_NODE: u32 = 0x98;
@@ -47,7 +43,7 @@ fn at(this: u32, offset: u32) -> u32 {
 fn add_to_node_list(e: &mut Engine, node: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), node);
-        e.call(LIST_ADD, &args![DECAL_NODE_LIST, slot.addr()]);
+        crate::forms::unplaced_a_005::prepend(e, DECAL_NODE_LIST, slot.addr());
     });
 }
 

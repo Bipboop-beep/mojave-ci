@@ -65,6 +65,7 @@ fn start_damages_the_held_weapon_and_reports_it() {
         0x0080_d7b0,
         effect::disintegrate_weapon_effect_start(Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&leaf::LEAVES)
     .family(&engine_typed::animation::ANIMATION)
     .goes_by_address(&[0x0082_2b40])

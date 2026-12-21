@@ -46,7 +46,6 @@ const SET_AV_OBJECT_ARGUMENT: u32 = 0x011f_4a20;
 const SHAPE_CINFO_CONSTRUCT: u32 = 0x0062_2490;
 /// `00622470`: nonzero when the array at `this + 8` has entries.
 const HAS_ENTRIES: u32 = 0x0062_2470;
-const REMOVE_BODY: u32 = 0x0053_80d0;
 /// Destructor of the array object at +8.
 const LIST_DESTRUCT: u32 = 0x0062_2780;
 /// Array insert used by `fn_006227b0`.
@@ -129,7 +128,7 @@ pub fn remove_bodies(e: &mut Engine, this: Ptr) {
         );
         let body = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
         if body != 0 {
-            e.call(REMOVE_BODY, &args![owner, body]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0053_80d0, crate::forms::unplaced_a_005::creature_notes_misc::vcall_slot_a0_or_zero(e, crate::word_as(owner), crate::word_as(body)));
         }
         index += 1;
     }

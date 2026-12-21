@@ -10,10 +10,6 @@ use engine_core::{args, typed_call, Engine};
 
 /// The source file name the scope timer is given.
 const CLONE_POOL_SOURCE_FILE_NAME: u32 = 0x0101_fca0;
-/// The pool list's add (`005ae3d0`), the cloning process's constructor (`004ad050`) and
-/// destructor (`004ad270`), `NiObject::Clone` (`00a5d2c0`) and the pool's add of a clone
-/// (`00631540`).
-const POOLS_ADD: u32 = 0x005a_e3d0;
 /// The pool member's clear (`004ee920`).
 const POOL_MEMBER_CLEAR: u32 = 0x004e_e920;
 /// The pool's size and the frame's offsets (below EBP): the smart pointer, the cloning process,
@@ -95,7 +91,7 @@ pub fn make_clones(e: &mut Engine, this: Ptr, object: Ptr, count: u32) {
             };
             e.mem.set_u32(found, pool);
             e.mem.set_u32(pool, object.addr());
-            e.call(POOLS_ADD, &args![this, found]);
+            crate::forms::unplaced_a_005::prepend(e, this, found);
         }
         let mut index = 0u32;
         while index < count {

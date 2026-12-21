@@ -3551,6 +3551,7 @@ fn slots_from_0085a2e0() {
         0x0085_a2e0,
         components::tes_save_load_game_delete_form(Ptr, Ptr)
     ))
+    .family_with_doubles(&FORMS)
     .with_paths(
         &[
             &[

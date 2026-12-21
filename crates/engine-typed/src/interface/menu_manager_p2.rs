@@ -535,7 +535,11 @@ fn free_if_flagged(e: &mut Engine, this: Ptr, flags: u32) {
 fn collection(e: &mut Engine, method: u32, list_box: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), list_box);
-        e.call(method, &args![LIST_BOX_COLLECTION, slot]);
+        if method == LIST_BOX_COLLECTION_ADD {
+            crate::forms::unplaced_a_005::prepend(e, LIST_BOX_COLLECTION, slot);
+        } else {
+            e.call(method, &args![LIST_BOX_COLLECTION, slot]);
+        }
     });
 }
 

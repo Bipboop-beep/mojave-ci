@@ -137,7 +137,6 @@ const REFERENCE_SIZE: u32 = 0x68;
 /// The marker's take of the cell's items: the test of a type 0x1e form, the container's test of a
 /// type (`cdecl(type)`), the take (`thiscall(target, item, count, 0, 0)`) and the pick-up mark.
 const FORM_TYPE_TAKEN_TESTED: u8 = 0x1e;
-const TAKE_ITEM: u32 = 0x0057_4b30;
 /// The scene node walk: the reference's actor part (+0xac), its two byte tests, the child's flag
 /// test and the collision's synchronise (`cdecl(child, 2)`).
 const ACTOR_PART: u32 = 0xac;
@@ -184,7 +183,11 @@ fn copy_vector(e: &mut Engine, to: u32, from: u32) {
 fn add_by_address(e: &mut Engine, add: u32, list: u32, item: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(add, &args![list, slot]);
+        if add == LIST_INSERT_FRONT {
+            crate::forms::unplaced_a_005::prepend(e, list, slot);
+        } else {
+            e.call(add, &args![list, slot]);
+        }
     });
 }
 
@@ -1452,7 +1455,7 @@ pub fn marker_takes_items(e: &mut Engine, this: u32, target: u32) {
                     extra_data::access::count(e, extra_list(item))
                 );
                 let count = i32::from(i16::from_ne_bytes(count.to_ne_bytes()));
-                e.call(TAKE_ITEM, &args![target, item, count, 0u32, 0u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0057_4b30, crate::forms::unplaced_a_005::inventory::ref_pick_up_item(e, crate::word_as(target), crate::word_as(item), crate::word_as(count), crate::word_as(0u32), crate::word_as(0u32)); words target, item, count, 0u32, 0u32);
                 typed_call!(
                     crate::refr_3d::FAMILY,
                     0x0057_2230,

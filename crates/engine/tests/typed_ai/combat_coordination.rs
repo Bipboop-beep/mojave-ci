@@ -6666,6 +6666,7 @@ fn coordination_append_alarm_crime() {
         0x009e_c830,
         combat_coordination::append_alarm_crime(Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0])])
@@ -6808,6 +6809,7 @@ fn coordination_alarm_package_remove_crime() {
 #[test]
 fn coordination_create_alarm_package() {
     Diff::new(entry!(0x009e_c670, combat_coordination::create_alarm_package(Ptr, u32) -> Ptr))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .inputs(&[Input::Of(&[0])])
@@ -6915,6 +6917,7 @@ fn coordination_ensure_enemy_faction_list() {
         0x009e_bae0,
         combat_coordination::ensure_enemy_faction_list(Ptr<Crime>, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
@@ -7555,6 +7558,7 @@ fn coordination_crime_load_game() {
         0x009e_c1a0,
         combat_coordination::crime_load_game(Ptr<Crime>, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0])])
@@ -7663,6 +7667,7 @@ fn coordination_package_update_task_data_handle_mob_message() {
             Ptr,
         )
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -7805,6 +7810,7 @@ fn coordination_flee_package_load_game() {
         0x009f_1e80,
         combat_coordination::flee_package_load_game(Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0])])

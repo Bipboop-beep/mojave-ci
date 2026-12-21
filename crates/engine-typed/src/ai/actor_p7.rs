@@ -95,7 +95,6 @@ const GET_FORM_WEIGHT: u32 = 0x0048_ebc0;
 /// (`008a08c0`) and word +0x230 (`005224e0`), and its counter bumps for the packages of type 0x23
 /// (`00966e50`) and 0x22 (`00966e00`).
 const REWARD_KARMA: u32 = 0x0094_fd30;
-const PLAYER_WORD_AT_0X230: u32 = 0x0052_24e0;
 const PLAYER_COUNTER_23: u32 = 0x0096_6e50;
 const PLAYER_COUNTER_22: u32 = 0x0096_6e00;
 /// `BGSEntryPoint::HandleEntryPoint` (Xbox PDB, `cdecl`).
@@ -1287,7 +1286,7 @@ pub fn alarm_crime_1(e: &mut Engine, this: Ptr, victim: Ptr, first: u32, second:
     if actor != player {
         return;
     }
-    e.call(PLAYER_WORD_AT_0X230, &args![player]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0052_24e0, crate::forms::unplaced_a_005::weapons::word_at_230(e, crate::word_as(player)));
     setting_int(e, SETTING_ATTACK_ALARM_LIMIT);
     let victim_actor = cast_to_actor(e, victim);
     if e.vcall(victim_actor, 0x320, &[]).bool() || e.vcall(victim_actor, 0x448, &[]).bool() {

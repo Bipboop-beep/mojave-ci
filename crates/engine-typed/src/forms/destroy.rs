@@ -1140,7 +1140,7 @@ pub fn bs_simple_array_char_const_p_1024_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x005e_ee10, &args![this]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_ee10, crate::forms::unplaced_a_005::recipes_ragdoll::string_array_destruct(e, crate::word_as(this)));
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -1150,7 +1150,7 @@ pub fn bs_simple_array_short_1024_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x005e_ee60, &args![this]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_ee60, crate::forms::unplaced_a_005::recipes_ragdoll::short_array_destruct(e, crate::word_as(this)));
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -1160,7 +1160,7 @@ pub fn bs_simple_array_foot_ik_leg_data_1024_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x005e_eff0, &args![this]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_eff0, crate::forms::unplaced_a_005::recipes_ragdoll::leg_array_destruct(e, crate::word_as(this)));
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

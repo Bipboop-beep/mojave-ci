@@ -13,8 +13,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::{x87_quiet_bits, x87_store32};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `0059bb30` (thiscall): the effect's target (+0x24).
-const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// `__RTDynamicCast` (`00ec43fb`, cdecl: object, vfDelta, source type, target type, isReference).
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// `MagicTarget`'s RTTI type descriptor (`.?AVMagicTarget@@`).
@@ -26,10 +24,10 @@ const MINUS_ONE: u32 = 0x0101_2054;
 
 /// The effect's target as an actor and its caster as an actor (null when missing).
 fn actor_and_caster(e: &mut Engine, this: u32) -> (u32, u32) {
-    let actor = if e.call(EFFECT_TARGET, &args![this]).u32() == 0 {
+    let actor = if crate::forms::unplaced_a_005::read_word_24(e, this) == 0 {
         0
     } else {
-        let target = e.call(EFFECT_TARGET, &args![this]).u32();
+        let target = crate::forms::unplaced_a_005::read_word_24(e, this);
         typed_call!(
             crate::magic::FAMILY,
             0x0082_2b40,

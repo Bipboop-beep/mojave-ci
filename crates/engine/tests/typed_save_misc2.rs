@@ -2562,6 +2562,7 @@ fn initial_0084eb80_saves_the_initial_data() {
         0x0084eb80,
         initial_data::bgs_save_load_initial_data_save_initial_data(Ptr, Ptr, u32) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[
         0x0084_e700,
         0x0084_eac0,

@@ -36,7 +36,7 @@ pub(super) fn component_threat_at(e: &mut Engine, this: Ptr, index: u32) -> u32 
 fn component_kind_entry(e: &mut Engine, this: Ptr) -> u32 {
     const KIND_TABLE: u32 = 0x011a_4280;
     const KIND_ENTRY_SIZE: u32 = 0xc;
-    let kind = e.call(0x0059_bb30, &args![this]).u32();
+    let kind = crate::forms::unplaced_a_005::read_word_24(e, this);
     KIND_TABLE.wrapping_add(kind.wrapping_mul(KIND_ENTRY_SIZE))
 }
 
@@ -1370,7 +1370,7 @@ pub fn playercharacter_test_frame_bytes(
     e.with_stack(FRAME_BYTES, |e, frame| {
         let word = frame.addr() + FIELD_10;
         e.mem.set_u32(word, item);
-        e.call(0x005a_e3d0, &args![this.addr() + TOPIC_LIST, word]);
+        crate::forms::unplaced_a_005::prepend(e, this.addr() + TOPIC_LIST, word);
     });
     if refresh != 0 {
         let head = engine_core::typed_call!(
@@ -1453,7 +1453,7 @@ pub fn player_character_add_quest_stage_item(e: &mut Engine, this: Ptr, item: u3
     e.with_stack(FRAME_BYTES, |e, frame| {
         let word = frame.addr() + FIELD_1C;
         e.mem.set_u32(word, item);
-        e.call(0x005a_e3d0, &args![player + QUEST_LOG_LIST, word]);
+        crate::forms::unplaced_a_005::prepend(e, player + QUEST_LOG_LIST, word);
     });
     if !(engine_core::typed_call!(
         crate::scripts::FAMILY,
@@ -1604,7 +1604,7 @@ pub fn playercharacter_update_frame_bytes(e: &mut Engine, this: Ptr, target: u32
                 0x0079_bc30,
                 crate::interface::map_menu_p2::fn_0079bc30(e, crate::word_as(player))
             );
-            e.call(0x005a_e3d0, &args![list, word]);
+            crate::forms::unplaced_a_005::prepend(e, list, word);
         });
     }
     let owner = engine_core::typed_call!(
@@ -2853,7 +2853,7 @@ pub fn alarmpackage_invoke_package_copy(e: &mut Engine, this: Ptr, form: u32) {
             0x0068_15c0,
             engine_core::typed::leaf::same_word(e, node)
         );
-        e.call(0x005a_e3d0, &args![this.addr() + CRIMES, item]);
+        crate::forms::unplaced_a_005::prepend(e, this.addr() + CRIMES, item);
         node = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0072_6070,
@@ -3739,7 +3739,7 @@ pub fn middle_high_process_add_attached_arrow(e: &mut Engine, this: Ptr, arrow: 
             0x005f_65d0,
             crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(cell))
         ) {
-            e.call(0x005a_e3d0, &args![list, cell]);
+            crate::forms::unplaced_a_005::prepend(e, list, cell);
         }
     });
 }
@@ -4024,7 +4024,7 @@ pub fn middle_high_process_get_weapon_condition(e: &mut Engine, this: Ptr, objec
             crate::forms::fields::tesdatahandler_test_bit_5_at_100(e, crate::word_as(form))
         )
     {
-        let attribute = e.call(0x0052_2c30, &args![form]).u32();
+        let attribute = engine_core::typed_call!(crate::forms::FAMILY, 0x0052_2c30, crate::forms::unplaced_a_005::weapons::weapon_reload_anim_index(e, crate::word_as(form)));
         let base = engine_core::typed_call!(
             crate::extra_data::FAMILY,
             0x0041_81e0,

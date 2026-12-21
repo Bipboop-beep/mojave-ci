@@ -642,6 +642,7 @@ const SCENARIOS: [u32; 12] = [
 #[test]
 fn actor_p2_update_scenarios() {
     Diff::new(entry!(0x0088_8b50, actor_p2_update::update(Ptr<_>, f32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
         .goes_by_address(&BY_ADDRESS)
         .inputs(&[Input::Of(&SCENARIOS)])

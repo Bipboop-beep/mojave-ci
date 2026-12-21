@@ -5473,6 +5473,7 @@ fn world_bhk_world_update_debug_color() {
 #[test]
 fn world_enable_constraint() {
     Diff::new(entry!(0x00c8_0700, world_queries::enable_constraint(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
        .goes_by_address(WORLD_CALLS)
 
 

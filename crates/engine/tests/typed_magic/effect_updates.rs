@@ -4687,6 +4687,7 @@ fn effects_value_modifier_effect_continue() {
         0x0082_c490,
         effect_updates::value_modifier_effect_continue(Ptr<ActiveEffect>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -4749,6 +4750,7 @@ fn effects_value_modifier_effect_finalize() {
         0x0082_bd20,
         effect_updates::value_modifier_effect_finalize(Ptr<ActiveEffect>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -4767,6 +4769,7 @@ fn effects_value_modifier_effect_check_adjust_no_negative_magnitude() {
             f32,
         ) -> f64
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -4801,6 +4804,7 @@ fn effects_value_modifier_effect_update() {
         0x0082_c660,
         effect_updates::value_modifier_effect_update(Ptr<ActiveEffect>, f32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -4834,6 +4838,7 @@ fn effects_value_modifier_effect_finish_init_load_game() {
         0x0082_cd10,
         effect_updates::value_modifier_effect_finish_init_load_game(Ptr<ActiveEffect>, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -4991,6 +4996,7 @@ fn effects_value_modifier_effect_finish() {
         0x0082_c810,
         effect_updates::value_modifier_effect_finish(Ptr<ActiveEffect>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -5107,6 +5113,7 @@ fn effects_value_modifier_effect_start() {
         0x0082_c000,
         effect_updates::value_modifier_effect_start(Ptr<ActiveEffect>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])

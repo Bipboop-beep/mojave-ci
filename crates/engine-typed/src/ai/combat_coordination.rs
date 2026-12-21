@@ -670,7 +670,6 @@ const LISTS_CRIME_ALARM_ACTORS: u32 = 0x0097_19e0;
 const LISTS_CRIME_INDEX: u32 = 0x0097_2740;
 const LISTS_FACTION_CHECK: u32 = 0x0097_22e0;
 const LIST_ADD: u32 = 0x005a_e3d0;
-const LIST_APPEND: u32 = 0x005a_e3d0;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_REMOVE: u32 = 0x0090_5330;
@@ -2594,7 +2593,7 @@ fn reconcile_followers(e: &mut Engine, mob: Ptr, actor: Ptr, player: Ptr) {
         {
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), item);
-                e.call(0x005a_e3d0, &args![first_list, slot]);
+                crate::forms::unplaced_a_005::prepend(e, first_list, slot);
             });
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -3058,7 +3057,12 @@ fn uses_blocks(e: &mut Engine) -> bool {
 fn with_word(e: &mut Engine, function: u32, list: u32, word: u32) -> Ret {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), word);
-        e.call(function, &args![list, slot])
+        if function == LIST_ADD {
+            crate::forms::unplaced_a_005::prepend(e, list, slot);
+            Ret::default()
+        } else {
+            e.call(function, &args![list, slot])
+        }
     })
 }
 
@@ -7207,7 +7211,7 @@ pub fn crime_load_game(e: &mut Engine, this: Ptr<Crime>, buffer: u32) {
                     crate::word_as(slot)
                 )
             );
-            e.call(LIST_ADD, &args![base + KNOWN_ACTORS, slot]);
+            crate::forms::unplaced_a_005::prepend(e, base + KNOWN_ACTORS, slot);
         });
     }
     let block = engine_core::typed_call!(
@@ -8122,7 +8126,7 @@ pub fn flee_package_load_game(e: &mut Engine, this: Ptr) {
             let id = e.mem.u32(read);
             let slot = ebp - 0x3c;
             e.mem.set_u32(slot, id);
-            e.call(LIST_APPEND, &args![field(this, AVOID_LIST), slot]);
+            crate::forms::unplaced_a_005::prepend(e, field(this, AVOID_LIST), slot);
             index += 1;
         }
         for (slot, offset) in [(ebp - 0x10, REF_FLEE_TO), (ebp - 0x14, TELEPORT_DOOR)] {

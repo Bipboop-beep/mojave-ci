@@ -958,6 +958,7 @@ fn finds_shooters_projectile_of_base() {
 #[test]
 fn projectile_start_in_the_world() {
     Diff::new(entry!(0x009bda10, projectile::fn_009bda10(Ptr<Projectile>)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .common()
         .inputs(&[Input::Of(&[0, 1, 2, 0x80, 0x10000])])
         .setup(|e, case| {
@@ -1206,6 +1207,7 @@ fn adds_an_impact() {
         0x009bf5a0,
         projectile::projectile_add_impact(Ptr<Projectile>, u32, Ptr, Ptr, u32, u32, u32) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
     .inputs(&[Input::Word])
     .setup(|e, case| {
@@ -1582,6 +1584,7 @@ fn impact_effects_of_a_collidee() {
         0x009c_20e0,
         projectile::fn_009c20e0(Ptr<Projectile>, u32, Ptr, Ptr, u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
     .inputs(&[Input::Word])
     .setup(|e, case| {

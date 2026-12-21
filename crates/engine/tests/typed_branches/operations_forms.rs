@@ -992,6 +992,7 @@ fn writes_from_00590610() {
         .run()
         .assert_same();
     Diff::new(entry!(0x005e_d760, operations::construct_6(Ptr) -> Ptr))
+        .family_with_doubles(&FORMS)
         .with_paths(
             &[&[
                 Arguments(&[At(0)]),
@@ -1004,6 +1005,7 @@ fn writes_from_00590610() {
         .run()
         .assert_same();
     Diff::new(entry!(0x005e_d850, operations::construct_7(Ptr) -> Ptr))
+        .family_with_doubles(&FORMS)
         .with_paths(
             &[&[
                 Arguments(&[At(0)]),

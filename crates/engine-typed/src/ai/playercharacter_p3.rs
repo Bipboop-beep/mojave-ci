@@ -73,7 +73,6 @@ const TYPE_TES_FORM: u32 = 0x0118_3108;
 
 const ITEM_CHANGE_HAS_MOD: u32 = 0x004b_da70;
 
-const LIST_APPEND: u32 = 0x005a_e3d0;
 
 const MAGIC_CASTER_OFFSET: u32 = 0x88;
 
@@ -1060,7 +1059,7 @@ pub fn fn_00963790(e: &mut Engine, this: Ptr<PlayerCharacter>, perk: u32, rank: 
         ))
         .bool()
         {
-            e.call(LIST_APPEND, &args![list, cell]);
+            crate::forms::unplaced_a_005::prepend(e, list, cell);
         }
     });
     e.call(
@@ -1299,7 +1298,7 @@ pub fn fn_00963eb0(e: &mut Engine, this: Ptr<PlayerCharacter>, kind: u32, timer:
     e.mem.set_u32(existing + 8, object);
     e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), existing);
-        e.call(LIST_APPEND, &args![list, cell]);
+        crate::forms::unplaced_a_005::prepend(e, list, cell);
     });
 }
 
@@ -1560,7 +1559,7 @@ pub fn player_character_add_note(e: &mut Engine, this: Ptr<PlayerCharacter>, not
             ))
             .bool()
             {
-                e.call(LIST_APPEND, &args![list, cell]);
+                crate::forms::unplaced_a_005::prepend(e, list, cell);
                 // The seam at `0x00966AF9` (JIP LN NVSE's AddNote), a new note: words the note;
                 // the answer is not used.
                 if e.hook_users(engine_core::extend::Hook::AddNote) != 0 {
@@ -1915,7 +1914,7 @@ pub fn fn_00966f20(
     let list = e.get(this, PlayerCharacter::pListofPercievedActors).addr();
     e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), entry);
-        e.call(LIST_APPEND, &args![list, cell]);
+        crate::forms::unplaced_a_005::prepend(e, list, cell);
     });
 }
 

@@ -405,7 +405,7 @@ pub fn animation_task_data_handle_mob_message(e: &mut Engine, _this: Ptr, mob: P
             e.vcall(mob.addr(), SLOT, &args![0.0f32]);
         }
     } else {
-        if (!mob.is_null()) && e.call(0x0057_4900, &args![mob]).bool() {
+        if (!mob.is_null()) && (crate::forms::unplaced_a_005::read_byte_81(e, mob) != 0) {
             e.vcall(mob.addr(), SLOT, &args![0.0f32]);
         }
     }
@@ -1093,7 +1093,7 @@ pub fn highprocess_test_reference_flag_4000(e: &mut Engine, reference: Ptr) -> b
     {
         e.with_stack(FRAME_BYTES, |e, slot| {
             e.mem.set_u32(slot.addr(), reference.addr());
-            e.call(0x005a_e3d0, &args![REFERENCE_LIST, slot]);
+            crate::forms::unplaced_a_005::prepend(e, REFERENCE_LIST, slot);
         });
     }
     false
@@ -1104,7 +1104,7 @@ pub fn highprocess_construct(e: &mut Engine, this: Ptr, half_extents: Ptr) -> Pt
     const RECORD: u32 = 0x0103_093c;
     const BOX_SHAPE_COUNT: u32 = 0x0126_825c;
     const FRAME_BYTES: u32 = 0x18;
-    e.call(0x0056_e690, &args![this]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0056_e690, crate::forms::unplaced_a_005::creature_notes_misc::bhk_convex_shape_construct(e, crate::word_as(this)));
     e.mem.set_u32(this.addr(), RECORD);
     let count = e.mem.u32(BOX_SHAPE_COUNT);
     e.mem.set_u32(BOX_SHAPE_COUNT, count.wrapping_add(1));
@@ -1174,7 +1174,7 @@ pub fn high_process_add_talkedto_actor(e: &mut Engine, this: Ptr, actor: Ptr) {
     let list = Ptr::<()>::new(e.mem.u32(this.byte_add(P_LAST_SPOKE_TO_LIST).addr()));
     e.with_stack(FRAME_BYTES, |e, holder| {
         e.mem.set_u32(holder.addr(), actor.addr());
-        e.call(0x005a_e3d0, &args![list, holder]);
+        crate::forms::unplaced_a_005::prepend(e, list, holder);
     });
 }
 
@@ -2960,7 +2960,7 @@ pub fn middlehighprocess_test_reference_call(e: &mut Engine, reference: u32, act
     if usable {
         e.with_stack(FRAME_BYTES, |e, slot| {
             e.mem.set_u32(slot.addr(), reference);
-            e.call(0x005a_e3d0, &args![FOUND_FURNITURE_LIST, slot.addr()]);
+            crate::forms::unplaced_a_005::prepend(e, FOUND_FURNITURE_LIST, slot.addr());
         });
     }
     false
@@ -3032,7 +3032,7 @@ pub fn modifierlist_update_actor_value_info(e: &mut Engine, this: Ptr, modifier:
     } else {
         e.with_stack(FRAME_BYTES, |e, slot| {
             e.mem.set_u32(slot.addr(), modifier);
-            e.call(0x005a_e3d0, &args![this, slot]);
+            crate::forms::unplaced_a_005::prepend(e, this, slot);
         });
     }
 }

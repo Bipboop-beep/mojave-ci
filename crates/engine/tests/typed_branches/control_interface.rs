@@ -2968,6 +2968,7 @@ fn slots_from_00713c00() {
         0x0077_c440,
         control::hudmainmenu_update_global_2(u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&INTERFACE)
     .with_paths(
         &[

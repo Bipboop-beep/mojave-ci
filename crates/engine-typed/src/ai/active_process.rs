@@ -481,7 +481,6 @@ const COMBAT_MANAGER_POINTER: u32 = 0x011f_1958;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const COVER_REQUEST_FLOAT: u32 = 0x0102_36e0;
 const CREATURE_INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
-const CRIME_WORD_AT_24: u32 = 0x0059_bb30;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const DATA_HANDLER_GLOBAL: u32 = 0x011c_3f2c;
 const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
@@ -571,7 +570,6 @@ const FLEE_GREET_CHANCE_SETTING: u32 = 0x011c_d838;
 const FLEE_IDLE_CHATTER_TIMER: u32 = 0x298;
 const FLEE_MOVER_LIMIT: u32 = 0x0102_e430;
 const FLEE_PACKAGE_EVAL_TIMER: u32 = 0x2b4;
-const FLEE_PACKAGE_FLAG_574900: u32 = 0x0057_4900;
 const FLEE_RADIUS_EXTERIOR: u32 = 0x011c_f998;
 const FLEE_RADIUS_INTERIOR: u32 = 0x011c_e570;
 const FLEE_REQUEST_FIRST_FLOAT: u32 = 0x0101_7868;
@@ -624,8 +622,6 @@ const KIND_OF_FACE_DATA: u32 = 0x0120_2828;
 const KIND_OF_PORTAL: u32 = 0x0120_30b8;
 const KNOCK_FLOAT: u32 = 0x0101_2054;
 const LAST_BONE_LOD: u32 = 0x2e8;
-const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
-const LIST_APPEND: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LOAD_OV2_FIELDS: [(u32, u32); 52] = [
     (0x2b4, 0x4),
@@ -699,7 +695,6 @@ const MIDDLE_HIGH_INIT_LOAD_GAME_OV2: u32 = 0x0092_78d0;
 const MIDDLE_HIGH_REVERT_OV2: u32 = 0x0092_80f0;
 const MINUS_ONE_DOUBLE: u32 = 0x0101_a6b0;
 const MOVER_SLOT_0X1C: u32 = 0x1c;
-const NAV_POINTER_SPACE: u32 = 0x0059_bb30;
 const NI_POINTER_DESTRUCTOR: u32 = 0x0045_cec0;
 const NON_NEGATIVE_FLOAT_AT_0XE0: u32 = 0x008e_26a0;
 const NO_LIMIT_FLOAT: u32 = 0x0101_2054;
@@ -863,13 +858,11 @@ const RADIUS_FLAG_SET: u32 = 0x0101_7b78;
 const RANDOM_INT_IN_RANGE: u32 = 0x0094_4460;
 const REACT_DISTANCE_SETTING: u32 = 0x011c_dfe4;
 const REFERENCE_ACTIVATE: u32 = 0x0057_3170;
-const REFERENCE_BYTE_AT_81: u32 = 0x0057_4900;
 const REFERENCE_GET_CLOSEST_FREE_MARKER: u32 = 0x0056_86b0;
 const REFERENCE_GET_INVENTORY_ITEM: u32 = 0x0057_6260;
 const REFERENCE_GET_MARKER_USED: u32 = 0x0056_7f80;
 const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const REFERENCE_HAS_FREE_MARKER: u32 = 0x0056_8260;
-const REFERENCE_HOLDS_OBJECT: u32 = 0x0057_5450;
 const REFERENCE_NAME: u32 = 0x0055_d520;
 const REFERENCE_NAME_WORD: u32 = 0x0055_d520;
 const REFERENCE_SEARCH_RADIUS: u32 = 0x0103_0020;
@@ -3112,7 +3105,7 @@ fn buffer_load_form_id_run(e: &mut Engine, buffer: u32, list: u32, slot: u32) {
     for _ in 0..count {
         e.mem.set_u32(slot, 0);
         buffer_load_form_id_into(e, buffer, slot);
-        e.call(LIST_APPEND, &args![list, slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot);
     }
 }
 
@@ -5440,7 +5433,7 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                 stop = true;
             } else {
                 let word = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, target));
-                if e.call(REFERENCE_HOLDS_OBJECT, &args![actor, word]).bool() {
+                if engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5450, crate::forms::unplaced_a_005::inventory::ref_has_item_by_form_id(e, crate::word_as(actor), crate::word_as(word))) != 0 {
                     stop = true;
                 }
             }
@@ -5453,7 +5446,7 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                     stop = true;
                 } else {
                     let word = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, target));
-                    if e.call(REFERENCE_HOLDS_OBJECT, &args![actor, word]).bool() {
+                    if engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5450, crate::forms::unplaced_a_005::inventory::ref_has_item_by_form_id(e, crate::word_as(actor), crate::word_as(word))) != 0 {
                         stop = true;
                     }
                 }
@@ -8341,7 +8334,7 @@ fn follow_next_breadcrumb(
         let mut arrived_here = true;
         if engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_8b50, crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(mesh_pointer))) != 0 {
             let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, mesh_pointer));
-            let mesh_space = e.call(NAV_POINTER_SPACE, &args![held]).u32();
+            let mesh_space = crate::forms::unplaced_a_005::read_word_24(e, held);
             let cell = engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(actor)));
             if mesh_space != cell {
                 arrived_here = false;
@@ -9102,13 +9095,13 @@ fn line_of_fire_clear(e: &mut Engine, this: Ptr, actor: u32, target: u32) -> boo
 fn list_append(e: &mut Engine, list: u32, item: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(LIST_APPEND, &args![list, slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot);
     });
 }
 
 fn list_append_at(e: &mut Engine, list: u32, item: u32, slot: u32) {
     e.mem.set_u32(slot, item);
-    e.call(LIST_APPEND, &args![list, slot]);
+    crate::forms::unplaced_a_005::prepend(e, list, slot);
 }
 
 fn list_clear(e: &mut Engine, list: u32) {
@@ -12044,7 +12037,7 @@ fn update_generic_location(e: &mut Engine, this: Ptr<HighProcess>, mobile: u32, 
 
 fn update_non_actor(e: &mut Engine, this: Ptr<HighProcess>, actor: u32) {
     let process = this.addr();
-    if e.call(REFERENCE_BYTE_AT_81, &args![actor]).bool() {
+    if crate::forms::unplaced_a_005::read_byte_81(e, actor) != 0 {
         let package = e
             .vcall(process, SLOT_GET_PACKAGE_THAT_IS_RUNNING, &args![])
             .u32();
@@ -14219,7 +14212,7 @@ pub fn process_flee(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         );
         return;
     }
-    let flag_574900 = e.call(FLEE_PACKAGE_FLAG_574900, &args![flee]).bool();
+    let flag_574900 = (crate::forms::unplaced_a_005::read_byte_81(e, flee) != 0);
     if !flag_574900 && flee != 0 {
         let package_target = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, flee));
         if package_target != 0
@@ -14494,7 +14487,7 @@ pub fn process_accompany(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
                 accompany = true;
             } else {
                 let word = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, target));
-                if e.call(REFERENCE_HOLDS_OBJECT, &args![actor, word]).bool() {
+                if engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5450, crate::forms::unplaced_a_005::inventory::ref_has_item_by_form_id(e, crate::word_as(actor), crate::word_as(word))) != 0 {
                     accompany = true;
                 }
             }
@@ -17874,7 +17867,7 @@ pub fn process_dialogue(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             return;
         }
     }
-    if target_of != 0 && e.call(REFERENCE_BYTE_AT_81, &args![target_of]).bool() {
+    if target_of != 0 && (crate::forms::unplaced_a_005::read_byte_81(e, target_of) != 0) {
         let target_process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, target_of));
         e.vcall(
             target_process,
@@ -17895,7 +17888,7 @@ pub fn process_dialogue(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         );
         if target_of != player && started_by != player {
             let mut other = target_of;
-            if e.call(REFERENCE_BYTE_AT_81, &args![target_of]).bool() {
+            if crate::forms::unplaced_a_005::read_byte_81(e, target_of) != 0 {
                 other = engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x005e_3fa0,
@@ -18323,7 +18316,7 @@ pub fn process_alarm(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             && typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, entry))
                 == player_pointer(e)
         {
-            let form_word = e.call(CRIME_WORD_AT_24, &args![entry]).u32();
+            let form_word = crate::forms::unplaced_a_005::read_word_24(e, entry);
             let mut faction = 0u32;
             if form_word != 0 && engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(form_word)); registers form_word).u32() == 8 {
                     faction = form_word;
@@ -18333,7 +18326,7 @@ pub fn process_alarm(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
                 set = true;
             } else {
                 let own_form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
-                let crime_form = e.call(CRIME_WORD_AT_24, &args![entry]).u32();
+                let crime_form = crate::forms::unplaced_a_005::read_word_24(e, entry);
                 if own_form == crime_form {
                     set = true;
                 } else if faction != 0 {
@@ -19214,7 +19207,7 @@ pub fn create_weapon_acquire_list(
         };
         result = item_change;
         let list = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item_change));
-        e.call(LIST_ADD_HEAD, &args![list, entry + 0x14]);
+        crate::forms::unplaced_a_005::prepend(e, list, entry + 0x14);
     }
     Ptr::new(result)
 }
@@ -19227,7 +19220,7 @@ pub fn update(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
     if a == 0 {
         return;
     }
-    if !e.call(REFERENCE_BYTE_AT_81, &args![actor]).bool()
+    if !(crate::forms::unplaced_a_005::read_byte_81(e, actor) != 0)
         && (e.vcall(a, ACTOR_SLOT_NODE, &args![]).u32() == 0
             || typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, actor))
             || typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, actor)))
@@ -19252,7 +19245,7 @@ pub fn update(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
     if (e.vcall(a, ACTOR_SLOT_IS_ACTOR, &args![]).bool() && fade_state == 4) || fade_state == 3 {
         return;
     }
-    if !e.call(REFERENCE_BYTE_AT_81, &args![actor]).bool() {
+    if !(crate::forms::unplaced_a_005::read_byte_81(e, actor) != 0) {
         let animation = e.vcall(process, SLOT_GET_ANIMATION, &args![]).u32();
         if animation == 0 {
             return;
@@ -19266,7 +19259,7 @@ pub fn update(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             return;
         }
     }
-    if !e.call(REFERENCE_BYTE_AT_81, &args![actor]).bool() {
+    if !(crate::forms::unplaced_a_005::read_byte_81(e, actor) != 0) {
         engine_core::typed_call!(
             super::FAMILY,
             0x0093_5ae0,
@@ -19970,7 +19963,7 @@ pub fn recover_stolen_items(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) 
             } else {
                 a
             };
-            let crime_word = e.call(CRIME_WORD_AT_24, &args![crime]).u32();
+            let crime_word = crate::forms::unplaced_a_005::read_word_24(e, crime);
             let player_extra = engine_core::typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
@@ -20077,7 +20070,7 @@ pub fn escort_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
                 stop = true;
             } else {
                 let word = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, target));
-                if e.call(REFERENCE_HOLDS_OBJECT, &args![actor, word]).bool() {
+                if engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5450, crate::forms::unplaced_a_005::inventory::ref_has_item_by_form_id(e, crate::word_as(actor), crate::word_as(word))) != 0 {
                     stop = true;
                 }
             }
@@ -20090,7 +20083,7 @@ pub fn escort_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
                     stop = true;
                 } else {
                     let word = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, target));
-                    if e.call(REFERENCE_HOLDS_OBJECT, &args![actor, word]).bool() {
+                    if engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5450, crate::forms::unplaced_a_005::inventory::ref_has_item_by_form_id(e, crate::word_as(actor), crate::word_as(word))) != 0 {
                         stop = true;
                     }
                 }
@@ -26502,8 +26495,8 @@ pub fn fire_at_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, weapon
                 0x38 => 0x44,
                 0x6c => 0x1a,
                 _ => {
-                    if !weapon.is_null() && e.call(0x0051_f5f0, &args![weapon]).u32() != 0xff {
-                        e.call(0x0051_f5f0, &args![weapon]).u32()
+                    if !weapon.is_null() && engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f5f0, crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon))) != 0xff {
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f5f0, crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon)))
                     } else {
                         0x20
                     }

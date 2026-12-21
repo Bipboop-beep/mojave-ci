@@ -59,7 +59,6 @@ layout! {
     }
 }
 
-const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 /// `TESTopicInfo::AddTopicList` (`0061f150`) and `TESTopicInfo::RunResult` (`0061f170`).
 const RUN_RESULT: u32 = 0x0061_f170;
 /// `00619df0` and `00619b20`: bytes of a topic or an info.
@@ -618,7 +617,7 @@ pub fn menu_topic_manager_initialize(
             0
         };
         e.mem.set_u32(list_slot, list);
-        e.call(LIST_ADD_HEAD, &args![this.addr() + 4, list_slot]);
+        crate::forms::unplaced_a_005::prepend(e, this.addr() + 4, list_slot);
         e.set(this, MenuTopicManager::pSpeaker, speaker);
         e.set(this, MenuTopicManager::bSpeechChallengeLoss, 0);
         e.set(this, MenuTopicManager::iLastDialogXP, 0);
@@ -1105,7 +1104,7 @@ pub fn fn_0083f1a0(e: &mut Engine, this: Ptr<MenuTopicManager>, list: u32) {
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), list);
-        e.call(LIST_ADD_HEAD, &args![this.addr() + 4, slot]);
+        crate::forms::unplaced_a_005::prepend(e, this.addr() + 4, slot);
     });
 }
 

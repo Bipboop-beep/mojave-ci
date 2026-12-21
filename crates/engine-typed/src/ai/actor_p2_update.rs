@@ -120,7 +120,6 @@ const TRIGGER_FOLLOWER_BARK: u32 = 0x008d_5cb0;
 const PLAYER_UPDATE_0X952290: u32 = 0x0095_2290;
 const SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
 const ANIMATION_FIELD_0X70F490: u32 = 0x0070_f490;
-const WEAPON_TYPE_0X51F5F0: u32 = 0x0051_f5f0;
 const WEAPON_SOUND_ITEM: u32 = 0x004e_75d0;
 const PICK_CREATURE_SOUND: u32 = 0x005f_92d0;
 const AUDIO_GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
@@ -686,7 +685,7 @@ fn update_weapon_sound(e: &mut Engine, f: &Frame) {
         0x008d_85e0,
         actor_steps::word_15c(e, Ptr::new(weapon))
     ) == 0x2d
-        && e.call(WEAPON_TYPE_0X51F5F0, &args![weapon]).u32() != 0x50
+        && engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f5f0, crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon))) != 0x50
     {
         return;
     }

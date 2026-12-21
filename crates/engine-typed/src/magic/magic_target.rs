@@ -15,7 +15,7 @@ use super::effect_item_list::{
     HANDLE_ENTRY_POINT, ITEM_IS_HOSTILE, ITEM_IS_USAGE_MONITOR, PLAYER, SETTING_ARCHETYPE,
     SETTING_HAS_ACTOR_VALUE, ZERO_DOUBLE,
 };
-use super::effect_setting::{form_by_id, form_id, LIST_ADD};
+use super::effect_setting::{form_by_id, form_id};
 use super::enchantment_item::{
     as_enchantment, cast, casting_type, effect_has, MAGIC_ITEM as SPELL_MAGIC_ITEM,
     TYPE_MAGIC_ITEM, TYPE_TES_FORM,
@@ -100,7 +100,6 @@ const BASE_SPELL_LIST: u32 = 0x7c;
 /// 4 before the word [`EXTENDS_ANY`] is compared with.
 const ALCHEMY_9C: u32 = 0x9c;
 
-const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// Lists (thiscall): the address `+4`.
 const ADDRESS_PLUS_4: u32 = 0x0071_7e50;
 /// The RTTI type descriptors beside the family's.
@@ -669,7 +668,7 @@ pub fn update_target(e: &mut Engine, this: Ptr<MagicTarget>, seconds: f32) {
 /// The end of a done effect.
 fn finish_effect(e: &mut Engine, effect: u32) {
     let spell = spell_of(e, effect);
-    let target = e.call(EFFECT_TARGET, &args![effect]).u32();
+    let target = crate::forms::unplaced_a_005::read_word_24(e, effect);
     mark(e, effect);
     if is_active(e, effect)
         && !typed_call!(FAMILY, 0x0082_4080, has_flag_200(e, effect))
@@ -776,7 +775,7 @@ pub fn queue_dispel(e: &mut Engine, this: Ptr<MagicTarget>, spell: u32, caster: 
     let list = this.at(MagicTarget::post_update_dispels);
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), data.addr());
-        e.call(LIST_ADD, &args![list, local]);
+        crate::forms::unplaced_a_005::prepend(e, list, local);
     });
 }
 

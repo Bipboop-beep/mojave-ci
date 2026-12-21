@@ -129,7 +129,7 @@ impl Base for Diff {
 }
 
 fn base(d: Diff) -> Diff {
-    d.family(&FORMS)
+    d.family_with_doubles(&FORMS)
         .family(&leaf::LEAVES)
         .family(&DISPATCH)
         .ignore_calls(IN_PLACE)

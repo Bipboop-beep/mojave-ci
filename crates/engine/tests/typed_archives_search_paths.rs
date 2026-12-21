@@ -287,6 +287,7 @@ fn list_construct() {
 #[test]
 fn list_destruct() {
     Diff::new(entry!(0x00af_dcf0, search_paths::search_list_destruct(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&archives::ARCHIVES)
         .goes_by_address(&[0x00af_ea20])
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Flag])

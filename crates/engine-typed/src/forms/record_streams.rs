@@ -1340,7 +1340,7 @@ pub fn update_list_head(e: &mut Engine, this: Ptr, owner: u32, level: u16) -> u3
                     );
                     e.mem.set_u32(added, form);
                     if form != 0 {
-                        e.call(0x005a_e3d0, &args![result, added]);
+                        crate::forms::unplaced_a_005::prepend(e, result, added);
                     } else {
                         let entry_form = e.mem.u32(entry);
                         let nested = engine_core::typed_call!(
@@ -1362,7 +1362,7 @@ pub fn update_list_head(e: &mut Engine, this: Ptr, owner: u32, level: u16) -> u3
                                 .u32();
                             e.mem.set_u32(added, picked);
                             if picked != 0 {
-                                e.call(0x005a_e3d0, &args![result, added]);
+                                crate::forms::unplaced_a_005::prepend(e, result, added);
                             }
                         }
                     }
@@ -1381,7 +1381,7 @@ pub fn update_list_head(e: &mut Engine, this: Ptr, owner: u32, level: u16) -> u3
             e.mem.set_u32(single, picked);
             if picked != 0 {
                 result = component_new_form_list(e);
-                e.call(0x005a_e3d0, &args![result, single]);
+                crate::forms::unplaced_a_005::prepend(e, result, single);
             }
         }
     });
@@ -1737,7 +1737,7 @@ pub fn save_stats_add_extra_stat(e: &mut Engine, this: Ptr, size: u32, descripti
     let cell = e.mem.alloc(BLOCK_BYTES);
     e.mem.set_u32(cell, stat.addr());
     let extra_stats = Ptr::<()>::new(e.mem.u32(this.byte_add(P_EXTRA_STATS).addr()));
-    e.call(0x005a_e3d0, &args![extra_stats, cell]);
+    crate::forms::unplaced_a_005::prepend(e, extra_stats, cell);
     e.mem.free(cell);
     component_scope_leave(e, scope);
 }
@@ -1809,7 +1809,7 @@ pub fn tes_save_load_game_save_numeric_id(e: &mut Engine, this: Ptr, ids: Ptr, s
     let cell = e.mem.alloc(BLOCK_BYTES);
     for index in 0..count {
         let id = e.mem.u32(ids.addr() + index * STEP);
-        let value = if e.call(0x0057_4900, &args![this]).bool() {
+        let value = if crate::forms::unplaced_a_005::read_byte_81(e, this) != 0 {
             engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0086_1b70,
@@ -1863,7 +1863,7 @@ pub fn tes_save_load_game_add_form_to_deferred_deletions_list(
         0x005f_65d0,
         crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
     ) {
-        e.call(0x005a_e3d0, &args![list, slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot);
     }
     e.mem.free(slot);
 }
@@ -2115,7 +2115,7 @@ pub fn tessaveloadgame_update_list_contains_2(e: &mut Engine, this: Ptr, form: P
         0x005f_65d0,
         crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
     ) {
-        e.call(0x005a_e3d0, &args![list, slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot);
     }
     e.mem.free(slot);
 }
@@ -2284,7 +2284,7 @@ pub fn tes_save_load_game_add_created_base_object(e: &mut Engine, this: Ptr, for
     ) {
         let form_id = component_form_key(e, form);
         e.mem.set_u32(cell, form_id);
-        e.call(0x005a_e3d0, &args![list, cell]);
+        crate::forms::unplaced_a_005::prepend(e, list, cell);
     }
     e.mem.free(cell);
 }

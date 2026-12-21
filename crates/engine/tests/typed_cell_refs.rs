@@ -7744,6 +7744,7 @@ fn xf_load_chunk() {
         0x0041_44a0,
         extra_data::load::load_chunk(u32, u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .extra_data_case_but(0x0040_1170)
     .family(&engine_typed::pathing::PATHING)
@@ -9550,6 +9551,7 @@ fn xe_add_to_player_crime_list() {
         0x0041_ce50,
         extra_data::packages::add_to_player_crime_list(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x35, XD_VALUES)
     .run()
@@ -10808,6 +10810,7 @@ fn xp_add_enable_child() {
         0x0041_dcd0,
         extra_data::links::add_enable_child(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xp_list(0x38, XP_REFS)
     .run()
@@ -10884,6 +10887,7 @@ fn xp_add_to_dropped_items() {
         0x0041_e000,
         extra_data::links::add_to_dropped_items(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xp_list(0x3a, XP_REFS)
     .run()
@@ -11002,6 +11006,7 @@ fn xp_add_linked_ref_child() {
         0x0041_e530,
         extra_data::links::add_linked_ref_child(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xp_list(0x52, XP_REFS)
     .run()
@@ -11075,6 +11080,7 @@ fn xp_add_activate_parent() {
         0x0041_e7f0,
         extra_data::links::add_activate_parent(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xp_entries(0x53, XP_REFS)
     .goes_by_address(&[0x0040_37f0])
@@ -11110,6 +11116,7 @@ fn xp_set_activate_delay() {
         0x0041_ea30,
         extra_data::links::set_activate_delay(u32, u32, f32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xp_delay()
     .goes_by_address(&[0x0040_37f0])
@@ -11177,6 +11184,7 @@ fn xp_add_activate_child() {
         0x0041_edd0,
         extra_data::links::add_activate_child(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xp_entries(0x54, XP_REFS)
     .run()
@@ -11340,6 +11348,7 @@ fn xp_set_water_light_ref() {
         0x0041_f840,
         extra_data::rooms::set_water_light_ref(u32, u32, bool)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xp_list_flag(0x84)
     .goes_by_address(&[0x0096_a2d0])
@@ -11354,6 +11363,7 @@ fn xp_set_lit_water_ref() {
         0x0041_f940,
         extra_data::rooms::set_lit_water_ref(u32, u32, bool)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xp_list_flag(0x85)
     .goes_by_address(&[0x0096_a2d0])
@@ -11830,6 +11840,7 @@ fn xp_portal_word() {
 #[test]
 fn xp_add_room() {
     Diff::new(entry!(0x0042_0c10, extra_data::rooms::add_room(u32, u32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(BATCH_NATIVES)
         .xp_room_data(XP_REFS)
         .run()
@@ -11839,6 +11850,7 @@ fn xp_add_room() {
 #[test]
 fn xp_add_portal() {
     Diff::new(entry!(0x0042_0ce0, extra_data::rooms::add_portal(u32, u32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(BATCH_NATIVES)
         .xp_room_data(XP_REFS)
         .run()
@@ -12685,6 +12697,7 @@ fn xq_add_follower() {
         0x0042_2480,
         extra_data::followers::add_follower(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xq_followers()
     .run()
@@ -14519,6 +14532,7 @@ fn xs_load_game_buffered() {
         0x0042_8150,
         extra_data::buffered::load_game_buffered(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(COMBAT_TIME_STAMP_SAVE_LOAD)
     .goes_by_address(&[0x004b_f220])
     .goes_by_address(BATCH_NATIVES)
@@ -14729,6 +14743,7 @@ fn xs_load_game_buffered_jip_arm() {
         0x0042_8150,
         extra_data::buffered::load_game_buffered(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(COMBAT_TIME_STAMP_SAVE_LOAD)
     .goes_by_address(&[0x004b_f220])
     .goes_by_address(BATCH_NATIVES)
@@ -15023,6 +15038,7 @@ fn xs_load_game_buffered_leveled_creature() {
         0x0042_8150,
         extra_data::buffered::load_game_buffered(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(COMBAT_TIME_STAMP_SAVE_LOAD)
     .goes_by_address(&[0x004b_f220])
     .goes_by_address(BATCH_NATIVES)
@@ -16587,6 +16603,7 @@ fn xt_add_said_once() {
         0x0042_ef20,
         extra_data::more_setters::add_said_once(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x73, XD_VALUES)
     .run()
@@ -19318,6 +19335,7 @@ fn xo_crime_list_new_with() {
         0x0043_2aa0,
         extra_data::objects::crime_list_new_with(u32, u32) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_2aa0, 0x10, &[XD_VALUES])
     .run()
@@ -20218,6 +20236,7 @@ fn xr_activate_ref_copy() {
         0x0043_3b70,
         extra_data::object_refs::activate_ref_copy(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xr_lists_copy(0x0043_3b70, 0x53, 8)
     .goes_by_address(&[0x0040_1030, 0x0063_f7b0])
@@ -20302,6 +20321,7 @@ fn xr_lit_water_init_item() {
         0x0043_4050,
         extra_data::object_refs::lit_water_init_item(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xr_init_item(0x0043_4050, 0x5d, 0)
     .goes_by_address(NATIVES_BY_ADDRESS)
@@ -20329,6 +20349,7 @@ fn xr_decal_copy() {
         0x0043_42b0,
         extra_data::object_refs::decal_copy(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xr_lists_copy(0x0043_42b0, 0x57, 0x1c)
     .goes_by_address(&[0x0063_f7b0])
@@ -20392,6 +20413,7 @@ fn xr_reflected_copy() {
         0x0043_46f0,
         extra_data::object_refs::reflected_copy(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xr_lists_copy(0x0043_46f0, 0x5a, 8)
     .goes_by_address(&[0x0063_f7b0])
@@ -20482,6 +20504,7 @@ fn xr_reflector_copy() {
         0x0043_4c80,
         extra_data::object_refs::reflector_copy(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xr_lists_copy(0x0043_4c80, 0x5b, 8)
     .goes_by_address(&[0x0063_f7b0])
@@ -20546,6 +20569,7 @@ fn xr_water_add() {
         0x0043_4f60,
         extra_data::object_refs::water_add(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xr_list_method(0x0043_4f60, 0x5c, 0, true)
     .run()
@@ -20919,6 +20943,7 @@ fn xr_run_once_set() {
         0x0043_31c0,
         extra_data::object_refs::run_once_set(u32, u32, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_31c0)
     .max_cases(8 * XR_ASKED.len() * 2)
@@ -20973,6 +20998,7 @@ fn xr_decal_set() {
         0x0043_4480,
         extra_data::object_refs::decal_set(u32, u32, u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_4480)
     .inputs(&[Input::Of(&EXTRA_SEEDS[..8]), Input::Of(XR_ASKED)])
@@ -20998,6 +21024,7 @@ fn xr_reflected_set() {
         0x0043_48a0,
         extra_data::object_refs::reflected_set(u32, u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_48a0)
     .max_cases(8 * XR_ASKED.len() * 2)

@@ -6748,6 +6748,7 @@ fn loader_model_loader_queue_animations() {
         0x0044_5a10,
         model_requests::model_loader_queue_animations(Ptr, Ptr, u32, Ptr, Ptr, u8, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0044_7850])
     .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])

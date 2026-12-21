@@ -27,8 +27,6 @@ const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The RTTI type descriptors of `ActiveEffect` and `ScriptEffect`.
 const ACTIVE_EFFECT_TYPE: u32 = 0x011a_0d1c;
 const SCRIPT_EFFECT_TYPE: u32 = 0x011a_1490;
-/// Thiscall on an `ActiveEffect`: `pTarget` (+0x24) (folded code).
-const ACTIVE_EFFECT_TARGET: u32 = 0x0059_bb30;
 
 /// The `MagicTarget` vtable slot called for the reference the script runs on (+4; no stack
 /// words).
@@ -245,7 +243,7 @@ pub fn script_start(e: &mut Engine, this: Ptr) {
     )
     .addr();
     e.mem.set_u32(base + EFFECT_LOCALS, locals);
-    let target = e.call(ACTIVE_EFFECT_TARGET, &args![base]).u32();
+    let target = crate::forms::unplaced_a_005::read_word_24(e, base);
     let locals = e.mem.u32(base + EFFECT_LOCALS);
     let reference = e.vcall(target, TARGET_SLOT_REFERENCE, &args![]).u32();
     let script = e.mem.u32(base + SCRIPT);
@@ -271,7 +269,7 @@ pub fn script_update(e: &mut Engine, this: Ptr, seconds: u32) {
     if e.mem.u32(base + SCRIPT) == 0 {
         return;
     }
-    let target = e.call(ACTIVE_EFFECT_TARGET, &args![base]).u32();
+    let target = crate::forms::unplaced_a_005::read_word_24(e, base);
     let seconds = x87_quiet_bits(seconds);
     let locals = e.mem.u32(base + EFFECT_LOCALS);
     let reference = e.vcall(target, TARGET_SLOT_REFERENCE, &args![]).u32();
@@ -312,7 +310,7 @@ pub fn script_finish(e: &mut Engine, this: Ptr) {
             )
         };
         if run {
-            let target = e.call(ACTIVE_EFFECT_TARGET, &args![base]).u32();
+            let target = crate::forms::unplaced_a_005::read_word_24(e, base);
             let locals = e.mem.u32(base + EFFECT_LOCALS);
             let reference = e.vcall(target, TARGET_SLOT_REFERENCE, &args![]).u32();
             let script = e.mem.u32(base + SCRIPT);

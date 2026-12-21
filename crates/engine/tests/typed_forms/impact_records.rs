@@ -9358,6 +9358,7 @@ fn records_tes_object_weap_init_item() {
         0x0051_e420,
         impact_records::tes_object_weap_init_item(Ptr<TesObjectWeap>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0048_cd90])
     .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -9440,6 +9441,7 @@ fn records_tes_weather_load() {
 #[test]
 fn records_combat_formulas_get_weapon_shots_per_second() {
     Diff::new(entry!(0x0064_5dc0, impact_records::combat_formulas_get_weapon_shots_per_second(Ptr, Ptr, bool, Ptr) -> f32))
+        .family_with_doubles(&engine_typed::forms::FORMS)
        .goes_by_address(RECORDS_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
@@ -9546,6 +9548,7 @@ fn records_tes_race_get_face_gen_data() {
         0x0061_41f0,
         impact_records::tes_race_get_face_gen_data(Ptr, u32, u32, u32, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x005f_dfa0, 0x0060_44e0])
     .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)

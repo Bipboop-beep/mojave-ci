@@ -66,8 +66,6 @@ const NAME_SLOT: u32 = 0x130;
 const PLAYER: u32 = 0x011d_ea3c;
 const OBJECT_MANAGER: u32 = 0x011d_df38;
 const PAIR_LOOKUP_OBJECT: u32 = 0x011e_0e80;
-/// Other units: arrays, lists, savers and loaders, constructors.
-const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const TELEPORT_NEW: u32 = 0x0043_a160;
 const SELF_DAMAGE_STAGE: u32 = 0x0047_7bc0;
 const PAIR_LOOKUP: u32 = 0x0097_24e0;
@@ -366,7 +364,7 @@ fn remove(e: &mut Engine, list: u32, kind: u8) {
 fn add_head(e: &mut Engine, list: u32, item: u32) {
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), item);
-        e.call(LIST_ADD_HEAD, &args![list, local]);
+        crate::forms::unplaced_a_005::prepend(e, list, local);
     });
 }
 

@@ -41,6 +41,7 @@ fn actor_p3_gold_and_items() {
         0x0089_1e00,
         actor_p3::fn_00891e00(Ptr<Actor>, Ptr, u32, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004c_b4b0])
     .in_world(0x0089_1e00, &[Arg::This, Arg::Ptr, Arg::Word, Arg::Byte])
     .goes_by_address(&[0x00c6_a270])
@@ -71,6 +72,7 @@ fn actor_p3_gold_and_items() {
         0x0089_2520,
         actor_p3::fn_00892520(Ptr<Actor>, Ptr, Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004c_b4b0])
     .in_world(0x0089_2520, &[Arg::This, Arg::Ptr, Arg::Ptr, Arg::Word])
     .run()
@@ -79,6 +81,7 @@ fn actor_p3_gold_and_items() {
         0x0089_29a0,
         actor_p3::fn_008929a0(Ptr<Actor>, Ptr, Ptr, u32, u32, u32) -> Ptr
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x00c6_bd00])
     .goes_by_address(&[0x004c_b4b0])
     .in_world(

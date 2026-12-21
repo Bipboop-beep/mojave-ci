@@ -177,7 +177,17 @@ fn construct_shape(
     info: u32,
     [base, vtable, init, count]: [u32; 4],
 ) -> Ptr {
-    e.call(base, &args![this]);
+    match base {
+        SPHERE_REP_SHAPE_CONSTRUCT => {
+            typed_call!(crate::forms::FAMILY, 0x0056_e6c0,
+                crate::forms::unplaced_a_005::creature_notes_misc::bhk_sphere_rep_shape_construct(e, this));
+        }
+        CONVEX_SHAPE_CONSTRUCT => {
+            typed_call!(crate::forms::FAMILY, 0x0056_e690,
+                crate::forms::unplaced_a_005::creature_notes_misc::bhk_convex_shape_construct(e, this));
+        }
+        _ => { e.call(base, &args![this]); }
+    }
     e.mem.set_u32(this.addr(), vtable);
     if init == CAPSULE_INIT {
         typed_call!(

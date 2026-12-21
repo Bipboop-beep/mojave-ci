@@ -253,6 +253,7 @@ fn check_target_needs_a_turnable_actor() {
 fn start_turns_with_target_and_caster() {
     let scenarios: &'static [u32] = &[0x8, 0x0, 0x8 | 0x1];
     Diff::new(entry!(0x0082_b530, turn::turn_undead_start(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x008d_0600])
@@ -269,6 +270,7 @@ fn start_turns_with_target_and_caster() {
 fn finish_releases_a_turned_target() {
     let scenarios: &'static [u32] = &[0x8 | 0x4, 0x0, 0x8];
     Diff::new(entry!(0x0082_b5e0, turn::turn_undead_finish(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0049_3bb0])

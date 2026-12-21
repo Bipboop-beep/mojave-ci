@@ -756,6 +756,7 @@ fn add_archive_files() {
     Diff::new(
         entry!(0x00af_7060, file_list::add_archive_files(Ptr, u32, u32, u32, u32, u32, u32) -> u32),
     )
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&archives::ARCHIVES)
     .goes_by_address(CRT_BY_ADDRESS)
     .inputs(&[

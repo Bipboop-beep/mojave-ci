@@ -3268,6 +3268,7 @@ fn inventory_share_extra_lists() {
         0x004b_c810,
         inventory_stacks::share_extra_lists(Ptr<ItemChange>, Ptr<ItemChange>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -3332,6 +3333,7 @@ fn inventory_item_change_set_item_health() {
         0x004b_d030,
         inventory_stacks::item_change_set_item_health(Ptr<ItemChange>, f32, Ptr, Ptr, bool)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
@@ -3372,6 +3374,7 @@ fn inventory_set_mod_flag() {
         0x004b_d5c0,
         inventory_stacks::set_mod_flag(Ptr<ItemChange>, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3402,6 +3405,7 @@ fn inventory_item_change_set_is_modding() {
         0x004b_db40,
         inventory_stacks::item_change_set_is_modding(Ptr<ItemChange>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3463,6 +3467,7 @@ fn inventory_item_change_set_worn() {
         0x004b_e3d0,
         inventory_stacks::item_change_set_worn(Ptr<ItemChange>, u8, u8, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -3610,6 +3615,7 @@ fn inventory_inventory_changes_set_hot_key_item() {
             i32,
         )
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
@@ -3774,6 +3780,7 @@ fn inventory_worn_item_at_slot() {
         0x004c_8c10,
         inventory_stacks::worn_item_at_slot(Ptr<InventoryChanges>, i32, u8) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_ddd0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -3995,6 +4002,7 @@ fn inventory_inventory_changes_get_inventory_item() {
             u32,
         ) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -4074,6 +4082,7 @@ fn inventory_convert_container_objects() {
         0x004d_1610,
         inventory_stacks::convert_container_objects(Ptr<InventoryChanges>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004c_3380])
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_ffb0])
@@ -4105,6 +4114,7 @@ fn inventory_collect_scripted_stacks() {
         0x004d_1960,
         inventory_stacks::collect_scripted_stacks(Ptr<InventoryChanges>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004c_3380])
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
@@ -4197,6 +4207,7 @@ fn inventory_load_inventory_buffer() {
         0x004d_4160,
         inventory_stacks::load_inventory_buffer(Ptr<InventoryChanges>, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)

@@ -30,8 +30,6 @@ const TES_POINTER: u32 = 0x011d_ea10;
 /// `GetLocationCellOrWorld(form, &cell, &world)`.
 const GET_LOCATION_CELL_OR_WORLD: u32 = 0x0084_6190;
 
-/// A bool asked when slot 0xfc answers true.
-const REFERENCE_FLAG_TEST: u32 = 0x0057_4900;
 /// `SaveGameWarning(format, ...)`.
 const SAVE_GAME_WARNING: u32 = 0x0084_5cc0;
 /// Start and finish a variable-sized value in the save buffer.
@@ -925,7 +923,7 @@ fn save_created_reference(e: &mut Engine, buffer: u32, reference: u32, flags: u3
         e.mem.set_u8(flags_byte, value | 2);
     }
     if e.vcall(reference, 0xfc, &args![]).bool()
-        && e.call(REFERENCE_FLAG_TEST, &args![reference]).bool()
+        && (crate::forms::unplaced_a_005::read_byte_81(e, reference) != 0)
     {
         let value = e.mem.u8(flags_byte);
         e.mem.set_u8(flags_byte, value | 4);

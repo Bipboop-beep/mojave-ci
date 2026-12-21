@@ -59,7 +59,6 @@ const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 /// The process lists (`011e0e80`): `004610f0` its list at +0x70, `005ae3d0` adds (`RET 4`),
 /// `00905330` removes (`RET 4`).
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-const LIST_ADD: u32 = 0x005a_e3d0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
@@ -763,7 +762,7 @@ pub fn magic_bolt_projectile_constructor(
             if list != 0 {
                 e.with_stack(4, |e, item| {
                     e.mem.set_u32(item.addr(), base);
-                    e.call(LIST_ADD, &args![list, item]);
+                    crate::forms::unplaced_a_005::prepend(e, list, item);
                 });
             }
         }

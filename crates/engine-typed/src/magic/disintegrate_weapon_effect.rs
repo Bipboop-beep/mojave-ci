@@ -15,8 +15,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::x87_store32;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `0059bb30` (thiscall): the effect's target (+0x24).
-const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// `0055d520` (thiscall on the actor, no stack words; unnamed, the reference unit): its
 /// name.
 const ACTOR_NAME: u32 = 0x0055_d520;
@@ -63,10 +61,10 @@ pub fn disintegrate_weapon_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 0080d7b0
 pub fn disintegrate_weapon_effect_start(e: &mut Engine, this: Ptr) {
-    let actor = if e.call(EFFECT_TARGET, &args![this]).u32() == 0 {
+    let actor = if crate::forms::unplaced_a_005::read_word_24(e, this) == 0 {
         0
     } else {
-        let target = e.call(EFFECT_TARGET, &args![this]).u32();
+        let target = crate::forms::unplaced_a_005::read_word_24(e, this);
         typed_call!(
             crate::magic::FAMILY,
             0x0082_2b40,

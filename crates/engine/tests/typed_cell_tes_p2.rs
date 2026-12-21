@@ -1675,6 +1675,7 @@ fn fn_00459060_adds_or_inserts_a_count() {
         0x0045_9060,
         tes_p2::fn_00459060(Ptr<TES>, u32, i16) -> ()
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&CELL_REFS)
     .goes_by_address(&[0x0068_15c0, 0x0072_6070])
     .goes_by_address(&[0x0040_1000])
@@ -3122,6 +3123,7 @@ fn tes_save_game_ov2_writes_the_grid() {
 #[test]
 fn tes_load_game_reads_this_class() {
     Diff::new(entry!(0x0045_95e0, tes_p2::tes_load_game(Ptr<TES>, Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&CELL_REFS)
         .goes_by_address(&[0x0084_e3a0])
         .goes_by_address(&[

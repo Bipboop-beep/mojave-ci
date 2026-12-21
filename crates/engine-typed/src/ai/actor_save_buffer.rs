@@ -110,9 +110,6 @@ const FIELD_V13: (u32, u32) = (0x120, 4);
 /// `MobileObject`'s load and finish of the initial load of the buffer format.
 const MOBILE_LOAD: u32 = 0x0093_2a00;
 const MOBILE_FINISH_INIT_LOAD: u32 = 0x0093_2b70;
-/// `operator new`, the list's append (`005ae3d0`), `__RTDynamicCast` and the reference's extra
-/// data list (`005d43c0`).
-const LIST_APPEND: u32 = 0x005a_e3d0;
 /// The actor's mover's slot `slot` with the buffer.
 fn mover_call(e: &mut Engine, this: Ptr, slot: u32, buffer: u32) {
     let mover = word(e, this, MOVER);
@@ -520,7 +517,7 @@ pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
                         4u32
                     )
                 );
-                e.call(LIST_APPEND, &args![field(this, LIST), slot]);
+                crate::forms::unplaced_a_005::prepend(e, field(this, LIST), slot);
             }
         });
     }
@@ -749,7 +746,7 @@ pub fn add_to_player_list(e: &mut Engine, this: Ptr, value: u32) {
     e.mem.set_u32(at, count.wrapping_add(1));
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), value);
-        e.call(LIST_APPEND, &args![field(this, 0x5fc), slot]);
+        crate::forms::unplaced_a_005::prepend(e, field(this, 0x5fc), slot);
     });
 }
 

@@ -112,6 +112,7 @@ fn check_target_accepts_creatures_and_others_unless_00608d80() {
 #[test]
 fn start_sets_a_controller_or_makes_the_actor_flee() {
     Diff::new(entry!(0x0080_ca50, effect::demoralize_effect_start(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0081_5410,
@@ -135,6 +136,7 @@ fn start_sets_a_controller_or_makes_the_actor_flee() {
 #[test]
 fn finish_restores_the_actor() {
     Diff::new(entry!(0x0080_cb60, effect::demoralize_effect_finish(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0049_3bb0,

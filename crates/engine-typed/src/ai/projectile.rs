@@ -4180,7 +4180,7 @@ pub fn projectile_add_impact(
         if bool_setting(e, SETTING_DEBUG_IMPACTS) || bool_setting(e, SETTING_DEBUG_VATS_TARGETING) {
             draw_impact_debug(e, data, vats_hit);
         }
-        e.call(0x005a_e3d0, &args![this.byte_add(IMPACT_LIST), impact_slot]);
+        crate::forms::unplaced_a_005::prepend(e, this.byte_add(IMPACT_LIST), impact_slot);
     });
     true
 }
@@ -5485,7 +5485,7 @@ pub fn fn_009bda10(e: &mut Engine, this: Ptr<Projectile>) {
         if list != 0 {
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), this.addr());
-                e.call(0x005a_e3d0, &args![list, slot]);
+                crate::forms::unplaced_a_005::prepend(e, list, slot);
             });
         }
     }
@@ -9246,7 +9246,7 @@ pub fn fn_009c20e0(
         }
         let weapon = e.get(this, Projectile::pWeaponSource);
         let data = if weapon != 0 {
-            e.call(0x0052_2ba0, &args![weapon, material]).u32()
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0052_2ba0, crate::forms::unplaced_a_005::weapons::weapon_impact_for_material(e, crate::word_as(weapon), crate::word_as(material)))
         } else {
             0
         };

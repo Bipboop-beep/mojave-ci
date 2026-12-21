@@ -781,7 +781,7 @@ pub fn remove_recorded_entries(e: &mut Engine, this: Ptr) {
             break;
         }
         let undo = e.mem.u32(base + 8);
-        let entry = e.call(TRIANGLE_INDEX_AT, &args![undo + 0x60, index]).u32();
+        let entry = crate::forms::unplaced_a_005::short_element(e, undo + 0x60, index);
         let navmesh = e.mem.u32(base);
         let found = e
             .call(
@@ -876,7 +876,11 @@ pub fn fold_triangle_levels(e: &mut Engine, this: Ptr) -> u32 {
                 break;
             }
             let undo = e.mem.u32(base + 8);
-            let entry = e.call(accessor, &args![undo + array_offset, index]).u32();
+            let entry = if accessor == TRIANGLE_INDEX_AT {
+                crate::forms::unplaced_a_005::short_element(e, undo + array_offset, index)
+            } else {
+                e.call(accessor, &args![undo + array_offset, index]).u32()
+            };
             let tri = obstacle_triangle(e, this, u32::from(e.mem.u16(entry)));
             let level = u32::from(e.call(0x0069_9790, &args![tri]).u16());
             value = e.call(0x0069_9760, &args![value, level]).u32();
@@ -1056,7 +1060,7 @@ pub fn save_new_neighbours(e: &mut Engine, this: Ptr, saved: Ptr) {
             break;
         }
         let undo = e.mem.u32(base + 8);
-        let entry = e.call(TRIANGLE_INDEX_AT, &args![undo + 0x20, index]).u32();
+        let entry = crate::forms::unplaced_a_005::short_element(e, undo + 0x20, index);
         let tri = obstacle_triangle(e, this, u32::from(e.mem.u16(entry)));
         typed_call!(
             crate::forms::FAMILY,
@@ -1160,7 +1164,7 @@ pub fn build_border_edges(e: &mut Engine, this: Ptr) {
                 break;
             }
             let undo = e.mem.u32(base + 8);
-            let entry = e.call(TRIANGLE_INDEX_AT, &args![undo + 0x20, index]).u32();
+            let entry = crate::forms::unplaced_a_005::short_element(e, undo + 0x20, index);
             let tri = obstacle_triangle(e, this, u32::from(e.mem.u16(entry)));
             let mut side = 0i32;
             while side < 3 {
@@ -1242,7 +1246,7 @@ pub fn build_border_edges(e: &mut Engine, this: Ptr) {
                     e.mem.set_u32(edge_slot, edge);
                     if kind == 2 {
                         let undo = e.mem.u32(base + 8);
-                        let entry = e.call(TRIANGLE_INDEX_AT, &args![undo + 0x20, index]).u32();
+                        let entry = crate::forms::unplaced_a_005::short_element(e, undo + 0x20, index);
                         let own = u32::from(e.mem.u16(entry));
                         let navmesh = e.mem.u32(base);
                         if e.call(
@@ -1260,7 +1264,7 @@ pub fn build_border_edges(e: &mut Engine, this: Ptr) {
                     if kind == 3 {
                         let edge = e.mem.u32(edge_slot);
                         let undo = e.mem.u32(base + 8);
-                        let entry = e.call(TRIANGLE_INDEX_AT, &args![undo + 0x20, index]).u32();
+                        let entry = crate::forms::unplaced_a_005::short_element(e, undo + 0x20, index);
                         let own = u32::from(e.mem.u16(entry));
                         let navmesh = e.mem.u32(base);
                         e.call(0x0069_97b0, &args![navmesh, own, edge + 0x1c]);
@@ -1269,7 +1273,7 @@ pub fn build_border_edges(e: &mut Engine, this: Ptr) {
                         let edge = e.mem.u32(edge_slot);
                         e.mem.set_u32(edge + 0x20, 0);
                         let undo = e.mem.u32(base + 8);
-                        let entry = e.call(TRIANGLE_INDEX_AT, &args![undo + 0x20, index]).u32();
+                        let entry = crate::forms::unplaced_a_005::short_element(e, undo + 0x20, index);
                         let own = e.mem.u16(entry);
                         let edge = e.mem.u32(edge_slot);
                         e.mem.set_u16(edge + 0x24, own);
@@ -1968,7 +1972,7 @@ pub fn split_nav_mesh_from_obstacle(
             break;
         }
         let undo = e.mem.u32(base + 8);
-        let entry = e.call(TRIANGLE_INDEX_AT, &args![undo + 0x20, index]).u32();
+        let entry = crate::forms::unplaced_a_005::short_element(e, undo + 0x20, index);
         let tri = obstacle_triangle(e, this, u32::from(e.mem.u16(entry)));
         e.call(0x0069_1570, &args![tri, 0x20u32]);
         index += 1;
@@ -1981,7 +1985,7 @@ pub fn split_nav_mesh_from_obstacle(
             break;
         }
         let undo = e.mem.u32(base + 8);
-        let entry = e.call(TRIANGLE_INDEX_AT, &args![undo + 0x20, index]).u32();
+        let entry = crate::forms::unplaced_a_005::short_element(e, undo + 0x20, index);
         let key = u32::from(e.mem.u16(entry));
         e.with_stack(8, |e, slots| {
             let data = slots.addr();
@@ -2134,7 +2138,7 @@ pub fn undo_nav_mesh_from_obstacle_undo_data(
                 break;
             }
             let undo = e.mem.u32(base + 8);
-            let entry = e.call(TRIANGLE_INDEX_AT, &args![undo + 0x20, index]).u32();
+            let entry = crate::forms::unplaced_a_005::short_element(e, undo + 0x20, index);
             let tri = obstacle_triangle(e, this, u32::from(e.mem.u16(entry)));
             typed_call!(
                 crate::forms::FAMILY,

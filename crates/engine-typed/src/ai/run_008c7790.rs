@@ -42,9 +42,6 @@ const OBJECT_B: u32 = 0x011f_11a0;
 const OBJECT_C: u32 = 0x011e_0e80;
 /// The global word `011dea10`.
 const OBJECT_D: u32 = 0x011d_ea10;
-/// `004772f0`: no arguments.
-/// `005ae270`: no arguments (clears three words of the thread block).
-const STEP_AE270: u32 = 0x005a_e270;
 /// The object at `011d73e4`.
 const OBJECT_E: u32 = 0x011d_73e4;
 
@@ -437,7 +434,7 @@ pub fn sequence_1(e: &mut Engine) {
     typed_call!(FAMILY, 0x008c_80d0, wait_semaphore(e));
     optional_step(e);
     step_current_object(e, STEP_OBJECT_A6D0);
-    e.call(STEP_AE270, &args![]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005a_e270, crate::forms::unplaced_a_005::creature_notes_misc::reset_tls_words(e));
     typed_call!(
         crate::scripts::FAMILY,
         0x005a_9d60,
@@ -523,7 +520,7 @@ pub fn sequence_2(e: &mut Engine) {
     typed_call!(FAMILY, 0x008c_80d0, wait_semaphore(e));
     signal(e, 0, 9);
     optional_step(e);
-    e.call(STEP_AE270, &args![]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005a_e270, crate::forms::unplaced_a_005::creature_notes_misc::reset_tls_words(e));
     typed_call!(
         crate::scripts::FAMILY,
         0x005a_9d60,
@@ -578,7 +575,7 @@ pub fn sequence_3(e: &mut Engine) {
     step_current_object(e, STEP_OBJECT_A6D0);
     wait(e, 0, 8);
     signal(e, 1, 7);
-    e.call(STEP_AE270, &args![]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005a_e270, crate::forms::unplaced_a_005::creature_notes_misc::reset_tls_words(e));
     typed_call!(
         crate::scripts::FAMILY,
         0x005a_9d60,

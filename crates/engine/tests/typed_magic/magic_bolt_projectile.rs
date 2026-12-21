@@ -407,6 +407,7 @@ fn segment_destructor_destroys_its_pointers() {
 #[test]
 fn constructor_builds_the_bolt() {
     Diff::new(entry!(0x0081_1980, bolt::magic_bolt_projectile_constructor(Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> Ptr))
+        .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0040_3e20, 0x0041_a250, 0x0043_6aa0, 0x0043_d4d0, 0x0045_6610, 0x0045_cec0, 0x0057_0f70, 0x0063_3c90, 0x0066_b0d0, 0x0080_fae0, 0x0080_fb00, 0x008d_6f30, 0x0093_06d0, 0x0095_0bb0])
     .goes_by_address(&[0x004f_d3c0, 0x004f_d400, 0x009b_0bd0])
     .goes_by_address(&[0x0091_85e0])
@@ -522,6 +523,7 @@ fn init_3d_makes_the_nodes_and_configures_the_shader() {
         0x0081_2220,
         bolt::magic_bolt_projectile_init_3d(Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_3e20,
@@ -912,6 +914,7 @@ fn hit_targets_and_makes_the_effect() {
 #[test]
 fn chaining_makes_a_segment_in_front() {
     Diff::new(entry!(0x0081_39f0, bolt::fn_008139f0(Ptr, u32, u32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0081_2700, 0x0081_2b00, 0x0081_3ea0])
         .goes_by_address(&[

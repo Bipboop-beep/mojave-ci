@@ -7023,6 +7023,7 @@ fn command_toggle_debug_marker() {
 #[test]
 fn command_show_activator_menu() {
     Diff::new(entry!(0x005d_eb10, command_queries::show_activator_menu(ScriptArgs) -> bool))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
@@ -7107,6 +7108,7 @@ fn command_script_set_target_refraction() {
 #[test]
 fn command_transfer_items() {
     Diff::new(entry!(0x005b_53d0, command_queries::transfer_items(ScriptArgs) -> bool))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x004b_fda0])
         .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -7364,6 +7366,7 @@ fn command_script_show_quest_stages_function() {
 #[test]
 fn command_remove_item() {
     Diff::new(entry!(0x005b_4e90, command_queries::remove_item(ScriptArgs) -> bool))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x004b_f220, 0x004b_fda0, 0x004c_ba70])
         .goes_by_address(COMMAND_CALLS)
         .control_words(ROUNDING_BY_THREAD)
@@ -7423,6 +7426,7 @@ fn command_script_test_local_map() {
 #[test]
 fn command_script_output_mem_stats() {
     Diff::new(entry!(0x005b_5e60, command_queries::script_output_mem_stats(ScriptArgs) -> bool))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(COMMAND_CALLS)
         .goes_by_address(&[0x00e7_a9a0])
         .goes_by_address(&[D3D_FORMAT_ID])

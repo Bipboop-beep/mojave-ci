@@ -293,14 +293,14 @@ pub fn fn_00526570(e: &mut Engine, this: Ptr, buffer: Ptr) {
 /// (`TESForm::__SaveData`), byte-swapped before and back after when `00401500` says so
 /// ([`fn_00526790`]), then `TESForm::CloseForm`.
 pub fn fn_00526730(e: &mut Engine, this: Ptr) {
-    let data = Ptr::new(this.addr() + 0x18);
+    let data = this.addr() + 0x18;
     e.call(START_FORM, &args![this]);
     if e.call(SAVE_SWAPS, &args![]).u8() != 0 {
-        fn_00526790(e, data);
+        e.call(SWAP_DATA, &args![data]);
     }
     e.call(SAVE_DATA, &args![this, data, 0x2cu32]);
     if e.call(SAVE_SWAPS, &args![]).u8() != 0 {
-        fn_00526790(e, data);
+        e.call(SWAP_DATA, &args![data]);
     }
     e.call(CLOSE_FORM, &args![this]);
 }

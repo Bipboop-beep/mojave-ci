@@ -1324,7 +1324,6 @@ const CHUNK_SNAM: u32 = 0x4d41_4e53;
 const CHUNK_TNAM: u32 = 0x4d41_4e54;
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
-const LIST_INSERT: u32 = 0x005a_e3d0;
 
 /// The component at `this + offset`, or 0 for a null note.
 fn component(this: Ptr, offset: u32) -> u32 {
@@ -1580,7 +1579,7 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 let quest = read_word(e, file);
                 e.with_stack(4, |e, item| {
                     e.mem.set_u32(item.addr(), quest);
-                    e.call(LIST_INSERT, &args![base.wrapping_add(0x74), item]);
+                    crate::forms::unplaced_a_005::prepend(e, base.wrapping_add(0x74), item);
                 });
             }
             CHUNK_XNAM => {
@@ -2940,8 +2939,6 @@ image! {
 
 /// Number of sound types (`CreatureSounds::pSoundListArray`, Xbox PDB).
 const SOUND_TYPE_COUNT: i32 = 0x16;
-/// The insert before a node and the append after one (`RET 4`: the item's address).
-const LIST_INSERT_BEFORE: u32 = 0x005a_e3d0;
 
 /// The address of sound type `kind`'s list pointer (no bounds check, as the exe indexes it).
 fn list_slot(this: Ptr<CreatureSounds>, kind: i32) -> u32 {
@@ -3057,7 +3054,7 @@ pub fn creature_sounds_add(
     e.with_stack(4, |e, argument| {
         e.mem.set_u32(argument.addr(), sound.addr());
         if node != 0 {
-            e.call(LIST_INSERT_BEFORE, &args![node, argument]);
+            crate::forms::unplaced_a_005::prepend(e, node, argument);
         } else if previous != 0 {
             engine_core::typed_call!(
                 crate::ai::FAMILY,

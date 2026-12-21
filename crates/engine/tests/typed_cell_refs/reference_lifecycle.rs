@@ -415,6 +415,7 @@ fn extradataobjects_construct_paths() {
     Diff::new(
         entry!(0x0043_7510, reference_lifecycle::extradataobjects_construct(Ptr, u32) -> Ptr),
     )
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .with_paths(
         &[
             &[

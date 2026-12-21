@@ -642,6 +642,7 @@ fn update_compass_diff() {
         0x0077_9070,
         hud::compass::update_compass(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004b_1550])
     .families()
     .goes_by_address(&[0x0059_5d10, 0x005c_bb70])

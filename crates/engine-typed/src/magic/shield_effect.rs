@@ -30,8 +30,6 @@ const VALUE_MODIFIER_EFFECT_GET_SAVE_SIZE: u32 = 0x0080_2d90;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const ACTIVE_EFFECT_TYPE: u32 = 0x011a_0d1c;
 const SHIELD_EFFECT_TYPE: u32 = 0x011a_14b0;
-/// `0059bb30` (thiscall): the effect's `pTarget` (+0x24).
-const ACTIVE_EFFECT_TARGET: u32 = 0x0059_bb30;
 /// The `double` the duration is compared with (`01012060`).
 const COMPARED_DOUBLE: u32 = 0x0101_2060;
 /// The actor value index that `008282e0` leaves alone (0x4D).
@@ -77,10 +75,10 @@ fn setting_flag_2(e: &mut Engine, this: Ptr) -> bool {
 
 /// The effect's target as an actor (`0059bb30`, then `00822b40` when there is a target), or 0.
 pub(super) fn target_actor(e: &mut Engine, this: Ptr) -> u32 {
-    if e.call(ACTIVE_EFFECT_TARGET, &args![this]).u32() == 0 {
+    if crate::forms::unplaced_a_005::read_word_24(e, this) == 0 {
         return 0;
     }
-    let target = e.call(ACTIVE_EFFECT_TARGET, &args![this]).u32();
+    let target = crate::forms::unplaced_a_005::read_word_24(e, this);
     engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0082_2b40,

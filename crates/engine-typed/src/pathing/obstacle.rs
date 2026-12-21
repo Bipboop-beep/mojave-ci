@@ -48,11 +48,6 @@ const NAV_MESH_OPERATION_30: u32 = 0x0069_97e0;
 const NAV_MESH_OPERATION_40: u32 = 0x0069_9a30;
 /// `006995c0(mesh, element)`: the sort key of an element in the navmesh.
 const NAV_MESH_SORT_KEY: u32 = 0x0069_95c0;
-/// The finishing step's callees (`006c85e0`): the source mesh's owner (`0059bb30`), its state
-/// (`0070ec90`), setting a fresh copy of the new holder (`00469500`) and of the source holder
-/// (`0069bb00`) on the state, `006942c0`/`006d3100` on the meshes and `005a8040` giving the info
-/// the new navmesh.
-const SOURCE_MESH_OWNER: u32 = 0x0059_bb30;
 const OWNER_STATE: u32 = 0x0070_ec90;
 const OWNER_SET_OLD: u32 = 0x0069_bb00;
 const MESH_SET_A: u32 = 0x0069_42c0;
@@ -644,7 +639,7 @@ pub fn finish(e: &mut Engine, this: Ptr) -> bool {
     let source = pointer_get(e, source_mesh);
     let source_info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, source));
     let source = pointer_get(e, source_mesh);
-    let owner = e.call(SOURCE_MESH_OWNER, &args![source]).u32();
+    let owner = crate::forms::unplaced_a_005::read_word_24(e, source);
     if owner != 0 {
         e.with_stack(4, |e, copy| {
             typed_call!(

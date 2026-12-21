@@ -39,7 +39,6 @@ const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 const TARGET_VTABLE: u32 = 0x0342_0000;
 const TARGET_SLOT_F0: u32 = 0x0342_1000;
 
-const TARGET_LEVEL: u32 = 0x0059_bb30;
 const HAND_OVER_PAYLOAD: u32 = 0x006f_6270;
 
 fn ret(eax: u32) -> Ret {
@@ -210,6 +209,7 @@ fn tree_node_visit_level_dispatches_payload_recurses_and_stops() {
         0x006f_f4c0,
         unplaced_a_012::tree_node_visit_level(Ptr)
     ))
+    .family(&forms::FORMS)
     .family_with_doubles(&DISTANT_TERRAIN)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -219,7 +219,6 @@ fn tree_node_visit_level_dispatches_payload_recurses_and_stops() {
         let world = e.mem.alloc(8);
         e.mem.set_u32(manager, world);
         e.mem.set_u32(manager + 0x24, 3);
-        e.register(TARGET_LEVEL, |e, a| ret(e.mem.u32(a[0] + 0x24)));
         let pc = payload_calls_setup.clone();
         e.register_double(HAND_OVER_PAYLOAD, move |_, _| {
             pc.fetch_add(1, Ordering::Relaxed);

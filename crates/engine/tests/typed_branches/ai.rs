@@ -4951,6 +4951,7 @@ fn writes_from_008d4500() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0094_dbb0, methods::playercharacter_construct_2(Ptr) -> Ptr))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&AI)
         .with_paths(
             &[&[

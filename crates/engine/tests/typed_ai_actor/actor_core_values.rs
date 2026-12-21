@@ -772,6 +772,7 @@ fn actor_core_disposition_modifiers() {
         0x0087_fb40,
         values::add_disposition_modifier(Ptr<_>, u32, f32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .on_world(
         &[Input::Of(&[0, 1]), Input::Of(&DISPOSITION_AMOUNTS)],
         |w, case| vec![w.actor, target(w, case.word(1)), case.word(2)],

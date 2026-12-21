@@ -50,7 +50,6 @@ const TES_CONTAINER_SIZE: u32 = 0x0c;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const ATEXIT: u32 = 0x00ec_658f;
 const LIST_COUNT_ITEMS: u32 = 0x005a_e380;
-const LIST_TAKE_HEAD: u32 = 0x005a_e3d0;
 const SAVE_LOAD_GAME_GLOBAL: u32 = 0x011d_e45c;
 const SAVE_DEBUG_SWITCH: u32 = 0x011d_e4e8;
 const SOURCE_FILE_PATH: u32 = 0x0101_b210;
@@ -983,7 +982,7 @@ pub fn set_faction_rank(e: &mut Engine, this: u32, faction: u32, rank: i8) {
     e.mem.set_i8(entry.wrapping_add(4), rank);
     with_item(e, entry, |e, slot| {
         let head = faction_list_head(this);
-        e.call(LIST_TAKE_HEAD, &args![head, slot]);
+        crate::forms::unplaced_a_005::prepend(e, head, slot);
     });
 }
 
@@ -1786,7 +1785,7 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, _unused: u32) {
             e.mem.set_u8(entry.wrapping_add(4), rank);
             with_item(e, entry, |e, slot| {
                 let head = faction_list_head(this);
-                e.call(LIST_TAKE_HEAD, &args![head, slot]);
+                crate::forms::unplaced_a_005::prepend(e, head, slot);
             });
         }
     }

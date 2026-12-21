@@ -36,7 +36,7 @@ pub fn fn_00537d60(
 ) -> Ptr {
     let block = e.call(ALLOCATE_BLOCK, &args![0x20u32]).u32();
     let object = if block != 0 {
-        fn_00537e30(e, Ptr::new(block))
+        Ptr::new(e.call(0x0053_7e30, &args![block]).u32())
     } else {
         Ptr::new(0)
     };
@@ -111,7 +111,8 @@ mod tests {
         assert_eq!(made, block);
         let log = e.call_log.take().unwrap();
         assert_eq!(log[1], (ALLOCATE_BLOCK, vec![0x20]));
-        let setters: Vec<_> = log.iter().skip(8).cloned().collect();
+        assert_eq!(log[2], (0x0053_7e30, vec![block]));
+        let setters: Vec<_> = log.iter().skip(9).cloned().collect();
         let expected: Vec<_> = SETTERS
             .iter()
             .zip([55u32, 11, 22, 33, 44, 0])

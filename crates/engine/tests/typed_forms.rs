@@ -978,7 +978,7 @@ fn data(e: &mut Engine, size: u32) -> u32 {
 /// typed calls go by address to the doubles on both sides (both families, like this one, run on
 /// every thread).
 fn forms_cases(d: Diff) -> Diff {
-    d.family(&FORMS)
+    d.family_with_doubles(&FORMS)
         .local_at(VT_FN + 0x114, 1, 0x18)
         .goes_by_address(&[chunks::READ_DATA, 0x0044_e120, 0x0041_41e0, 0x0047_26f0])
         .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0])
@@ -16855,7 +16855,7 @@ fn caravan_chain(e: &mut Engine, items: &[u32]) -> u32 {
 #[test]
 fn caravan_deck_copy() {
     Diff::new(entry!(0x0059_bd50, caravan::deck_copy(Ptr, u32)))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1170, 0x0063_f7b0, 0x0072_6c60, 0x00ec_43fb])
         .inputs(&[Input::Of(&[0])])
@@ -16887,7 +16887,7 @@ fn caravan_deck_copy() {
 #[test]
 fn caravan_deck_compare() {
     Diff::new(entry!(0x0059_be50, caravan::deck_differs(Ptr, u32) -> bool))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x00ec_43fb, 0x00ec_4835])
         .inputs(&[
@@ -17941,6 +17941,7 @@ fn media_media_set_construct() {
 #[test]
 fn media_controller_load() {
     Diff::new(entry!(0x0059_63d0, media::controller_load(Ptr, Ptr) -> bool))
+        .family_with_doubles(&FORMS)
         .goes_by_address(&[0x0047_2890])
         .ignore_calls(&[0x0040_1660])
         .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
@@ -18730,7 +18731,7 @@ fn media_ammo_effect_copy_and_compare() {
 fn media_ammo_effects_apply() {
     Diff::new(entry!(0x0059_a030, media::ammo_effects_apply(u32, u32, f32) -> f32))
         .goes_by_address(&[LIST_APPEND])
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1000])
         .goes_by_address(&[0x0047_02f0, 0x0096_a2d0])
@@ -18923,7 +18924,7 @@ fn ls_swap_and_save() {
 #[test]
 fn ls_copy_and_compare() {
     Diff::new(entry!(0x005a_7690, load_screen::load_screen_copy(Ptr, u32)))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .goes_by_address(&[0x0040_1460])
         .inputs(&[Input::Flag])
         .ignore_calls(&[0x0047_c050])
@@ -18943,7 +18944,7 @@ fn ls_copy_and_compare() {
         .run()
         .assert_same();
     Diff::new(entry!(0x005a_76f0, load_screen::load_screen_compare(Ptr, u32) -> bool))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .ignore_calls(&[0x0047_c050])
         .goes_by_address(&[0x0050_0940, 0x00ec_4835])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
@@ -19140,7 +19141,7 @@ fn ls_category_load_save_copy_compare() {
         .assert_same();
 
     Diff::new(entry!(0x005a_7b00, load_screen::category_copy(Ptr, u32)))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .goes_by_address(&[0x0040_1460])
         .inputs(&[Input::Flag])
         .ignore_calls(&[0x0047_c050])
@@ -19161,7 +19162,7 @@ fn ls_category_load_save_copy_compare() {
         .assert_same();
 
     Diff::new(entry!(0x005a_7b60, load_screen::category_compare(Ptr, u32) -> bool))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .ignore_calls(&[0x0047_c050])
         .goes_by_address(&[0x0043_0830, 0x00ec_4835])
         .inputs(&[Input::Flag])

@@ -47,9 +47,6 @@ const ACTIVATE_REF_CHILDREN_INIT: u32 = 0x0043_3790;
 /// `ExtraOpenCloseActivateRef`'s vtable, which its constructor (`0041e750`) sets.
 const VTABLE_EXTRA_OPEN_CLOSE_ACTIVATE_REF: u32 = 0x0101_51a8;
 
-/// `BSSimpleList::AddHead(&item)` and the remover of the first node holding the item, both
-/// `thiscall(head, &item)`; the remover of a list's head node (`thiscall(node)`).
-pub(super) const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 /// The form type the dropped item search looks for.
 const FORM_TYPE_DROPPED_MATCH: u8 = 0x28;
 const EMPTY_TEXT: u32 = 0x0101_1584;
@@ -96,7 +93,7 @@ pub(super) fn add_unless_held(e: &mut Engine, head: u32, item: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
         if !holds(e, head, item) {
-            e.call(LIST_ADD_HEAD, &args![head, slot]);
+            crate::forms::unplaced_a_005::prepend(e, head, slot);
         }
     });
 }
@@ -230,10 +227,7 @@ fn push_entry(e: &mut Engine, extra: u32, entry: u32, reference: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), entry);
         e.mem.set_u32(entry, reference);
-        e.call(
-            LIST_ADD_HEAD,
-            &args![extra.wrapping_add(EXTRA_PAYLOAD), slot],
-        );
+        crate::forms::unplaced_a_005::prepend(e, extra.wrapping_add(EXTRA_PAYLOAD), slot);
     });
 }
 
@@ -627,10 +621,7 @@ pub fn set_activate_delay(e: &mut Engine, this: u32, reference: u32, delay: f32)
         entry = new_activate_data(e);
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), entry);
-            e.call(
-                LIST_ADD_HEAD,
-                &args![extra.wrapping_add(EXTRA_PAYLOAD), slot],
-            );
+            crate::forms::unplaced_a_005::prepend(e, extra.wrapping_add(EXTRA_PAYLOAD), slot);
         });
         e.mem.set_u32(entry, reference);
     }

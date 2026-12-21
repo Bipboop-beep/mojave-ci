@@ -641,6 +641,7 @@ fn plugin_file(e: &mut Engine, form_type: u32, swap: bool, script: &[(u32, u32)]
 fn magic_load() {
     // The form type (0x10 or not), the file's swap, the script.
     Diff::new(entry!(0x0040_7ac0, setting::load(Ptr<_>, Ptr) -> bool))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .settings()
         .family(&crt::CRT)
         .goes_by_address(&[0x0048_7050])
@@ -938,6 +939,7 @@ fn magic_set_counter_effects() {
         0x0040_8600,
         setting::set_counter_effects(Ptr<_>, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .settings()
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),

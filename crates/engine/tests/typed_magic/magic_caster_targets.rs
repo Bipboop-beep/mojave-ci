@@ -286,6 +286,7 @@ fn the_area_collection_adds_the_player() {
         0x0081_8ce0,
         targets::fn_00818ce0(Ptr, u32, u32, u32, u32, u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[

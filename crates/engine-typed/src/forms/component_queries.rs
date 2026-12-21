@@ -53,7 +53,7 @@ fn component_add_to_list(e: &mut Engine, container: u32, item: u32) -> u32 {
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
         let head = super::record_values::component_list_head(e, container);
-        e.call(0x005a_e3d0, &args![head, slot]);
+        crate::forms::unplaced_a_005::prepend(e, head, slot);
         e.mem.u32(slot.addr())
     })
 }
@@ -130,7 +130,7 @@ fn component_copy_items(e: &mut Engine, mut from: u32, to: u32) {
         if value != 0 {
             e.with_stack(FRAME_BYTES, |e, slot| {
                 e.mem.set_u32(slot.addr(), value);
-                e.call(0x005a_e3d0, &args![to, slot]);
+                crate::forms::unplaced_a_005::prepend(e, to, slot);
             });
         }
         from = engine_core::typed_call!(
@@ -830,7 +830,7 @@ fn component_add_to_kind_list(e: &mut Engine, lists: u32, form: u32) {
             crate::pathing::navmesh::info_mesh(e, crate::word_as(form))
         );
         let list = lists.wrapping_add(kind.wrapping_mul(STRIDE));
-        e.call(0x005a_e3d0, &args![list, slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot);
     });
 }
 
@@ -1195,7 +1195,7 @@ fn component_construct(e: &mut Engine, this: Ptr, reference: u32) -> Ptr {
     e.mem.set_u32(RECORD_COUNTER, next);
     e.with_stack(FRAME_BYTES, |e, local| {
         e.mem.set_u32(local.addr(), base);
-        e.call(0x005a_e3d0, &args![RECORD_LIST, local]);
+        crate::forms::unplaced_a_005::prepend(e, RECORD_LIST, local);
     });
     this
 }

@@ -3856,10 +3856,7 @@ pub fn flee_package_load_game_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
                     crate::word_as(slot)
                 )
             );
-            e.call(
-                0x005a_e3d0,
-                &args![this.addr().wrapping_add(AVOID_LIST), slot],
-            );
+            crate::forms::unplaced_a_005::prepend(e, this.addr().wrapping_add(AVOID_LIST), slot);
             index += FIELD_1;
         }
     });

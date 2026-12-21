@@ -383,7 +383,7 @@ fn queue_damage(
     );
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), record);
-        e.call(0x005a_e3d0, &args![this.addr().wrapping_add(4), local]);
+        crate::forms::unplaced_a_005::prepend(e, this.addr().wrapping_add(4), local);
     });
 }
 

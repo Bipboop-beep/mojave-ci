@@ -16,8 +16,6 @@ const CONSTRUCTOR_BY_KIND: u32 = 0x0080_c070;
 /// `0080c0b0` (thiscall on a new 0x50-byte block: caster, spell, effect item, the +0x4c
 /// word; unnamed): the other `CureEffect` constructor.
 const CONSTRUCTOR_BY_WORD: u32 = 0x0080_c0b0;
-/// `0059bb30` (thiscall): the effect's target (+0x24).
-const EFFECT_TARGET: u32 = 0x0059_bb30;
 
 // Typed from 0080c0f0
 pub fn cure_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
@@ -52,7 +50,7 @@ pub fn cure_effect_start(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     if e.mem.u32(base + 0x4c) == 0xffff_ffff {
         let word = e.mem.u32(base + 0x48);
-        let target = e.call(EFFECT_TARGET, &args![this]).u32();
+        let target = crate::forms::unplaced_a_005::read_word_24(e, this);
         engine_core::typed_call!(
             crate::magic::FAMILY,
             0x0082_4630,
@@ -64,7 +62,7 @@ pub fn cure_effect_start(e: &mut Engine, this: Ptr) {
         );
     } else {
         let word = e.mem.u32(base + 0x4c);
-        let target = e.call(EFFECT_TARGET, &args![this]).u32();
+        let target = crate::forms::unplaced_a_005::read_word_24(e, this);
         engine_core::typed_call!(
             crate::magic::FAMILY,
             0x0082_4800,

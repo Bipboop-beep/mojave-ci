@@ -186,7 +186,11 @@ fn obstacle_is_active(e: &mut Engine, slot: u32) -> bool {
 fn list_operation(e: &mut Engine, operation: u32, list: u32, value: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), value);
-        e.call(operation, &args![list, slot]);
+        if operation == LIST_ADD_HEAD {
+            crate::forms::unplaced_a_005::prepend(e, list, slot);
+        } else {
+            e.call(operation, &args![list, slot]);
+        }
     })
 }
 

@@ -94,7 +94,6 @@ const FILE_MAP_SIZE: u32 = 0x1c;
 const FIVE: u32 = 0x0102_0998;
 const FORMS_IN_FILE_MAP_VTABLE: u32 = 0x0107_e9d0;
 const FORMS_MAP_SIZE: u32 = 0x14;
-const FORM_PARENT_CELL: u32 = 0x0059_bb30;
 const FORM_NAME_SLOT: u32 = 0x130;
 const FORM_NOT_RECONSTRUCTED: u32 = 0x0107_e9ec;
 const HALF: u32 = 0x0101_6248;
@@ -2445,7 +2444,7 @@ pub fn bgs_reconstruct_forms_in_file_map_add_form(e: &mut Engine, this: Ptr, for
         return;
     }
     if kind == 0x43 {
-        let cell = e.call(FORM_PARENT_CELL, &args![form]).u32();
+        let cell = crate::forms::unplaced_a_005::read_word_24(e, form);
         let world = if cell != 0 {
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,

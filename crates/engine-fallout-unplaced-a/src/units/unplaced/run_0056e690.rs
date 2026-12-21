@@ -38,7 +38,7 @@ pub fn fn_0056e6c0(e: &mut Engine, this: Ptr) -> Ptr {
 /// then the vtable `01030a24` and one more instance in the counter at
 /// `01268250`. Returns `this`.
 pub fn fn_0056e690(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0056e6c0(e, this);
+    e.call(0x0056_e6c0, &args![this]);
     e.mem.set_u32(this.addr(), VTABLE_0056E690);
     let count = e.mem.u32(COUNT_0056E690).wrapping_add(1);
     e.mem.set_u32(COUNT_0056E690, count);

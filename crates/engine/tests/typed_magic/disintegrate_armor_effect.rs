@@ -106,6 +106,7 @@ fn start_damages_a_worn_armor_and_reports_it() {
         0x0080_d340,
         effect::disintegrate_armor_effect_start(Ptr<DisintegrateArmorEffect>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&engine_typed::animation::ANIMATION)
     .goes_by_address(&[0x0082_2b40])
     .goes_by_address(&[0x005b_6f70])

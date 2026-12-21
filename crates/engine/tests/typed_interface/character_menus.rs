@@ -5274,6 +5274,7 @@ fn character_slot_machine_menu_do_idle() {
         0x007c_2c70,
         character_menus::slot_machine_menu_do_idle(Ptr<SlotMachineMenu>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
@@ -5877,6 +5878,7 @@ fn character_surgery_menu_prepare_sequences() {
         0x007e_4920,
         character_menus::surgery_menu_prepare_sequences(u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -5964,6 +5966,7 @@ fn character_slot_machine_menu_create() {
     Diff::new(
         entry!(0x007c_0a40, character_menus::slot_machine_menu_create(u32, i32, i32, i32) -> u32),
     )
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])

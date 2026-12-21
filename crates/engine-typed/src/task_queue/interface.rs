@@ -36,14 +36,14 @@ fn with_task(
 fn with_task_if_target(e: &mut Engine, this: Ptr<TaskQueueInterface>, object: Ptr) {
     e.with_stack(0x20, |e, task| {
         e.mem.set_u32(task.addr(), 0x12);
-        let target = e.call(0x0059_bb30, &args![object]).u32();
+        let target = crate::forms::unplaced_a_005::read_word_24(e, object);
         let actor = typed_call!(
             crate::magic::FAMILY,
             0x0082_2b40,
             crate::magic::magic_target::target_as_actor(e, crate::word_as(target))
         );
         if actor != 0 {
-            let target = e.call(0x0059_bb30, &args![object]).u32();
+            let target = crate::forms::unplaced_a_005::read_word_24(e, object);
             let actor = typed_call!(
                 crate::magic::FAMILY,
                 0x0082_2b40,

@@ -145,7 +145,6 @@ const SCENE_POINT: u32 = 0x011a_9478;
 
 // Callees of the grid code, by address.
 const DATA_HANDLER_GET_CELL: u32 = 0x0046_1c20;
-const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 
 const FADER_CREATE_FADER: u32 = 0x0070_0960;
 const PLAYER_SLOT_POSITION: u32 = 0x1f4;
@@ -1249,7 +1248,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
                                 0x0045_bb80,
                                 crate::draw::packet::world_translate(e, crate::word_as(this))
                             );
-                            e.call(LIST_ADD_HEAD, &args![list, slot]);
+                            crate::forms::unplaced_a_005::prepend(e, list, slot);
                         });
                     }
                 }
@@ -2768,7 +2767,6 @@ const TIME_OBJECT_ADVANCE: u32 = 0x0086_7a40;
 const PLAYER_HANDLE_POSITION_REQUEST: u32 = 0x0093_bea0;
 const SCENE_INFO_TOTALS: u32 = 0x004a_8bb0;
 const SCENE_INFO_BUILD_M_NUMBER: u32 = 0x004a_9120;
-const TEXTURE_IS_LOADED: u32 = 0x0059_bb30;
 const SAVE_LOAD_GAME_TEST_ALL_CELLS: u32 = 0x0086_1f20;
 
 /// `_ftol2` of a world-space bound shifted down to cell units.
@@ -3368,7 +3366,7 @@ fn test_print_cell(e: &mut Engine, cell: u32, elapsed: f32) {
         crate::game_update::tes_helpers::dump_word(e)
     );
     while texture != 0 {
-        if e.call(TEXTURE_IS_LOADED, &args![texture]).u32() != 0 {
+        if crate::forms::unplaced_a_005::read_word_24(e, texture) != 0 {
             let size = e.call(DEBUG_PRINT, &args![texture]).u32();
             texture_total = texture_total.wrapping_add(size);
         }

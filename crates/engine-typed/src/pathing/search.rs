@@ -80,7 +80,6 @@ const SCRAP_ALIGNMENT: u32 = 0x010a_2720;
 
 /// Callees.
 const SCRAP_ALLOCATE: u32 = 0x00aa_54a0;
-const LIST_ELEMENT: u32 = 0x005e_eda0;
 const IS_FULL: u32 = 0x0043_8b90;
 const GROWN_SIZE: u32 = 0x009a_3910;
 const MOVE_INDICES: u32 = 0x005e_f6a0;
@@ -384,7 +383,7 @@ pub fn element(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 // Typed from 0069dec0
 /// Element `index` of a triangle list (`thiscall(list, index)`, `005eeda0`).
 pub fn list_element(e: &mut Engine, this: Ptr, index: u32) -> u32 {
-    e.call(LIST_ELEMENT, &args![this, index]).u32()
+    crate::forms::unplaced_a_005::short_element(e, this, index)
 }
 
 // Typed from 006950d0

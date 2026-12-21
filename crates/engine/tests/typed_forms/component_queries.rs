@@ -406,6 +406,7 @@ fn tescontainer_update_in_order_paths() {
         0x0048_1a90,
         component_queries::tescontainer_update_in_order(Ptr, Ptr)
     ))
+    .family_with_doubles(&FORMS)
     .with_paths(
         &[
             &[Arguments(&[Sample(0), Zero])],
@@ -571,6 +572,7 @@ fn tes_spell_list_copy_component_paths() {
         0x0048_d630,
         component_queries::tes_spell_list_copy_component(Ptr, u32)
     ))
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -2984,6 +2986,7 @@ fn test_offset_paths() {
 #[test]
 fn initialize_globals_paths() {
     Diff::new(entry!(0x005f_5880, component_queries::initialize_globals()))
+        .family_with_doubles(&FORMS)
         .family(&LEAVES)
         .with_paths(
             &[

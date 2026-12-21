@@ -92,7 +92,6 @@ const TYPE_TES_MODEL_TEXTURE_SWAP: u32 = 0x0118_31c4;
 const WATER_WITHOUT_MULTIBOUND_FORMAT: u32 = 0x0103_00b0;
 const WATER_LOG: u32 = 0x0101_9f08;
 
-const WORLD_OBJECT: u32 = 0x0059_bb30;
 const LOADED_FLAG_PRIMITIVE: u32 = 4;
 const LOADED_FLAG_ADDON: u32 = 2;
 const TEXTURE_SWAP_APPLY: u32 = 0x0048_afe0;
@@ -330,11 +329,11 @@ fn touch_water(e: &mut Engine, this: u32) {
         return;
     }
     let world = cell_havok_world(e, this);
-    if e.call(WORLD_OBJECT, &args![world]).u32() == 0 {
+    if crate::forms::unplaced_a_005::read_word_24(e, world) == 0 {
         return;
     }
     let world = cell_havok_world(e, this);
-    let water = e.call(WORLD_OBJECT, &args![world]).u32();
+    let water = crate::forms::unplaced_a_005::read_word_24(e, world);
     typed_call!(
         crate::ai::FAMILY,
         0x0093_7090,

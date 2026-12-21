@@ -787,6 +787,7 @@ fn bgsperk_test_offset_paths() {
 #[test]
 fn test_form_kind_paths() {
     Diff::new(entry!(0x005f_64f0, actor_forms::test_form_kind(u32) -> bool))
+        .family_with_doubles(&FORMS)
         .with_paths(
             &[
                 &[Arguments(&[Zero])],
@@ -2114,6 +2115,7 @@ fn tes_save_load_game_load_numeric_id_paths() {
     Diff::new(
         entry!(0x0085_7aa0, actor_forms::tes_save_load_game_load_numeric_id(Ptr, Ptr, u32) -> bool),
     )
+    .family_with_doubles(&FORMS)
     .with_paths(
         &[
             &[
@@ -2512,6 +2514,7 @@ fn update_form_list_2_paths() {
         0x0059_0010,
         actor_forms::update_form_list_2(Ptr, u32)
     ))
+    .family_with_doubles(&FORMS)
     .with_paths(
         &[
             &[Arguments(&[Zero, Zero])],

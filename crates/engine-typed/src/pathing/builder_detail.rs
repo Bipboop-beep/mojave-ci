@@ -44,7 +44,6 @@ const POINT3_TIMES_SCALAR: u32 = 0x0045_bb20;
 const WORD_ELEMENT: u32 = 0x0087_7a30;
 const NAVMESH_FIND_EDGE: u32 = 0x0069_7010;
 const NAVMESH_FIND_PORTAL_TRIANGLES: u32 = 0x0069_7590;
-const NAVMESH_CELL: u32 = 0x0059_bb30;
 const PORTAL_ARRAY_CONSTRUCT: u32 = 0x006c_fb20;
 const PORTAL_ARRAY_DESTRUCT: u32 = 0x006c_fbc0;
 const NAVMESH_SEARCH_RUN: u32 = 0x006a_6b70;
@@ -1208,7 +1207,7 @@ pub fn entry_location(
 /// `0059bb30`) when it is below ground plus the offset.
 fn lift_to_ground(e: &mut Engine, holder: u32, point: u32, height_slot: u32) {
     let navmesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
-    let cell = e.call(NAVMESH_CELL, &args![navmesh]).u32();
+    let cell = crate::forms::unplaced_a_005::read_word_24(e, navmesh);
     let tes = e.global::<u32>(TES_POINTER);
     let ground = typed_call!(
         game_update::FAMILY,

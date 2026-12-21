@@ -49,7 +49,6 @@ const HUD_MODE_SET: u32 = 0x0077_1700;
 const SKY_SET: u32 = 0x0063_e010;
 const FORM_SLOT_NAME: u32 = 0x130;
 const VECTOR_SUBTRACT: u32 = 0x0043_9ef0;
-const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const BS_TEMP_NODE_VTABLE: u32 = 0x0101_7d24;
 const BS_TEMP_NODE_RTTI: u32 = 0x0120_2e00;
 const LIST_COUNT: u32 = 0x005a_e380;
@@ -1392,7 +1391,7 @@ pub fn fn_00459060(e: &mut Engine, this: Ptr<TES>, form: u32, delta: i16) {
     e.mem.set_u16(entry + 4, delta as u16);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), entry);
-        e.call(LIST_ADD_HEAD, &args![list, slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot);
     });
 }
 
@@ -1920,7 +1919,7 @@ pub fn tes_load_game(e: &mut Engine, this: Ptr<TES>, buffer: Ptr) {
         let list = this.addr() + 0x9c;
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), entry);
-            e.call(LIST_ADD_HEAD, &args![list, slot]);
+            crate::forms::unplaced_a_005::prepend(e, list, slot);
         });
         index += 1;
     }

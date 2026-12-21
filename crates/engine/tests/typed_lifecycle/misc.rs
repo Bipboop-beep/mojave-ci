@@ -195,6 +195,7 @@ fn callbacks_from_0087a090() {
 #[test]
 fn construction_from_0082f610() {
     Diff::new(entry!(0x0082_f610, lifecycle::fam_thread_construct(Ptr) -> Ptr))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&MAIN)
         .with_method(
             &[Object(0x4c)],

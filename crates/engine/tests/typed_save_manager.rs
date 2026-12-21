@@ -1035,6 +1035,7 @@ fn save_00850ba0() {
 #[test]
 fn save_00850c20() {
     Diff::new(entry!(0x00850c20, save::manager_ops::fn_00850c20(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[
             0x0045_3a70,
             0x0045_7d70,
@@ -1839,6 +1840,7 @@ fn save_00851680() {
         0x00851680,
         save::manager_ops::fn_00851680(Ptr, Ptr, u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[
         0x0040_1000,
         0x0040_6d30,

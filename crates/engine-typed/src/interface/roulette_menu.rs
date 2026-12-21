@@ -1127,7 +1127,7 @@ pub fn roulette_menu_set_bet(e: &mut Engine, this: Ptr, index: u32) -> bool {
                 e.mem.set_u32(list, value);
             }
         } else {
-            e.call(0x005a_e3d0, &args![list, bet_slot]);
+            crate::forms::unplaced_a_005::prepend(e, list, bet_slot);
         }
     });
     typed_call!(
@@ -2968,7 +2968,7 @@ fn remainder_2(value: i32) -> i32 {
 fn add_number(e: &mut Engine, record: u32, number: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), number);
-        e.call(0x005a_e3d0, &args![record, slot]);
+        crate::forms::unplaced_a_005::prepend(e, record, slot);
     });
 }
 
@@ -3553,7 +3553,7 @@ pub fn roulette_menu_create(
                     e.mem.set_u32(list, value);
                 }
             } else {
-                e.call(0x005a_e3d0, &args![list, local]);
+                crate::forms::unplaced_a_005::prepend(e, list, local);
             }
             let data = e.mem.u32(local.addr());
             e.set_global(CASINO_DATA, data);

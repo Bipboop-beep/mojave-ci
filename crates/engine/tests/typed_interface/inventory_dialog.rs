@@ -4093,6 +4093,7 @@ fn interaction_inventory_menu_do_idle() {
         0x0078_1ba0,
         inventory_dialog::inventory_menu_do_idle(Ptr<InventoryMenu>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004b_cdb0])
     .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -4601,6 +4602,7 @@ fn interaction_container_menu_switch_container() {
         0x0075_d6b0,
         inventory_dialog::container_menu_switch_container(Ptr<ContainerMenu>, u32, u32, i32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INTERACTION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4739,6 +4741,7 @@ fn interaction_container_menu_update_lists() {
         0x0075_c280,
         inventory_dialog::container_menu_update_lists(Ptr<ContainerMenu>, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0093_abe0])
     .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -4791,6 +4794,7 @@ fn interaction_list_available_items() {
         0x0075_86e0,
         inventory_dialog::list_available_items(Ptr, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -4846,6 +4850,7 @@ fn interaction_computers_menu_animating_text_manager_update() {
         0x0075_98d0,
         inventory_dialog::computers_menu_animating_text_manager_update(Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -4866,6 +4871,7 @@ fn interaction_dialog_menu_load_topics_list() {
         0x0076_38b0,
         inventory_dialog::dialog_menu_load_topics_list(Ptr<DialogMenu>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])

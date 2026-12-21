@@ -513,6 +513,7 @@ fn tes_spell_list_add_spell_ov2_paths() {
     Diff::new(
         entry!(0x0048_d210, inventory_updates::tes_spell_list_add_spell_ov2(Ptr, u32) -> bool),
     )
+    .family_with_doubles(&FORMS)
     .with_paths(
         &[
             &[Arguments(&[Zero, Zero])],
@@ -549,6 +550,7 @@ fn tes_spell_list_load_game_ov2_paths() {
         0x0048_e140,
         inventory_updates::tes_spell_list_load_game_ov2(Ptr, u32)
     ))
+    .family_with_doubles(&FORMS)
     .with_paths(
         &[
             &[

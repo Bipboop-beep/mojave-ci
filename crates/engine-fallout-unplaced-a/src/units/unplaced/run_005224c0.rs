@@ -130,15 +130,7 @@ fn same_word(e: &mut Engine, this: u32, other: u32, getter: u32) -> bool {
 }
 
 fn word_of(e: &mut Engine, object: u32, getter: u32) -> u32 {
-    let object = Ptr::new(object);
-    match getter {
-        0x0052_24c0 => fn_005224c0(e, object),
-        0x0052_24e0 => fn_005224e0(e, object),
-        0x0052_2500 => fn_00522500(e, object),
-        0x0052_2520 => fn_00522520(e, object),
-        0x0052_2540 => fn_00522540(e, object),
-        _ => e.call(getter, &args![object]).u32(),
-    }
+    e.call(getter, &args![object]).u32()
 }
 
 // Translated from 00522590 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -228,7 +220,7 @@ pub fn fn_00522590(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
             return true;
         }
     }
-    let condition = fn_00522560(e, Ptr::new(weapon), 0);
+    let condition = e.call(0x0052_2560, &args![weapon, 0u32]).u32();
     e.mem.u32(base + 0x364) != condition
 }
 

@@ -35,8 +35,6 @@ image! {
     }
 }
 
-/// `0059bb30` (`thiscall`): the effect's magic target.
-const GET_MAGIC_TARGET: u32 = 0x0059_bb30;
 /// The `Setting` whose value the timer must exceed (`011d1ba4`).
 const SETTING_THRESHOLD: u32 = 0x011d_1ba4;
 /// The `Setting` whose value is passed to the image-space trigger (`011cf834`).
@@ -151,8 +149,8 @@ pub fn concussion_effect_update(e: &mut Engine, this: Ptr<ConcussionEffect>, sec
     let timer = x87_load32(e.get(this, ConcussionEffect::fTimer));
     let timer = x87_store32(x87_add(timer, x87_m32(seconds)));
     e.set(this, ConcussionEffect::fTimer, timer);
-    let actor = if e.call(GET_MAGIC_TARGET, &args![this]).u32() != 0 {
-        let target = e.call(GET_MAGIC_TARGET, &args![this]).u32();
+    let actor = if crate::forms::unplaced_a_005::read_word_24(e, this) != 0 {
+        let target = crate::forms::unplaced_a_005::read_word_24(e, this);
         typed_call!(
             crate::magic::FAMILY,
             0x0082_2b40,

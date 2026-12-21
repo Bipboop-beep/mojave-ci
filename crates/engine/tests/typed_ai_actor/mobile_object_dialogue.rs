@@ -486,6 +486,7 @@ fn mobile_object_dialogue_conversation_end_and_stop() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_4250, dialogue::stop_current_dialogue(Ptr<_>)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .common()
         .inputs(&[Input::Of(STOP)])
         .setup(|e, case| {
@@ -584,6 +585,7 @@ fn mobile_object_dialogue_conversation_starts() {
         0x0093_4fd0,
         dialogue::start_conversation(Ptr<_>, Ptr<_>, u32, u32, u32, u32, u8, u32, u32, u32) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
     .inputs(&[Input::Of(START)])
     .setup(|e, case| {
@@ -748,6 +750,7 @@ const GAME_TIMES: &[[u32; 4]] = &[
 #[test]
 fn mobile_object_dialogue_said_once() {
     Diff::new(entry!(0x0093_5920, dialogue::add_said_once(Ptr<_>, u32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .common()
         .goes_by_address(&[0x005e_3fa0])
         .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 0xd])])
@@ -786,6 +789,7 @@ fn mobile_object_dialogue_said_once() {
         0x0093_5a40,
         dialogue::said_once_holds(Ptr<_>, u32) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
     .goes_by_address(&[0x005e_3fa0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag])
@@ -816,6 +820,7 @@ fn mobile_object_dialogue_said_once() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0093_5ae0, dialogue::expire_said_once(Ptr<_>)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .common()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -878,6 +883,7 @@ fn mobile_object_dialogue_sound_callbacks() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_5d90, dialogue::voice_done_callback(u32, u8)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .common()
         .goes_by_address(&[0x005e_3fa0])
         .inputs(&[Input::Of(CALLBACKS)])
@@ -1117,6 +1123,7 @@ fn mobile_object_dialogue_activator_heading_and_state() {
         0x0093_6b20,
         dialogue::talking_activator_update(Ptr<_>, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
     .inputs(&[Input::Of(ACTIVATOR)])
     .setup(|e, case| {

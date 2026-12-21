@@ -2203,6 +2203,7 @@ fn script_commands_p4_pick_idle() {
     Diff::new(
         entry!(0x005c_b0c0, commands::b::script_pick_idle_function(commands::ScriptArgs) -> bool),
     )
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[
         0x008d_8520,
@@ -2279,6 +2280,7 @@ fn script_commands_p4_play_idle_and_vats() {
     Diff::new(
         entry!(0x005c_b2d0, commands::b::script_play_idle_function(commands::ScriptArgs) -> bool),
     )
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x008d_8520, 0x0055_9450, 0x0084_e3a0, 0x0068_15c0])
     .goes_by_address(&[0x0049_85f0, 0x00ec_43fb])

@@ -34,6 +34,7 @@ fn actor_p3_hits() {
         0x0089_9200,
         actor_p3::fn_00899200(Ptr<Actor>, u8, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0052_4c40, 0x004b_dcc0])
     .in_world(0x0089_9200, &[Arg::This, Arg::Byte, Arg::Byte])
     .run()
@@ -157,6 +158,7 @@ fn actor_p3_kill_and_resurrect() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0089_fb80, actor_p3::fn_0089fb80(Ptr<Actor>, u8)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .in_world(0x0089_fb80, &[Arg::This, Arg::Byte])
         .control_words(&[MAIN_THREAD])
         .run()

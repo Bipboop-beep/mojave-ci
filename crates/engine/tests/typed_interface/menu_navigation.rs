@@ -5758,6 +5758,7 @@ fn trait_select_menu_do_gamepad_paths() {
 #[test]
 fn vatsmenu_update_point_subtract_paths() {
     Diff::new(entry!(0x007f_4f30, menu_navigation::vatsmenu_update_point_subtract(u32) -> u8))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&INTERFACE)
         .with_paths(
             &[

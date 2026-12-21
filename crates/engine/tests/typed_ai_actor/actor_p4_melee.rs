@@ -934,6 +934,7 @@ fn actor_p4_melee_explosion_push() {
 fn actor_p4_melee_swing() {
     const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
     Diff::new(entry!(0x008a_e660, actor_melee::melee_swing(Ptr, u8) -> bool))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x0068_90b0, 0x0064_5c20])
         .goes_by_address(&[0x004b_5820, 0x0052_4c40, 0x0051_4410, 0x0083_7520])
         .on_world(

@@ -239,6 +239,7 @@ fn animation_task_data_handle_mob_message_paths() {
         0x008c_8910,
         process_tasks::animation_task_data_handle_mob_message(Ptr, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&AI)
     .with_paths(
         &[
@@ -1293,6 +1294,7 @@ fn middlehighprocess_test_reference_call_paths() {
     Diff::new(
         entry!(0x0092_2960, process_tasks::middlehighprocess_test_reference_call(u32, u32) -> bool),
     )
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -2027,6 +2029,7 @@ fn high_process_set_sound_handle_paths() {
 #[test]
 fn highprocess_construct_paths() {
     Diff::new(entry!(0x008e_5100, process_tasks::highprocess_construct(Ptr, Ptr) -> Ptr))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&AI)
         .family(&LEAVES)
         .with_paths(
@@ -2068,6 +2071,7 @@ fn high_process_add_talkedto_actor_paths() {
         0x008e_d400,
         process_tasks::high_process_add_talkedto_actor(Ptr, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&AI)
     .with_paths(
         &[&[
@@ -2738,6 +2742,7 @@ fn highprocess_test_reference_flag_4000_paths() {
     Diff::new(
         entry!(0x008e_3ea0, process_tasks::highprocess_test_reference_flag_4000(Ptr) -> bool),
     )
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&AI)
     .family(&LEAVES)
     .with_paths(
@@ -3174,6 +3179,7 @@ fn modifierlist_update_actor_value_info_paths() {
         0x0093_7380,
         process_tasks::modifierlist_update_actor_value_info(Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .with_paths(
         &[
             &[Arguments(&[Sample(0), Zero])],

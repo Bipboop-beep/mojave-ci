@@ -25,7 +25,6 @@ const FLOAT_180: u32 = 0x0106_b158;
 
 /// Callees.
 const RANGE_CALL: u32 = 0x0069_67f0;
-const LIST_ELEMENT: u32 = 0x005e_eda0;
 const POINT_TEST: u32 = 0x006c_3570;
 const SEGMENTS_CROSS: u32 = 0x006b_a010;
 const TRIANGLE_TEST: u32 = 0x0069_7730;
@@ -333,7 +332,7 @@ pub fn on_listed_triangle(e: &mut Engine, this: Ptr, point: Ptr) -> bool {
             }
             let limit = constant(e, FLOAT_180);
             let list = e.mem.u32(this.addr().wrapping_add(8)).wrapping_add(0x20);
-            let slot = e.call(LIST_ELEMENT, &args![list, index]).u32();
+            let slot = crate::forms::unplaced_a_005::short_element(e, list, index);
             let triangle = u32::from(e.mem.u16(slot));
             let mesh = e.mem.u32(this.addr());
             let hit = e

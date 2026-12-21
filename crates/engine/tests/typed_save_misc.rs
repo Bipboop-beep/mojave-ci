@@ -1688,6 +1688,7 @@ fn global_data_0084c490() {
         0x0084c490,
         global_data::bgs_save_load_global_data_save_location_data(u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0043_6aa0,

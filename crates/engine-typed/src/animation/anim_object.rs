@@ -1157,7 +1157,6 @@ pub fn set_transform_scale(e: &mut Engine, this: Ptr, scale: f32) {
 const SEQUENCE_TYPE_SLOT: u32 = 0x0119_77e0;
 const SEQUENCE_TYPE_CATEGORY: u32 = 0x0119_77e4;
 const SEQUENCE_TYPE_NAME: u32 = 0x0119_77d8;
-const SEQUENCE_CYCLE_TYPE: u32 = 0x0059_bb30;
 const SEQUENCE_MORPH_COMPATIBLE: u32 = 0x00a3_0c80;
 const PIPBOY_QUERY_OBJECT: u32 = 0x011d_e45c;
 const MENU_ID_PIPBOY_WAIT: u32 = 0x40c;
@@ -1662,7 +1661,7 @@ pub fn start_group_ov2(e: &mut Engine, this: Ptr, sequence: Ptr, group: u16, slo
     ))
     .i32();
     let replaced_in_place = (state != 0
-        && e.call(SEQUENCE_CYCLE_TYPE, &args![sequence]).u32() == 0)
+        && crate::forms::unplaced_a_005::read_word_24(e, sequence) == 0)
         || (engine_core::abi::RetVal::into_ret(typed_call!(
             crate::ai::FAMILY,
             0x0080_41a0,
@@ -4404,7 +4403,7 @@ fn add_animation_body(
         crate::ai_queries::queries::held_package(e, crate::word_as(kf))
     );
     if (3..=0x10).contains(&sequence_type)
-        && e.call(SEQUENCE_CYCLE_TYPE, &args![new_sequence]).u32() == 2
+        && crate::forms::unplaced_a_005::read_word_24(e, new_sequence) == 2
     {
         typed_call!(
             crate::pathing::FAMILY,
@@ -4573,7 +4572,6 @@ fn add_animation_body(
 const QUEUED_MODEL_COUNTER: u32 = 0x011c_56e8;
 const SEQUENCE_SCALED_TIME: u32 = 0x004e_ec60;
 const SEQUENCE_STEP_FLAG: u32 = 0x011e_0783;
-const GROUP_PLAY_NOTES: u32 = 0x005f_2b60;
 const ACTOR_GET_ANIM_GROUP: u32 = 0x0089_7910;
 const RTTI_ACCUM_CONTROLLER: u32 = 0x011f_36ec;
 const RTTI_CAST_TARGET: u32 = 0x011f_36fc;
@@ -5214,7 +5212,7 @@ fn update_slot_stage(
     let a = this.addr();
     match category {
         0 | 1 => {
-            if e.call(SEQUENCE_CYCLE_TYPE, &args![sequence]).u32() == 0 {
+            if crate::forms::unplaced_a_005::read_word_24(e, sequence) == 0 {
                 loop {
                     let action = e.mem.i32(action_at(this, slot));
                     if action >= 1 {
@@ -6043,9 +6041,6 @@ fn play_slot_notes(
         && scaled_before != current
     {
         let group = typed_call!(FAMILY, 0x0048_f7f0, sequence_group(e, Ptr::new(sequence)));
-        e.call(
-            GROUP_PLAY_NOTES,
-            &args![group, actor, scaled_before, current, sequence],
-        );
+        engine_core::typed_call!(crate::forms::FAMILY, 0x005f_2b60, crate::forms::unplaced_a_005::creature_notes_misc::anim_group_play_notes(e, crate::word_as(group), crate::word_as(actor), crate::word_as(scaled_before), crate::word_as(current), crate::word_as(sequence)));
     }
 }

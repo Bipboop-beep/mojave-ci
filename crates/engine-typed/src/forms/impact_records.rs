@@ -419,7 +419,6 @@ const FORM_NAME_SLOTS: [(u8, u32); 40] = [
 ];
 const FORM_TYPE_WEATHER: u8 = 0x35;
 const FULL_NAME: u32 = 0x30;
-const GET_CRITICAL_EFFECT: u32 = 0x0051f4d0;
 const GET_PROJECTILE: u32 = 0x00525a90;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const HUNDRED: u32 = 0x0101_7a40;
@@ -449,7 +448,6 @@ const ITEM_CHANGE_HAS_MOD_EFFECT_ACTIVE_OV2: u32 = 0x004b_da70;
 const JAM_SETTING_TABLE: u32 = 0x0119_b26c;
 const LANGUAGE_NAMES: u32 = 0x0118_8f84;
 const LAST_SNAPPED_OBJECT: u32 = 0x011c_6320;
-const APPEND_FACE_DATA: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LOCAL_BLOCK_SIZE: u32 = 0xC0;
 const LOCAL_CONTROLLER_ANGLES: u32 = 0x70;
@@ -625,7 +623,6 @@ const SETTING_WALKING_SPREAD_PENALTY: u32 = 0x011c_f654;
 const SETTING_WEAP_STRENGTH_REQ_PENALTY: u32 = 0x011c_e534;
 const SETTING_WOBBLE_TO_SKILL_CONVERSION: u32 = 0x011c_f7f8;
 const SET_FLOAT_AT_0X10: u32 = 0x0062_1b20;
-const SET_SCOPE_EFFECT: u32 = 0x0051f570;
 const SHELL_CASING_MODEL: u32 = 0x1D0;
 const SHELL_CASING_NODE_NAME: u32 = 0x0102_cb00;
 const SLOTS: u32 = 0x1c;
@@ -670,7 +667,6 @@ const VATS_SPECIAL_DATA: u32 = 0x370;
 const WEAPON_DAMAGE_FIGURE: u32 = 0x0064_5380;
 const WEAPON_FIELD_11C: u32 = 0x11c;
 const WEAPON_GET_ATTACK_ANIM_GROUP: u32 = 0x0051_e2a0;
-const WEAPON_GET_ATTACK_ANIM_GROUP_2: u32 = 0x0051_f5f0;
 const WEAPON_GET_CLIP_ROUNDS: u32 = 0x004f_e160;
 const WEAPON_GET_MOD_EFFECT_VALUE: u32 = 0x004b_cf60;
 const WEAPON_GET_NUM_PROJECTILES: u32 = 0x0052_5b20;
@@ -5639,7 +5635,7 @@ pub fn tes_object_weap_init_item(e: &mut Engine, this: Ptr<TesObjectWeap>) {
     .addr();
     if id != 0 {
         let (form, id) = resolve_form_reference(e, this, id, TYPE_TES_EFFECT_SHADER);
-        e.call(SET_SCOPE_EFFECT, &args![this, form]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f570, crate::forms::unplaced_a_005::weapons::set_word_218(e, crate::word_as(this), crate::word_as(form)));
         if engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0051_f550,
@@ -5651,7 +5647,7 @@ pub fn tes_object_weap_init_item(e: &mut Engine, this: Ptr<TesObjectWeap>) {
             report_missing_reference(e, this, id, MESSAGE_SCOPE_EFFECT);
         }
     }
-    let id = e.call(GET_CRITICAL_EFFECT, &args![this]).u32();
+    let id = engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f4d0, crate::forms::unplaced_a_005::weapons::word_at_1cc(e, crate::word_as(this)));
     if id != 0 {
         let (form, id) = resolve_form_reference(e, this, id, TYPE_SPELL_ITEM);
         engine_core::typed_call!(
@@ -5663,7 +5659,7 @@ pub fn tes_object_weap_init_item(e: &mut Engine, this: Ptr<TesObjectWeap>) {
                 crate::word_as(form)
             )
         );
-        if e.call(GET_CRITICAL_EFFECT, &args![this]).u32() == 0 {
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f4d0, crate::forms::unplaced_a_005::weapons::word_at_1cc(e, crate::word_as(this))) == 0 {
             report_missing_reference(e, this, id, MESSAGE_SPELL_ITEM);
         }
     }
@@ -8706,7 +8702,7 @@ pub fn tes_race_get_face_gen_data(
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), item);
-                e.call(APPEND_FACE_DATA, &args![data + 0xe4, slot]);
+                crate::forms::unplaced_a_005::prepend(e, data + 0xe4, slot);
             });
             let mut extra = engine_core::typed_call!(crate::havok::FAMILY, 0x0062_4700, crate::havok::unplaced_a_006::island_entities_array(e, crate::word_as(item)); registers item).u32();
             while extra != 0
@@ -8717,7 +8713,7 @@ pub fn tes_race_get_face_gen_data(
                 extra = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, extra));
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), part);
-                    e.call(APPEND_FACE_DATA, &args![data + 0xe4, slot]);
+                    crate::forms::unplaced_a_005::prepend(e, data + 0xe4, slot);
                 });
             }
         }
@@ -9211,7 +9207,7 @@ pub fn combat_formulas_get_weapon_shots_per_second(
         };
         shots_per_second = to_float(attack_speed as f64 * rate);
     } else if !animations.is_null() {
-        let mut group = e.call(WEAPON_GET_ATTACK_ANIM_GROUP_2, &args![weapon]).u32();
+        let mut group = engine_core::typed_call!(crate::forms::FAMILY, 0x0051_f5f0, crate::forms::unplaced_a_005::weapons::byte_at_11d(e, crate::word_as(weapon)));
         if group == 0xff {
             group = 0x20;
         }
