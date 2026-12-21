@@ -234,28 +234,28 @@ pub fn update(e: &mut Engine, this: Ptr) {
                     typed_call!(crate::pathing::FAMILY, 0x006e_2620, crate::pathing::requests::request_dtor(e, crate::word_as(request)));
                 }
 
-                if e.mem.u8(this.addr() + 0x32) != 0 {
+                if e.mem.u8(this.addr() + 0x31) != 0 {
                     let elapsed = f64::from(typed_call!(crate::cell_refs::FAMILY, 0x0043_5e00, crate::cell_refs::reference_updates::extradataobjects_query(e, crate::word_as(t + HOLDING_TIMER))));
                     if elapsed < e.global::<f64>(HALF_DOUBLE) {
                         if !(typed_call!(super::FAMILY, 0x0097_fb20, super::fields::combatcontroller_read_u8_at_71(e, crate::word_as(combat_state))) != 0) {
-                            e.mem.set_u8(this.addr() + 0x31, u8::from(true,
+                            e.mem.set_u8(this.addr() + 0x32, u8::from(true,
                             ));
-                            e.mem.set_u8(this.addr() + 0x32, u8::from(false,
+                            e.mem.set_u8(this.addr() + 0x31, u8::from(false,
                             ));
                         }
                     } else {
-                        e.mem.set_u8(this.addr() + 0x32, u8::from(false,
+                        e.mem.set_u8(this.addr() + 0x31, u8::from(false,
                         ));
                     }
                 }
-                if (e.mem.u8(this.addr() + 0x31) != 0)
+                if (e.mem.u8(this.addr() + 0x32) != 0)
                     && (typed_call!(super::FAMILY, 0x008d_7f80, super::process_actions::highprocess_test_clock(e, crate::word_as(t + HOLDING_TIMER)))
                         || f64::from(typed_call!(crate::cell_refs::FAMILY, 0x0043_5e00, crate::cell_refs::reference_updates::extradataobjects_query(e, crate::word_as(t + HOLDING_TIMER))))
                             > e.global::<f64>(ONE_DOUBLE))
                 {
-                    e.mem.set_u8(this.addr() + 0x32, u8::from(false,
-                    ));
                     e.mem.set_u8(this.addr() + 0x31, u8::from(false,
+                    ));
+                    e.mem.set_u8(this.addr() + 0x32, u8::from(false,
                     ));
 
                     let seen = typed_call!(super::FAMILY, 0x0097_fb20, super::fields::combatcontroller_read_u8_at_71(e, crate::word_as(combat_state)));
@@ -445,7 +445,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
                         {
                             return;
                         }
-                        e.mem.set_u8(this.addr() + 0x32, u8::from(true,
+                        e.mem.set_u8(this.addr() + 0x31, u8::from(true,
                         ));
                         let position = e.vcall(attacker, SLOT_POSITION, &args![]).u32();
                         copy_words(e, position, t + DODGE_START_LOCATION, 3);
@@ -475,7 +475,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
                 typed_call!(super::FAMILY, 0x008d_7f40, super::methods::highprocess_update_clock(e, crate::word_as(t + HOLDING_TIMER), crate::word_as(wait)));
             }
             6 | 7 => {
-                e.mem.set_u8(this.addr() + 0x31, u8::from(false,
+                e.mem.set_u8(this.addr() + 0x32, u8::from(false,
                 ));
                 if (typed_call!(super::FAMILY, 0x008b_3b90, super::actor_pathing::is_pathing_failed(e, crate::word_as(attacker))) != 0) {
                     if !(typed_call!(super::FAMILY, 0x008b_3960, super::actor_pathing::is_path_valid(e, crate::word_as(attacker))) != 0) {
@@ -511,7 +511,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
                 }
             }
             3 | 4 | 5 | 8 => {
-                e.mem.set_u8(this.addr() + 0x31, u8::from(false,
+                e.mem.set_u8(this.addr() + 0x32, u8::from(false,
                 ));
                 let mut stop = false;
                 let mut force = false;

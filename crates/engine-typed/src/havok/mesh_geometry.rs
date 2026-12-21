@@ -3969,7 +3969,7 @@ pub fn plate_mass(
         };
         let weights = e.mem.u32(areas);
         let mut total = 0.0f32;
-        for face in 0..count as u32 {
+        for face in 0..count.max(0) as u32 {
             let pivot = vertex(e, face, 1);
             let first_edge = sub(vertex(e, face, 2), pivot);
             let second_edge = sub(vertex(e, face, 0), pivot);
@@ -3987,7 +3987,7 @@ pub fn plate_mass(
             total = to_float(f64::from(weight) + f64::from(total));
         }
         let mass_q = x87_quiet(mass);
-        for face in 0..count as u32 {
+        for face in 0..count.max(0) as u32 {
             for word in 0..3 {
                 let corner = vertex(e, face, word);
                 store4(e, corners + 0x10 * word, corner);

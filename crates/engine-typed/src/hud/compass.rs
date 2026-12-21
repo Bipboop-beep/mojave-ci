@@ -647,6 +647,7 @@ pub fn update_compass(
             }
         }
         if !sneaking {
+            let marker = e.mem.u32(record + 4);
             if changed {
                 let data = e.mem.u32(record);
                 let jip_name = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
@@ -712,8 +713,7 @@ pub fn update_compass(
             let active = !changed && travel && distance < radius_squared;
             if !active {
                 e.with_stack(8, |e, state| {
-                    let reference = e.mem.u32(record + 4);
-                    e.mem.set_u32(state.addr(), reference);
+                    e.mem.set_u32(state.addr(), marker);
                     e.mem.set_u8(state.addr() + 4, 0);
                     e.mem.set_u8(state.addr() + 5, location_changed);
                     typed_call!(
@@ -952,17 +952,21 @@ pub fn update_compass(
             vats = next_node(e, vats);
             continue;
         }
+        let actor = e.mem.u32(record);
         if e.call(PROCESS_OF, &args![actor]).u32() == 0 {
             vats = next_node(e, vats);
             continue;
         }
+        let actor = e.mem.u32(record);
         let process = e.call(PROCESS_OF, &args![actor]).u32();
         if e.call(PROCESS_ACTIVE, &args![process]).u8() == 0 {
             vats = next_node(e, vats);
             continue;
         }
+        let actor = e.mem.u32(record);
         let first_value = e.vcall(actor + 0xa4, SLOT_VALUE, &args![0x31u32]).u32();
         let second_value = if first_value == 0 {
+            let actor = e.mem.u32(record);
             e.vcall(actor + 0xa4, SLOT_VALUE, &args![0x30u32]).u32()
         } else {
             0

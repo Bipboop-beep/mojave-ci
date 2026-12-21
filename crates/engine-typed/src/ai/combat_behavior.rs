@@ -4466,7 +4466,7 @@ pub fn combat_group_find_target_near_location(
             )
         });
         if limit > distance {
-            return actor;
+            return Ptr::new(e.mem.u32(target.addr()));
         }
     }
     Ptr::<()>::NULL

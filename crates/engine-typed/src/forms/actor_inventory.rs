@@ -2562,7 +2562,7 @@ fn split_extra_list(e: &mut Engine, source: u32) -> u32 {
 
 fn trim_extra_lists(e: &mut Engine, entry: u32, total: u32) {
     let mut list = e.mem.u32(entry);
-    if list == 0 || list_item(e, list) == 0 {
+    if list == 0 {
         return;
     }
     while total < e.call(LIST_COUNT_NONNULL, &args![list]).u32() {

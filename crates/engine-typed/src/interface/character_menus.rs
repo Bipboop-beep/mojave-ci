@@ -8377,7 +8377,7 @@ pub fn is_surgery_window_open(e: &mut Engine, this: Ptr) -> bool {
         e.mem.set_u32(cursor + 4, x87_store32(f64::from(y)));
         let distance = engine_core::typed_call!(crate::pathing::FAMILY, 0x0058_9850, crate::pathing::point::length_2d(e, crate::word_as(cursor)); registers cursor).f64();
 
-        f64::from(radius).partial_cmp(&distance) != Some(std::cmp::Ordering::Less)
+        f64::from(radius) >= distance
     })
 }
 

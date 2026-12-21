@@ -309,7 +309,6 @@ pub fn hotkeys_wheel_update_hotkey_list(e: &mut Engine, this: Ptr) {
                     continue;
                 }
                 let entry = e.mem.u32(entries.wrapping_add(4 * index));
-                let tile = hotkey_tile(e, this, index);
                 if entry != 0 {
                     typed_call!(
                         crate::extra_data::FAMILY,
@@ -344,6 +343,7 @@ pub fn hotkeys_wheel_update_hotkey_list(e: &mut Engine, this: Ptr) {
                         0x00a0_1860,
                         crate::dispatch::text_traits::lookup(e, crate::word_as(HOTKEY_ICON_NAME))
                     );
+                    let tile = hotkey_tile(e, this, index);
                     set_string(e, tile, icon_trait, path);
                     let assigned = engine_core::typed_call!(
                         crate::dispatch::FAMILY,
@@ -353,6 +353,7 @@ pub fn hotkeys_wheel_update_hotkey_list(e: &mut Engine, this: Ptr) {
                             crate::word_as(HOTKEY_ASSIGNED_NAME)
                         )
                     );
+                    let tile = hotkey_tile(e, this, index);
                     set_trait_from_int(e, tile, assigned, 1);
                     let count = e.mem.u32(entry.wrapping_add(4)) as i32;
                     if count > 1 {
@@ -386,6 +387,7 @@ pub fn hotkeys_wheel_update_hotkey_list(e: &mut Engine, this: Ptr) {
                         );
                     }
                     let shown = e.mem.u32(text);
+                    let tile = hotkey_tile(e, this, index);
                     set_string(e, tile, TRAIT_STRING, shown);
                 } else {
                     let assigned = engine_core::typed_call!(
@@ -396,7 +398,9 @@ pub fn hotkeys_wheel_update_hotkey_list(e: &mut Engine, this: Ptr) {
                             crate::word_as(HOTKEY_ASSIGNED_NAME)
                         )
                     );
+                    let tile = hotkey_tile(e, this, index);
                     set_trait_from_int(e, tile, assigned, 0);
+                    let tile = hotkey_tile(e, this, index);
                     set_string(e, tile, TRAIT_STRING, EMPTY_STRING);
                 }
             }

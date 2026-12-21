@@ -124,6 +124,7 @@ pub fn grenade_aim(e: &mut Engine, p: Ptr, out: Ptr, from: Ptr) -> bool {
     if ok {
         copy_point(e, aim.addr(), out.addr());
         if !explosion.is_null() {
+            let origin = PointArg::load(e, from.addr());
             ok = safe_landing(e, p, projectile, explosion, enemy, origin);
         }
     }

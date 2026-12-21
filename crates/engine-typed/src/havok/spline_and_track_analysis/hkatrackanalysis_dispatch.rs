@@ -15,16 +15,12 @@ fn take_float(e: &mut Engine, cursor: &mut u32) -> u32 {
 // Typed from 00e4f640
 pub fn track_analysis_recompose(e: &mut Engine, analysis: Ptr, transforms: u32, floats: u32) {
     let analysis = analysis.addr();
-    let track_count = e.mem.u32(analysis);
-    let float_count = e.mem.u32(analysis + 4);
-    let masks = e.mem.u32(analysis + 8);
-    let float_masks = e.mem.u32(analysis + 0xc);
     let mut clear_cursor = e.mem.u32(analysis + 0x10);
     let mut set_cursor = e.mem.u32(analysis + 0x18);
-    let mut nonzero_cursor = e.mem.u32(analysis + 0x14);
-    let mut zero_cursor = e.mem.u32(analysis + 0x1c);
 
-    for track in 0..track_count {
+    let mut track = 0;
+    while track < e.mem.u32(analysis) {
+        let masks = e.mem.u32(analysis + 8);
         let word = u32::from(e.mem.u16(masks.wrapping_add(track.wrapping_mul(2))));
         let flags = word >> 6;
         let out = transforms.wrapping_add(track.wrapping_mul(0x30));
@@ -96,9 +92,14 @@ pub fn track_analysis_recompose(e: &mut Engine, analysis: Ptr, transforms: u32, 
                 e.mem.set_u32(out + 0x20 + lane * 4, bits);
             }
         }
+        track += 1;
     }
 
-    for index in 0..float_count {
+    let mut nonzero_cursor = e.mem.u32(analysis + 0x14);
+    let mut zero_cursor = e.mem.u32(analysis + 0x1c);
+    let mut index = 0;
+    while index < e.mem.u32(analysis + 4) {
+        let float_masks = e.mem.u32(analysis + 0xc);
         let mask = e.mem.u16(float_masks.wrapping_add(index.wrapping_mul(2)));
         let cursor = if mask == 0 {
             &mut zero_cursor
@@ -108,5 +109,6 @@ pub fn track_analysis_recompose(e: &mut Engine, analysis: Ptr, transforms: u32, 
         let bits = take_float(e, cursor);
         e.mem
             .set_u32(floats.wrapping_add(index.wrapping_mul(4)), bits);
+        index += 1;
     }
 }
