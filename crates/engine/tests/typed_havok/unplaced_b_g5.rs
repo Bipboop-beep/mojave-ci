@@ -403,6 +403,8 @@ fn unplaced_b_g5_convex_vertices_threads_and_forwarder() {
                 .set_i32(src + 4, if case.word(0) == 4 { 0 } else { 3 });
             vec![shape, src]
         })
+        // Rebuilding the planes uses the same in-place finite square root.
+        .ignore_calls(&[0x00ed_2808, 0x00ec_605d])
         .run()
         .assert_same();
 

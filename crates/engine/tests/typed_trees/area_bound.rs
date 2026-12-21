@@ -348,7 +348,6 @@ fn area_bound_copy_box() {
 /// first.
 fn of_two_vectors(diff: Diff) -> Diff {
     diff.trees()
-        .ignore_calls(IN_PLACE)
         .inputs(&[Input::Flag, Input::F32, Input::F32, Input::F32, Input::F32])
         .float_sweep(FLOAT_SWEEP)
         .setup(|e, case| {

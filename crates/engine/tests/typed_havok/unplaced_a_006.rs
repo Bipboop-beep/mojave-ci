@@ -1285,8 +1285,6 @@ fn loaded_area_bound_update_builds_six_wall_box_and_scans_lists() {
         });
         vec![this]
     })
-    // The vector min/max helpers use the three addresses directly.
-    .ignore_calls(&[0x0068_15c0])
     .run()
     .assert_same();
 }
@@ -1547,8 +1545,6 @@ fn loaded_area_bound_check_islands_filters_deduplicates_and_warps() {
         });
         vec![this, bounds, groups]
     })
-    // The vector min/max helpers use the three addresses directly.
-    .ignore_calls(&[0x0068_15c0])
     .run()
     .assert_same();
 }
@@ -2057,8 +2053,6 @@ fn loaded_area_bound_warp_body_covers_jip_seam_group_and_single_x87_paths() {
         } = setup_warp_body(e, s);
         vec![this, if s == 0 { 0 } else { reference }, out]
     })
-    // The vector min/max helpers use the three addresses directly.
-    .ignore_calls(&[0x0068_15c0])
     .run()
     .assert_same();
 }
@@ -2070,6 +2064,7 @@ fn aabb_include_point_updates_min_and_max() {
         unplaced_a_006::aabb_include_point(Ptr, u32)
     ))
     .family(&HAVOK)
+    .family(&leaf::LEAVES)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(FLOAT_BITS)])
     .setup(|e, case| {
@@ -2085,8 +2080,6 @@ fn aabb_include_point_updates_min_and_max() {
         e.mem.set_u32(point + 12, case.word(0));
         vec![this, point]
     })
-    // The vector min/max helpers use the three addresses directly.
-    .ignore_calls(&[0x0068_15c0])
     .run()
     .assert_same();
 }

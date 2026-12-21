@@ -235,6 +235,7 @@ fn unplaced_b_g5_static_floats_and_simd() {
     // 00fb6bd0: -log(2.0 * pi) / 2.0 across all 5 x87 control words
     Diff::new(entry!(0x00fb_6bd0, s::init_half_neg_log_two_pi()))
         .family(&crt::CRT)
+        .translation_calls_plainly(&[0x00ec_a9b8, 0x00ed_bafe])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {

@@ -1101,14 +1101,20 @@ fn include(e: &mut Engine, boxes: Boxes) {
 // Typed from 006285e0
 /// `hkVector4::setMin4` (`thiscall(this, first, second)`, `RET 8`).
 pub fn set_minimum(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
-    let result = minps(maths::load(e, first.addr()), maths::load(e, second.addr()));
+    let second_at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, second));
+    let right = maths::load(e, second_at);
+    let first_at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, first));
+    let result = minps(maths::load(e, first_at), right);
     maths::store(e, this.addr(), result);
 }
 
 // Typed from 00628640
 /// `hkVector4::setMax4` (`thiscall(this, first, second)`, `RET 8`).
 pub fn set_maximum(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
-    let result = maxps(maths::load(e, first.addr()), maths::load(e, second.addr()));
+    let second_at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, second));
+    let right = maths::load(e, second_at);
+    let first_at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, first));
+    let result = maxps(maths::load(e, first_at), right);
     maths::store(e, this.addr(), result);
 }
 
