@@ -199,13 +199,20 @@ fn position_of(e: &mut Engine, reference: u32) -> [f32; 3] {
     [e.mem.f32(at), e.mem.f32(at + 4), e.mem.f32(at + 8)]
 }
 
+/// Each coordinate difference is stored as a float before the vector is read again.
+fn point_delta(a: f32, b: f32) -> f32 {
+    use engine_core::x87::x87_m32;
+    f32::from_bits(x87_store32(x87_sub(
+        x87_load32(a.to_bits()),
+        x87_m32(b.to_bits()),
+    )))
+}
+
 /// The squared distance `|from - to|`: `00439ef0`'s differences, `004a7290`'s `(x*x + y*y) + z*z`
 /// (each a float), then `std::abs` (`00408840`, by its typed call: `fabs` stays the C runtime's).
 fn distance_squared(e: &mut Engine, from: [f32; 3], to: [f32; 3]) -> f32 {
-    let x = from[0] - to[0];
-    let y = from[1] - to[1];
-    let z = from[2] - to[2];
-    let squared = (x * x + y * y) + z * z;
+    let delta = core::array::from_fn(|i| point_delta(from[i], to[i]).to_bits());
+    let squared = f32::from_bits(engine_core::x87::x87_dot3_store32(delta, delta));
     typed_call!(
         pathing::FAMILY,
         0x0040_8840,
@@ -363,9 +370,9 @@ pub fn player_marker(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn compass_angle(e: &mut Engine, x1: f32, y1: f32, z1: f32, x2: f32, y2: f32, z2: f32) -> f32 {
     let direction = e.with_stack(12, |e, difference| {
         let at = difference.addr();
-        e.mem.set_f32(at + 8, z1 - z2);
-        e.mem.set_f32(at + 4, y1 - y2);
-        e.mem.set_f32(at, x1 - x2);
+        e.mem.set_f32(at + 8, point_delta(z1, z2));
+        e.mem.set_f32(at + 4, point_delta(y1, y2));
+        e.mem.set_f32(at, point_delta(x1, x2));
         narrow(f64::from(engine_core::typed_call!(
             crate::forms::FAMILY,
             0x004b_1550,

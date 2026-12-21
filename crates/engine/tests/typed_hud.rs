@@ -334,6 +334,7 @@ fn compass_angle_diff() {
         Input::Of(&[0, 0x4049_0fdb, 0xc049_0fdb, 0x40c9_0fdb, 0x3f00_0000]),
     ])
     .float_sweep(64)
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .setup(|e, case| {
         world(e);
         heading_of(e);

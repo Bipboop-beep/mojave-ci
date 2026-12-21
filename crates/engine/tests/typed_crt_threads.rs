@@ -613,7 +613,9 @@ fn error_mode(e: &mut Engine, mode: u32) {
 fn nmsg_write() {
     Diff::new(entry!(0x00ed_290c, threads::nmsg_write(u32)))
         .common()
-        .expect_stops(|case| case.word(0) == 0x7b && (case.word(1) == 2 || case.word(1) == 3))
+        .expect_stops(|case| {
+            case.word(0) == LONG_MESSAGE && (case.word(1) == 2 || case.word(1) == 3)
+        })
         .inputs(&[
             Input::Of(&[0x02, 0xff, 0xfc, 0x1e, 0x7b, 0x7a]),
             Input::Of(&[2, 0, 1, 3]),
@@ -641,9 +643,11 @@ fn nmsg_write_strcpy_s_fails() {
     Diff::new(entry!(0x00ed_290c, threads::nmsg_write(u32)))
         .goes_by_address(&members)
         .max_calls(MAX_CALLS)
-        .expect_stops(|case| case.word(3) != 0 || case.word(0) == 0x7b)
+        .expect_stops(|case| {
+            case.word(0) == LONG_MESSAGE || (case.word(0) == 0x02 && case.word(3) != 0)
+        })
         .inputs(&[
-            Input::Of(&[0x02, 0x7b]),
+            Input::Of(&[0x02, 0x7b, LONG_MESSAGE]),
             Input::Of(&[2, 3]),
             Input::Of(&[0x20, 0, 0x104]),
             Input::Of(&[0, 0x22]),
