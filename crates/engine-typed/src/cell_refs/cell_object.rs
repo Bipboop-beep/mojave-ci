@@ -1,3 +1,5 @@
+use crate::cell_refs::cell_state::loaded_data;
+use crate::cell_refs::cell_state::loaded_part;
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleList;
 #[allow(unused_imports)]
@@ -152,19 +154,6 @@ pub(crate) const LIST_PUSH_FRONT: u32 = 0x005a_e3d0;
 /// `BSSimpleList` operations: remove the item whose address is passed, and
 /// insert after a node; and `pop front` (removes the head).
 pub(crate) const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
-
-/// The address of the embedded sub-object `field` of a loaded-data block.
-pub(crate) fn loaded_part<U>(
-    loaded: Ptr<LoadedCellData>,
-    field: Field<LoadedCellData, Inline<U>>,
-) -> Ptr {
-    loaded.byte_add(field.off)
-}
-
-/// The cell's `pLoadedData`.
-pub(crate) fn loaded_data(e: &Engine, this: Ptr<TESObjectCELL>) -> Ptr<LoadedCellData> {
-    e.get(this, TESObjectCELL::pLoadedData).cast()
-}
 
 /// Calls a list operation that takes the address of an item
 /// (`BSSimpleList::AddHead`, `Remove`, `InsertAfter`): the game passes the

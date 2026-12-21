@@ -165,7 +165,7 @@ fn setting_float(e: &mut Engine, setting: u32) -> f32 {
 }
 
 /// The form's type, the byte at +4 (`00401170`).
-fn form_type(e: &mut Engine, form: u32) -> u32 {
+pub(crate) fn form_type(e: &mut Engine, form: u32) -> u32 {
     u32::from(e.mem.u8(form.wrapping_add(4)))
 }
 
@@ -180,7 +180,7 @@ fn is_big_endian(e: &mut Engine) -> bool {
 }
 
 /// `memcpy(to, from, n)`, the game's wrapper (`00401460`).
-fn copy_memory(e: &mut Engine, to: u32, from: u32, n: u32) {
+pub(crate) fn copy_memory(e: &mut Engine, to: u32, from: u32, n: u32) {
     typed_call!(
         crt::FAMILY,
         0x0040_1460,
@@ -199,13 +199,13 @@ pub(super) fn faction_list_head(this: u32) -> u32 {
 }
 
 /// The item of a list node.
-pub(super) fn node_item(e: &mut Engine, node: u32) -> u32 {
+pub(crate) fn node_item(e: &mut Engine, node: u32) -> u32 {
     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     e.mem.u32(slot)
 }
 
 /// The node after `node`.
-pub(super) fn node_next(e: &mut Engine, node: u32) -> u32 {
+pub(crate) fn node_next(e: &mut Engine, node: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
 }
 

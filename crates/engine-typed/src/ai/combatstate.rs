@@ -1,3 +1,11 @@
+use crate::ai::combat_coordination::constant_bits;
+use crate::ai::combat_coordination::location_target;
+use crate::ai::combat_coordination::location_target as current_location_target;
+use crate::ai::combat_coordination::member;
+use crate::ai::combat_coordination::setting_bits;
+use crate::ai::combat_coordination::setting_value;
+use crate::ai::combat_coordination::state_controller;
+use crate::ai::combat_decisions::negative_max_bits;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, NiPoint3};
 use engine_core::x87::x87_step;
@@ -310,16 +318,6 @@ const FILL_BYTES: u32 = 0x0040_3d30;
 /// `CombatState::ClearCoverLocation` (Xbox PDB, `009a03d0`).
 const CLEAR_COVER_LOCATION: u32 = 0x009a_03d0;
 
-/// `-FLT_MAX` as the exe builds it (`FLD FLT_MAX`, `FCHS`), as bits.
-fn negative_max_bits(e: &Engine) -> u32 {
-    x87_quiet_bits(e.global::<u32>(MAX_FLOAT)) ^ 0x8000_0000
-}
-
-/// A float constant pushed through `FLD`/`FSTP`, as bits.
-fn constant_bits(e: &Engine, addr: u32) -> u32 {
-    x87_quiet_bits(e.global::<u32>(addr))
-}
-
 /// The address of a `Setting`'s value (`00403e20`).
 fn setting_value_address(e: &mut Engine, setting: u32) -> u32 {
     typed_call!(
@@ -329,18 +327,6 @@ fn setting_value_address(e: &mut Engine, setting: u32) -> u32 {
     )
     .into_ret()
     .u32()
-}
-
-/// A `Setting`'s value loaded with `FLD` and pushed with `FSTP`, as bits.
-fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
-    let value = setting_value_address(e, setting);
-    x87_quiet_bits(e.mem.u32(value))
-}
-
-/// A `Setting`'s value as `FLD` loads it for a comparison.
-fn setting_value(e: &mut Engine, setting: u32) -> f32 {
-    let value = setting_value_address(e, setting);
-    e.mem.f32(value)
 }
 
 /// The word a `CombatTimeStamp` local holds after `00435de0` stored `bits`
@@ -370,10 +356,6 @@ fn game_time_bits(e: &mut Engine) -> u32 {
     .into_ret()
     .f32()
     .to_bits()
-}
-
-fn state_controller(e: &Engine, this: Ptr<CombatState>) -> u32 {
-    e.get(this, CombatState::pCombatController)
 }
 
 fn attacker(e: &mut Engine, this: Ptr<CombatState>) -> u32 {
@@ -459,16 +441,11 @@ fn random_float_bits(e: &mut Engine, low_bits: u32, high_bits: u32) -> u32 {
 }
 
 /// Copies `count` words from `from` to `to`.
-fn copy_words(e: &mut Engine, to: u32, from: u32, count: u32) {
+pub(crate) fn copy_words(e: &mut Engine, to: u32, from: u32, count: u32) {
     for i in 0..count {
         let word = e.mem.u32(from + 4 * i);
         e.mem.set_u32(to + 4 * i, word);
     }
-}
-
-/// The address of member `off` of the state.
-fn member(this: Ptr<CombatState>, off: u32) -> u32 {
-    this.addr().wrapping_add(off)
 }
 
 // Typed from 00997cf0
@@ -989,11 +966,6 @@ pub fn fn_00997cf0(e: &mut Engine, this: Ptr<CombatState>) {
         }
     }
     e.set(this, CombatState::pLastTarget, target);
-}
-
-/// `pLocationTarget`, re-read.
-fn current_location_target(e: &Engine, this: Ptr<CombatState>) -> Ptr<CombatLocationTarget> {
-    Ptr::new(e.get(this, CombatState::pLocationTarget))
 }
 
 /// The location-target part of `00997cf0` (`pLocationTarget` is set).
@@ -4898,11 +4870,6 @@ fn threat_at(e: &mut Engine, point: u32, mover: u32, travel_time: f32) -> bool {
     .f64();
     let zero: f64 = e.global(ZERO_DOUBLE);
     threat > zero
-}
-
-/// `CombatLocationTarget` at `pLocationTarget`.
-fn location_target(e: &Engine, this: Ptr<CombatState>) -> Ptr<CombatLocationTarget> {
-    Ptr::new(e.get(this, CombatState::pLocationTarget))
 }
 
 // ---- Batch n025: `0099e190` --------------------------------------------------------------

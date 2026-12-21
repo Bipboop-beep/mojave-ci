@@ -1,3 +1,5 @@
+use crate::interface::character_menus::node_item;
+use crate::interface::character_menus::walk_list;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -18,23 +20,6 @@ const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const SOUND_STOP: u32 = 0x00ad_88f0;
 const SOUND_RELEASE: u32 = 0x00ad_8d10;
 const EXIT_SOUND: u32 = 0x0107_767c;
-
-/// The items of the list from `node` while it is not empty (`008256d0`), as the code
-/// walks them: `visit` gets each node; it answers false to stop.
-fn walk_list(e: &mut Engine, mut node: u32, mut visit: impl FnMut(&mut Engine, u32) -> bool) {
-    while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
-        if !visit(e, node) {
-            return;
-        }
-        node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
-    }
-}
-
-/// The item of a list node (the word its slot holds).
-fn node_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(slot)
-}
 
 // Typed from 007e1980
 /// `SurgeryMenu::Close`: nothing without the menu's tile.

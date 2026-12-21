@@ -1,3 +1,7 @@
+use crate::interface::character_menus::node_item as item_of;
+use crate::interface::hotkeys_wheel::through_x87 as fld_fstp;
+use crate::interface::loading_menu::set_tile_int as set_int;
+use crate::interface::loading_menu::tile_value as get_float;
 use engine_core::prelude::*;
 use engine_core::types::BSStringT;
 use engine_core::x87::x87_step;
@@ -291,15 +295,6 @@ const TRAIT_X: u32 = 0xfa1;
 const TRAIT_Y: u32 = 0xfa2;
 const TRAIT_FADE: u32 = 0x1772;
 
-/// `FLD float; FSTP float`: a copy through the FPU quiets a signalling NaN.
-fn fld_fstp(value: f32) -> f32 {
-    if value.is_nan() {
-        f32::from_bits(value.to_bits() | 0x0040_0000)
-    } else {
-        value
-    }
-}
-
 /// `FISTP qword` with truncation: NaN and out-of-range values give the
 /// "integer indefinite" `i64::MIN`.
 fn fistp_truncate(value: f32) -> i64 {
@@ -317,16 +312,6 @@ fn menu_object(e: &Engine) -> u32 {
 /// `pTiles[index]`: the tile pointer at `this + 0x28 + 4 * index`.
 fn tile_of(e: &Engine, this: u32, index: u32) -> u32 {
     e.mem.u32(this + 0x28 + 4 * index)
-}
-
-fn get_float(e: &mut Engine, tile: u32, id: u32) -> f32 {
-    typed_call!(
-        crate::dispatch::FAMILY,
-        0x00a0_11b0,
-        crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(id))
-    )
-    .into_ret()
-    .f32()
 }
 
 /// The menu tile's `max_menu_width` trait (`id`), read at `site` (`0x7A9AEE`: the room for the text;
@@ -349,19 +334,6 @@ fn set_float(e: &mut Engine, tile: u32, id: u32, value: f32, flag: bool) {
             crate::word_as(id),
             crate::word_as(value),
             crate::word_as(flag)
-        )
-    );
-}
-
-fn set_int(e: &mut Engine, tile: u32, id: u32, value: u32) {
-    typed_call!(
-        crate::dispatch::FAMILY,
-        0x0070_0320,
-        crate::dispatch::tile::set_int(
-            e,
-            crate::word_as(tile),
-            crate::word_as(id),
-            crate::word_as(value)
         )
     );
 }
@@ -2468,12 +2440,6 @@ pub fn fn_007aa720(e: &mut Engine, choices: u32, object: u32) -> bool {
         }
         true
     })
-}
-
-/// The item of a list node: the word at the address `006815c0` returns.
-fn item_of(e: &mut Engine, node: u32) -> u32 {
-    let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(slot)
 }
 
 /// Copies the value of a setting object into the 0x104-byte buffer.

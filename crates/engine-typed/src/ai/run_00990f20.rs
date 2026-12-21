@@ -1,3 +1,4 @@
+use crate::ai::projectile::float_global;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -65,11 +66,6 @@ const COLOR_BLUE_FACTOR: u32 = 0x0108_aff0;
 const RADIUS_PADDING: u32 = 0x0102_f070;
 /// `2.0` (`float`): arrow size.
 const ARROW_SIZE: u32 = 0x0101_62c0;
-
-/// A float global as `FLD`/`FSTP` copies it.
-fn float_global(e: &Engine, address: u32) -> f32 {
-    x87_quiet(e.global::<f32>(address))
-}
 
 fn group_count(e: &mut Engine, manager: u32) -> u32 {
     typed_call!(

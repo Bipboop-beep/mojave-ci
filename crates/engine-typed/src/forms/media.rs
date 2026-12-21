@@ -58,7 +58,7 @@ const NEXT_TRACK_TIME: u32 = 0x011d_d37c;
 const MEDIA_SET_TIME: u32 = 0x011c_a9fc;
 
 /// The high byte of the x87 status word after `FCOM st0, operand`.
-fn fcom(st0: f64, operand: f64) -> u8 {
+pub(crate) fn fcom(st0: f64, operand: f64) -> u8 {
     if st0.is_nan() || operand.is_nan() {
         0x45
     } else if st0 < operand {

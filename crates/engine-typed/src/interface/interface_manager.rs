@@ -1,3 +1,4 @@
+use crate::interface::caravan_menu_play::float_trait as tile_get_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -457,7 +458,7 @@ fn tile_set_int(e: &mut Engine, tile: u32, trait_id: u32, value: u32) {
     );
 }
 
-fn tile_set_float(e: &mut Engine, tile: u32, trait_id: u32, value: f32) {
+pub(crate) fn tile_set_float(e: &mut Engine, tile: u32, trait_id: u32, value: f32) {
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_12d0,
@@ -3339,17 +3340,6 @@ fn idle_pick(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut IdleState)
         idle_release(e, this, state);
     }
     idle_enter_leave(e, this, state);
-}
-
-/// `Tile::GetValue(tile, trait)` as the `double` it is read as in `ST0`.
-fn tile_get_float(e: &mut Engine, tile: u32, trait_id: u32) -> f64 {
-    typed_call!(
-        crate::dispatch::FAMILY,
-        0x00a0_11b0,
-        crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(trait_id))
-    )
-    .into_ret()
-    .f64()
 }
 
 /// The release of the button: the menu under the pointer is told (slot

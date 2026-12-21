@@ -13,6 +13,15 @@
 //! **Which thread.** Main and the loaders' threads (`Load`, `InitItem`). No floats.
 
 use super::{conditions, object, tesform, unplaced_members, FAMILY};
+use crate::forms::actor_base_data::form_type as type_of;
+use crate::forms::actor_base_data::node_next;
+use crate::forms::component_members::item_slot as node_item;
+use crate::forms::entry_point_function::operator_new;
+use crate::forms::entry_point_function::result_script as link_to;
+use crate::forms::perk::form_id;
+use crate::forms::ragdoll::name_slot as array_element;
+use crate::forms::terminal::cast;
+use crate::forms::tesform::is_temporary as form_temporary;
 use crate::{ai, crt, dispatch, extra_data, interface, magic, multibound, scene, scripts};
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
@@ -219,35 +228,6 @@ fn word_at_0(e: &mut Engine, at: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, at))
 }
 
-/// A form's id (`0084e3a0`).
-fn form_id(e: &mut Engine, form: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form))
-}
-
-/// A list node's item address (`006815c0`).
-fn node_item(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node))
-}
-
-/// A list node's next (`00726070`).
-fn node_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
-}
-
-/// `operator new`.
-fn operator_new(e: &mut Engine, size: u32) -> u32 {
-    typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, size)).addr()
-}
-
-/// `__RTDynamicCast(form, 0, TESForm, target, 0)`.
-fn cast(e: &mut Engine, form: u32, target: u32) -> u32 {
-    typed_call!(
-        crt::FAMILY,
-        0x00ec_43fb,
-        crt::rtti::rt_dyn_cast(e, form, 0u32, TYPE_TES_FORM, target, 0u32)
-    )
-}
-
 /// `GetFile(-1)`.
 fn file_of(e: &mut Engine, form: u32) -> u32 {
     typed_call!(FAMILY, 0x0048_4e60, tesform::get_file(e, form, -1))
@@ -286,16 +266,6 @@ fn form_flag_test(e: &mut Engine, form: u32) -> u8 {
     .u8()
 }
 
-/// The temporary form test (`004077c0`, in place: flag 0x4000 of the word at +8).
-fn form_temporary(e: &mut Engine, form: u32) -> bool {
-    e.mem.u32(form.wrapping_add(8)) & FLAG_TEMPORARY != 0
-}
-
-/// The form type (`00401170`, in place: the byte at +4).
-fn type_of(e: &mut Engine, form: u32) -> u32 {
-    u32::from(e.mem.u8(form.wrapping_add(4)))
-}
-
 /// An empty list at `at` (`0096a2d0`, in place: its two words zeroed).
 fn empty_list(e: &mut Engine, at: u32) {
     e.mem.set_u32(at, 0);
@@ -323,15 +293,6 @@ fn at_0x18(e: &mut Engine, object: u32) -> u32 {
         scripts::FAMILY,
         0x0050_0940,
         scripts::run::plus_18(e, Ptr::new(object))
-    )
-}
-
-/// The conversation data's 'Link To' list (`00413f40`, +8).
-fn link_to(e: &mut Engine, data: u32) -> u32 {
-    typed_call!(
-        extra_data::FAMILY,
-        0x0041_3f40,
-        extra_data::records::plane_center(e, data)
     )
 }
 
@@ -1051,15 +1012,6 @@ pub fn clear_data(e: &mut Engine, this: u32) {
         )
         .addr();
     }
-}
-
-/// An array's element address (`00877a30`).
-fn array_element(e: &mut Engine, array: u32, index: u32) -> u32 {
-    typed_call!(
-        leaf::FAMILY,
-        0x0087_7a30,
-        leaf::array_element(e, array, index)
-    )
 }
 
 /// The array's element removed (`00486b80`).

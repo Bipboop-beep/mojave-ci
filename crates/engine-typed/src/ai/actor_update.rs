@@ -394,7 +394,7 @@ pub(super) fn list_item(e: &mut Engine, node: u32) -> u32 {
     e.mem.u32(at)
 }
 
-pub(super) fn list_next(e: &mut Engine, node: u32) -> u32 {
+pub(crate) fn list_next(e: &mut Engine, node: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
 }
 

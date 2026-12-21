@@ -1810,7 +1810,7 @@ pub fn fn_009b1450(e: &mut Engine, this: Ptr) -> bool {
 }
 
 /// FLD/FSTP quiets a signaling single-precision NaN without changing its payload.
-fn quiet_f32(value: f32) -> f32 {
+pub(crate) fn quiet_f32(value: f32) -> f32 {
     let bits = value.to_bits();
     f32::from_bits(
         if bits & 0x7f80_0000 == 0x7f80_0000 && bits & 0x007f_ffff != 0 {

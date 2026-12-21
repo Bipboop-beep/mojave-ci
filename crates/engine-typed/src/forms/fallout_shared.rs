@@ -2273,7 +2273,7 @@ fn seen_distance(e: &mut Engine) -> f64 {
 /// The step toward a neighbouring cell along one axis: -1 when `position` is within the seen
 /// distance of the low edge, 1 when it is within it of the high edge (the exe's compares, NaN
 /// included), else 0.
-fn edge_step(e: &mut Engine, position: u32, low: u32, high: u32) -> i32 {
+pub(crate) fn edge_step(e: &mut Engine, position: u32, low: u32, high: u32) -> i32 {
     let below = x87_sub(x87_load32(position), seen_distance(e));
     let low = x87_load32(low);
     if !(low < below || low.is_nan() || below.is_nan()) {

@@ -274,7 +274,7 @@ fn store_words(e: &mut Engine, at: u32, words: &[u32]) {
 }
 
 /// Whether `file` must swap what it reads (`00401680`).
-fn file_swaps(e: &Engine, file: u32) -> bool {
+pub(crate) fn file_swaps(e: &Engine, file: u32) -> bool {
     e.mem.u8(file.wrapping_add(FILE_SWAPPED_AT)) != 0
 }
 

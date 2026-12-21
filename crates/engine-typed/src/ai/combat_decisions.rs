@@ -1171,7 +1171,7 @@ fn movement_vcall(e: &mut Engine, this: Ptr<CombatController>, slot: u32, words:
     }
 }
 
-fn negative_max_bits(e: &Engine) -> u32 {
+pub(crate) fn negative_max_bits(e: &Engine) -> u32 {
     x87_quiet_bits(e.global::<u32>(MAX_FLOAT)) ^ 0x8000_0000
 }
 

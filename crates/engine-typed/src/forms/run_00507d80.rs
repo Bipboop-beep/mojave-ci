@@ -1,3 +1,4 @@
+use crate::forms::media::fcom;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -11,21 +12,6 @@ const SCALE_011C84F8: u32 = 0x011c_84f8;
 const FACTOR_FLOOR_01026998: u32 = 0x0102_6998;
 /// The `float` at `01026994` (0.33) `005082b0` raises its factor to.
 const FACTOR_RAISED_01026994: u32 = 0x0102_6994;
-
-/// The high byte of the x87 status word (`FNSTSW AX`, then `AH`) after
-/// `FCOM st0, operand`: C0 (`0x01`) when `st0 < operand`, C3 (`0x40`) when
-/// equal, nothing when greater, C0 | C2 | C3 (`0x45`) when unordered.
-fn fcom(st0: f64, operand: f64) -> u8 {
-    if st0.is_nan() || operand.is_nan() {
-        0x45
-    } else if st0 < operand {
-        0x01
-    } else if st0 == operand {
-        0x40
-    } else {
-        0x00
-    }
-}
 
 /// The parity flag after `TEST AH, mask` (set when the masked byte has an
 /// even number of 1 bits), which `JP` / `JNP` test.

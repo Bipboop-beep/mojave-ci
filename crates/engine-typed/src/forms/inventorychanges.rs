@@ -1,4 +1,8 @@
 use super::inventory_changes::{list_item, list_next};
+use crate::forms::actor_inventory::entry_number;
+use crate::forms::actor_inventory::reference_base_form;
+use crate::forms::actor_inventory::with_item_slot;
+use crate::forms::inventory_changes::delete_item_change;
 use engine_core::prelude::*;
 use engine_core::types::NiTMap;
 use engine_core::x87::x87_step;
@@ -109,11 +113,6 @@ pub(crate) const CONTAINER_HAS_FORM: u32 = 0x0048_1eb0;
 pub(crate) const PACKAGE_OBJECT_TYPE_FROM_FORM: u32 = 0x0067_9ba0;
 pub(crate) const FORM_LIST_HEAD: u32 = 0x0050_0940;
 
-/// An entry's number (`ItemChange::iNumber`).
-fn entry_number(e: &mut Engine, entry: u32) -> i32 {
-    e.get(Ptr::<ItemChange>::new(entry), ItemChange::iNumber)
-}
-
 /// More type descriptors and getters used by the third session:
 /// `TESObjectARMO`, `TESLevItem`, the weapon form test `0047bcf0` (flag bit
 /// 7 at +0x100 clear) and `TESBipedModelForm::GetPlayable` (Xbox PDB).
@@ -175,22 +174,6 @@ fn new_item_change(e: &mut Engine, form: u32, number: u32) -> u32 {
         .u32()
 }
 
-/// `delete item` of an `ItemChange` through `004459e0(item, 1)`, nothing for
-/// null.
-fn delete_item_change(e: &mut Engine, item: u32) {
-    if item != 0 {
-        typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0044_59e0,
-            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
-                e,
-                crate::word_as(item),
-                crate::word_as(1u32)
-            )
-        );
-    }
-}
-
 /// Calls a list method that takes the address of an item word
 /// (`list->Method(&item)`).
 fn list_call_with_item(e: &mut Engine, method: u32, list: u32, item: u32) {
@@ -219,21 +202,6 @@ fn new_extra_list(e: &mut Engine) -> u32 {
     )
     .into_ret()
     .u32()
-}
-
-/// Calls `body` with the address of a 4-byte slot holding `item` (the
-/// `&item` the list methods take).
-fn with_item_slot<R>(e: &mut Engine, item: u32, body: impl FnOnce(&mut Engine, u32) -> R) -> R {
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), item);
-        body(e, slot.addr())
-    })
-}
-
-/// The base object of a reference (`007af430`; the map names it
-/// `BGSSaveFormBuffer::GetForm` because of folding).
-fn reference_base_form(e: &mut Engine, reference: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
 }
 
 /// The extra data list of a reference (`005d43c0`).

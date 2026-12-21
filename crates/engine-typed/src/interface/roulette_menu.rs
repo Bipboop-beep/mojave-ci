@@ -308,7 +308,7 @@ fn casino_model_path(e: &mut Engine, index: u32) -> u32 {
 }
 
 /// `0045a5e0(path)` on the loader at `011c3b3c`.
-fn release_model(e: &mut Engine, path: u32) {
+pub(crate) fn release_model(e: &mut Engine, path: u32) {
     let loader = e.global::<u32>(MODEL_LOADER);
     typed_call!(
         crate::cell_refs::FAMILY,

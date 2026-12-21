@@ -156,7 +156,7 @@ fn word_at_20(e: &mut Engine, this: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this))
 }
 
-pub(super) fn item_of(e: &mut Engine, node: u32) -> u32 {
+pub(crate) fn item_of(e: &mut Engine, node: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node))
 }
 

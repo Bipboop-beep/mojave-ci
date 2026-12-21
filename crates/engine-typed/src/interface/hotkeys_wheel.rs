@@ -85,7 +85,7 @@ const EMPTY_STRING: u32 = 0x0101_1584;
 
 /// A `float` copied through `FLD` / `FSTP`: a signaling NaN comes out quiet.
 #[inline]
-pub(super) fn through_x87(value: f32) -> f32 {
+pub(crate) fn through_x87(value: f32) -> f32 {
     if value.is_nan() {
         f32::from_bits(value.to_bits() | 0x0040_0000)
     } else {
@@ -95,7 +95,7 @@ pub(super) fn through_x87(value: f32) -> f32 {
 
 /// The tile of hotkey `index` (the pointer array has no bounds check).
 #[inline]
-fn hotkey_tile(e: &Engine, this: Ptr, index: u32) -> u32 {
+pub(crate) fn hotkey_tile(e: &Engine, this: Ptr, index: u32) -> u32 {
     e.mem.u32(
         this.addr()
             .wrapping_add(TILES)

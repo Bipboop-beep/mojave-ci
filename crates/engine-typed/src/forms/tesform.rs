@@ -204,7 +204,7 @@ pub(super) fn list_next(e: &mut Engine, node: u32) -> u32 {
 }
 
 /// Whether a node holds no item and no next node.
-pub(super) fn list_node_empty(e: &mut Engine, node: u32) -> bool {
+pub(crate) fn list_node_empty(e: &mut Engine, node: u32) -> bool {
     typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
 }
 
@@ -222,7 +222,7 @@ pub(super) fn is_big_endian(e: &mut Engine) -> bool {
 }
 
 /// Whether the form is temporary (`004077c0`: flag 0x4000).
-fn is_temporary(e: &mut Engine, form: u32) -> bool {
+pub(crate) fn is_temporary(e: &mut Engine, form: u32) -> bool {
     e.mem.u32(form.wrapping_add(8)) & FLAG_TEMPORARY != 0
 }
 

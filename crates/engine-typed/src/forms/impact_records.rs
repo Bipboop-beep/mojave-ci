@@ -2423,7 +2423,7 @@ fn snap_geometry(
     changed
 }
 
-fn stage_at(
+pub(crate) fn stage_at(
     e: &Engine,
     data: Ptr<DestructibleObjectData>,
     index: u32,

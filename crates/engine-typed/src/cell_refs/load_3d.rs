@@ -152,7 +152,7 @@ fn local(frame: Ptr, ebp_offset: u32) -> u32 {
 }
 
 /// What the `NiPointer` at `slot` holds (`00559450`).
-pub(super) fn held(e: &mut Engine, slot: u32) -> u32 {
+pub(crate) fn held(e: &mut Engine, slot: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
 }
 

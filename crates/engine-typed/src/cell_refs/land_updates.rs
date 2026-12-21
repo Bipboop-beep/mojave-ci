@@ -1,3 +1,9 @@
+use crate::cell_refs::tesland::copy_words;
+use crate::cell_refs::tesland::ni_point3;
+use crate::cell_refs::tesland::read_words;
+use crate::cell_refs::tesland::write_words;
+use crate::cell_refs::world_terrain::element;
+use crate::cell_refs::world_terrain::loaded_data;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -120,38 +126,6 @@ const F64_2048: u32 = 0x0101_6968;
 /// constructors the vector constructor iterator calls.
 const NI_POINT3_CONSTRUCT: u32 = 0x0041_6870;
 
-// ---- Helpers ---------------------------------------------------------------
-
-/// `this->pLoadedData`.
-pub(crate) fn loaded_data(e: &Engine, this: Ptr<TESObjectLAND>) -> Ptr<LoadedLandData> {
-    e.get(this, TESObjectLAND::pLoadedData).cast()
-}
-
-/// Element `index` of an array of pointers.
-pub(crate) fn element(e: &Engine, array: Ptr, index: u32) -> u32 {
-    e.mem.u32(array.addr().wrapping_add(index.wrapping_mul(4)))
-}
-
-/// Reads `count` words at `at`.
-fn read_words(e: &Engine, at: u32, count: u32) -> Vec<u32> {
-    (0..count)
-        .map(|i| e.mem.u32(at.wrapping_add(4 * i)))
-        .collect()
-}
-
-/// Writes `words` at `at`.
-fn write_words(e: &mut Engine, at: u32, words: &[u32]) {
-    for (i, word) in words.iter().enumerate() {
-        e.mem.set_u32(at.wrapping_add(4 * i as u32), *word);
-    }
-}
-
-/// Copies `count` words from `from` to `to`.
-fn copy_words(e: &mut Engine, from: u32, to: u32, count: u32) {
-    let words = read_words(e, from, count);
-    write_words(e, to, &words);
-}
-
 /// Runs a constructor of a vector type on a temporary of `size` bytes and
 /// returns the words of the value it returns a pointer to.
 fn construct_words(e: &mut Engine, construct: u32, size: u32, arguments: &[u32]) -> Vec<u32> {
@@ -161,10 +135,6 @@ fn construct_words(e: &mut Engine, construct: u32, size: u32, arguments: &[u32])
         let result = e.call(construct, &words).u32();
         read_words(e, result, size / 4)
     })
-}
-
-fn ni_point3(e: &mut Engine, x: f32, y: f32, z: f32) -> Vec<u32> {
-    construct_words(e, NI_POINT3_CONSTRUCT, 12, &args![x, y, z])
 }
 
 // ---- Vertex, normal and colour readers --------------------------------------

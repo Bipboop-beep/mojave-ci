@@ -236,7 +236,7 @@ pub(super) fn point_words(e: &Engine, point: u32) -> [u32; 3] {
     [e.mem.u32(point), e.mem.u32(point + 4), e.mem.u32(point + 8)]
 }
 
-fn float_global(e: &Engine, address: u32) -> f32 {
+pub(crate) fn float_global(e: &Engine, address: u32) -> f32 {
     x87_quiet(e.global::<f32>(address))
 }
 

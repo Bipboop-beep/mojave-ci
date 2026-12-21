@@ -12,7 +12,7 @@ use crate::{ai, ai_queries, cell_refs, dispatch, game_update, save};
 use engine_core::prelude::*;
 use engine_core::typed::leaf;
 const PLAYER: u32 = 0x011d_ea3c;
-pub(super) fn parent(e: &mut Engine, reference: u32) -> u32 {
+pub(crate) fn parent(e: &mut Engine, reference: u32) -> u32 {
     typed_call!(
         ai_queries::FAMILY,
         0x008d_6f30,

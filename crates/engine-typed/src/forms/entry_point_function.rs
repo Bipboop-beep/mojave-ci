@@ -22,6 +22,7 @@
 //! values the unit only moves go through `FLD`/`FSTP` as in the exe, which quiets a signalling NaN.
 
 use super::{tesform, FAMILY};
+use crate::forms::effect_shader::file_swaps;
 use crate::{cell_refs, crt, extra_data, facegen, pathing, scripts};
 use engine_core::typed::leaf;
 use engine_core::x87::{
@@ -150,12 +151,12 @@ const NO_LEVELED_LIST_NAMED: u32 = 0x0104_63a8;
 const NO_LEVELED_LIST_ID: u32 = 0x0104_6360;
 
 /// `operator new`.
-fn operator_new(e: &mut Engine, size: u32) -> u32 {
+pub(crate) fn operator_new(e: &mut Engine, size: u32) -> u32 {
     typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, size)).addr()
 }
 
 /// `__RTDynamicCast(object, 0, source, target, 0)`.
-fn cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
+pub(crate) fn cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
     typed_call!(
         crt::FAMILY,
         0x00ec_43fb,
@@ -169,13 +170,8 @@ fn float_word(e: &Engine, at: u32) -> u32 {
 }
 
 /// The chunk's size (`00401660`).
-fn chunk_size(e: &Engine, file: u32) -> u32 {
+pub(crate) fn chunk_size(e: &Engine, file: u32) -> u32 {
     e.mem.u32(file.wrapping_add(FILE_CHUNK_SIZE_AT))
-}
-
-/// Whether `file` must swap what it reads (`00401680`).
-fn file_swaps(e: &Engine, file: u32) -> bool {
-    e.mem.u8(file.wrapping_add(FILE_SWAPPED_AT)) != 0
 }
 
 /// The `__alloca_probe_16` buffer for `size` bytes: the size rounded up to 16.
@@ -202,7 +198,7 @@ fn data_second_value(e: &mut Engine, data: u32) -> f64 {
 }
 
 /// An activate choice's result script (`00413f40`: +8).
-fn result_script(e: &mut Engine, data: u32) -> u32 {
+pub(crate) fn result_script(e: &mut Engine, data: u32) -> u32 {
     typed_call!(
         extra_data::FAMILY,
         0x0041_3f40,

@@ -1,3 +1,4 @@
+use crate::forms::impact_records::stage_at;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -58,16 +59,6 @@ layout! {
 pub(crate) const HUNDRED: u32 = 0x0101_7a40;
 /// `float -1.0`.
 pub(crate) const MINUS_ONE: u32 = 0x0101_2054;
-
-/// The stage pointer at `index` of the data's stage array (no range check).
-fn stage_at(
-    e: &Engine,
-    data: Ptr<DestructibleObjectData>,
-    index: u32,
-) -> Ptr<DestructibleObjectStage> {
-    let stages = e.get(data, DestructibleObjectData::pStagesArray);
-    Ptr::new(e.mem.u32(stages.addr().wrapping_add(index.wrapping_mul(4))))
-}
 
 // Typed from 00477970
 /// First stage whose health percentage is below `percentage` and whose explosion has a radius of at

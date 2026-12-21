@@ -13,7 +13,7 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 
 /// Frees the entry at the head of the list at `list` and removes the head
 /// until the list is empty.
-fn drain(e: &mut Engine, list: u32) {
+pub(crate) fn drain(e: &mut Engine, list: u32) {
     // The exe tests `list != 0` before every step; the address never
     // changes, so one test is the same.
     if list == 0 {

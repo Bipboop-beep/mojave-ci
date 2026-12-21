@@ -1,3 +1,5 @@
+use crate::ai::high_process_state::setting_float;
+use crate::ai::run_008caa70::copy_words;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, BSSimpleList, NiPoint3};
 use engine_core::x87::x87_step;
@@ -923,18 +925,6 @@ fn health_ratio(e: &mut Engine, this: Ptr<PlayerCharacter>) -> f64 {
     let current = e.vcall(owner, 0xc, &args![0x10u32]).f32() as f64;
     let maximum = e.vcall(owner, 0x20, &args![0x10u32]).f32() as f64;
     current / maximum
-}
-
-/// The float the settings getter returns for the setting object `setting`.
-fn setting_float(e: &mut Engine, setting: u32) -> f32 {
-    let value = typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    )
-    .into_ret()
-    .u32();
-    e.mem.f32(value)
 }
 
 /// Whether the x87 comparison of `a` with `b` is unordered (a NaN).
@@ -4470,7 +4460,7 @@ pub fn fn_0093df50(e: &mut Engine, this: Ptr<PlayerCharacter>) {
 const UPDATE_FRAME_LOCALS: u32 = 0x560;
 
 /// The address of the local at the (negative) frame offset `offset`.
-fn local(frame: u32, offset: i32) -> u32 {
+pub(crate) fn local(frame: u32, offset: i32) -> u32 {
     frame
         .wrapping_add(UPDATE_FRAME_LOCALS)
         .wrapping_add(offset as u32)
@@ -6267,7 +6257,7 @@ pub fn fn_009398d0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
 }
 
 /// The address `offset` bytes into the player.
-fn at(this: Ptr<PlayerCharacter>, offset: u32) -> u32 {
+pub(crate) fn at(this: Ptr<PlayerCharacter>, offset: u32) -> u32 {
     this.addr().wrapping_add(offset)
 }
 
@@ -7212,7 +7202,7 @@ fn wrap_angle(e: &mut Engine, angle: f32) -> f32 {
 }
 
 /// Truncates like `_ftol2_sse` (`00ec62c0`).
-fn truncate(e: &mut Engine, value: f64) -> i32 {
+pub(crate) fn truncate(e: &mut Engine, value: f64) -> i32 {
     typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,
@@ -13099,14 +13089,6 @@ fn matrix_point(e: &mut Engine, matrix: u32, out: u32, point: u32) -> u32 {
 /// `NiPoint3::NiPoint3(x, y, z)` (`00416870`) into `at`; returns `at`.
 fn point_new(e: &mut Engine, at: u32, x: f32, y: f32, z: f32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0041_6870, leaf::point3_new(e, at, x, y, z))
-}
-
-/// Copies `count` words from `source` to `destination`.
-fn copy_words(e: &mut Engine, destination: u32, source: u32, count: u32) {
-    for i in 0..count {
-        let word = e.mem.u32(source + 4 * i);
-        e.mem.set_u32(destination + 4 * i, word);
-    }
 }
 
 /// `matrix = matrix * other` through `NiMatrix3::operator*` (`0043f8d0`)

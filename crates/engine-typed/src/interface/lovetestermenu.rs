@@ -1,3 +1,4 @@
+use crate::interface::caravan_menu::array_size;
 use engine_core::abi::TailWords;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
@@ -169,11 +170,6 @@ fn player_value(e: &mut Engine, index: u32) -> i32 {
 /// The menu instance.
 fn menu(e: &Engine) -> u32 {
     e.mem.u32(MENU_INSTANCE)
-}
-
-/// `0044ddc0`: the size of a `BSSimpleArray` (its word +8).
-fn array_size(e: &mut Engine, array: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array))
 }
 
 /// `*006a7ad0(array, index)`: an element of a `BSSimpleArray`.

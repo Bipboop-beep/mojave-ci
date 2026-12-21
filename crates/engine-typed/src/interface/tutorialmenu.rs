@@ -1,3 +1,4 @@
+use crate::interface::hotkeys_wheel::through_x87;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -528,15 +529,6 @@ fn finish_create(e: &mut Engine, root: u32, start_message: &mut u32, with_button
         )
     );
     true
-}
-
-/// A `float` copied through `FLD` / `FSTP`: a signaling NaN comes out quiet.
-fn through_x87(value: f32) -> f32 {
-    if value.is_nan() {
-        f32::from_bits(value.to_bits() | 0x0040_0000)
-    } else {
-        value
-    }
 }
 
 /// This module's functions by address.

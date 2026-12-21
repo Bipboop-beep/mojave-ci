@@ -1,3 +1,7 @@
+use crate::cell_refs::object_refr::extra_list;
+use crate::cell_refs::object_refr::get_3d as node_of;
+use crate::cell_refs::scene_effects::base_form_of as base_form;
+use crate::cell_refs::scene_effects::jip_ash_pile_test;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -47,19 +51,6 @@ pub(crate) const SPRINTF: u32 = 0x00ec_623a;
 /// `TESObjectREFR::GetRefPersists` (translated later in this unit).
 pub(crate) const GET_REF_PERSISTS: u32 = 0x0056_53d0;
 
-/// JIP LN NVSE's ash pile test (step 3.9 G06, JIP's own: "Recognize custom ashpile
-/// activators") at `site`, the start of one of the exe's two compares of `refr`'s base form with
-/// the ash pile forms (`011ca27c`, `011ca280`): JIP's 14 bytes there test the base's ash pile
-/// bit instead. `Some(true)`: an ash pile (the compares' "equal" path), `Some(false)`: not one;
-/// `None` (the bit clear, or no handler): the exe's compares run. One load while JIP is not
-/// installed; the words are built after it.
-pub(crate) fn jip_ash_pile_test(e: &mut Engine, site: u32, refr: u32) -> Option<bool> {
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED == 0 {
-        return None;
-    }
-    e.site(site, &[refr]).map(|answer| answer & 0xff != 0)
-}
-
 /// `ExtraDataList` of a reference: `this + 0x44` (`005d43c0`).
 const GET_EXTRA_LIST: u32 = 0x005d_43c0;
 /// `cFormType`, the byte at `+4` of a form (`00401170`).
@@ -89,20 +80,6 @@ const GLOBAL_SAVE_LOAD: u32 = 0x011d_e45c;
 /// The zero `NiPoint3` the game keeps for "no bound".
 const ZERO_VECTOR: u32 = 0x011f_426c;
 
-fn extra_list(e: &mut Engine, refr: u32) -> u32 {
-    typed_call!(
-        crate::scripts::FAMILY,
-        0x005d_43c0,
-        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(refr))
-    )
-    .into_ret()
-    .u32()
-}
-
-fn base_form(e: &mut Engine, refr: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, refr))
-}
-
 fn form_type(e: &mut Engine, form: u32) -> u32 {
     typed_call!(
         crate::dispatch::FAMILY,
@@ -126,11 +103,6 @@ fn parent_cell(e: &mut Engine, refr: u32) -> u32 {
 /// `IsActor` (virtual at +0x100).
 fn is_actor(e: &mut Engine, refr: u32) -> bool {
     e.vcall(refr, 0x100, &args![]).bool()
-}
-
-/// The reference's node (virtual at +0x1d0).
-fn node_of(e: &mut Engine, refr: u32) -> u32 {
-    e.vcall(refr, 0x1d0, &args![]).u32()
 }
 
 /// Copies `words` dwords from `from` to `to`.

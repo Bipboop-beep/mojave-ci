@@ -1,3 +1,7 @@
+use crate::interface::caravan_menu::array_size as array_count;
+use crate::interface::hud_main_menu::x87_to_int as float_to_int;
+use crate::interface::loading_menu::setting_string as setting_text;
+use crate::interface::menu_selection::option_in as array_item;
 use engine_core::abi::TailWords;
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleArray;
@@ -602,17 +606,6 @@ fn tile_value(e: &mut Engine, tile: Ptr, trait_id: u32) -> f64 {
     .f64()
 }
 
-/// The text of the game setting object at `setting`.
-fn setting_text(e: &mut Engine, setting: u32) -> u32 {
-    typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3df0,
-        crate::game_update::readers::setting_string(e, crate::word_as(setting))
-    )
-    .into_ret()
-    .u32()
-}
-
 /// `Tile::AddUserTrait(name, -1)`: the trait id for a trait name.
 fn user_trait(e: &mut Engine, name: u32) -> u32 {
     typed_call!(
@@ -632,32 +625,6 @@ fn tile_of(e: &Engine, menu: Ptr<StartMenu>, index: u32) -> Ptr {
 /// A list box embedded in the menu.
 fn list_at(menu: Ptr<StartMenu>, offset: u32) -> Ptr<ListBoxLayout> {
     menu.byte_add(offset).cast()
-}
-
-/// `_ftol2_sse`: the integer the game truncates a value to.
-fn float_to_int(e: &mut Engine, value: f64) -> i32 {
-    typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_62c0,
-        crate::crt::math::ftol2_sse(e, value)
-    )
-    .into_ret()
-    .i32()
-}
-
-fn array_count(e: &mut Engine, array: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array))
-}
-
-/// `array[index]` of a `BSSimpleArray` of pointers: `00877a30` returns the
-/// element's address, the code then reads the pointer.
-fn array_item(e: &mut Engine, array: u32, index: u32) -> u32 {
-    let slot = typed_call!(
-        leaf::FAMILY,
-        0x0087_7a30,
-        leaf::array_element(e, array, index)
-    );
-    e.mem.u32(slot)
 }
 
 /// The controls object (`[011dea0c]` through `00877720`).

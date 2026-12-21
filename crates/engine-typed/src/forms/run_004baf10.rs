@@ -222,7 +222,7 @@ fn copied_float_bits(value: f32) -> u32 {
     }
 }
 
-fn pointer_get(e: &mut Engine, slot: u32) -> u32 {
+pub(crate) fn pointer_get(e: &mut Engine, slot: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
 }
 

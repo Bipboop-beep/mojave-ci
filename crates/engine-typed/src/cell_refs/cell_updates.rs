@@ -1,3 +1,10 @@
+use crate::cell_refs::cell_state::form_id;
+use crate::cell_refs::model_requests::ni_pointer_value as slot_get;
+use crate::cell_refs::node_next;
+use crate::cell_refs::scene_effects::base_form;
+use crate::cell_refs::scene_effects::cell_node_item as node_item;
+use crate::cell_refs::scene_effects::is_actor;
+use crate::cell_refs::scene_effects::reference_position;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -71,10 +78,6 @@ layout! {
         0xDC iLightingTemplateInheritanceFlags: u32,
     }
 }
-
-pub(crate) fn form_id(e: &mut Engine, form: Ptr) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form))
-}
 /// `printf`-style diagnostic output.
 const DEBUG_PRINT: u32 = 0x005b_5e40;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
@@ -128,12 +131,6 @@ const MESSAGE_INTERIOR_TOO_LARGE: u32 = 0x0102_ee68;
 const REFERENCE_SET_LOCATION: u32 = 0x0057_5830;
 const REFERENCE_SLOT_170: u32 = 0x170;
 
-fn base_form(e: &mut Engine, reference: Ptr) -> Ptr {
-    typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
-        .into_ret()
-        .ptr()
-}
-
 fn form_type(e: &mut Engine, form: Ptr) -> u32 {
     typed_call!(
         crate::dispatch::FAMILY,
@@ -169,11 +166,6 @@ fn child_node(e: &mut Engine, cell: Ptr<TESObjectCELL>, index: u32) -> u32 {
     )
     .into_ret()
     .u32()
-}
-
-fn is_actor(e: &mut Engine, reference: Ptr) -> bool {
-    e.vcall(reference.addr(), REFERENCE_SLOT_IS_ACTOR, &args![])
-        .bool()
 }
 
 /// The `ExtraDataList` of a reference (`this + 0x44`).
@@ -656,10 +648,6 @@ fn multi_bound_attach(
     }
     e.mem.set_u8(found_out.addr(), 1);
     !check_bounds || multiple
-}
-
-fn slot_get(e: &mut Engine, slot: Ptr) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
 }
 
 // Typed from 0054a070
@@ -1299,24 +1287,6 @@ fn first_node(e: &mut Engine, cell: Ptr<TESObjectCELL>) -> u32 {
         crate::ai::fields::playercharacter_member_address_at_ac(e, crate::word_as(cell))
     )
     .addr()
-}
-
-/// The reference a list node holds.
-fn node_item(e: &mut Engine, node: u32) -> Ptr {
-    let address = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    Ptr::new(e.mem.u32(address))
-}
-
-/// The node after `node`.
-fn node_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
-}
-
-/// The position of a reference: the address its virtual slot `0x1F4`
-/// answers (three floats).
-fn reference_position(e: &mut Engine, reference: Ptr) -> u32 {
-    e.vcall(reference.addr(), REFERENCE_SLOT_POSITION, &args![])
-        .u32()
 }
 
 /// Copies the three words of a vector.

@@ -23,7 +23,7 @@ fn cast_to_armo(e: &mut Engine, form: u32) -> u32 {
 }
 
 /// The word at the item address `006815c0` answers for `node`.
-fn node_item(e: &mut Engine, node: u32) -> u32 {
+pub(crate) fn node_item(e: &mut Engine, node: u32) -> u32 {
     let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     e.mem.u32(item)
 }

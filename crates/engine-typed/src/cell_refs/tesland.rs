@@ -204,7 +204,7 @@ fn element(e: &Engine, array: u32, index: u32) -> u32 {
 }
 
 /// Reads `count` words at `at`.
-pub(super) fn read_words(e: &Engine, at: u32, count: u32) -> Vec<u32> {
+pub(crate) fn read_words(e: &Engine, at: u32, count: u32) -> Vec<u32> {
     (0..count)
         .map(|i| e.mem.u32(at.wrapping_add(4 * i)))
         .collect()
@@ -212,14 +212,14 @@ pub(super) fn read_words(e: &Engine, at: u32, count: u32) -> Vec<u32> {
 
 /// Writes `words` at `at`.
 #[allow(clippy::cast_possible_truncation)] // a small index or quadrant, cut on purpose
-pub(super) fn write_words(e: &mut Engine, at: u32, words: &[u32]) {
+pub(crate) fn write_words(e: &mut Engine, at: u32, words: &[u32]) {
     for (i, word) in words.iter().enumerate() {
         e.mem.set_u32(at.wrapping_add(4 * i as u32), *word);
     }
 }
 
 /// Copies `count` words from `from` to `to`.
-pub(super) fn copy_words(e: &mut Engine, from: u32, to: u32, count: u32) {
+pub(crate) fn copy_words(e: &mut Engine, from: u32, to: u32, count: u32) {
     let words = read_words(e, from, count);
     write_words(e, to, &words);
 }
@@ -240,7 +240,7 @@ pub(super) fn construct_words(
     })
 }
 
-pub(super) fn ni_point3(e: &mut Engine, x: f32, y: f32, z: f32) -> Vec<u32> {
+pub(crate) fn ni_point3(e: &mut Engine, x: f32, y: f32, z: f32) -> Vec<u32> {
     construct_words(e, NI_POINT3_CONSTRUCT, 12, &args![x, y, z])
 }
 

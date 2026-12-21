@@ -1,3 +1,6 @@
+use crate::forms::actor_base_data::node_next;
+use crate::forms::tesform::list_node_empty as node_is_empty;
+use crate::forms::unplaced_members::item as node_item;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -51,20 +54,6 @@ fn list_of_forms(e: &mut Engine, form: u32) -> u32 {
     )
     .into_ret()
     .u32()
-}
-
-fn node_is_empty(e: &mut Engine, node: u32) -> bool {
-    typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
-}
-
-/// The item (a `TESForm *`) of a node, read through its address.
-fn node_item(e: &mut Engine, node: u32) -> u32 {
-    let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(at)
-}
-
-fn node_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
 }
 
 // Typed from 0058fd40

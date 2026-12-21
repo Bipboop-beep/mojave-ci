@@ -307,7 +307,7 @@ fn actor_heading(e: &mut Engine, this: Ptr<H>) -> f64 {
     e.vcall(actor, ACTOR_SLOT_GET_HEADING, &args![0u32]).f64()
 }
 
-fn actor_location(e: &mut Engine, this: Ptr<H>) -> u32 {
+pub(crate) fn actor_location(e: &mut Engine, this: Ptr<H>) -> u32 {
     let actor = e.get(this, H::pActor).addr();
     e.vcall(actor, ACTOR_SLOT_LOCATION, &[]).u32()
 }
@@ -510,7 +510,7 @@ fn avoid_nodes_for_actor(
     );
 }
 
-fn clear_frame_delta(e: &mut Engine, this: Ptr<H>) {
+pub(crate) fn clear_frame_delta(e: &mut Engine, this: Ptr<H>) {
     copy_point(e, this.addr() + H::MoveDelta.off, NO_POINT);
     e.set(this, H::fLastFrameMinMoveDelta, 0.0);
     copy_point(e, this.addr() + H::LastFrameMinMoveDelta.off, NO_POINT);
@@ -603,14 +603,14 @@ fn copy_float_field(e: &mut Engine, this: Ptr<H>, other: Ptr<H>, field: Field<H,
     e.set(this, field, value);
 }
 
-fn copy_point(e: &mut Engine, dst: u32, src: u32) {
+pub(crate) fn copy_point(e: &mut Engine, dst: u32, src: u32) {
     for i in 0..3 {
         let w = e.mem.u32(src + 4 * i);
         e.mem.set_u32(dst + 4 * i, w);
     }
 }
 
-fn door_filter_hit(e: &Engine, filter: Ptr) -> bool {
+pub(crate) fn door_filter_hit(e: &Engine, filter: Ptr) -> bool {
     e.mem.u8(filter.addr() + 8) != 0
         || e.mem.u8(filter.addr() + 9) != 0
         || e.mem.u8(filter.addr() + 0x0a) != 0
@@ -753,7 +753,7 @@ fn mark_avoid_nodes(e: &mut Engine, this: Ptr<H>) {
     });
 }
 
-fn mover_of(e: &Engine, this: Ptr<H>) -> u32 {
+pub(crate) fn mover_of(e: &Engine, this: Ptr<H>) -> u32 {
     e.get(this, H::pActorMover).addr()
 }
 
@@ -1013,7 +1013,7 @@ fn other_at_path_end(e: &mut Engine, this: Ptr<H>, other: u32, block: Ptr) -> Op
     None
 }
 
-fn path_of(e: &mut Engine, this: Ptr<H>) -> u32 {
+pub(crate) fn path_of(e: &mut Engine, this: Ptr<H>) -> u32 {
     typed_call!(
         leaf::FAMILY,
         0x0055_9450,
@@ -1031,7 +1031,7 @@ fn pitch_off_vertical(e: &mut Engine, pitch: f32) -> f64 {
     )
 }
 
-fn request_of(e: &mut Engine, this: Ptr<H>) -> u32 {
+pub(crate) fn request_of(e: &mut Engine, this: Ptr<H>) -> u32 {
     typed_call!(
         leaf::FAMILY,
         0x0055_9450,

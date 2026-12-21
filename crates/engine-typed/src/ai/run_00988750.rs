@@ -1,3 +1,5 @@
+use crate::ai::high_process_state::setting_float as setting;
+use crate::ai::player_character::truncate as ftol;
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleArray;
 use engine_core::units::crt::glue::alloca16_esp;
@@ -301,27 +303,6 @@ fn now_bits(e: &mut Engine) -> u32 {
     .into_ret()
     .f64() as f32;
     x87_quiet_bits(now.to_bits())
-}
-
-fn setting(e: &mut Engine, setting: u32) -> f32 {
-    let value = typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    )
-    .into_ret()
-    .u32();
-    e.mem.f32(value)
-}
-
-fn ftol(e: &mut Engine, value: f64) -> i32 {
-    typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_62c0,
-        crate::crt::math::ftol2_sse(e, value)
-    )
-    .into_ret()
-    .i32()
 }
 
 fn level_setting_int(e: &mut Engine) -> i32 {

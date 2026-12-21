@@ -23,6 +23,11 @@
 //! unit divides, each stored as the `f32` the exe stores.
 
 use super::FAMILY;
+use crate::forms::actor_base_data::node_next as next_node;
+use crate::forms::actor_inventory::reference_base_form as base_form;
+use crate::forms::door_travel::parent as parent_cell;
+use crate::forms::perk::form_id;
+use crate::forms::run_004baf10::pointer_get as word_at_0;
 use crate::{
     ai_queries, cell_refs, crt, dispatch, distant_terrain, draw, draw_f, extra_data, multibound,
     pathing, render, save, scene, scene_node,
@@ -193,35 +198,6 @@ const TEXTURE_FLAG_MAP_BASE_VTABLE: u32 = 0x0101_ed8c;
 const ACTOR_MAP_BASE_VTABLE: u32 = 0x0101_ede0;
 const INT_MAP_BASE_VTABLE: u32 = 0x0101_ee20;
 const LIGHT_MAP_BASE_VTABLE: u32 = 0x0101_ee60;
-
-/// The pointer stored at `slot` (`00559450`).
-fn word_at_0(e: &mut Engine, slot: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
-}
-
-/// A list node's next node (`00726070`: +4).
-fn next_node(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
-}
-
-/// A form's id (`0084e3a0`: +0xc).
-fn form_id(e: &mut Engine, form: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form))
-}
-
-/// A reference's base form (`007af430`: +0x20).
-fn base_form(e: &mut Engine, reference: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
-}
-
-/// A reference's parent cell (`008d6f30`: +0x40).
-fn parent_cell(e: &mut Engine, reference: u32) -> u32 {
-    typed_call!(
-        ai_queries::FAMILY,
-        0x008d_6f30,
-        ai_queries::queries::word_at_40(e, reference)
-    )
-}
 
 /// The value of a setting (`0043d4d0` gives its address).
 fn setting(e: &mut Engine, setting: u32) -> u32 {

@@ -1,3 +1,4 @@
+use crate::forms::bgsbodypartdata::component;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -592,17 +593,6 @@ pub fn bgs_projectile_clone3d(
         );
     }
     result
-}
-
-// ---- Load, Save ---------------------------------------------------------------------------
-
-/// A component pointer, or null when the object itself is null.
-fn component(object: u32, offset: u32) -> u32 {
-    if object == 0 {
-        0
-    } else {
-        object + offset
-    }
 }
 
 // Typed from 004fd6f0

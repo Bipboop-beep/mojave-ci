@@ -587,7 +587,7 @@ const ADD_DECAL_SOURCE_LINE: u32 = 0x1b8;
 // Helpers
 
 /// The byte a setting object's value pointer points at.
-fn setting_flag(e: &mut Engine, setting: u32) -> bool {
+pub(crate) fn setting_flag(e: &mut Engine, setting: u32) -> bool {
     let value = typed_call!(
         crate::game_update::FAMILY,
         0x0040_8d60,

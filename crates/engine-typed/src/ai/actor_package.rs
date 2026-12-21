@@ -94,7 +94,7 @@ fn set_word(e: &mut Engine, this: Ptr, offset: u32, value: u32) {
 }
 
 #[inline]
-pub(super) fn field(this: Ptr, offset: u32) -> u32 {
+pub(crate) fn field(this: Ptr, offset: u32) -> u32 {
     this.addr().wrapping_add(offset)
 }
 

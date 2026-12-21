@@ -1,3 +1,4 @@
+use crate::ai::run_00979510::drain;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -10,34 +11,6 @@ const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const LIST_DESTRUCT: u32 = 0x007b_9000;
 /// `operator delete` (`00401030`, `cdecl(block)`).
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-
-/// Frees the entry at the head of the list at `list` and removes the head
-/// until the list is empty (the loop the destructors share).
-fn drain(e: &mut Engine, list: u32) {
-    // The exe tests `list != 0` before every step; the address never
-    // changes, so one test is the same.
-    if list == 0 {
-        return;
-    }
-    loop {
-        let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
-        if e.mem.u32(slot) == 0 {
-            break;
-        }
-        let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
-        let entry = e.mem.u32(slot);
-        typed_call!(
-            crate::draw_f::FAMILY,
-            0x0040_1030,
-            crate::draw_f::memory::operator_delete(e, crate::word_as(entry))
-        );
-        typed_call!(
-            crate::sky::FAMILY,
-            0x0063_f7b0,
-            crate::sky::runs::pop_first_node(e, crate::word_as(list))
-        );
-    }
-}
 
 // Typed from 00984290
 /// `CombatGoal` destructor body: frees every entry of the lists at +0x04 and +0x0C, then destroys

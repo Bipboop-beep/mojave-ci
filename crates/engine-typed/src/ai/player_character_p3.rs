@@ -1,3 +1,6 @@
+use crate::ai::high_process_state::setting_float;
+use crate::ai::player_character::at;
+use crate::ai::playercharacter_p3::copy_vector as copy_vector3;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, BSSimpleList, NiPoint3};
 use engine_core::units::crt::glue::alloca16_esp;
@@ -395,11 +398,6 @@ layout! {
         /// PC only (not in the Xbox PDB): set to 0 by the constructor.
         0xE4C pcOnlyWord: u32,
     }
-}
-
-/// The address `offset` bytes into the player.
-fn at(this: Ptr<PlayerCharacter>, offset: u32) -> u32 {
-    this.addr().wrapping_add(offset)
 }
 
 /// `PlayerCharacter::pSingleton`: the global holding the player's pointer.
@@ -1537,19 +1535,6 @@ pub fn fn_0095ddc0(e: &mut Engine, this: Ptr<PlayerCharacter>, argument: u32) ->
     )
     .into_ret()
     .i32()
-}
-
-/// Value of a float setting object: the game reads the `float` the setting's
-/// value pointer (`00403e20`) returns.
-fn setting_float(e: &mut Engine, setting: u32) -> f32 {
-    let value = typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    )
-    .into_ret()
-    .u32();
-    e.mem.f32(value)
 }
 
 /// Moves `value` toward `target` by `step` (the compare/step/clamp of the
@@ -3534,14 +3519,6 @@ fn scaled(value: f32, scale: f32) -> f32 {
 /// `[EBP - 0x6c0]`), and where `EBP` is in it.
 const DROP_POSITION_FRAME: u32 = 0x700;
 const DROP_POSITION_EBP: u32 = 0x6e0;
-
-/// Copies the three floats at `source` to `destination`.
-fn copy_vector3(e: &mut Engine, source: u32, destination: u32) {
-    for word in 0..3 {
-        let value = e.mem.u32(source + word * 4);
-        e.mem.set_u32(destination + word * 4, value);
-    }
-}
 
 // Typed from 009614b0
 /// Finds where `object` can be dropped in front of the player, writing the position to the vector

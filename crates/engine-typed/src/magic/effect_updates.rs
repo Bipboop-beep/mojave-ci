@@ -1161,7 +1161,7 @@ fn ni_pointer_assign(e: &mut Engine, slot: u32, value: Ptr) {
     );
 }
 
-fn ni_pointer_get(e: &mut Engine, slot: u32) -> Ptr {
+pub(crate) fn ni_pointer_get(e: &mut Engine, slot: u32) -> Ptr {
     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
         .into_ret()
         .ptr()

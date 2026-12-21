@@ -221,7 +221,7 @@ fn construct(e: &mut Engine, size: u32, constructor: u32) -> u32 {
 
 /// The flag a getter (by address) answers for `list`.
 /// The entry a node holds.
-pub(super) fn item(e: &mut Engine, node: u32) -> u32 {
+pub(crate) fn item(e: &mut Engine, node: u32) -> u32 {
     let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     e.mem.u32(at)
 }

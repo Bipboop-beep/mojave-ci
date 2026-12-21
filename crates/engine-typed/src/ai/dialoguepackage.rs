@@ -1,3 +1,4 @@
+use crate::ai::actor_package::field;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -32,10 +33,6 @@ const CONVERSATION_FIRST_ITEM: u32 = 0x0083_b9a0;
 /// The player (`011dea3c`) and `PlayerCharacter::CheckForClosesConversation`
 /// (`00967730`, `thiscall (player, actor, target, package)`).
 const PLAYER: u32 = 0x011d_ea3c;
-
-fn field(this: Ptr, offset: u32) -> u32 {
-    this.addr().wrapping_add(offset)
-}
 
 /// `Conversation::FirstItem`/`NextItem` (`0083b9a0`/`0083b9f0`),
 /// `DialogueItem::FirstResponse`/`NextResponse`/`GetCurrentResponse`

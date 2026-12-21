@@ -1,3 +1,5 @@
+use crate::forms::actor_inventory::component_of;
+use crate::forms::actor_inventory::process_of;
 use engine_core::prelude::*;
 use engine_core::types::*;
 #[allow(unused_imports)]
@@ -486,16 +488,6 @@ pub fn tesnpc_get_head_part_mod_texture_file_name(
         );
     }
     true
-}
-
-/// `source ? source + offset : 0`: the compiler's null-checked address of a
-/// component (`&source->component`).
-fn component_of(source: u32, offset: u32) -> u32 {
-    if source != 0 {
-        source + offset
-    } else {
-        0
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1621,12 +1613,6 @@ fn load_ai_data_chunk(e: &mut Engine, this: Ptr<TESNPC>, file: Ptr) {
 const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 /// `Actor` (RTTI type descriptor).
 const TYPE_ACTOR: u32 = 0x0118_46d4;
-
-/// `MiddleHighProcess::GetSavedAcquireObject`-style getter (`008d8520`): the
-/// process of an actor.
-fn process_of(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
-}
 
 // Typed from 00606540
 /// Rebuilds the model of an actor with its biped.

@@ -1,3 +1,7 @@
+use crate::cell_refs::bgsdecalmanager::setting_flag;
+use crate::cell_refs::load_3d::held as pointer_in_slot;
+use crate::cell_refs::tes_rest::setting_float;
+use crate::cell_refs::tes_rest::setting_uint as setting_int;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -1118,11 +1122,6 @@ fn address_of<S, T>(object: Ptr<S>, field: Field<S, T>) -> u32 {
     object.addr() + field.off
 }
 
-/// The object a `NiPointer` slot (or the head of a list) holds.
-fn pointer_in_slot(e: &mut Engine, slot: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
-}
-
 /// Stores `value` in a `NiPointer` slot.
 fn assign_slot(e: &mut Engine, slot: u32, value: u32) {
     typed_call!(
@@ -1130,18 +1129,6 @@ fn assign_slot(e: &mut Engine, slot: u32, value: u32) {
         0x0066_b0d0,
         crate::scene::helpers::pointer_assign(e, crate::word_as(slot), crate::word_as(value))
     );
-}
-
-/// An INI setting read as a `bool` (the byte at the setting's value).
-fn setting_flag(e: &mut Engine, setting: u32) -> bool {
-    let value = typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_8d60,
-        crate::game_update::readers::setting_byte(e, crate::word_as(setting))
-    )
-    .into_ret()
-    .u32();
-    e.mem.u8(value) != 0
 }
 
 /// Whether the current cell is an interior (`TES::pInteriorCell` through
@@ -3218,30 +3205,6 @@ fn reference_node(e: &mut Engine, reference: u32) -> u32 {
 /// +0x100).
 fn reference_is_actor(e: &mut Engine, reference: u32) -> bool {
     e.vcall(reference, REFERENCE_IS_ACTOR_VIRTUAL, &[]).bool()
-}
-
-/// A float INI setting read through `00403e20`.
-fn setting_float(e: &mut Engine, setting: u32) -> f32 {
-    let value = typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    )
-    .into_ret()
-    .u32();
-    e.mem.f32(value)
-}
-
-/// An integer INI setting read through `0043d4d0`.
-fn setting_int(e: &mut Engine, setting: u32) -> u32 {
-    let value = typed_call!(
-        crate::multibound::FAMILY,
-        0x0043_d4d0,
-        crate::multibound::getters::setting_value(e, crate::word_as(setting))
-    )
-    .into_ret()
-    .u32();
-    e.mem.u32(value)
 }
 
 /// `NiTPointerListBase::AddHead(list, &item)`: the game passes the address

@@ -1,3 +1,4 @@
+use crate::ai::run_009942d0::has_item;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -54,15 +55,6 @@ const PLAN_CONSTRUCT: u32 = 0x0099_3db0;
 /// `009959f0` (unnamed, `combatplanner.cpp`): the planner debug window's constructor
 /// (`thiscall`, `RET 0xc`).
 const DEBUG_WINDOW_CONSTRUCT: u32 = 0x0099_59f0;
-
-/// Whether a list node exists and holds an item (`node != 0 && *006815c0(node) != 0`).
-fn has_item(e: &mut Engine, node: u32) -> bool {
-    if node == 0 {
-        return false;
-    }
-    let item_slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(item_slot) != 0
-}
 
 // Typed from 00994a90
 /// Unnamed in the engine map.

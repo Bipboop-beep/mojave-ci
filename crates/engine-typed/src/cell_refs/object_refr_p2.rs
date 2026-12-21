@@ -1,3 +1,5 @@
+use crate::cell_refs::object_refr::extra_list;
+use crate::cell_refs::scene_effects::jip_ash_pile_test;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -54,29 +56,6 @@ pub(crate) const EXTRA_ADD: u32 = 0x0040_ff60; // AddExtra(extra)
 pub(crate) const GET_PARENT_CELL: u32 = 0x008d_6f30;
 /// The zero vector (three dwords) at `011f426c`.
 pub(crate) const ZERO_VECTOR: u32 = 0x011f_426c;
-
-pub(crate) fn extra_list(e: &mut Engine, refr: u32) -> u32 {
-    typed_call!(
-        crate::scripts::FAMILY,
-        0x005d_43c0,
-        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(refr))
-    )
-    .into_ret()
-    .u32()
-}
-
-/// JIP LN NVSE's ash pile test (step 3.9 G06, JIP's own: "Recognize custom ashpile
-/// activators") at `site`, the start of one of the exe's two compares of `refr`'s base form with
-/// the ash pile forms (`011ca27c`, `011ca280`): JIP's 14 bytes there test the base's ash pile
-/// bit instead. `Some(true)`: an ash pile (the compares' "equal" path), `Some(false)`: not one;
-/// `None` (the bit clear, or no handler): the exe's compares run. One load while JIP is not
-/// installed; the words are built after it.
-pub(crate) fn jip_ash_pile_test(e: &mut Engine, site: u32, refr: u32) -> Option<bool> {
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED == 0 {
-        return None;
-    }
-    e.site(site, &[refr]).map(|answer| answer & 0xff != 0)
-}
 /// `TESForm::cFormType` (`00401170`, the byte at +4), `iFormID`
 /// (`0084e3a0`, +0x0c), `iFormFlags` getter (`0044ddc0`, +8) and setter
 /// (`00403550`).
@@ -120,7 +99,7 @@ fn base_type(e: &mut Engine, this: u32) -> Option<u32> {
 
 /// Gives the 3D object `node` a velocity record built from `value` and the
 /// two flag words: `0043d410(record, value, a, b)`, then `00a59c60`.
-fn set_velocity(e: &mut Engine, node: u32, value: f32, a: u32, b: u32) {
+pub(crate) fn set_velocity(e: &mut Engine, node: u32, value: f32, a: u32, b: u32) {
     e.with_stack(0xc, |e, record| {
         typed_call!(
             crate::game_update::FAMILY,

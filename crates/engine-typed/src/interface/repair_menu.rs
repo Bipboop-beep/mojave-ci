@@ -127,7 +127,7 @@ fn me(e: &Engine) -> u32 {
 }
 
 /// The tile word at `offset` of the open menu.
-fn menu_tile(e: &Engine, offset: u32) -> u32 {
+pub(crate) fn menu_tile(e: &Engine, offset: u32) -> u32 {
     e.mem.u32(me(e).wrapping_add(offset))
 }
 

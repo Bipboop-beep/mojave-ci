@@ -2525,7 +2525,7 @@ fn node_distance(e: &mut Engine, node: u32, point: u32, cursor: u32, scratch: u3
     engine_core::typed_call!(crate::pathing::FAMILY, 0x0058_9850, crate::pathing::point::length_2d(e, crate::word_as(delta)); registers delta).f64()
 }
 
-pub(super) fn node_item(e: &mut Engine, node: u32) -> u32 {
+pub(crate) fn node_item(e: &mut Engine, node: u32) -> u32 {
     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     e.mem.u32(slot)
 }
@@ -2882,7 +2882,7 @@ fn property_in_world_range(e: &mut Engine, object: u32, low: i32, high: i32) -> 
     property
 }
 
-fn quiet_f32(value: f32) -> f32 {
+pub(crate) fn quiet_f32(value: f32) -> f32 {
     let bits = value.to_bits();
     if bits & 0x7f80_0000 == 0x7f80_0000 && bits & 0x007f_ffff != 0 {
         f32::from_bits(bits | 0x0040_0000)
@@ -3394,7 +3394,11 @@ fn turn_sequence(e: &mut Engine, this: u32, controller: u32) -> u32 {
     })
 }
 
-fn walk_list(e: &mut Engine, mut node: u32, mut visit: impl FnMut(&mut Engine, u32) -> bool) {
+pub(crate) fn walk_list(
+    e: &mut Engine,
+    mut node: u32,
+    mut visit: impl FnMut(&mut Engine, u32) -> bool,
+) {
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         if !visit(e, node) {
             return;

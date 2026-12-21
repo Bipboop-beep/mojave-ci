@@ -59,7 +59,7 @@ fn setting_int(e: &Engine, setting: u32) -> i32 {
 }
 
 /// The console's position as the two floats `Print` takes.
-fn console_position(e: &Engine, this: Ptr<MenuConsole>) -> (f32, f32) {
+pub(crate) fn console_position(e: &Engine, this: Ptr<MenuConsole>) -> (f32, f32) {
     (
         e.get(this, MenuConsole::iConsoleXPos) as f32,
         e.get(this, MenuConsole::iConsoleYPos) as f32,

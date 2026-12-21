@@ -1,3 +1,6 @@
+use crate::cell_refs::cell_walks::node_is_end as list_is_empty;
+use crate::cell_refs::node_item as list_item;
+use crate::cell_refs::node_next as list_next;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -145,24 +148,6 @@ pub fn fn_00586340(e: &mut Engine, this: Ptr<TESWorldSpace>, which: i32) -> bool
     }
     let bit = (1u32 << which) as u8 as u16;
     e.get(this, TESWorldSpace::sParentUseFlags) & bit != 0
-}
-
-// ---- Second session: 00586390 to 00588b00 --------------------------------------
-
-/// The item of a `BSSimpleList` node (`*006815c0(node)`).
-fn list_item(e: &mut Engine, node: u32) -> u32 {
-    let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(at)
-}
-
-/// The next node of a `BSSimpleList` (`00726070`).
-fn list_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
-}
-
-/// Whether a `BSSimpleList` node is empty (`008256d0`).
-fn list_is_empty(e: &mut Engine, node: u32) -> bool {
-    typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
 }
 
 // Typed from 00586500

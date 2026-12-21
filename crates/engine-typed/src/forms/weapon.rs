@@ -1,3 +1,4 @@
+use crate::forms::impact_records::weapon_data;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -167,11 +168,6 @@ pub(crate) const WORLD_MODEL_MOD_123: u32 = 0x330;
 /// `EmbeddedWeaponNode` and `VATSAttackName` (`BSStringT<char>`, 8 bytes).
 pub(crate) const EMBEDDED_WEAPON_NODE: u32 = 0x35C;
 pub(crate) const VATS_ATTACK_NAME: u32 = 0x368;
-
-/// The `OBJ_WEAP` DATA block of a weapon.
-pub(crate) fn weapon_data(this: Ptr<TesObjectWeap>) -> Ptr<ObjWeap> {
-    this.at(TesObjectWeap::data)
-}
 /// The weapon's projectile (`thiscall`, `this` and an actor, `RET 4`; no name
 /// in the engine map): `GetCurrentAmmo(actor)`'s projectile (`008d80e0` on the
 /// ammo) when there is one, else `data.pProjectile` (`this + 0x118`).

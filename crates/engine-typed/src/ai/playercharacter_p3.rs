@@ -273,7 +273,7 @@ fn list_remove_item(e: &mut Engine, list: u32, item: u32) {
     });
 }
 
-fn copy_vector(e: &mut Engine, source: u32, destination: u32) {
+pub(crate) fn copy_vector(e: &mut Engine, source: u32, destination: u32) {
     for word in 0..3 {
         let value = e.mem.u32(source + word * 4);
         e.mem.set_u32(destination + word * 4, value);

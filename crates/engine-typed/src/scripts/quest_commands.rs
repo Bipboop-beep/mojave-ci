@@ -971,7 +971,7 @@ fn reference_name(e: &mut Engine, world_object: u32) -> u32 {
     }
 }
 
-fn set_reference_angle(e: &mut Engine, reference: Ptr, axis: u8, angle: f32) {
+pub(crate) fn set_reference_angle(e: &mut Engine, reference: Ptr, axis: u8, angle: f32) {
     let setter = match axis {
         b'X' => REFERENCE_SET_ANGLE_X,
         b'Y' => REFERENCE_SET_ANGLE_Y,

@@ -4,6 +4,7 @@ use super::{
     component_queries, components, fields, file_records, form_components, inventory_updates,
     lifecycle, methods, operations, plugin_loading, records, tesform, FAMILY,
 };
+use crate::forms::perk::form_id as location_id;
 use crate::{ai, cell_refs, magic};
 use engine_core::prelude::*;
 
@@ -1177,9 +1178,6 @@ pub fn load_screen_record(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
 enum Location {
     Interior(u32),
     Exterior { world: u32, key: u32 },
-}
-pub(super) fn location_id(e: &mut Engine, form: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form))
 }
 fn location(e: &mut Engine, form: Ptr) -> Option<Location> {
     let kind=typed_call!(crate::dispatch::FAMILY,0x0040_1170,crate::dispatch::form_words::byte_at_4(e,form); registers form).u32();

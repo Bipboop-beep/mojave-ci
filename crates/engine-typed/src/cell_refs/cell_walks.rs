@@ -144,7 +144,7 @@ const SYNCHRONIZE_MODE: u32 = 2;
 
 /// The list's end (`008256d0`: both of the node's words 0).
 #[inline]
-pub(super) fn node_is_end(e: &mut Engine, node: u32) -> bool {
+pub(crate) fn node_is_end(e: &mut Engine, node: u32) -> bool {
     typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
 }
 

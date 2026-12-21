@@ -1,3 +1,4 @@
+use crate::cell_refs::model_requests::ni_pointer_value;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -41,11 +42,6 @@ const FORMAT_STRING: u32 = 0x0040_6d00;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 /// The size of an iterator the destructor keeps on its stack.
 const MAP_ITERATOR_SIZE: u32 = 0x114;
-
-/// The `NiPointer` stored at `slot`, dereferenced (`00559450`).
-fn ni_pointer_value(e: &mut Engine, slot: Ptr) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
-}
 
 /// `next(iterator, &key, &value, 1)` (`0044c640`) on `map`: the key and the
 /// value it wrote, or `None` when it found no entry.

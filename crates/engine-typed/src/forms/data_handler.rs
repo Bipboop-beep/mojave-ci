@@ -1,3 +1,4 @@
+use crate::forms::actor_base_data::node_item as list_item;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleList, NiTArray};
 #[allow(unused_imports)]
@@ -286,12 +287,6 @@ fn scope_leave(e: &mut Engine, scope: Ptr) {
         crate::scene::helpers::scope_leave(e, crate::word_as(scope))
     );
     e.mem.free(scope.addr());
-}
-
-/// The item of a list node: `*` of the item slot address `006815c0` returns.
-fn list_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(slot)
 }
 
 // Typed from 004619b0

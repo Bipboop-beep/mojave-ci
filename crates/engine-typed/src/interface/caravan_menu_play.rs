@@ -1,3 +1,13 @@
+use crate::interface::caravan_menu::array_element;
+use crate::interface::caravan_menu::array_size;
+use crate::interface::caravan_menu::card_track;
+use crate::interface::caravan_menu::me;
+use crate::interface::caravan_menu::set_translate;
+use crate::interface::caravan_menu::tile;
+use crate::interface::caravan_menu::track_geometry;
+use crate::interface::caravan_menu::track_info;
+use crate::interface::caravan_menu::word_at;
+use crate::interface::roulette_menu::release_model;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -85,24 +95,6 @@ const BYTE_E86: u32 = 0xe86;
 const CAF_DISABLE_ALLCONTROLS: u32 = 1;
 const CAF_MARKFORCLOSE: u32 = 0x20000;
 
-fn me(e: &Engine) -> Ptr<CaravanMenu> {
-    Ptr::new(e.global::<u32>(CARAVAN_MENU))
-}
-
-fn word_at(e: &Engine, base: u32, offset: u32) -> u32 {
-    e.mem.u32(base.wrapping_add(offset))
-}
-
-/// `pTiles[index]` of a menu.
-fn tile(e: &Engine, menu: Ptr<CaravanMenu>, index: u32) -> u32 {
-    word_at(e, menu.addr(), TILES + 4 * index)
-}
-
-/// The size of a `BSSimpleArray` (`0044ddc0`).
-fn array_size(e: &mut Engine, array: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array))
-}
-
 /// The address of element `index` of a `BSSimpleArray` (`006a7ad0`).
 fn array_slot(e: &mut Engine, array: u32, index: u32) -> u32 {
     typed_call!(
@@ -114,29 +106,8 @@ fn array_slot(e: &mut Engine, array: u32, index: u32) -> u32 {
     .u32()
 }
 
-/// Element `index` of a `BSSimpleArray` (the word at [`array_slot`]).
-fn array_element(e: &mut Engine, array: u32, index: u32) -> u32 {
-    let slot = array_slot(e, array, index);
-    e.mem.u32(slot)
-}
-
-/// `pCardTracks[track][row]` (seven rows of 0x10 bytes per track).
-fn card_track(menu: u32, track: u32, row: u32) -> u32 {
-    menu.wrapping_add(track.wrapping_mul(0x70))
-        .wrapping_add(CARD_TRACKS)
-        .wrapping_add(row << 4)
-}
-
-/// `pTrackGeometry[track][row]` (seven words per track).
-fn track_geometry(e: &Engine, menu: u32, track: u32, row: u32) -> u32 {
-    let base = menu
-        .wrapping_add(track.wrapping_mul(0x1c))
-        .wrapping_add(TRACK_GEOMETRY);
-    e.mem.u32(base.wrapping_add(row.wrapping_mul(4)))
-}
-
 /// A float trait of a tile (`00a011b0`, result in ST0).
-fn float_trait(e: &mut Engine, tile: u32, trait_id: u32) -> f64 {
+pub(crate) fn float_trait(e: &mut Engine, tile: u32, trait_id: u32) -> f64 {
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_11b0,
@@ -157,21 +128,6 @@ fn set_float_bits(e: &mut Engine, tile: u32, trait_id: u32, bits: u32) {
             crate::word_as(trait_id),
             crate::word_as(bits),
             crate::word_as(1u32)
-        )
-    );
-}
-
-/// `004bc1f0(object, 0.0, 0.0, z)`: the object's local translation.
-fn set_translate(e: &mut Engine, object: u32, z_bits: u32) {
-    engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x004b_c1f0,
-        crate::forms::run_004baf10::fn_004bc1f0(
-            e,
-            crate::word_as(object),
-            crate::word_as(0u32),
-            crate::word_as(0u32),
-            crate::word_as(z_bits)
         )
     );
 }
@@ -233,13 +189,6 @@ const SELECTED_SHADOW: u32 = 0xe50;
 /// `CaravanMenu::enumFlags` (Xbox PDB enum).
 const CAF_DISABLE_A: u32 = 4;
 const CAF_TRACK_SETUP: u32 = 0x800;
-
-/// `trackInfo[track]` fields (`CaravanMenu::TrackInfo`, Xbox PDB):
-/// `eDirection` +0, `eCardSuit` +4, `iValue` +8.
-fn track_info(menu: u32, track: u32) -> u32 {
-    menu.wrapping_add(TRACK_INFO)
-        .wrapping_add(track.wrapping_mul(0xc))
-}
 
 /// The word +0xb4 of element `index` of a card array (`008d80e0`).
 fn card_b4(e: &mut Engine, array: u32, index: u32) -> u32 {
@@ -516,16 +465,6 @@ const TRACK_ANIM_MANAGER: u32 = 0x304;
 const TRACK_ANIMATIONS: u32 = 0x3ac;
 const DECK_FACE_SHADERS: u32 = 0x8ec;
 const JOKER_LOCATIONS: u32 = 0xa7c;
-
-/// `ModelLoader`'s release of the model at `path` (`0045a5e0`).
-fn release_model(e: &mut Engine, path: u32) {
-    let loader = e.global::<u32>(MODEL_LOADER);
-    typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0045_a5e0,
-        crate::cell_refs::tes_p2::fn_0045a5e0(e, crate::word_as(loader), crate::word_as(path))
-    );
-}
 
 /// `008454f0(array, 1)` when the array has elements.
 fn release_if_filled(e: &mut Engine, array: u32) {

@@ -1,3 +1,5 @@
+use crate::interface::menu_console::console_position;
+use crate::interface::menu_selection::delete_object;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -98,14 +100,6 @@ fn debug_text_print(e: &mut Engine, text: u32, x: f32, y: f32, font: u32) {
             crate::word_as(0u32)
         )
     );
-}
-
-/// The console's position as the two floats `Print` takes.
-fn console_position(e: &Engine, this: Ptr<MenuConsole>) -> (f32, f32) {
-    (
-        e.get(this, MenuConsole::iConsoleXPos) as f32,
-        e.get(this, MenuConsole::iConsoleYPos) as f32,
-    )
 }
 /// CRT `sscanf` (cdecl) and `sprintf`.
 const SSCANF: u32 = 0x00ec_a4a6;
@@ -386,13 +380,6 @@ fn open_file(e: &mut Engine, path: u32, mode: u32, buffer_size: u32, write: u32)
 /// `file != 0 && file->IsOpen(0, 0)` (virtual slot +0x20).
 fn file_is_open(e: &mut Engine, file: u32) -> bool {
     file != 0 && e.vcall(file, 0x20, &args![0u32, 0u32]).bool()
-}
-
-/// Deletes an object through its virtual destructor (slot 0, flag 1).
-fn delete_object(e: &mut Engine, object: u32) {
-    if object != 0 {
-        e.vcall(object, 0, &args![1u32]);
-    }
 }
 
 // Typed from 0071b210

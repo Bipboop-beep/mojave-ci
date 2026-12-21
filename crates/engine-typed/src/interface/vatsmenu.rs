@@ -1,3 +1,9 @@
+use crate::interface::caravan_menu_play::float_trait as tile_float;
+use crate::interface::character_menus::quiet_f32;
+use crate::interface::hud_main_menu::x87_to_int as ftol;
+use crate::interface::interface_manager::tile_set_float;
+use crate::interface::map_menu_updates::map_tile as tile;
+use crate::interface::menu_lists::node_item as node_part;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -1138,27 +1144,9 @@ const TEXT_BODY_PART_PERCENT: u32 = 0x0107_7e98;
 /// the text `GlowBranch`.
 const TEXT_GLOW_BRANCH: u32 = 0x0107_7eac;
 
-// ---------------------------------------------------------------------------
-// Helpers
-
-/// `value` as `FLD`/`FSTP` copies it: a signalling NaN becomes quiet.
-fn quiet_f32(value: f32) -> f32 {
-    let bits = value.to_bits();
-    if bits & 0x7f80_0000 == 0x7f80_0000 && bits & 0x007f_ffff != 0 {
-        f32::from_bits(bits | 0x0040_0000)
-    } else {
-        value
-    }
-}
-
 /// The float at `address` as `FLD` loads it.
 fn load_f32(e: &Engine, address: u32) -> f32 {
     quiet_f32(e.mem.f32(address))
-}
-
-/// `pTiles[index]` of the menu at `menu`.
-fn tile(e: &Engine, menu: u32, index: u32) -> u32 {
-    e.mem.u32(menu + 0x28 + 4 * index)
 }
 
 /// The open menu (`pVatsMenu`).
@@ -2127,17 +2115,6 @@ fn set_tile_int(e: &mut Engine, menu: u32, offset: u32, trait_id: u32, value: u3
             crate::word_as(value)
         )
     );
-}
-
-/// The truncated integer of `ftol(value)` (`_ftol2`, ST0 passed as `f64`).
-fn ftol(e: &mut Engine, value: f64) -> i32 {
-    typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_62c0,
-        crate::crt::math::ftol2_sse(e, value)
-    )
-    .into_ret()
-    .i32()
 }
 
 /// The function-local static at `slot`, guarded by `bit` of the guard word
@@ -5768,12 +5745,6 @@ pub fn vats_menu_update_chance_to_hit(e: &mut Engine, this: Ptr<VatsMenu>) {
         );
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
-}
-
-/// The part (`ChanceToHit *`) of the list node `node`.
-fn node_part(e: &mut Engine, node: u32) -> u32 {
-    let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(node)
 }
 
 /// The float trait `id` of the meter of `part`.
@@ -10864,32 +10835,6 @@ fn menu_set_text(e: &mut Engine, offset: u32, setting: u32) {
             crate::word_as(tile),
             crate::word_as(0xfc4u32),
             crate::word_as(text),
-            crate::word_as(1u32)
-        )
-    );
-}
-
-/// The float of trait `trait_id` of `tile`.
-fn tile_float(e: &mut Engine, tile: u32, trait_id: u32) -> f64 {
-    typed_call!(
-        crate::dispatch::FAMILY,
-        0x00a0_11b0,
-        crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(trait_id))
-    )
-    .into_ret()
-    .f64()
-}
-
-/// `SET_FLOAT_TRAIT(trait, value, 1)` on `tile`.
-fn tile_set_float(e: &mut Engine, tile: u32, trait_id: u32, value: f32) {
-    typed_call!(
-        crate::dispatch::FAMILY,
-        0x00a0_12d0,
-        crate::dispatch::tile::set_float(
-            e,
-            crate::word_as(tile),
-            crate::word_as(trait_id),
-            crate::word_as(value),
             crate::word_as(1u32)
         )
     );

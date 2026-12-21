@@ -94,7 +94,7 @@ impl Group {
 fn count(e: &mut Engine, array: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array))
 }
-fn name_slot(e: &mut Engine, array: u32, index: u32) -> u32 {
+pub(crate) fn name_slot(e: &mut Engine, array: u32, index: u32) -> u32 {
     typed_call!(
         leaf::FAMILY,
         0x0087_7a30,

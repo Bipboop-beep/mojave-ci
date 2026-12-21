@@ -211,7 +211,7 @@ fn compose_into(e: &mut Engine, this: u32, out: u32, other: u32, into: u32) {
     copy_words(e, composed, into, 13);
 }
 
-fn copy_words(e: &mut Engine, from: u32, to: u32, count: u32) {
+pub(crate) fn copy_words(e: &mut Engine, from: u32, to: u32, count: u32) {
     for word in 0..count {
         let value = e.mem.u32(from + 4 * word);
         e.mem.set_u32(to + 4 * word, value);

@@ -118,7 +118,7 @@ fn at(this: u32, offset: u32) -> u32 {
 }
 
 /// A component pointer, or null when the object itself is null.
-pub(super) fn component(object: u32, offset: u32) -> u32 {
+pub(crate) fn component(object: u32, offset: u32) -> u32 {
     if object == 0 {
         0
     } else {

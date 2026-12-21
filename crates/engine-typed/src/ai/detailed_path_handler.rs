@@ -1,3 +1,10 @@
+use crate::ai::detailed_paths::actor_location;
+use crate::ai::detailed_paths::clear_frame_delta;
+use crate::ai::detailed_paths::copy_point;
+use crate::ai::detailed_paths::door_filter_hit;
+use crate::ai::detailed_paths::mover_of;
+use crate::ai::detailed_paths::path_of;
+use crate::ai::detailed_paths::request_of;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleList, NiPoint3};
 #[allow(unused_imports)]
@@ -217,49 +224,8 @@ fn fld(e: &Engine, addr: u32) -> f32 {
     x87_quiet(e.mem.f32(addr))
 }
 
-/// Three words copied with `MOV`s.
-fn copy_point(e: &mut Engine, dst: u32, src: u32) {
-    for i in 0..3 {
-        let w = e.mem.u32(src + 4 * i);
-        e.mem.set_u32(dst + 4 * i, w);
-    }
-}
-
-fn path_of(e: &mut Engine, this: Ptr<H>) -> u32 {
-    typed_call!(
-        leaf::FAMILY,
-        0x0055_9450,
-        leaf::word_at_0(e, this.addr() + H::spPath.off)
-    )
-}
-
-fn request_of(e: &mut Engine, this: Ptr<H>) -> u32 {
-    typed_call!(
-        leaf::FAMILY,
-        0x0055_9450,
-        leaf::word_at_0(e, this.addr() + H::spRequest.off)
-    )
-}
-
-fn actor_location(e: &mut Engine, this: Ptr<H>) -> u32 {
-    let actor = e.get(this, H::pActor).addr();
-    e.vcall(actor, ACTOR_SLOT_LOCATION, &[]).u32()
-}
-
-fn mover_of(e: &Engine, this: Ptr<H>) -> u32 {
-    e.get(this, H::pActorMover).addr()
-}
-
 fn double(e: &Engine, addr: u32) -> f64 {
     e.global::<f64>(addr)
-}
-
-/// `MoveDelta` and the last frame's delta set to the "no point" value and
-/// `fLastFrameMinMoveDelta` to 0 (the same stores in several functions).
-fn clear_frame_delta(e: &mut Engine, this: Ptr<H>) {
-    copy_point(e, this.addr() + H::MoveDelta.off, NO_POINT);
-    e.set(this, H::fLastFrameMinMoveDelta, 0.0);
-    copy_point(e, this.addr() + H::LastFrameMinMoveDelta.off, NO_POINT);
 }
 
 /// Writes the triangle flag test of `IsDoorInPath` into `filter + 0x0A`:
@@ -311,13 +277,6 @@ fn door_triangle_flag(
             e.mem.set_u8(filter.addr() + 0x0a, flag);
         }
     }
-}
-
-/// Any of the three flags of a `DoorInPathFilter` (+8, +9, +0xA).
-fn door_filter_hit(e: &Engine, filter: Ptr) -> bool {
-    e.mem.u8(filter.addr() + 8) != 0
-        || e.mem.u8(filter.addr() + 9) != 0
-        || e.mem.u8(filter.addr() + 0x0a) != 0
 }
 
 // Typed from 009e8000

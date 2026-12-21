@@ -1,3 +1,6 @@
+use crate::pathing::builder_build::copy_point;
+use crate::pathing::builder_detail::float_constant_bits;
+use crate::pathing::pathfind_solvers_b::with_frame;
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleArray;
 use engine_core::types::NiPoint3;
@@ -271,14 +274,6 @@ const PATH_MANAGER_GET_RAY_CAST_PATH_TO_NAV_MESH: u32 = 0x006e_bbf0;
 #[derive(Clone, Copy)]
 struct Frame(u32);
 
-/// Runs `body` with a zeroed frame of `locals` bytes (the `SUB ESP` or
-/// `__alloca_probe` size) plus slack.
-fn with_frame<R>(e: &mut Engine, locals: u32, body: impl FnOnce(&mut Engine, Frame) -> R) -> R {
-    e.with_stack(locals + 0x80, |e, block| {
-        body(e, Frame(block.addr() + locals + 0x40))
-    })
-}
-
 fn request(e: &Engine, this: Ptr<PathBuilder>) -> u32 {
     e.get(this, PathBuilder::pRequest)
 }
@@ -320,18 +315,6 @@ fn array_size(e: &mut Engine, array: u32) -> u32 {
 fn word_element(e: &mut Engine, array: u32, index: u32) -> u32 {
     let slot = call_u32(e, WORD_ELEMENT, &[array, index]);
     e.mem.u32(slot)
-}
-
-fn copy_point(e: &mut Engine, destination: u32, source: u32) {
-    for i in 0..3 {
-        let word = e.mem.u32(source + 4 * i);
-        e.mem.set_u32(destination + 4 * i, word);
-    }
-}
-
-/// A `float` constant as `FLD`/`FSTP` pushes it.
-fn float_constant_bits(e: &Engine, addr: u32) -> u32 {
-    x87_quiet_bits(e.global::<u32>(addr))
 }
 
 /// `00408d60` on a bool setting, then the byte at the returned address.

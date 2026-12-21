@@ -3,7 +3,7 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// The float a game setting holds (`00403e20(setting)` gives its address).
-fn setting_float(e: &mut Engine, setting: u32) -> f32 {
+pub(crate) fn setting_float(e: &mut Engine, setting: u32) -> f32 {
     let value = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,

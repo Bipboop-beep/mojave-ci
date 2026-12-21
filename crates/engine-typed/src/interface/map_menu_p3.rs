@@ -626,19 +626,19 @@ fn move_knob(e: &mut Engine, step: u32, time: u32) {
 
 /// `FCOMP; TEST AH,0x41; JNZ` not taken: `a` strictly above `b` (ordered).
 #[inline]
-pub(super) fn above(a: f64, b: f64) -> bool {
+pub(crate) fn above(a: f64, b: f64) -> bool {
     a.partial_cmp(&b) == Some(std::cmp::Ordering::Greater)
 }
 
 /// `FCOMP; TEST AH,5; JNP` taken: `a` below `b` (ordered).
 #[inline]
-fn below(a: f64, b: f64) -> bool {
+pub(crate) fn below(a: f64, b: f64) -> bool {
     a.partial_cmp(&b) == Some(std::cmp::Ordering::Less)
 }
 
 /// `TEST AH,0x44; JP` not taken: `a` equal to `b` (ordered).
 #[inline]
-fn equal(a: f64, b: f64) -> bool {
+pub(crate) fn equal(a: f64, b: f64) -> bool {
     a.partial_cmp(&b) == Some(std::cmp::Ordering::Equal)
 }
 

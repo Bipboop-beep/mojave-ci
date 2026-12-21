@@ -1,3 +1,8 @@
+use crate::ai::actor_limbs::copy_words;
+use crate::ai::actor_update::list_next;
+use crate::ai::mobile_object_dialogue::item_of as list_item_slot;
+use crate::ai::player_character::at;
+use crate::ai::player_character::local;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, BSSimpleList, NiPoint3};
 use engine_core::x87::x87_step;
@@ -403,18 +408,6 @@ layout! {
 pub(crate) const FTOL: u32 = 0x00ec_62c0;
 const UPDATE_FRAME_LOCALS: u32 = 0x560;
 
-/// The address of the local at the (negative) frame offset `offset`.
-fn local(frame: u32, offset: i32) -> u32 {
-    frame
-        .wrapping_add(UPDATE_FRAME_LOCALS)
-        .wrapping_add(offset as u32)
-}
-
-/// The address `offset` bytes into the player.
-fn at(this: Ptr<PlayerCharacter>, offset: u32) -> u32 {
-    this.addr().wrapping_add(offset)
-}
-
 // ---------------------------------------------------------------------
 // Globals
 // ---------------------------------------------------------------------
@@ -734,18 +727,8 @@ fn setting_int(e: &mut Engine, setting: u32) -> i32 {
     e.mem.i32(at)
 }
 
-/// The value slot of the list node (`006815c0`).
-fn list_item_slot(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node))
-}
-
-/// The next node (`00726070`).
-fn list_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
-}
-
 /// Whether the list head is empty (`008256d0`).
-fn list_is_empty(e: &mut Engine, node: u32) -> bool {
+pub(crate) fn list_is_empty(e: &mut Engine, node: u32) -> bool {
     typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
 }
 
@@ -4593,14 +4576,6 @@ pub fn fn_00952290(e: &mut Engine, this: Ptr<PlayerCharacter>) {
             );
         }
     });
-}
-
-/// Copies `count` words from `from` to `to` (`REP MOVSD`).
-fn copy_words(e: &mut Engine, from: u32, to: u32, count: u32) {
-    for word in 0..count {
-        let value = e.mem.u32(from + 4 * word);
-        e.mem.set_u32(to + 4 * word, value);
-    }
 }
 
 // Typed from 009527b0

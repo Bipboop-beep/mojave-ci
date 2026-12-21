@@ -1,37 +1,10 @@
+use super::script_args::ScriptArgs;
+use crate::scripts::commands::echo_enabled;
+use crate::scripts::quest_commands::set_reference_angle;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-// ---- The eight words of a script command body ----------------------------
-
-/// The eight stack words of a script command body (`cdecl`, in the order the
-/// caller pushes them: the first is the one at `[ebp+8]`). Field names follow
-/// how the bodies use them: `this_obj` is the reference the command runs on,
-/// `script_obj` the running script (its name is printed by `005b4be0`) and
-/// `result` the `double` a function-style command writes its value to;
-/// `param_info`, `script_data`, `containing_obj`, `event_list` and
-/// `opcode_offset` are only passed on to `Script::ParseParameters` (and
-/// `containing_obj` is a second reference in `005b53d0` and `005b5860`).
-#[derive(Clone, Copy, Debug)]
-pub struct ScriptArgs {
-    /// `[ebp+0x08]`.
-    pub param_info: u32,
-    /// `[ebp+0x0c]`.
-    pub script_data: u32,
-    /// `[ebp+0x10]`.
-    pub this_obj: Ptr,
-    /// `[ebp+0x14]`.
-    pub containing_obj: Ptr,
-    /// `[ebp+0x18]`.
-    pub script_obj: Ptr,
-    /// `[ebp+0x1c]`.
-    pub event_list: u32,
-    /// `[ebp+0x20]`.
-    pub result: Ptr,
-    /// `[ebp+0x24]`.
-    pub opcode_offset: u32,
-}
 
 // ---- Callees outside the unit (by exe address) -----------------------------
 
@@ -313,50 +286,6 @@ const PICK_REF_COLUMN: u32 = 0x0103_a1c4;
 /// `3.0` (`double`) added to the line's value before it is truncated.
 const PICK_REF_ROUNDING: u32 = 0x0102_1928;
 
-// ---- Small helpers -------------------------------------------------------------
-
-/// `Script::ParseParameters` (`005accb0`) with the given output addresses
-/// after the seven fixed words: its `AL`.
-fn parse(e: &mut Engine, a: ScriptArgs, outs: &[u32]) -> bool {
-    let mut words = args![
-        a.param_info,
-        a.script_data,
-        a.opcode_offset,
-        a.this_obj,
-        a.containing_obj,
-        a.script_obj,
-        a.event_list
-    ]
-    .to_vec();
-    words.extend_from_slice(outs);
-    e.call(PARSE_PARAMETERS, &words).bool()
-}
-
-/// [`parse`] with `N` word-sized locals (the stack slots the game passes by
-/// address) initialised to `init`. `None` when the parameters do not parse,
-/// otherwise the values left in the locals.
-fn parse_into<const N: usize>(e: &mut Engine, a: ScriptArgs, init: [u32; N]) -> Option<[u32; N]> {
-    let block = e.mem.alloc(4 * N as u32);
-    let mut outs = [0u32; N];
-    for (i, value) in init.iter().enumerate() {
-        outs[i] = block + 4 * i as u32;
-        e.mem.set_u32(outs[i], *value);
-    }
-    let ok = parse(e, a, &outs);
-    let mut values = init;
-    for (i, value) in values.iter_mut().enumerate() {
-        *value = e.mem.u32(outs[i]);
-    }
-    e.mem.free(block);
-    ok.then_some(values)
-}
-
-/// Whether the commands echo to the console (byte `+0x268` of the TLS block).
-fn echo_enabled(e: &mut Engine) -> bool {
-    let tls = e.tls();
-    e.mem.u8(tls + TLS_ECHO) != 0
-}
-
 fn console_print(e: &mut Engine, words: &[u32]) {
     e.call(CONSOLE_PRINT, words);
 }
@@ -528,7 +457,7 @@ fn speak_sound_body(
 ) -> bool {
     e.mem.set_u32(numbers, 0);
     e.mem.set_u32(numbers + 4, 0x32);
-    if !parse(e, a, &[name, numbers, numbers + 4]) {
+    if !a.parse(e, &[name, numbers, numbers + 4]) {
         return false;
     }
     typed_call!(
@@ -742,7 +671,7 @@ pub fn script_help_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let filter = block;
     e.mem.set_u8(filter, 0);
     // The second parameter is a word the command never reads back.
-    parse(e, a, &[filter, block + TEXT_PARAMETER_SIZE]);
+    a.parse(e, &[filter, block + TEXT_PARAMETER_SIZE]);
     console_print(e, &args![HEADER_CONSOLE_COMMANDS]);
     for index in 0..HELP_COMMAND_COUNT {
         print_help_entry(e, COMMAND_TABLE + index * HELP_ENTRY_SIZE, filter);
@@ -824,7 +753,7 @@ pub fn script_help_function(e: &mut Engine, a: ScriptArgs) -> bool {
 /// grid around it (exterior, `uGridsToLoad` cells wide) are added before
 /// drawing is switched on.
 pub fn script_toggle_nav_mesh_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([mut mode]) = parse_into(e, a, [4]) else {
+    let Some([mut mode]) = a.parse_into(e, [4]) else {
         return false;
     };
     if mode > 6 {
@@ -969,7 +898,7 @@ fn parse_form_id(e: &mut Engine, a: ScriptArgs) -> Option<u32> {
     let text = e.mem.alloc(TEXT_PARAMETER_SIZE);
     let form_id = e.mem.alloc(4);
     let mut result = None;
-    if parse(e, a, &[text]) {
+    if a.parse(e, &[text]) {
         e.mem.set_u32(form_id, 0);
         e.call(SSCANF, &args![text, FORMAT_HEX, form_id]);
         if e.mem.u32(form_id) != 0
@@ -1080,7 +1009,7 @@ pub fn fn_005bd300(e: &mut Engine, a: ScriptArgs) -> bool {
 /// ([`fn_005bd5b0`], [`fn_005bd5c0`], [`fn_005bd580`]) and hands the
 /// reference to `007031e0`.
 pub fn script_pick_ref_by_id_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([reference]) = parse_into(e, a, [0]) else {
+    let Some([reference]) = a.parse_into(e, [0]) else {
         return false;
     };
     if reference == 0 {
@@ -1192,7 +1121,7 @@ pub fn script_pick_ref_by_id_function(e: &mut Engine, a: ScriptArgs) -> bool {
 /// characters), closes the console and has the player centre on the cell.
 pub fn script_center_on_cell_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let name = e.mem.alloc(TEXT_PARAMETER_SIZE);
-    let ok = parse(e, a, &[name]);
+    let ok = a.parse(e, &[name]);
     if ok {
         e.call(CLOSE_CONSOLE, &args![]);
         let player = e.global::<u32>(PLAYER);
@@ -1288,7 +1217,7 @@ fn center_on_exterior_cell(e: &mut Engine, world_space: u32, x: u32, y: u32) {
 // Typed from 005bd660
 /// `Script::CenterOnExteriorFunction`.
 pub fn script_center_on_exterior_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([x, y]) = parse_into(e, a, [0, 0]) else {
+    let Some([x, y]) = a.parse_into(e, [0, 0]) else {
         return false;
     };
     let tes = e.global::<u32>(TES_SINGLETON);
@@ -1320,7 +1249,7 @@ pub fn script_center_on_exterior_function(e: &mut Engine, a: ScriptArgs) -> bool
 // Typed from 005bd780
 /// `Script::CenterOnWorldFunction`.
 pub fn script_center_on_world_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([world_space, x, y]) = parse_into(e, a, [0, 0, 0]) else {
+    let Some([world_space, x, y]) = a.parse_into(e, [0, 0, 0]) else {
         return false;
     };
     if world_space == 0 {
@@ -1333,7 +1262,7 @@ pub fn script_center_on_world_function(e: &mut Engine, a: ScriptArgs) -> bool {
 // Typed from 005be760
 /// `Script::IsLimbGoneFunction`: parses a limb and an optional last limb.
 pub fn script_is_limb_gone_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([limb, last_limb]) = parse_into(e, a, [0, -1000i32 as u32]) else {
+    let Some([limb, last_limb]) = a.parse_into(e, [0, -1000i32 as u32]) else {
         return false;
     };
     let last_limb = last_limb as i32;
@@ -1387,7 +1316,7 @@ pub fn script_is_limb_gone_function(e: &mut Engine, a: ScriptArgs) -> bool {
 /// modifiers and, for the player, the level-up value. True whenever the
 /// parameters parse.
 pub fn script_get_actor_value_info_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([actor_value]) = parse_into(e, a, [0]) else {
+    let Some([actor_value]) = a.parse_into(e, [0]) else {
         return false;
     };
     if !echo_enabled(e)
@@ -1513,7 +1442,7 @@ pub fn script_get_actor_value_info_function(e: &mut Engine, a: ScriptArgs) -> bo
 /// number)` unless the actor value is protected (flag `0x4000`), in which
 /// case the "cannot be modified" message is printed (when commands echo).
 pub fn fn_005bdcd0(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([actor_value, number]) = parse_into(e, a, [0, 0]) else {
+    let Some([actor_value, number]) = a.parse_into(e, [0, 0]) else {
         return false;
     };
     let actor = cast_to_actor(e, a.this_obj);
@@ -1529,7 +1458,7 @@ pub fn fn_005bdcd0(e: &mut Engine, a: ScriptArgs) -> bool {
 
 // Typed from 005bde40
 pub fn fn_005bde40(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([actor_value, number]) = parse_into(e, a, [0, 0]) else {
+    let Some([actor_value, number]) = a.parse_into(e, [0, 0]) else {
         return false;
     };
     let actor = cast_to_actor(e, a.this_obj);
@@ -1546,7 +1475,7 @@ pub fn fn_005bde40(e: &mut Engine, a: ScriptArgs) -> bool {
 // Typed from 005bdf20
 /// An actor value command that lowers a value.
 pub fn fn_005bdf20(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([actor_value, amount]) = parse_into(e, a, [0, 0.0f32.to_bits()]) else {
+    let Some([actor_value, amount]) = a.parse_into(e, [0, 0.0f32.to_bits()]) else {
         return false;
     };
     let amount = f32::from_bits(amount);
@@ -1576,7 +1505,7 @@ pub fn fn_005bdf20(e: &mut Engine, a: ScriptArgs) -> bool {
 // Typed from 005be080
 /// `Script::RestoreActorValueFunction`.
 pub fn script_restore_actor_value_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([actor_value, amount]) = parse_into(e, a, [0, 0.0f32.to_bits()]) else {
+    let Some([actor_value, amount]) = a.parse_into(e, [0, 0.0f32.to_bits()]) else {
         return false;
     };
     let amount = f32::from_bits(amount);
@@ -1614,7 +1543,7 @@ pub fn script_restore_actor_value_function(e: &mut Engine, a: ScriptArgs) -> boo
 // Typed from 005be190
 /// An actor value command that sets a value.
 pub fn fn_005be190(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([actor_value, number]) = parse_into(e, a, [0, 0]) else {
+    let Some([actor_value, number]) = a.parse_into(e, [0, 0]) else {
         return false;
     };
     let actor = cast_to_actor(e, a.this_obj);
@@ -1653,7 +1582,7 @@ pub fn fn_005be2a0(e: &mut Engine, a: ScriptArgs) -> bool {
     e.mem.set_u32(locals, 0);
     e.mem.set_i32(locals + 4, -1);
     e.mem.set_i32(locals + 8, -1);
-    parse(e, a, &[locals, locals + 4, locals + 8]);
+    a.parse(e, &[locals, locals + 4, locals + 8]);
     let killer = e.mem.u32(locals);
     let mut part = e.mem.i32(locals + 4);
     let detail = e.mem.i32(locals + 8);
@@ -1814,7 +1743,7 @@ pub fn fn_005be2a0(e: &mut Engine, a: ScriptArgs) -> bool {
 // Typed from 005be4f0
 /// Parses a killer reference and kills every actor in the process lists' array.
 pub fn fn_005be4f0(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([killer]) = parse_into(e, a, [0]) else {
+    let Some([killer]) = a.parse_into(e, [0]) else {
         return false;
     };
     let mut index = 0u32;
@@ -2268,23 +2197,11 @@ fn update_node(e: &mut Engine, node: u32) {
     e.mem.free(data);
 }
 
-/// Calls the setter of `REFERENCE_SET_ANGLE_X/Y/Z` for the axis letter
-/// (`'X'`, `'Y'`, `'Z'`; nothing for any other).
-fn set_reference_angle(e: &mut Engine, reference: Ptr, axis: u8, angle: f32) {
-    let setter = match axis {
-        b'X' => REFERENCE_SET_ANGLE_X,
-        b'Y' => REFERENCE_SET_ANGLE_Y,
-        b'Z' => REFERENCE_SET_ANGLE_Z,
-        _ => return,
-    };
-    e.call(setter, &args![reference, angle]);
-}
-
 /// The bodies of `GetPos`, `GetStartingPos`, `GetAngle` and
 /// `GetStartingAngle`: parse an axis letter and forward to the condition
 /// function `condition(thisObj, axis, 0, result)`.
 fn get_axis_command(e: &mut Engine, a: ScriptArgs, condition: u32) -> bool {
-    let Some([axis]) = parse_into(e, a, [0]) else {
+    let Some([axis]) = a.parse_into(e, [0]) else {
         return false;
     };
     let axis = axis as u8 as i8 as i32;
@@ -2379,7 +2296,7 @@ fn move_command(
 pub fn fn_005be900(e: &mut Engine, a: ScriptArgs) -> bool {
     e.mem.set_f64(a.result.addr(), 0.0);
     let name = e.mem.alloc(TEXT_PARAMETER_SIZE);
-    let ok = parse(e, a, &[name]);
+    let ok = a.parse(e, &[name]);
     if ok {
         let collection = typed_call!(
             crate::magic::FAMILY,
@@ -2500,7 +2417,7 @@ pub fn fn_005be900(e: &mut Engine, a: ScriptArgs) -> bool {
 pub fn fn_005beb00(e: &mut Engine, a: ScriptArgs) -> bool {
     let name = e.mem.alloc(TEXT_PARAMETER_SIZE);
     let value_text = e.mem.alloc(TEXT_PARAMETER_SIZE);
-    let ok = parse(e, a, &[name, value_text]);
+    let ok = a.parse(e, &[name, value_text]);
     if ok {
         let collection = typed_call!(
             crate::magic::FAMILY,
@@ -2670,7 +2587,7 @@ fn find_ini_setting(e: &mut Engine, name: u32) -> u32 {
 /// Console command that reads an INI setting.
 pub fn fn_005becf0(e: &mut Engine, a: ScriptArgs) -> bool {
     let name = e.mem.alloc(TEXT_PARAMETER_SIZE);
-    let ok = parse(e, a, &[name]);
+    let ok = a.parse(e, &[name]);
     if ok {
         let setting = find_ini_setting(e, name);
         if setting == 0 {
@@ -2741,7 +2658,7 @@ pub fn fn_005becf0(e: &mut Engine, a: ScriptArgs) -> bool {
 pub fn fn_005bee90(e: &mut Engine, a: ScriptArgs) -> bool {
     let name = e.mem.alloc(TEXT_PARAMETER_SIZE);
     let value_text = e.mem.alloc(TEXT_PARAMETER_SIZE);
-    let ok = parse(e, a, &[name, value_text]);
+    let ok = a.parse(e, &[name, value_text]);
     if ok {
         let setting = find_ini_setting(e, name);
         if setting == 0 {
@@ -3251,7 +3168,7 @@ fn render_option(e: &mut Engine, this_obj: Ptr, text: u32) {
 /// The render options console command: parses a text and acts on it.
 pub fn fn_005bf130(e: &mut Engine, a: ScriptArgs) -> bool {
     let text = e.mem.alloc(TEXT_PARAMETER_SIZE);
-    let ok = parse(e, a, &[text]);
+    let ok = a.parse(e, &[text]);
     if ok {
         render_option(e, a.this_obj, text);
     }
@@ -3267,7 +3184,7 @@ pub fn fn_005bf130(e: &mut Engine, a: ScriptArgs) -> bool {
 /// stores them as floats at its `+0x2c`/`+0x30` ([`fn_005bf9a0`]) and sets
 /// the byte at `+0x18` of the holder to "both zero" ([`fn_005bf9c0`]).
 pub fn fn_005bf8d0(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([x, y]) = parse_into(e, a, [0, 0]) else {
+    let Some([x, y]) = a.parse_into(e, [0, 0]) else {
         return false;
     };
     let holder = tes_holder(e);
@@ -3306,7 +3223,7 @@ pub fn fn_005bf8d0(e: &mut Engine, a: ScriptArgs) -> bool {
 // Typed from 005bf9e0
 /// Parses a distance and sets the camera's far plane to it.
 pub fn fn_005bf9e0(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([bits]) = parse_into(e, a, [0]) else {
+    let Some([bits]) = a.parse_into(e, [0]) else {
         return false;
     };
     let mut distance = f32::from_bits(bits);
@@ -3399,7 +3316,7 @@ pub fn fn_005bfaf0(e: &mut Engine, a: ScriptArgs) -> bool {
         .u32();
         *slot = e.mem.u32(address);
     }
-    let Some([first, second, third, _unused]) = parse_into(e, a, defaults) else {
+    let Some([first, second, third, _unused]) = a.parse_into(e, defaults) else {
         return false;
     };
     let object = e.call(INTERFACE_OBJECT, &args![]).u32();
@@ -3441,7 +3358,7 @@ pub fn fn_005bfaf0(e: &mut Engine, a: ScriptArgs) -> bool {
 pub fn script_set_tree_mipmap_bias(e: &mut Engine, a: ScriptArgs) -> bool {
     let local = e.global::<u32>(TREE_MIPMAP_LOCAL);
     let lod = e.global::<u32>(TREE_MIPMAP_LOD);
-    let Some([new_local, new_lod]) = parse_into(e, a, [local, lod]) else {
+    let Some([new_local, new_lod]) = a.parse_into(e, [local, lod]) else {
         return false;
     };
     let old_lod = e.global::<f32>(TREE_MIPMAP_LOD);
@@ -3482,7 +3399,7 @@ pub fn script_set_tree_mipmap_bias(e: &mut Engine, a: ScriptArgs) -> bool {
 pub fn script_force_close_file(e: &mut Engine, a: ScriptArgs) -> bool {
     let name = e.mem.alloc(TEXT_PARAMETER_SIZE);
     e.mem.set_u8(name, 0);
-    let ok = parse(e, a, &[name]);
+    let ok = a.parse(e, &[name]);
     if ok {
         if e.mem.i8(name) != 0 {
             let data_handler = e.global::<u32>(DATA_HANDLER);
@@ -3860,7 +3777,7 @@ fn decal_request_for_reference(e: &mut Engine, reference: Ptr, camera: u32, requ
 /// Parses three integers, builds the colour `(r / 256, g / 256, b / 256, 1.0)` and stores its four
 /// floats at `011fa090`.
 pub fn fn_005c0300(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([red, green, blue]) = parse_into(e, a, [0, 0, 0]) else {
+    let Some([red, green, blue]) = a.parse_into(e, [0, 0, 0]) else {
         return false;
     };
     let scale = e.global::<f64>(DOUBLE_256);
@@ -3888,7 +3805,7 @@ pub fn fn_005c0300(e: &mut Engine, a: ScriptArgs) -> bool {
 // Typed from 005c03d0
 /// `Script::RotateFunction`: parses an axis letter and an integer number of degrees.
 pub fn script_rotate_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([axis, degrees]) = parse_into(e, a, [0, 0]) else {
+    let Some([axis, degrees]) = a.parse_into(e, [0, 0]) else {
         return false;
     };
     let axis = axis as u8;
@@ -3966,7 +3883,7 @@ pub fn script_get_pos_function(e: &mut Engine, a: ScriptArgs) -> bool {
 // Typed from 005c05f0
 /// `Script::SetPosFunction`: parses an axis letter and a float.
 pub fn script_set_pos_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([axis, amount]) = parse_into(e, a, [0, 0]) else {
+    let Some([axis, amount]) = a.parse_into(e, [0, 0]) else {
         return false;
     };
     move_command(
@@ -4003,7 +3920,7 @@ pub fn script_get_starting_angle_function(e: &mut Engine, a: ScriptArgs) -> bool
 // Typed from 005c09c0
 /// `Script::SetAngleFunction`: as [`script_set_pos_function`] for an angle in degrees.
 pub fn script_set_angle_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([axis, amount]) = parse_into(e, a, [0, 0]) else {
+    let Some([axis, amount]) = a.parse_into(e, [0, 0]) else {
         return false;
     };
     move_command(
@@ -4565,7 +4482,7 @@ fn find_sequence_holder_in_chain(e: &mut Engine, first: u32) -> u32 {
 // Typed from 005c0df0
 /// `Script::PlayGroupFunction`: parses an animation group number and a number.
 pub fn script_play_group_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([group, number]) = parse_into(e, a, [0, 0]) else {
+    let Some([group, number]) = a.parse_into(e, [0, 0]) else {
         return false;
     };
     if a.this_obj.is_null() {
@@ -4904,7 +4821,7 @@ fn play_explosion_error(e: &mut Engine, a: ScriptArgs, format: u32, with_sequenc
 // Typed from 005c14a0
 /// `Script::IsAnimPlayingFunction`.
 pub fn script_is_anim_playing_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([group]) = parse_into(e, a, [0xff]) else {
+    let Some([group]) = a.parse_into(e, [0xff]) else {
         return false;
     };
     e.mem.set_f64(a.result.addr(), 0.0);
@@ -5042,7 +4959,7 @@ pub fn script_is_anim_playing_function(e: &mut Engine, a: ScriptArgs) -> bool {
 // Typed from 005c1750
 /// `Script::StartCombatFunction`: parses the target reference.
 pub fn script_start_combat_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([target]) = parse_into(e, a, [0]) else {
+    let Some([target]) = a.parse_into(e, [0]) else {
         return false;
     };
     if a.this_obj.is_null() {
@@ -5202,7 +5119,7 @@ pub fn script_start_combat_function(e: &mut Engine, a: ScriptArgs) -> bool {
 // Typed from 005c1b80
 /// `Script::SetScaleFunction`: parses a float.
 pub fn script_set_scale_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([scale]) = parse_into(e, a, [0]) else {
+    let Some([scale]) = a.parse_into(e, [0]) else {
         return false;
     };
     let scale = f32::from_bits(scale);
@@ -5235,7 +5152,7 @@ pub fn script_set_scale_function(e: &mut Engine, a: ScriptArgs) -> bool {
 // Typed from 005c1c40
 /// `Script::ModScaleFunction`: parses a float.
 pub fn script_mod_scale_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([amount]) = parse_into(e, a, [0]) else {
+    let Some([amount]) = a.parse_into(e, [0]) else {
         return false;
     };
     if a.this_obj.is_null() {
@@ -5269,7 +5186,7 @@ pub fn script_mod_scale_function(e: &mut Engine, a: ScriptArgs) -> bool {
 // Typed from 005c1d40
 /// `Script::AddSpellFunction`: parses a spell.
 pub fn script_add_spell_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([spell]) = parse_into(e, a, [0]) else {
+    let Some([spell]) = a.parse_into(e, [0]) else {
         return false;
     };
     if a.this_obj.is_null() {
@@ -5379,7 +5296,7 @@ fn show_effect_added_message(e: &mut Engine, spell: u32) {
 // Typed from 005c1f00
 /// `Script::RemoveSpellFunction`: parses a spell.
 pub fn script_remove_spell_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([spell]) = parse_into(e, a, [0]) else {
+    let Some([spell]) = a.parse_into(e, [0]) else {
         return false;
     };
     if a.this_obj.is_null() {
@@ -5429,7 +5346,7 @@ pub fn script_remove_spell_function(e: &mut Engine, a: ScriptArgs) -> bool {
 // Typed from 005c1fe0
 /// `Script::CastImmediateOnSelfFunction`: parses a spell.
 pub fn script_cast_immediate_on_self_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([spell]) = parse_into(e, a, [0]) else {
+    let Some([spell]) = a.parse_into(e, [0]) else {
         return false;
     };
     if a.this_obj.is_null() {
@@ -5499,7 +5416,7 @@ pub fn fn_005c21e0(e: &mut Engine, a: ScriptArgs) -> bool {
         0x0041_a250,
         crate::extra_data::access::sound_handle_init(e, crate::word_as(handle))
     );
-    if let Some([form, number]) = parse_into(e, a, [0, 0]) {
+    if let Some([form, number]) = a.parse_into(e, [0, 0]) {
         let high = if (number as i32) <= 0 {
             0
         } else {
@@ -5567,7 +5484,7 @@ pub fn fn_005c22f0(e: &mut Engine, a: ScriptArgs) -> bool {
         crate::extra_data::access::sound_handle_init(e, crate::word_as(handle))
     );
     let mut result = false;
-    if let Some([form]) = parse_into(e, a, [0]) {
+    if let Some([form]) = a.parse_into(e, [0]) {
         if !a.this_obj.is_null() {
             let this = a.this_obj.addr();
             if e.vcall(this, 0x1d0, &args![]).u32() != 0 {
@@ -5631,14 +5548,14 @@ fn jip_sound_node(e: &mut Engine, this: u32) -> Option<u32> {
 /// Parses one text parameter into a buffer and ignores it; the parse result is not checked.
 pub fn fn_005c2460(e: &mut Engine, a: ScriptArgs) -> bool {
     let text = e.mem.alloc(TEXT_PARAMETER_SIZE);
-    parse(e, a, &[text]);
+    a.parse(e, &[text]);
     e.mem.free(text);
     true
 }
 
 // Typed from 005c2500
 pub fn fn_005c2500(e: &mut Engine, a: ScriptArgs) -> bool {
-    if let Some([seconds]) = parse_into(e, a, [1.0f32.to_bits()]) {
+    if let Some([seconds]) = a.parse_into(e, [1.0f32.to_bits()]) {
         let seconds = f32::from_bits(seconds);
         // `FISTP` with truncation: values outside the 64-bit range give the
         // "integer indefinite" value, whose low word is 0.
@@ -5666,7 +5583,7 @@ pub fn fn_005c2500(e: &mut Engine, a: ScriptArgs) -> bool {
 // Typed from 005c2580
 /// Parses a number and stores whether it is non-zero in the byte at `011cabb8`.
 pub fn fn_005c2580(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([value]) = parse_into(e, a, [0]) else {
+    let Some([value]) = a.parse_into(e, [0]) else {
         return false;
     };
     typed_call!(
@@ -6008,7 +5925,7 @@ fn print_global_variables(e: &mut Engine) {
 // Typed from 005c3960
 /// `Script::ShowQuestVarsFunction`: parses a quest.
 pub fn script_show_quest_vars_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([quest]) = parse_into(e, a, [0]) else {
+    let Some([quest]) = a.parse_into(e, [0]) else {
         return false;
     };
     if quest != 0 {
@@ -6854,7 +6771,7 @@ fn print_door_activation(e: &mut Engine, array: u32, index: u32) {
 // Typed from 005c25f0
 /// `Script::CalcLowPathToPointFunction`: parses a number and two more that are not used.
 pub fn script_calc_low_path_to_point_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let Some([avoid_word, _unused_1, _unused_2]) = parse_into(e, a, [0, 0, 0]) else {
+    let Some([avoid_word, _unused_1, _unused_2]) = a.parse_into(e, [0, 0, 0]) else {
         return false;
     };
     let avoid = avoid_word != 0;
@@ -7253,32 +7170,6 @@ pub fn script_calc_low_path_to_point_function(e: &mut Engine, a: ScriptArgs) -> 
     e.mem.free(lock_data);
     e.mem.free(path);
     true
-}
-
-impl Arg for ScriptArgs {
-    const WORDS: usize = 8;
-    fn take(words: &[u32], i: &mut usize) -> Self {
-        ScriptArgs {
-            param_info: u32::take(words, i),
-            script_data: u32::take(words, i),
-            this_obj: Ptr::take(words, i),
-            containing_obj: Ptr::take(words, i),
-            script_obj: Ptr::take(words, i),
-            event_list: u32::take(words, i),
-            result: Ptr::take(words, i),
-            opcode_offset: u32::take(words, i),
-        }
-    }
-    fn put(self, out: &mut Vec<u32>) {
-        self.param_info.put(out);
-        self.script_data.put(out);
-        self.this_obj.put(out);
-        self.containing_obj.put(out);
-        self.script_obj.put(out);
-        self.event_list.put(out);
-        self.result.put(out);
-        self.opcode_offset.put(out);
-    }
 }
 
 impl ScriptArgs {

@@ -1,3 +1,4 @@
+use crate::magic::effect_updates::ni_pointer_get;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, NiPlane, NiPoint3};
 use engine_core::x87::x87_step;
@@ -122,15 +123,6 @@ const THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 const SCRAP_ALLOCATE: u32 = 0x00aa_54a0;
 
 type Decal = BSTempEffectSimpleDecal;
-
-// ---- helpers -----------------------------------------------------------
-
-/// The `NiPointer` slot at `slot`: the pointer it holds.
-fn ni_pointer_get(e: &mut Engine, slot: u32) -> Ptr {
-    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
-        .into_ret()
-        .ptr()
-}
 
 /// Copies `words` 32-bit words (the `MOVSD` and register copies of the code).
 fn copy_words(e: &mut Engine, dest: u32, source: u32, words: u32) {

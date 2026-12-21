@@ -14,7 +14,7 @@ const ORDER_STEPS: u32 = 0x0099_42d0;
 
 /// `count * 4` as the code computes an array size: `0xffffffff` when the product
 /// overflows (`MUL`, `SETO`, `NEG`, `OR`).
-fn array_bytes(count: u32) -> u32 {
+pub(crate) fn array_bytes(count: u32) -> u32 {
     let (bytes, overflow) = count.overflowing_mul(4);
     if overflow {
         u32::MAX
@@ -24,7 +24,7 @@ fn array_bytes(count: u32) -> u32 {
 }
 
 /// The plan's step `index` (`pPlanSteps[index]`).
-fn step(e: &Engine, this: Ptr, index: u32) -> u32 {
+pub(crate) fn step(e: &Engine, this: Ptr, index: u32) -> u32 {
     let steps = e.mem.u32(this.addr());
     e.mem.u32(steps.wrapping_add(index.wrapping_mul(4)))
 }

@@ -1,3 +1,5 @@
+use crate::ai::run_00993d60::array_bytes;
+use crate::ai::run_00993d60::step;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -20,30 +22,13 @@ const NODE_NEXT: u32 = 0x0062_d990;
 /// action's word at `+0x28` has a bit of the mask.
 const ACTION_HAS_FLAG: u32 = 0x0099_4250;
 
-/// The plan's step `index` (`pPlanSteps[index]`).
-fn step(e: &Engine, this: Ptr, index: u32) -> u32 {
-    let steps = e.mem.u32(this.addr());
-    e.mem.u32(steps.wrapping_add(index.wrapping_mul(4)))
-}
-
 /// The address of the plan's step slot `index` (`&pPlanSteps[index]`).
 fn slot(e: &Engine, this: Ptr, index: u32) -> u32 {
     e.mem.u32(this.addr()).wrapping_add(index.wrapping_mul(4))
 }
 
-/// `count * 4` as the code computes an array size: `0xffffffff` when the product
-/// overflows (`MUL`, `SETO`, `NEG`, `OR`).
-fn array_bytes(count: u32) -> u32 {
-    let (bytes, overflow) = count.overflowing_mul(4);
-    if overflow {
-        u32::MAX
-    } else {
-        bytes
-    }
-}
-
 /// Whether a list node exists and holds an item (`node != 0 && *006815c0(node) != 0`).
-fn has_item(e: &mut Engine, node: u32) -> bool {
+pub(crate) fn has_item(e: &mut Engine, node: u32) -> bool {
     if node == 0 {
         return false;
     }

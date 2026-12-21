@@ -1,3 +1,4 @@
+use crate::ai::active_process::actor_state;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -242,12 +243,6 @@ const ACTOR_SLOT_IS_MOBILE_OBJECT: u32 = 0xfc;
 const ACTOR_SLOT_POSITION: u32 = 0x1f4;
 const ACTOR_SLOT_PAUSED_A: u32 = 0x230;
 const ACTOR_SLOT_PAUSED_B: u32 = 0x234;
-
-/// `Actor` state accepted by the idle and package code: the value of
-/// [`ACTOR_SLOT_STATE`] is 0, 4 or 9.
-fn actor_state(e: &mut Engine, actor: u32) -> u32 {
-    e.vcall(actor, ACTOR_SLOT_STATE, &args![]).u32()
-}
 
 fn player_pointer(e: &Engine) -> u32 {
     e.global::<u32>(PLAYER_POINTER)

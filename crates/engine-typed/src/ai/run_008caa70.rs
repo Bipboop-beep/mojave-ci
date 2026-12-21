@@ -361,7 +361,7 @@ fn takes_bounce_path(kind: u32) -> bool {
 }
 
 /// `count` words copied from `source` to `destination`, first to last.
-fn copy_words(e: &mut Engine, destination: u32, source: u32, count: u32) {
+pub(crate) fn copy_words(e: &mut Engine, destination: u32, source: u32, count: u32) {
     for i in 0..count {
         let word = e.mem.u32(source + 4 * i);
         e.mem.set_u32(destination + 4 * i, word);

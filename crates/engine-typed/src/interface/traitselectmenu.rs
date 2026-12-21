@@ -1,3 +1,4 @@
+use crate::interface::hotkeys_wheel::hotkey_tile as tile_at;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -37,15 +38,6 @@ const THOUSANDTH_DOUBLE: u32 = 0x0101_6978;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const CHECKMARK_48: u32 = 0x0101_e340;
 const CHECKMARK_64: u32 = 0x0101_e6ec;
-
-/// The tile at `index` (`pTiles`).
-fn tile_at(e: &Engine, this: Ptr, index: u32) -> u32 {
-    e.mem.u32(
-        this.addr()
-            .wrapping_add(TILES)
-            .wrapping_add(index.wrapping_mul(4)),
-    )
-}
 
 /// Whether a gamepad is in use (`004b71d0`) and the manager's `00755680` answers false.
 fn gamepad_active(e: &mut Engine) -> bool {

@@ -1,5 +1,6 @@
 //! Fame and infamy changes and JohnnyGuitar's reputation icon hooks.
 use super::{component_queries, fields, FAMILY};
+use crate::forms::perk::setting as setting_text;
 use crate::{ai, cell_refs, game_update, interface};
 use engine_core::prelude::*;
 use engine_core::x87::{x87_add, x87_load32, x87_m32, x87_quiet_bits, x87_store32, x87_sub};
@@ -41,14 +42,6 @@ fn rank(e: &mut Engine, form: Ptr, which: i32) -> u8 {
         FAMILY,
         0x0061_6950,
         component_queries::tes_reputation_query_in_order(e, form, which)
-    )
-}
-
-fn setting_text(e: &mut Engine, setting: u32) -> u32 {
-    typed_call!(
-        game_update::FAMILY,
-        0x0040_3df0,
-        game_update::readers::setting_string(e, setting)
     )
 }
 

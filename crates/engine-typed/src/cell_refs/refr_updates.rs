@@ -1,3 +1,5 @@
+use crate::cell_refs::load_3d::held as ni_pointer_get;
+use crate::cell_refs::object_refr::extra_list;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -44,21 +46,6 @@ layout! {
 const LIST_ITEM_SLOT: u32 = 0x0068_15c0;
 const SLOT_GET_3D: u32 = 0x1d0;
 const SLOT_GET_POSITION: u32 = 0x1f4;
-
-fn extra_list(e: &mut Engine, refr: u32) -> u32 {
-    typed_call!(
-        crate::scripts::FAMILY,
-        0x005d_43c0,
-        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(refr))
-    )
-    .into_ret()
-    .u32()
-}
-
-/// The first dword of a `NiPointer` slot.
-fn ni_pointer_get(e: &mut Engine, slot: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
-}
 
 /// A set of stack locals the game passes by address, freed together.
 #[derive(Default)]

@@ -2744,7 +2744,7 @@ fn actor_position_words(e: &mut Engine, actor: u32) -> [u32; 3] {
     ]
 }
 
-fn actor_state(e: &mut Engine, actor: u32) -> u32 {
+pub(crate) fn actor_state(e: &mut Engine, actor: u32) -> u32 {
     e.vcall(actor, ACTOR_SLOT_STATE, &args![]).u32()
 }
 

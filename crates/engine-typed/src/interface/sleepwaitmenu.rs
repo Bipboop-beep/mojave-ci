@@ -1,3 +1,5 @@
+use crate::interface::loading_menu::setting_string;
+use crate::interface::recipemenu::set_category_title as set_text;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -264,32 +266,6 @@ const SETTING_011D2910: u32 = 0x011d_2910;
 const SETTING_011D448C: u32 = 0x011d_448c;
 const SETTING_011D29F4: u32 = 0x011d_29f4;
 const SETTING_011D3174: u32 = 0x011d_3174;
-
-/// A tile's string trait `0xfc4` (`00a01350` with 1).
-fn set_text(e: &mut Engine, tile: u32, text: u32) {
-    typed_call!(
-        crate::dispatch::FAMILY,
-        0x00a0_1350,
-        crate::dispatch::tile::set_string(
-            e,
-            crate::word_as(tile),
-            crate::word_as(0xfc4u32),
-            crate::word_as(text),
-            crate::word_as(1u32)
-        )
-    );
-}
-
-/// A game setting's string (`00403df0`).
-fn setting_string(e: &mut Engine, setting: u32) -> u32 {
-    typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3df0,
-        crate::game_update::readers::setting_string(e, crate::word_as(setting))
-    )
-    .into_ret()
-    .u32()
-}
 
 /// The open menu (`pMe`).
 fn open_menu(e: &Engine) -> u32 {

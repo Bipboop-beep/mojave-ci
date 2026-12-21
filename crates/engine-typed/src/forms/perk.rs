@@ -27,6 +27,11 @@
 //! function writes with 1.0 as the exe's `FLD1`/`FCOMP` does (exactly, false on a NaN).
 
 use super::{entry_point_function, tesform, FAMILY};
+use crate::forms::actor_base_data::node_next as next_node;
+use crate::forms::effect_shader::file_swaps;
+use crate::forms::entry_point_function::cast;
+use crate::forms::entry_point_function::chunk_size;
+use crate::forms::entry_point_function::operator_new;
 use crate::{crt, dispatch, extra_data, game_update};
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
@@ -210,48 +215,19 @@ const FILTER_COUNT_WARNING: u32 = 0x0104_6da0;
 const BAD_FILTER_WARNING: u32 = 0x0104_6d48;
 const NO_FUNCTION_DATA_WARNING: u32 = 0x0104_6e18;
 
-/// `operator new`.
-fn operator_new(e: &mut Engine, size: u32) -> u32 {
-    typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, size)).addr()
-}
-
-/// `__RTDynamicCast(object, 0, source, target, 0)`.
-fn cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
-    typed_call!(
-        crt::FAMILY,
-        0x00ec_43fb,
-        crt::rtti::rt_dyn_cast(e, object, 0u32, source, target, 0u32)
-    )
-}
-
-/// The chunk's size (`00401660`).
-fn chunk_size(e: &Engine, file: u32) -> u32 {
-    e.mem.u32(file.wrapping_add(FILE_CHUNK_SIZE_AT))
-}
-
-/// Whether `file` must swap what it reads (`00401680`).
-fn file_swaps(e: &Engine, file: u32) -> bool {
-    e.mem.u8(file.wrapping_add(FILE_SWAPPED_AT)) != 0
-}
-
 /// The `__alloca_probe_16` buffer for `size` bytes: the size rounded up to 16.
 fn alloca_size(size: u32) -> u32 {
     size.wrapping_add(15) & !15
 }
 
 /// A form's id (`0084e3a0`: +0xc).
-fn form_id(e: &mut Engine, form: u32) -> u32 {
+pub(crate) fn form_id(e: &mut Engine, form: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form))
 }
 
 /// A list node's item: the word at the node (`006815c0` answers the node itself, done in place).
 fn node_item(e: &mut Engine, node: u32) -> u32 {
     e.mem.u32(node)
-}
-
-/// A list node's next node (`00726070`: +4).
-fn next_node(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
 }
 
 /// An entry's rank (`004f1540`: the byte at +4).
@@ -765,7 +741,7 @@ pub fn entry_point_entry_load(e: &mut Engine, this: u32, file: u32) -> bool {
 }
 
 /// The component at `offset` of the perk, null for a null perk.
-fn component(this: u32, offset: u32) -> u32 {
+pub(crate) fn component(this: u32, offset: u32) -> u32 {
     if this == 0 {
         0
     } else {
@@ -1161,7 +1137,7 @@ fn condition_value(e: &mut Engine, item: u32) -> u32 {
 }
 
 /// A string setting's text (`00403df0`).
-fn setting(e: &mut Engine, setting: u32) -> u32 {
+pub(crate) fn setting(e: &mut Engine, setting: u32) -> u32 {
     typed_call!(
         game_update::FAMILY,
         0x0040_3df0,

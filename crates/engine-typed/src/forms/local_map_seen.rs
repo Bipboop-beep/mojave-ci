@@ -1,3 +1,4 @@
+use crate::forms::fallout_shared::edge_step;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -45,20 +46,6 @@ fn seen_distance(e: &mut Engine) -> f64 {
     .into_ret()
     .u32();
     x87_m32(e.mem.u32(value))
-}
-
-/// The step toward a neighbouring cell along one axis: -1 when `position`
-/// is within the seen distance of the low edge, 1 when it is within it of
-/// the high edge (the exe's compares, NaN included), else 0.
-fn edge_step(e: &mut Engine, position: u32, low: u32, high: u32) -> i32 {
-    let below = x87_sub(x87_load32(position), seen_distance(e));
-    let low = x87_load32(low);
-    if !(low < below || low.is_nan() || below.is_nan()) {
-        return -1;
-    }
-    let above = x87_add(x87_load32(position), seen_distance(e));
-    let high = x87_load32(high);
-    i32::from(high <= above)
 }
 
 // Typed from 00555c20

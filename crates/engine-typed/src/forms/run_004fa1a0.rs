@@ -1,3 +1,4 @@
+use crate::forms::form_copy_compare::node_item as node_entry;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -66,12 +67,6 @@ pub fn fn_004fa500(e: &mut Engine, this: Ptr, priority: i8, name: u32, flag: u8)
 
 /// `00409140` (`thiscall`): the first node of the entry list.
 const FIRST_NODE: u32 = 0x0040_9140;
-
-/// The entry a list node holds (`006815c0`, then its word +0).
-fn node_entry(e: &mut Engine, node: u32) -> u32 {
-    let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(item)
-}
 
 // Typed from 004fa6f0
 /// Spawns the debris: for each entry with a model name and a non-zero percentage, `percentage *

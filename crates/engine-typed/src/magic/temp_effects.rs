@@ -3,6 +3,7 @@
 //! and load, the particle system's creation and playback, and the impact
 //! sound restart, each as its translation in `engine-fallout-magic` does it.
 
+use crate::magic::geometry_decal::save_block_begin;
 use engine_core::prelude::*;
 
 // ---------------------------------------------------------------------------
@@ -124,17 +125,6 @@ fn load_bytes(e: &mut Engine, data: u32, size: u32) {
             crate::word_as(size)
         )
     );
-}
-
-/// The start of a saved block: the `'KOLB'` header (from `tag_local`) and
-/// the 2-byte size placeholder (`size_local`); returns the placeholder's
-/// buffer position.
-fn save_block_begin(e: &mut Engine, tag_local: u32, size_local: u32) -> u32 {
-    e.mem.set_u32(tag_local, BLOCK_TAG);
-    save_bytes(e, tag_local, 4);
-    let placeholder = buffer_position(e);
-    save_bytes(e, size_local, 2);
-    placeholder
 }
 
 /// The end of a saved block: a warning (`line`, `file`) when more than

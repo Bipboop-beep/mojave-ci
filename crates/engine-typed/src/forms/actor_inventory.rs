@@ -760,7 +760,7 @@ fn clone_head_node(e: &mut Engine, slot: u32) -> u32 {
     })
 }
 
-fn component_of(source: u32, offset: u32) -> u32 {
+pub(crate) fn component_of(source: u32, offset: u32) -> u32 {
     if source != 0 {
         source + offset
     } else {
@@ -1049,7 +1049,7 @@ fn entry_counts_as_one(e: &mut Engine, entry: u32) -> bool {
     counts_as_one
 }
 
-fn entry_number(e: &mut Engine, entry: u32) -> i32 {
+pub(crate) fn entry_number(e: &mut Engine, entry: u32) -> i32 {
     e.get(Ptr::<ItemChange>::new(entry), ItemChange::iNumber)
 }
 
@@ -2201,7 +2201,7 @@ fn no_unequip_message(e: &mut Engine, _actor: u32) {
     );
 }
 
-pub(super) fn process_of(e: &mut Engine, actor: u32) -> u32 {
+pub(crate) fn process_of(e: &mut Engine, actor: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
 }
 
@@ -2244,7 +2244,7 @@ fn ref_persists(e: &mut Engine, site: u32, reference: u32) -> bool {
     )
 }
 
-fn reference_base_form(e: &mut Engine, reference: u32) -> u32 {
+pub(crate) fn reference_base_form(e: &mut Engine, reference: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
 }
 
@@ -2710,7 +2710,11 @@ fn weapon_list_health(e: &mut Engine, weapon: u32, extra: u32) -> f32 {
     }
 }
 
-fn with_item_slot<R>(e: &mut Engine, item: u32, body: impl FnOnce(&mut Engine, u32) -> R) -> R {
+pub(crate) fn with_item_slot<R>(
+    e: &mut Engine,
+    item: u32,
+    body: impl FnOnce(&mut Engine, u32) -> R,
+) -> R {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
         body(e, slot.addr())

@@ -1,3 +1,6 @@
+use crate::interface::map_menu_p3::below;
+use crate::interface::map_menu_p3::equal;
+use crate::interface::menu_lists::node_item;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -162,7 +165,7 @@ const SHOW_MESSAGE_007052F0: u32 = 0x0070_52f0;
 const FLAG_00709D40: u32 = 0x0070_9d40;
 
 /// The tile pointer `index` of the menu at `menu` (`pTiles`, +0x28).
-fn map_tile(e: &Engine, menu: u32, index: u32) -> u32 {
+pub(crate) fn map_tile(e: &Engine, menu: u32, index: u32) -> u32 {
     e.mem.u32(menu + 0x28 + 4 * index)
 }
 
@@ -175,16 +178,6 @@ fn map_menu(e: &Engine) -> u32 {
 /// [ESP]` pair passes: the constant's bits, a signalling NaN quieted.
 fn float_constant(e: &Engine, addr: u32) -> u32 {
     x87_quiet_bits(e.mem.u32(addr))
-}
-
-/// `FCOMP; FNSTSW AX; TEST AH,5; JNP` (jump taken): `a` below `b`, ordered.
-fn below(a: f64, b: f64) -> bool {
-    a.partial_cmp(&b) == Some(std::cmp::Ordering::Less)
-}
-
-/// `TEST AH,0x44; JP` not taken: `a` equal to `b`, ordered.
-fn equal(a: f64, b: f64) -> bool {
-    a.partial_cmp(&b) == Some(std::cmp::Ordering::Equal)
 }
 
 /// A sound by name played once: `BSAudio::GetSoundHandleByName(name, 0x121)`
@@ -2041,13 +2034,6 @@ fn offer_fast_travel(e: &mut Engine, this: Ptr<MapMenu>, id: i32, tile: u32) {
     } else {
         e.set(this, MapMenu::pFastTravelMarker, 0);
     }
-}
-
-/// The item word of a list node, reached through `006815c0` as the code
-/// does.
-fn node_item(e: &mut Engine, node: u32) -> u32 {
-    let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(node)
 }
 const SET_IN_CODE_TEXT: u32 = 0x0107_0250;
 const TEXT_SCROLLBAR_NAME: u32 = 0x0107_4ec8;

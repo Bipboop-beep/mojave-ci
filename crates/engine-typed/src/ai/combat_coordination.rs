@@ -1726,7 +1726,7 @@ fn consider_pickup(
     }
 }
 
-pub(super) fn constant_bits(e: &Engine, addr: u32) -> u32 {
+pub(crate) fn constant_bits(e: &Engine, addr: u32) -> u32 {
     x87_quiet_bits(e.global::<u32>(addr))
 }
 
@@ -2268,7 +2268,7 @@ fn load_cast(e: &mut Engine, buffer: u32, target: u32) -> u32 {
     cast(e, form, target)
 }
 
-pub(super) fn location_target(e: &Engine, this: Ptr<CombatState>) -> Ptr<CombatLocationTarget> {
+pub(crate) fn location_target(e: &Engine, this: Ptr<CombatState>) -> Ptr<CombatLocationTarget> {
     Ptr::new(e.get(this, CombatState::pLocationTarget))
 }
 
@@ -2305,7 +2305,7 @@ fn may_use(e: &mut Engine, reference: u32, actor: u32) -> bool {
             .bool()
 }
 
-pub(super) fn member(this: Ptr<CombatState>, off: u32) -> u32 {
+pub(crate) fn member(this: Ptr<CombatState>, off: u32) -> u32 {
     this.addr().wrapping_add(off)
 }
 
@@ -2997,7 +2997,7 @@ fn setting(e: &mut Engine, getter: u32, setting: u32) -> u32 {
     e.call(getter, &args![setting]).u32()
 }
 
-pub(super) fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
+pub(crate) fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
     let value = setting_value_address(e, setting);
     x87_quiet_bits(e.mem.u32(value))
 }
@@ -3011,7 +3011,7 @@ fn setting_byte(e: &mut Engine, setting: u32) -> u8 {
     e.mem.u8(data)
 }
 
-fn setting_value(e: &mut Engine, setting: u32) -> f32 {
+pub(crate) fn setting_value(e: &mut Engine, setting: u32) -> f32 {
     let value = setting_value_address(e, setting);
     e.mem.f32(value)
 }
@@ -3101,7 +3101,7 @@ pub(super) fn state_attacker(e: &mut Engine, this: Ptr<CombatState>) -> u32 {
     )
 }
 
-pub(super) fn state_controller(e: &Engine, this: Ptr<CombatState>) -> u32 {
+pub(crate) fn state_controller(e: &Engine, this: Ptr<CombatState>) -> u32 {
     e.get(this, CombatState::pCombatController)
 }
 

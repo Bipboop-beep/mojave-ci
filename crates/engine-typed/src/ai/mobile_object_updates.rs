@@ -1,3 +1,4 @@
+use crate::ai::explosion::quiet_f32;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -24,19 +25,6 @@ layout! {
         0x86 bUseEmotion: bool,
         0x87 bRunsInLow: bool,
     }
-}
-
-/// The PC FLD/FSTP pair quiets a signaling single-precision NaN while
-/// preserving its sign and payload.
-fn quiet_f32(value: f32) -> f32 {
-    let bits = value.to_bits();
-    f32::from_bits(
-        if bits & 0x7f80_0000 == 0x7f80_0000 && bits & 0x007f_ffff != 0 {
-            bits | 0x0040_0000
-        } else {
-            bits
-        },
-    )
 }
 
 // Typed from 00930c70

@@ -1,3 +1,5 @@
+use crate::cell_refs::scene_effects::base_form_of;
+use crate::cell_refs::scene_effects::is_actor_ref;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -5,10 +7,6 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 const SLOT_IS_ACTOR: u32 = 0x100;
 /// The player character (global `011dea3c`).
 const GLOBAL_PLAYER: u32 = 0x011d_ea3c;
-
-fn base_form_of(e: &mut Engine, refr: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, refr))
-}
 
 fn base_form_type(e: &mut Engine, refr: u32) -> u32 {
     let base = base_form_of(e, refr);
@@ -19,10 +17,6 @@ fn base_form_type(e: &mut Engine, refr: u32) -> u32 {
     )
     .into_ret()
     .u32()
-}
-
-fn is_actor_ref(e: &mut Engine, refr: u32) -> bool {
-    e.vcall(refr, SLOT_IS_ACTOR, &args![]).bool()
 }
 
 // Typed from 00579280

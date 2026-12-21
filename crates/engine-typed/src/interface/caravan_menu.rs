@@ -255,21 +255,21 @@ layout! {
 }
 
 /// The menu singleton.
-fn me(e: &Engine) -> Ptr<CaravanMenu> {
+pub(crate) fn me(e: &Engine) -> Ptr<CaravanMenu> {
     Ptr::new(e.global::<u32>(CARAVAN_MENU))
 }
 
-fn word_at(e: &Engine, base: u32, offset: u32) -> u32 {
+pub(crate) fn word_at(e: &Engine, base: u32, offset: u32) -> u32 {
     e.mem.u32(base.wrapping_add(offset))
 }
 
 /// `pTiles[index]` of a menu.
-fn tile(e: &Engine, menu: Ptr<CaravanMenu>, index: u32) -> u32 {
+pub(crate) fn tile(e: &Engine, menu: Ptr<CaravanMenu>, index: u32) -> u32 {
     word_at(e, menu.addr(), TILES + 4 * index)
 }
 
 /// The size of a `BSSimpleArray` (`0044ddc0`).
-fn array_size(e: &mut Engine, array: u32) -> u32 {
+pub(crate) fn array_size(e: &mut Engine, array: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array))
 }
 
@@ -283,20 +283,20 @@ fn array_slot(e: &mut Engine, array: u32, index: u32) -> u32 {
 }
 
 /// Element `index` of a `BSSimpleArray` (the word at [`array_slot`]).
-fn array_element(e: &mut Engine, array: u32, index: u32) -> u32 {
+pub(crate) fn array_element(e: &mut Engine, array: u32, index: u32) -> u32 {
     let slot = array_slot(e, array, index);
     e.mem.u32(slot)
 }
 
 /// `pCardTracks[track][row]` (seven rows of 0x10 bytes per track).
-fn card_track(menu: u32, track: u32, row: u32) -> u32 {
+pub(crate) fn card_track(menu: u32, track: u32, row: u32) -> u32 {
     menu.wrapping_add(track.wrapping_mul(0x70))
         .wrapping_add(CARD_TRACKS)
         .wrapping_add(row << 4)
 }
 
 /// `pTrackGeometry[track][row]` (seven words per track).
-fn track_geometry(e: &Engine, menu: u32, track: u32, row: u32) -> u32 {
+pub(crate) fn track_geometry(e: &Engine, menu: u32, track: u32, row: u32) -> u32 {
     let base = menu
         .wrapping_add(track.wrapping_mul(0x1c))
         .wrapping_add(TRACK_GEOMETRY);
@@ -322,7 +322,7 @@ fn set_float_bits(e: &mut Engine, tile: u32, trait_id: u32, bits: u32) {
 }
 
 /// `004bc1f0(object, 0.0, 0.0, z)`: the object's local translation.
-fn set_translate(e: &mut Engine, object: u32, z_bits: u32) {
+pub(crate) fn set_translate(e: &mut Engine, object: u32, z_bits: u32) {
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x004b_c1f0,
@@ -1294,7 +1294,7 @@ const CAF_TRACK_SETUP: u32 = 0x800;
 
 /// `trackInfo[track]` fields (`CaravanMenu::TrackInfo`, Xbox PDB): `eDirection` +0,
 /// `eCardSuit` +4, `iValue` +8.
-fn track_info(menu: u32, track: u32) -> u32 {
+pub(crate) fn track_info(menu: u32, track: u32) -> u32 {
     menu.wrapping_add(TRACK_INFO)
         .wrapping_add(track.wrapping_mul(0xc))
 }

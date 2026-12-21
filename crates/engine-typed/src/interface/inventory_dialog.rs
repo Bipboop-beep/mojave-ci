@@ -2932,7 +2932,7 @@ fn step_filter(
     }
 }
 
-fn terminal_node_item(e: &mut Engine, node: u32) -> u32 {
+pub(crate) fn terminal_node_item(e: &mut Engine, node: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node))
 }
 

@@ -20,6 +20,10 @@
 //! and the karma reward and the skill in the message through the C runtime's typed `_ftol2`.
 
 use super::{actor_base_data, debug_string, tesform, unplaced_members, FAMILY};
+use crate::forms::actor_base_data::node_next;
+use crate::forms::entry_point_function::operator_new;
+use crate::forms::perk::component;
+use crate::forms::perk::form_id;
 use crate::{cell_refs, crt, dispatch, extra_data, game_update, interface, magic, scripts};
 use engine_core::typed::leaf;
 use engine_core::x87::{
@@ -274,19 +278,9 @@ fn node_item(node: u32) -> u32 {
     node
 }
 
-/// A list node's next (`00726070`).
-fn node_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
-}
-
 /// Whether a list node is empty (`008256d0`, in place: both words zero).
 fn node_empty(e: &mut Engine, node: u32) -> bool {
     e.mem.u32(node) == 0 && e.mem.u32(node.wrapping_add(4)) == 0
-}
-
-/// A form's id (`0084e3a0`).
-fn form_id(e: &mut Engine, form: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form))
 }
 
 /// A string's characters (`00559450`).
@@ -312,13 +306,8 @@ fn header_of(e: &mut Engine, script: u32) -> u32 {
     )
 }
 
-/// `operator new`.
-fn operator_new(e: &mut Engine, size: u32) -> u32 {
-    typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, size)).addr()
-}
-
 /// `__RTDynamicCast(form, 0, TESForm, target, 0)`.
-fn cast(e: &mut Engine, form: u32, target: u32) -> u32 {
+pub(crate) fn cast(e: &mut Engine, form: u32, target: u32) -> u32 {
     typed_call!(
         crt::FAMILY,
         0x00ec_43fb,
@@ -509,15 +498,6 @@ pub fn init_item(e: &mut Engine, this: u32) {
 pub fn set_thread_word(e: &mut Engine, value: u32) {
     let block = e.tls();
     e.mem.set_u32(block.wrapping_add(THREAD_WORD), value);
-}
-
-/// `this + offset`, or 0 for a null `this` (the exe's base-class pointer adjust).
-fn component(this: u32, offset: u32) -> u32 {
-    if this == 0 {
-        0
-    } else {
-        this.wrapping_add(offset)
-    }
 }
 
 /// A chunk word read into the stack word at `at`, zeroed first.

@@ -74,7 +74,7 @@ fn with_scope_guard<R>(e: &mut Engine, line: u32, body: impl FnOnce(&mut Engine)
 
 /// `delete item` of an `ItemChange` through `004459e0(item, 1)`, nothing for
 /// null.
-fn delete_item_change(e: &mut Engine, item: u32) {
+pub(crate) fn delete_item_change(e: &mut Engine, item: u32) {
     if item != 0 {
         typed_call!(
             crate::cell_refs::FAMILY,

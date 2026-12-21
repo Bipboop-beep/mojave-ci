@@ -805,7 +805,7 @@ fn control_mode(e: &Engine, menu: Ptr) -> u32 {
     e.mem.u32(menu.addr() + 0x1c8)
 }
 
-fn delete_object(e: &mut Engine, object: u32) {
+pub(crate) fn delete_object(e: &mut Engine, object: u32) {
     if object != 0 {
         e.vcall(object, 0, &args![1u32]);
     }
@@ -1581,7 +1581,7 @@ fn option_at(e: &mut Engine, index: u32) -> u32 {
     option_in(e, OPTIONS_ARRAY, index)
 }
 
-fn option_in(e: &mut Engine, array: u32, index: u32) -> u32 {
+pub(crate) fn option_in(e: &mut Engine, array: u32, index: u32) -> u32 {
     let slot = typed_call!(
         leaf::FAMILY,
         0x0087_7a30,

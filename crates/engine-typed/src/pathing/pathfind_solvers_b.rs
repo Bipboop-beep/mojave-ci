@@ -24,7 +24,11 @@ impl Frame {
 
 /// Runs `body` with a zeroed frame of the size the function reserves (`locals`), plus the
 /// translations' slack, at the same relative offsets.
-fn with_frame<R>(e: &mut Engine, locals: u32, body: impl FnOnce(&mut Engine, Frame) -> R) -> R {
+pub(crate) fn with_frame<R>(
+    e: &mut Engine,
+    locals: u32,
+    body: impl FnOnce(&mut Engine, Frame) -> R,
+) -> R {
     e.with_stack(locals + 0x80, |e, block| {
         body(e, Frame(block.addr() + locals + 0x40))
     })

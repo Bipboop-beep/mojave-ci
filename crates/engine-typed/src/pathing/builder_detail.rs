@@ -91,7 +91,7 @@ const HANDLE_TRIANGLE: u32 = 0x4;
 const DETAILED_INFOS: u32 = 0x14;
 
 /// A `float` constant as `FLD`/`FSTP` pushes it.
-fn float_constant_bits(e: &Engine, addr: u32) -> u32 {
+pub(crate) fn float_constant_bits(e: &Engine, addr: u32) -> u32 {
     x87_quiet_bits(e.global::<u32>(addr))
 }
 

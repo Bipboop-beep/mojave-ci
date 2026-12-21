@@ -1,3 +1,4 @@
+use crate::ai::actor_magic::node_value as node_item;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -2066,12 +2067,6 @@ fn queued_file_pending(e: &mut Engine, item: u32) -> bool {
     )
     .into_ret()
     .bool()
-}
-
-/// The item of a list node (`*IDENTITY(node)`).
-fn node_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(slot)
 }
 
 // Typed from 009154b0

@@ -1,3 +1,4 @@
+use crate::ai::combatstate::copy_words;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -65,13 +66,6 @@ const SEARCH_POINT: u32 = 0x94;
 const COVER_REQUEST: u32 = 0xa8;
 const COVER_LOCATIONS: u32 = 0x194;
 const NEXT_COVER: u32 = 0x8c;
-
-fn copy_words(e: &mut Engine, to: u32, from: u32, count: u32) {
-    for i in 0..count {
-        let word = e.mem.u32(from + 4 * i);
-        e.mem.set_u32(to + 4 * i, word);
-    }
-}
 
 /// A `float` constant as `FLD dword; FSTP dword [ESP]` pushes it.
 fn pushed_float(e: &Engine, address: u32) -> u32 {

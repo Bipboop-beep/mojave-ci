@@ -620,14 +620,14 @@ fn base_form(e: &mut Engine, reference: u32) -> u32 {
 
 /// The reference a list node holds (`006815c0` answers the node; its first word is the item).
 #[inline]
-fn node_item(e: &mut Engine, node: u32) -> u32 {
+pub(crate) fn node_item(e: &mut Engine, node: u32) -> u32 {
     let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     e.mem.u32(at)
 }
 
 /// The node after `node` (`00726070`, the word at +4).
 #[inline]
-fn node_next(e: &mut Engine, node: u32) -> u32 {
+pub(crate) fn node_next(e: &mut Engine, node: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
 }
 

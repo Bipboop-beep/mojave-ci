@@ -1339,7 +1339,7 @@ pub(crate) fn ni_pointer_get(e: &mut Engine, pointer: Ptr) -> Ptr {
         .ptr()
 }
 
-pub(super) fn ni_pointer_value(e: &mut Engine, slot: Ptr) -> u32 {
+pub(crate) fn ni_pointer_value(e: &mut Engine, slot: Ptr) -> u32 {
     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
 }
 

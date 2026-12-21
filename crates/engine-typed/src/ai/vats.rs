@@ -1,3 +1,6 @@
+use crate::ai::actor_magic::node_value as list_item;
+use crate::ai::actor_update::list_next;
+use crate::ai::player_character_p2::list_is_empty;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -472,20 +475,6 @@ fn x87_compare(st0: f64, operand: f64) -> u8 {
 /// which `JP` / `JNP` test.
 fn parity_even(value: u8) -> bool {
     value.count_ones() % 2 == 0
-}
-
-fn list_is_empty(e: &mut Engine, node: u32) -> bool {
-    typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
-}
-
-/// The item of a list node (`[ListItemSlot(node)]`).
-fn list_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(slot)
-}
-
-fn list_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
 }
 
 fn read_vec3(e: &Engine, address: u32) -> [u32; 3] {

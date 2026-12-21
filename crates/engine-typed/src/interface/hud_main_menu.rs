@@ -2226,7 +2226,7 @@ pub fn hud_main_menu_set_enemy_actor(e: &mut Engine, enemy: Ptr) {
     }
 }
 
-fn x87_to_int(e: &mut Engine, value: f64) -> i32 {
+pub(crate) fn x87_to_int(e: &mut Engine, value: f64) -> i32 {
     typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,

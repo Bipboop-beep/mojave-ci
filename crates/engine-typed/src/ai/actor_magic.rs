@@ -157,7 +157,7 @@ pub(super) fn runtime_cast(e: &mut Engine, object: u32, source: u32, target: u32
 }
 
 /// The data word of a list node: `[node]` through `006815c0`.
-pub(super) fn node_value(e: &mut Engine, node: u32) -> u32 {
+pub(crate) fn node_value(e: &mut Engine, node: u32) -> u32 {
     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     e.mem.u32(slot)
 }

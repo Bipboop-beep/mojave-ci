@@ -1169,13 +1169,13 @@ fn attach_room(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr) {
     );
 }
 
-fn base_form(e: &mut Engine, reference: Ptr) -> Ptr {
+pub(crate) fn base_form(e: &mut Engine, reference: Ptr) -> Ptr {
     typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
         .into_ret()
         .ptr()
 }
 
-fn base_form_of(e: &mut Engine, refr: u32) -> u32 {
+pub(crate) fn base_form_of(e: &mut Engine, refr: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, refr))
 }
 
@@ -1208,7 +1208,7 @@ fn cell_child_node(e: &mut Engine, cell: Ptr<TESObjectCELL>, index: u32) -> u32 
     )
 }
 
-fn cell_node_item(e: &mut Engine, node: u32) -> Ptr {
+pub(crate) fn cell_node_item(e: &mut Engine, node: u32) -> Ptr {
     let address = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     Ptr::new(e.mem.u32(address))
 }
@@ -1967,12 +1967,12 @@ fn init_havok_for_base_form(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     }
 }
 
-fn is_actor(e: &mut Engine, reference: Ptr) -> bool {
+pub(crate) fn is_actor(e: &mut Engine, reference: Ptr) -> bool {
     e.vcall(reference.addr(), REFERENCE_SLOT_IS_ACTOR, &args![])
         .bool()
 }
 
-fn is_actor_ref(e: &mut Engine, refr: u32) -> bool {
+pub(crate) fn is_actor_ref(e: &mut Engine, refr: u32) -> bool {
     e.vcall(refr, SLOT_IS_ACTOR, &args![]).bool()
 }
 
@@ -3175,7 +3175,7 @@ fn reference_orientation(e: &mut Engine, reference: Ptr) -> u32 {
     })
 }
 
-fn reference_position(e: &mut Engine, reference: Ptr) -> u32 {
+pub(crate) fn reference_position(e: &mut Engine, reference: Ptr) -> u32 {
     e.vcall(reference.addr(), REFERENCE_SLOT_POSITION, &args![])
         .u32()
 }

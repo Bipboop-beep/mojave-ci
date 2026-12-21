@@ -1,3 +1,7 @@
+use crate::interface::map_menu_p3::above;
+use crate::interface::menu_lists::node_item;
+use crate::interface::menu_lists::node_next;
+use crate::interface::repair_menu::menu_tile as me_tile;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -318,17 +322,6 @@ const RECIPE_FILTER_TRAIT: StaticTrait = StaticTrait {
     name: NUM_FILTERED_TEXT,
 };
 
-/// The item word of a list node, reached through `006815c0` as the code does.
-fn node_item(e: &mut Engine, node: u32) -> u32 {
-    let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(node)
-}
-
-/// The next node (`00726070`, the word at +4).
-fn node_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
-}
-
 /// The first node of the embedded list (`this + 4`; the code guards a null `this`).
 fn first_node(this: Ptr<ListBox>) -> u32 {
     if this.is_null() {
@@ -336,12 +329,6 @@ fn first_node(this: Ptr<ListBox>) -> u32 {
     } else {
         this.addr() + 4
     }
-}
-
-/// `FCOMP; FNSTSW AX; TEST AH,0x41; JNZ`: the code goes on only when the value is strictly
-/// above the other (not less, equal or unordered).
-fn above(a: f64, b: f64) -> bool {
-    a.partial_cmp(&b) == Some(std::cmp::Ordering::Greater)
 }
 
 /// An item tile's index trait (`0xfac`) as the code reads it: the float getter, then
@@ -1090,11 +1077,6 @@ fn me(e: &Engine) -> u32 {
     e.global::<u32>(RECIPE_MENU)
 }
 
-/// `pTiles[index]` of the open menu, read the way the code reads it.
-fn me_tile(e: &Engine, offset: u32) -> u32 {
-    e.mem.u32(me(e).wrapping_add(offset))
-}
-
 /// The open menu's crafter when it is one the code accepts (vtable +0x100 true), else 0.
 fn accepted_crafter(e: &mut Engine) -> u32 {
     if e.mem.u32(me(e).wrapping_add(CRAFTER_REF)) != 0 {
@@ -1818,7 +1800,7 @@ pub fn fn_00727680(e: &mut Engine, this: Ptr, _unused_1: u32, category: u32) {
 
 /// The call at `0x7275D0` (`DoClick`'s category title, `Tile::SetString` with `string` 0xFC4 and
 /// reactions).
-fn set_category_title(e: &mut Engine, tile: u32, text: u32) {
+pub(crate) fn set_category_title(e: &mut Engine, tile: u32, text: u32) {
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_1350,

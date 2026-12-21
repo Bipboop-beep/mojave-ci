@@ -1,3 +1,5 @@
+use crate::interface::character_menus::node_item;
+use crate::interface::menu_lists::node_next as next_node;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleList, BSStringT, NiColorA, NiTPointerList};
 use engine_core::x87::x87_step;
@@ -542,7 +544,7 @@ fn string_buffer(this: Ptr<LoadingMenu>) -> u32 {
     this.at(LoadingMenu::strBuffer).addr()
 }
 
-fn tile_value(e: &mut Engine, tile: u32, id: u32) -> f32 {
+pub(crate) fn tile_value(e: &mut Engine, tile: u32, id: u32) -> f32 {
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_11b0,
@@ -566,7 +568,7 @@ fn set_tile_value(e: &mut Engine, tile: u32, id: u32, value: f32, flag: u32) {
     );
 }
 
-fn set_tile_int(e: &mut Engine, tile: u32, id: u32, value: u32) {
+pub(crate) fn set_tile_int(e: &mut Engine, tile: u32, id: u32, value: u32) {
     typed_call!(
         crate::dispatch::FAMILY,
         0x0070_0320,
@@ -593,17 +595,6 @@ fn set_tile_string(e: &mut Engine, tile: u32, id: u32, text: u32, flag: u32) {
     );
 }
 
-/// The `TESLoadScreen` held by the list node `node` (`006815c0` returns the
-/// address of the item word).
-fn node_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(slot)
-}
-
-fn next_node(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
-}
-
 fn setting_float(e: &mut Engine, setting: u32) -> f32 {
     typed_call!(
         crate::cell_refs::FAMILY,
@@ -617,7 +608,7 @@ fn setting_float(e: &mut Engine, setting: u32) -> f32 {
     .f32()
 }
 
-fn setting_string(e: &mut Engine, setting: u32) -> u32 {
+pub(crate) fn setting_string(e: &mut Engine, setting: u32) -> u32 {
     typed_call!(
         crate::game_update::FAMILY,
         0x0040_3df0,

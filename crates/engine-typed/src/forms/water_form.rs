@@ -33,6 +33,7 @@
 //! `f32` the exe returns.
 
 use super::{tesform, FAMILY};
+use crate::forms::actor_base_data::copy_memory;
 use crate::{crt, scene};
 use engine_core::typed::leaf;
 use engine_core::x87::{x87_div, x87_quiet_bits, x87_store32};
@@ -725,15 +726,6 @@ pub fn save(e: &mut Engine, this: u32) {
         );
     });
     typed_call!(FAMILY, 0x0048_5680, tesform::close_form(e, this));
-}
-
-/// `memcpy(to, from, n)`, the game's wrapper (`00401460`).
-fn copy_memory(e: &mut Engine, to: u32, from: u32, n: u32) {
-    typed_call!(
-        crt::FAMILY,
-        0x0040_1460,
-        crt::mem::memcpy_wrapper(e, Ptr::new(to), Ptr::new(from), n)
-    );
 }
 
 /// `_memcmp(a, b, n)` (`00ec4835`): whether the bytes differ.

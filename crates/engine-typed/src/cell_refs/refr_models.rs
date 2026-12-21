@@ -1,3 +1,4 @@
+use crate::cell_refs::object_refr_p2::set_velocity;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -40,29 +41,6 @@ layout! {
     }
 }
 const GLOBAL_PLAYER: u32 = 0x011d_ea3c;
-
-/// Gives the 3D object `node` a velocity record built from `value` and the
-/// two flag words: `0043d410(record, value, a, b)`, then `00a59c60`.
-fn set_velocity(e: &mut Engine, node: u32, value: f32, a: u32, b: u32) {
-    e.with_stack(0xc, |e, record| {
-        typed_call!(
-            crate::game_update::FAMILY,
-            0x0043_d410,
-            crate::game_update::frame::update_data_new(
-                e,
-                crate::word_as(record),
-                crate::word_as(value),
-                crate::word_as(a),
-                crate::word_as(b)
-            )
-        );
-        typed_call!(
-            crate::scene::FAMILY,
-            0x00a5_9c60,
-            crate::scene::walk::update(e, crate::word_as(node), crate::word_as(record))
-        );
-    });
-}
 const SCRAP_HEAP_OF_THREAD: u32 = 0x00aa_42e0;
 const SCRAP_HEAP_ALLOCATE: u32 = 0x00aa_54a0;
 const SCRAP_HEAP_DEALLOCATE: u32 = 0x00aa_5610;

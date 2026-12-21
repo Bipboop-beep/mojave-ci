@@ -1,3 +1,4 @@
+use crate::ai::middle_high_process::word;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -63,10 +64,6 @@ pub(crate) const SET_MARKER_RESERVED: u32 = 0x0056_8150;
 /// `(process)`: the word at +0x04 (the current package's first word,
 /// through `00726070`; baseprocess.cpp).
 pub(crate) const PROCESS_PACKAGE: u32 = 0x008d_0430;
-
-pub(crate) fn word(e: &Engine, object: u32, offset: u32) -> u32 {
-    e.mem.u32(object.wrapping_add(offset))
-}
 /// A `BSSimpleList`'s constructor `(list)` (playercharacter.cpp).
 pub(crate) const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 /// Empties a `BSSimpleList` `(list)`.

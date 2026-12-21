@@ -1,3 +1,5 @@
+use crate::interface::inventory_dialog::terminal_node_item as list_item_word;
+use crate::interface::menu_lists::node_next as list_next;
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleArray;
 use engine_core::x87::x87_step;
@@ -124,16 +126,6 @@ const FIRST_MENU_ID: u32 = 0x3e9;
 /// The value a callee leaves in `ST0`.
 fn st0(r: Ret) -> f64 {
     r.f64()
-}
-
-/// The address of the item word of list node `node` (`006815c0`).
-fn list_item_word(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node))
-}
-
-/// The next node of the handler list (`00726070`).
-fn list_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
 }
 
 /// Word `index` of the tutorial message table.
