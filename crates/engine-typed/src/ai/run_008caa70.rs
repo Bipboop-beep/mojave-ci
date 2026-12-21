@@ -605,7 +605,7 @@ const APPLY_VELOCITY: u32 = 0x0062_a7e0;
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 
 const SET_LINEAR_VELOCITY: u32 = 0x0056_15d0;
-const SIGN: u32 = 0x0063_1070;
+
 const SET_ANGULAR_VELOCITY: u32 = 0x0056_1630;
 
 /// `__RTDynamicCast` and the descriptors of `TESObjectREFR` and `Actor`.
@@ -1174,7 +1174,8 @@ pub fn hit_bounce(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
                 0x0040_8820,
                 crate::animation::bone::abs_of(e, crate::word_as(x87_quiet_bits(e.mem.u32(y))))
             ));
-            let sign = e.call(SIGN, &args![x87_quiet_bits(e.mem.u32(z))]).f64();
+            let bits = x87_quiet_bits(e.mem.u32(z));
+            let sign = engine_core::typed_call!(crate::env::FAMILY, 0x0063_1070, crate::env::water::water_sign(e, crate::word_as(bits)); registers bits).f64();
             e.mem.set_u32(z, x87_store32(x87_mul(sign, side)));
         }
         e.mem.set_u32(y, 0.0f32.to_bits());

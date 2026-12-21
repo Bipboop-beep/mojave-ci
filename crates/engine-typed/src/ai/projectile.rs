@@ -9996,7 +9996,11 @@ pub fn fn_009c2e80(
             0x004a_3e00,
             crate::dispatch::math::havok_vector(e, crate::word_as(point), crate::word_as(location))
         );
-        let squared = e.call(0x0063_0b40, &args![push, length]).u32();
+        let squared = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0063_0b40,
+            crate::env::water::vector_length(e, push, length)
+        );
         if f64::from(typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_86d0,

@@ -69,8 +69,6 @@ const REFERENCE_NAME: u32 = 0x0055_d520;
 /// `005b5e40`: reports a message; the format at `0107dce4`.
 const REPORT_MESSAGE: u32 = 0x005b_5e40;
 const NO_GREETING_FORMAT: u32 = 0x0107_dce4;
-/// `0062f2f0`: a byte of a menu topic.
-const MENU_TOPIC_FLAG: u32 = 0x0062_f2f0;
 /// The player (`PlayerCharacter *`, `011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
 const CAST_SOURCE_TYPE: u32 = 0x0118_41cc;
@@ -769,7 +767,11 @@ pub fn menu_topic_manager_load_next_topic_list(e: &mut Engine, this: Ptr<MenuTop
     }
     if e.get(this, MenuTopicManager::bSpeechChallengeLoss) != 0
         && topic != 0
-        && e.call(MENU_TOPIC_FLAG, &args![topic]).u8() == 0
+        && engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_f2f0,
+            crate::env::water::listener_enabled(e, Ptr::new(topic))
+        ) == 0
     {
         typed_call!(
             super::FAMILY,
@@ -782,7 +784,11 @@ pub fn menu_topic_manager_load_next_topic_list(e: &mut Engine, this: Ptr<MenuTop
     if topic == 0 || e.mem.u8(topic + 0x24) != 0 {
         return;
     }
-    let from_info = e.call(MENU_TOPIC_FLAG, &args![topic]).u8();
+    let from_info = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_f2f0,
+        crate::env::water::listener_enabled(e, Ptr::new(topic))
+    );
     let list = if from_info != 0 {
         let info = word_at_18(e, topic);
         let object = typed_call!(

@@ -646,7 +646,11 @@ fn assign(e: &mut Engine, this: u32, source: u32) {
 
 /// The length of the vector's root (`00630b40` into `out`, then `004586d0`), as `ST0`.
 fn root_length(e: &mut Engine, vector: u32, out: u32) -> f64 {
-    let root = e.call(0x0063_0b40, &args![vector, out]).u32();
+    let root = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_0b40,
+        crate::env::water::vector_length(e, vector, out)
+    );
     f64::from(typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_86d0,
@@ -985,7 +989,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
                 set_vector_words(e, record, reach);
                 let scalar = quiet(e.mem.u32(SPEED_SCALAR));
                 let scalar = typed_call!(crate::scripts::FAMILY, 0x005d_bf20, crate::scripts::command_queries::axis_vector(e, crate::word_as(at(0x1e0)), crate::word_as(scalar))).addr();
-                let root = e.call(0x0063_0b40, &args![velocity, at(0x1f0)]).u32();
+                let root = engine_core::typed_call!(crate::env::FAMILY, 0x0063_0b40, crate::env::water::vector_length(e, velocity, at(0x1f0)));
                 let scaled = typed_call!(
                     FAMILY,
                     0x0089_1060,

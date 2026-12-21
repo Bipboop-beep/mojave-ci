@@ -351,8 +351,252 @@ pub fn scale_buoyancy(e: &mut Engine, out: u32, scalar: u32, vector: u32) {
     });
 }
 
+use engine_core::typed::leaf;
+
+// Typed from 00630100
+pub fn squared_length(e: &mut Engine, vector: u32, out: u32) -> u32 {
+    e.call(0x0062_b0a0, &args![vector, out, vector]);
+    out
+}
+
+fn vector_address(e: &mut Engine, address: u32) -> u32 {
+    typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, address))
+}
+
+// Typed from 00630b40
+pub fn vector_length(e: &mut Engine, vector: u32, out: u32) -> u32 {
+    e.with_stack(32, |e, scratch| {
+        // This path reads the returned pointer even when it differs from the scratch buffer.
+        let product = e.call(0x0062_b0a0, &args![vector, scratch, vector]).u32();
+        let data = vector_address(e, product);
+        let mut lanes = load(e, data);
+        lanes[0] = lanes[0].sqrt();
+        let root = scratch.byte_add(16);
+        store(e, root.addr(), lanes);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_3c90,
+            crate::dispatch::math::copy_16(e, Ptr::new(out), root)
+        );
+    });
+    out
+}
+
+// Typed from 00631070
+pub fn water_sign(e: &mut Engine, value: f32) -> f32 {
+    let value = f64::from(x87_quiet(value));
+    let zero = e.global::<f64>(0x0101_2060);
+    if value > zero {
+        1.0
+    } else if value < zero {
+        x87_quiet(e.mem.f32(0x0101_2054))
+    } else {
+        0.0
+    }
+}
+
+// Typed from 00630bb0
+pub fn rotate_buoyancy(e: &mut Engine, out: u32, rotation: u32, vector: u32) {
+    e.with_stack(0x80, |e, frame| {
+        let base = frame.addr();
+        let constant = base + 0x60;
+        let scalar = base + 0x50;
+        let weight = base + 0x40;
+        let sum = base + 0x30;
+        let projection = base + 0x20;
+        let scratch = base + 0x10;
+        let normal = base;
+        vector_address(e, constant);
+        let data = vector_address(e, constant);
+        let offset = load(e, 0x010c_71e0);
+        store(e,data,offset);
+        vector_address(e, scalar);
+        typed_call!(super::FAMILY, 0x0063_0fa0, broadcast_from(e, scalar, rotation, 3); inline);
+        vector_address(e, weight);
+        typed_call!(super::FAMILY, 0x0063_0d90, offset_vector(e, weight, constant, scalar, scalar); inline);
+        vector_address(e, sum);
+        typed_call!(super::FAMILY, 0x0063_0ce0, multiply(e, sum, vector, weight); inline);
+        vector_address(e, projection);
+        let axis = vector_address(e, rotation);
+        let product = e.call(0x0062_b0a0, &args![axis, scratch, vector]).u32();
+        let source = vector_address(e, product);
+        let target = vector_address(e, projection);
+        let lanes = load(e,source);
+        store(e,target,lanes);
+        typed_call!(super::FAMILY, 0x0063_0ed0, broadcast(e, projection, 0); inline);
+        let axis = vector_address(e, rotation);
+        typed_call!(super::FAMILY, 0x0063_0d30, accumulate(e, sum, projection, axis); inline);
+        vector_address(e, normal);
+        let axis = vector_address(e, rotation);
+        typed_call!(super::FAMILY, 0x0063_0df0, cross(e, normal, axis, vector); inline);
+        typed_call!(super::FAMILY, 0x0063_0d30, accumulate(e, sum, scalar, normal); inline);
+        typed_call!(crate::cell_refs::FAMILY, 0x0045_8880, crate::cell_refs::tes_p2::fn_00458880(e, Ptr::new(out), Ptr::new(sum), Ptr::new(sum)));
+    });
+}
+
+// Typed from 0062f2f0
+/// Other callers use the same byte accessor for a topic flag or perk kind.
+pub fn listener_enabled(e: &mut Engine, listener: Ptr) -> u8 {
+    e.mem.u8(listener.addr() + 8)
+}
+
+// Typed from 0062f320
+pub fn water_body(e: &mut Engine, _listener: Ptr, entity: Ptr) -> u32 {
+    let body = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5a80,
+        crate::forms::operations::globalfunc_query_3(e, entity)
+    );
+    let object = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0065_3270,
+        crate::dispatch::scene::cast_if(e, 0x0126_81c0u32, body)
+    );
+    // The proxy query also runs when the cast failed.
+    let state = typed_call!(
+        crate::forms::FAMILY,
+        0x0051_7630,
+        crate::forms::operations::query_object_proxy(e, Ptr::new(object))
+    );
+    if state == 5 || object == 0 {
+        return 0;
+    }
+    e.with_stack(4, |e, slot| {
+        let model = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b4f0,
+            crate::dispatch::scene::loaded_3d(e, Ptr::new(object), slot)
+        );
+        let layer = typed_call!(
+            crate::havok::FAMILY,
+            0x0043_b4d0,
+            crate::havok::filter::layer_of(e, model)
+        );
+        match layer {
+            4..=6 | 8 | 10 | 12..=14 | 29 => object,
+            _ => 0,
+        }
+    })
+}
+
+fn with_entity(
+    e: &mut Engine,
+    listener: Ptr,
+    collidable: Ptr,
+    modify_entities: impl FnOnce(&mut Engine, Ptr, Ptr),
+) {
+    let entity = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_59f0,
+        crate::forms::operations::globalfunc_query_in_order(e, collidable)
+    );
+    e.with_stack(4, |e, pointer| {
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0063_3c90,
+            crate::animation::queued::pointer_init(e, pointer, Ptr::new(entity))
+        );
+        modify_entities(e, listener.byte_add(12), pointer);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_cec0,
+            crate::dispatch::refs::release_held(e, pointer)
+        );
+    });
+}
+
+// Typed from 0062f5b0
+pub fn enter_water(e: &mut Engine, listener: Ptr, collidable: Ptr, _unused: u32) -> bool {
+    with_entity(e, listener, collidable, |e, list, pointer| {
+        e.call(0x0063_1540, &args![list, pointer]);
+    });
+    false
+}
+
+// Typed from 0062f630
+pub fn leave_water(e: &mut Engine, listener: Ptr, collidable: Ptr, _unused: u32) -> bool {
+    with_entity(e, listener, collidable, |e, list, pointer| {
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0063_1620,
+            crate::pathing::obstacle_containers::obstacle_list_remove(e, list, pointer)
+        );
+    });
+    true
+}
+
+// Typed from 0062e780
+pub fn construct_listener(e: &mut Engine, listener: Ptr) -> Ptr {
+    let zone = listener.byte_add(0x14);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00cb_75d0,
+        crate::dispatch::runtime_objects::construct_water_listener(e, listener)
+    );
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0061_ffb0,
+        crate::havok::zone_target::listener_construct(e, zone)
+    );
+    let base = listener.addr();
+    e.mem.set_u32(base, 0x0104_e450);
+    e.mem.set_u32(zone.addr(), 0x0104_e440);
+    e.mem.set_f32(base + 0x1c, 1.0);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0048_f200,
+        crate::animation::anim_object::list_construct(e, listener.byte_add(0x34))
+    );
+    let setting = typed_call!(
+        crate::multibound::FAMILY,
+        0x0043_d4d0,
+        crate::multibound::getters::setting_value(e, Ptr::new(0x011c_63cc))
+    );
+    let width = e.mem.u32(setting);
+    e.mem.set_u32(base + 0x28, width);
+    // Only the final conversion from cell count to bytes saturates.
+    let bytes = width.wrapping_mul(width).saturating_mul(4);
+    let table = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, bytes)
+    );
+    e.mem.set_u32(base + 0x20, table.addr());
+    listener
+}
+
+// Typed from 0062f3d0
+pub fn water_listener(e: &mut Engine) -> u32 {
+    const INSTANCE: u32 = 0x011c_c54c;
+    if e.global::<u32>(INSTANCE) == 0 {
+        let allocation = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x40u32)
+        );
+        let listener = if allocation.is_null() {
+            0
+        } else {
+            typed_call!(super::FAMILY, 0x0062_e780, construct_listener(e, allocation); inline)
+                .addr()
+        };
+        e.set_global(INSTANCE, listener);
+    }
+    e.global(INSTANCE)
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0063_0100, squared_length(u32,u32) -> u32),
+        entry!(0x0063_0b40, vector_length(u32,u32) -> u32),
+        entry!(0x0062_e780, construct_listener(Ptr) -> Ptr),
+        entry!(0x0062_f3d0, water_listener() -> u32),
+        entry!(0x0062_f2f0, listener_enabled(Ptr) -> u8),
+        entry!(0x0062_f320, water_body(Ptr, Ptr) -> u32),
+        entry!(0x0062_f5b0, enter_water(Ptr, Ptr, u32) -> bool),
+        entry!(0x0062_f630, leave_water(Ptr, Ptr, u32) -> bool),
+        entry!(0x0063_1070, water_sign(f32) -> f32),
+        entry!(0x0063_0bb0, rotate_buoyancy(u32, u32, u32)),
         entry!(0x0062_fec0, water_holder(u32) -> u32),
         entry!(0x0062_fe80, water_entry(u32) -> u32),
         entry!(0x0063_0ae0, scale_buoyancy(u32, u32, u32)),

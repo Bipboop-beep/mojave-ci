@@ -574,6 +574,7 @@ trait Updates {
 impl Updates for Diff {
     fn updates(self) -> Diff {
         self.nodes()
+            .family_with_doubles(&engine_typed::env::ENV)
             .goes_by_address(&[0x005d_bf20, 0x0062_d350, 0x0062_e150, 0x0062_d4b0])
             .ignore_calls(IN_PLACE)
             .ignore_calls(UPDATE_IN_PLACE)

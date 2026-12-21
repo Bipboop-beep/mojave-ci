@@ -13555,7 +13555,7 @@ fn menutopic_menu_topic_manager_load_next_topic_list_diff() {
     .in_arena(&[Arg::Ptr], CALLEES, &[])
     .goes_by_address(&[0x0040_1030, 0x00ec_43fb])
     .goes_by_address(&[0x0046_4e30])
-    .goes_by_address(&[0x0083_de60])
+    .goes_by_address(&[0x0083_de60, 0x0062_f2f0])
     .run()
     .assert_same();
 }

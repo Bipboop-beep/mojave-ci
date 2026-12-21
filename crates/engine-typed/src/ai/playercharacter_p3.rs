@@ -178,8 +178,6 @@ const PICKER_SET_BYTE_10: u32 = 0x0063_2d20;
 
 const PERK_RANK_CHANGED: u32 = 0x005e_b6a0;
 
-const PERK_ENTRY_TYPE: u32 = 0x0062_f2f0;
-
 const NODE_SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
 
 // Typed from 009627f0
@@ -1122,7 +1120,11 @@ fn perk_entry_type(e: &mut Engine, form: Ptr) -> Option<u8> {
     if form.addr() == 0 || e.vcall(form.addr(), 0x10, &args![]).u32() != 2 {
         return None;
     }
-    let kind = e.call(PERK_ENTRY_TYPE, &args![form]).u8();
+    let kind = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_f2f0,
+        crate::env::water::listener_enabled(e, form)
+    );
     (kind < PERK_ENTRY_LIST_COUNT).then_some(kind)
 }
 

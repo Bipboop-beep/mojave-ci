@@ -578,3 +578,298 @@ fn scale_buoyancy() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn water_sign() {
+    Diff::new(entry!(0x0063_1070, water::water_sign(f32) -> f32))
+        .inputs(&[Input::Of(FLOATS), Input::Of(&[0xbf80_0000, 0xc020_0000])])
+        .setup(|e, c| {
+            e.map(0x0101_2000, 4096);
+            e.mem.set_f64(0x0101_2060, 0.0);
+            e.mem.set_u32(0x0101_2054, c.word(1));
+            vec![c.word(0)]
+        })
+        .run()
+        .assert_same();
+}
+
+fn length_args(e: &mut Engine, bits: u32, mode: u32) -> Vec<u32> {
+    let vector = marked_block(e);
+    let out = if mode == 0 { vector } else { marked_block(e) };
+    let alternate = marked_block(e);
+    e.register_double(0x0062_b0a0, move |e, a| {
+        assert_eq!((a[0], a[2]), (vector, vector));
+        let product = if mode == 2 { alternate } else { a[1] };
+        for (i, word) in [bits, 0x8000_0000, 0x7f80_1234, 0x4080_0000]
+            .into_iter()
+            .enumerate()
+        {
+            e.mem.set_u32(product + i as u32 * 4, word);
+        }
+        Ret {
+            eax: product,
+            ..Ret::default()
+        }
+    });
+    vec![vector, out]
+}
+
+#[test]
+fn squared_length() {
+    Diff::new(entry!(0x0063_0100,water::squared_length(u32,u32)->u32))
+        .inputs(&[Input::Of(FLOATS), Input::Of(&[0, 1, 2])])
+        .setup(|e, c| length_args(e, c.word(0), c.word(1)))
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn vector_length() {
+    Diff::new(entry!(0x0063_0b40,water::vector_length(u32,u32)->u32))
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .inputs(&[Input::Of(FLOATS), Input::Of(&[0, 1, 2])])
+        .setup(|e, c| length_args(e, c.word(0), c.word(1)))
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn rotate_buoyancy() {
+    Diff::new(entry!(0x0063_0bb0, water::rotate_buoyancy(u32, u32, u32)))
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&env::ENV)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .inputs(&[Input::Of(FLOATS), Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
+            let rotation = marked_block(e);
+            let vector = marked_block(e);
+            let out = match c.word(1) {
+                0 => rotation,
+                1 => vector,
+                _ => marked_block(e),
+            };
+            e.map(0x010c_7000, 4096);
+            for (i, x) in [0.25f32, -0.5, 0.375, 0.75].into_iter().enumerate() {
+                let offset = i as u32 * 4;
+                e.mem.set_f32(0x010c_71e0 + offset, 0.5);
+                e.mem.set_f32(rotation + offset, x);
+                e.mem.set_f32(vector + offset, 2.0 - x);
+            }
+            e.mem.set_u32(vector + 4, c.word(0));
+            e.register_double(0x0062_b0a0, move |e, a| {
+                assert_eq!((a[0], a[2]), (rotation, vector));
+                e.mem.set_f32(a[1], -0.625);
+                Ret {
+                    eax: a[1],
+                    ..Ret::default()
+                }
+            });
+            vec![out, rotation, vector]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn listener_enabled() {
+    Diff::new(entry!(0x0062_f2f0,water::listener_enabled(Ptr)->u8))
+        .inputs(&[Input::Of(&[0, 1, 2, 0xff])])
+        .setup(|e, c| {
+            let listener = marked_block(e);
+            e.mem.set_u8(listener + 8, c.word(0) as u8);
+            vec![listener]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn water_body() {
+    Diff::new(entry!(0x0062_f320,water::water_body(Ptr,Ptr)->u32))
+        .family(&engine_typed::havok::HAVOK)
+        .goes_by_address(&[0x004b_5a80, 0x0065_3270, 0x0051_7630, 0x0043_b4f0])
+        .inputs(&[
+            Input::Of(&[0, 1, 2]),
+            Input::Of(&[3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 29, 30]),
+        ])
+        .setup(|e, c| {
+            let entity = marked_block(e);
+            let body = marked_block(e);
+            let path = c.word(0);
+            let object = if path == 0 { 0 } else { marked_block(e) };
+            let layer = c.word(1);
+            e.register_double(0x004b_5a80, move |_, a| {
+                assert_eq!(a, [entity]);
+                Ret {
+                    eax: body,
+                    ..Ret::default()
+                }
+            });
+            e.register_double(0x0065_3270, move |_, a| {
+                assert_eq!(a, [0x0126_81c0, body]);
+                Ret {
+                    eax: object,
+                    ..Ret::default()
+                }
+            });
+            e.register_double(0x0051_7630, move |_, a| {
+                assert_eq!(a, [object]);
+                Ret {
+                    eax: if path == 1 { 5 } else { 4 },
+                    ..Ret::default()
+                }
+            });
+            e.register_double(0x0043_b4f0, move |e, a| {
+                assert_eq!(path, 2);
+                assert_eq!(a[0], object);
+                e.mem.set_u32(a[1], 0xff00 | layer);
+                Ret {
+                    eax: a[1],
+                    ..Ret::default()
+                }
+            });
+            vec![marked_block(e), entity]
+        })
+        .run()
+        .assert_same();
+}
+
+fn entity_args(e: &mut Engine, present: u32, operation: u32) -> Vec<u32> {
+    let listener = marked_block(e);
+    let collidable = marked_block(e);
+    let entity = if present == 0 {
+        0
+    } else {
+        let ptr = marked_block(e);
+        e.mem.set_u32(ptr + 4, 3);
+        ptr
+    };
+    for (address, before, after) in [(0x00fd_f1c0, 3, 4), (0x00fd_f1c4, 4, 3)] {
+        e.register_double(address, move |e, a| {
+            assert_ne!(entity, 0);
+            assert_eq!(a, [entity + 4]);
+            assert_eq!(e.mem.u32(a[0]), before);
+            e.mem.set_u32(a[0], after);
+            Ret {
+                eax: after,
+                ..Ret::default()
+            }
+        });
+    }
+    e.register_double(0x004b_59f0, move |_, a| {
+        assert_eq!(a, [collidable]);
+        Ret {
+            eax: entity,
+            ..Ret::default()
+        }
+    });
+    e.register_double(operation, move |e, a| {
+        assert_eq!(a[0], listener + 12);
+        assert_eq!(e.mem.u32(a[1]), entity);
+        if entity != 0 {
+            assert_eq!(e.mem.u32(entity + 4), 4);
+        }
+        e.mem.set_u32(a[0], entity);
+        Ret::default()
+    });
+    vec![listener, collidable, 0x1234_abcd]
+}
+
+#[test]
+fn enter_water() {
+    Diff::new(entry!(0x0062_f5b0,water::enter_water(Ptr,Ptr,u32)->bool))
+        .family(&engine_typed::animation::ANIMATION)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .goes_by_address(&[0x004b_59f0, 0x0063_1540])
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(|e, c| entity_args(e, c.word(0), 0x0063_1540))
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn leave_water() {
+    Diff::new(entry!(0x0062_f630,water::leave_water(Ptr,Ptr,u32)->bool))
+        .family(&engine_typed::animation::ANIMATION)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .goes_by_address(&[0x004b_59f0, 0x0063_1620])
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(|e, c| entity_args(e, c.word(0), 0x0063_1620))
+        .run()
+        .assert_same();
+}
+
+fn allocation_args(e: &mut Engine, width: u32, path: u32) -> Vec<u32> {
+    e.map(0x011c_6000, 4096);
+    e.map(0x011c_c000, 4096);
+    e.mem.set_u32(0x011c_63d0, width);
+    let listener = marked_block(e);
+    let table = marked_block(e);
+    let count = e.mem.alloc(4);
+    e.mem.set_u32(count, 0);
+    e.mem
+        .set_u32(0x011c_c54c, if path == 1 { listener } else { 0 });
+    e.register_double(0x0040_1000, move |e, a| {
+        assert_ne!(path, 1);
+        let n = e.mem.u32(count);
+        e.mem.set_u32(count, n + 1);
+        let eax = if path != 0 && n == 0 {
+            assert_eq!(a, [64]);
+            if path == 2 {
+                0
+            } else {
+                listener
+            }
+        } else {
+            assert_eq!(a, [width.wrapping_mul(width).saturating_mul(4)]);
+            if path == 3 {
+                0
+            } else {
+                table
+            }
+        };
+        Ret {
+            eax,
+            ..Ret::default()
+        }
+    });
+    if path == 0 {
+        vec![listener]
+    } else {
+        vec![]
+    }
+}
+
+#[test]
+fn construct_listener() {
+    Diff::new(entry!(0x0062_e780,water::construct_listener(Ptr)->Ptr))
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_typed::havok::HAVOK)
+        .family(&engine_typed::animation::ANIMATION)
+        .family(&engine_typed::interface::INTERFACE)
+        .family(&engine_typed::forms::FORMS)
+        .family(&engine_typed::multibound::MULTIBOUND)
+        .goes_by_address(&[0x0040_1000])
+        .inputs(&[Input::Of(&[0, 5, 0x8000, 0x10000, 0x10001])])
+        .setup(|e, c| allocation_args(e, c.word(0), 0))
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn water_listener() {
+    Diff::new(entry!(0x0062_f3d0,water::water_listener()->u32))
+        .family(&env::ENV)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_typed::havok::HAVOK)
+        .family(&engine_typed::animation::ANIMATION)
+        .family(&engine_typed::interface::INTERFACE)
+        .family(&engine_typed::forms::FORMS)
+        .family(&engine_typed::multibound::MULTIBOUND)
+        .goes_by_address(&[0x0040_1000])
+        .inputs(&[Input::Of(&[1, 2, 3, 4])])
+        .setup(|e, c| allocation_args(e, 5, c.word(0)))
+        .run()
+        .assert_same();
+}

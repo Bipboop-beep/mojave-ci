@@ -401,7 +401,6 @@ const UPDATE_RECORD_SIZE: u32 = 12;
 const UPDATE_TIME: u32 = 0x011c_3c08;
 const WATER_CONSTRUCT: u32 = 0x0062_e630;
 const WATER_HEIGHT: u32 = u32::from_le_bytes(*b"XCLW");
-const WATER_LISTENER_GET: u32 = 0x0062_f3d0;
 const WATER_NOISE_TEXTURE: u32 = u32::from_le_bytes(*b"XNAM");
 const WATER_NOISE_TEXTURE_OFFSET: u32 = 0x58;
 const ZERO_VECTOR: u32 = 0x011f_426c;
@@ -5075,7 +5074,7 @@ pub fn build_exterior_world(e: &mut Engine, centre: Ptr) -> Ptr {
                 engine_core::typed_call!(crate::env::FAMILY, 0x0062_d5c0, crate::env::trap::construct_trap_listener(e, crate::word_as(block))).addr()
             };
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_3480, crate::cell_refs::operations::tesobjectcell_update_holder_get_world(e, crate::word_as(world), crate::word_as(if broad_phase == 0 { 0 } else { broad_phase + 8 })));
-            let water_listener = e.call(WATER_LISTENER_GET, &[]).u32();
+            let water_listener = engine_core::typed_call!(crate::env::FAMILY, 0x0062_f3d0, crate::env::water::water_listener(e));
             engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_a620, crate::havok::lifecycle::bhkworld_update_reference_owner_notify(e, crate::word_as(world), crate::word_as(water_listener)));
             let block = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, 0x28u32)).addr();
             let filter = if block == 0 {

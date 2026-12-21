@@ -2796,7 +2796,7 @@ fn hit_bounce_sends_the_bounce_off() {
             st0: f64::from(f32::from_bits(a[0]).abs()),
             ..Ret::default()
         });
-        e.register(0x0063_1070, |_, a| Ret {
+        e.register_double(0x0063_1070, |_, a| Ret {
             st0: if f32::from_bits(a[0]) < 0.0 {
                 -1.0
             } else {
@@ -2828,6 +2828,7 @@ fn hit_bounce_sends_the_bounce_off() {
     })
     .goes_by_address(&[0x004b_5260, 0x0052_5340])
     .goes_by_address(&[0x00c6_a350])
+    .goes_by_address(&[0x0063_1070])
     .run()
     .assert_same();
 }

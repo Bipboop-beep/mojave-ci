@@ -10739,7 +10739,7 @@ const GREETING_TIMER_SETTING: u32 = 0x011c_cf7c;
 /// The three `float`s at `0x11f426c`: the default impulse direction.
 const DEFAULT_DIRECTION: u32 = 0x011f_426c;
 /// `00630b40`: thiscall on a vector, taking an output; returns an object.
-const VECTOR_TRANSFORM_630B40: u32 = 0x0063_0b40;
+
 /// `004a0c90`: thiscall on a vector, taking a `float`.
 const VECTOR_ROTATE_4A0C90: u32 = 0x004a_0c90;
 /// A constant vector at `0x11a9478`.
@@ -11748,9 +11748,11 @@ fn apply_death_impulse(
     let difference = ebp - 0x2e4;
     let angular = ebp - 0x2f0;
     copy_vector(e, DEFAULT_DIRECTION, direction);
-    let object = e
-        .call(VECTOR_TRANSFORM_630B40, &args![velocity, transformed])
-        .u32();
+    let object = engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0063_0b40,
+        crate::env::water::vector_length(e, velocity, transformed)
+    );
     let length = f64::from(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_86d0,

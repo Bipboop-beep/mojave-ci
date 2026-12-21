@@ -363,7 +363,7 @@ fn bounce() {
                 });
             }
             e.register(0x0040_8820, |_, a| st0(f64::from(f32::from_bits(a[0]))));
-            e.register(0x0063_1070, |_, _| st0(0.5));
+            e.register_double(0x0063_1070, |_, _| st0(0.5));
             stub(
                 e,
                 &[
@@ -396,6 +396,7 @@ fn bounce() {
         })
         .goes_by_address(&[0x004b_5260, 0x0052_5340])
         .goes_by_address(&[0x00c6_a0b0, 0x00c6_a350, 0x00c6_a3d0])
+        .goes_by_address(&[0x0063_1070])
         .run()
         .assert_same();
 }

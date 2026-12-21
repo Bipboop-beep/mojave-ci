@@ -494,7 +494,19 @@ fn set_sound_position(e: &mut Engine, sound: u32, point: u32, vector: u32) {
 
 /// What `measure` ([`VECTOR_LENGTH_SQUARED`] or [`VECTOR_LENGTH`]) makes of the vector, through `out`.
 fn measured(e: &mut Engine, measure: u32, vector: u32, out: u32) -> f64 {
-    let real = e.call(measure, &args![vector, out]).u32();
+    let real = if measure == VECTOR_LENGTH_SQUARED {
+        typed_call!(
+            crate::env::FAMILY,
+            0x0063_0100,
+            crate::env::water::squared_length(e, vector, out)
+        )
+    } else {
+        typed_call!(
+            crate::env::FAMILY,
+            0x0063_0b40,
+            crate::env::water::vector_length(e, vector, out)
+        )
+    };
     f64::from(typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_86d0,

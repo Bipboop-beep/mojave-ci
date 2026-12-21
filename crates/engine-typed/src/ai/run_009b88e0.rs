@@ -329,7 +329,7 @@ const SETTING_IMPALE: u32 = 0x011c_e1e8;
 const ADD_VELOCITY: u32 = 0x0062_b8d0;
 const ADD_ANGULAR_VELOCITY: u32 = 0x0062_ba80;
 /// `00631070` (unnamed, `teswaterlistener`): `cdecl`, one float; a float in `ST0`.
-const FLOAT_SQUARE_ROOT: u32 = 0x0063_1070;
+
 /// `Projectile` limb-cut state (`cut_limb`): the function-local `static float` at
 /// `0x011f2018` and its guard bit (bit 0 of `0x011f201c`).
 const STATIC_FLOAT: u32 = 0x011f_2018;
@@ -819,7 +819,7 @@ pub fn bounce(e: &mut Engine, this: Ptr) -> bool {
                 crate::animation::bone::abs_of(e, crate::word_as(y))
             ));
             let z = x87_quiet_bits(e.mem.u32(local + 8));
-            let water = e.call(FLOAT_SQUARE_ROOT, &args![z]).f64();
+            let water = engine_core::typed_call!(crate::env::FAMILY, 0x0063_1070, crate::env::water::water_sign(e, crate::word_as(z)); registers z).f64();
             e.mem.set_u32(local + 8, x87_store32(x87_mul(water, again)));
         }
         e.mem.set_u32(local + 4, 0.0f32.to_bits());

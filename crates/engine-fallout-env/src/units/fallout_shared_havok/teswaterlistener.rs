@@ -712,7 +712,7 @@ fn splash_effect(e: &mut Engine, rotation: u32, volume: f32, x: f32, y: f32, z: 
 /// case, sets the water global when the player's head is below its cell's
 /// water. open: the /GS cookie.
 pub fn tes_water_listener_update(e: &mut Engine, this: Ptr<TESWaterListener>, delta: f32) {
-    if fn_0062f2f0(e, this) != 0 {
+    if e.inline_helper().call(0x0062_f2f0, &args![this]).u8() != 0 {
         e.with_stack(0x80, |e, frame| {
             let base = frame.addr() + 0x80;
             let at = move |offset: u32| base - offset;
@@ -911,7 +911,7 @@ pub fn fn_0062f3d0(e: &mut Engine) -> u32 {
         let listener = if memory == 0 {
             0
         } else {
-            tes_water_listener_tes_water_listener(e, Ptr::new(memory)).addr()
+            e.inline_helper().call(0x0062_e780, &args![memory]).u32()
         };
         e.set_global(LISTENER_GLOBAL_011CC54C, listener);
     }
@@ -925,7 +925,7 @@ pub fn fn_0062f3d0(e: &mut Engine) -> u32 {
 /// base cell numbers from cell (0, 0); and when `004036b0` is 0 and no cell
 /// has water, `00937090(listener, 0)`.
 pub fn fn_0062f460(e: &mut Engine) {
-    let listener = fn_0062f3d0(e);
+    let listener = e.inline_helper().call(0x0062_f3d0, &[]).u32();
     let this: Ptr<TESWaterListener> = Ptr::new(listener);
     let no_water = fld(e, NO_WATER);
     e.set(this, TESWaterListener::fHighestWaterLevel, no_water);
@@ -1360,7 +1360,10 @@ pub fn fn_0062ff10(
         e.call(VECTOR_COPY, &args![at(0x20), source]);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x30)));
         e.call(0x0045_8a10, &args![at(0x30), at(0x20), point]);
-        let difference = fn_00630100(e, at(0x30), at(0x40));
+        let difference = e
+            .inline_helper()
+            .call(0x0063_0100, &args![at(0x30), at(0x40)])
+            .u32();
         let distance = e.call(VECTOR_LENGTH, &args![difference]).f64();
         if f64::from(x87_quiet(range)) < distance {
             if e.call(OBJECT_HAS_LAYER, &args![object, 0x88u32]).bool() {
@@ -1599,13 +1602,14 @@ fn buoyancy(
             let long = component(e, at(0x140), longest);
             let short = component(e, at(0x140), shortest);
             let tilt = (f64::from(long) / f64::from(short)) * e.global::<f64>(ONE_TENTH);
-            let sign = f64::from(fn_00631070(e, factor));
+            let sign = f64::from(e.inline_helper().call(0x0063_1070, &args![factor]).f32());
             let arm = sign * tilt;
             let slot = e.call(COMPONENT, &args![at(0x130), shortest]).u32();
             e.mem.set_f32(slot, arm as f32);
             e.call(0x0062_40d0, &args![at(0x180)]);
             e.vcall(object, 0xd8, &args![at(0x180)]);
-            fn_00630bb0(e, at(0x100), at(0x180), at(0x130));
+            e.inline_helper()
+                .call(0x0063_0bb0, &args![at(0x100), at(0x180), at(0x130)]);
             let point = e.inline_helper().call(0x0063_10c0, &args![body]).u32();
             e.call(0x0055_3f70, &args![at(0x100), point]);
         } else {
@@ -1637,7 +1641,10 @@ fn buoyancy(
         let scale = damping(e, 0x011d_0478, delta);
         vertical = (f64::from(scale) * f64::from(vertical)) as f32;
     }
-    let length = fn_00630b40(e, linear, at(0x1e0));
+    let length = e
+        .inline_helper()
+        .call(0x0063_0b40, &args![linear, at(0x1e0)])
+        .u32();
     let length = e.call(VECTOR_LENGTH, &args![length]).f64();
     let threshold = setting_float(e, 0x011d_0cf0);
     if f64::from(threshold) < length {
