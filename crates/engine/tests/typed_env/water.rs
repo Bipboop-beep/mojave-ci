@@ -500,3 +500,81 @@ fn apply_force_at_point() {
     .run()
     .assert_same();
 }
+
+fn holder_args(e: &mut Engine, path: u32) -> Vec<u32> {
+    let reference = marked_block(e);
+    let cell = marked_block(e);
+    let world = marked_block(e);
+    let holder = marked_block(e);
+    // The cell pointer is at +0x40, so reserve the full reference separately.
+    let object = e.mem.alloc(0x48);
+    e.mem
+        .set_u32(object + 0x40, if path < 2 { 0 } else { cell });
+    e.register_double(0x0045_43c0, move |_, args| {
+        assert_eq!(args, [cell]);
+        Ret {
+            eax: if path == 2 { 0 } else { world },
+            ..Ret::default()
+        }
+    });
+    e.register(0x0059_bb30, |e, args| Ret {
+        eax: e.mem.u32(args[0]),
+        ..Ret::default()
+    });
+    e.mem.set_u32(world, if path == 3 { 0 } else { holder });
+    e.register_double(0x0057_6830, move |_, args| {
+        assert_eq!(args, [holder + 0x14, object]);
+        Ret {
+            eax: reference,
+            ..Ret::default()
+        }
+    });
+    vec![if path == 0 { 0 } else { object }]
+}
+
+#[test]
+fn water_holder() {
+    Diff::new(entry!(0x0062_fec0, water::water_holder(u32) -> u32))
+        .family(&engine_typed::ai_queries::AI_QUERIES)
+        .goes_by_address(&[0x0045_43c0])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+        .setup(|e, c| holder_args(e, c.word(0)))
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn water_entry() {
+    Diff::new(entry!(0x0062_fe80, water::water_entry(u32) -> u32))
+        .family(&env::ENV)
+        .family(&engine_typed::ai_queries::AI_QUERIES)
+        .goes_by_address(&[0x0045_43c0, 0x0057_6830])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+        .setup(|e, c| holder_args(e, c.word(0)))
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn scale_buoyancy() {
+    Diff::new(entry!(0x0063_0ae0, water::scale_buoyancy(u32, u32, u32)))
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .inputs(&[Input::Of(FLOATS), Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            let vector = marked_block(e);
+            let scalar = marked_block(e);
+            e.mem.set_u32(scalar, c.word(0));
+            for (i, x) in [0.37f32, -2.25, 0.0, 1.0].into_iter().enumerate() {
+                e.mem.set_f32(vector + 4 * i as u32, x);
+            }
+            let out = match c.word(1) {
+                0 => vector,
+                1 => scalar,
+                2 => vector + 4,
+                _ => marked_block(e),
+            };
+            vec![out, scalar, vector]
+        })
+        .run()
+        .assert_same();
+}

@@ -1302,7 +1302,7 @@ pub fn fn_0062fc70(e: &mut Engine, this: Ptr<TESWaterListener>, removal: Ptr<Que
 /// `00576830(holder + 0x14, reference)` for the holder `0062fec0` finds for
 /// the reference, else 0 (cdecl).
 pub fn fn_0062fe80(e: &mut Engine, reference: u32) -> u32 {
-    let holder = fn_0062fec0(e, reference);
+    let holder = e.inline_helper().call(0x0062_fec0, &args![reference]).u32();
     if holder == 0 {
         return 0;
     }
@@ -1581,7 +1581,8 @@ fn buoyancy(
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0xd0)));
     let lift = (f64::from(factor) * f64::from(mass)) as f32;
     e.call(VECTOR_FROM_FLOAT, &args![at(0xf0), lift.to_bits()]);
-    fn_00630ae0(e, at(0xd0), at(0xf0), at(0x70));
+    e.inline_helper()
+        .call(0x0063_0ae0, &args![at(0xd0), at(0xf0), at(0x70)]);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x100)));
     if e.call(0x00c9_c380, &args![body]).u32() == 0 {
         e.call(0x0043_7c10, &args![at(0x120)]);
@@ -1621,7 +1622,8 @@ fn buoyancy(
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x190)));
     let weight = (f64::from(mass) * e.global::<f64>(MINUS_ONE)) as f32;
     e.call(VECTOR_FROM_FLOAT, &args![at(0x1b0), weight.to_bits()]);
-    fn_00630ae0(e, at(0x190), at(0x1b0), at(0x70));
+    e.inline_helper()
+        .call(0x0063_0ae0, &args![at(0x190), at(0x1b0), at(0x70)]);
     e.inline_helper()
         .call(0x0063_1100, &args![body, delta, at(0x190)]);
     e.call(RELEASE, &args![shape]);

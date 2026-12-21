@@ -295,8 +295,67 @@ pub fn apply_force_at_point(e: &mut Engine, body: u32, delta: f32, force: u32, p
     e.vcall(motion, 0x58, &args![x87_quiet(delta), force, point]);
 }
 
+// Typed from 0062fec0
+pub fn water_holder(e: &mut Engine, reference: u32) -> u32 {
+    if reference == 0 {
+        return 0;
+    }
+    let cell = typed_call!(
+        crate::ai_queries::FAMILY,
+        0x008d_6f30,
+        crate::ai_queries::queries::word_at_40(e, reference)
+    );
+    if cell == 0 {
+        return 0;
+    }
+    let world = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_43c0,
+        crate::game_update::cell_frame::cell_havok_world(e, cell)
+    );
+    if world == 0 {
+        return 0;
+    }
+    e.call(0x0059_bb30, &args![world]).u32()
+}
+
+// Typed from 0062fe80
+pub fn water_entry(e: &mut Engine, reference: u32) -> u32 {
+    let holder = typed_call!(super::FAMILY, 0x0062_fec0, water_holder(e,reference); inline);
+    if holder == 0 {
+        return 0;
+    }
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_6830,
+        crate::cell_refs::methods::tesobjectrefr_query_offset(
+            e,
+            Ptr::new(holder + 0x14),
+            reference
+        )
+    )
+}
+
+// Typed from 00630ae0
+pub fn scale_buoyancy(e: &mut Engine, out: u32, scalar: u32, vector: u32) {
+    // The vector is read before the call, including when it aliases the destination.
+    let factors = load(e, vector);
+    e.with_stack(16, |e, temp| {
+        let source = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_1240,
+            crate::cell_refs::reference_lifecycle::splat_first_lane(e, Ptr::new(scalar), temp)
+        );
+        let lanes = load(e, source.addr());
+        store(e, out, std::array::from_fn(|i| lanes[i] * factors[i]));
+    });
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0062_fec0, water_holder(u32) -> u32),
+        entry!(0x0062_fe80, water_entry(u32) -> u32),
+        entry!(0x0063_0ae0, scale_buoyancy(u32, u32, u32)),
         entry!(0x0063_0ac0, exp_single(f32) -> f32),
         entry!(0x0063_0aa0, decay_factor(f32) -> f32),
         entry!(0x0063_10e0, motion_position(u32) -> u32),
