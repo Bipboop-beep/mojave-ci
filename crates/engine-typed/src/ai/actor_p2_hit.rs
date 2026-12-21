@@ -411,7 +411,7 @@ pub fn impact_sounds(e: &mut Engine, this: Ptr, impact: Ptr) {
         let mut creature = false;
         let test_target = |e: &mut Engine, expected: bool| {
             let target = e.mem.u32(hit);
-            test_target(e, true) == expected
+            target != 0 && e.vcall(target, VSLOT_TARGET_TEST, &args![]).bool() == expected
         };
         if explicit_source != 0 {
             source = explicit_source;

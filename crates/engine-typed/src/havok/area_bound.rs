@@ -21,8 +21,6 @@ const TRANSFORM_CONSTRUCT: u32 = 0x0056_ded0;
 const ARRAY_IS_EMPTY: u32 = 0x0062_e120;
 /// `TESHavokUtilities::FindCollidableRef` and a body's motion type.
 const FIND_COLLIDABLE_REF: u32 = 0x0062_b4e0;
-/// `LoadedAreaBound`'s members outside this module.
-
 /// The floats the box's maximum and minimum start at, and the doubles that say neither moved.
 const MAXIMUM_START: u32 = 0x0104_e148;
 const MINIMUM_START: u32 = 0x0104_da48;

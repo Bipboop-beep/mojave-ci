@@ -4318,7 +4318,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         held = word_3;
         e.mem.set_u32(held_cell, held);
         hold_pass(e, held);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0u32]);
+        e.call(0x00c0_6e10, &args![held, 0u32]);
         let word_5 = e.mem.u32(0x0120_0e9c);
         let _word_6 = e.mem.u32(held + 0x5c);
         assign_counted(e, held + 0x5c, word_5);
@@ -4329,7 +4329,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a28, 0x8au32);
         e.mem.set_u32(0x0120_0868, 0u32);
         held = switch_pass_cell(e, held, 0x0120_0ec4, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 1u32]);
+        e.call(0x00c0_6e10, &args![held, 1u32]);
         let word_8 = e.mem.u32(0x0120_0e9c);
         let _word_9 = e.mem.u32(held + 0x5c);
         assign_counted(e, held + 0x5c, word_8);
@@ -4339,7 +4339,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a2c, 2u32);
         e.mem.set_u32(0x0120_086c, 0u32);
         held = switch_pass_cell(e, held, 0x0120_0ec8, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 1u32]);
+        e.call(0x00c0_6e10, &args![held, 1u32]);
         let word_11 = e.mem.u32(0x0120_0ea0);
         let _word_12 = e.mem.u32(held + 0x5c);
         assign_counted(e, held + 0x5c, word_11);
@@ -4349,7 +4349,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a30, 0x24u32);
         e.mem.set_u32(0x0120_0870, 0u32);
         held = switch_pass_cell(e, held, 0x0120_0ecc, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 1u32]);
+        e.call(0x00c0_6e10, &args![held, 1u32]);
         let word_14 = e.mem.u32(0x0120_0ea4);
         let _word_15 = e.mem.u32(held + 0x5c);
         assign_counted(e, held + 0x5c, word_14);
@@ -4359,7 +4359,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a34, 2u32);
         e.mem.set_u32(0x0120_0874, 0u32);
         held = switch_pass_cell(e, held, 0x0120_0ed0, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 1u32]);
+        e.call(0x00c0_6e10, &args![held, 1u32]);
         let word_17 = e.mem.u32(0x0120_0ea8);
         let _word_18 = e.mem.u32(held + 0x5c);
         assign_counted(e, held + 0x5c, word_17);
@@ -4369,7 +4369,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a38, 0x24u32);
         e.mem.set_u32(0x0120_0878, 0u32);
         held = switch_pass_cell(e, held, 0x0120_0ed4, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 1u32]);
+        e.call(0x00c0_6e10, &args![held, 1u32]);
         let word_20 = e.mem.u32(0x0120_0eac);
         let _word_21 = e.mem.u32(held + 0x5c);
         assign_counted(e, held + 0x5c, word_20);
@@ -4388,7 +4388,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a3c, 2u32);
         e.mem.set_u32(0x0120_087c, 0u32);
         held = switch_pass_cell(e, held, 0x0120_0ed8, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 1u32]);
+        e.call(0x00c0_6e10, &args![held, 1u32]);
         let word_28 = e.mem.u32(0x0120_0eb0);
         let _word_29 = e.mem.u32(held + 0x5c);
         assign_counted(e, held + 0x5c, word_28);
@@ -4404,7 +4404,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a40, 0x24u32);
         e.mem.set_u32(0x0120_0880, 0u32);
         held = switch_pass_cell(e, held, 0x0120_1024, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 1u32]);
+        e.call(0x00c0_6e10, &args![held, 1u32]);
         let word_33 = e.mem.u32(0x0120_0eb4);
         let _word_34 = e.mem.u32(held + 0x5c);
         assign_counted(e, held + 0x5c, word_33);
@@ -4414,7 +4414,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0b8c, 2u32);
         e.mem.set_u32(0x0120_09cc, 0x12u32);
         held = switch_pass_cell(e, held, 0x0120_1028, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 1u32]);
+        e.call(0x00c0_6e10, &args![held, 1u32]);
         let word_36 = e.mem.u32(0x0120_0ea4);
         let _word_37 = e.mem.u32(held + 0x5c);
         assign_counted(e, held + 0x5c, word_36);
@@ -4424,7 +4424,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0b90, 2u32);
         e.mem.set_u32(0x0120_09d0, 0x12u32);
         held = switch_pass_cell(e, held, 0x0120_102c, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 1u32]);
+        e.call(0x00c0_6e10, &args![held, 1u32]);
         let word_39 = e.mem.u32(0x0120_0eb8);
         let _word_40 = e.mem.u32(held + 0x5c);
         assign_counted(e, held + 0x5c, word_39);
@@ -4434,7 +4434,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0b94, 0x24u32);
         e.mem.set_u32(0x0120_09d4, 0x12u32);
         held = switch_pass_cell(e, held, 0x0120_1030, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 1u32]);
+        e.call(0x00c0_6e10, &args![held, 1u32]);
         let word_42 = e.mem.u32(0x0120_0ea8);
         let _word_43 = e.mem.u32(held + 0x5c);
         assign_counted(e, held + 0x5c, word_42);
@@ -4444,7 +4444,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0b98, 0x24u32);
         e.mem.set_u32(0x0120_09d8, 0x12u32);
         held = switch_pass_cell(e, held, 0x0120_0edc, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 3u32]);
+        e.call(0x00c0_6e10, &args![held, 3u32]);
         let word_45 = e.mem.u32(0x0120_0dd8);
         let _word_46 = e.mem.u32(held + 0x5c);
         assign_counted(e, held + 0x5c, word_45);
@@ -4453,7 +4453,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a44, 0x0001_0002u32);
         e.mem.set_u32(0x0120_0884, 0x412u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0ee0, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 3u32]);
+        e.call(0x00c0_6e10, &args![held, 3u32]);
         let word_48 = e.mem.u32(0x0120_0de0);
         let _word_49 = e.mem.u32(held + 0x5c);
         assign_counted(e, held + 0x5c, word_48);
@@ -4462,7 +4462,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a48, 0x0001_0024u32);
         e.mem.set_u32(0x0120_0888, 0x412u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0ee4, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x33u32]);
+        e.call(0x00c0_6e10, &args![held, 0x33u32]);
         let word_51 = e.mem.u32(0x0120_0de4);
         let _word_52 = e.mem.u32(held + 0x5c);
         assign_counted(e, held + 0x5c, word_51);
@@ -4471,7 +4471,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a4c, 0x0001_0002u32);
         e.mem.set_u32(0x0120_088c, 0x41eu32);
         held = switch_pass_checked_cell(e, held, 0x0120_0ee8, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x13u32]);
+        e.call(0x00c0_6e10, &args![held, 0x13u32]);
         let word_54 = e.mem.u32(0x0120_0dd8);
         let _word_55 = e.mem.u32(held + 0x5c);
         assign_counted(e, held + 0x5c, word_54);
@@ -4480,7 +4480,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a50, 0x0001_0002u32);
         e.mem.set_u32(0x0120_0890, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0eec, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x13u32]);
+        e.call(0x00c0_6e10, &args![held, 0x13u32]);
         let word_57 = e.mem.u32(0x0120_0ddc);
         let _word_58 = e.mem.u32(held + 0x5c);
         assign_counted(e, held + 0x5c, word_57);
@@ -4489,7 +4489,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a54, 0x0001_0002u32);
         e.mem.set_u32(0x0120_0894, 0x496u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0ef0, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x33u32]);
+        e.call(0x00c0_6e10, &args![held, 0x33u32]);
         let word_60 = e.mem.u32(0x0120_0dd8);
         let _word_61 = e.mem.u32(held + 0x5c);
         assign_counted(e, held + 0x5c, word_60);
@@ -4498,7 +4498,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a58, 0x0001_0002u32);
         e.mem.set_u32(0x0120_0898, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0ef4, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x73u32]);
+        e.call(0x00c0_6e10, &args![held, 0x73u32]);
         let word_63 = e.mem.u32(0x0120_0de0);
         e.call(PASS_SET_00B79950, &args![held, word_63]);
         let word_64 = e.mem.u32(0x0120_0c68);
@@ -4506,7 +4506,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a5c, 0x0001_0024u32);
         e.mem.set_u32(0x0120_089c, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0ef8, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x43u32]);
+        e.call(0x00c0_6e10, &args![held, 0x43u32]);
         let word_65 = e.mem.u32(0x0120_0dd8);
         e.call(PASS_SET_00B79950, &args![held, word_65]);
         let word_66 = e.mem.u32(0x0120_0c70);
@@ -4514,7 +4514,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a60, 0x0001_0002u32);
         e.mem.set_u32(0x0120_08a0, 0x432u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0efc, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x43u32]);
+        e.call(0x00c0_6e10, &args![held, 0x43u32]);
         let word_67 = e.mem.u32(0x0120_0de0);
         e.call(PASS_SET_00B79950, &args![held, word_67]);
         let word_68 = e.mem.u32(0x0120_0c70);
@@ -4522,7 +4522,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a64, 0x0001_0024u32);
         e.mem.set_u32(0x0120_08a4, 0x432u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f00, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 3u32]);
+        e.call(0x00c0_6e10, &args![held, 3u32]);
         let word_69 = e.mem.u32(0x0120_0de4);
         e.call(PASS_SET_00B79950, &args![held, word_69]);
         let word_70 = e.mem.u32(0x0120_0c48);
@@ -4530,7 +4530,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a68, 0x0001_0002u32);
         e.mem.set_u32(0x0120_08a8, 0x412u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f04, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 3u32]);
+        e.call(0x00c0_6e10, &args![held, 3u32]);
         let word_71 = e.mem.u32(0x0120_0dec);
         e.call(PASS_SET_00B79950, &args![held, word_71]);
         let word_72 = e.mem.u32(0x0120_0c48);
@@ -4538,7 +4538,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a6c, 0x0001_0024u32);
         e.mem.set_u32(0x0120_08ac, 0x412u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f08, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x13u32]);
+        e.call(0x00c0_6e10, &args![held, 0x13u32]);
         let word_73 = e.mem.u32(0x0120_0de4);
         e.call(PASS_SET_00B79950, &args![held, word_73]);
         let word_74 = e.mem.u32(0x0120_0c58);
@@ -4546,7 +4546,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a70, 0x0001_000au32);
         e.mem.set_u32(0x0120_08b0, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f0c, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x13u32]);
+        e.call(0x00c0_6e10, &args![held, 0x13u32]);
         let word_75 = e.mem.u32(0x0120_0de8);
         e.call(PASS_SET_00B79950, &args![held, word_75]);
         let word_76 = e.mem.u32(0x0120_0c5c);
@@ -4554,7 +4554,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a74, 0x0001_000au32);
         e.mem.set_u32(0x0120_08b4, 0x496u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f10, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x43u32]);
+        e.call(0x00c0_6e10, &args![held, 0x43u32]);
         let word_77 = e.mem.u32(0x0120_0de4);
         e.call(PASS_SET_00B79950, &args![held, word_77]);
         let word_78 = e.mem.u32(0x0120_0c70);
@@ -4562,7 +4562,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a78, 0x0001_0002u32);
         e.mem.set_u32(0x0120_08b8, 0x432u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f14, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x43u32]);
+        e.call(0x00c0_6e10, &args![held, 0x43u32]);
         let word_79 = e.mem.u32(0x0120_0dec);
         e.call(PASS_SET_00B79950, &args![held, word_79]);
         let word_80 = e.mem.u32(0x0120_0c70);
@@ -4570,7 +4570,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a7c, 0x0001_0024u32);
         e.mem.set_u32(0x0120_08bc, 0x432u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f18, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 3u32]);
+        e.call(0x00c0_6e10, &args![held, 3u32]);
         let word_81 = e.mem.u32(0x0120_0dd8);
         e.call(PASS_SET_00B79950, &args![held, word_81]);
         let word_82 = e.mem.u32(0x0120_0c4c);
@@ -4578,7 +4578,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a80, 0x0001_0002u32);
         e.mem.set_u32(0x0120_08c0, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f1c, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 3u32]);
+        e.call(0x00c0_6e10, &args![held, 3u32]);
         let word_83 = e.mem.u32(0x0120_0de0);
         e.call(PASS_SET_00B79950, &args![held, word_83]);
         let word_84 = e.mem.u32(0x0120_0c4c);
@@ -4586,7 +4586,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a84, 0x0001_0024u32);
         e.mem.set_u32(0x0120_08c4, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f20, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x33u32]);
+        e.call(0x00c0_6e10, &args![held, 0x33u32]);
         let word_85 = e.mem.u32(0x0120_0de4);
         e.call(PASS_SET_00B79950, &args![held, word_85]);
         let word_86 = e.mem.u32(0x0120_0c54);
@@ -4594,7 +4594,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a88, 0x0001_0002u32);
         e.mem.set_u32(0x0120_08c8, 0x41eu32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f24, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x13u32]);
+        e.call(0x00c0_6e10, &args![held, 0x13u32]);
         let word_87 = e.mem.u32(0x0120_0dd8);
         e.call(PASS_SET_00B79950, &args![held, word_87]);
         let word_88 = e.mem.u32(0x0120_0c60);
@@ -4602,7 +4602,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a8c, 0x0001_0002u32);
         e.mem.set_u32(0x0120_08cc, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f28, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x13u32]);
+        e.call(0x00c0_6e10, &args![held, 0x13u32]);
         let word_89 = e.mem.u32(0x0120_0ddc);
         e.call(PASS_SET_00B79950, &args![held, word_89]);
         let word_90 = e.mem.u32(0x0120_0c64);
@@ -4610,7 +4610,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a90, 0x0001_0002u32);
         e.mem.set_u32(0x0120_08d0, 0x496u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f2c, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x33u32]);
+        e.call(0x00c0_6e10, &args![held, 0x33u32]);
         let word_91 = e.mem.u32(0x0120_0dd8);
         e.call(PASS_SET_00B79950, &args![held, word_91]);
         let word_92 = e.mem.u32(0x0120_0c6c);
@@ -4618,7 +4618,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a94, 0x0001_0002u32);
         e.mem.set_u32(0x0120_08d4, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f30, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x73u32]);
+        e.call(0x00c0_6e10, &args![held, 0x73u32]);
         let word_93 = e.mem.u32(0x0120_0de0);
         e.call(PASS_SET_00B79950, &args![held, word_93]);
         let word_94 = e.mem.u32(0x0120_0c6c);
@@ -4626,7 +4626,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a98, 0x0001_0024u32);
         e.mem.set_u32(0x0120_08d8, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f34, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x43u32]);
+        e.call(0x00c0_6e10, &args![held, 0x43u32]);
         let word_95 = e.mem.u32(0x0120_0dd8);
         e.call(PASS_SET_00B79950, &args![held, word_95]);
         let word_96 = e.mem.u32(0x0120_0c74);
@@ -4634,7 +4634,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a9c, 0x0001_0002u32);
         e.mem.set_u32(0x0120_08dc, 0x436u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f38, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x43u32]);
+        e.call(0x00c0_6e10, &args![held, 0x43u32]);
         let word_97 = e.mem.u32(0x0120_0de0);
         e.call(PASS_SET_00B79950, &args![held, word_97]);
         let word_98 = e.mem.u32(0x0120_0c74);
@@ -4642,7 +4642,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0aa0, 0x0001_0024u32);
         e.mem.set_u32(0x0120_08e0, 0x436u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f3c, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 3u32]);
+        e.call(0x00c0_6e10, &args![held, 3u32]);
         let word_99 = e.mem.u32(0x0120_0de4);
         e.call(PASS_SET_00B79950, &args![held, word_99]);
         let word_100 = e.mem.u32(0x0120_0c4c);
@@ -4650,7 +4650,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0aa4, 0x0001_0002u32);
         e.mem.set_u32(0x0120_08e4, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f40, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 3u32]);
+        e.call(0x00c0_6e10, &args![held, 3u32]);
         let word_101 = e.mem.u32(0x0120_0dec);
         e.call(PASS_SET_00B79950, &args![held, word_101]);
         let word_102 = e.mem.u32(0x0120_0c4c);
@@ -4658,7 +4658,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0aa8, 0x0001_0024u32);
         e.mem.set_u32(0x0120_08e8, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f44, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x13u32]);
+        e.call(0x00c0_6e10, &args![held, 0x13u32]);
         let word_103 = e.mem.u32(0x0120_0de4);
         e.call(PASS_SET_00B79950, &args![held, word_103]);
         let word_104 = e.mem.u32(0x0120_0c60);
@@ -4666,7 +4666,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0aac, 0x0001_000au32);
         e.mem.set_u32(0x0120_08ec, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f48, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x13u32]);
+        e.call(0x00c0_6e10, &args![held, 0x13u32]);
         let word_105 = e.mem.u32(0x0120_0de8);
         e.call(PASS_SET_00B79950, &args![held, word_105]);
         let word_106 = e.mem.u32(0x0120_0c64);
@@ -4674,7 +4674,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0ab0, 0x0001_000au32);
         e.mem.set_u32(0x0120_08f0, 0x496u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f4c, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x43u32]);
+        e.call(0x00c0_6e10, &args![held, 0x43u32]);
         let word_107 = e.mem.u32(0x0120_0de4);
         e.call(PASS_SET_00B79950, &args![held, word_107]);
         let word_108 = e.mem.u32(0x0120_0c74);
@@ -4682,7 +4682,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0ab4, 0x0001_0002u32);
         e.mem.set_u32(0x0120_08f4, 0x436u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f50, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x43u32]);
+        e.call(0x00c0_6e10, &args![held, 0x43u32]);
         let word_109 = e.mem.u32(0x0120_0dec);
         e.call(PASS_SET_00B79950, &args![held, word_109]);
         let word_110 = e.mem.u32(0x0120_0c74);
@@ -4690,7 +4690,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0ab8, 0x0001_0024u32);
         e.mem.set_u32(0x0120_08f8, 0x436u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f54, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0xfu32]);
+        e.call(0x00c0_6e10, &args![held, 0xfu32]);
         let word_111 = e.mem.u32(0x0120_0df0);
         e.call(PASS_SET_00B79950, &args![held, word_111]);
         let word_112 = e.mem.u32(0x0120_0c78);
@@ -4698,7 +4698,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0abc, 0x0001_4002u32);
         e.mem.set_u32(0x0120_08fc, 0x412u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f58, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0xfu32]);
+        e.call(0x00c0_6e10, &args![held, 0xfu32]);
         let word_113 = e.mem.u32(0x0120_0df8);
         e.call(PASS_SET_00B79950, &args![held, word_113]);
         let word_114 = e.mem.u32(0x0120_0c78);
@@ -4706,7 +4706,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0ac0, 0x0001_4024u32);
         e.mem.set_u32(0x0120_0900, 0x412u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f5c, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x3fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x3fu32]);
         let word_115 = e.mem.u32(0x0120_0dfc);
         e.call(PASS_SET_00B79950, &args![held, word_115]);
         let word_116 = e.mem.u32(0x0120_0c80);
@@ -4714,7 +4714,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0ac4, 0x0001_4002u32);
         e.mem.set_u32(0x0120_0904, 0x41eu32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f60, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x1fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x1fu32]);
         let word_117 = e.mem.u32(0x0120_0df0);
         e.call(PASS_SET_00B79950, &args![held, word_117]);
         let word_118 = e.mem.u32(0x0120_0c88);
@@ -4722,7 +4722,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0ac8, 0x0001_4002u32);
         e.mem.set_u32(0x0120_0908, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f64, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x1fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x1fu32]);
         let word_119 = e.mem.u32(0x0120_0df4);
         e.call(PASS_SET_00B79950, &args![held, word_119]);
         let word_120 = e.mem.u32(0x0120_0c8c);
@@ -4730,7 +4730,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0acc, 0x0001_4002u32);
         e.mem.set_u32(0x0120_090c, 0x496u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f68, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x3fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x3fu32]);
         let word_121 = e.mem.u32(0x0120_0df0);
         e.call(PASS_SET_00B79950, &args![held, word_121]);
         let word_122 = e.mem.u32(0x0120_0c98);
@@ -4738,7 +4738,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0ad0, 0x0001_4002u32);
         e.mem.set_u32(0x0120_0910, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f6c, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x7fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x7fu32]);
         let word_123 = e.mem.u32(0x0120_0df8);
         e.call(PASS_SET_00B79950, &args![held, word_123]);
         let word_124 = e.mem.u32(0x0120_0c98);
@@ -4746,7 +4746,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0ad4, 0x0001_4024u32);
         e.mem.set_u32(0x0120_0914, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f70, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x4fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x4fu32]);
         let word_125 = e.mem.u32(0x0120_0df0);
         e.call(PASS_SET_00B79950, &args![held, word_125]);
         let word_126 = e.mem.u32(0x0120_0ca0);
@@ -4754,7 +4754,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0ad8, 0x0001_4002u32);
         e.mem.set_u32(0x0120_0918, 0x432u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f74, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x4fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x4fu32]);
         let word_127 = e.mem.u32(0x0120_0df8);
         e.call(PASS_SET_00B79950, &args![held, word_127]);
         let word_128 = e.mem.u32(0x0120_0ca0);
@@ -4762,7 +4762,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0adc, 0x0001_4024u32);
         e.mem.set_u32(0x0120_091c, 0x432u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f78, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0xfu32]);
+        e.call(0x00c0_6e10, &args![held, 0xfu32]);
         let word_129 = e.mem.u32(0x0120_0dfc);
         e.call(PASS_SET_00B79950, &args![held, word_129]);
         let word_130 = e.mem.u32(0x0120_0c78);
@@ -4770,7 +4770,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0ae0, 0x0001_4002u32);
         e.mem.set_u32(0x0120_0920, 0x412u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f7c, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0xfu32]);
+        e.call(0x00c0_6e10, &args![held, 0xfu32]);
         let word_131 = e.mem.u32(0x0120_0e04);
         e.call(PASS_SET_00B79950, &args![held, word_131]);
         let word_132 = e.mem.u32(0x0120_0c78);
@@ -4778,7 +4778,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0ae4, 0x0001_4024u32);
         e.mem.set_u32(0x0120_0924, 0x412u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f80, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x1fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x1fu32]);
         let word_133 = e.mem.u32(0x0120_0dfc);
         e.call(PASS_SET_00B79950, &args![held, word_133]);
         let word_134 = e.mem.u32(0x0120_0c88);
@@ -4786,7 +4786,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0ae8, 0x0001_4002u32);
         e.mem.set_u32(0x0120_0928, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f84, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x1fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x1fu32]);
         let word_135 = e.mem.u32(0x0120_0e00);
         e.call(PASS_SET_00B79950, &args![held, word_135]);
         let word_136 = e.mem.u32(0x0120_0c8c);
@@ -4794,7 +4794,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0aec, 0x0001_4002u32);
         e.mem.set_u32(0x0120_092c, 0x496u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f88, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x4fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x4fu32]);
         let word_137 = e.mem.u32(0x0120_0dfc);
         e.call(PASS_SET_00B79950, &args![held, word_137]);
         let word_138 = e.mem.u32(0x0120_0ca0);
@@ -4802,7 +4802,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0af0, 0x0001_4002u32);
         e.mem.set_u32(0x0120_0930, 0x432u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f8c, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x4fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x4fu32]);
         let word_139 = e.mem.u32(0x0120_0e04);
         e.call(PASS_SET_00B79950, &args![held, word_139]);
         let word_140 = e.mem.u32(0x0120_0ca0);
@@ -4810,7 +4810,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0af4, 0x0001_4024u32);
         e.mem.set_u32(0x0120_0934, 0x432u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f90, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0xfu32]);
+        e.call(0x00c0_6e10, &args![held, 0xfu32]);
         let word_141 = e.mem.u32(0x0120_0df0);
         e.call(PASS_SET_00B79950, &args![held, word_141]);
         let word_142 = e.mem.u32(0x0120_0c7c);
@@ -4818,7 +4818,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0af8, 0x0001_4002u32);
         e.mem.set_u32(0x0120_0938, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f94, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0xfu32]);
+        e.call(0x00c0_6e10, &args![held, 0xfu32]);
         let word_143 = e.mem.u32(0x0120_0df8);
         e.call(PASS_SET_00B79950, &args![held, word_143]);
         let word_144 = e.mem.u32(0x0120_0c7c);
@@ -4826,7 +4826,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0afc, 0x0001_4024u32);
         e.mem.set_u32(0x0120_093c, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f98, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x3fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x3fu32]);
         let word_145 = e.mem.u32(0x0120_0dfc);
         e.call(PASS_SET_00B79950, &args![held, word_145]);
         let word_146 = e.mem.u32(0x0120_0c84);
@@ -4834,7 +4834,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0b00, 0x0001_4002u32);
         e.mem.set_u32(0x0120_0940, 0x41eu32);
         held = switch_pass_checked_cell(e, held, 0x0120_0f9c, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x1fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x1fu32]);
         let word_147 = e.mem.u32(0x0120_0df0);
         e.call(PASS_SET_00B79950, &args![held, word_147]);
         let word_148 = e.mem.u32(0x0120_0c90);
@@ -4842,7 +4842,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0b04, 0x0001_4002u32);
         e.mem.set_u32(0x0120_0944, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0fa0, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x1fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x1fu32]);
         let word_149 = e.mem.u32(0x0120_0df4);
         e.call(PASS_SET_00B79950, &args![held, word_149]);
         let word_150 = e.mem.u32(0x0120_0c94);
@@ -4850,7 +4850,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0b08, 0x0001_4002u32);
         e.mem.set_u32(0x0120_0948, 0x496u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0fa4, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x3fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x3fu32]);
         let word_151 = e.mem.u32(0x0120_0df0);
         e.call(PASS_SET_00B79950, &args![held, word_151]);
         let word_152 = e.mem.u32(0x0120_0c9c);
@@ -4858,7 +4858,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0b0c, 0x0001_4002u32);
         e.mem.set_u32(0x0120_094c, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0fa8, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x7fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x7fu32]);
         let word_153 = e.mem.u32(0x0120_0df8);
         e.call(PASS_SET_00B79950, &args![held, word_153]);
         let word_154 = e.mem.u32(0x0120_0c9c);
@@ -4866,7 +4866,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0b10, 0x0001_4024u32);
         e.mem.set_u32(0x0120_0950, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0fac, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x4fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x4fu32]);
         let word_155 = e.mem.u32(0x0120_0df0);
         e.call(PASS_SET_00B79950, &args![held, word_155]);
         let word_156 = e.mem.u32(0x0120_0ca4);
@@ -4874,7 +4874,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0b14, 0x0001_4002u32);
         e.mem.set_u32(0x0120_0954, 0x436u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0fb0, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x4fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x4fu32]);
         let word_157 = e.mem.u32(0x0120_0df8);
         e.call(PASS_SET_00B79950, &args![held, word_157]);
         let word_158 = e.mem.u32(0x0120_0ca4);
@@ -4882,7 +4882,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0b18, 0x0001_4024u32);
         e.mem.set_u32(0x0120_0958, 0x436u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0fb4, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0xfu32]);
+        e.call(0x00c0_6e10, &args![held, 0xfu32]);
         let word_159 = e.mem.u32(0x0120_0dfc);
         e.call(PASS_SET_00B79950, &args![held, word_159]);
         let word_160 = e.mem.u32(0x0120_0c7c);
@@ -4890,7 +4890,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0b1c, 0x0001_4002u32);
         e.mem.set_u32(0x0120_095c, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0fb8, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0xfu32]);
+        e.call(0x00c0_6e10, &args![held, 0xfu32]);
         let word_161 = e.mem.u32(0x0120_0e04);
         e.call(PASS_SET_00B79950, &args![held, word_161]);
         let word_162 = e.mem.u32(0x0120_0c7c);
@@ -4898,7 +4898,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0b20, 0x0001_4024u32);
         e.mem.set_u32(0x0120_0960, 0x416u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0fbc, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x1fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x1fu32]);
         let word_163 = e.mem.u32(0x0120_0dfc);
         e.call(PASS_SET_00B79950, &args![held, word_163]);
         let word_164 = e.mem.u32(0x0120_0c90);
@@ -4906,7 +4906,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0964, 0x416u32);
         e.mem.set_u32(0x0120_0b24, 0x0001_4002u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0fc0, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x1fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x1fu32]);
         let word_165 = e.mem.u32(0x0120_0e00);
         e.call(PASS_SET_00B79950, &args![held, word_165]);
         let word_166 = e.mem.u32(0x0120_0c94);
@@ -4914,7 +4914,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0b28, 0x0001_4002u32);
         e.mem.set_u32(0x0120_0968, 0x496u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0fc4, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x4fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x4fu32]);
         let word_167 = e.mem.u32(0x0120_0dfc);
         e.call(PASS_SET_00B79950, &args![held, word_167]);
         let word_168 = e.mem.u32(0x0120_0ca4);
@@ -4922,7 +4922,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0b2c, 0x0001_4002u32);
         e.mem.set_u32(0x0120_096c, 0x436u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0fc8, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0x4fu32]);
+        e.call(0x00c0_6e10, &args![held, 0x4fu32]);
         let word_169 = e.mem.u32(0x0120_0e04);
         e.call(PASS_SET_00B79950, &args![held, word_169]);
         let word_170 = e.mem.u32(0x0120_0ca4);
@@ -4930,7 +4930,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0b30, 0x0001_4024u32);
         e.mem.set_u32(0x0120_0970, 0x436u32);
         held = switch_pass_checked_cell(e, held, 0x0120_0fd4, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0xbu32]);
+        e.call(0x00c0_6e10, &args![held, 0xbu32]);
         let word_171 = e.mem.u32(held + 0x24);
         let word_172 = e.mem.u32(word_171 + 0x4);
         e.call(STAGE_STEP_00E7DE90, &args![word_172, 0u32]);
@@ -4944,7 +4944,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0b3c, 0x0003_0082u32);
         e.mem.set_u32(0x0120_097c, 0x110u32);
         held = switch_pass_cell(e, held, 0x0120_0fd8, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0xbu32]);
+        e.call(0x00c0_6e10, &args![held, 0xbu32]);
         let word_175 = e.mem.u32(held + 0x24);
         let word_176 = e.mem.u32(word_175 + 0x4);
         e.call(STAGE_STEP_00E7DE90, &args![word_176, 0u32]);
@@ -4958,7 +4958,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0b40, 0x0003_0082u32);
         e.mem.set_u32(0x0120_0980, 0x110u32);
         held = switch_pass_cell(e, held, 0x0120_0fdc, held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0xbu32]);
+        e.call(0x00c0_6e10, &args![held, 0xbu32]);
         let word_179 = e.mem.u32(held + 0x24);
         let word_180 = e.mem.u32(word_179 + 0x4);
         e.call(STAGE_STEP_00E7DE90, &args![word_180, 0u32]);
@@ -4973,7 +4973,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0984, 0x110u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_0fe0u32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0xbu32]);
+        e.call(0x00c0_6e10, &args![held, 0xbu32]);
         let word_183 = e.mem.u32(held + 0x24);
         let word_184 = e.mem.u32(word_183 + 0x4);
         e.call(STAGE_STEP_00E7DE90, &args![word_184, 0u32]);
@@ -4988,7 +4988,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0988, 0x110u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_0fe4u32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0xbu32]);
+        e.call(0x00c0_6e10, &args![held, 0xbu32]);
         let word_187 = e.mem.u32(held + 0x24);
         let word_188 = e.mem.u32(word_187 + 0x4);
         e.call(STAGE_STEP_00E7DE90, &args![word_188, 0u32]);
@@ -5003,7 +5003,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_098c, 0x110u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_0fe8u32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0xbu32]);
+        e.call(0x00c0_6e10, &args![held, 0xbu32]);
         let word_191 = e.mem.u32(held + 0x24);
         let word_192 = e.mem.u32(word_191 + 0x4);
         e.call(STAGE_STEP_00E7DE90, &args![word_192, 0u32]);
@@ -5018,7 +5018,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0990, 0x110u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_0fecu32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 0xbu32]);
+        e.call(0x00c0_6e10, &args![held, 0xbu32]);
         let word_195 = e.mem.u32(held + 0x24);
         let word_196 = e.mem.u32(word_195 + 0x4);
         e.call(STAGE_STEP_00E7DE90, &args![word_196, 0u32]);
@@ -5057,7 +5057,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a0c, 0x200u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_1068u32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 1u32]);
+        e.call(0x00c0_6e10, &args![held, 1u32]);
         let word_207 = e.mem.u32(0x0120_0e24);
         e.call(PASS_SET_00B79950, &args![held, word_207]);
         let word_208 = e.mem.u32(0x0120_0cb8);
@@ -5070,7 +5070,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a10, 0x200u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_106cu32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 1u32]);
+        e.call(0x00c0_6e10, &args![held, 1u32]);
         let word_211 = e.mem.u32(0x0120_0e28);
         e.call(PASS_SET_00B79950, &args![held, word_211]);
         let word_212 = e.mem.u32(0x0120_0cb8);
@@ -5107,7 +5107,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a1c, 0x200u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_1078u32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 1u32]);
+        e.call(0x00c0_6e10, &args![held, 1u32]);
         let word_223 = e.mem.u32(0x0120_0e34);
         e.call(PASS_SET_00B79950, &args![held, word_223]);
         let word_224 = e.mem.u32(0x0120_0cb8);
@@ -5120,7 +5120,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a20, 0x200u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_107cu32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 1u32]);
+        e.call(0x00c0_6e10, &args![held, 1u32]);
         let word_227 = e.mem.u32(0x0120_0e38);
         e.call(PASS_SET_00B79950, &args![held, word_227]);
         let word_228 = e.mem.u32(0x0120_0cb8);
@@ -5133,7 +5133,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a24, 0x200u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_0ff0u32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 5u32]);
+        e.call(0x00c0_6e10, &args![held, 5u32]);
         let word_231 = e.mem.u32(held + 0x24);
         let word_232 = e.mem.u32(word_231 + 0x8);
         e.call(STAGE_STEP_00E7DE90, &args![word_232, 0u32]);
@@ -5158,7 +5158,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0998, 0x410u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_0ff4u32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 5u32]);
+        e.call(0x00c0_6e10, &args![held, 5u32]);
         let word_240 = e.mem.u32(held + 0x24);
         let word_241 = e.mem.u32(word_240 + 0x8);
         e.call(STAGE_STEP_00E7DE90, &args![word_241, 0u32]);
@@ -5183,7 +5183,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_099c, 0x410u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_0ff8u32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), 5u32]);
+        e.call(0x00c0_6e10, &args![held, 5u32]);
         let word_249 = e.mem.u32(held + 0x24);
         let word_250 = e.mem.u32(word_249 + 0x8);
         e.call(STAGE_STEP_00E7DE90, &args![word_250, 0u32]);
@@ -5215,7 +5215,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
             .u32();
         held = e.mem.u32(held_cell);
         let byte_259 = word_258 & 0xff;
-        e.call(0x00c0_6e10, &args![Ptr::new(held), byte_259]);
+        e.call(0x00c0_6e10, &args![held, byte_259]);
         let word_260 = e.mem.u32(held + 0x24);
         let word_261 = e.mem.u32(word_260 + 0x8);
         e.call(STAGE_STEP_00E7DE90, &args![word_261, 0u32]);
@@ -5247,7 +5247,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
             .u32();
         held = e.mem.u32(held_cell);
         let byte_270 = word_269 & 0xff;
-        e.call(0x00c0_6e10, &args![Ptr::new(held), byte_270]);
+        e.call(0x00c0_6e10, &args![held, byte_270]);
         let word_271 = e.mem.u32(0x0120_0e5c);
         e.call(PASS_SET_00B79950, &args![held, word_271]);
         let word_272 = e.mem.u32(0x0120_0cc8);
@@ -5257,7 +5257,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_09b8, 0x40u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_1014u32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), byte_270]);
+        e.call(0x00c0_6e10, &args![held, byte_270]);
         let word_273 = e.mem.u32(0x0120_0e60);
         e.call(PASS_SET_00B79950, &args![held, word_273]);
         let word_274 = e.mem.u32(0x0120_0ccc);
@@ -5267,7 +5267,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_09bc, 0x40u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_1018u32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), byte_270]);
+        e.call(0x00c0_6e10, &args![held, byte_270]);
         let word_275 = e.mem.u32(0x0120_0e64);
         e.call(PASS_SET_00B79950, &args![held, word_275]);
         let word_276 = e.mem.u32(0x0120_0cd0);
@@ -5302,7 +5302,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_09c8, 0u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_0fccu32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), byte_270]);
+        e.call(0x00c0_6e10, &args![held, byte_270]);
         let word_281 = e.mem.u32(0x0120_0dd8);
         e.call(PASS_SET_00B79950, &args![held, word_281]);
         let word_282 = e.mem.u32(0x0120_0cdc);
@@ -5312,7 +5312,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0974, 0x12u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_0fd0u32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), byte_270]);
+        e.call(0x00c0_6e10, &args![held, byte_270]);
         let word_283 = e.mem.u32(0x0120_0de4);
         e.call(PASS_SET_00B79950, &args![held, word_283]);
         let word_284 = e.mem.u32(0x0120_0cdc);
@@ -5387,7 +5387,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
             .u32();
         held = e.mem.u32(held_cell);
         let byte_302 = word_301 & 0xff;
-        e.call(0x00c0_6e10, &args![Ptr::new(held), byte_302]);
+        e.call(0x00c0_6e10, &args![held, byte_302]);
         let word_303 = e.mem.u32(0x0120_0e94);
         e.call(PASS_SET_00B79950, &args![held, word_303]);
         let word_304 = e.mem.u32(0x0120_0cf0);
@@ -5403,7 +5403,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a00, 0u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_105cu32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), byte_302]);
+        e.call(0x00c0_6e10, &args![held, byte_302]);
         let word_307 = e.mem.u32(0x0120_0e98);
         e.call(PASS_SET_00B79950, &args![held, word_307]);
         let word_308 = e.mem.u32(0x0120_0cf4);
@@ -5419,7 +5419,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_0a04, 0u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_1000u32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), byte_302]);
+        e.call(0x00c0_6e10, &args![held, byte_302]);
         let word_311 = e.mem.u32(0x0120_0e4c);
         e.call(PASS_SET_00B79950, &args![held, word_311]);
         let word_312 = e.mem.u32(0x0120_0cc0);
@@ -5428,7 +5428,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_09a8, 0x400u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_1004u32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), byte_302]);
+        e.call(0x00c0_6e10, &args![held, byte_302]);
         let word_313 = e.mem.u32(0x0120_0e50);
         e.call(PASS_SET_00B79950, &args![held, word_313]);
         let word_314 = e.mem.u32(0x0120_0cc0);
@@ -5437,7 +5437,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_09ac, 0x400u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_1008u32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), byte_302]);
+        e.call(0x00c0_6e10, &args![held, byte_302]);
         let word_315 = e.mem.u32(0x0120_0e54);
         e.call(PASS_SET_00B79950, &args![held, word_315]);
         let word_316 = e.mem.u32(0x0120_0cc0);
@@ -5446,7 +5446,7 @@ pub fn fn_00c072c0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_09b0, 0x400u32);
         e.call(POINTER_SWITCH_00BA53C0, &args![held_cell, 0x0120_100cu32]);
         held = e.mem.u32(held_cell);
-        e.call(0x00c0_6e10, &args![Ptr::new(held), byte_302]);
+        e.call(0x00c0_6e10, &args![held, byte_302]);
         let word_317 = e.mem.u32(0x0120_0e58);
         e.call(PASS_SET_00B79950, &args![held, word_317]);
         let word_318 = e.mem.u32(0x0120_0cc0);

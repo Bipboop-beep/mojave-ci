@@ -7,7 +7,7 @@
 //! the answer are the same.
 
 use super::{chunk, low_byte, low_half, move_up, pair_room, signed, small, FAMILY, SCAN};
-use engine_core::{args, typed_call, Engine, Ptr};
+use engine_core::{typed_call, Engine, Ptr};
 
 /// `__locale_changed` (`0126fdf4`): 0 while the C locale is the global one.
 const LOCALE_CHANGED: u32 = 0x0126_fdf4;

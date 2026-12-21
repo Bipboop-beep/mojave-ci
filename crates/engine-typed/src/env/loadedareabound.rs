@@ -33,8 +33,6 @@ const ELEMENT_DESTRUCTOR: u32 = 0x0045_cec0;
 /// `TES`'s find at a point (`004519d0`: the TES singleton, x, y and z) and the object type
 /// (`00450fd0`: a cell is 5, the test here asks for 6).
 const TES_FIND_AT: u32 = 0x0045_19d0;
-/// `TESObjectCELL::GetCOCPlacementInfo` (`0054cfd0`: the cell, the point out, the normal).
-
 /// The container allocator accessor (`004a4840`: a one-byte temporary, the container), the
 /// `hkArray` grow (`00c90940`: allocator, array, element size), its capacity (`0062a100`), its
 /// reserve (`00c908c0`: allocator, array, capacity, element size), the element copy

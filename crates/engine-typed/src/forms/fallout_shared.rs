@@ -4427,8 +4427,6 @@ const CHUNK_DATA: u32 = 0x4154_4144;
 /// is added) and the array of stage pointers.
 const RADIATION_STAGE_COUNT: u32 = 0x011c_a87c;
 const RADIATION_STAGES: u32 = 0x011c_a880;
-/// Allocates an array of `n` pointers (`004024e0`, `cdecl`, one word).
-
 /// The music type's and radiation stage's type descriptors: `.?AVBGSMusicType@@`
 /// (`011840fc`) and `.?AVBGSRadiationStage@@` (`01186180`).
 const TYPE_MUSIC_TYPE: u32 = 0x0118_40fc;

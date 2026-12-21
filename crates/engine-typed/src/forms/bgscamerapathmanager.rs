@@ -24,8 +24,6 @@ const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_CAMERA_PATH: u32 = 0x0118_c268;
 /// `"DefaultCameraPath"`.
 const DEFAULT_PATH_NAME: u32 = 0x0103_2730;
-/// `0061bc10` (`thiscall`, `RET 8`): inserts a form into a form array at an index.
-
 /// `__RTDynamicCast(form, 0, TESForm, BGSCameraPath, 0)`.
 fn as_camera_path(e: &mut Engine, form: u32) -> u32 {
     typed_call!(

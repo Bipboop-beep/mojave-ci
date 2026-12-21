@@ -664,8 +664,6 @@ const HEAD_PART_BASE_VTABLE: u32 = 0x0104_64a0;
 const HEAD_PART_MODEL_VTABLE: u32 = 0x0104_647c;
 /// Sets the form's type (`004f15a0`).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
-/// The list accessors the destructor empties through.
-
 // Typed from 005e58e0
 /// A thunk: the deleting destructor at `005e4b90` with `this` moved back by 0x18 and the flags
 /// passed on; its answer (the object pointer in EAX).

@@ -50,8 +50,6 @@ const HAS_ENTRIES: u32 = 0x0062_2470;
 const LIST_DESTRUCT: u32 = 0x0062_2780;
 /// Array insert used by `fn_006227b0`.
 const LIST_SET_AT: u32 = 0x0062_28e0;
-/// `00621480`: what the owner lookup returns for the first body's +0x94 value.
-
 // Typed from 00621d90
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x0062_1dc0, destructor_body(e, this));

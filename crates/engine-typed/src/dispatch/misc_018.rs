@@ -188,8 +188,6 @@ pub fn ni_t_array_set_at_grow(e: &mut Engine, this: Ptr, index: u32, element: u3
     index
 }
 
-/// Called with 0 before the collection keeps a file.
-
 // Typed from 004f8a60
 /// Runs `004f8ac0(this, 0)`, then keeps the file at `+0x108`.
 pub fn fn_004f8a60(e: &mut Engine, this: Ptr, file: u32) {
@@ -287,8 +285,6 @@ pub fn game_setting_collection_read_setting(e: &mut Engine, this: Ptr, setting: 
         _ => 0,
     }
 }
-
-/// The collection's setting for a lookup result.
 
 // Typed from 004f89c0
 /// `GameSettingCollection::ReadSetting_ov2`: keeps the file, looks the setting up and, when

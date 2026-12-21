@@ -39,8 +39,6 @@ const PURECALL_HANDLER: u32 = 0x0127_0464;
 const INCONSISTENCY_HOOK: u32 = 0x0126_fe10;
 const ABORT_BEHAVIOR: u32 = 0x011c_1cac;
 const ERROR_MODE: u32 = 0x0126_fdb4;
-/// The float `atan2` worker (`004b5570`, cdecl: two floats; the result in `ST0`).
-
 // Typed from 004b5550
 /// The float `atan2` (cdecl: y, x as floats): the worker (`004b5570`) on copies of both, which
 /// `FLD`/`FSTP` pass on quiet when they are signalling NaNs; its `ST0` is the result.

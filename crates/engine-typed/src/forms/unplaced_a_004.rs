@@ -365,7 +365,15 @@ pub fn region_copy(e: &mut Engine, this: Ptr, target: u32) -> u32 {
                 0x0044_1110,
                 crate::pathing::location::world_space(e, Ptr::new(dest))
             );
-            e.call(LIST_APPEND_5AE3D0, &args![dest_list, slot]);
+            typed_call!(
+                FAMILY,
+                0x005a_e3d0,
+                super::unplaced_a_005::creature_notes_misc::simple_list_prepend(
+                    e,
+                    Ptr::new(dest_list),
+                    slot
+                )
+            );
             node = node_next(e, node);
         }
     });

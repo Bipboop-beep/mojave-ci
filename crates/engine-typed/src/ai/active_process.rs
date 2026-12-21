@@ -14229,7 +14229,7 @@ pub fn process_flee(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         );
         return;
     }
-    let flag_574900 = (crate::forms::unplaced_a_005::read_byte_81(e, flee) != 0);
+    let flag_574900 = crate::forms::unplaced_a_005::read_byte_81(e, flee) != 0;
     if !flag_574900 && flee != 0 {
         let package_target = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, flee));
         if package_target != 0

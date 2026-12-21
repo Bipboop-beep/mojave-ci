@@ -4617,7 +4617,7 @@ fn handle_temp_change_actor(e: &mut Engine, this: Ptr, high: u32) -> TempStep {
 
     // Case 4.
     let current = temp_actor(e);
-    let talking = (crate::forms::unplaced_a_005::read_byte_81(e, current) != 0);
+    let talking = crate::forms::unplaced_a_005::read_byte_81(e, current) != 0;
     let menu_other = talking
         && typed_call!(
             crate::interface::FAMILY,

@@ -23,8 +23,6 @@ const RECEIVER_VTABLE: u32 = 0x0101_fc74;
 const CALL_TYPES: u32 = 0x8;
 const OBJ_REFR: u32 = 0x4;
 const PAIR_SIZE: u32 = 8;
-/// `IBSAnimNoteReceiver`'s destructor (`004b0530`).
-
 fn at(this: u32, offset: u32) -> u32 {
     this.wrapping_add(offset)
 }
