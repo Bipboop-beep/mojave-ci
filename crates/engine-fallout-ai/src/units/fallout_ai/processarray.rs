@@ -75,7 +75,7 @@ pub fn process_array_add_actor(e: &mut Engine, this: Ptr<ProcessArray>, actor: u
                     leaf::array_element(e, this, next_head)
                 );
                 let moved = e.mem.u32(element);
-                process_array_add_actor(e, this, moved, next);
+                e.call(0x0096_a970, &args![this, moved, next]);
                 let new_head = tail(e, this, level).wrapping_add(1);
                 e.mem.set_u32(slot(this, HEADS, next), new_head);
             }

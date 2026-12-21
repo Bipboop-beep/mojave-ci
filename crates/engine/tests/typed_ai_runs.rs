@@ -3851,7 +3851,7 @@ fn move_to_high_replaces_the_process() {
     Diff::new(entry!(0x008c_f7a0, run_008ce180::move_to_high(Ptr) -> bool))
         .family(&AI)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1000, 0x0096_aaf0])
+        .goes_by_address(&[0x0040_1000, 0x0096_a970, 0x0096_aaf0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let this = process_world(e, case.word(0));
@@ -3877,7 +3877,7 @@ fn move_to_middle_high_replaces_the_process() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1000, 0x0096_aaf0])
+    .goes_by_address(&[0x0040_1000, 0x0096_a970, 0x0096_aaf0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let this = process_world(e, case.word(0));
@@ -3935,7 +3935,7 @@ fn init_load_game_resolves_the_saved_ids() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0048_39c0, 0x0096_aaf0, 0x00ec_43fb])
+    .goes_by_address(&[0x0048_39c0, 0x0096_a970, 0x0096_aaf0, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word, Input::Word])
     .max_cases(16)
     .setup(|e, case| {

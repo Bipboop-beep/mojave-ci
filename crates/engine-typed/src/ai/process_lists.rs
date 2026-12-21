@@ -1787,7 +1787,6 @@ pub fn player_flag(e: &mut Engine, this: Ptr) -> u8 {
 /// The embedded members the constructor and destructor set up: the process array, the effect and
 /// list members, the task manager, the lock, the lip manager and the movement semaphore.
 const PROCESS_ARRAY_CONSTRUCT: u32 = 0x0096_a850;
-const ARRAY_ADD_ACTOR: u32 = 0x0096_a970;
 const QUERY_PERFORMANCE_FREQUENCY: u32 = 0x00fd_f0a4;
 const PERFORMANCE_FREQUENCY: u32 = 0x011e_0e20;
 /// `ProcessLists` members by offset (Xbox PDB names in the translation's layout).
@@ -2149,9 +2148,15 @@ pub fn add_reference(
     _unused_3: u32,
     _unused_4: u32,
 ) {
-    e.call(
-        ARRAY_ADD_ACTOR,
-        &args![this.addr().wrapping_add(4), actor, level],
+    typed_call!(
+        crate::process::FAMILY,
+        0x0096_a970,
+        crate::process::array::process_array_add_actor(
+            e,
+            crate::word_as(this.addr().wrapping_add(4)),
+            crate::word_as(actor),
+            crate::word_as(level)
+        )
     );
 }
 
@@ -4669,7 +4674,16 @@ fn handle_temp_change_actor(e: &mut Engine, this: Ptr, high: u32) -> TempStep {
             e.vcall(process, 0x364, &args![0u32]);
             let process = process_of(e, current);
             let level = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, process));
-            e.call(ARRAY_ADD_ACTOR, &args![array, current, level]);
+            typed_call!(
+                crate::process::FAMILY,
+                0x0096_a970,
+                crate::process::array::process_array_add_actor(
+                    e,
+                    crate::word_as(array),
+                    crate::word_as(current),
+                    crate::word_as(level)
+                )
+            );
         }
     } else {
         e.vcall(current, 0x260, &[]);

@@ -68,6 +68,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x005d_e0f0, array::level_head(Ptr, u32) -> u32),
         entry!(0x005b_e5c0, array::level_tail(Ptr, u32) -> u32),
         entry!(0x0096_ae90, array::set_element(Ptr, u32, Ptr)),
+        entry!(0x0096_a970, array::process_array_add_actor(Ptr, u32, i32)),
         entry!(0x0096_ab20, array::level_of(Ptr, u32) -> i32),
         entry!(0x0096_abc0, array::find(Ptr, u32, i32) -> u32),
         entry!(0x0096_aa40, array::remove_at(Ptr, u32)),

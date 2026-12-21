@@ -311,6 +311,15 @@ fn array_world(e: &mut Engine, pattern: u32, k: u32, cursors: u32) -> u32 {
     process_array(e, [parts[0], parts[1], parts[2], parts[3]], 2, c)
 }
 
+/// An array for `AddActor`, with enough spare elements for the recursive shifts. `count` is
+/// written to both array count words so a case can keep the growth branch off or force it on.
+fn add_array_world(e: &mut Engine, levels: [&[u32]; 4], cursors: [u32; 4], count: u32) -> u32 {
+    let a = process_array(e, levels, 16, cursors);
+    e.mem.set_u16(a + 8, count as u16);
+    e.mem.set_u16(a + 0xa, count as u16);
+    a
+}
+
 #[test]
 fn process_array_getters() {
     // A level's head and tail, each level and one past (which reads the next table's word).
@@ -474,6 +483,110 @@ fn process_array_remove() {
         })
         .run()
         .assert_same();
+}
+
+#[test]
+fn process_array_add() {
+    Diff::new(entry!(
+        0x0096_a970,
+        array::process_array_add_actor(Ptr<_>, u32, i32)
+    ))
+    .common()
+    .setup(|e, _| {
+        stand_ins(e);
+        let a = add_array_world(e, [&[], &[], &[], &[]], [0, 0, 0, 0], 100);
+        vec![a, 0x31, u32::MAX]
+    })
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(
+        0x0096_a970,
+        array::process_array_add_actor(Ptr<_>, u32, i32)
+    ))
+    .common()
+    .setup(|e, _| {
+        stand_ins(e);
+        let a = add_array_world(e, [&[], &[], &[], &[]], [0, 0, 0, 0], 100);
+        vec![a, 0x31, 3]
+    })
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(
+        0x0096_a970,
+        array::process_array_add_actor(Ptr<_>, u32, i32)
+    ))
+    .family(&process::PROCESS)
+    .family(&dispatch::DISPATCH)
+    .family(&leaf::LEAVES)
+    .setup(|e, _| {
+        stand_ins(e);
+        let first = [0x41];
+        let second = [0x51, 0x52];
+        let a = add_array_world(e, [&first, &second, &[], &[]], [0, 1, 3, 3], 100);
+        vec![a, 0x42, 0]
+    })
+    .run()
+    .assert_same();
+
+    let growth_calls = std::rc::Rc::new(std::cell::Cell::new(0u32));
+    let calls = growth_calls.clone();
+    Diff::new(entry!(
+        0x0096_a970,
+        array::process_array_add_actor(Ptr<_>, u32, i32)
+    ))
+    .common()
+    .goes_by_address(&[0x0096_aca0])
+    .setup(move |e, _| {
+        stand_ins(e);
+        let a = add_array_world(e, [&[], &[], &[], &[]], [0, 0, 0, 0], 0);
+        let calls = calls.clone();
+        e.register_double(0x0096_aca0, move |_, args| {
+            calls.set(calls.get() + 1);
+            assert_eq!(args[1], 100);
+            Ret::default()
+        });
+        vec![a, 0x31, 3]
+    })
+    .run()
+    .assert_same();
+    assert!(
+        growth_calls.get() > 0,
+        "the growth boundary was not exercised"
+    );
+
+    // The caller reads the count getter's full return word, not just its low 16 bits. A high-word-
+    // only answer keeps the growth branch off; narrowing the answer to u16 would take it.
+    let high_word_growth_calls = std::rc::Rc::new(std::cell::Cell::new(0u32));
+    let calls = high_word_growth_calls.clone();
+    Diff::new(entry!(
+        0x0096_a970,
+        array::process_array_add_actor(Ptr<_>, u32, i32)
+    ))
+    .family(&process::PROCESS)
+    .goes_by_address(&[0x0065_8930, 0x0096_aca0])
+    .setup(move |e, _| {
+        stand_ins(e);
+        let a = add_array_world(e, [&[], &[], &[], &[]], [0, 0, 0, 0], 100);
+        e.register_double(0x0065_8930, move |_, args| {
+            assert_eq!(args, &[a]);
+            ret(0x0001_0000)
+        });
+        let calls = calls.clone();
+        e.register_double(0x0096_aca0, move |_, _| {
+            calls.set(calls.get() + 1);
+            Ret::default()
+        });
+        vec![a, 0x31, 3]
+    })
+    .run()
+    .assert_same();
+    assert_eq!(
+        high_word_growth_calls.get(),
+        0,
+        "the full-word count unexpectedly reached the growth branch"
+    );
 }
 
 #[test]
