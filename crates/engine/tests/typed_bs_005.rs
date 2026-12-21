@@ -1316,9 +1316,10 @@ mod lifecycle {
     }
     #[test]
     fn listener_factor() {
+        const FACTORS: &[u32] = &[0.75f32.to_bits(), 0x7f80_0001];
         Diff::new(entry!(0x00ae_a9d0, win_listener::fn_00aea9d0(Ptr, f32)))
             .family(&BS_AUDIO)
-            .inputs(&[Input::Flag, Input::Of(&[0.75f32.to_bits(), 0x7f80_0001])])
+            .inputs(&[Input::Flag, Input::Of(FACTORS)])
             .setup(|e, c| {
                 let p = listener(e);
                 if c.word(0) != 0 {

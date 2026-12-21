@@ -12,7 +12,7 @@ use crate::native::{directed_rounding, float_precision, round_to_24_bits, to_flo
 use crate::{archives, crt, pathing};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::x87::{fistp_chop, fistp_chop64, x87_quiet_bits};
+use engine_core::x87::{fistp_chop, fistp_chop64, x87_m32, x87_quiet_bits, x87_store32};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// The audio manager (`BSAudioManager *`) whose `+0x38` is the `IDirectSound8`.
@@ -2628,15 +2628,6 @@ fn create_buffer_message(result: u32) -> u32 {
     }
 }
 
-/// `nMod * nRate / nOldRate`: the modified rate keeps its ratio to the rate (the ratio stored as
-/// a `float`, the product truncated), at the thread's precision.
-#[allow(clippy::cast_possible_truncation)] // the exe keeps the low word (a 16-bit store, FISTP's low half)
-fn keep_ratio<R: Real>(modified: u16, old_rate: u16, rate: u16) -> u16 {
-    let ratio = (R::narrow(f64::from(modified)) / R::narrow(f64::from(old_rate))).store();
-    let chopped: i32 = fistp_chop((R::narrow(f64::from(rate)) * R::load(ratio)).wide());
-    chopped as u16
-}
-
 // Typed from 00af0630
 /// `Copy` (slot `0x2c`: the source sound and a byte). A source with sample data is prepared
 /// first (its slot `0x28`), then `BSGameSound::Copy` runs. The buffers are cleared; the sizes,
@@ -2700,6 +2691,7 @@ fn copy_buffer(e: &mut Engine, this: Ptr, source: Ptr, load: u32, locals: u32) {
     set_field(e, this, BUFFER_BYTES, bytes);
     let format = field(e, this, WAVE_FORMAT);
     com(e, source, BUFFER, GET_FORMAT, &[format, 0x12, written]);
+    let format = field(e, this, WAVE_FORMAT);
     let kind = field(e, this, SOUND_TYPE_FLAGS);
     if kind & 1 != 0 || (format != 0 && e.mem.u16(format + 2) > 1) {
         set_field(e, this, BUFFER_FLAGS, 0x40);
@@ -2708,6 +2700,7 @@ fn copy_buffer(e: &mut Engine, this: Ptr, source: Ptr, load: u32, locals: u32) {
     }
     let flags = field(e, this, BUFFER_FLAGS) | 0x2a0;
     set_field(e, this, BUFFER_FLAGS, flags);
+    let format = field(e, this, WAVE_FORMAT);
     let sample_bytes = u32::from(e.mem.u16(format + 0xe)) >> 3;
     let per_millisecond = u32::from(e.mem.u16(this.addr() + SAMPLES_PER_SECOND)) / 1000;
     let mut padding = 0u32;
@@ -2735,17 +2728,20 @@ fn copy_buffer(e: &mut Engine, this: Ptr, source: Ptr, load: u32, locals: u32) {
     set_algorithm(e, this, if !two_d && hrtf { HRTF_GUID } else { GUID_NULL });
     let modified = e.mem.u16(this.addr() + MOD_SAMPLES_PER_SECOND);
     let old_rate = e.mem.u16(this.addr() + SAMPLES_PER_SECOND);
+    // Store the ratio at single precision before scaling. Only the integer conversion
+    // truncates unconditionally. Both arithmetic steps use the thread's rounding mode.
+    let ratio = x87_store32(divide(f64::from(modified), f64::from(old_rate)));
+    let format = field(e, this, WAVE_FORMAT);
     let rate = e.mem.u16(format + 4);
     e.mem.set_u16(this.addr() + SAMPLES_PER_SECOND, rate);
-    let kept = if float_precision() {
-        keep_ratio::<f32>(modified, old_rate, rate)
-    } else {
-        keep_ratio::<f64>(modified, old_rate, rate)
-    };
+    let kept = fistp_chop(multiply(f64::from(rate), x87_m32(ratio)));
+    #[allow(clippy::cast_possible_truncation)] // The sound keeps the low word.
+    let kept = kept as u16;
     e.mem.set_u16(this.addr() + MOD_SAMPLES_PER_SECOND, kept);
     let sample_bytes = u32::from(e.mem.u16(format + 0xe)) >> 3;
     let per_millisecond = u32::from(rate) / 1000;
-    set_field(e, this, DURATION, total / sample_bytes / per_millisecond);
+    let bytes = field(e, this, DATA_BYTES);
+    set_field(e, this, DURATION, bytes / sample_bytes / per_millisecond);
     let base = this.addr();
     let result = com(
         e,

@@ -1827,6 +1827,17 @@ fn game_sound_00af0630() {
                 e.mem.set_u32(a[1] + 4, 44100);
                 e.mem.set_u32(a[1] + 8, 44100 * 2 * channels);
                 e.mem.set_u16(a[1] + 0xe, 16);
+                if channels == 2 {
+                    // GetFormat may replace the sound's format. Leave the old one valid
+                    // with a different channel count, sample rate and sample width.
+                    let format = PAGE + 0x7b00;
+                    e.mem.set_u16(format, 1);
+                    e.mem.set_u16(format + 2, 1);
+                    e.mem.set_u32(format + 4, 48000);
+                    e.mem.set_u32(format + 8, 48000);
+                    e.mem.set_u16(format + 0xe, 8);
+                    e.mem.set_u32(SOUND + 0x1b4, format);
+                }
                 ret(0)
             });
             e.register(STUBS + 0xc, |e, a| {

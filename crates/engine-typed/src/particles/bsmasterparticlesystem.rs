@@ -33,13 +33,6 @@ crate::image! {
 /// +0xCC (`NiTArray` layout).
 const CHILD_PARTICLES: u32 = 0xcc;
 
-/// `NiStream::ReadMultipleLinkIDs` (`00a64670`, engine map; `thiscall`).
-const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
-/// `NiStream::GetNumberOfLinkIDs` (`00a63460`, engine map; `thiscall`).
-const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-/// `NiStream::GetObjectFromLinkID` (`00a63430`, engine map; `thiscall`).
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-
 /// The stream's file version word (+4).
 fn stream_version(e: &Engine, stream: Ptr) -> u32 {
     e.mem.u32(stream.addr() + 4)
@@ -80,7 +73,11 @@ pub fn bs_master_particle_system_load_binary(
         )
     );
     if stream_version(e, stream) > 0xf {
-        e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4670,
+            crate::nimain::stream::read_multiple_link_ids(e, crate::word_as(stream))
+        );
     }
 }
 
@@ -99,7 +96,11 @@ pub fn bs_master_particle_system_link_object(
     if stream_version(e, stream) <= 0xf {
         return;
     }
-    let count = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+    let count = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3460,
+        crate::nimain::stream::get_number_of_link_ids(e, crate::word_as(stream))
+    );
     if count == 0 {
         return;
     }
@@ -112,7 +113,11 @@ pub fn bs_master_particle_system_link_object(
     e.with_stack(4, |e, element| {
         let mut index = 0u32;
         while index < count {
-            let object = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+            let object = engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_3430,
+                crate::nimain::stream::get_object_from_link_id(e, crate::word_as(stream))
+            );
             e.mem.set_u32(element.addr(), object);
             engine_core::typed_call!(
                 crate::process::FAMILY,

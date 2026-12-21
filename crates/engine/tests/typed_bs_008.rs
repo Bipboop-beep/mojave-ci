@@ -1277,6 +1277,7 @@ mod bscompoundfrustum_cases {
                 OCCLUSION_GET_VERTICES,
                 PLANE_SIDE_OF_POINT,
             ])
+            .goes_by_address(&[0x00c4_a1e0])
             .run()
             .assert_same();
         }

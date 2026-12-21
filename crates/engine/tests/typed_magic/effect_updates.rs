@@ -5412,7 +5412,7 @@ fn effects_magic_shader_hit_effect_init() {
         effect_updates::magic_shader_hit_effect_init(Ptr<MagicShaderHitEffect>) -> bool
     ))
     .family(&engine_typed::shader::SHADER)
-    .goes_by_address(&[0x004d_ffa0, 0x00a5_eb20])
+    .goes_by_address(&[0x004d_ffa0, 0x00a5_eb20, 0x00aa_5230])
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])

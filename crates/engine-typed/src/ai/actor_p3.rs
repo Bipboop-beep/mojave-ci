@@ -7833,8 +7833,6 @@ const ACTOR_SLOT_208: u32 = 0x208;
 const ACTOR_SLOT_240: u32 = 0x240;
 const ACTOR_SLOT_248: u32 = 0x248;
 const ACTOR_SLOT_24C: u32 = 0x24c;
-/// `TES::GetCellPriority` (Xbox PDB): the cell and a flag (RET 8).
-const TES_GET_CELL_PRIORITY: u32 = 0x0045_8be0;
 /// `MobileObject::GetDesiredProcessLevel` (Xbox PDB).
 const MOBILE_OBJECT_GET_DESIRED_PROCESS_LEVEL: u32 = 0x0093_34b0;
 /// Process virtual slot `0x54` (takes the actor and a kind number).
@@ -8024,7 +8022,16 @@ pub fn actor_resurrect(
             {
                 // 0089fa9f: `00458be0` takes two words (RET 8); the third pushed 0 is
                 // the last word of `00444850` (RET 0xc).
-                let priority = e.call(TES_GET_CELL_PRIORITY, &args![tes, cell, 0u32]).u32();
+                let priority = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_8be0,
+                    crate::cell_refs::tes_p2::tes_get_cell_priority(
+                        e,
+                        crate::word_as(tes),
+                        crate::word_as(cell),
+                        crate::word_as(0u32)
+                    )
+                );
                 let loader = e.global::<u32>(MODEL_LOADER);
                 typed_call!(
                     cell_refs::FAMILY,

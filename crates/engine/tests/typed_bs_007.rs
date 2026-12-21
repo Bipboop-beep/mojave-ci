@@ -687,7 +687,6 @@ mod pool_table_cases {
     use super::*;
     use engine_typed::bs_core::pool_table;
     const POOLS: u32 = 0x011f_67b8;
-    const MEMORY_POOL_FREE_UNUSED_PAGES: u32 = 0x00aa_6f90;
     const SPIN_LOCK_ENTER: u32 = 0x0040_fbf0;
     const ATEXIT: u32 = 0x00ec_658f;
     const MEMORY_MANAGER_MALLOC: u32 = 0x00aa_4290;
@@ -702,7 +701,6 @@ mod pool_table_cases {
                 e.register(slot, |_, _| Ret::default());
             }
             e.register(ATEXIT, |_, _| Ret::default());
-            e.register(MEMORY_POOL_FREE_UNUSED_PAGES, |_, _| Ret::default());
             // The double takes the lock like the game: owner 1, count + 1.
             e.register(SPIN_LOCK_ENTER, |e, a| {
                 e.mem.set_u32(a[0], 1);
@@ -727,15 +725,21 @@ mod pool_table_cases {
         #[test]
         fn fn_00aa7030_matches() {
             Diff::new(entry!(0x00aa_7030, pool_table::fn_00aa7030()))
+                .family(&engine_typed::bs_core::BS_CORE)
                 .inputs(&[engine_core::typed::diff::Input::Of(&[0, 3])])
                 .setup(|e, c| {
                     pool_engine(e);
                     e.set_global(0x011f_6bd0, c.word(0));
-                    e.set_global(POOLS + 4 * 3, 0x0600_0000u32);
-                    e.set_global(POOLS + 4 * 255, 0x0600_0100u32);
+                    // Run the real page reclaimer for two pools with no committed pages.
+                    for index in [3, 255] {
+                        let pool = e.mem.alloc(0x80);
+                        e.mem.write(pool, &[0; 0x80]);
+                        e.set_global(POOLS + 4 * index, pool);
+                    }
                     args![].to_vec()
                 })
                 .goes_by_address(&[0x00ec_658f])
+                .goes_by_address(&[SPIN_LOCK_ENTER])
                 .run()
                 .assert_same();
         }

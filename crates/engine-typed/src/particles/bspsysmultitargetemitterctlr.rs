@@ -60,8 +60,6 @@ crate::image! {
 /// The vtable of `BSPSysMultiTargetEmitterCtlr` (RTTI
 /// `.?AVBSPSysMultiTargetEmitterCtlr@@`).
 const VTABLE: u32 = 0x010c_2d54;
-/// `NiStream::ResolveLinkID` (`00a64620`, engine map; `thiscall`).
-const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 /// The `float` `FLT_MAX` (`7f7fffff`) at `010c2d4c`; its negation marks an
 /// unset time.
 const FLOAT_MAX: u32 = 0x010c_2d4c;
@@ -391,7 +389,11 @@ pub fn bs_psys_multi_target_emitter_ctlr_load_binary(
     if e.get(this, BSPSysMultiTargetEmitterCtlr::usMaxFullEmitters) < 1 {
         e.set(this, BSPSysMultiTargetEmitterCtlr::usMaxFullEmitters, 1);
     }
-    let link = e.call(STREAM_RESOLVE_LINK_ID, &args![stream]).u32();
+    let link = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4620,
+        crate::nimain::stream::resolve_link_id(e, crate::word_as(stream))
+    );
     e.set(
         this,
         BSPSysMultiTargetEmitterCtlr::pMasterParticleSystem,

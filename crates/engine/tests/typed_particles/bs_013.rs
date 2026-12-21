@@ -414,6 +414,7 @@ mod bspsysmultitargetemitterctlr_cases {
                 args![this, make_stream(e, 0x1402_0007, &[])].to_vec()
             })
             .goes_by_address(&[0x00a3_0370])
+            .goes_by_address(&[STREAM_RESOLVE_LINK_ID])
             .run()
             .assert_same();
         }

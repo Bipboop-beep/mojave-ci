@@ -21,11 +21,6 @@ const BS_MULTI_BOUND_RTTI: u32 = 0x0120_2810;
 /// Size of a `BSMultiBound`.
 pub(crate) const BS_MULTI_BOUND_SIZE: u32 = 0x10;
 
-/// A one-word method of the stream (`this` = the stream) the engine map has
-/// no name for; `LoadBinary` calls it after the base class.
-const STREAM_AFTER_LOAD: u32 = 0x00a6_45b0;
-/// `NiStream::GetObjectFromLinkID()` (Xbox PDB), `this` the stream.
-const NI_STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// Import slots of `InterlockedIncrement` and `InterlockedDecrement`.
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -184,7 +179,11 @@ pub fn bs_multi_bound_load_binary(e: &mut Engine, this: Ptr<BSMultiBound>, strea
         0x00a5_d610,
         crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream))
     );
-    e.call(STREAM_AFTER_LOAD, &args![stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, crate::word_as(stream))
+    );
 }
 
 // Typed from 00c36070
@@ -195,9 +194,11 @@ pub fn bs_multi_bound_link_object(e: &mut Engine, this: Ptr<BSMultiBound>, strea
         0x00a8_9af0,
         crate::scene::helpers::nothing(e, crate::word_as(this), crate::word_as(stream))
     );
-    let object = e
-        .call(NI_STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream])
-        .u32();
+    let object = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, crate::word_as(stream))
+    );
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,

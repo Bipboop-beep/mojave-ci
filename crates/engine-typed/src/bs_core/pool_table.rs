@@ -28,8 +28,6 @@ const CHECK_GUARD: u32 = 0x011f_6bec;
 /// The `atexit` destructor `00aa7370` registers for its section.
 const CHECK_SECTION_EXIT: u32 = 0x00fd_b2b0;
 
-/// `MemoryPool::FreeUnusedPages` (engine map).
-const MEMORY_POOL_FREE_UNUSED_PAGES: u32 = 0x00aa_6f90;
 /// `"SortFreeBlocks"`.
 const SORT_FREE_BLOCKS_NAME: u32 = 0x010a_2850;
 /// `"CheckFreeBlocks"`.
@@ -117,7 +115,11 @@ pub fn fn_00aa7030(e: &mut Engine) {
     for index in 0..POOL_COUNT {
         if pool(e, index) != 0 {
             let p = pool(e, index);
-            e.call(MEMORY_POOL_FREE_UNUSED_PAGES, &args![p]);
+            engine_core::typed_call!(
+                crate::bs_core::FAMILY,
+                0x00aa_6f90,
+                crate::bs_core::memorypool::memory_pool_free_unused_pages(e, crate::word_as(p))
+            );
         }
     }
     e.call(LEAVE_CRITICAL_SECTION, &args![FREE_PAGES_SECTION]);

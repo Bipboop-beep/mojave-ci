@@ -23,15 +23,6 @@ pub fn bs_node_references_register_streamables(e: &mut Engine, this: Ptr, stream
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_DEALLOCATE: u32 = 0x00aa_4060;
-/// `NiStream::LoadCString` (`00a64ce0`, `thiscall` on the stream, `(&string)`), the C-string
-/// save `00a64160` (`thiscall` on the stream, `(string)`), `NiStream::ReadMultipleLinkIDs`
-/// (`00a64670`), `NiStream::GetNumberOfLinkIDs` (`00a63460`) and
-/// `NiStream::GetObjectFromLinkID` (`00a63430`).
-const NI_STREAM_LOAD_C_STRING: u32 = 0x00a6_4ce0;
-const NI_STREAM_SAVE_C_STRING: u32 = 0x00a6_4160;
-const NI_STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
-const NI_STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const NI_STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// `BSStream`'s reference map (`+0x5C4`) and its lookup (`00853130`, `thiscall`, `(name,
 /// &found)`).
 const REFERENCE_MAP_OFFSET: u32 = 0x5c4;
@@ -102,9 +93,14 @@ pub fn bs_reference_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
         0x00a5_d610,
         crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream))
     );
-    e.call(
-        NI_STREAM_LOAD_C_STRING,
-        &args![stream, this.addr().wrapping_add(NAME)],
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4ce0,
+        crate::nimain::stream::load_c_string(
+            e,
+            crate::word_as(stream),
+            crate::word_as(this.addr().wrapping_add(NAME))
+        )
     );
     let name = e.mem.u32(this.addr().wrapping_add(NAME));
     let found = e.with_stack(4, |e, found| {
@@ -149,7 +145,11 @@ pub fn bs_reference_save_binary(e: &mut Engine, this: Ptr, stream: u32) {
         crate::scene::helpers::nothing(e, crate::word_as(this), crate::word_as(stream))
     );
     let name = e.mem.u32(this.addr().wrapping_add(NAME));
-    e.call(NI_STREAM_SAVE_C_STRING, &args![stream, name]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4160,
+        crate::nimain::stream::save_c_string(e, crate::word_as(stream), name)
+    );
 }
 
 // Typed from 00c64980
@@ -212,7 +212,11 @@ pub fn bs_node_references_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
         0x00a5_d610,
         crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream))
     );
-    e.call(NI_STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4670,
+        crate::nimain::stream::read_multiple_link_ids(e, crate::word_as(stream))
+    );
 }
 
 // Typed from 00c64ad0
@@ -223,9 +227,11 @@ pub fn bs_node_references_link_object(e: &mut Engine, this: Ptr, stream: u32) {
         0x00a8_9af0,
         crate::scene::helpers::nothing(e, crate::word_as(this), crate::word_as(stream))
     );
-    let count = e
-        .call(NI_STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream])
-        .u32();
+    let count = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3460,
+        crate::nimain::stream::get_number_of_link_ids(e, crate::word_as(stream))
+    );
     if count == 0 {
         return;
     }
@@ -241,12 +247,16 @@ pub fn bs_node_references_link_object(e: &mut Engine, this: Ptr, stream: u32) {
     let pairs = count >> 1;
     let mut index = 0u32;
     while index < pairs {
-        let parent = e
-            .call(NI_STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream])
-            .u32();
-        let child = e
-            .call(NI_STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream])
-            .u32();
+        let parent = engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3430,
+            crate::nimain::stream::get_object_from_link_id(e, crate::word_as(stream))
+        );
+        let child = engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3430,
+            crate::nimain::stream::get_object_from_link_id(e, crate::word_as(stream))
+        );
         if parent != 0 && child != 0 {
             e.vcall(parent, 0xdc, &args![child, 0u32]);
         }

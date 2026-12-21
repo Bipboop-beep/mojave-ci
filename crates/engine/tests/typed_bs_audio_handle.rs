@@ -448,26 +448,7 @@ fn fn_00ad8e20() {
 // lookup happens later, after the ID is already on the argument stack.
 #[test]
 fn callbacks_replace_the_id_before_manager_lookup() {
-    for (entry, method, tail) in [
-        (
-            entry!(
-                0x00ad_8e60,
-                handle::set_completion_callback(Ptr<Handle>, u32, u32)
-            ),
-            0x00ad_bfd0,
-            &[CALLBACK, 0x1234] as &'static [u32],
-        ),
-        (
-            entry!(0x00ad_8ec0, handle::fn_00ad8ec0(Ptr<Handle>, u32, u32)),
-            0x00ad_c050,
-            &[CALLBACK, 0x1234] as &'static [u32],
-        ),
-        (
-            entry!(0x00ad_8f20, handle::set_object_to_follow(Ptr<Handle>, u32)),
-            0x00ad_c1e0,
-            &[0x1234] as &'static [u32],
-        ),
-    ] {
+    fn check(entry: (u32, engine_core::AbiFn), method: u32, tail: &'static [u32]) {
         Diff::new(entry)
             .family(&BS_AUDIO)
             .inputs(&[Input::Of(&[u32::MAX, 77])])
@@ -497,6 +478,25 @@ fn callbacks_replace_the_id_before_manager_lookup() {
             .run()
             .assert_same();
     }
+
+    check(
+        entry!(
+            0x00ad_8e60,
+            handle::set_completion_callback(Ptr<Handle>, u32, u32)
+        ),
+        0x00ad_bfd0,
+        &[CALLBACK, 0x1234],
+    );
+    check(
+        entry!(0x00ad_8ec0, handle::fn_00ad8ec0(Ptr<Handle>, u32, u32)),
+        0x00ad_c050,
+        &[CALLBACK, 0x1234],
+    );
+    check(
+        entry!(0x00ad_8f20, handle::set_object_to_follow(Ptr<Handle>, u32)),
+        0x00ad_c1e0,
+        &[0x1234],
+    );
 }
 
 #[test]

@@ -483,6 +483,7 @@ mod bsreference_cases {
                 args![this, stream].to_vec()
             })
             .goes_by_address(&[0x00a5_d610, REFERENCE_MAP_LOOKUP])
+            .goes_by_address(&[NI_STREAM_LOAD_C_STRING])
             .run()
             .assert_same();
         }
@@ -523,6 +524,7 @@ mod bsreference_cases {
                 args![this, 0x6000u32].to_vec()
             })
             .goes_by_address(&[0x00a8_9af0])
+            .goes_by_address(&[NI_STREAM_SAVE_C_STRING])
             .run()
             .assert_same();
         }
@@ -572,6 +574,7 @@ mod bsreference_cases {
                 args![0x1000u32, 0x6000u32].to_vec()
             })
             .goes_by_address(&[0x00a5_d610])
+            .goes_by_address(&[NI_STREAM_READ_MULTIPLE_LINK_IDS])
             .run()
             .assert_same();
         }
@@ -601,6 +604,7 @@ mod bsreference_cases {
                 args![0x1000u32, 0x6000u32].to_vec()
             })
             .goes_by_address(&[0x00a8_9af0, NODE_ARRAY_SET_SIZE])
+            .goes_by_address(&[NI_STREAM_GET_NUMBER_OF_LINK_IDS, 0x00a6_3430])
             .run()
             .assert_same();
         }
@@ -664,6 +668,7 @@ mod bsscenegraph_cases {
         use super::*;
         #[test]
         fn bs_scene_graph_bs_scene_graph_matches() {
+            const DISTANCES: &[u32] = &[10.0f32.to_bits(), 7.312_51f32.to_bits()];
             Diff::new(entry!(
                 0x00c5_17b0,
                 bsscenegraph::bs_scene_graph_bs_scene_graph(
@@ -675,7 +680,7 @@ mod bsscenegraph_cases {
             ))
             .control_words(crate::ROUNDING_BY_THREAD)
             .inputs(&[
-                engine_core::typed::diff::Input::Of(&[10.0f32.to_bits(), 7.312_51f32.to_bits()]),
+                engine_core::typed::diff::Input::Of(DISTANCES),
                 engine_core::typed::diff::Input::Flag,
                 engine_core::typed::diff::Input::Of(&[0, 1, 2]),
             ])

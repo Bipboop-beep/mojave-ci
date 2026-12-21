@@ -773,6 +773,7 @@ mod bsmasterparticlesystem_cases {
                 args![this, new].to_vec()
             })
             .goes_by_address(&[0x00a5_dd40, 0x00a3_0370])
+            .goes_by_address(&[STREAM_READ_MULTIPLE_LINK_IDS])
             .run()
             .assert_same();
         }
@@ -810,6 +811,10 @@ mod bsmasterparticlesystem_cases {
             })
             .goes_by_address(&[0x00a5_e9d0, 0x0096_ae90])
             .goes_by_address(&[0x00c4_c920])
+            .goes_by_address(&[
+                STREAM_GET_NUMBER_OF_LINK_IDS,
+                STREAM_GET_OBJECT_FROM_LINK_ID,
+            ])
             .run()
             .assert_same();
         }
@@ -1023,6 +1028,7 @@ mod bsmultibound_cases {
                 args![object, 0x4000u32].to_vec()
             })
             .goes_by_address(&[0x00a5_d610])
+            .goes_by_address(&[STREAM_AFTER_LOAD])
             .run()
             .assert_same();
         }
@@ -1045,6 +1051,7 @@ mod bsmultibound_cases {
                 args![object, 0x4000u32].to_vec()
             })
             .goes_by_address(&[0x00a8_9af0, 0x0066_b0d0])
+            .goes_by_address(&[NI_STREAM_GET_OBJECT_FROM_LINK_ID])
             .run()
             .assert_same();
         }
@@ -1765,17 +1772,31 @@ mod bsmultiboundaabb_cases {
                 let this = aabb(e, [0.0; 3], [1.0, 1.25, 1.5]);
                 let kind = if case < 3 { 2 } else { case };
                 let x = if case == 2 { 1.5 } else { 0.25 };
-                let (_, bound) = bound_of_kind(e, [x, 0.125, -0.5], [0.25; 3], kind);
-                e.register_double(0x00c3_7a00, move |e, a| {
-                    assert_ne!(case, 2);
-                    for i in 0..8 {
-                        let at = a[1] + 12 * i;
-                        e.mem.set_f32(at, i as f32 * 0.125);
-                        e.mem.set_f32(at + 4, -0.625);
+                // Only corner seven of the rotated box exceeds the top face in case one.
+                let z = if case == 1 { 1.125 } else { -0.5 };
+                let (shape, bound) = bound_of_kind(e, [x, 0.125, z], [0.25; 3], kind);
+                if kind == 2 {
+                    let obb = e.mem.alloc(0x48);
+                    for offset in (0..0x24).step_by(4) {
                         e.mem
-                            .set_f32(at + 8, if case == 1 && i == 7 { 1.75 } else { 0.375 });
+                            .set_u32(obb + offset, e.mem.u32(shape.addr() + offset));
                     }
-                    ret(0)
+                    for (i, value) in [2.0f32, -2.0, 1.0, -2.0, -1.0, 2.0, -1.0, -2.0, -2.0]
+                        .into_iter()
+                        .enumerate()
+                    {
+                        e.mem.set_f32(obb + 0x24 + 4 * i as u32, value / 3.0);
+                    }
+                    e.mem.set_u32(bound.addr() + 0xc, obb);
+                    e.map(0x011f_4000, 0x1000);
+                }
+                e.register_double(0x0043_9180, move |e, a| {
+                    assert_ne!(case, 2);
+                    for offset in [0, 4, 8] {
+                        let at = a[0] + offset;
+                        e.mem.set_f32(at, e.mem.f32(at) * f32::from_bits(a[1]));
+                    }
+                    ret(a[0])
                 });
                 e.register_double(NI_BOUND_DOUBLE, |e, a| {
                     e.mem.set_f32(a[1] + 12, 0.8125);
@@ -1787,7 +1808,7 @@ mod bsmultiboundaabb_cases {
                 });
                 args![this, bound].to_vec()
             })
-            .goes_by_address(&[POINT_SUBTRACT, FABS, 0x00c3_7a00])
+            .goes_by_address(&[POINT_SUBTRACT, POINT_ADD, FABS, 0x0043_9180])
             .run()
             .assert_same();
         }
