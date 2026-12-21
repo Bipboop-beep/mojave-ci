@@ -2194,6 +2194,7 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
         atmosphere::atmosphere_update(Ptr, u32, f32)
     ))
     .family_with_doubles(&SKY)
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .family(&engine_typed::havok::HAVOK)
     .goes_by_address(&[
         0x00b5_5540,
@@ -2262,8 +2263,8 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
             e.map(address, size);
         }
         e.set_global(SKY_QUAD_FLAG, if scenario == 4 { 1u8 } else { 0 });
-        e.set_global(COLOR_SCALE_NUMERATOR, 3.0f32);
-        e.set_global(COLOR_SCALE_DENOMINATOR, 2.0f64);
+        e.set_global(COLOR_SCALE_NUMERATOR, 3.125f32);
+        e.set_global(COLOR_SCALE_DENOMINATOR, 2.375f64);
         e.register(0x0041_4430, |e, a| {
             for word in 0..4u32 {
                 e.mem.set_u32(a[0] + 4 * word, a[1 + word as usize]);
@@ -2271,10 +2272,9 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
             a[0].into_ret()
         });
         e.register(0x0063_3b40, |e, a| {
-            let factor = f32::from_bits(a[2]);
             for word in 0..3u32 {
-                let value = e.mem.f32(a[0] + 4 * word) * factor;
-                e.mem.set_f32(a[1] + 4 * word, value);
+                let value = x87_mul_store32(e.mem.u32(a[0] + 4 * word), a[2]);
+                e.mem.set_u32(a[1] + 4 * word, value);
             }
             a[1].into_ret()
         });
@@ -2289,8 +2289,8 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
         });
         e.register(0x0045_c670, |_, _| 0x0000_9200u32.into_ret());
         e.register(0x0055_8310, |_, _| 0x0000_9300u32.into_ret());
-        e.map(0x0000_9304, 4);
-        e.mem.set_f32(0x0000_9304, 1000.0);
+        e.map(0x0000_9304, 12);
+        e.mem.set_f32(0x0000_9304 + 8, 1000.625);
         e.register(0x0045_bb80, |_, _| 0x0000_9304u32.into_ret());
         e.register_double(0x0057_b0a0, move |_, _| Ret {
             st0: if scenario == 4 { 2000.0 } else { 0.0 },
@@ -2306,12 +2306,17 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
         );
         for (i, offset) in [0x3cu32, 0x48, 0x90, 0x9c].into_iter().enumerate() {
             for word in 0..3u32 {
-                e.mem
-                    .set_f32(sky + offset + 4 * word, (i * 10) as f32 + word as f32);
+                e.mem.set_f32(
+                    sky + offset + 4 * word,
+                    (i * 10) as f32 + word as f32 + 0.375,
+                );
             }
         }
         for (i, value) in [100.0f32, 200.0, 300.0, 400.0].into_iter().enumerate() {
             e.mem.set_f32(sky + 0xd4 + 4 * i as u32, value);
+        }
+        if scenario == 4 {
+            e.mem.set_u32(sky + 0x48 + 4, 0x7f81_2345);
         }
         // The near distance equal to the far one: the flag test's boundary.
         if scenario == 5 {
@@ -2347,7 +2352,7 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
             ..Ret::default()
         });
         let camera = e.mem.alloc(0x100);
-        e.map(0x0000_9200, 4);
+        e.map(0x0000_9200, 0xb0);
         e.mem.set_u32(0x0000_9200, holder_vtable);
         let holder = 0x0000_9200;
         e.mem.set_u32(holder + 0xac, camera);
@@ -2355,6 +2360,9 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
         for word in 0..7u32 {
             e.mem
                 .set_f32(camera + 0xdc + 4 * word, word as f32 * 1000.0);
+        }
+        if scenario == 4 {
+            e.mem.set_f32(camera + 0xdc + 0x10, 3999.875);
         }
         if scenario == 6 {
             // The frustum's far plane equal to the holder's: the early return.

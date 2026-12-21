@@ -842,11 +842,10 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     if node_of(e, me) == 0 {
         return;
     }
-    let tes = e.global::<u32>(GLOBAL_TES);
     if base_form(e, me) != 0 {
         let base = base_form(e, me);
         if form_type(e, base) == 0x23 {
-            e.call(0x0045_ce60, &args![tes]);
+            e.call(0x0045_ce60, &args![e.global::<u32>(GLOBAL_TES)]);
         }
     }
     e.call(0x0056_5670, &args![me]);
@@ -902,9 +901,15 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr<TESObjectREFR>) {
                 {
                     let object = node_item(e, lit);
                     let node = node_of(e, object);
-                    if node != 0 && e.call(0x0070_ec90, &args![tes]).u32() != 0 {
+                    if node != 0
+                        && e.call(0x0070_ec90, &args![e.global::<u32>(GLOBAL_TES)])
+                            .u32()
+                            != 0
+                    {
                         let item = node_item(e, lit);
-                        let manager = e.call(0x0070_ec90, &args![tes]).u32();
+                        let manager = e
+                            .call(0x0070_ec90, &args![e.global::<u32>(GLOBAL_TES)])
+                            .u32();
                         let water_node = e.call(0x004e_8030, &args![manager, item]).u32();
                         let scheduler = e.call(0x0040_30b0, &args![water_node]).u32();
                         if scheduler != 0
@@ -946,15 +951,19 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     if base_form(e, me) != 0 {
         let base = base_form(e, me);
         if form_type(e, base) == 0x23 {
-            let manager = e.call(0x0070_ec90, &args![tes]).u32();
+            let manager = e
+                .call(0x0070_ec90, &args![e.global::<u32>(GLOBAL_TES)])
+                .u32();
             e.call(0x004e_52f0, &args![manager, me]);
         }
     }
+    let cell = e.mem.u32(me + 0x40);
     e.call(0x0054_5360, &args![cell, me]);
     let cell = e.mem.u32(me + 0x40);
     e.call(0x0054_54f0, &args![cell, me]);
     let cell = e.mem.u32(me + 0x40);
     let lighting = if cell != 0 && e.call(0x0045_43c0, &args![cell]).u32() != 0 {
+        let cell = e.mem.u32(me + 0x40);
         let world = e.call(0x0045_43c0, &args![cell]).u32();
         e.call(0x0059_bb30, &args![world]).u32()
     } else {

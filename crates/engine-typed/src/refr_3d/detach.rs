@@ -12,10 +12,10 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
     if node_of(e, me) == 0 {
         return;
     }
-    let tes = e.global::<u32>(GLOBAL_TES);
     if base_form(e, me) != 0 {
         let base = base_form(e, me);
         if form_type(e, base) == 0x23 {
+            let tes = e.global::<u32>(GLOBAL_TES);
             typed_call!(
                 crate::game_update::FAMILY,
                 0x0045_ce60,
@@ -191,14 +191,16 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
                 {
                     let object = node_item(e, lit);
                     let node = node_of(e, object);
-                    if node != 0
-                        && typed_call!(
+                    if node != 0 && {
+                        let tes = e.global::<u32>(GLOBAL_TES);
+                        typed_call!(
                             crate::multibound::FAMILY,
                             0x0070_ec90,
                             crate::multibound::getters::word_at_64(e, crate::word_as(tes))
                         ) != 0
-                    {
+                    } {
                         let item = node_item(e, lit);
+                        let tes = e.global::<u32>(GLOBAL_TES);
                         let manager = typed_call!(
                             crate::multibound::FAMILY,
                             0x0070_ec90,
@@ -281,6 +283,7 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
     if base_form(e, me) != 0 {
         let base = base_form(e, me);
         if form_type(e, base) == 0x23 {
+            let tes = e.global::<u32>(GLOBAL_TES);
             let manager = typed_call!(
                 crate::multibound::FAMILY,
                 0x0070_ec90,
@@ -297,6 +300,7 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
             );
         }
     }
+    let cell = e.mem.u32(me + 0x40);
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00545360, crate::cell_refs::cell_state::tes_object_cell_remove_emittance_ref(e, crate::word_as(cell), crate::word_as(me)); registers cell, me);
     let cell = e.mem.u32(me + 0x40);
     engine_core::typed_call!(
@@ -316,6 +320,7 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
             crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(cell))
         ) != 0
     {
+        let cell = e.mem.u32(me + 0x40);
         let world = typed_call!(
             crate::game_update::FAMILY,
             0x0045_43c0,

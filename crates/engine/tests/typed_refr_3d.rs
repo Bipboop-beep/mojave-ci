@@ -443,9 +443,7 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0054_5360, nothing);
     e.register(0x0054_54f0, nothing);
     e.register(0x0059_bb30, |_, _| ret(0));
-    e.register(0x0063_1370, nothing);
     e.register(0x0054_56e0, nothing);
-    e.register(0x0063_12d0, nothing);
     e.register(0x009d_9f20, |_, _| ret(0));
     e.register(0x0042_0ed0, |_, _| ret(0));
     e.register(0x00c5_b060, nothing);
@@ -1403,6 +1401,56 @@ fn detach_fn_0056fcb0() {
         .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn detach_uses_the_current_cell_for_water_cleanup() {
+    Diff::new(entry!(0x0056_fcb0, detach::fn_0056fcb0(Ptr)))
+        .in_world()
+        .goes_by_address(&[
+            0x0057_b520,
+            0x0070_ec90,
+            0x004e_52f0,
+            0x0054_5360,
+            0x0054_54f0,
+            0x009d_9f20,
+            0x0063_1370,
+            0x0063_12d0,
+        ])
+        .setup(|e, _| {
+            let r = world(e, 3);
+            let form = base_form(e, 0x23, 0);
+            e.mem.set_u32(r + 0x20, form);
+            e.mem.set_u32(r + R_BASE_FORM, form);
+            let node = scene_node(e, r);
+            e.mem.set_u32(r + R_NODE, node);
+            let first = e.mem.alloc(0x40);
+            let second = e.mem.alloc(0x40);
+            let last = e.mem.alloc(0x40);
+            let listener = e.mem.alloc(0x44);
+            e.mem.set_u32(listener + 0x34, 0);
+            e.mem.set_u32(r + 0x40, first);
+            e.register_double(0x004e_52f0, move |e, _| {
+                e.mem.set_u32(r + 0x40, second);
+                Ret::default()
+            });
+            e.register_double(0x0054_5360, move |_, a| {
+                assert_eq!(a[0], second);
+                Ret::default()
+            });
+            e.register_double(0x0045_43c0, move |e, a| {
+                e.mem.set_u32(r + 0x40, last);
+                ret(if a[0] == last { listener } else { first })
+            });
+            e.register_double(0x0059_bb30, move |_, a| {
+                assert_eq!(a[0], listener);
+                ret(listener)
+            });
+            e.register(0x0062_fe80, |_, _| ret(0));
+            vec![r]
+        })
         .run()
         .assert_same();
 }
