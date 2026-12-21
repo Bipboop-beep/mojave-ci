@@ -1,6 +1,5 @@
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, BSSimpleList, NiPoint3};
-use engine_core::types::{BSSimpleList, NiPoint3};
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
