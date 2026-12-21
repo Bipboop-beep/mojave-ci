@@ -2787,11 +2787,11 @@ fn prepare_continue_keeps_the_alchemy_stats_for_the_player(e: &mut Engine) -> Ve
         ..Ret::default()
     });
     e.set_global(PLAYER, player);
-    let item = with_vtable(e, 0x10, &[0x18]);
+    let item = with_vtable(e, 0xd8, &[0x18]);
     e.register_double(SLOTS + 0x18, |_, _| 7u32.into_ret());
     e.register_double(EFFECT_ITEM, move |_, _| item.into_ret());
     e.register_double(RT_DYNAMIC_CAST, |_, a| a[0].into_ret());
-    e.register_double(ALCHEMY_HAS_FLAG, |_, _| 1u32.into_ret());
+    e.mem.set_u8(item + 0xbc, 6);
     e.register_double(EFFECT_ITEM_DURATION, |_, _| 4u32.into_ret());
     e.register_double(STAT_AMOUNT, |_, a| Ret {
         st0: f64::from(f32::from_bits(a[0])) + f64::from(f32::from_bits(a[1])),

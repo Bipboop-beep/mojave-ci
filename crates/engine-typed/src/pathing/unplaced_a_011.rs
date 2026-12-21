@@ -1,12 +1,10 @@
 //! Native conversions for the `PathSmoother` functions of batch `unplaced-a-011` (`run_006ed510`,
 //! 40 functions from `006ed510` through `006f2270`).
 //!
-//! **Threads and floats.** Part of the `pathing` family (`Threads::Both`). Every x87 operation
-//! (smoothing-radius store, cross-product sign check, corner angle/offset computation, vertex
-//! split scaling, best-point blending, water-height interpolation, bend accumulation, and avoid
-//! circle radius-squared test) uses the precision-aware x87 helpers in the executable's exact
-//! step-by-step order so results match across all five x87 control words.
+//! Smoothing runs on both thread types. Float stores round at the same boundaries as
+//! the original point operations and the intermediate angle and distance calculations.
 
+use super::builder_build::copy_point;
 use super::{
     builder_arrays, location, navmesh, navmesh_info_map, navmesh_util_grid, navmeshmath,
     navmeshrender, path_arrays, pathbuilder, pathfind_misc, pathfind_solvers_c, placement_new,
@@ -40,8 +38,6 @@ const ATAN2_004B5570: u32 = 0x004b_5570;
 const HANDLE_CONSTRUCT: u32 = 0x0062_40d0;
 const LOCATION_FROM_POINT_AND_LOCATION: u32 = 0x006d_d0d0;
 const SCRAP_ARRAY_CONSTRUCT: u32 = 0x006f_2510;
-const STRAIGHTENED_INSERT: u32 = 0x006f_28a0;
-const STRAIGHTENED_REMOVE: u32 = 0x006f_29e0;
 const NODE_LOCATION: u32 = 0x0071_7e50;
 const SCRAP_ALLOCATE: u32 = 0x00aa_54a0;
 
@@ -76,7 +72,7 @@ fn array_is_empty(e: &mut Engine, array: u32) -> bool {
 }
 
 #[inline]
-fn add_word(e: &mut Engine, array: u32, slot: u32) {
+fn append_edge_word(e: &mut Engine, array: u32, slot: u32) {
     typed_call!(
         ai::FAMILY,
         0x007c_b2e0,
@@ -127,14 +123,6 @@ fn record_at(e: &mut Engine, array: u32, index: u32) -> u32 {
 }
 
 #[inline]
-fn copy_point(e: &mut Engine, to: u32, from: u32) {
-    for word in [0u32, 4, 8] {
-        let value = e.mem.u32(from.wrapping_add(word));
-        e.mem.set_u32(to.wrapping_add(word), value);
-    }
-}
-
-#[inline]
 fn point_sub(e: &mut Engine, lhs: u32, out: u32, rhs: u32) -> u32 {
     typed_call!(
         FAMILY,
@@ -150,7 +138,7 @@ fn point_sub(e: &mut Engine, lhs: u32, out: u32, rhs: u32) -> u32 {
 }
 
 #[inline]
-fn point_add(e: &mut Engine, lhs: u32, out: u32, rhs: u32) -> u32 {
+fn sum_points(e: &mut Engine, lhs: u32, out: u32, rhs: u32) -> u32 {
     typed_call!(
         FAMILY,
         0x0043_9e90,
@@ -165,7 +153,7 @@ fn point_add(e: &mut Engine, lhs: u32, out: u32, rhs: u32) -> u32 {
 }
 
 #[inline]
-fn point_scale(e: &mut Engine, pt: u32, out: u32, scale_bits: u32) -> u32 {
+fn scale_on_right(e: &mut Engine, pt: u32, out: u32, scale_bits: u32) -> u32 {
     let scale = f32::from_bits(scale_bits);
     typed_call!(
         dispatch::FAMILY,
@@ -176,7 +164,7 @@ fn point_scale(e: &mut Engine, pt: u32, out: u32, scale_bits: u32) -> u32 {
 }
 
 #[inline]
-fn scale_point(e: &mut Engine, out: u32, scale_bits: u32, pt: u32) -> u32 {
+fn scale_on_left(e: &mut Engine, out: u32, scale_bits: u32, pt: u32) -> u32 {
     let scale = f32::from_bits(scale_bits);
     typed_call!(
         FAMILY,
@@ -203,7 +191,7 @@ fn nav_mesh_handle(e: &mut Engine, mesh: u32) -> u32 {
 }
 
 #[inline]
-fn segments_cross(e: &mut Engine, a: u32, b: u32, c: u32, d: u32) -> bool {
+fn crosses_2d(e: &mut Engine, a: u32, b: u32, c: u32, d: u32) -> bool {
     typed_call!(
         FAMILY,
         0x0069_6540,
@@ -236,7 +224,7 @@ fn scrap_block(e: &mut Engine, this: Ptr, size: u32) -> (u32, u32) {
 }
 
 #[inline]
-fn insert_word(e: &mut Engine, array: u32, index: u32, value: u32) {
+fn insert_edge_word(e: &mut Engine, array: u32, index: u32, value: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), value);
         typed_call!(
@@ -265,12 +253,14 @@ fn search_edge_points(e: &mut Engine, this: Ptr, index: u32, first: u32, second:
         navmesh::entry_12_of(e, crate::word_as(edges), index)
     );
     let edge_word = i32::from_ne_bytes(e.mem.u32(edge.wrapping_add(8)).to_ne_bytes());
+    let edges = e.mem.u32(this.addr().wrapping_add(EDGES));
     let tri_rec = typed_call!(
         FAMILY,
         0x006a_7af0,
         navmesh::entry_12_of(e, crate::word_as(edges), index)
     );
     let tri_idx = e.mem.u16(tri_rec.wrapping_add(4));
+    let edges = e.mem.u32(this.addr().wrapping_add(EDGES));
     let mesh_rec = typed_call!(
         FAMILY,
         0x006a_7af0,
@@ -300,6 +290,7 @@ fn triangle_normal(e: &mut Engine, this: Ptr, index: u32, out: u32) {
         search::entry_14_of(e, crate::word_as(triangles), index)
     );
     let tri_idx = e.mem.u16(rec.wrapping_add(4));
+    let triangles = e.mem.u32(this.addr().wrapping_add(TRIANGLES));
     let rec = typed_call!(
         FAMILY,
         0x006d_ad90,
@@ -445,7 +436,7 @@ pub fn add_point_to_solution(e: &mut Engine, this: Ptr, pt: u32, handle: u32) {
 }
 
 // Typed from 006ed7a0
-/// Appends `loc` with `ZERO_POINT` to `this->pSolution` via `0069f920` (`thiscall`).
+/// Appends `loc` with `ZERO_POINT` to the solution via `0069f920` (`thiscall`).
 pub fn append_location_to_solution(e: &mut Engine, this: Ptr, loc: u32) {
     let sol = e.mem.u32(this.addr().wrapping_add(SOLUTION));
     typed_call!(
@@ -474,7 +465,7 @@ pub fn segment_crosses_edge_range(
         let right = e.mem.u32(slot).wrapping_add(0x2c);
         let slot = super::obstacle_debug::array_at(e, edges, index);
         let left = e.mem.u32(slot).wrapping_add(0x20);
-        if !segments_cross(e, left, right, a, b) {
+        if !crosses_2d(e, left, right, a, b) {
             return 0;
         }
         index = index.wrapping_add(1);
@@ -526,6 +517,7 @@ fn join_corridor_edge(e: &mut Engine, this: Ptr, frame: u32, index: u32) {
         search::entry_14_of(e, crate::word_as(triangles), prev)
     );
     let tri_idx = e.mem.u16(prev_tri.wrapping_add(4));
+    let triangles = e.mem.u32(this.addr().wrapping_add(TRIANGLES));
     let prev_tri = typed_call!(
         FAMILY,
         0x006d_ad90,
@@ -647,8 +639,8 @@ pub fn add_start_vertex(e: &mut Engine, this: Ptr) {
     copy_point(e, vert, this.addr().wrapping_add(START_LOCATION));
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), vert);
-        add_word(e, this.addr().wrapping_add(LEFT_VERTS), slot.addr());
-        add_word(e, this.addr().wrapping_add(RIGHT_VERTS), slot.addr());
+        append_edge_word(e, this.addr().wrapping_add(LEFT_VERTS), slot.addr());
+        append_edge_word(e, this.addr().wrapping_add(RIGHT_VERTS), slot.addr());
     });
 }
 
@@ -747,17 +739,17 @@ pub fn add_first_edge(e: &mut Engine, this: Ptr, left: u32, right: u32) {
         e.mem.set_u32(path.wrapping_add(0x48), 0);
         e.mem.set_u32(path.wrapping_add(0x4c), left_bounds);
         e.mem.set_u32(path.wrapping_add(0x50), right_bounds);
-        add_word(e, left_vert.wrapping_add(0x2c), at(0x1c));
-        add_word(e, right_vert.wrapping_add(0x2c), at(0x1c));
+        append_edge_word(e, left_vert.wrapping_add(0x2c), at(0x1c));
+        append_edge_word(e, right_vert.wrapping_add(0x2c), at(0x1c));
         triangle_normal(e, this, 0, at(0x28));
         triangle_normal(e, this, 1, at(0xc));
         let dot = point_dot_st0(e, at(0x28), at(0xc));
         e.mem.set_u32(path.wrapping_add(0x38), x87_store32(dot));
-        add_word(e, base.wrapping_add(LEFT_VERTS), at(0x30));
-        add_word(e, base.wrapping_add(RIGHT_VERTS), at(0x2c));
-        add_word(e, base.wrapping_add(LEFT_EDGES), at(0x10));
-        add_word(e, base.wrapping_add(RIGHT_EDGES), at(0x14));
-        add_word(e, base.wrapping_add(PATH_EDGES), at(0x1c));
+        append_edge_word(e, base.wrapping_add(LEFT_VERTS), at(0x30));
+        append_edge_word(e, base.wrapping_add(RIGHT_VERTS), at(0x2c));
+        append_edge_word(e, base.wrapping_add(LEFT_EDGES), at(0x10));
+        append_edge_word(e, base.wrapping_add(RIGHT_EDGES), at(0x14));
+        append_edge_word(e, base.wrapping_add(PATH_EDGES), at(0x1c));
     });
 }
 
@@ -895,16 +887,16 @@ fn add_side_vertex(e: &mut Engine, this: Ptr, pt: u32, index: u32, left: bool) {
             e.mem.set_u32(path.wrapping_add(0x4c), other);
             e.mem.set_u32(path.wrapping_add(0x50), bounds);
         }
-        add_word(e, vert.wrapping_add(0x2c), at(0x14));
+        append_edge_word(e, vert.wrapping_add(0x2c), at(0x14));
         let other = last_of(e, this, other_verts);
-        add_word(e, other.wrapping_add(0x2c), at(0x14));
+        append_edge_word(e, other.wrapping_add(0x2c), at(0x14));
         triangle_normal(e, this, index, at(0x20));
         triangle_normal(e, this, index.wrapping_add(1), at(0xc));
         let dot = point_dot_st0(e, at(0x20), at(0xc));
         e.mem.set_u32(path.wrapping_add(0x38), x87_store32(dot));
-        add_word(e, base.wrapping_add(verts), at(0x28));
-        add_word(e, base.wrapping_add(side_edges), at(0x24));
-        add_word(e, base.wrapping_add(PATH_EDGES), at(0x14));
+        append_edge_word(e, base.wrapping_add(verts), at(0x28));
+        append_edge_word(e, base.wrapping_add(side_edges), at(0x24));
+        append_edge_word(e, base.wrapping_add(PATH_EDGES), at(0x14));
     });
 }
 
@@ -968,10 +960,10 @@ pub fn add_goal_vertex(e: &mut Engine, this: Ptr) {
         let right = typed_call!(FAMILY, 0x006e_dfc0, alloc_bounds_edge(e, this));
         e.mem.set_u32(at(0x8), right);
         fill_closing_edge(e, this, right, RIGHT_VERTS, RIGHT_EDGES, vert, last_tri);
-        add_word(e, base.wrapping_add(LEFT_VERTS), at(0x4));
-        add_word(e, base.wrapping_add(RIGHT_VERTS), at(0x4));
-        add_word(e, base.wrapping_add(LEFT_EDGES), at(0xc));
-        add_word(e, base.wrapping_add(RIGHT_EDGES), at(0x8));
+        append_edge_word(e, base.wrapping_add(LEFT_VERTS), at(0x4));
+        append_edge_word(e, base.wrapping_add(RIGHT_VERTS), at(0x4));
+        append_edge_word(e, base.wrapping_add(LEFT_EDGES), at(0xc));
+        append_edge_word(e, base.wrapping_add(RIGHT_EDGES), at(0x8));
     });
 }
 
@@ -1020,7 +1012,7 @@ pub fn split_corridor_vertex(
         copy_point(e, new.wrapping_add(0x18), delta);
         if count == 1 {
             let slot = super::obstacle_debug::array_at(e, old_list, 0);
-            add_word(e, new_list, slot);
+            append_edge_word(e, new_list, slot);
         } else {
             let half = count >> 1;
             let mut moving = half;
@@ -1033,7 +1025,7 @@ pub fn split_corridor_vertex(
                     e.mem.set_u32(edge.wrapping_add(4), new);
                 }
                 let slot = super::obstacle_debug::array_at(e, old_list, moving);
-                add_word(e, new_list, slot);
+                append_edge_word(e, new_list, slot);
                 moving = moving.wrapping_add(1);
             }
             typed_call!(
@@ -1094,7 +1086,7 @@ pub fn split_corridor_vertex(
         } else {
             e.mem.u32(first)
         };
-        let separated = segments_cross(
+        let separated = crosses_2d(
             e,
             old.wrapping_add(0xc),
             far.wrapping_add(0xc),
@@ -1178,7 +1170,7 @@ pub fn insert_bounds_edge(e: &mut Engine, this: Ptr, index: u32, bounds: u32, le
     let array = this
         .addr()
         .wrapping_add(if left != 0 { LEFT_EDGES } else { RIGHT_EDGES });
-    insert_word(e, array, index, bounds);
+    insert_edge_word(e, array, index, bounds);
     let mut at = index;
     while at < super::builder_build::array_size(e, array) {
         let slot = super::obstacle_debug::array_at(e, array, at);
@@ -1193,7 +1185,7 @@ pub fn insert_bounds_edge(e: &mut Engine, this: Ptr, index: u32, bounds: u32, le
 /// onward (`thiscall`).
 pub fn insert_path_edge(e: &mut Engine, this: Ptr, index: u32, path: u32) {
     let array = this.addr().wrapping_add(PATH_EDGES);
-    insert_word(e, array, index, path);
+    insert_edge_word(e, array, index, path);
     let mut at = index;
     while at < super::builder_build::array_size(e, array) {
         let slot = super::obstacle_debug::array_at(e, array, at);
@@ -1478,27 +1470,35 @@ pub fn shrink_vertex(e: &mut Engine, this: Ptr, index: u32, radius: f32, left: u
                 let (old_pt, new_pt) = (at(0x64), at(0x70));
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, old_pt));
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, new_pt));
-                let factor = e.global::<f64>(RADIUS_FACTOR);
-                let far = || x87_quiet_bits(x87_store32(x87_mul(x87_load32(radius_bits), factor)));
+                let far = |e: &Engine| {
+                    x87_quiet_bits(x87_store32(x87_mul(
+                        x87_load32(radius_bits),
+                        e.global::<f64>(RADIUS_FACTOR),
+                    )))
+                };
                 if left != 0 {
-                    let a1 = scale_point(e, at(0xf8), far(), before);
-                    let a2 = scale_point(e, at(0xe0), radius_bits, before_normal);
+                    let distance = far(e);
+                    let a1 = scale_on_left(e, at(0xf8), distance, before);
+                    let a2 = scale_on_left(e, at(0xe0), radius_bits, before_normal);
                     let moved = point_sub(e, vert, at(0xec), a2);
                     let pt = point_sub(e, moved, at(0x104), a1);
                     copy_point(e, old_pt, pt);
-                    let b1 = scale_point(e, at(0x128), far(), after);
-                    let b2 = scale_point(e, at(0x110), radius_bits, after_normal);
-                    let moved = point_add(e, vert, at(0x11c), b2);
+                    let distance = far(e);
+                    let b1 = scale_on_left(e, at(0x128), distance, after);
+                    let b2 = scale_on_left(e, at(0x110), radius_bits, after_normal);
+                    let moved = sum_points(e, vert, at(0x11c), b2);
                     let pt = point_sub(e, moved, at(0x134), b1);
                     copy_point(e, new_pt, pt);
                 } else {
-                    let a1 = scale_point(e, at(0x158), far(), before);
-                    let a2 = scale_point(e, at(0x140), radius_bits, before_normal);
-                    let moved = point_add(e, vert, at(0x14c), a2);
+                    let distance = far(e);
+                    let a1 = scale_on_left(e, at(0x158), distance, before);
+                    let a2 = scale_on_left(e, at(0x140), radius_bits, before_normal);
+                    let moved = sum_points(e, vert, at(0x14c), a2);
                     let pt = point_sub(e, moved, at(0x164), a1);
                     copy_point(e, old_pt, pt);
-                    let b1 = scale_point(e, at(0x188), far(), after);
-                    let b2 = scale_point(e, at(0x170), radius_bits, after_normal);
+                    let distance = far(e);
+                    let b1 = scale_on_left(e, at(0x188), distance, after);
+                    let b2 = scale_on_left(e, at(0x170), radius_bits, after_normal);
                     let moved = point_sub(e, vert, at(0x17c), b2);
                     let pt = point_sub(e, moved, at(0x194), b1);
                     copy_point(e, new_pt, pt);
@@ -1513,19 +1513,19 @@ pub fn shrink_vertex(e: &mut Engine, this: Ptr, index: u32, radius: f32, left: u
         }
         let push = vert.wrapping_add(0x18);
         if left != 0 {
-            let normal_part = point_scale(e, after_normal, at(0x1ac), radius_bits);
-            let along_part = point_scale(e, after, at(0x1a0), x87_quiet_bits(offset));
-            let delta = point_add(e, along_part, at(0x1b8), normal_part);
+            let normal_part = scale_on_right(e, after_normal, at(0x1ac), radius_bits);
+            let along_part = scale_on_right(e, after, at(0x1a0), x87_quiet_bits(offset));
+            let delta = sum_points(e, along_part, at(0x1b8), normal_part);
             copy_point(e, push, delta);
         } else {
-            let normal_part = point_scale(e, after_normal, at(0x1dc), radius_bits);
+            let normal_part = scale_on_right(e, after_normal, at(0x1dc), radius_bits);
             let neg_after = typed_call!(
                 FAMILY,
                 0x004a_0bd0,
                 point::negated(e, crate::word_as(after), crate::word_as(at(0x1c4)))
             )
             .addr();
-            let along_part = point_scale(e, neg_after, at(0x1d0), x87_quiet_bits(offset));
+            let along_part = scale_on_right(e, neg_after, at(0x1d0), x87_quiet_bits(offset));
             let delta = point_sub(e, along_part, at(0x1e8), normal_part);
             copy_point(e, push, delta);
         }
@@ -1570,7 +1570,7 @@ pub fn shrink_vertex(e: &mut Engine, this: Ptr, index: u32, radius: f32, left: u
                 )
             )
         } else {
-            let loc = point_add(e, vert, at(0x1f8), push);
+            let loc = sum_points(e, vert, at(0x1f8), push);
             copy_point(e, shrunk, loc);
             1
         };
@@ -1579,24 +1579,24 @@ pub fn shrink_vertex(e: &mut Engine, this: Ptr, index: u32, radius: f32, left: u
             let cur_shrunk = record_at(e, verts, index).wrapping_add(0xc);
             let prior = record_at(e, verts, prev);
             let prior_shrunk = record_at(e, verts, prev).wrapping_add(0xc);
-            if segments_cross(e, prior_shrunk, prior, cur_shrunk, cur) {
+            if crosses_2d(e, prior_shrunk, prior, cur_shrunk, cur) {
                 let prior_shrunk = record_at(e, verts, prev).wrapping_add(0xc);
                 let cur_shrunk = record_at(e, verts, index).wrapping_add(0xc);
                 let gap = at(0x8c);
                 point_sub(e, cur_shrunk, gap, prior_shrunk);
                 let cur_shrunk = record_at(e, verts, index).wrapping_add(0xc);
                 let prior_shrunk = record_at(e, verts, prev).wrapping_add(0xc);
-                let sum = point_add(e, prior_shrunk, at(0x204), cur_shrunk);
+                let sum = sum_points(e, prior_shrunk, at(0x204), cur_shrunk);
                 let half = x87_quiet_bits(e.mem.u32(MIDPOINT_FACTOR));
                 let middle = at(0x80);
-                point_scale(e, sum, middle, half);
+                scale_on_right(e, sum, middle, half);
                 let spread = x87_quiet_bits(e.mem.u32(SPREAD_FACTOR));
-                let part = point_scale(e, gap, at(0x210), spread);
-                let moved = point_add(e, middle, at(0x21c), part);
+                let part = scale_on_right(e, gap, at(0x210), spread);
+                let moved = sum_points(e, middle, at(0x21c), part);
                 let prior_shrunk = record_at(e, verts, prev).wrapping_add(0xc);
                 copy_point(e, prior_shrunk, moved);
                 let spread = x87_quiet_bits(e.mem.u32(SPREAD_FACTOR));
-                let part = point_scale(e, gap, at(0x228), spread);
+                let part = scale_on_right(e, gap, at(0x228), spread);
                 let moved = point_sub(e, middle, at(0x234), part);
                 let cur_shrunk = record_at(e, verts, index).wrapping_add(0xc);
                 copy_point(e, cur_shrunk, moved);
@@ -1704,7 +1704,7 @@ pub fn validate_shrunk_corridor(e: &mut Engine, this: Ptr) -> u8 {
             let left_end = e.mem.u32(left.wrapping_add(4)).wrapping_add(0xc);
             let right_start = e.mem.u32(right).wrapping_add(0xc);
             let right_end = e.mem.u32(right.wrapping_add(4)).wrapping_add(0xc);
-            if segments_cross(e, left_start, left_end, right_start, right_end) {
+            if crosses_2d(e, left_start, left_end, right_start, right_end) {
                 report_bad_edge(e, this, index, at(0xa4), at(0x80));
                 return 0;
             }
@@ -1750,10 +1750,10 @@ pub fn check_bounds_edge_clearance(
         copy_point(e, end, e.mem.u32(edge.wrapping_add(4)).wrapping_add(0xc));
         let vert = e.mem.u32(other.wrapping_add(4));
         let shrunk = vert.wrapping_add(0xc);
-        if !segments_cross(e, start, end, vert, shrunk) {
+        if !crosses_2d(e, start, end, vert, shrunk) {
             let other_start = e.mem.u32(other).wrapping_add(0xc);
             let other_end = e.mem.u32(other.wrapping_add(4)).wrapping_add(0xc);
-            let crosses = segments_cross(e, start, end, other_start, other_end);
+            let crosses = crosses_2d(e, start, end, other_start, other_end);
             return u8::from(!crosses);
         }
         let push = at(0x5c);
@@ -1770,7 +1770,7 @@ pub fn check_bounds_edge_clearance(
                 crate::word_as(handle)
             )
         );
-        let probe = point_add(e, shrunk, at(0xbc), push);
+        let probe = sum_points(e, shrunk, at(0xbc), push);
         let visible = typed_call!(
             FAMILY,
             0x006d_7490,
@@ -1785,7 +1785,7 @@ pub fn check_bounds_edge_clearance(
         let mut ok = 0u8;
         if visible {
             let handle = e.mem.u32(vert.wrapping_add(0x24));
-            let pt = point_add(e, shrunk, at(0xc8), push);
+            let pt = sum_points(e, shrunk, at(0xc8), push);
             typed_call!(
                 FAMILY,
                 0x006d_cf20,
@@ -1797,7 +1797,7 @@ pub fn check_bounds_edge_clearance(
                 )
             );
             let handle = e.mem.u32(vert.wrapping_add(0x24));
-            let pt = point_add(e, shrunk, at(0xd4), push);
+            let pt = sum_points(e, shrunk, at(0xd4), push);
             typed_call!(
                 FAMILY,
                 0x006d_cf20,
@@ -1840,8 +1840,8 @@ pub fn check_bounds_edge_clearance(
                 );
                 copy_point(e, inserted, shrunk);
                 let factor = x87_quiet_bits(e.mem.u32(INSERT_PUSH_FACTOR));
-                let scaled = point_scale(e, push, at(0xe0), factor);
-                let moved = point_add(e, shrunk, at(0xec), scaled);
+                let scaled = scale_on_right(e, push, at(0xe0), factor);
+                let moved = sum_points(e, shrunk, at(0xec), scaled);
                 copy_point(e, inserted.wrapping_add(0xc), moved);
                 ok = 1;
             }
@@ -1883,9 +1883,9 @@ pub fn place_open_shrunk_vertex(
             navmesh_info_map::cell_of(e, Ptr::new(handle_mesh))
         );
         let spread = x87_quiet_bits(e.mem.u32(SPREAD_FACTOR));
-        let scaled = point_scale(e, push, at(0x94), spread);
-        let moved = point_add(e, vertex, at(0xa0), scaled);
-        let probe = point_add(e, moved, at(0xac), PROBE_OFFSET);
+        let scaled = scale_on_right(e, push, at(0x94), spread);
+        let moved = sum_points(e, vertex, at(0xa0), scaled);
+        let probe = sum_points(e, moved, at(0xac), PROBE_OFFSET);
         typed_call!(
             FAMILY,
             0x006d_cee0,
@@ -1902,7 +1902,7 @@ pub fn place_open_shrunk_vertex(
             navmesh_info_map::cell_of(e, Ptr::new(handle_mesh))
         );
         let moved = point_sub(e, vertex, at(0xb8), push);
-        let probe = point_add(e, moved, at(0xc4), PROBE_OFFSET);
+        let probe = sum_points(e, moved, at(0xc4), PROBE_OFFSET);
         typed_call!(
             FAMILY,
             0x006d_cee0,
@@ -1949,7 +1949,7 @@ pub fn place_open_shrunk_vertex(
             if sees_both {
                 0
             } else {
-                let loc = point_add(e, vertex, at(0xd0), push);
+                let loc = sum_points(e, vertex, at(0xd0), push);
                 copy_point(e, shrunk.addr(), loc);
                 1
             }
@@ -1960,7 +1960,7 @@ pub fn place_open_shrunk_vertex(
                 scripts::quest_commands::copy_position_words(e, Ptr::new(hit), Ptr::new(at(0xe0)))
             )
             .addr();
-            let loc = point_add(e, pt, at(0xec), push);
+            let loc = sum_points(e, pt, at(0xec), push);
             copy_point(e, shrunk.addr(), loc);
             1
         };
@@ -2000,8 +2000,8 @@ pub fn compute_path_edge_centers(e: &mut Engine, this: Ptr) {
             let half = x87_quiet_bits(e.mem.u32(MIDPOINT_FACTOR));
             let right = edge_field(e, this, index, 0x2c);
             let left = edge_field(e, this, index, 0x20);
-            let sum = point_add(e, left, at(0x10), right);
-            let center = point_scale(e, sum, at(0x1c), half);
+            let sum = sum_points(e, left, at(0x10), right);
+            let center = scale_on_right(e, sum, at(0x1c), half);
             let edge = path_edge(e, this, index);
             copy_point(e, edge.wrapping_add(8), center);
             index = index.wrapping_add(1);
@@ -2094,11 +2094,11 @@ fn blend_best(
 ) {
     let rf = x87_quiet_bits(e.mem.u32(right_factor));
     let right = edge_field(e, this, index, 0x2c);
-    let right_part = point_scale(e, right, frame_at(outs[0]), rf);
+    let right_part = scale_on_right(e, right, frame_at(outs[0]), rf);
     let lf = x87_quiet_bits(e.mem.u32(left_factor));
     let left = edge_field(e, this, index, 0x20);
-    let left_part = point_scale(e, left, frame_at(outs[1]), lf);
-    let best = point_add(e, left_part, frame_at(outs[2]), right_part);
+    let left_part = scale_on_right(e, left, frame_at(outs[1]), lf);
+    let best = sum_points(e, left_part, frame_at(outs[2]), right_part);
     let target = edge_field(e, this, index, 0x14);
     copy_point(e, target, best);
 }
@@ -2245,7 +2245,7 @@ pub fn compute_best_edge_points(e: &mut Engine, this: Ptr) {
                         let step = at(0x70);
                         point_sub(e, right, step, left);
                         let spread = x87_quiet_bits(e.mem.u32(SPREAD_FACTOR));
-                        let part = point_scale(e, step, at(0xf4), spread);
+                        let part = scale_on_right(e, step, at(0xf4), spread);
                         let best_at = edge_field(e, this, i, 0x14);
                         typed_call!(
                             FAMILY,
@@ -2261,7 +2261,7 @@ pub fn compute_best_edge_points(e: &mut Engine, this: Ptr) {
                             let step = at(0x7c);
                             point_sub(e, left, step, right);
                             let spread = x87_quiet_bits(e.mem.u32(SPREAD_FACTOR));
-                            let part = point_scale(e, step, at(0x100), spread);
+                            let part = scale_on_right(e, step, at(0x100), spread);
                             let best_at = edge_field(e, this, i, 0x14);
                             typed_call!(
                                 FAMILY,
@@ -2306,7 +2306,7 @@ pub fn compute_best_edge_points(e: &mut Engine, this: Ptr) {
             );
             e.mem.set_u32(at(0x28), shaped);
             let amount = x87_store32(x87_mul(x87_load32(shaped), e.global::<f64>(ANGLE_FACTOR)));
-            let part = scale_point(e, at(0x128), x87_quiet_bits(amount), dir);
+            let part = scale_on_left(e, at(0x128), x87_quiet_bits(amount), dir);
             let best_at = edge_field(e, this, i, 0x14);
             typed_call!(
                 FAMILY,
@@ -2374,7 +2374,7 @@ pub fn mark_and_interpolate_water(e: &mut Engine, this: Ptr) {
             );
             index = index.wrapping_add(1);
         }
-        let find = |e: &mut Engine, value_at: u32, value: u8, from: u32| -> u32 {
+        let find_water_flag = |e: &mut Engine, value_at: u32, value: u8, from: u32| -> u32 {
             e.mem.set_u8(value_at, value);
             typed_call!(
                 FAMILY,
@@ -2388,9 +2388,9 @@ pub fn mark_and_interpolate_water(e: &mut Engine, this: Ptr) {
                 )
             )
         };
-        let mut start = find(e, at(0x61), 1, 0);
+        let mut start = find_water_flag(e, at(0x61), 1, 0);
         while start != u32::MAX {
-            let mut end = find(e, at(0x62), 0, start.wrapping_add(1));
+            let mut end = find_water_flag(e, at(0x62), 0, start.wrapping_add(1));
             if end == u32::MAX {
                 end = super::builder_build::array_size(e, flags).wrapping_sub(1);
             } else {
@@ -2467,7 +2467,7 @@ pub fn mark_and_interpolate_water(e: &mut Engine, this: Ptr) {
             }
             let last = super::builder_build::array_size(e, flags).wrapping_sub(1);
             start = if end != last {
-                find(e, at(0x85), 1, end.wrapping_add(1))
+                find_water_flag(e, at(0x85), 1, end.wrapping_add(1))
             } else {
                 u32::MAX
             };
@@ -2621,7 +2621,7 @@ fn straightened_point(e: &mut Engine, this: Ptr, index: u32, out: u32) -> u32 {
 }
 
 #[inline]
-fn avoid_node_at(e: &mut Engine, avoid: u32, index: u32) -> u32 {
+fn avoidance_record(e: &mut Engine, avoid: u32, index: u32) -> u32 {
     typed_call!(
         FAMILY,
         0x0055_8dd0,
@@ -2645,9 +2645,9 @@ fn circle_tangents_for_point(
         dispatch::math::construct_array(e, first, 0xcu32, 2i32, POINT_DEFAULT_ADDR)
     );
     let pt = straightened_point(e, this, point_idx, out);
-    let node = avoid_node_at(e, avoid, node_idx);
+    let node = avoidance_record(e, avoid, node_idx);
     let radius = f32::from_bits(x87_quiet_bits(e.mem.u32(node.wrapping_add(0xc))));
-    let node = avoid_node_at(e, avoid, node_idx);
+    let node = avoidance_record(e, avoid, node_idx);
     typed_call!(
         FAMILY,
         0x006b_a8c0,
@@ -2729,9 +2729,9 @@ pub fn apply_obstacle_avoidance(e: &mut Engine, this: Ptr) {
                 if seg >= count.wrapping_sub(1) {
                     break;
                 }
-                let node = avoid_node_at(e, avoid, node_idx);
+                let node = avoidance_record(e, avoid, node_idx);
                 let radius = f32::from_bits(x87_quiet_bits(e.mem.u32(node.wrapping_add(0xc))));
-                let node = avoid_node_at(e, avoid, node_idx);
+                let node = avoidance_record(e, avoid, node_idx);
                 let to = straightened_point(e, this, seg.wrapping_add(1), at(0xcc));
                 let from = straightened_point(e, this, seg, at(0xd8));
                 if !typed_call!(
@@ -2769,7 +2769,7 @@ pub fn apply_obstacle_avoidance(e: &mut Engine, this: Ptr) {
                 let mut far = seg.wrapping_add(1);
                 while far < super::builder_build::array_size(e, path) {
                     let pt = straightened_point(e, this, far, at(0x114));
-                    let node = avoid_node_at(e, avoid, node_idx);
+                    let node = avoidance_record(e, avoid, node_idx);
                     if typed_call!(
                         FAMILY,
                         0x006f_1bc0,
@@ -2842,9 +2842,16 @@ pub fn apply_obstacle_avoidance(e: &mut Engine, this: Ptr) {
                 };
                 if far > seg.wrapping_add(1) {
                     let removed = far.wrapping_sub(seg).wrapping_sub(1);
-                    e.call(
-                        STRAIGHTENED_REMOVE,
-                        &args![path, seg.wrapping_add(1), removed, 0u32],
+                    typed_call!(
+                        FAMILY,
+                        0x006f_29e0,
+                        super::unplaced_a_012::location_array_remove(
+                            e,
+                            Ptr::new(path),
+                            seg.wrapping_add(1),
+                            removed,
+                            0
+                        )
                     );
                 }
                 for (pt, slot, insert_at) in [
@@ -2867,7 +2874,16 @@ pub fn apply_obstacle_avoidance(e: &mut Engine, this: Ptr) {
                     let made = e
                         .call(LOCATION_FROM_POINT_AND_LOCATION, &args![slot, pt, loc])
                         .u32();
-                    e.call(STRAIGHTENED_INSERT, &args![path, insert_at, made]);
+                    typed_call!(
+                        FAMILY,
+                        0x006f_28a0,
+                        super::unplaced_a_012::location_array_insert(
+                            e,
+                            Ptr::new(path),
+                            insert_at,
+                            Ptr::new(made)
+                        )
+                    );
                     location_destruct(e, slot);
                 }
                 break;
@@ -3035,9 +3051,9 @@ pub fn compute_solution_tangents(e: &mut Engine, this: Ptr) {
             );
             e.mem.set_u32(at(0x18), factor);
             let half = x87_quiet_bits(e.mem.u32(MIDPOINT_FACTOR));
-            let sum = point_add(e, ahead, at(0x64), behind);
-            let scaled = point_scale(e, sum, at(0x70), x87_quiet_bits(factor));
-            let dir = point_scale(e, scaled, at(0x7c), half);
+            let sum = sum_points(e, ahead, at(0x64), behind);
+            let scaled = scale_on_right(e, sum, at(0x70), x87_quiet_bits(factor));
+            let dir = scale_on_right(e, scaled, at(0x7c), half);
             let sol = e.mem.u32(this.addr().wrapping_add(SOLUTION));
             let node = typed_call!(
                 FAMILY,
@@ -3086,7 +3102,7 @@ pub fn segment_clears_bounds(e: &mut Engine, this: Ptr, from: u32, to: u32) -> u
                 .wrapping_add(0xc);
             let start_slot = super::obstacle_debug::array_at(e, array, index);
             let start = e.mem.u32(e.mem.u32(start_slot)).wrapping_add(0xc);
-            if segments_cross(e, from, to, start, end) {
+            if crosses_2d(e, from, to, start, end) {
                 return 0;
             }
             index = index.wrapping_add(1);

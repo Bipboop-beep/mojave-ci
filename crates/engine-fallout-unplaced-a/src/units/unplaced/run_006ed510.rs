@@ -277,8 +277,10 @@ fn search_edge_points(e: &mut Engine, this: Ptr, index: u32, first: u32, second:
     let edges = e.mem.u32(this.addr() + EDGES);
     let edge = e.call(EDGE_AT, &args![edges, index]).u32();
     let edge_word = e.mem.u32(edge.wrapping_add(8));
+    let edges = e.mem.u32(this.addr() + EDGES);
     let triangle = e.call(EDGE_AT, &args![edges, index]).u32();
     let triangle_word = u32::from(e.mem.u16(triangle.wrapping_add(4)));
+    let edges = e.mem.u32(this.addr() + EDGES);
     let mesh = e.call(EDGE_AT, &args![edges, index]).u32();
     let mesh = e.mem.u32(mesh);
     e.call(
@@ -374,6 +376,7 @@ fn join_edge(e: &mut Engine, this: Ptr, frame: u32, index: u32) {
     let triangles = e.mem.u32(this.addr() + TRIANGLES);
     let search_triangle = e.call(TRIANGLE_AT, &args![triangles, previous]).u32();
     let triangle_word = u32::from(e.mem.u16(search_triangle.wrapping_add(4)));
+    let triangles = e.mem.u32(this.addr() + TRIANGLES);
     let search_triangle = e.call(TRIANGLE_AT, &args![triangles, previous]).u32();
     let search_mesh = e.mem.u32(search_triangle);
     e.call(
@@ -492,6 +495,7 @@ fn triangle_normal(e: &mut Engine, this: Ptr, index: u32, out: u32) {
     let triangles = e.mem.u32(this.addr() + TRIANGLES);
     let triangle = e.call(TRIANGLE_AT, &args![triangles, index]).u32();
     let triangle_word = u32::from(e.mem.u16(triangle.wrapping_add(4)));
+    let triangles = e.mem.u32(this.addr() + TRIANGLES);
     let triangle = e.call(TRIANGLE_AT, &args![triangles, index]).u32();
     let mesh = e.mem.u32(triangle);
     e.call(TRIANGLE_NORMAL, &args![mesh, out, triangle_word]);
@@ -499,7 +503,7 @@ fn triangle_normal(e: &mut Engine, this: Ptr, index: u32, out: u32) {
 
 // Translated from 006edd30 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the map (`thiscall`, `RET 8`): starts the lists with the first edge: new
-/// left and right vertices at `left` and `right` on the last search edge (`006ced70`), a
+/// left and right vertices at `left` and `right` on the first search edge (`006ced70`), a
 /// left and a right `BoundsEdge` from the last left / right vertex to them, and a
 /// `PathEdge` between them (its edge handle and word +0x44 from the search edge,
 /// `iPathEdgeIndex` 0, the two bounds edges, `fTriangleNormalDelta` the dot product of the
@@ -1371,30 +1375,38 @@ pub fn fn_006ef0c0(e: &mut Engine, this: Ptr, index: u32, radius: f32, left: u8)
                 let (old_point, new_point) = (at(0x64), at(0x70));
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, old_point));
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, new_point));
-                let factor = e.global::<f64>(RADIUS_FACTOR);
                 let scaled = |e: &mut Engine, out: u32, by: u32, point: u32| -> u32 {
                     e.call(SCALE_POINT, &args![out, by, point]).u32()
                 };
                 // Each `radius * factor` is stored to a float before it is pushed.
-                let far = || x87_quiet_bits(x87_store32(x87_mul(x87_load32(radius), factor)));
+                let far = |e: &Engine| {
+                    x87_quiet_bits(x87_store32(x87_mul(
+                        x87_load32(radius),
+                        e.global::<f64>(RADIUS_FACTOR),
+                    )))
+                };
                 if left != 0 {
-                    let a1 = scaled(e, at(0xf8), far(), before);
+                    let distance = far(e);
+                    let a1 = scaled(e, at(0xf8), distance, before);
                     let a2 = scaled(e, at(0xe0), radius, before_normal);
                     let moved = e.call(POINT_SUBTRACT, &args![vertex, at(0xec), a2]).u32();
                     let point = e.call(POINT_SUBTRACT, &args![moved, at(0x104), a1]).u32();
                     copy_point(e, old_point, point);
-                    let b1 = scaled(e, at(0x128), far(), after);
+                    let distance = far(e);
+                    let b1 = scaled(e, at(0x128), distance, after);
                     let b2 = scaled(e, at(0x110), radius, after_normal);
                     let moved = e.call(POINT_ADD, &args![vertex, at(0x11c), b2]).u32();
                     let point = e.call(POINT_SUBTRACT, &args![moved, at(0x134), b1]).u32();
                     copy_point(e, new_point, point);
                 } else {
-                    let a1 = scaled(e, at(0x158), far(), before);
+                    let distance = far(e);
+                    let a1 = scaled(e, at(0x158), distance, before);
                     let a2 = scaled(e, at(0x140), radius, before_normal);
                     let moved = e.call(POINT_ADD, &args![vertex, at(0x14c), a2]).u32();
                     let point = e.call(POINT_SUBTRACT, &args![moved, at(0x164), a1]).u32();
                     copy_point(e, old_point, point);
-                    let b1 = scaled(e, at(0x188), far(), after);
+                    let distance = far(e);
+                    let b1 = scaled(e, at(0x188), distance, after);
                     let b2 = scaled(e, at(0x170), radius, after_normal);
                     let moved = e.call(POINT_SUBTRACT, &args![vertex, at(0x17c), b2]).u32();
                     let point = e.call(POINT_SUBTRACT, &args![moved, at(0x194), b1]).u32();

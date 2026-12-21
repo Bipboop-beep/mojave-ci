@@ -1,67 +1,40 @@
 //! Differential tests for the non-pathing functions of batch `unplaced-a-011`
 //! (`engine_typed::dispatch::unplaced_a_011`).
 
+#[path = "../bs_test_support/unplaced.rs"]
+mod support;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::{
-    ai, animation, audio, cell_refs, crt,
+    ai, animation, audio, bs_core, cell_refs, crt,
     dispatch::{self, unplaced_a_011},
-    extra_data, forms, game_update, interface, scene,
+    extra_data, forms, game_update, interface, pathing, scene,
 };
 use std::cell::Cell;
 use std::rc::Rc;
+use support::{alloc_filled, CallCount};
 
-const FILL: u32 = 0x6b6b_6b6b;
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-const SOUND_HANDLE_COPY: u32 = 0x0041_8900;
-const SOUND_HANDLE_INIT: u32 = 0x0041_a250;
-const AUDIO_INSTANCE: u32 = 0x0045_3a70;
-const TES_QUERY_00454AF0: u32 = 0x0045_4af0;
 const TICKS: u32 = 0x0045_7fe0;
 const FREE_LIST_NODE: u32 = 0x004a_49e0;
-const BASE_INIT_0057BD10: u32 = 0x0057_bd10;
 const HUD_LIST_ADD_ALT: u32 = 0x005a_e3d0;
 const POINTER_INIT: u32 = 0x0063_3c90;
 const BS_AUDIO_QUEUE: u32 = 0x00ad_8510;
-const BUFFER_RELEASE: u32 = 0x0073_0490;
+const UPPERCASE_BUFFER: u32 = 0x0073_0490;
 const DIALOG_MENU_CTOR: u32 = 0x0076_42f0;
 const HACKING_CHECK: u32 = 0x0076_a3b0;
-const HUD_MEMBER_CTOR: u32 = 0x0077_f970;
 const START_LIST_BOX_CTOR: u32 = 0x007c_b540;
 const LIST_BOX_ENTRY_CTOR: u32 = 0x007d_7c60;
 const RACE_SEX_DTOR: u32 = 0x007f_ed10;
 const TIMER_READ: u32 = 0x0082_5c00;
 const HUD_LIST_SORT: u32 = 0x0083_fd60;
 const HUD_LIST_ADD: u32 = 0x0090_5820;
-const HUD_SUBMEMBER_CTOR: u32 = 0x0096_a2d0;
-const SET_OWNER_00AA50F0: u32 = 0x00aa_50f0;
 const TEXT_TABLE: u32 = 0x011f_32f4;
 const GLOBAL_FLAG_011A0294: u32 = 0x011a_0294;
-
-fn alloc_filled(e: &mut Engine, size: u32) -> u32 {
-    let at = e.mem.alloc(size);
-    for off in (0..size).step_by(4) {
-        e.mem.set_u32(at + off, FILL);
-    }
-    at
-}
-
-fn setup_chain_doubles(e: &mut Engine) {
-    e.register_double(OPERATOR_NEW, |e, a| alloc_filled(e, a[0].max(4)).into_ret());
-    e.register_double(OPERATOR_DELETE, |_, _| Ret::default());
-    e.register_double(SOUND_HANDLE_COPY, |e, a| {
-        let w0 = e.mem.u32(a[1]);
-        e.mem.set_u32(a[0], w0);
-        a[0].into_ret()
-    });
-    e.register_double(BASE_INIT_0057BD10, |e, a| {
-        e.mem.set_u32(a[0], a[1]);
-        a[0].into_ret()
-    });
-}
 
 #[test]
 fn hacking_chain_node_methods() {
@@ -85,10 +58,9 @@ fn hacking_chain_node_methods() {
         unplaced_a_011::chain_node_copy_construct(Ptr, u32) -> Ptr
     ))
     .family(&dispatch::DISPATCH)
-    .family_with_doubles(&extra_data::EXTRA_DATA)
+    .family(&extra_data::EXTRA_DATA)
     .inputs(&[Input::Of(&[0x1122_3344, 0])])
     .setup(|e, c| {
-        setup_chain_doubles(e);
         let this = alloc_filled(e, 0x10);
         let src = alloc_filled(e, 0x10);
         e.mem.set_u32(src, c.word(0));
@@ -102,23 +74,26 @@ fn hacking_chain_node_methods() {
         unplaced_a_011::chain_node_construct(Ptr) -> Ptr
     ))
     .family(&dispatch::DISPATCH)
-    .family_with_doubles(&cell_refs::CELL_REFS)
+    .family(&cell_refs::CELL_REFS)
     .inputs(&[Input::Of(&[0, 1])])
-    .setup(|e, _| {
-        setup_chain_doubles(e);
-        vec![alloc_filled(e, 0x10)]
-    })
+    .setup(|e, _| vec![alloc_filled(e, 0x10)])
     .run()
     .assert_same();
 
+    let deletes = CallCount::default();
+    let counts = deletes.clone();
     Diff::new(entry!(0x0076_b7a0, unplaced_a_011::chain_node_clear(Ptr)))
         .family(&dispatch::DISPATCH)
-        .family_with_doubles(&extra_data::EXTRA_DATA)
-        .family_with_doubles(&cell_refs::CELL_REFS)
+        .family(&extra_data::EXTRA_DATA)
+        .family(&cell_refs::CELL_REFS)
         .goes_by_address(&[OPERATOR_DELETE])
         .inputs(&[Input::Of(&[0, 1])])
-        .setup(|e, c| {
-            setup_chain_doubles(e);
+        .setup(move |e, c| {
+            let record = counts.expect(if c.word(0) == 0 { 0 } else { 2 });
+            e.register_double(OPERATOR_DELETE, move |_, _| {
+                record();
+                Ret::default()
+            });
             let this = alloc_filled(e, 0x10);
             if c.word(0) == 0 {
                 e.mem.set_u32(this + 0xc, 0);
@@ -134,17 +109,19 @@ fn hacking_chain_node_methods() {
         .run()
         .assert_same();
 
+    deletes.assert_complete();
+
     Diff::new(entry!(
         0x0076_b8a0,
         unplaced_a_011::chain_node_destruct(Ptr)
     ))
     .family(&dispatch::DISPATCH)
-    .family_with_doubles(&extra_data::EXTRA_DATA)
-    .family_with_doubles(&cell_refs::CELL_REFS)
+    .family(&extra_data::EXTRA_DATA)
+    .family(&cell_refs::CELL_REFS)
     .goes_by_address(&[OPERATOR_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
-        setup_chain_doubles(e);
+        e.register_double(OPERATOR_DELETE, |_, _| Ret::default());
         let this = alloc_filled(e, 0x10);
         if c.word(0) == 0 {
             e.mem.set_u32(this + 0xc, 0);
@@ -163,12 +140,12 @@ fn hacking_chain_node_methods() {
         unplaced_a_011::chain_node_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&dispatch::DISPATCH)
-    .family_with_doubles(&extra_data::EXTRA_DATA)
-    .family_with_doubles(&cell_refs::CELL_REFS)
+    .family(&extra_data::EXTRA_DATA)
+    .family(&cell_refs::CELL_REFS)
     .goes_by_address(&[OPERATOR_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
-        setup_chain_doubles(e);
+        e.register_double(OPERATOR_DELETE, |_, _| Ret::default());
         let this = alloc_filled(e, 0x10);
         let child = alloc_filled(e, 0x10);
         e.mem.set_u32(this + 0xc, child);
@@ -186,12 +163,12 @@ fn hacking_chain_node_methods() {
     .family(&leaf::LEAVES)
     .family_with_doubles(&interface::INTERFACE)
     .family_with_doubles(&crt::CRT)
-    .family_with_doubles(&extra_data::EXTRA_DATA)
+    .family(&extra_data::EXTRA_DATA)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
-        setup_chain_doubles(e);
         let mode = c.word(0);
         let do_push = mode == 2;
+        e.register_double(OPERATOR_NEW, |e, a| alloc_filled(e, a[0]).into_ret());
         e.register_double(HACKING_CHECK, move |_, _| do_push.into_ret());
         let this = alloc_filled(e, 0x10);
         let other = alloc_filled(e, 0x10);
@@ -273,15 +250,12 @@ fn hud_list_and_menu_constructors() {
     ))
     .family(&dispatch::DISPATCH)
     .family_with_doubles(&game_update::GAME_UPDATE)
+    .family(&bs_core::BS_CORE)
     .inputs(&[Input::Of(&[0x101, 0x202])])
     .setup(|e, c| {
         let tick = c.word(0);
         e.register_double(TICKS, move |_, _| tick.into_ret());
-        e.register_double(SET_OWNER_00AA50F0, |e, a| {
-            e.mem.set_u32(a[0], a[1]);
-            Ret::default()
-        });
-        vec![alloc_filled(e, 0x10)]
+        vec![alloc_filled(e, 0x20)]
     })
     .run()
     .assert_same();
@@ -290,26 +264,23 @@ fn hud_list_and_menu_constructors() {
         0x0076_bb40,
         unplaced_a_011::hud_main_menu_construct(Ptr) -> Ptr
     ))
+    .control_words(ROUNDING_BY_THREAD)
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
     .family(&crt::CRT)
-    .family_with_doubles(&ai::AI)
-    .family_with_doubles(&interface::INTERFACE)
-    .family_with_doubles(&extra_data::EXTRA_DATA)
+    .family(&ai::AI)
+    .family(&pathing::PATHING)
+    .family(&interface::INTERFACE)
+    .family(&extra_data::EXTRA_DATA)
     .family_with_doubles(&scene::SCENE)
-    .family_with_doubles(&cell_refs::CELL_REFS)
+    .family(&cell_refs::CELL_REFS)
     .family_with_doubles(&game_update::GAME_UPDATE)
+    .family(&bs_core::BS_CORE)
     .inputs(&[Input::Of(&[0, 1, 0x100])])
     .setup(|e, c| {
         e.map(0x011d_9000, 0x1000);
-        for addr in [
-            HUD_SUBMEMBER_CTOR,
-            HUD_MEMBER_CTOR,
-            SOUND_HANDLE_INIT,
-            SET_OWNER_00AA50F0,
-        ] {
-            e.register_double(addr, |_, a| a[0].into_ret());
-        }
+        e.map(0x011d_8000, 0x1000);
+        e.mem.set_u32(0x011d_8a3c, c.word(0));
         e.register_double(TICKS, |_, _| 0x4242u32.into_ret());
         let counter = Rc::new(Cell::new(1000u32));
         e.register_double(TIMER_READ, move |_, _| {
@@ -317,8 +288,6 @@ fn hud_list_and_menu_constructors() {
             counter.set(v);
             v.into_ret()
         });
-        let flag = c.word(0);
-        e.register_double(TES_QUERY_00454AF0, move |_, _| flag.into_ret());
         vec![alloc_filled(e, 0x280)]
     })
     .run()
@@ -328,6 +297,7 @@ fn hud_list_and_menu_constructors() {
         0x007c_b330,
         unplaced_a_011::start_menu_construct(Ptr) -> Ptr
     ))
+    .control_words(ROUNDING_BY_THREAD)
     .family(&dispatch::DISPATCH)
     .family(&crt::CRT)
     .family_with_doubles(&audio::AUDIO)
@@ -336,6 +306,12 @@ fn hud_list_and_menu_constructors() {
     .family_with_doubles(&game_update::GAME_UPDATE)
     .inputs(&[Input::Of(&[0x0abc, 0x1234])])
     .setup(|e, c| {
+        for lock in [
+            super::tile_graph::ENTER_CRITICAL_SECTION,
+            super::tile_graph::LEAVE_CRITICAL_SECTION,
+        ] {
+            e.register(lock, |_, _| Ret::default());
+        }
         e.map(0x011d_a000, 0x1000);
         e.map(0x011f_3000, 0x1000);
         e.map(0x0107_0000, 0x1000);
@@ -368,7 +344,8 @@ fn hud_list_and_menu_constructors() {
         ] {
             e.register_double(addr, |_, a| a[0].into_ret());
         }
-        e.register_double(AUDIO_INSTANCE, |_, _| 0x0a0du32.into_ret());
+        e.map(0x011f_6000, 0x1000);
+        e.mem.set_u32(0x011f_6d98, 0x0a0d);
         vec![alloc_filled(e, 0x1d8)]
     })
     .run()
@@ -398,7 +375,7 @@ fn small_misc_unplaced_a_011_functions() {
         .family_with_doubles(&interface::INTERFACE)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
-            e.register_double(BUFFER_RELEASE, |_, _| Ret::default());
+            e.register_double(UPPERCASE_BUFFER, |_, _| Ret::default());
             let this = alloc_filled(e, 8);
             match c.word(0) {
                 0 => {

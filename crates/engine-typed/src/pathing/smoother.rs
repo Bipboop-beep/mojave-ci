@@ -77,7 +77,13 @@ fn release_array(e: &mut Engine, array: u32) {
 /// A scalar deleting destructor: the body `body` on `this`, then the block freed (`00401030`)
 /// when bit 0 of `flags` is set. Returns `this`.
 fn scalar_delete(e: &mut Engine, this: Ptr, flags: u32, body: u32) -> Ptr {
-    if body == 0x006f_2e00 {
+    if body == DESTRUCT_ED510 {
+        typed_call!(
+            FAMILY,
+            0x006e_d510,
+            super::unplaced_a_011::unique_vert_destruct(e, this)
+        );
+    } else if body == 0x006f_2e00 {
         typed_call!(FAMILY, 0x006f_2e00, avoid_array_dtor_2e00(e, this));
     } else if body == 0x006f_2e40 {
         typed_call!(FAMILY, 0x006f_2e40, avoid_scrap_array_dtor_2e40(e, this));

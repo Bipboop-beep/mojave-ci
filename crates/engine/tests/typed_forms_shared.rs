@@ -2627,7 +2627,7 @@ fn f29_stages(e: &mut Engine, thresholds: &[u32]) -> Vec<u32> {
     e.set_global(0x011c_a87c, thresholds.len() as u32);
     e.set_global(0x011c_a880, array);
     e.register(0x0050_0940, |_, a| ret(a[0] + 0x18));
-    e.register(0x0040_24e0, |e, a| ret(e.mem.alloc(4 * a[0].max(1))));
+    e.register_double(0x0040_1000, |e, a| ret(e.mem.alloc(a[0])));
     e.register(0x0040_1030, |_, _| Ret::default());
     out
 }
@@ -3324,25 +3324,19 @@ fn fs_00591740_compares_the_music_type() {
 fn fs_00591b70_constructs_the_radiation_stage() {
     Diff::new(entry!(0x0059_1b70, fallout_shared::construct_radiation_stage(u32) -> u32))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0048_3370, 0x0040_19f0, 0x0040_1b20])
+        .family_with_doubles(&engine_typed::forms::FORMS)
+        .family(&engine_typed::main_unit::MAIN)
+        .family(&engine_typed::scripts::SCRIPTS)
         .setup(|e, _| {
-            e.register(0x0048_3370, |e, a| {
+            e.register_double(0x0048_3370, |e, a| {
                 e.mem.set_u32(a[0] + 0x30, 3);
-                Ret::default()
-            });
-            e.register(0x0040_19f0, |e, a| {
-                e.mem.set_u32(a[0], 0x1111);
                 Ret::default()
             });
             e.register(0x004f_15a0, |e, a| {
                 e.mem.set_u32(a[0] + 0x3c, a[1]);
                 Ret::default()
             });
-            e.register(0x0040_1b20, |e, a| {
-                e.mem.set_u32(a[0] + 0x1c, 0x2222);
-                Ret::default()
-            });
-            let this = e.mem.alloc(0x20);
+            let this = e.mem.alloc(0x40);
             vec![this]
         })
         .run()
@@ -3515,7 +3509,9 @@ fn fs_00592010_inserts_by_threshold() {
         fallout_shared::insert_radiation_stage(u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1030, 0x0040_24e0, 0x0050_0940])
+    .family(&engine_typed::forms::FORMS)
+    .family_with_doubles(&engine_typed::crt::CRT)
+    .goes_by_address(&[0x0040_1030, 0x0050_0940])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let listed: &[u32] = if case.word(0) == 2 {
@@ -3540,18 +3536,23 @@ fn fs_00592110_removes_a_listed_stage() {
         fallout_shared::remove_radiation_stage(u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1030, 0x0040_24e0])
+    .family(&engine_typed::forms::FORMS)
+    .family_with_doubles(&engine_typed::crt::CRT)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
-        let stages = f29_stages(e, &[900, 500, 100]);
+        // Removing the only stage requests a zero-length replacement.
+        let listed: &[u32] = if case.word(0) == 2 {
+            &[500]
+        } else {
+            &[900, 500, 100]
+        };
+        let stages = f29_stages(e, listed);
         let stage = match case.word(0) {
-            0 | 2 => stages[1],
+            0 => stages[1],
             1 => 0x1234,
             _ => stages[0],
         };
-        if case.word(0) == 2 {
-            e.register(0x0040_24e0, |_, _| ret(0));
-        }
         if case.word(0) == 3 {
             e.set_global(0x011c_a87c, 0u32);
         }

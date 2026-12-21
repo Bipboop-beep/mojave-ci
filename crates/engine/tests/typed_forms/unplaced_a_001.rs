@@ -2,6 +2,8 @@
 //! `BGSHungerStage`, `BGSSleepDeprevationStage`, their global stage tables, and `AlchemyItem`
 //! constructor and flag helpers.
 
+#[path = "../bs_test_support/unplaced.rs"]
+mod support;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::{
@@ -11,8 +13,8 @@ use engine_typed::{
 };
 use std::cell::RefCell;
 use std::rc::Rc;
+use support::{alloc_filled, CallCount};
 
-const FILL: u32 = 0x6b6b_6b6b;
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
 const HUNGER_COUNT: u32 = 0x011c_3198;
@@ -47,28 +49,13 @@ const CHUNK_DATA: u32 = 0x4154_4144;
 const CHUNK_EDID: u32 = 0x4449_4445;
 const CHUNK_OBND: u32 = 0x444e_424f;
 
-fn alloc_filled(e: &mut Engine, size: u32) -> u32 {
-    let at = e.mem.alloc(size);
-    for off in (0..size).step_by(4) {
-        e.mem.set_u32(at + off, FILL);
-    }
-    at
-}
-
 fn setup_stage_globals(e: &mut Engine) {
     e.map(0x011c_3000, 0x1000);
     e.map(0x011c_5000, 0x1000);
     e.map(0x011d_d000, 0x1000);
     e.map(0x011d_e000, 0x1000);
     e.mem.set_u32(FORM_COUNT, 2);
-    e.register_double(OPERATOR_NEW, |e, a| {
-        let sz = a[0].max(4);
-        let blk = e.mem.alloc(sz);
-        for off in (0..sz).step_by(4) {
-            e.mem.set_u32(blk + off, FILL);
-        }
-        blk.into_ret()
-    });
+    e.register_double(OPERATOR_NEW, |e, a| alloc_filled(e, a[0].max(4)).into_ret());
     e.register_double(OPERATOR_DELETE, |_, _| Ret::default());
 }
 
@@ -125,17 +112,10 @@ fn stage_data_construct_and_initialize_data() {
 
 #[test]
 fn stage_constructors() {
-    for (addr, entry_fn) in [
-        (
-            0x0040_1a10u32,
-            entry!(0x0040_1a10, unplaced_a_001::hunger_stage_construct(Ptr) -> Ptr),
-        ),
-        (
-            0x0040_20f0u32,
-            entry!(0x0040_20f0, unplaced_a_001::sleep_stage_construct(Ptr) -> Ptr),
-        ),
+    for entry_fn in [
+        entry!(0x0040_1a10, unplaced_a_001::hunger_stage_construct(Ptr) -> Ptr),
+        entry!(0x0040_20f0, unplaced_a_001::sleep_stage_construct(Ptr) -> Ptr),
     ] {
-        let _ = addr;
         Diff::new(entry_fn)
             .family_with_doubles(&forms::FORMS)
             .family(&scripts::SCRIPTS)
@@ -344,6 +324,8 @@ fn stage_load() {
             0x78u32,
         ),
     ] {
+        let reads = CallCount::default();
+        let count = reads.clone();
         Diff::new(load_entry)
             .family_with_doubles(&forms::FORMS)
             .family(&scripts::SCRIPTS)
@@ -360,6 +342,7 @@ fn stage_load() {
                     ],
                     _ => vec![(CHUNK_DATA, 8), (0, 0)],
                 };
+                let record = count.expect(chunks.len());
                 let state = Rc::new(RefCell::new((chunks, 0usize)));
                 let form_type = if mode == 0 {
                     expected_type ^ 1
@@ -371,6 +354,7 @@ fn stage_load() {
                 e.register_double(TESFORM_SET_FLAG_8, |_, _| Ret::default());
                 let s = state.clone();
                 e.register_double(GET_TES_CHUNK, move |_, _| {
+                    record();
                     let s = s.borrow();
                     s.0.get(s.1).map_or(0, |x| x.0).into_ret()
                 });
@@ -417,6 +401,7 @@ fn stage_load() {
             })
             .run()
             .assert_same();
+        reads.assert_complete();
     }
 }
 
@@ -531,6 +516,8 @@ fn stage_table_insert_remove_at_and_alloc() {
 #[test]
 fn stage_for_value() {
     const VALUES: &[u32] = &[
+        2_147_483_648.0f32.to_bits(),
+        2_147_483_904.0f32.to_bits(),
         300.375f32.to_bits(),
         300.0f32.to_bits(),
         299.875f32.to_bits(),
@@ -541,6 +528,7 @@ fn stage_for_value() {
         13.75f32.to_bits(),
         (-0.25f32).to_bits(),
         f32::NAN.to_bits(),
+        0x7f80_1234,
         f32::INFINITY.to_bits(),
         f32::NEG_INFINITY.to_bits(),
     ];
@@ -561,13 +549,19 @@ fn stage_for_value() {
             .family(&forms::FORMS)
             .family(&ai::AI)
             .control_words(ROUNDING_BY_THREAD)
-            .inputs(&[Input::Of(VALUES)])
+            .inputs(&[Input::Of(VALUES), Input::Of(&[0, 1, 2])])
             .setup(move |e, c| {
                 setup_stage_globals(e);
-                let high = make_stage(e, 300, 0);
+                let high = make_stage(e, if c.word(1) == 1 { 0x8000_0001 } else { 300 }, 0);
                 let mid = make_stage(e, 173, 0);
                 let low = make_stage(e, 41, 0);
-                write_table(e, count_addr, array_addr, &[high, 0, mid, low]);
+                let rows = [high, 0, mid, low];
+                write_table(
+                    e,
+                    count_addr,
+                    array_addr,
+                    if c.word(1) == 2 { &[] } else { &rows },
+                );
                 vec![c.word(0)]
             })
             .run()
@@ -588,11 +582,17 @@ fn alchemy_item_constructor_and_flags() {
     .family(&scene::SCENE)
     .ignore_calls(super::IN_PLACE)
     .inputs(&[Input::Of(&[0, 1])])
-    .setup(|e, _| {
-        e.map(0x011c_3000, 0x1000);
+    .setup(|e, c| {
+        e.map(super::DATA_HANDLER & !0xfff, 0x1000);
         e.map(0x011c_5000, 0x1000);
         e.map(0x011d_d000, 0x1000);
         e.map(0x011d_e000, 0x1000);
+        // TESForm skips ID allocation with no handler or with the no-IDs byte set.
+        if c.word(0) != 0 {
+            let handler = alloc_filled(e, 0x624);
+            e.mem.set_u8(handler + 0x620, 1);
+            e.mem.set_u32(super::DATA_HANDLER, handler);
+        }
         e.mem.set_u8(0x011c_54b8, 1);
         e.mem.set_u32(FORM_COUNT, 2);
         e.register(SET_FORM_TYPE, |_, _| Ret::default());
@@ -693,7 +693,7 @@ fn alchemy_item_constructor_and_flags() {
 }
 
 #[test]
-fn alchemy_item_is_food() {
+fn food_flag_and_poison_check() {
     Diff::new(entry!(
         0x0040_2a90,
         unplaced_a_001::alchemy_item_is_food(Ptr) -> bool

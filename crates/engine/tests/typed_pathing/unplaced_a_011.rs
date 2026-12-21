@@ -1,6 +1,8 @@
 //! Differential tests for the 40 `PathSmoother` functions of batch `unplaced-a-011`
 //! (`engine_typed::pathing::unplaced_a_011`).
 
+#[path = "../bs_test_support/unplaced.rs"]
+mod support;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
@@ -11,8 +13,8 @@ use engine_typed::{
 };
 use std::cell::Cell;
 use std::rc::Rc;
+use support::{alloc_filled, CallCount};
 
-const FILL: u32 = 0x6b6b_6b6b;
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
 const START_LOCATION: u32 = 0x08;
@@ -56,14 +58,6 @@ const POINTS: [[f32; 3]; 8] = [
     [2.375, -1.75, -0.5],
 ];
 
-fn alloc_filled(e: &mut Engine, size: u32) -> u32 {
-    let at = e.mem.alloc(size);
-    for off in (0..size).step_by(4) {
-        e.mem.set_u32(at + off, FILL);
-    }
-    at
-}
-
 fn get_pt(e: &Engine, at: u32) -> [f32; 3] {
     [e.mem.f32(at), e.mem.f32(at + 4), e.mem.f32(at + 8)]
 }
@@ -81,13 +75,13 @@ fn make_pt(e: &mut Engine, p: [f32; 3]) -> u32 {
 }
 
 fn make_word_array(e: &mut Engine, at: u32) {
-    let buf = e.mem.alloc(4 * 64);
+    let buf = alloc_filled(e, 4 * 64);
     e.mem.set_u32(at + 4, buf);
     e.mem.set_u32(at + 8, 0);
     e.mem.set_u32(at + 0xc, 64);
 }
 
-fn push_word(e: &mut Engine, array: u32, value: u32) {
+fn push_fixture_word(e: &mut Engine, array: u32, value: u32) {
     let count = e.mem.u32(array + 8);
     let buf = e.mem.u32(array + 4);
     e.mem.set_u32(buf + 4 * count, value);
@@ -103,7 +97,8 @@ fn read_words(e: &Engine, array: u32) -> Vec<u32> {
 fn add_search_rec(e: &mut Engine, this: u32, field: u32, mesh: u32, tri: u16, word: u32) {
     let array = e.mem.u32(this + field);
     let count = e.mem.u32(array + 8);
-    let rec = e.mem.u32(array + 4) + 0xc * count;
+    let stride = if field == TRIANGLES { 0x14 } else { 0xc };
+    let rec = e.mem.u32(array + 4) + stride * count;
     e.mem.set_u32(rec, mesh);
     e.mem.set_u16(rec + 4, tri);
     e.mem.set_u32(rec + 8, word);
@@ -113,11 +108,12 @@ fn add_search_rec(e: &mut Engine, this: u32, field: u32, mesh: u32, tri: u16, wo
 fn init_smoother_world(e: &mut Engine) {
     e.map(0x0101_0000, 0x0002_0000);
     e.map(0x0106_0000, 0x0001_0000);
-    e.map(0x010a_2000, 0x1000);
+    setup_small_alloc_world(e, true);
     e.map(0x011a_9000, 0x1000);
     e.map(0x011f_4000, 0x1000);
 
     e.set_global::<f64>(DOUBLE_ZERO, 0.0);
+    e.set_global::<f64>(0x0101_7cf8, f64::from(1.0e-6f32));
     e.set_global::<f64>(ANGLE_OFFSET, f64::from_bits(0x4009_21fb_6000_0000));
     e.set_global::<f64>(ANGLE_FACTOR, 0.5);
     e.set_global::<f64>(STRAIGHT_LIMIT, f64::from_bits(0x3fe9_9999_a000_0000));
@@ -128,26 +124,14 @@ fn init_smoother_world(e: &mut Engine) {
     e.mem.set_u32(INSERT_PUSH_FACTOR, 0x3dcc_cccd);
     e.mem.set_u32(NEAR_FACTOR, 0x3f7d_70a4);
     e.mem.set_u32(TRIANGLE_TOLERANCE, 180.0f32.to_bits());
-    e.set_global::<u32>(SCRAP_ALIGNMENT, 4);
     set_pt(e, SIDE_AXIS, [0.0, 0.0, 1.0]);
-    set_pt(e, PROBE_OFFSET, [0.0, 0.0, 0.375]);
+    set_pt(e, PROBE_OFFSET, [1.0, 0.0, 0.0]);
     set_pt(e, ZERO_POINT, [0.0, 0.0, 0.0]);
 
-    // Array & scrap heap doubles.
-    e.register_double(0x00aa_54a0, |e, a| alloc_filled(e, a[1].max(4)).into_ret());
-    e.register_double(0x006f_2510, |e, a| {
-        make_word_array(e, a[0]);
-        a[0].into_ret()
-    });
     e.register_double(0x006f_25d0, |_, _| Ret::default());
-    e.register_double(0x0062_40d0, |e, a| {
-        e.mem.set_u32(a[0], 0);
-        e.mem.set_u32(a[0] + 4, 0);
-        a[0].into_ret()
-    });
     e.register_double(0x007c_b2e0, |e, a| {
         let val = e.mem.u32(a[1]);
-        push_word(e, a[0], val);
+        push_fixture_word(e, a[0], val);
         (e.mem.u32(a[0] + 8) - 1).into_ret()
     });
     e.register_double(0x006f_23d0, |e, a| {
@@ -174,17 +158,6 @@ fn init_smoother_world(e: &mut Engine) {
         Ret::default()
     });
 
-    // Search array accessors (0xc-byte records).
-    for addr in [0x006a_7af0u32, 0x006d_ad90, 0x006b_3160] {
-        e.register_double(addr, |e, a| (e.mem.u32(a[0] + 4) + 0xc * a[1]).into_ret());
-    }
-    e.register_double(0x006b_3180, |e, a| e.mem.u32(a[0] + 4).into_ret());
-    for addr in [0x006b_31a0u32, 0x006c_ed70] {
-        e.register_double(addr, |e, a| {
-            (e.mem.u32(a[0] + 4) + 0xc * (e.mem.u32(a[0] + 8) - 1)).into_ret()
-        });
-    }
-
     // NavMesh & handle doubles.
     e.register_double(0x0068_efb0, |_, a| (a[0].wrapping_add(0x1000)).into_ret());
     e.register_double(0x0068_f0c0, |e, a| {
@@ -207,58 +180,48 @@ fn init_smoother_world(e: &mut Engine) {
     });
     e.register_double(0x0055_82f0, |_, a| (a[1] + 0x7000).into_ret());
     e.register_double(0x0068_f200, |_, a| ((a[1] & 1) == 0).into_ret());
-    e.register_double(0x0069_a690, |e, a| {
-        let w0 = e.mem.u32(a[1]);
-        let w1 = e.mem.u32(a[1] + 4);
-        e.mem.set_u32(a[0], w0);
-        e.mem.set_u32(a[0] + 4, w1);
-        a[0].into_ret()
-    });
-    e.register_double(0x006b_c870, |e, a| {
-        for off in [0u32, 4, 8] {
-            let w = e.mem.u32(a[1] + off);
-            e.mem.set_u32(a[0] + off, w);
-        }
-        a[0].into_ret()
-    });
-
-    // Location & solution doubles.
-    e.register_double(0x006d_cf20, |e, a| {
-        let p = get_pt(e, a[1]);
-        set_pt(e, a[0], p);
-        e.mem.set_u32(a[0] + 0xc, a[2]);
-        a[0].into_ret()
-    });
-    e.register_double(0x006d_cee0, |e, a| {
-        let p = get_pt(e, a[1]);
-        set_pt(e, a[0], p);
-        e.mem.set_u32(a[0] + 0xc, a[2]);
-        e.mem.set_u32(a[0] + 0x10, a[3]);
-        a[0].into_ret()
-    });
+    // A location's position starts after its vtable. Current nodes embed a location at +4.
+    for address in [0x006d_cf20, 0x006d_cee0] {
+        e.register_double(address, |e, a| {
+            let pt = get_pt(e, a[1]);
+            set_pt(e, a[0] + 4, pt);
+            if let Some(&world) = a.get(3) {
+                e.mem.set_u32(a[0] + 0x18, a[2]);
+                e.mem.set_u32(a[0] + 0x1c, world);
+            } else {
+                e.mem.set_u32(a[0] + 0x10, a[2]);
+            }
+            a[0].into_ret()
+        });
+    }
     e.register_double(0x006d_cbb0, |e, a| {
-        set_pt(e, a[0], [0.0, 0.0, 0.0]);
+        set_pt(e, a[0] + 4, [0.0, 0.0, 0.0]);
         a[0].into_ret()
     });
-    e.register_double(0x004f_f7e0, |_, a| a[0].into_ret());
-    e.register_double(0x0069_f920, |_, _| 0u32.into_ret());
+    e.register_double(0x0069_f920, |e, a| {
+        let n = e.mem.u32(a[0] + 0x28);
+        assert!(n < e.mem.u32(a[0] + 0x2c));
+        let node = e.mem.u32(a[0] + 0x24) + 0x3c * n;
+        let pt = get_pt(e, a[1] + 4);
+        set_pt(e, node + 8, pt);
+        e.mem.set_u32(a[0] + 0x28, n + 1);
+        n.into_ret()
+    });
+    e.register_double(0x0071_7e50, |_, a| (a[0] + 4).into_ret());
     e.register_double(0x006c_f1b0, |e, a| {
-        let copy = alloc_filled(e, 0x28);
-        let p = get_pt(e, a[1]);
-        set_pt(e, copy, p);
-        push_word(e, a[0], copy);
-        0u32.into_ret()
+        let n = e.mem.u32(a[0] + 8);
+        assert!(n < e.mem.u32(a[0] + 0xc));
+        let dest = e.mem.u32(a[0] + 4) + 0x28 * n;
+        let mut item = [0; 0x28];
+        e.mem.read(a[1], &mut item);
+        e.mem.write(dest, &item);
+        e.mem.set_u32(a[0] + 8, n + 1);
+        n.into_ret()
     });
-    e.register_double(0x0069_1750, |e, a| {
-        let buf = e.mem.u32(a[0] + 4);
-        e.mem.u32(buf + 4 * a[1]).into_ret()
-    });
-    e.register_double(0x005c_3420, |e, a| {
-        let p = get_pt(e, a[0]);
-        set_pt(e, a[1], p);
-        a[1].into_ret()
-    });
-    e.register_double(0x0069_ef80, |_, _| 0.375f64.into_ret());
+    e.register_double(0x0069_0800, |_, a| (a[0] + 0x10).into_ret());
+    e.register_double(0x006b_7770, |_, a| (a[0] + 0x20).into_ret());
+    e.register_double(0x006d_7350, |_, _| true.into_ret());
+    e.register_double(0x006d_7490, |_, _| true.into_ret());
     e.register_double(0x004b_5570, |_, a| {
         let y = f64::from(f32::from_bits(a[0]));
         let x = f64::from(f32::from_bits(a[1]));
@@ -288,36 +251,39 @@ fn init_smoother_world(e: &mut Engine) {
         );
         a[0].into_ret()
     });
-    e.register_double(0x0051_b8e0, |_, _| 0.25f64.into_ret());
     e.register_double(0x0069_6540, |_, _| false.into_ret());
-    e.register_double(0x0069_e390, |_, _| 0u32.into_ret());
-    e.register_double(0x008b_6800, |_, _| 0u32.into_ret());
 }
 
 fn make_smoother(e: &mut Engine) -> u32 {
     let this = alloc_filled(e, 0xc0);
     e.mem.set_u32(this, 0);
-    e.mem.set_u32(this + 4, alloc_filled(e, 0xa0));
+    let request = alloc_filled(e, 0xa0);
+    e.mem.set_u32(this + 4, request);
+    e.mem.set_f32(request + 0x68, 0.375);
+    e.mem.set_f32(request + 0x88, 0.25);
+    e.mem.set_u32(request + 0x94, 0);
     set_pt(e, this + START_LOCATION, POINTS[0]);
     set_pt(e, this + GOAL_LOCATION, POINTS[5]);
-    for off in [
-        LEFT_VERTS,
-        RIGHT_VERTS,
-        LEFT_EDGES,
-        RIGHT_EDGES,
-        PATH_EDGES,
-        STRAIGHTENED_PATH,
-    ] {
+    for off in [LEFT_VERTS, RIGHT_VERTS, LEFT_EDGES, RIGHT_EDGES, PATH_EDGES] {
         make_word_array(e, this + off);
     }
     for field in [TRIANGLES, EDGES] {
         let arr = alloc_filled(e, 0x10);
-        let buf = e.mem.alloc(0xc * 16);
+        let buf = alloc_filled(e, 0x14 * 16);
         e.mem.set_u32(arr + 4, buf);
         e.mem.set_u32(arr + 8, 0);
         e.mem.set_u32(this + field, arr);
     }
-    e.mem.set_u32(this + SOLUTION, alloc_filled(e, 0x30));
+    let locations = alloc_filled(e, 16 * 0x28);
+    e.mem.set_u32(this + STRAIGHTENED_PATH + 4, locations);
+    e.mem.set_u32(this + STRAIGHTENED_PATH + 8, 0);
+    e.mem.set_u32(this + STRAIGHTENED_PATH + 0xc, 16);
+    let solution = alloc_filled(e, 0x44);
+    let nodes = alloc_filled(e, 16 * 0x3c);
+    e.mem.set_u32(solution + 0x24, nodes);
+    e.mem.set_u32(solution + 0x28, 0);
+    e.mem.set_u32(solution + 0x2c, 16);
+    e.mem.set_u32(this + SOLUTION, solution);
     e.mem.set_f32(this + SMOOTHING_RADIUS, 0.375);
     this
 }
@@ -380,8 +346,8 @@ fn build_corridor_fixture(e: &mut Engine, this: u32) {
         e.mem.set_u32(p + 0x4c, pl);
         e.mem.set_u32(p + 0x50, pr);
         e.mem.set_u32(p + 0x54, 0);
-        push_word(e, lv + 0x2c, p);
-        push_word(e, rv + 0x2c, p);
+        push_fixture_word(e, lv + 0x2c, p);
+        push_fixture_word(e, rv + 0x2c, p);
         p
     };
 
@@ -400,36 +366,39 @@ fn build_corridor_fixture(e: &mut Engine, this: u32) {
     let v_goal = make_vert(e, POINTS[5], POINTS[5], 3);
 
     for v in [v_start, vl1, vl2, v_goal] {
-        push_word(e, this + LEFT_VERTS, v);
+        push_fixture_word(e, this + LEFT_VERTS, v);
     }
     for v in [v_start, vr1, vr2, v_goal] {
-        push_word(e, this + RIGHT_VERTS, v);
+        push_fixture_word(e, this + RIGHT_VERTS, v);
     }
 
     let lb0 = make_bounds(e, v_start, vl1, 1, 0);
     let lb1 = make_bounds(e, vl1, vl2, 0, 1);
     let lb2 = make_bounds(e, vl2, v_goal, 1, 2);
     for b in [lb0, lb1, lb2] {
-        push_word(e, this + LEFT_EDGES, b);
+        push_fixture_word(e, this + LEFT_EDGES, b);
     }
 
     let rb0 = make_bounds(e, v_start, vr1, 1, 0);
     let rb1 = make_bounds(e, vr1, vr2, 1, 1);
     let rb2 = make_bounds(e, vr2, v_goal, 1, 2);
     for b in [rb0, rb1, rb2] {
-        push_word(e, this + RIGHT_EDGES, b);
+        push_fixture_word(e, this + RIGHT_EDGES, b);
     }
 
     let p0 = make_path(e, vl1, vr1, lb0, rb0, 0, 1, 0.9125);
     let p1 = make_path(e, vl1, vr2, lb0, rb1, 1, 2, 0.84375);
     let p2 = make_path(e, vl2, vr2, lb1, rb1, 2, 3, 0.78125);
     for p in [p0, p1, p2] {
-        push_word(e, this + PATH_EDGES, p);
+        push_fixture_word(e, this + PATH_EDGES, p);
     }
 }
 
 fn with_all_smoother_families(d: Diff) -> Diff {
-    d.family_with_doubles(&pathing::PATHING)
+    d.control_words(ROUNDING_BY_THREAD)
+        .translation_calls_plainly(&[0x0040_19d0, 0x006e_8f80])
+        .family(&engine_typed::crt::CRT)
+        .family_with_doubles(&pathing::PATHING)
         .family(&leaf::LEAVES)
         .family_with_doubles(&ai::AI)
         .family_with_doubles(&animation::ANIMATION)
@@ -542,7 +511,10 @@ fn smoother_small_helpers_and_allocators() {
     ))
     .family(&pathing::PATHING)
     .inputs(&[Input::Of(&[0, 1])])
-    .setup(|e, _| vec![alloc_filled(e, 0x1c)])
+    .setup(|e, _| {
+        setup_small_alloc_world(e, true);
+        vec![alloc_filled(e, 0x1c)]
+    })
     .run()
     .assert_same();
 
@@ -567,7 +539,10 @@ fn smoother_small_helpers_and_allocators() {
     .family(&pathing::PATHING)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1])])
-    .setup(|e, _| vec![alloc_filled(e, 0x58)])
+    .setup(|e, _| {
+        setup_small_alloc_world(e, true);
+        vec![alloc_filled(e, 0x58)]
+    })
     .run()
     .assert_same();
 
@@ -598,7 +573,10 @@ fn smoother_solution_appends() {
     .setup(|e, c| {
         init_smoother_world(e);
         let this = make_smoother(e);
-        vec![this, c.word(0)]
+        let loc = alloc_filled(e, 0x28);
+        set_pt(e, loc + 4, POINTS[2]);
+        e.mem.set_u32(loc + 0x10, c.word(0));
+        vec![this, loc]
     })
     .run()
     .assert_same();
@@ -640,18 +618,34 @@ fn smoother_corridor_building() {
         0x006e_dd30,
         unplaced_a_011::add_first_edge(Ptr, u32, u32)
     )))
-    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
-    .setup(|e, _| {
+    .setup(|e, c| {
         init_smoother_world(e);
         let this = make_smoother(e);
         add_search_rec(e, this, TRIANGLES, 0x300, 0, 0);
         add_search_rec(e, this, TRIANGLES, 0x300, 1, 0);
         add_search_rec(e, this, EDGES, 0x200, 1, 0x12);
+        if c.word(0) != 0 {
+            // The first accessor can replace the triangle array before the mesh read.
+            let initial = e.mem.u32(this + TRIANGLES);
+            let replacement = alloc_filled(e, 0x10);
+            e.mem.set_u32(this + TRIANGLES, replacement);
+            let data = alloc_filled(e, 0x28);
+            e.mem.set_u32(replacement + 4, data);
+            e.mem.set_u32(replacement + 8, 0);
+            add_search_rec(e, this, TRIANGLES, 0x340, 3, 0);
+            add_search_rec(e, this, TRIANGLES, 0x340, 4, 0);
+            e.mem.set_u32(this + TRIANGLES, initial);
+            e.register_double(0x006d_ad90, move |e, a| {
+                assert_eq!(a[0], e.mem.u32(this + TRIANGLES));
+                e.mem.set_u32(this + TRIANGLES, replacement);
+                (e.mem.u32(a[0] + 4) + 0x14 * a[1]).into_ret()
+            });
+        }
         let v0 = alloc_filled(e, 0x40);
         set_pt(e, v0, POINTS[0]);
-        push_word(e, this + LEFT_VERTS, v0);
-        push_word(e, this + RIGHT_VERTS, v0);
+        push_fixture_word(e, this + LEFT_VERTS, v0);
+        push_fixture_word(e, this + RIGHT_VERTS, v0);
         vec![this, make_pt(e, POINTS[1]), make_pt(e, POINTS[2])]
     })
     .run()
@@ -662,7 +656,6 @@ fn smoother_corridor_building() {
         entry!(0x006e_e390, unplaced_a_011::add_right_vertex(Ptr, u32, u32)),
     ] {
         with_all_smoother_families(Diff::new(side_entry))
-            .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 init_smoother_world(e);
@@ -692,7 +685,6 @@ fn smoother_corridor_building() {
         0x006e_d850,
         unplaced_a_011::build_corridor_lists(Ptr)
     )))
-    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -817,7 +809,6 @@ fn smoother_shrinking_and_validation() {
         0x006f_0050,
         unplaced_a_011::place_open_shrunk_vertex(Ptr, Ptr, Ptr, u32, u32, Ptr, Ptr, Ptr) -> u8
     )))
-    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -826,7 +817,7 @@ fn smoother_shrinking_and_validation() {
         e.register_double(0x006b_7770, |_, a| (a[0] + 0x20).into_ret());
         let clear = mode != 0;
         e.register_double(0x006d_7350, move |e, a| {
-            set_pt(e, a[2], [7.375, -2.625, 1.125]);
+            set_pt(e, a[2] + 4, [7.375, -2.625, 1.125]);
             clear.into_ret()
         });
         let los_count = Rc::new(Cell::new(0u32));
@@ -855,7 +846,6 @@ fn smoother_shrinking_and_validation() {
         0x006e_f0c0,
         unplaced_a_011::shrink_vertex(Ptr, u32, f32, u8) -> u32
     )))
-    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -905,7 +895,7 @@ fn smoother_shrinking_and_validation() {
                 let verts = read_words(e, this + if left != 0 { LEFT_VERTS } else { RIGHT_VERTS });
                 let extra = alloc_filled(e, 0x40);
                 set_pt(e, extra, [5.125, 0.375, 0.0]);
-                push_word(
+                push_fixture_word(
                     e,
                     this + if left != 0 { LEFT_VERTS } else { RIGHT_VERTS },
                     extra,
@@ -925,7 +915,6 @@ fn smoother_shrinking_and_validation() {
         0x006e_ef80,
         unplaced_a_011::shrink_all_vertices(Ptr)
     )))
-    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0.375f32.to_bits(), 0.73125f32.to_bits()])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -946,7 +935,6 @@ fn smoother_shrinking_and_validation() {
         0x006e_fd80,
         unplaced_a_011::check_bounds_edge_clearance(Ptr, u32, u32, u8) -> u8
     )))
-    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -1008,7 +996,14 @@ fn smoother_shrinking_and_validation() {
             }
             resolve_ok.into_ret()
         });
-        e.register_double(0x006c_f4c0, |_, _| 0u32.into_ret());
+        e.register_double(0x006c_f4c0, |e, a| {
+            let n = e.mem.u32(a[0] + 8);
+            let mut record = [0; 12];
+            e.mem.read(a[1], &mut record);
+            e.mem.write(e.mem.u32(a[0] + 4) + 12 * n, &record);
+            e.mem.set_u32(a[0] + 8, n + 1);
+            n.into_ret()
+        });
         e.register_double(0x006d_7490, |_, _| false.into_ret());
         let seg_count = Rc::new(Cell::new(0u32));
         e.register_double(0x0069_6540, move |_, _| {
@@ -1048,7 +1043,6 @@ fn smoother_edge_points_water_straighten_and_avoidance() {
         0x006f_03a0,
         unplaced_a_011::compute_path_edge_centers(Ptr)
     )))
-    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, _| {
         init_smoother_world(e);
@@ -1063,7 +1057,6 @@ fn smoother_edge_points_water_straighten_and_avoidance() {
         0x006f_0450,
         unplaced_a_011::compute_best_edge_points(Ptr)
     )))
-    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -1072,11 +1065,11 @@ fn smoother_edge_points_water_straighten_and_avoidance() {
         let mode = c.word(0);
         // Weight sign variations.
         let weight = if (mode & 1) == 0 {
-            0.3125f64
+            0.3125f32
         } else {
-            -0.4375f64
+            -0.4375f32
         };
-        e.register_double(0x0051_b8e0, move |_, _| weight.into_ret());
+        e.mem.set_f32(e.mem.u32(this + 4) + 0x88, weight);
         match mode {
             0 => {}
             1 => {
@@ -1120,7 +1113,6 @@ fn smoother_edge_points_water_straighten_and_avoidance() {
         0x006f_0d20,
         unplaced_a_011::mark_and_interpolate_water(Ptr)
     )))
-    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -1137,7 +1129,6 @@ fn smoother_edge_points_water_straighten_and_avoidance() {
             e.mem.set_u32(a[0] + 8, a[1]);
             a[0].into_ret()
         });
-        e.register_double(0x006a_62f0, |e, a| (e.mem.u32(a[0] + 4) + a[1]).into_ret());
         e.register_double(0x006c_f700, |e, a| {
             let buf = e.mem.u32(a[0] + 4);
             let count = e.mem.u32(a[0] + 8);
@@ -1175,19 +1166,23 @@ fn smoother_edge_points_water_straighten_and_avoidance() {
     .run()
     .assert_same();
 
+    let crossings = CallCount::default();
+    let counts = crossings.clone();
     with_all_smoother_families(Diff::new(entry!(
         0x006e_d7d0,
         unplaced_a_011::segment_crosses_edge_range(Ptr, u32, u32, u32, u32) -> u8
     )))
     .inputs(&[Input::Of(&[0, 1, 2])])
-    .setup(|e, c| {
+    .setup(move |e, c| {
         init_smoother_world(e);
         let this = make_smoother(e);
         build_corridor_fixture(e, this);
         let paths = read_words(e, this + PATH_EDGES);
         let second_left = paths[1] + 0x20;
         let mode = c.word(0);
+        let record = counts.expect([2, 3, 0][mode as usize]);
         e.register_double(0x0069_6540, move |_, a| {
+            record();
             (mode == 1 || a[0] != second_left).into_ret()
         });
         let (first, last) = if mode == 2 { (3u32, 2u32) } else { (0, 2) };
@@ -1201,12 +1196,12 @@ fn smoother_edge_points_water_straighten_and_avoidance() {
     })
     .run()
     .assert_same();
+    crossings.assert_complete();
 
     with_all_smoother_families(Diff::new(entry!(
         0x006f_10d0,
         unplaced_a_011::straighten_corridor_path(Ptr)
     )))
-    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -1255,7 +1250,6 @@ fn smoother_avoidance_corridor_and_top_level() {
         0x006f_1bc0,
         unplaced_a_011::point_inside_avoid_circle(Ptr, u32) -> u8
     )))
-    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -1282,49 +1276,55 @@ fn smoother_avoidance_corridor_and_top_level() {
         init_smoother_world(e);
         let this = make_smoother(e);
         build_corridor_fixture(e, this);
-        for p in [POINTS[0], [0.5, 0.125, 0.25], [1.75, -0.25, 0.5], POINTS[5]] {
-            let loc = alloc_filled(e, 0x28);
-            set_pt(e, loc, p);
-            push_word(e, this + STRAIGHTENED_PATH, loc);
+        let buffer = e.mem.u32(this + STRAIGHTENED_PATH + 4);
+        e.mem.set_u32(this + STRAIGHTENED_PATH + 8, 4);
+        for (i, p) in [POINTS[0], [0.5, 0.125, 0.25], [1.75, -0.25, 0.5], POINTS[5]]
+            .into_iter()
+            .enumerate()
+        {
+            set_pt(e, buffer + 0x28 * i as u32 + 4, p);
         }
         vec![this, c.word(0), c.word(1)]
     })
     .run()
     .assert_same();
 
+    let fetches = CallCount::default();
+    let visits = fetches.clone();
     with_all_smoother_families(Diff::new(entry!(
         0x006f_1d30,
         unplaced_a_011::compute_solution_tangents(Ptr)
     )))
-    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
-    .setup(|e, _| {
+    .setup(move |e, c| {
         init_smoother_world(e);
         let this = make_smoother(e);
-        let nodes: Vec<u32> = [
+        let sol = e.mem.u32(this + SOLUTION);
+        let buffer = e.mem.u32(sol + 0x24);
+        for (i, pt) in [
             [-1.375f32, 0.25, 0.125],
             [0.625, 0.875, -0.25],
             [1.875, -0.375, 0.5],
             [3.375, 0.625, 1.125],
         ]
-        .iter()
-        .map(|p| make_pt(e, *p))
-        .collect();
-        let tbl = e.mem.alloc(4 * nodes.len() as u32);
-        for (i, &n) in nodes.iter().enumerate() {
-            e.mem.set_u32(tbl + 4 * i as u32, n);
+        .into_iter()
+        .enumerate()
+        {
+            set_pt(e, buffer + 0x3c * i as u32 + 8, pt);
         }
-        let cnt = nodes.len() as u32;
-        e.register_double(0x008b_6800, move |_, _| cnt.into_ret());
-        e.register_double(0x006e_7970, move |e, a| {
-            e.mem.u32(tbl + 4 * a[1]).into_ret()
+        let n = if c.word(0) == 0 { 2 } else { 4 };
+        e.mem.set_u32(sol + 0x28, n);
+        // Each interior node fetches its own location twice and both neighbours.
+        let record = visits.expect(4 * (n as usize - 2));
+        e.register_double(0x0071_7e50, move |_, a| {
+            record();
+            (a[0] + 4).into_ret()
         });
-        e.register_double(0x0071_7e50, |_, a| a[0].into_ret());
-        e.register_double(0x006b_0570, |_, _| Ret::default());
         vec![this]
     })
     .run()
     .assert_same();
+    fetches.assert_complete();
 
     with_all_smoother_families(Diff::new(entry!(
         0x006f_1ed0,
@@ -1396,7 +1396,6 @@ fn smoother_avoidance_corridor_and_top_level() {
         0x006f_1440,
         unplaced_a_011::apply_obstacle_avoidance(Ptr)
     )))
-    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
         init_smoother_world(e);
@@ -1407,63 +1406,43 @@ fn smoother_avoidance_corridor_and_top_level() {
             return vec![this];
         }
         let obs_list = alloc_filled(e, 0x10);
-        make_word_array(e, obs_list);
-        push_word(e, obs_list, 0);
+        e.mem.set_u32(obs_list + 8, 1);
+        e.mem.set_u32(obs_list + 0xc, 1);
         let obs = alloc_filled(e, 0x24);
         set_pt(e, obs, [0.875, 0.125, 0.0]);
-        e.register_double(0x0069_e390, move |_, _| obs_list.into_ret());
-        e.register_double(0x006a_1400, move |_, _| obs.into_ret());
+        e.mem.set_u32(e.mem.u32(this + 4) + 0x94, obs_list);
+        e.mem.set_u32(obs_list + 4, obs);
         e.register_double(0x004a_7bd0, |_, _| 0.75f64.into_ret());
         e.register_double(0x006f_2d80, |e, a| {
-            make_word_array(e, a[0]);
+            let buffer = alloc_filled(e, 0x10);
+            e.mem.set_u32(a[0] + 4, buffer);
+            e.mem.set_u32(a[0] + 8, 0);
+            e.mem.set_u32(a[0] + 0xc, 1);
             a[0].into_ret()
         });
         e.register_double(0x006f_2d20, |e, a| {
-            let n = alloc_filled(e, 0x10);
-            for w in 0..4u32 {
-                let v = e.mem.u32(a[1] + 4 * w);
-                e.mem.set_u32(n + 4 * w, v);
-            }
-            push_word(e, a[0], n);
+            let mut item = [0; 0x10];
+            e.mem.read(a[1], &mut item);
+            e.mem.write(e.mem.u32(a[0] + 4), &item);
+            e.mem.set_u32(a[0] + 8, 1);
             0u32.into_ret()
-        });
-        e.register_double(0x0055_8dd0, |e, a| {
-            let buf = e.mem.u32(a[0] + 4);
-            e.mem.u32(buf + 4 * a[1]).into_ret()
         });
         e.register_double(0x006f_2e40, |_, _| Ret::default());
         e.register_double(0x006d_d0d0, |e, a| {
             let p = get_pt(e, a[1]);
-            set_pt(e, a[0], p);
+            set_pt(e, a[0] + 4, p);
             a[0].into_ret()
         });
-        e.register_double(0x006f_29e0, |e, a| {
-            let buf = e.mem.u32(a[0] + 4);
-            let count = e.mem.u32(a[0] + 8);
-            let first = a[1];
-            let rem = a[2];
-            for i in first..count.saturating_sub(rem) {
-                let v = e.mem.u32(buf + 4 * (i + rem));
-                e.mem.set_u32(buf + 4 * i, v);
-            }
-            e.mem.set_u32(a[0] + 8, count.saturating_sub(rem));
-            Ret::default()
-        });
-        e.register_double(0x006f_28a0, |e, a| {
-            let copy = alloc_filled(e, 0x28);
-            let p = get_pt(e, a[2]);
-            set_pt(e, copy, p);
-            let buf = e.mem.u32(a[0] + 4);
-            let count = e.mem.u32(a[0] + 8);
-            let mut i = count;
-            while i > a[1] {
-                let v = e.mem.u32(buf + 4 * (i - 1));
-                e.mem.set_u32(buf + 4 * i, v);
-                i -= 1;
-            }
-            e.mem.set_u32(buf + 4 * a[1], copy);
-            e.mem.set_u32(a[0] + 8, count + 1);
-            Ret::default()
+        // A012 moves actual 40-byte records in place. Only construction, destruction
+        // and assignment of a record are isolated from the array operations.
+        for addr in [0x006d_00a0, 0x006a_c070] {
+            e.register_double(addr, |_, _| Ret::default());
+        }
+        e.register_double(0x006d_cce0, |e, a| {
+            let mut item = [0; 0x28];
+            e.mem.read(a[1], &mut item);
+            e.mem.write(a[0], &item);
+            a[0].into_ret()
         });
 
         // Straightened path: start outside, middle point inside obstacle, end outside.
@@ -1476,10 +1455,11 @@ fn smoother_avoidance_corridor_and_top_level() {
                 [3.375, 0.0, 0.0],
             ]
         };
-        for p in pts {
-            let loc = alloc_filled(e, 0x28);
-            set_pt(e, loc, p);
-            push_word(e, this + STRAIGHTENED_PATH, loc);
+        let path = this + STRAIGHTENED_PATH;
+        let buffer = e.mem.u32(path + 4);
+        e.mem.set_u32(path + 8, pts.len() as u32);
+        for (i, p) in pts.into_iter().enumerate() {
+            set_pt(e, buffer + 0x28 * i as u32 + 4, p);
         }
 
         let hit = mode != 1;
@@ -1488,31 +1468,32 @@ fn smoother_avoidance_corridor_and_top_level() {
         e.register_double(0x006b_a8c0, move |e, a| {
             let n = tan_calls.get();
             tan_calls.set(n + 1);
-            if mode == 3 && n == 0 {
+            if mode == 3 && n < 2 {
                 return false.into_ret();
             }
-            if mode == 3 && n == 1 {
-                return false.into_ret();
-            }
-            if mode == 7 {
-                // Make second pair shorter than first pair.
-                set_pt(e, a[3], [0.5, 2.5, 0.0]);
-                set_pt(e, a[4], [0.5, -0.5, 0.0]);
+            // Opposite signs of Y identify the two detours at both ends.
+            if n == 0 {
+                set_pt(e, a[3], [0.5, 0.875, 0.125]);
+                set_pt(e, a[4], [0.5, -1.75, -0.25]);
             } else {
-                set_pt(e, a[3], [0.5, 0.875, 0.0]);
-                set_pt(e, a[4], [0.5, -1.75, 0.0]);
+                let (lower, upper) = if mode == 7 {
+                    (-1.625, 2.5)
+                } else {
+                    (-0.5, 1.0)
+                };
+                set_pt(e, a[3], [1.5, lower, -0.25]);
+                set_pt(e, a[4], [1.5, upper, 0.125]);
             }
             true.into_ret()
         });
-        let fit_calls = Rc::new(Cell::new(0u32));
-        e.register_double(0x006b_9cf0, move |_, _| {
-            let n = fit_calls.get();
-            fit_calls.set(n + 1);
+        e.register_double(0x006b_9cf0, move |e, a| {
+            // A rejected point may be tested against several triangles.
+            let y = e.mem.f32(a[3] + 4);
             match mode {
-                4 => false,            // neither side valid -> seg = far
-                5 => n == 0 || n == 3, // first side only (first_near && second_far)
-                6 => n == 1 || n == 2, // second side only (second_near && first_far)
-                _ => true,             // both sides valid -> compare squared lengths
+                4 => false,
+                5 => y > 0.0,
+                6 => y < 0.0,
+                _ => true,
             }
             .into_ret()
         });
@@ -1525,8 +1506,7 @@ fn smoother_avoidance_corridor_and_top_level() {
         0x006e_d530,
         unplaced_a_011::smooth_path(Ptr, u32, u32, u32, Ptr, Ptr, u32, u32, u8) -> u8
     )))
-    .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         init_smoother_world(e);
         let this = make_smoother(e);
@@ -1547,7 +1527,6 @@ fn smoother_avoidance_corridor_and_top_level() {
                 e.mem.set_u32(a[0] + 8, a[1]);
                 a[0].into_ret()
             });
-            e.register_double(0x006a_62f0, |e, a| (e.mem.u32(a[0] + 4) + a[1]).into_ret());
             e.register_double(0x006c_f700, |_, _| u32::MAX.into_ret());
             e.register_double(0x006c_f610, |_, _| Ret::default());
             e.register_double(0x0042_fb00, |_, a| a[0].into_ret());
@@ -1557,7 +1536,7 @@ fn smoother_avoidance_corridor_and_top_level() {
         let bad_nodes = alloc_filled(e, 0x10);
         make_word_array(e, bad_nodes);
         if mode == 2 {
-            push_word(e, bad_nodes, 1);
+            push_fixture_word(e, bad_nodes, 1);
         }
         let req = e.mem.u32(this + 4);
         let tris = e.mem.u32(this + TRIANGLES);

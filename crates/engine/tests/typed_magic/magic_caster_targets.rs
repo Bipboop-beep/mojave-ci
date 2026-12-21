@@ -463,7 +463,6 @@ fn find_targets_applies_the_spell() {
         e.register_double(0x3000_0018, move |_, _| {
             ret(if w & 0x20 != 0 { 7 } else { 0 })
         });
-        const HAS_FLAG: u32 = 0x0040_29d0;
         const SETTING_DURATION: u32 = 0x0063_9b20;
         const ALCHEMY_TYPE: u32 = 0x0118_30cc;
         const ITEM: u32 = 0x0c;
@@ -482,7 +481,7 @@ fn find_targets_applies_the_spell() {
         e.register_double(0x0300_003c, |_, _| st0(0.5));
         e.register_double(0x0300_004c, move |_, _| ret(active));
         e.register_double(0x0300_004d, ok);
-        e.register_double(HAS_FLAG, ok);
+        e.mem.set_u8(alchemy + 0xbc, 6);
         e.register_double(SETTING_DURATION, |_, _| st0(10.0));
         e.register_double(HAS_TOUCH_EFFECT, move |_, _| ret(u32::from(w & 1 != 0)));
         e.register_double(0x00ec_43fb, move |_, a| {

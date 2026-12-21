@@ -1,7 +1,7 @@
 //! Native conversions for the non-pathing files of batch `unplaced-a-011` (`run_0076b6a0`,
 //! `run_0076baa0`, `run_007acb30`, `run_007b52a0`, `run_007b5370`, `run_007cb330`, `run_007d6e60`,
 //! and `run_007d6e90`): hacking-menu chain nodes, `HUDMainMenu` and `StartMenu` constructors,
-//! HUD sorted-list helpers, deleting destructor, string-buffer release, doubly-linked list
+//! HUD sorted-list helpers, deleting destructor, string uppercasing, doubly-linked list
 //! helpers, a global byte getter, and a virtual slot `+0x14` forwarder.
 //!
 //! **Threads and floats.** Part of the `dispatch` family (`Threads::Both`). None of these 20
@@ -21,7 +21,6 @@ const HUD_MAIN_MENU_VTABLE: u32 = 0x0107_2df4;
 const HUD_TIMER_OBJECT: u32 = 0x011f_6394;
 const HUD_START_SAMPLE: u32 = 0x011d_96ac;
 const TES_SINGLETON_011D8A38: u32 = 0x011d_8a38;
-const SET_OWNER_00AA50F0: u32 = 0x00aa_50f0;
 const START_MENU_VTABLE: u32 = 0x0107_6d1c;
 const ENABLED_TRAIT_STR: u32 = 0x0107_0244;
 const START_MENU_GLOBAL: u32 = 0x011d_aab4;
@@ -58,18 +57,12 @@ pub fn hacking_chain_push_and_assign(e: &mut Engine, this: Ptr, other: Ptr) {
         let head = e.mem.u32(this.addr().wrapping_add(0xc));
         e.mem.set_u32(node.wrapping_add(0xc), head);
         e.mem.set_u32(this.addr().wrapping_add(0xc), node);
-        typed_call!(
-            extra_data::FAMILY,
-            0x0041_8900,
-            extra_data::access::sound_handle_copy(e, this.addr(), other.addr())
-        );
-    } else {
-        typed_call!(
-            extra_data::FAMILY,
-            0x0041_8900,
-            extra_data::access::sound_handle_copy(e, this.addr(), other.addr())
-        );
     }
+    typed_call!(
+        extra_data::FAMILY,
+        0x0041_8900,
+        extra_data::access::sound_handle_copy(e, this.addr(), other.addr())
+    );
 }
 
 // Typed from 0076b780
@@ -300,7 +293,11 @@ pub fn hud_member_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0045_7fe0,
         game_update::readers::ticks(e)
     );
-    e.call(SET_OWNER_00AA50F0, &args![this, value]);
+    typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_50f0,
+        crate::bs_core::timer_state::fn_00aa50f0(e, this, value)
+    );
     this
 }
 

@@ -162,7 +162,6 @@ const FOREIGN: &[u32] = &[
     EXTRA_GET_ITEM_DROPPER,
     FORM_FLAG_800,
     FORM_FLAG_20,
-    LIST_ITEM_TILE,
     GET_FLOAT_TRAIT,
     WORD_AT_FOUR,
     ITEM_OBJECT,
@@ -2564,12 +2563,23 @@ fn prepare_remove_all_deletes_the_items_and_their_tiles(e: &mut Engine, stage: u
     args![this].to_vec()
 }
 
+/// A tile with one child in the pointer list at +4.
+fn tile_with_list_item(e: &mut Engine, item: u32) -> u32 {
+    let parent = e.mem.alloc(0x10);
+    let node = e.mem.alloc(0xc);
+    e.mem.set_u32(node + 8, item);
+    e.mem.set_u32(parent + 4, node);
+    e.mem.set_u32(parent + 8, node);
+    e.mem.set_u32(parent + 0xc, 1);
+    parent
+}
+
 fn prepare_init_func_marks_worn_items_and_counts(e: &mut Engine) -> Vec<u32> {
     let marker = e.mem.alloc(4);
     e.mem.set_u32(marker, 0x880);
     answer(e, ITEM_GET_WORN, 1);
     answer(e, LIST_ITEM_TILE_INIT, marker);
-    answer(e, LIST_ITEM_TILE, marker);
+    let parent = tile_with_list_item(e, 0x880);
     answer(e, WORD_AT_FOUR, 3);
     answer(e, ITEM_FULL_NAME, 0x7100);
     answer(e, TILE_GET_STRING, 0x7200);
@@ -2583,7 +2593,7 @@ fn prepare_init_func_marks_worn_items_and_counts(e: &mut Engine) -> Vec<u32> {
             SET_FLOAT_TRAIT,
         ],
     );
-    args![0x600u32, 0x7000u32].to_vec()
+    args![parent, 0x7000u32].to_vec()
 }
 
 fn prepare_set_filter_mode_title_upper_cases_and_writes(e: &mut Engine, stage: u32) -> Vec<u32> {
@@ -2970,6 +2980,7 @@ fn prepare_update_highlight_box_pos_follows_the_highlighted_tile(e: &mut Engine)
 fn prepare_take_all_moves_an_item_and_checks_a_pickpocket(e: &mut Engine, stage: u32) -> Vec<u32> {
     engine(e);
     let this = new_menu(e);
+    let parent = tile_with_list_item(e, 0x6100);
     let player = reference(e, 0x0f19_0000, true);
     e.set_global(PLAYER, player);
     let container = reference(e, 0x0f11_0000, true);
@@ -2977,20 +2988,17 @@ fn prepare_take_all_moves_an_item_and_checks_a_pickpocket(e: &mut Engine, stage:
     e.mem.set_u32(this + 0x74, container);
     e.mem.set_u32(this + 0x80, 2);
     e.mem.set_u32(this + 0x84, 5);
-    let shown = e.mem.alloc(4);
-    e.mem.set_u32(shown, 0x6100);
-    e.register_double(LIST_ITEM_TILE, move |_, _| shown.into_ret());
     e.register_double(WORD_AT_FOUR, |_, _| 3u32.into_ret());
     e.register_double(ITEM_OBJECT, |_, _| 0x7300u32.into_ret());
 
     e.register_double(FLOAT_TO_INT, |_, _| 4u32.into_ret());
     if stage == 0 {
-        return args![0x6000u32, 0x7200u32].to_vec();
+        return args![parent, 0x7200u32].to_vec();
     }
 
-    e.call(0x0075_da60, &args![0x6000u32, 0x7200u32]);
+    e.call(0x0075_da60, &args![parent, 0x7200u32]);
 
-    args![0x6000u32, 0x7200u32].to_vec()
+    args![parent, 0x7200u32].to_vec()
 }
 
 fn prepare_take_all_returns_a_dropped_item_and_skips_a_disabled_one(
@@ -2999,6 +3007,7 @@ fn prepare_take_all_returns_a_dropped_item_and_skips_a_disabled_one(
 ) -> Vec<u32> {
     engine(e);
     let this = new_menu(e);
+    let parent = tile_with_list_item(e, 0);
     let player = reference(e, 0x0f12_0000, true);
     e.set_global(PLAYER, player);
     e.mem.set_u32(this + 0x80, 1);
@@ -3008,16 +3017,14 @@ fn prepare_take_all_returns_a_dropped_item_and_skips_a_disabled_one(
     e.register_double(FIRST_WORD_ADDRESS, move |_, _| extra_slot.into_ret());
     e.register_double(EXTRA_GET_ITEM_DROPPER, |_, _| 0x7600u32.into_ret());
     if stage == 0 {
-        return args![0x6000u32, 0x7200u32].to_vec();
+        return args![parent, 0x7200u32].to_vec();
     }
 
-    e.call(0x0075_da60, &args![0x6000u32, 0x7200u32]);
+    e.call(0x0075_da60, &args![parent, 0x7200u32]);
 
     e.register_double(FORM_FLAG_20, |_, _| 1u32.into_ret());
-    let shown = e.mem.alloc(4);
-    e.register_double(LIST_ITEM_TILE, move |_, _| shown.into_ret());
     e.register_double(GET_FLOAT_TRAIT, |_, _| float_ret(128.0));
-    args![0x6000u32, 0x7200u32].to_vec()
+    args![parent, 0x7200u32].to_vec()
 }
 
 fn prepare_repairable_stack_and_group(e: &mut Engine, stage: u32) -> Vec<u32> {
@@ -3489,10 +3496,8 @@ fn prepare_item_select_callback_moves_the_item(e: &mut Engine) -> Vec<u32> {
     e.set_global(CURRENT_ITEM, 0x7000u32);
     e.set(this, ContainerMenu::eContainerMode, 1);
     e.set(this, ContainerMenu::plbCurrListbox, me_addr + 0x98);
-    let tile_slot = e.mem.alloc(4);
-    e.mem.set_u32(tile_slot, 0x880);
-    answer(e, LIST_GET_TILE_FOR, 0x600);
-    answer(e, LIST_ITEM_TILE, tile_slot);
+    let parent = tile_with_list_item(e, 0x880);
+    answer(e, LIST_GET_TILE_FOR, parent);
     answer_st0(e, GET_FLOAT_TRAIT, 1.0);
     e.set_global(DISABLED_VALUE, 0.5f64);
     answer(e, ITEM_OBJECT, 0x7100);
@@ -3538,9 +3543,8 @@ fn prepare_item_select_callback_refuses_a_disabled_tile(e: &mut Engine) -> Vec<u
     let this = container(e);
     e.set_global(CURRENT_ITEM, 0x7000u32);
     e.set(this, ContainerMenu::eContainerMode, 1);
-    let tile_slot = e.mem.alloc(4);
-    answer(e, LIST_GET_TILE_FOR, 0x600);
-    answer(e, LIST_ITEM_TILE, tile_slot);
+    let parent = tile_with_list_item(e, 0);
+    answer(e, LIST_GET_TILE_FOR, parent);
     answer_st0(e, GET_FLOAT_TRAIT, 0.5);
     e.set_global(DISABLED_VALUE, 0.5f64);
     args![3i32].to_vec()

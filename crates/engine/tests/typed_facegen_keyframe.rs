@@ -42,8 +42,7 @@ const OTHER_GET_TIME: u32 = TEST + 0x810;
 const OTHER_SET_TIME: u32 = TEST + 0x814;
 const OTHER_SET_TYPE: u32 = TEST + 0x818;
 const OTHER_RESET: u32 = TEST + 0x81c;
-/// The list's doubles.
-const LIST_ITEM: u32 = 0x007b_5370;
+/// Adds an item to the list.
 const LIST_ADD: u32 = 0x004e_d8c0;
 
 fn ret(eax: u32) -> Ret {
@@ -61,7 +60,6 @@ impl Keyframes for Diff {
     fn keyframes(self) -> Diff {
         self.family(&facegen::FACEGEN)
             .family(&leaf::LEAVES)
-            .goes_by_address(&[LIST_ITEM])
             .allow_nan_payloads()
             .max_cases(160)
             .max_calls(20_000)
@@ -173,8 +171,7 @@ fn stand_ins(e: &mut Engine) {
         }
         ret(0)
     });
-    // The list: its head item's slot is its first word; an add keeps the item and counts it.
-    e.register(LIST_ITEM, |_, a| ret(a[0]));
+    // Append records the item and advances the count.
     e.register(LIST_ADD, |e, a| {
         let item = e.mem.u32(a[1]);
         e.mem.set_u32(a[0] + 4, item);
@@ -396,6 +393,7 @@ fn keyframe_add_to_list() {
         keyframe::add_to_list(Ptr<_>, u32) -> bool
     ))
     .keyframes()
+    .family(&engine_typed::dispatch::DISPATCH)
     .inputs(&[
         // The list: none, empty, its head of this type, of another type, a single keyframe,
         // a null head item.
@@ -423,7 +421,10 @@ fn keyframe_add_to_list() {
                 4 => keyframe_of(e, SINGLE_VTABLE, 2, 3, 0, 0),
                 _ => 0,
             };
-            e.mem.set_u32(list, head);
+            let node = e.mem.alloc(0xc);
+            e.mem.set_u32(node + 8, head);
+            e.mem.set_u32(list, node);
+            e.mem.set_u32(list + 4, node);
             e.mem.set_u32(list + 8, 1);
         }
         e.mem.set_u32(FAIL_NEW, case.word(4));
