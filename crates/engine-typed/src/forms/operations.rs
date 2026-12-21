@@ -4214,7 +4214,11 @@ pub fn bgs_quest_perk_entry_save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(0x0050_3210, &args![base + FIELD_8]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3210,
+            crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(base + FIELD_8))
+        );
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -4232,7 +4236,11 @@ pub fn bgs_quest_perk_entry_save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(0x0050_3210, &args![base + FIELD_8]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3210,
+            crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(base + FIELD_8))
+        );
     }
     e.mem.set_u32(base + FIELD_8, quest);
     engine_core::typed_call!(

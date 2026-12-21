@@ -2897,7 +2897,11 @@ pub fn tvm_deleteitem_invoke_offset(e: &mut Engine, this: Ptr) {
 // Typed from 004eddb0
 pub fn destruct(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     {
-        e.call(0x004e_dc60, &args![this]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004e_dc60,
+            crate::scene::unplaced_a_004::texture_type_array_destruct(e, crate::word_as(this))
+        );
         if (flags & 1) != 0 {
             engine_core::typed_call!(
                 crate::draw_f::FAMILY,
@@ -2934,7 +2938,11 @@ pub fn destruct_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Typed from 004ede10
 pub fn destruct_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     {
-        e.call(0x004e_dcc0, &args![this]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004e_dcc0,
+            crate::scene::unplaced_a_004::filter_mode_array_destruct(e, crate::word_as(this))
+        );
         if (flags & 1) != 0 {
             engine_core::typed_call!(
                 crate::draw_f::FAMILY,

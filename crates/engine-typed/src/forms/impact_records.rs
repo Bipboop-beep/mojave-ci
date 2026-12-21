@@ -514,7 +514,6 @@ const POINT3_EMPTY_CONSTRUCTOR: u32 = 0x0068_15c0;
 const POINT3_SCALED: u32 = 0x004a_3760;
 const POINT_MAP_NEXT: u32 = 0x004b_9bf0;
 const POINT_MAP_SET_AT: u32 = 0x004b_9a20;
-const POINT_NEAR_NODE: u32 = 0x004b_61d0;
 const PRINT_ERROR: u32 = 0x005b_5e40;
 const PROCESS_GET_WEAPON_NODE_SLOT: u32 = 0x190;
 const QUAD_BOX_INDICES: [u16; 72] = [
@@ -1047,9 +1046,11 @@ fn expel_from_node(e: &mut Engine, this: Ptr<TesObjectWeap>, actor: Ptr, node: u
         crate::draw::packet::world_translate(e, crate::word_as(node))
     );
     let [x, y, z] = vector_words(e, position);
-    if !e
-        .call(POINT_NEAR_NODE, &args![x, y, z, camera, range])
-        .bool()
+    if engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_61d0,
+        crate::scene::unplaced_a_004::test_point_in_frustum(e, x, y, z, camera, range)
+    ) == 0
     {
         near = false;
     }
@@ -3787,7 +3788,11 @@ pub fn bgs_destructible_object_form_save(e: &mut Engine, this: Ptr<BGSDestructib
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
-        e.call(0x0050_3210, &args![header]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3210,
+            crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(header))
+        );
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -3805,7 +3810,11 @@ pub fn bgs_destructible_object_form_save(e: &mut Engine, this: Ptr<BGSDestructib
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
-        e.call(0x0050_3210, &args![header]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3210,
+            crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(header))
+        );
     }
     e.mem.free(header);
 
@@ -3968,7 +3977,11 @@ pub fn bgs_destructible_object_form_load_chunk(
                 )
             ) != 0
             {
-                e.call(0x0050_3210, &args![header]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_3210,
+                    crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(header))
+                );
             }
             let health = e.mem.u32(header);
             e.set(data, DestructibleObjectData::iHealth, health);

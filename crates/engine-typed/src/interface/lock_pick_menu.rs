@@ -152,7 +152,6 @@ const CONTROLLER_MANAGER_TYPE: u32 = 0x011f_36ac;
 const GET_SEQUENCE_BY_NAME: u32 = 0x0047_a520;
 // The 3D camera's callees and data.
 const SCENE_SLOT_FAR: u32 = 0x100;
-const CAMERA_SET_ASPECT: u32 = 0x0050_7700;
 const SCREEN_WIDTH_OVERRIDE_SET: u32 = 0x011f_9426;
 const SCREEN_WIDTH_OVERRIDE: u32 = 0x011f_9434;
 /// The renderer's width and height words (`004dc1f0`, `004dc200`).
@@ -163,7 +162,6 @@ const FOV_SETTING: u32 = 0x0120_3150;
 const FRUSTUM_SCALE: u32 = 0x0101_6264;
 const HALF_70C80: u32 = 0x0107_0c80;
 // The sweet spot's callees and data.
-const RANDOM_FLOAT: u32 = 0x004d_ff60;
 const SWEET_SPOT_TEMPLATE: u32 = 0x0107_4648;
 const SPOT_COLOR_SCALE: u32 = 0x0101_e568;
 const COLOR_SCALE: u32 = 0x0053_2f60;
@@ -1741,7 +1739,15 @@ pub fn lock_pick_menu_create_3d_camera(e: &mut Engine, _this: Ptr) -> u32 {
             x87_load32(e.mem.u32(frustum + 0x14)),
             x87_m32(e.mem.u32(frustum + 0x10)),
         ));
-        e.call(CAMERA_SET_ASPECT, &args![camera, x87_quiet_bits(ratio)]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_7700,
+            crate::forms::unplaced_a_004::set_float_fc(
+                e,
+                crate::word_as(camera),
+                crate::word_as(x87_quiet_bits(ratio))
+            )
+        );
         let width = if e.global::<u8>(SCREEN_WIDTH_OVERRIDE_SET) != 0 {
             e.global::<i32>(SCREEN_WIDTH_OVERRIDE)
         } else {
@@ -1959,7 +1965,11 @@ pub fn lock_pick_menu_create_sweet_spot(e: &mut Engine, this: Ptr) {
                 crate::forms::methods::bgsdestructibleobjectform_initialize_globals(e)
             )
             .addr();
-            let random = e.call(RANDOM_FLOAT, &args![generator]).f64();
+            let random = f64::from(engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004d_ff60,
+                crate::scene::unplaced_a_004::rng_unit(e, crate::word_as(generator))
+            ));
             e.mem
                 .set_u32(base + SWEET_SPOT, x87_store32(x87_mul(random, width)));
             let spot = tile_at(e, base, 14);

@@ -1422,9 +1422,8 @@ const SPELL_ARGUMENT: u32 = 0x0102_1d84;
 const MODIFIER_DEFAULT: u32 = 0x011c_9750;
 const SET_COLOR_A: u32 = 0x00b8_b540;
 const SET_COLOR_B: u32 = 0x00b8_b610;
-/// The two-float point operators: `004e8880` (`this - other`) and `004dfe30` (`this + other`).
+/// The two-float point subtraction operator (`this - other`).
 const POINT2_SUBTRACT: u32 = 0x004e_8880;
-const POINT2_ADD: u32 = 0x004d_fe30;
 /// The `double` 0.5 the position is compared with.
 const HALF_DOUBLE: u32 = 0x0101_1588;
 
@@ -1786,12 +1785,17 @@ pub fn blend_modifiers(
                 &args![slot(0x130), x87_quiet_bits(position), difference],
             )
             .u32();
-        let sum = e
-            .call(
-                POINT2_ADD,
-                &args![mine_point, slot(0x138), scaled_difference],
+        let sum = engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004d_fe30,
+            crate::scene::unplaced_a_004::point2_add(
+                e,
+                crate::word_as(mine_point),
+                crate::word_as(slot(0x138)),
+                crate::word_as(scaled_difference)
             )
-            .u32();
+        )
+        .addr();
         let x = e.mem.u32(sum);
         let y = e.mem.u32(sum + 4);
         e.mem.set_u32(point, x);
@@ -1903,12 +1907,17 @@ pub fn blend_modifiers(
                 &args![slot(0x158), x87_quiet_bits(position), difference],
             )
             .u32();
-        let sum = e
-            .call(
-                POINT2_ADD,
-                &args![mine_pair, slot(0x160), scaled_difference],
+        let sum = engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004d_fe30,
+            crate::scene::unplaced_a_004::point2_add(
+                e,
+                crate::word_as(mine_pair),
+                crate::word_as(slot(0x160)),
+                crate::word_as(scaled_difference)
             )
-            .u32();
+        )
+        .addr();
         let x = e.mem.u32(sum);
         let y = e.mem.u32(sum + 4);
         e.mem.set_u32(pair, x);
@@ -3978,13 +3987,21 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
                 continue;
             }
             e.mem.set_f32(height, 0.0);
-            let jitter = narrow(e.call(0x004d_fea0, &args![]).f64());
+            let jitter = narrow(f64::from(engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004d_fea0,
+                crate::scene::unplaced_a_004::random_signed_unit(e)
+            )));
             let px = narrow(
                 f64::from(jitter) * f64::from(e.mem.f32(entry + 8))
                     + f64::from(e.mem.f32(position)),
             );
             e.mem.set_f32(position, px);
-            let jitter = narrow(e.call(0x004d_fea0, &args![]).f64());
+            let jitter = narrow(f64::from(engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004d_fea0,
+                crate::scene::unplaced_a_004::random_signed_unit(e)
+            )));
             let py = narrow(
                 f64::from(jitter) * f64::from(e.mem.f32(entry + 8))
                     + f64::from(e.mem.f32(position + 4)),

@@ -52,7 +52,7 @@ pub fn fn_004f8ac0(e: &mut Engine, this: Ptr, text: u32) {
 /// its destructor `004f8bc0` stores): runs the destructor and frees `this`
 /// with `00401030` when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_004f8b90(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_004f8bc0(e, this);
+    e.call(0x004f_8bc0, &args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }

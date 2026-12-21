@@ -126,10 +126,13 @@ pub fn forward_to_member(e: &mut Engine, this: Ptr) {
 // Typed from 0040a0f0
 pub fn forward_to_member_2(e: &mut Engine, this: Ptr) {
     const OFFSET: u32 = 0x9c;
-    const FORWARD_TO_MEMBER_2_TARGET: u32 = 0x0050_3210;
-    e.call(
-        FORWARD_TO_MEMBER_2_TARGET,
-        &args![this.addr().wrapping_add(OFFSET)],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_3210,
+        crate::forms::unplaced_a_004::ammo_swap_data(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET))
+        )
     );
 }
 
@@ -1171,19 +1174,19 @@ pub fn screensplatter_forward(e: &mut Engine, this: Ptr) {
 
 // Typed from 004ebb30
 pub fn teswater_forward_effect_param_first_member_destruct(e: &mut Engine, this: u32) {
-    const TESWATER_FORWARD_EFFECT_PARAM_FIRST_MEMBER_DESTRUCT_TARGET: u32 = 0x004e_dc60;
-    e.call(
-        TESWATER_FORWARD_EFFECT_PARAM_FIRST_MEMBER_DESTRUCT_TARGET,
-        &args![this],
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004e_dc60,
+        crate::scene::unplaced_a_004::texture_type_array_destruct(e, crate::word_as(this))
     );
 }
 
 // Typed from 004ebb50
 pub fn teswater_forward_effect_param_second_member_destruct(e: &mut Engine, this: u32) {
-    const TESWATER_FORWARD_EFFECT_PARAM_SECOND_MEMBER_DESTRUCT_TARGET: u32 = 0x004e_dcc0;
-    e.call(
-        TESWATER_FORWARD_EFFECT_PARAM_SECOND_MEMBER_DESTRUCT_TARGET,
-        &args![this],
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004e_dcc0,
+        crate::scene::unplaced_a_004::filter_mode_array_destruct(e, crate::word_as(this))
     );
 }
 
@@ -1224,12 +1227,15 @@ pub fn tesweatherlist_forward_to_member(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 004f93a0
 pub fn bgs_addon_node_deleting_destructor_thunk(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const BASE_ADJUSTMENT: u32 = 0x30;
-    const BGS_ADDON_NODE_DELETING_DESTRUCTOR_THUNK_TARGET: u32 = 0x004f_8b90;
-    e.call(
-        BGS_ADDON_NODE_DELETING_DESTRUCTOR_THUNK_TARGET,
-        &args![this.addr().wrapping_sub(BASE_ADJUSTMENT), flags],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_8b90,
+        crate::forms::unplaced_a_004::addon_node_deleting_destructor(
+            e,
+            crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)),
+            crate::word_as(flags)
+        )
     )
-    .ptr()
 }
 
 // Typed from 004f9c90

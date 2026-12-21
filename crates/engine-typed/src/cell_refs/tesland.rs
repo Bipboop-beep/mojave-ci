@@ -119,7 +119,6 @@ const SETTING_GET_FLOAT_ADDRESS: u32 = 0x0040_3e20;
 const PROPERTY_SET_MODE: u32 = 0x0043_9360;
 const FORM_SET_FORM_TYPE: u32 = 0x004f_15a0;
 const CELL_QUADRANT_TEST: u32 = 0x0054_4590;
-const SWAP_WORD: u32 = 0x0050_3210;
 const OWNER_CAN_LOCK_SLOT: u32 = 0x8c;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xf8;
 const ROOT_SET_WORLD_TRANSLATE_SLOT: u32 = 0xb8;
@@ -152,8 +151,6 @@ const MOPP_MEMBER_CONSTRUCT_A: u32 = 0x0062_40d0;
 const PHYSICS_OBJECT_ADD_BODY: u32 = 0x0053_80d0;
 const NODE_DETACH_SLOT: u32 = 0xf0;
 const BORDER_OWNER_SLOT: u32 = 0xe8;
-
-const HAVOK_BASE_CONSTRUCT: u32 = 0x004b_5020;
 
 const TYPE_IS_REFERENCE_KIND: u32 = 0x0055_48a0;
 const CELL_SLOT_REFERENCE_OWNED: u32 = 0x38;
@@ -1944,9 +1941,13 @@ pub fn tes_object_land_load(e: &mut Engine, this: u32, file: u32) -> bool {
                     let from_world_space = typed_call!(FAMILY, 0x0053_4140, fn_00534140(e, this));
                     engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this.wrapping_add(TESObjectLAND::Data.off)), crate::word_as(4u32)); registers file, this.wrapping_add(TESObjectLAND::Data.off), 4u32);
                     if file_needs_swap(e, file) {
-                        e.call(
-                            SWAP_WORD,
-                            &args![this.wrapping_add(TESObjectLAND::Data.off)],
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0050_3210,
+                            crate::forms::unplaced_a_004::ammo_swap_data(
+                                e,
+                                crate::word_as(this.wrapping_add(TESObjectLAND::Data.off))
+                            )
                         );
                     }
                     typed_call!(FAMILY, 0x0053_94c0, fn_005394c0(e, this, false));
@@ -1957,7 +1958,7 @@ pub fn tes_object_land_load(e: &mut Engine, this: u32, file: u32) -> bool {
                         e.with_stack(0x448, |e, buffer| {
                             engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0u32)); registers file, buffer, 0u32);
                             if file_needs_swap(e, file) {
-                                e.call(SWAP_WORD, &args![buffer]);
+                                engine_core::typed_call!(crate::forms::FAMILY, 0x0050_3210, crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(buffer)));
                             }
                             read_height_chunk(e, this, buffer.addr());
                         });
@@ -2305,7 +2306,7 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
                     e.with_stack(4, |e, value| {
                         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(value), crate::word_as(4u32)); registers file, value, 4u32);
                         if file_needs_swap(e, file) {
-                            e.call(SWAP_WORD, &args![value]);
+                            engine_core::typed_call!(crate::forms::FAMILY, 0x0050_3210, crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(value)));
                         }
                         let low_bits = e.mem.u32(value.addr()) & 7;
                         e.mem.set_u32(value.addr(), low_bits);
@@ -2325,7 +2326,7 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
                     e.with_stack(0x448, |e, buffer| {
                         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0x448u32)); registers file, buffer, 0x448u32);
                         if file_needs_swap(e, file) {
-                            e.call(SWAP_WORD, &args![buffer]);
+                            engine_core::typed_call!(crate::forms::FAMILY, 0x0050_3210, crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(buffer)));
                         }
                         read_height_chunk(e, this, buffer.addr());
                     });
@@ -3138,7 +3139,11 @@ pub fn fn_00537b80(e: &mut Engine, this: u32) -> u32 {
 // Typed from 00537bb0
 /// Runs the base constructor `004b5020` and clears +4. Returns `this`.
 pub fn fn_00537bb0(e: &mut Engine, this: u32) -> u32 {
-    e.call(HAVOK_BASE_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_5020,
+        crate::scene::unplaced_a_004::clear_first_word_after_self(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.wrapping_add(4), 0);
     this
 }
@@ -3377,7 +3382,11 @@ pub fn tes_object_land_save(e: &mut Engine, this: u32) {
     );
     let flags_word = this.wrapping_add(TESObjectLAND::Data.off);
     if is_big_endian(e) {
-        e.call(SWAP_WORD, &args![flags_word]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3210,
+            crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(flags_word))
+        );
     }
     typed_call!(
         crate::forms::FAMILY,
@@ -3390,7 +3399,11 @@ pub fn tes_object_land_save(e: &mut Engine, this: u32) {
         )
     );
     if is_big_endian(e) {
-        e.call(SWAP_WORD, &args![flags_word]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3210,
+            crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(flags_word))
+        );
     }
     if e.mem.u32(this.wrapping_add(TESObjectLAND::Data.off)) & FLAG_HEIGHTS != 0 {
         save_heights_and_normals(e, this);
@@ -3523,7 +3536,11 @@ fn save_heights_and_normals(e: &mut Engine, this: u32) {
         e.mem.set_f32(chunk.addr(), base);
         e.mem.write(chunk.addr().wrapping_add(4), &steps);
         if is_big_endian(e) {
-            e.call(SWAP_WORD, &args![chunk]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_3210,
+                crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(chunk))
+            );
         }
         typed_call!(
             crate::forms::FAMILY,
@@ -3536,7 +3553,11 @@ fn save_heights_and_normals(e: &mut Engine, this: u32) {
             )
         );
         if is_big_endian(e) {
-            e.call(SWAP_WORD, &args![chunk]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_3210,
+                crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(chunk))
+            );
         }
     });
     if clamped {

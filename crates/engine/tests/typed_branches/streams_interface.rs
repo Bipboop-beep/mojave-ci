@@ -770,6 +770,7 @@ fn conditions_from_00760b80() {
         0x007f_b150,
         streams::fo_rendered_menu_trigger_burst(Ptr, f32, f32, f32)
     ))
+    .family_with_doubles(&engine_typed::scene::SCENE)
     .family(&INTERFACE)
     .with_paths(
         &[

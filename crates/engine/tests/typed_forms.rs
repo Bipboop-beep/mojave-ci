@@ -15281,11 +15281,6 @@ fn pr_load_world(e: &mut Engine) {
         e.mem.set_u32(a[0] + 0x7c, a[1]);
         ret(0)
     });
-    e.register(0x0050_3210, |e, a| {
-        let w = e.mem.u32(a[0]);
-        e.mem.set_u32(a[0], w.swap_bytes());
-        ret(0)
-    });
     // The data built by address: the vtable, a zero target word, then the words at +8 on.
     fn data_from<const N: u32>(e: &mut Engine, a: &[u32]) -> Ret {
         e.mem.set_u32(a[0], PF_DATA_VTABLE);

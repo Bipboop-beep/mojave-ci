@@ -88,8 +88,6 @@ const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 /// construction, flag and caster, the collector's construction, collection and destruction, the
 /// list's entry, the hit record's construction and the cell's hit, the collision record, the
 /// object of a collidable, the spurt.
-const PLAYER_STATISTIC_STEP: u32 = 0x004e_0330;
-const HIT_EFFECT_VISIBLE: u32 = 0x004b_61d0;
 const RANDOM_ANGLE: u32 = 0x004a_4240;
 const RANDOM_FLOAT: u32 = 0x0047_6b70;
 const DECAL_SCALE_MIN: u32 = 0x004a_40a0;
@@ -589,7 +587,7 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
             crate::forms::entry_conditions::query_random_float(e, crate::word_as(points))
         );
         if points > 0 {
-            e.call(PLAYER_STATISTIC_STEP, &args![points, 0.0f32, 0u32]);
+            engine_core::typed_call!(crate::scene::FAMILY, 0x004e_0330, crate::scene::unplaced_a_004::splatter_add(e, crate::word_as(points), crate::word_as(0.0f32)); words points, 0.0f32, 0u32);
         }
     }
     let armor_hit = target != 0
@@ -887,8 +885,18 @@ fn hit_is_visible(e: &mut Engine, actor: u32, target: u32, position: u32, differ
         crate::forms::methods::tesobjectweap_read_global(e)
     );
     let [x, y, z] = vector_words(e, position);
-    !e.call(HIT_EFFECT_VISIBLE, &args![x, y, z, listener, argument])
-        .bool()
+    !(engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_61d0,
+        crate::scene::unplaced_a_004::test_point_in_frustum(
+            e,
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(z),
+            crate::word_as(listener),
+            crate::word_as(argument)
+        )
+    ) != 0)
 }
 
 /// A float setting's value (`00403e20`: the address of its value, loaded).

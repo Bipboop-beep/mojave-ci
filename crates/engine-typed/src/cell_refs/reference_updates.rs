@@ -3506,7 +3506,15 @@ pub fn tesworldspace_test_region_point_build_xy(e: &mut Engine, this: Ptr, point
                 );
                 while (entries != 0) && (component_list_item(e, entries) != 0) {
                     let candidate = component_list_item(e, entries);
-                    if e.call(0x004f_8360, &args![candidate, probe]).bool() {
+                    if engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x004f_8360,
+                        crate::forms::unplaced_a_004::polygon_contains_point(
+                            e,
+                            crate::word_as(candidate),
+                            crate::word_as(probe)
+                        )
+                    ) {
                         covered = true;
                     }
                     entries = engine_core::typed_call!(

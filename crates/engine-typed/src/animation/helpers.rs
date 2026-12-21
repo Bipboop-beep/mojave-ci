@@ -437,7 +437,15 @@ pub(super) fn delete_when_asked(e: &mut Engine, this: Ptr, flags: u32, size: u32
 pub fn add_on_removed(e: &mut Engine, this: Ptr<Animation>, object: Ptr) {
     let root = held_at_8(e, this.addr());
     if root != 0 {
-        e.call(0x004f_05c0, &args![root, object]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004f_05c0,
+            crate::scene::unplaced_a_004::controllers_clear_object_links(
+                e,
+                crate::word_as(root),
+                crate::word_as(object)
+            )
+        );
     }
 }
 

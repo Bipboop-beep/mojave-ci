@@ -40,8 +40,6 @@ const HIT: u32 = 0x0103_275c;
 const SMALLEST_BOUND_SCALE: u32 = 0x0101_e6ec;
 
 const PARTICLE_SET_NAME: u32 = 0x0068_9920;
-/// `004b6220` (cdecl, three words): a float in `ST0` (the time the creature appears).
-const ANIMATION_TIME: u32 = 0x004b_6220;
 /// The creature's vtable slots: +0x22C (one word, here 0: a byte), +0xC4 (one word, here 1),
 /// +0x100 (no stack words: whether it is an actor), +0x1FC (one word, here 0), +0x260 (no
 /// stack words).
@@ -386,12 +384,16 @@ pub fn summon_start(e: &mut Engine, this: Ptr) {
             crate::animation::anim_object::idle_sequence(e, crate::word_as(particle))
         )
         .addr();
-        let time = e
-            .call(
-                ANIMATION_TIME,
-                &args![animation, SPECIAL_IDLE_SUMMON_EFFECT, HIT],
+        let time = engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_6220,
+            crate::scene::unplaced_a_004::lookup_text_key_time(
+                e,
+                animation,
+                SPECIAL_IDLE_SUMMON_EFFECT,
+                HIT
             )
-            .f64();
+        );
         e.mem.set_u32(base + APPEAR_TIME, x87_store32(time));
     });
     if e.mem.u8(base + CACHED) == 0

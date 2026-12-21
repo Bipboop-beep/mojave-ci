@@ -161,7 +161,7 @@ pub fn fn_004deb30(e: &mut Engine) {
             let screen = e.call(0x0043_c4b0, &[]).u32();
             let width = e.call(0x004d_ee10, &args![screen]).u32();
             let height = e.call(0x004d_ee70, &args![screen]).u32();
-            let aspect = (width as f64 / height as f64) as f32;
+            let aspect = x87_store32(x87_div(f64::from(width), f64::from(height)));
 
             let block = e.call(OBJECT_ALLOCATE, &args![0x114u32]).u32();
             let camera = if block == 0 {
@@ -197,10 +197,13 @@ pub fn fn_004deb30(e: &mut Engine) {
             e.mem.set_f32(frustum + 0x08, top);
             let bottom = fld_copy(e.global::<f32>(MINUS_HALF_0102295C));
             e.mem.set_f32(frustum + 0x0c, bottom);
-            let left = aspect as f64 * e.global::<f64>(MINUS_HALF_01011598);
-            e.mem.set_f32(frustum, left as f32);
-            let right = aspect as f64 * e.global::<f64>(HALF_01011588);
-            e.mem.set_f32(frustum + 0x04, right as f32);
+            let left = x87_store32(x87_mul(
+                x87_load32(aspect),
+                e.global::<f64>(MINUS_HALF_01011598),
+            ));
+            e.mem.set_u32(frustum, left);
+            let right = x87_store32(x87_mul(x87_load32(aspect), e.global::<f64>(HALF_01011588)));
+            e.mem.set_u32(frustum + 0x04, right);
             let far = fld_copy(e.global::<f32>(FAR_01022958));
             e.mem.set_f32(frustum + 0x14, far);
             e.mem.set_f32(frustum + 0x10, 1.0);
@@ -287,7 +290,7 @@ pub fn fn_004def00(e: &mut Engine, fade_time: f32, flag: u8) -> bool {
 pub fn fn_004def20(e: &mut Engine) {
     if e.global::<u8>(ENABLED) != 0 {
         let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, ROOT));
-        fn_004def90(e, Ptr::new(node));
+        e.call(0x004d_ef90, &args![node]);
         e.call(POINTER_ASSIGN, &args![ROOT, 0u32]);
         e.call(POINTER_ASSIGN, &args![CAMERA, 0u32]);
     }
@@ -313,7 +316,7 @@ pub fn fn_004defb0(e: &mut Engine) {
         return;
     }
     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, ROOT));
-    fn_004def90(e, Ptr::new(node));
+    e.call(0x004d_ef90, &args![node]);
     e.set_global(COUNT, 0u32);
     e.set_global(FADE_TIME, 0.0f32);
     e.set_global(FADE_FLAG, 0u8);
@@ -468,50 +471,64 @@ pub fn fn_004df040(e: &mut Engine, count: u32, width_scale: f32, depth_scale: f3
         let matrix = at(0x7c);
         let uv_offset = at(0x50);
         for i in 0..count {
-            let random = fn_004dfea0(e);
-            let x = (random as f64 * e.global::<f32>(WIDTH_RADIUS) as f64) as f32;
-            let random = fn_004dfea0(e);
-            let y = (random as f64 * e.global::<f32>(HEIGHT_RADIUS) as f64) as f32;
+            let random = e.call(0x004d_fea0, &[]).f64();
+            let x = x87_store32(x87_mul(random, x87_m32(e.global::<u32>(WIDTH_RADIUS))));
+            let random = e.call(0x004d_fea0, &[]).f64();
+            let y = x87_store32(x87_mul(random, x87_m32(e.global::<u32>(HEIGHT_RADIUS))));
             typed_call!(
                 leaf::FAMILY,
                 0x0041_6870,
-                leaf::point3_new(e, translation, fld_copy(x), fld_copy(y), 0.0f32)
+                leaf::point3_new(
+                    e,
+                    translation,
+                    f32::from_bits(x87_quiet_bits(x)),
+                    f32::from_bits(x87_quiet_bits(y)),
+                    0.0f32
+                )
             );
 
             let high = float_setting(e, 0x011c_faa0);
             let low = float_setting(e, 0x011c_f9a4);
-            let size = e.call(RANDOM_FLOAT, &args![low, high]).f32();
-            let size = (size as f64 * width_scale as f64) as f32;
+            let size = x87_store32(e.call(RANDOM_FLOAT, &args![low, high]).f64());
+            let size = f32::from_bits(x87_store32(x87_mul(
+                x87_load32(size),
+                x87_m32(width_scale.to_bits()),
+            )));
             let high = float_setting(e, 0x011c_f980);
             let low = float_setting(e, 0x011c_fae0);
-            let mut depth = e.call(RANDOM_FLOAT, &args![low, high]).f32();
+            let depth = x87_store32(e.call(RANDOM_FLOAT, &args![low, high]).f64());
             let high = float_setting(e, 0x011c_f920);
             let low = float_setting(e, 0x011c_eca0);
-            let other_depth = e.call(RANDOM_FLOAT, &args![low, high]).f32();
-            depth = (depth as f64 * depth_scale as f64) as f32;
-            let other_depth = (other_depth as f64 * depth_scale as f64) as f32;
+            let other_depth = x87_store32(e.call(RANDOM_FLOAT, &args![low, high]).f64());
+            let mut depth = f32::from_bits(x87_store32(x87_mul(
+                x87_load32(depth),
+                x87_m32(depth_scale.to_bits()),
+            )));
+            let other_depth = f32::from_bits(x87_store32(x87_mul(
+                x87_load32(other_depth),
+                x87_m32(depth_scale.to_bits()),
+            )));
 
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
-            fn_004dfdd0(e, Ptr::new(matrix));
+            e.call(0x004d_fdd0, &args![matrix]);
             let chance = float_setting(e, 0x011c_efe4);
-            if fn_004dff00(e, chance) {
+            if e.call(0x004d_ff00, &args![chance]).bool() {
                 depth = fld_copy(other_depth);
             }
 
             // Which quarter of the texture: 0.5 when the random value is
             // not above 0.0 (NaN included), else 0.0.
-            let zero: f64 = e.global(ZERO_01012060);
-            let random = fn_004dfea0(e);
-            let u = if random as f64 > zero {
+            let random = e.call(0x004d_fea0, &[]).f64();
+            let u = if random > e.global::<f64>(ZERO_01012060) {
                 0.0
             } else {
-                e.global::<f64>(HALF_01011588) as f32
+                f32::from_bits(x87_store32(e.global::<f64>(HALF_01011588)))
             };
-            let random = fn_004dfea0(e);
-            let v = if random as f64 > zero {
+            let random = e.call(0x004d_fea0, &[]).f64();
+            let v = if random > e.global::<f64>(ZERO_01012060) {
                 0.0
             } else {
-                e.global::<f64>(HALF_01011588) as f32
+                f32::from_bits(x87_store32(e.global::<f64>(HALF_01011588)))
             };
             e.call(
                 POINT2_CONSTRUCT,
@@ -556,20 +573,17 @@ pub fn fn_004df040(e: &mut Engine, count: u32, width_scale: f32, depth_scale: f3
                 }
             }
 
-            let half = fld_copy(e.global::<f32>(HALF_01016248));
-            let quarter_corners = [(half, half), (0.0, half), (half, 0.0), (0.0, 0.0)];
             let uv_base = first.wrapping_mul(8).wrapping_add(uvs);
-            for (j, ((cu, cv), temps)) in quarter_corners.iter().zip(UV_TEMPORARIES).enumerate() {
-                let pair = e
-                    .call(POINT2_CONSTRUCT, &args![at(temps[0]), *cu, *cv])
+            for (j, temps) in UV_TEMPORARIES.into_iter().enumerate() {
+                let half = || fld_copy(e.global::<f32>(HALF_01016248));
+                let cv = if j < 2 { half() } else { 0.0 };
+                let cu = if j % 2 == 0 { half() } else { 0.0 };
+                let pair = e.call(POINT2_CONSTRUCT, &args![at(temps[0]), cu, cv]).u32();
+                let sum = e
+                    .call(0x004d_fe30, &args![pair, at(temps[1]), uv_offset])
                     .u32();
-                let sum = fn_004dfe30(
-                    e,
-                    Ptr::new(pair),
-                    Ptr::new(at(temps[1])),
-                    Ptr::new(uv_offset),
-                );
-                copy_words(e, sum.addr(), uv_base.wrapping_add(8 * j as u32), 2);
+                e.mem
+                    .set_u64(uv_base.wrapping_add(8 * j as u32), e.mem.u64(sum));
             }
             if second_layer(e) {
                 let whole_corners = [(1.0f32, 1.0f32), (0.0, 1.0), (1.0, 0.0), (0.0, 0.0)];
@@ -578,7 +592,8 @@ pub fn fn_004df040(e: &mut Engine, count: u32, width_scale: f32, depth_scale: f3
                     whole_corners.iter().zip(SECOND_UV_TEMPORARIES).enumerate()
                 {
                     let pair = e.call(POINT2_CONSTRUCT, &args![at(temp), *cu, *cv]).u32();
-                    copy_words(e, pair, uv_base.wrapping_add(8 * j as u32), 2);
+                    e.mem
+                        .set_u64(uv_base.wrapping_add(8 * j as u32), e.mem.u64(pair));
                 }
             }
 
@@ -609,16 +624,16 @@ pub fn fn_004df040(e: &mut Engine, count: u32, width_scale: f32, depth_scale: f3
     let shape = new_tri_shape(e, count, positions, uvs, triangles);
     let property = new_property(e);
     let texture = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, TEXTURES + 4));
-    fn_004dfe80(e, Ptr::new(property), 0, Ptr::new(texture));
+    e.call(0x004d_fe80, &args![property, 0u32, texture]);
     let texture = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, TEXTURES));
-    fn_004dfe80(e, Ptr::new(property), 1, Ptr::new(texture));
+    e.call(0x004d_fe80, &args![property, 1u32, texture]);
     attach_shape(e, node, shape, property);
 
     if second_layer(e) {
         let shape = new_tri_shape(e, count, second_positions, second_uvs, second_triangles);
         let property = new_property(e);
         let texture = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, TEXTURES + 8));
-        fn_004dfe80(e, Ptr::new(property), 0, Ptr::new(texture));
+        e.call(0x004d_fe80, &args![property, 0u32, texture]);
         attach_shape(e, node, shape, property);
     }
     Ptr::new(node)
@@ -636,12 +651,12 @@ pub fn fn_004dfdd0(e: &mut Engine, this: Ptr) {
 // Translated from 004dfe30 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Two-float sum: `result = this + other`, componentwise; returns `result`.
 pub fn fn_004dfe30(e: &mut Engine, this: Ptr, result: Ptr, other: Ptr) -> Ptr {
-    let x = e.mem.f32(this.addr());
-    let y = e.mem.f32(this.addr() + 4);
-    let x = (x as f64 + e.mem.f32(other.addr()) as f64) as f32;
-    let y = (y as f64 + e.mem.f32(other.addr() + 4) as f64) as f32;
-    e.mem.set_f32(result.addr(), x);
-    e.mem.set_f32(result.addr() + 4, y);
+    let x = e.mem.u32(this.addr());
+    let y = e.mem.u32(this.addr() + 4);
+    let x = x87_store32(x87_add(x87_load32(x), x87_m32(e.mem.u32(other.addr()))));
+    let y = x87_store32(x87_add(x87_load32(y), x87_m32(e.mem.u32(other.addr() + 4))));
+    e.mem.set_u32(result.addr(), x);
+    e.mem.set_u32(result.addr() + 4, y);
     result
 }
 
@@ -660,7 +675,7 @@ pub fn fn_004dfe80(e: &mut Engine, this: Ptr, index: u32, value: Ptr) {
 /// A random `float` in [-1, 1) from the generator (`004dfec0`).
 pub fn fn_004dfea0(e: &mut Engine) -> f32 {
     let generator = e.call(RANDOM_GENERATOR, &[]).u32();
-    fn_004dfec0(e, Ptr::new(generator))
+    f32::from_bits(x87_store32(e.call(0x004d_fec0, &args![generator]).f64()))
 }
 
 // Translated from 004dfec0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -670,7 +685,7 @@ pub fn fn_004dfec0(e: &mut Engine, this: Ptr) -> f32 {
     let value = e.call(RANDOM_NEXT, &args![this]).u32();
     let scale: f64 = e.global(SCALE_SIGNED_010229B8);
     let one: f64 = e.global(ONE_01012070);
-    (value as f64 * scale - one) as f32
+    f32::from_bits(x87_store32(x87_sub(x87_mul(f64::from(value), scale), one)))
 }
 
 // Translated from 004dff00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -678,17 +693,18 @@ pub fn fn_004dfec0(e: &mut Engine, this: Ptr) -> f32 {
 /// [0, 1) (`004dff20` on the generator).
 pub fn fn_004dff00(e: &mut Engine, chance: f32) -> bool {
     let generator = e.call(RANDOM_GENERATOR, &[]).u32();
-    fn_004dff20(e, Ptr::new(generator), fld_copy(chance))
+    e.call(0x004d_ff20, &args![generator, fld_copy(chance)])
+        .bool()
 }
 
 // Translated from 004dff20 (decompiled, FalloutNV.exe 1.4.0.525)
 /// True when `chance` is not below the generator's next value in [0, 1)
 /// (`004dff60`); false when the comparison is unordered (NaN).
 pub fn fn_004dff20(e: &mut Engine, this: Ptr, chance: f32) -> bool {
-    let random = fn_004dff60(e, this);
+    let random = e.call(0x004d_ff60, &args![this]).f64();
     // FCOMPP of `chance` with the random value: C0 (below or unordered)
     // gives false, so the result is an ordered `>=`.
-    chance as f64 >= random as f64
+    x87_load32(chance.to_bits()) >= random
 }
 
 // Translated from 004dff60 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -697,7 +713,7 @@ pub fn fn_004dff20(e: &mut Engine, this: Ptr, chance: f32) -> bool {
 pub fn fn_004dff60(e: &mut Engine, this: Ptr) -> f32 {
     let value = e.call(RANDOM_NEXT, &args![this]).u32();
     let scale: f64 = e.global(SCALE_UNSIGNED_010229C0);
-    (value as f64 * scale) as f32
+    f32::from_bits(x87_store32(x87_mul(f64::from(value), scale)))
 }
 
 /// This unit's translated functions, by exe address.
@@ -1213,6 +1229,34 @@ mod tests {
     }
 
     #[test]
+    fn geometry_reloads_texture_constants_after_each_call() {
+        let mut e = geometry_engine(false);
+        let mut draws = 0;
+        e.register_double(RANDOM_NEXT, move |e, _| {
+            draws += 1;
+            // Both texture rolls yield 0.5, with a different threshold for each.
+            e.set_global(ZERO_01012060, if draws == 4 { 0.75f64 } else { 0.0 });
+            eax(0xc000_0000)
+        });
+        let mut pairs = 0;
+        e.register_double(POINT2_CONSTRUCT, move |e, a| {
+            e.mem.set_u32(a[0], a[1]);
+            e.mem.set_u32(a[0] + 4, a[2]);
+            pairs += 1;
+            e.set_global(HALF_01016248, 0.25f32 * pairs as f32);
+            eax(a[0])
+        });
+        e.call_log = Some(vec![]);
+        e.call(0x004d_f040, &args![1u32, 1.25f32, 0.75f32]);
+        let log = e.call_log.take().unwrap();
+        let uv = calls_to(&log, 0x00a7_4410)[0][5];
+        assert_eq!(
+            floats(&e, uv, 8),
+            vec![0.75, 0.25, 0.5, 0.5, 1.25, 0.0, 0.5, 0.0]
+        );
+    }
+
+    #[test]
     fn geometry_with_second_layer_builds_two_shapes() {
         let mut e = geometry_engine(true);
         e.call_log = Some(vec![]);
@@ -1324,5 +1368,36 @@ mod tests {
         assert!(!e.call(0x004d_ff00, &args![0.25f32]).bool());
         assert!(e.call(0x004d_ff20, &args![0x7777u32, 0.75f32]).bool());
         assert!(!e.call(0x004d_ff20, &args![0x7777u32, f32::NAN]).bool());
+    }
+
+    #[test]
+    fn splatter_math_respects_x87_precision_and_rounding() {
+        let mut e = splatter_engine();
+        let prev = engine_core::x87::control_word();
+
+        // 004dfec0: 24-bit multiply rounds before subtract, differing from 53-bit.
+        random_sequence(&mut e, vec![0x8000_0041, 0x8000_0041]);
+        engine_core::x87::set_control_word(0x007f);
+        let main24 = e.call(0x004d_fec0, &args![0x7777u32]).f32().to_bits();
+        engine_core::x87::set_control_word(0x027f);
+        let ai53 = e.call(0x004d_fec0, &args![0x7777u32]).f32().to_bits();
+        assert_ne!(main24, ai53);
+
+        // 004dfe30: directed rounding on add.
+        let a = e.mem.alloc(8);
+        let b = e.mem.alloc(8);
+        let out = e.mem.alloc(8);
+        e.mem.set_f32(a, 1.0);
+        e.mem.set_f32(a + 4, -1.0);
+        e.mem.set_f32(b, 1.0e-9);
+        e.mem.set_f32(b + 4, -1.0e-9);
+        engine_core::x87::set_control_word(0x047f);
+        e.call(0x004d_fe30, &args![a, out, b]);
+        let down = (e.mem.u32(out), e.mem.u32(out + 4));
+        engine_core::x87::set_control_word(0x087f);
+        e.call(0x004d_fe30, &args![a, out, b]);
+        let up = (e.mem.u32(out), e.mem.u32(out + 4));
+        engine_core::x87::set_control_word(prev);
+        assert_ne!(down, up);
     }
 }

@@ -3346,8 +3346,24 @@ pub fn bhkspringaction_update_binary_copy_cinfo(e: &mut Engine, this: Ptr, info:
         let bits = engine_core::x87::x87_quiet_bits(e.mem.u32(havok + from));
         e.mem.set_u32(info + to, bits);
     }
-    e.call(0x004b_4db0, &args![info + FIELD_10, havok + FIELD_30]);
-    e.call(0x004b_4db0, &args![info + FIELD_20, havok + FIELD_40]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4db0,
+        crate::scene::unplaced_a_004::load_four_lane_floats(
+            e,
+            crate::word_as(info + FIELD_10),
+            crate::word_as(havok + FIELD_30)
+        )
+    );
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4db0,
+        crate::scene::unplaced_a_004::load_four_lane_floats(
+            e,
+            crate::word_as(info + FIELD_20),
+            crate::word_as(havok + FIELD_40)
+        )
+    );
     let first = e.mem.u8(havok + FIELD_5C);
     e.mem.set_u8(info + FIELD_3C, first);
     let second = e.mem.u8(havok + FIELD_5D);

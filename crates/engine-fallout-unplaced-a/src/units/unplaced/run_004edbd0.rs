@@ -35,7 +35,7 @@ pub fn fn_004edc30(e: &mut Engine, this: Ptr) {
 pub fn fn_004edbd0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), POINTER_MAP_VTABLE);
     e.call(MAP_CLEAR_00438AF0, &args![this]);
-    fn_004edc30(e, this);
+    e.call(0x004e_dc30, &args![this]);
 }
 
 // Translated from 004edc60 (decompiled, FalloutNV.exe 1.4.0.525)

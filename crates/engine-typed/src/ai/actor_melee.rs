@@ -1014,7 +1014,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
             let factor = f32::from_bits(quiet_at(e, factor));
             let scaled = times(e, direction, push_unit, factor);
             times(e, scaled, push, weight);
-            let speed = x87_store32(e.call(0x004b_4ea0, &args![body_object]).f64());
+            let speed = x87_store32(engine_core::typed_call!(crate::scene::FAMILY, 0x004b_4ea0, crate::scene::unplaced_a_004::motion_get_mass(e, crate::word_as(body_object))).f64());
             let limit = setting_float(e, SETTING_SPEED_LIMIT);
             if x87_load32(e.mem.u32(limit)) > x87_load32(speed) {
                 let limit = setting_float(e, SETTING_SPEED_LIMIT);

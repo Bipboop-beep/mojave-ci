@@ -2707,8 +2707,6 @@ const NODE_GET_POSITION: u32 = 0x0062_bfb0;
 
 const MATRIX_INVERSE: u32 = 0x004b_45b0;
 
-const ARC_SINE: u32 = 0x004b_5530;
-
 const PROJECTILE_LINE_OF_SIGHT: u32 = 0x009a_6e90;
 
 const WEAPON_PROJECTILE_COUNT: u32 = 0x0052_5b20;
@@ -3333,7 +3331,11 @@ fn aim_offsets_in_frame(
                 );
             }
             let z = e.mem.f32(vec_d + 8);
-            pitch_raw = -e.call(ARC_SINE, &args![z]).f32();
+            pitch_raw = -engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004b_5530,
+                crate::scene::unplaced_a_004::asinf_inner(e, crate::word_as(z))
+            );
         }
     }
     let mut heading_delta: f32;
@@ -3414,7 +3416,11 @@ fn aim_offsets_in_frame(
             let angle = typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(column)); registers column).f64();
             heading_delta = to_float(angle + f64::from(heading_delta));
             let z = e.mem.f32(f.at(0xffff_ff00));
-            let arc = e.call(ARC_SINE, &args![z]).f64();
+            let arc = f64::from(engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004b_5530,
+                crate::scene::unplaced_a_004::asinf_inner(e, crate::word_as(z))
+            ));
             pitch_delta = to_float(-arc + f64::from(pitch_delta));
             let heading_extra = if actor != 0 {
                 typed_call!(FAMILY, 0x00966a20, fn_00966a20(e, Ptr::new(actor)))

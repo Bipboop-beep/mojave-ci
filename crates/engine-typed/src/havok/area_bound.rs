@@ -15,7 +15,6 @@ use engine_core::x87::{
 use engine_core::{args, typed_call, Engine};
 
 /// `hkVector4::set`, `setAll` and its copy; `hkAabb`'s constructor.
-const VECTOR_SET: u32 = 0x004b_4d50;
 const VECTOR_COPY: u32 = 0x004a_3f10;
 const PHANTOM_SIZE: u32 = 0x18;
 const ISLAND_BODIES: u32 = 0x0062_4700;
@@ -795,7 +794,18 @@ pub fn build_walls(e: &mut Engine, this: Ptr<LoadedAreaBound>, cell: u32, bounds
                 let z = coordinate(e, this, bounds, 2, z, Some(height));
                 let y = coordinate(e, this, bounds, 1, y, None);
                 let x = coordinate(e, this, bounds, 0, x, None);
-                e.call(VECTOR_SET, &args![corner, x, y, z, 0.0f32]);
+                engine_core::typed_call!(
+                    crate::scene::FAMILY,
+                    0x004b_4d50,
+                    crate::scene::unplaced_a_004::store_four_floats_raw(
+                        e,
+                        crate::word_as(corner),
+                        crate::word_as(x),
+                        crate::word_as(y),
+                        crate::word_as(z),
+                        crate::word_as(0.0f32)
+                    )
+                );
             }
             e.call(VECTOR_COPY, &args![aabb + AABB_MAXIMUM, corners[0]]);
             e.call(VECTOR_COPY, &args![aabb, corners[1]]);

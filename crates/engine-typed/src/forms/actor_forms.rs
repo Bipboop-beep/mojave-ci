@@ -2987,7 +2987,11 @@ pub fn tes_escort_package_data_save(e: &mut Engine, this: Ptr) {
             crate::forms::fields::read_byte_order_flag(e)
         ) != 0)
         {
-            e.call(0x0050_3210, &args![buffer]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_3210,
+                crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(buffer))
+            );
         }
         engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -3005,7 +3009,11 @@ pub fn tes_escort_package_data_save(e: &mut Engine, this: Ptr) {
             crate::forms::fields::read_byte_order_flag(e)
         ) != 0)
         {
-            e.call(0x0050_3210, &args![buffer]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_3210,
+                crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(buffer))
+            );
         }
     });
     let location = e.mem.u32(this.addr() + FIELD_4);
@@ -3089,7 +3097,11 @@ pub fn tes_follow_package_data_save(e: &mut Engine, this: Ptr) {
             crate::forms::fields::read_byte_order_flag(e)
         ) != 0)
         {
-            e.call(0x0050_3210, &args![chunk]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_3210,
+                crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(chunk))
+            );
         }
         engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -3107,7 +3119,11 @@ pub fn tes_follow_package_data_save(e: &mut Engine, this: Ptr) {
             crate::forms::fields::read_byte_order_flag(e)
         ) != 0)
         {
-            e.call(0x0050_3210, &args![chunk]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_3210,
+                crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(chunk))
+            );
         }
     });
     let location = Ptr::<()>::new(e.mem.u32(this.byte_add(P_START_LOCATION).addr()));

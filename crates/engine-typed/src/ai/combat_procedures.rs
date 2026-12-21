@@ -899,7 +899,11 @@ pub fn combatstate_update_argument(e: &mut Engine, this: Ptr) {
         e.mem
             .set_u32(this.byte_add(I_COMBAT_PERMISSIONS).addr(), permissions);
         let chance = component_setting_bits(e, RECORD);
-        if e.call(0x004d_ff00, &args![chance]).bool() {
+        if engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004d_ff00,
+            crate::scene::unplaced_a_004::random_chance(e, crate::word_as(chance))
+        ) {
             let permissions = e.mem.u32(this.byte_add(I_COMBAT_PERMISSIONS).addr()) | MASK_2;
             e.mem
                 .set_u32(this.byte_add(I_COMBAT_PERMISSIONS).addr(), permissions);
@@ -925,12 +929,14 @@ pub fn combatstate_update_argument(e: &mut Engine, this: Ptr) {
         );
         let hundred = e.mem.f64(HUNDRED_DOUBLE);
         let chance = crate::native::to_float(f64::from(value) / hundred);
-        if e.call(
+        if engine_core::typed_call!(
+            crate::scene::FAMILY,
             0x004d_ff00,
-            &args![engine_core::x87::x87_quiet_bits(chance.to_bits())],
-        )
-        .bool()
-        {
+            crate::scene::unplaced_a_004::random_chance(
+                e,
+                crate::word_as(engine_core::x87::x87_quiet_bits(chance.to_bits()))
+            )
+        ) {
             let permissions = e.mem.u32(this.byte_add(I_COMBAT_PERMISSIONS).addr()) | 1;
             e.mem
                 .set_u32(this.byte_add(I_COMBAT_PERMISSIONS).addr(), permissions);
@@ -1075,7 +1081,15 @@ pub fn combat_state_build_covered_move_request(e: &mut Engine, this: Ptr, reques
     let attacker = component_attacker(e, this);
     let target = component_target(e, this);
     let radius = crate::native::to_float(engine_core::typed_call!(super::FAMILY, 0x008b_e1b0, super::actor_p6b::radius(e, crate::word_as(attacker)); registers attacker).f64()).to_bits();
-    e.call(0x0050_7610, &args![request, radius]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_7610,
+        crate::forms::unplaced_a_004::set_float_b0(
+            e,
+            crate::word_as(request),
+            crate::word_as(radius)
+        )
+    );
     let speed = crate::native::to_float(engine_core::typed_call!(super::FAMILY, 0x008a_0b10, super::actor_p3::actor_get_current_speed(e, crate::word_as(attacker)); registers attacker).f64()).to_bits();
     engine_core::typed_call!(
         crate::pathing::FAMILY,
@@ -1118,7 +1132,15 @@ pub fn combat_state_build_covered_move_request(e: &mut Engine, this: Ptr, reques
         .u32();
     let value =
         crate::native::to_float(f64::from(i32::from_ne_bytes(value.to_ne_bytes()))).to_bits();
-    e.call(0x0050_76c0, &args![request, value]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_76c0,
+        crate::forms::unplaced_a_004::set_float_c0(
+            e,
+            crate::word_as(request),
+            crate::word_as(value)
+        )
+    );
     if target != 0 {
         if e.call(0x0097_ee90, &args![this]).bool()
             && (e.mem.u8(this.byte_add(B_TARGET_SPACE_DIFFERENT).addr()) == 0)

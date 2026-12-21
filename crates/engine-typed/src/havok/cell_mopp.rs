@@ -38,12 +38,9 @@ const TRI_SAMPLED_SHAPE_RTTI: u32 = 0x0126_8350;
 const SETTING_OBJECT: u32 = 0x011c_c1d8;
 /// The `float` at `0101e704`, which `Create` scales (`004a3e90`) to build the extents vector.
 const EXTENT_BASE: u32 = 0x0101_e704;
-const CINFO_SET_FIRST_FLOAT: u32 = 0x0050_7610;
-const CINFO_SET_SECOND_FLOAT: u32 = 0x0050_76c0;
 /// The word `Create` passes as the second argument of `SetAVObject`.
 const SET_AV_OBJECT_ARGUMENT: u32 = 0x011f_4a20;
 /// Stores four `float`s at `this[0..4]`; the arguments are in memory order.
-const SET_VECTOR4: u32 = 0x004b_4d50;
 /// Heightfield cinfo helpers: the constructor of the 0x10-byte object `Init` takes, and the
 /// routine that works out the minimum and maximum height of the extents object.
 const SHAPE_CINFO_CONSTRUCT: u32 = 0x0062_2490;
@@ -206,7 +203,7 @@ pub fn cell_mopp_create(
             0x00c8_f510,
             crate::havok::components::bhk_rigid_body_cinfo_construct(e, crate::word_as(cinfo))
         );
-        e.call(CINFO_SET_FIRST_FLOAT, &args![cinfo, 0.0f32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0050_7610, crate::forms::unplaced_a_004::set_float_b0(e, crate::word_as(cinfo), crate::word_as(0.0f32)));
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_d360,
@@ -218,7 +215,7 @@ pub fn cell_mopp_create(
             crate::game_update::readers::setting_float(e, crate::word_as(SETTING_OBJECT))
         );
         let lookup_value = x87_quiet_bits(e.mem.u32(lookup));
-        e.call(CINFO_SET_SECOND_FLOAT, &args![cinfo, lookup_value]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0050_76c0, crate::forms::unplaced_a_004::set_float_c0(e, crate::word_as(cinfo), crate::word_as(lookup_value)));
         typed_call!(
             FAMILY,
             0x0062_2290,
@@ -255,7 +252,7 @@ pub fn cell_mopp_create(
                 0x004a_3e90,
                 crate::dispatch::math::havok_scale(e, crate::word_as(base))
             );
-            e.call(SET_VECTOR4, &args![extents, third, second, first, 0.0f32]);
+            engine_core::typed_call!(crate::scene::FAMILY, 0x004b_4d50, crate::scene::unplaced_a_004::store_four_floats_raw(e, crate::word_as(extents), crate::word_as(third), crate::word_as(second), crate::word_as(first), crate::word_as(0.0f32)));
             let form = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0049_ec60,

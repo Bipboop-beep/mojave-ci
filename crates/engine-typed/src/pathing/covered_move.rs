@@ -29,8 +29,6 @@ const COVER_SEARCH_INFO_TEARDOWN: u32 = 0x006d_ae90;
 /// `operator delete` with the size (`00aa1460(block, size)`, cdecl) and plain (`00401030`).
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// The setters `CopyTo` calls, unnamed in the engine map.
-const SET_ATTACKER_RADIUS: u32 = 0x0050_7610;
-const SET_ATTACKER_HEALTH: u32 = 0x0050_76c0;
 const SET_COVER_LOCATION: u32 = 0x006d_30b0;
 /// The arrays' sized set (`006f2290` for words, `0069cea0` for points) and the points' copy
 /// (`0069cfe0`).
@@ -222,7 +220,11 @@ pub fn covered_move_copy_to(
     let t = this.addr();
     e.call(REQUEST_COPY_TO, &args![this, dest]);
     let radius = x87_quiet_bits(e.mem.u32(t + 0xb0));
-    e.call(SET_ATTACKER_RADIUS, &args![dest, radius]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_7610,
+        crate::forms::unplaced_a_004::set_float_b0(e, crate::word_as(dest), crate::word_as(radius))
+    );
     let speed = f32::from_bits(x87_quiet_bits(e.mem.u32(t + 0xb4)));
     typed_call!(
         FAMILY,
@@ -242,7 +244,11 @@ pub fn covered_move_copy_to(
         super::cover_request::set_max_cover_distance(e, dest.cast(), f32::from_bits(sneak_height))
     );
     let health = x87_quiet_bits(e.mem.u32(t + 0xc0));
-    e.call(SET_ATTACKER_HEALTH, &args![dest, health]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_76c0,
+        crate::forms::unplaced_a_004::set_float_c0(e, crate::word_as(dest), crate::word_as(health))
+    );
     let index = e.get(this, PathingRequestCoveredMove::location_index);
     typed_call!(
         crate::interface::FAMILY,

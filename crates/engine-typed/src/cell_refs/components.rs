@@ -2408,7 +2408,11 @@ pub fn teswater_read_global(e: &mut Engine) {
             0x0055_9450,
             engine_core::typed::leaf::word_at_0(e, WATER_ROOT_SLOT)
         );
-        e.call(0x004d_ef90, &args![root]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004d_ef90,
+            crate::scene::unplaced_a_004::node_clear_temp_effects(e, crate::word_as(root))
+        );
     }
     component_assign_slot(e, WATER_ROOT_SLOT, 0);
 }

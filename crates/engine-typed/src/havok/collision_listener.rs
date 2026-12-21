@@ -318,7 +318,14 @@ fn queue_damage(
     if other != 0 && e.vcall(other, 0x224, &[]).u8() != 0 {
         return;
     }
-    let mut mass = x87_store32(e.call(0x004b_4ea0, &args![mass_body]).st0);
+    let mut mass = x87_store32(
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_4ea0,
+            crate::scene::unplaced_a_004::motion_get_mass(e, crate::word_as(mass_body))
+        )
+        .st0,
+    );
     if x87_load32(mass) == e.global::<f64>(ZERO) {
         mass = x87_quiet_bits(e.mem.u32(DEFAULT_MASS));
     }

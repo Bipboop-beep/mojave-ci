@@ -1159,7 +1159,11 @@ pub fn caster_step(e: &mut Engine, this: Ptr) {
     }
     if children(e) != 0 {
         if !ready {
-            e.call(0x004d_ef90, &args![item]);
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004d_ef90,
+                crate::scene::unplaced_a_004::node_clear_temp_effects(e, crate::word_as(item))
+            );
         }
         let mut index = 0u32;
         while index
@@ -1256,7 +1260,11 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
     if item == 0 || object == 0 {
         return;
     }
-    e.call(0x004d_ef90, &args![item]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004d_ef90,
+        crate::scene::unplaced_a_004::node_clear_temp_effects(e, crate::word_as(item))
+    );
     e.vcall(item, 0xdc, &args![object, 1u32]);
     if typed_call!(
         crate::cell_refs::FAMILY,

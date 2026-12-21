@@ -16,7 +16,7 @@ const FREE_BLOCK: u32 = 0x00aa_10f0;
 pub fn fn_004ed9d0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0102_31f4);
     e.call(EMPTY_MAP, &args![this]);
-    fn_004eda30(e, this);
+    e.call(0x004e_da30, &args![this]);
 }
 
 // Translated from 004eda30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -56,6 +56,7 @@ mod tests {
             log[1..],
             [
                 (EMPTY_MAP, vec![this]),
+                (0x004e_da30, vec![this]),
                 (EMPTY_MAP, vec![this]),
                 (FREE_BLOCK, vec![0x6000]),
             ]

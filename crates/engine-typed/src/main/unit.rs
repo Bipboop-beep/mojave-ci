@@ -651,7 +651,14 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         return 0;
     }
 
-    e.call(0x004b_4a30, &args![window_class_name]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4a30,
+        crate::scene::unplaced_a_004::report_user_computer_name(
+            e,
+            crate::word_as(window_class_name)
+        )
+    );
     // `PUSH x; CALL 00af2640; MOV ECX,EAX; CALL method(x)`: 00af2640 takes no argument.
     let system_utility = typed_call!(
         crate::crt::FAMILY,
@@ -1317,7 +1324,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         );
     }
     e.call(0x004e_0540, &args![]);
-    e.call(0x004d_eb30, &args![]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004d_eb30,
+        crate::scene::unplaced_a_004::splatter_init(e)
+    );
 
     e.mem.set_u32(at(LOCAL_START_CELL), 0);
     let size_a: f32 = e.global(0x0101_8bfc);
@@ -1792,7 +1803,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x004e_0800,
         crate::forms::file_records::initialize_globals(e)
     );
-    e.call(0x004d_ef20, &args![]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004d_ef20,
+        crate::scene::unplaced_a_004::splatter_shutdown(e)
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x007f_fe00,
@@ -4786,7 +4801,11 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
     let fader = e.global::<u32>(FADER_MANAGER);
     e.call(0x0070_11d0, &args![fader, 1u32]);
     if !byte_flag(e, IN_MENU_FLAG) && !main_flag(e, this, MAIN_FREEZE_TIME) {
-        e.call(0x004e_0110, &args![]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004e_0110,
+            crate::scene::unplaced_a_004::splatter_update_frame(e)
+        );
         e.call(0x004d_e600, &args![]);
     }
     if typed_call!(

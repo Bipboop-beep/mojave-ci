@@ -58,7 +58,6 @@ const GAME_TIME_OBJECT: u32 = 0x011d_e7b8;
 
 /// Stores the form type byte at +4 (JIP LN may replace it).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
-const SWAP_WORD: u32 = 0x0050_3210;
 /// Type descriptors of `TESForm` and `BGSEncounterZone`.
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_BGS_ENCOUNTER_ZONE: u32 = 0x0118_40dc;
@@ -191,7 +190,14 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     )
                 ) != 0)
                 {
-                    e.call(SWAP_WORD, &args![this.addr() + OWNER]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0050_3210,
+                        crate::forms::unplaced_a_004::ammo_swap_data(
+                            e,
+                            crate::word_as(this.addr() + OWNER)
+                        )
+                    );
                 }
             }
             CHUNK_EDID => {
@@ -243,7 +249,11 @@ pub fn save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(SWAP_WORD, &args![this.addr() + OWNER]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3210,
+            crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(this.addr() + OWNER))
+        );
     }
     typed_call!(
         FAMILY,
@@ -256,7 +266,11 @@ pub fn save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(SWAP_WORD, &args![this.addr() + OWNER]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_3210,
+            crate::forms::unplaced_a_004::ammo_swap_data(e, crate::word_as(this.addr() + OWNER))
+        );
     }
     e.mem.set_u32(this.addr() + OWNER, owner);
     typed_call!(FAMILY, 0x0048_5680, tesform::close_form(e, this.addr()));

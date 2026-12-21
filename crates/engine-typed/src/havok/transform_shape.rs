@@ -21,7 +21,6 @@ use engine_core::{args, typed_call, Engine};
 /// The pooled allocator object at `011f6238` and its allocate method `(size)` (`00aa3e40`).
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
-const COPY_VECTOR: u32 = 0x004b_4db0;
 /// Two unnamed cdecl helpers: `(out, matrix)` writes 36 bytes (nine floats) for the 4x4
 /// matrix (`00624b10`), and `(out, source)` writes 12 bytes (three floats, `00458620`).
 const MATRIX_TO_ROTATION: u32 = 0x0062_4b10;
@@ -143,9 +142,14 @@ pub fn matrix3_renormalize(e: &mut Engine, this: Ptr) {
             crate::havok::entity_simulation::hk_rotation_renormalize(e, crate::word_as(rows))
         );
         for offset in [0, 0x10, 0x20] {
-            e.call(
-                COPY_VECTOR,
-                &args![this.addr() + offset, rows.addr() + offset],
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004b_4db0,
+                crate::scene::unplaced_a_004::load_four_lane_floats(
+                    e,
+                    crate::word_as(this.addr() + offset),
+                    crate::word_as(rows.addr() + offset)
+                )
             );
         }
     });
@@ -351,9 +355,14 @@ pub fn copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u32) {
     e.with_stack(0x40, |e, rows| {
         copy_bytes(e, rows.addr(), source, 0x40);
         for offset in [0, 0x10, 0x20, 0x30] {
-            e.call(
-                COPY_VECTOR,
-                &args![cinfo + 0x10 + offset, rows.addr() + offset],
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004b_4db0,
+                crate::scene::unplaced_a_004::load_four_lane_floats(
+                    e,
+                    crate::word_as(cinfo + 0x10 + offset),
+                    crate::word_as(rows.addr() + offset)
+                )
             );
         }
     });

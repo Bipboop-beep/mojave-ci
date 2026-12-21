@@ -399,7 +399,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const PORTAL_MARKER_FORM_23C: u32 = 0x011c_a23c;
 const PORTAL_SHARED_GEOMETRY_NAME: u32 = 0x0102_edc4;
-const PORTAL_TARGET_ADD: u32 = 0x004e_d8c0;
 const PRIMITIVE_SLOT_MAKE_SHAPE: u32 = 0x14;
 const PRIMITIVE_SLOT_SHAPE: u32 = 0x1c;
 const PROCESS_CONSTRUCT_0B4: u32 = 0x0090_6dc0;
@@ -1031,7 +1030,15 @@ fn attach_portal(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr) {
                     crate::pathing::point::member_b4(e, crate::word_as(room))
                 )
                 .addr();
-                e.call(PORTAL_TARGET_ADD, &args![target, shape_slot]);
+                engine_core::typed_call!(
+                    crate::scene::FAMILY,
+                    0x004e_d8c0,
+                    crate::scene::unplaced_a_004::list_push_item(
+                        e,
+                        crate::word_as(target),
+                        crate::word_as(shape_slot)
+                    )
+                );
             });
             if i == 0 {
                 engine_core::typed_call!(
@@ -8294,7 +8301,13 @@ pub fn owned_object_check(e: &mut Engine, this: Ptr) -> bool {
             if e.call(0x0051_8f00, &args![me, player, 0u32, 0u32]).bool() {
                 return false;
             }
-            if lock != 0 && e.call(0x0050_21a0, &args![lock]).bool() {
+            if lock != 0
+                && engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_21a0,
+                    crate::forms::unplaced_a_004::flag_bit_0_at_8(e, crate::word_as(lock))
+                )
+            {
                 result = true;
             } else {
                 result = teleport_owner_test(e, me, false);

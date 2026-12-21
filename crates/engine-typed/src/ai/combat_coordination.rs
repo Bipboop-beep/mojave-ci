@@ -1501,7 +1501,7 @@ fn consider_pickup(
         {
             if engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_9160, crate::cell_refs::components::tes_object_refr_get_lock(e, crate::word_as(reference))) != 0 {
                 let lock = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_9160, crate::cell_refs::components::tes_object_refr_get_lock(e, crate::word_as(reference)));
-                if e.call(0x0050_21a0, &args![lock]).bool() {
+                if engine_core::typed_call!(crate::forms::FAMILY, 0x0050_21a0, crate::forms::unplaced_a_004::flag_bit_0_at_8(e, crate::word_as(lock))) {
                     return;
                 }
             }
@@ -1860,7 +1860,11 @@ fn flee_through_door(
     }
     if e.get(this, CombatState::cFleeState) == 0 {
         let chance = setting_bits(e, 0x011c_f294);
-        if e.call(0x004d_ff00, &args![chance]).bool() {
+        if engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004d_ff00,
+            crate::scene::unplaced_a_004::random_chance(e, crate::word_as(chance))
+        ) {
             let now = game_time_bits(e);
             let stamp = local(0xf0);
             engine_core::typed_call!(

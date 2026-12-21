@@ -4276,7 +4276,15 @@ pub fn main_draw_world_mt_setup_1st_person(e: &mut Engine, this: Ptr) {
                     )
                 );
                 let camera = pointer_get(e, this_addr + 0xa0);
-                e.call(0x0050_7700, &args![camera, value]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_7700,
+                    crate::forms::unplaced_a_004::set_float_fc(
+                        e,
+                        crate::word_as(camera),
+                        crate::word_as(value)
+                    )
+                );
                 let frustum = typed_call!(
                     crate::draw::FAMILY,
                     0x0045_bbe0,

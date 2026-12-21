@@ -1463,6 +1463,7 @@ fn fs_00532220_blends_the_modifiers() {
         0x00b8_cb30,
     ])
     .cases()
+    .family_with_doubles(&engine_typed::scene::SCENE)
     .inputs(&[
         // The position, the flags (bit 0: null first, bit 1: null second, bit 2: an object),
         // the strength's start and end.
@@ -2430,6 +2431,7 @@ fn fs_0057de00_scatters_points() {
         0x00ec_62c0,
     ])
     .cases()
+    .family_with_doubles(&engine_typed::scene::SCENE)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         for page in [

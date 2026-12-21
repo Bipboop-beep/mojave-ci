@@ -1064,7 +1064,7 @@ fn scale_based_on_location() {
     .family(&pathing::PATHING)
     .family(&dispatch::DISPATCH)
     .family(&draw_f::DRAW_F)
-    .family(&forms::FORMS)
+    .family_with_doubles(&forms::FORMS)
     .goes_by_address(&[0x0074_0940])
     .goes_by_address(&[0x005b_b4d0])
     .goes_by_address(&[0x0040_1000, 0x0041_bbd0, 0x0041_bce0])

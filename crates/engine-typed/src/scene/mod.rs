@@ -131,6 +131,7 @@ pub mod tree_model;
 pub mod tree_node;
 pub mod tree_wind;
 pub mod trees;
+pub mod unplaced_a_004;
 pub mod value_node;
 pub mod walk;
 
@@ -818,5 +819,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     functions.extend(bsreference::registrations());
     functions.extend(bsscenegraph::registrations());
     functions.extend(bsscissortrishape::registrations());
+    functions.extend(unplaced_a_004::funcs());
     functions
 }

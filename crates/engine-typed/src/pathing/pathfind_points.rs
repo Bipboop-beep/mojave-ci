@@ -37,7 +37,6 @@ const SAFE_STRAIGHT_LINE_FIND: u32 = 0x006d_3b40;
 /// `006d4120`, the edges near a location (its native, `fn_006d4120`, is not registered yet).
 const FIND_EDGES: u32 = 0x006d_4120;
 /// `ECX` = request, stack (value): stores the `float` at +0xB0.
-const REQUEST_SET_MINIMUM_DISTANCE: u32 = 0x0050_7610;
 /// `ECX` = request: the address of its `Origin` location (+0x0C).
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
 /// `ECX` = location: `PathingLocation::ResolveToClosestNavmeshAndTriangle` (Xbox PDB), returns
@@ -235,7 +234,15 @@ pub fn pathing_find_safe_straight_line_path_point(
         // rounds once at the float store, so no per-step x87 rounding here.
         let nine_tenths = double_global(e, NINE_TENTHS);
         let minimum = to_float(f64::from(distance) * nine_tenths + f64::from(origin_radius));
-        e.call(REQUEST_SET_MINIMUM_DISTANCE, &args![request, minimum]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_7610,
+            crate::forms::unplaced_a_004::set_float_b0(
+                e,
+                crate::word_as(request),
+                crate::word_as(minimum)
+            )
+        );
         // One operation on two floats: plain `f32`.
         let maximum = distance + origin_radius;
         typed_call!(
@@ -513,7 +520,15 @@ pub fn fn_006d3b40(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr, _unus
                 0x006d_2c20,
                 super::pathfind_accessors::min_distance(e, request.cast())
             );
-            e.call(REQUEST_SET_MINIMUM_DISTANCE, &args![close, minimum]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_7610,
+                crate::forms::unplaced_a_004::set_float_b0(
+                    e,
+                    crate::word_as(close),
+                    crate::word_as(minimum)
+                )
+            );
             let maximum = typed_call!(
                 FAMILY,
                 0x006d_2c40,

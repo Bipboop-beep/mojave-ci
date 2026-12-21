@@ -83,7 +83,6 @@ const FALLOUT_INI_NAME: u32 = 0x011a_2ff0;
 const FALLOUT_PREFS_INI_NAME: u32 = 0x011a_2ff8;
 const DEBUG_MARKER_ENABLED: u32 = 0x011c_ae47;
 const FLAG_SET_BY_LOOP: u32 = 0x0010_0000;
-const ARCSINE: u32 = 0x004b_5510;
 const FLOAT_HALF_PI: u32 = 0x0103_9f00;
 const FLOAT_MINUS_ONE: u32 = 0x0101_2054;
 const CONTAINER_SET_HEALTH: u32 = 0x0048_2090;
@@ -4290,7 +4289,11 @@ pub fn sine_or_inverse(e: &mut Engine, a: ScriptArgs) -> bool {
     let value = f32::from_bits(value_bits);
     if flag != 0 {
         let value = clamp_to_unit(e, value);
-        let result = e.call(ARCSINE, &args![value]).f64();
+        let result = f64::from(engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_5510,
+            crate::scene::unplaced_a_004::asinf_outer(e, crate::word_as(value))
+        ));
         let degrees = result * e.global::<f64>(RADIANS_TO_DEGREES);
         e.mem.set_f64(a.result.addr(), degrees);
     } else {

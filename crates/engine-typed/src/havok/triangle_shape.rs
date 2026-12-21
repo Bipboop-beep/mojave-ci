@@ -21,7 +21,6 @@ const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const POOL_FREE: u32 = 0x00aa_4060;
 /// The vector copy (`004b4db0`, `ECX` = destination, one stack word: the source).
-const COPY_VECTOR: u32 = 0x004b_4db0;
 /// `hkReferencedObject::removeReference` (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `NiGetViewerString` (`00a7d330`, cdecl).
@@ -141,9 +140,14 @@ pub fn copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u32) {
         return;
     }
     for index in 0..3 {
-        e.call(
-            COPY_VECTOR,
-            &args![cinfo + 0x10 + 0x10 * index, vertices + 0x10 * index],
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_4db0,
+            crate::scene::unplaced_a_004::load_four_lane_floats(
+                e,
+                crate::word_as(cinfo + 0x10 + 0x10 * index),
+                crate::word_as(vertices + 0x10 * index)
+            )
         );
     }
 }

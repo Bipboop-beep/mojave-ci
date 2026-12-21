@@ -13,7 +13,9 @@ const DOUBLE_FUNCTION_00EC9610: u32 = 0x00ec_9610;
 /// Forwards `value` (an x87 `FLD`/`FSTP` copy) to `004b5530` and returns
 /// its `float` (cdecl; unnamed in the engine map).
 pub fn fn_004b5510(e: &mut Engine, value: f32) -> f32 {
-    fn_004b5530(e, x87_quiet(value))
+    f32::from_bits(x87_store32(
+        e.call(0x004b_5530, &args![x87_quiet(value)]).f64(),
+    ))
 }
 
 // Translated from 004b5530 (decompiled, FalloutNV.exe 1.4.0.525)

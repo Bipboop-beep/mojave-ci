@@ -140,7 +140,6 @@ const ARRAY_ELEMENT: u32 = 0x0087_7a30;
 const SAME_WORD: u32 = 0x0068_15c0;
 const FIRST_WORD: u32 = 0x0055_9450;
 const STEP: u32 = 0x0055_8dd0;
-const ANGLE: u32 = 0x004b_5570;
 const POINT_SET: u32 = 0x0069_85f0;
 const POINT_MINUS_2D: u32 = 0x0069_8620;
 const QUADRANT: u32 = 0x0069_8680;
@@ -414,7 +413,11 @@ fn radius_not_above<R: Real>(radius: f32, distance: f64) -> bool {
 pub fn angle_of(e: &mut Engine, this: Ptr) -> f64 {
     let x = e.mem.u32(this.addr());
     let y = e.mem.u32(this.addr() + 4);
-    e.call(ANGLE, &args![y, x]).f64()
+    f64::from(engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_5570,
+        crate::scene::unplaced_a_004::atan2f_outer(e, crate::word_as(y), crate::word_as(x))
+    ))
 }
 
 // Typed from 006a06f0

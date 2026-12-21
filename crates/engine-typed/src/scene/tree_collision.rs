@@ -22,11 +22,7 @@ const MULTI_SPHERE_INIT: u32 = 0x00cb_7b80;
 const TRANSFORM_INIT: u32 = 0x00c8_c5b0;
 const CAPSULE_INIT: u32 = 0x00ca_b820;
 /// The constructors of the shape infos' bases; the convex one sets the default convex radius.
-const SHAPE_INFO_CONSTRUCT: u32 = 0x004b_5020;
 /// `hkVector4`'s constructors, its set, and a copy lane by lane.
-const VECTOR_CONSTRUCT: u32 = 0x004b_4fa0;
-const VECTOR_SET: u32 = 0x004b_4ff0;
-const VECTOR_COPY_LANES: u32 = 0x004b_4db0;
 /// The game's warning (`cdecl(message)`).
 const WARN: u32 = 0x005b_5e40;
 
@@ -239,7 +235,11 @@ pub fn delete_multi_sphere(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Typed from 0066d550
 /// `bhkTransformShapeCinfo`'s constructor (`thiscall(this)`).
 pub fn construct_transform_info(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(SHAPE_INFO_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_5020,
+        crate::scene::unplaced_a_004::clear_first_word_after_self(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr() + TRANSFORM_INFO_CHILD, 0);
     let transform = this.addr() + TRANSFORM_INFO_TRANSFORM;
     typed_call!(
@@ -299,9 +299,28 @@ pub fn construct_capsule_info(e: &mut Engine, this: Ptr) -> Ptr {
         crate::cell_refs::operations::tesobjectrefr_initialize(e, crate::word_as(this))
     );
     let [first, second] = CAPSULE_INFO_ENDS.map(|end| this.addr() + end);
-    e.call(VECTOR_CONSTRUCT, &args![first]);
-    e.call(VECTOR_CONSTRUCT, &args![second]);
-    e.call(VECTOR_SET, &args![second, 1.0f32, 0.0f32, 0.0f32, 0.0f32]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4fa0,
+        crate::scene::unplaced_a_004::vec4_default_construct(e, crate::word_as(first))
+    );
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4fa0,
+        crate::scene::unplaced_a_004::vec4_default_construct(e, crate::word_as(second))
+    );
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4ff0,
+        crate::scene::unplaced_a_004::vec4_store_quiet(
+            e,
+            crate::word_as(second),
+            crate::word_as(1.0f32),
+            crate::word_as(0.0f32),
+            crate::word_as(0.0f32),
+            crate::word_as(0.0f32)
+        )
+    );
     this
 }
 
@@ -628,9 +647,14 @@ fn moved_shape(
     translation: u32,
     construct: impl FnOnce(&mut Engine, u32) -> u32,
 ) -> u32 {
-    e.call(
-        VECTOR_COPY_LANES,
-        &args![info + TRANSFORM_INFO_TRANSLATION, translation],
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4db0,
+        crate::scene::unplaced_a_004::load_four_lane_floats(
+            e,
+            crate::word_as(info + TRANSFORM_INFO_TRANSLATION),
+            crate::word_as(translation)
+        )
     );
     let child = new_object(e, WRAPPER_SIZE, construct);
     let child = wrapped(e, child);
@@ -654,7 +678,18 @@ fn capsule_shape(e: &mut Engine, locals: Locals, [x, y, z, radius, height, _]: [
     let high = x87_sub(x87_add(x87_load32(z), x87_m32(height)), x87_m32(radius));
     for (end, z) in CAPSULE_INFO_ENDS.into_iter().zip([low, high]) {
         let end = info.addr() + end;
-        e.call(VECTOR_SET, &args![end, x, y, x87_store32(z), 0.0f32]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_4ff0,
+            crate::scene::unplaced_a_004::vec4_store_quiet(
+                e,
+                crate::word_as(end),
+                crate::word_as(x),
+                crate::word_as(y),
+                crate::word_as(x87_store32(z)),
+                crate::word_as(0.0f32)
+            )
+        );
     }
     e.mem.set_u32(info.addr() + CAPSULE_INFO_RADIUS, radius);
     let shape = new_object(e, WRAPPER_SIZE, |e, block| {

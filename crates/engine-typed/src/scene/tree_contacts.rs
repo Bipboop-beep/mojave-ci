@@ -41,7 +41,6 @@ const VECTOR_LENGTH: u32 = 0x0063_0b40;
 const VECTOR_COPY: u32 = 0x004a_3f10;
 const SHAPE_MATERIAL: u32 = 0x0062_05a0;
 /// An `hkpRigidBody`'s transform, and its `bhkRigidBody` (`cdecl`).
-const BODY_TRANSFORM: u32 = 0x004b_4f00;
 /// A collision object's world object.
 const COLLISION_WORLD_OBJECT: u32 = 0x006f_a820;
 /// What the exe calls before and after it reads a `bhkCharacterProxy`'s Havok object (a jump to the
@@ -431,7 +430,12 @@ impl Contact {
                 crate::cell_refs::tes_p2::fn_004587d0(e, crate::word_as(speed))
             ));
             e.mem.set_u32(sound + SOUND_STRENGTH, x87_store32(speed));
-            let transform = e.call(BODY_TRANSFORM, &args![body]).u32();
+            let transform = engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004b_4f00,
+                crate::scene::unplaced_a_004::motion_member_at_10(e, crate::word_as(body))
+            )
+            .addr();
             let position = translation(e, transform);
             set_sound_position(e, sound, point, position.addr());
             typed_call!(

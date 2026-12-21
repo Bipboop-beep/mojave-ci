@@ -20,7 +20,6 @@ const MATERIAL_SET_COLOR: u32 = 0x004b_c450;
 const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 const UPDATE_DATA_CONSTRUCT: u32 = 0x0043_d410;
 const NODE_UPDATE: u32 = 0x00a5_9c60;
-const NODE_REMOVE_PROPERTIES: u32 = 0x004d_ef90;
 const SHAPE_SET_CENTER: u32 = 0x0044_0460;
 const COLOR_CONSTRUCT: u32 = 0x0041_4430;
 const TASKLET_CTOR: u32 = 0x006c_5e40;
@@ -154,7 +153,11 @@ pub fn draw_obstacles(e: &mut Engine, this: Ptr, draw: u8) {
         let root = pointer_get(e, root_slot);
         if root != 0 {
             let root = pointer_get(e, root_slot);
-            e.call(NODE_REMOVE_PROPERTIES, &args![root]);
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004d_ef90,
+                crate::scene::unplaced_a_004::node_clear_temp_effects(e, crate::word_as(root))
+            );
         }
         e.mem.set_u8(manager + B_DRAW_OBSTACLES, 0);
         return;
@@ -163,7 +166,11 @@ pub fn draw_obstacles(e: &mut Engine, this: Ptr, draw: u8) {
         make_obstacle_root(e, this);
     } else {
         let root = pointer_get(e, root_slot);
-        e.call(NODE_REMOVE_PROPERTIES, &args![root]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004d_ef90,
+            crate::scene::unplaced_a_004::node_clear_temp_effects(e, crate::word_as(root))
+        );
     }
     let form_id_map = manager + FORM_ID_MAP;
     e.with_stack(0x20, |e, frame| {

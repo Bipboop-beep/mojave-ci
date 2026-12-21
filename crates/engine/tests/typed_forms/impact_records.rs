@@ -8440,6 +8440,7 @@ fn records_tes_object_weap_expel_shell_casing() {
     .goes_by_address(&[0x0068_2c40, 0x0043_9f50])
     .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
+    .family_with_doubles(&engine_typed::scene::SCENE)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {

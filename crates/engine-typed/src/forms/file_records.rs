@@ -1647,7 +1647,17 @@ pub fn globalfunc_query_point_count(e: &mut Engine, object: Ptr) -> u32 {
         0x0045_6650,
         crate::forms::unplaced_members::member_fatigue(e, crate::word_as(object))
     ));
-    e.call(0x004b_4a10, &args![count, source, points, transform]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4a10,
+        crate::scene::unplaced_a_004::transform_points_dispatch(
+            e,
+            crate::word_as(count),
+            crate::word_as(source),
+            crate::word_as(points),
+            crate::word_as(transform)
+        )
+    );
     points
 }
 
@@ -1715,7 +1725,15 @@ pub fn get_av_object_for_collidable(e: &mut Engine, collidable: Ptr) -> u32 {
                     0x0068_15c0,
                     engine_core::typed::leaf::same_word(e, position)
                 );
-                let source = e.call(0x004b_4ec0, &args![body]).u32();
+                let source = engine_core::typed_call!(
+                    crate::scene::FAMILY,
+                    0x004b_4ec0,
+                    crate::scene::unplaced_a_004::motion_position_from_part(
+                        e,
+                        crate::word_as(body)
+                    )
+                )
+                .addr();
                 engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0045_8620,
@@ -2232,7 +2250,11 @@ pub fn initialize_globals(e: &mut Engine) {
             0x0055_9450,
             engine_core::typed::leaf::word_at_0(e, SPLATTER_OBJECT)
         );
-        e.call(0x004d_ef90, &args![object]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004d_ef90,
+            crate::scene::unplaced_a_004::node_clear_temp_effects(e, crate::word_as(object))
+        );
         engine_core::typed_call!(
             crate::scene::FAMILY,
             0x0066_b0d0,

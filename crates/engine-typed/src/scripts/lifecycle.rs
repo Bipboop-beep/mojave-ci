@@ -124,7 +124,11 @@ pub fn tesscriptfunctions_query_random_object(e: &mut Engine) -> f32 {
         crate::forms::methods::bgsdestructibleobjectform_initialize_globals(e)
     )
     .addr();
-    e.call(0x004d_ff60, &args![object]).f32()
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004d_ff60,
+        crate::scene::unplaced_a_004::rng_unit(e, crate::word_as(object))
+    )
 }
 
 // Typed from 005c5a20
@@ -177,7 +181,11 @@ pub fn tesscriptfunctions_test_2(e: &mut Engine) -> bool {
 
 // Typed from 005d8920
 pub fn tesscriptfunctions_test_3(e: &mut Engine) -> bool {
-    e.call(0x004d_efb0, &args![]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004d_efb0,
+        crate::scene::unplaced_a_004::splatter_reset(e)
+    );
     true
 }
 

@@ -43,7 +43,6 @@ const QUEUE_CLEAR: u32 = 0x006c_6700;
 const SPIN_LOCK_LOCK: u32 = 0x0040_fbf0;
 const SPIN_LOCK_UNLOCK: u32 = 0x0040_fba0;
 const GET_WORD_AT_8: u32 = 0x0062_0b80;
-const HAVOK_POSITION: u32 = 0x004b_4ec0;
 const HK_VECTOR_COPY: u32 = 0x004a_3c90;
 const CLOCK_OBJECT: u32 = 0x011f_6394;
 const CLOCK_MILLISECONDS: u32 = 0x0082_5c00;
@@ -1177,7 +1176,15 @@ pub fn drain_remove_queue(e: &mut Engine, this: Ptr) {
             let map = manager + RIGID_BODY_TO_OBSTACLE_MAP;
             if map_get(e, map, rigid_body, obstacle) {
                 let havok_object = e.call(GET_WORD_AT_8, &args![rigid_body]).u32();
-                let source = e.call(HAVOK_POSITION, &args![havok_object]).u32();
+                let source = engine_core::typed_call!(
+                    crate::scene::FAMILY,
+                    0x004b_4ec0,
+                    crate::scene::unplaced_a_004::motion_position_from_part(
+                        e,
+                        crate::word_as(havok_object)
+                    )
+                )
+                .addr();
                 e.call(HK_VECTOR_COPY, &args![position, source]);
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point_slot));
                 typed_call!(
@@ -1298,7 +1305,15 @@ pub fn reregister_moved(e: &mut Engine, this: Ptr) {
             let data = pointer_get(e, obstacle);
             let rigid_body = pointer_get(e, data + P_RIGID_BODY);
             let havok_object = e.call(GET_WORD_AT_8, &args![rigid_body]).u32();
-            let source = e.call(HAVOK_POSITION, &args![havok_object]).u32();
+            let source = engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x004b_4ec0,
+                crate::scene::unplaced_a_004::motion_position_from_part(
+                    e,
+                    crate::word_as(havok_object)
+                )
+            )
+            .addr();
             e.call(HK_VECTOR_COPY, &args![position, source]);
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point_slot));
             typed_call!(

@@ -4273,15 +4273,15 @@ pub fn tesobjectcell_query(e: &mut Engine, object: Ptr) -> u32 {
 
 // Typed from 005443e0
 pub fn tesobjectcell_test_cell_flag_20(e: &mut Engine, this: Ptr) -> bool {
-    e.call(0x0050_2180, &args![this]).bool()
-        || engine_core::typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0054_4420,
-            crate::cell_refs::records::tes_object_cell_c_cell_flags_bit_6_set(
-                e,
-                crate::word_as(this)
-            )
-        )
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_2180,
+        crate::forms::unplaced_a_004::flag_bit_20_at_24(e, crate::word_as(this))
+    ) || engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_4420,
+        crate::cell_refs::records::tes_object_cell_c_cell_flags_bit_6_set(e, crate::word_as(this))
+    )
 }
 
 // Typed from 00546930
@@ -5205,7 +5205,11 @@ pub fn tesobjectrefr_invoke_offset_2(e: &mut Engine, this: Ptr) {
         0x0056_e140,
         crate::cell_refs::lifecycle::tesobjectrefr_update_field_10(e, crate::word_as(this))
     );
-    e.call(0x004b_4fc0, &args![this.addr() + FIELD_30]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4fc0,
+        crate::scene::unplaced_a_004::vec4_zero_fill(e, crate::word_as(this.addr() + FIELD_30))
+    );
 }
 
 // Typed from 0056e180
@@ -5229,7 +5233,14 @@ pub fn tesobjectrefr_query_offset_3(e: &mut Engine, this: Ptr) -> Ptr {
         0x0056_e2a0,
         crate::cell_refs::lifecycle::tesobjectrefr_query_field_10(e, crate::word_as(this))
     );
-    e.call(0x004b_4fa0, &args![this.addr() + FIELD_30]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4fa0,
+        crate::scene::unplaced_a_004::vec4_default_construct(
+            e,
+            crate::word_as(this.addr() + FIELD_30)
+        )
+    );
     this
 }
 
@@ -5271,7 +5282,14 @@ pub fn tesobjectrefr_query_offset_4(e: &mut Engine, this: Ptr) -> Ptr {
         0x0056_e8d0,
         crate::cell_refs::operations::tesobjectrefr_initialize(e, crate::word_as(this))
     );
-    e.call(0x004b_4fa0, &args![this.addr() + FIELD_10]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4fa0,
+        crate::scene::unplaced_a_004::vec4_default_construct(
+            e,
+            crate::word_as(this.addr() + FIELD_10)
+        )
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0056_e8a0,

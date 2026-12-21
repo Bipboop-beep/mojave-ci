@@ -105,7 +105,6 @@ const ANIMATION_GROUP_TEST: u32 = 0x0049_4710;
 const ROTATION_ABOUT_Z: u32 = 0x004a_0c90;
 const NAVMESH_OBSTACLE_TEST: u32 = 0x0062_c3c0;
 const AFTER_ANIMATION: u32 = 0x0056_a4a0;
-const LIGHT_SET_ADD: u32 = 0x004e_d8c0;
 const FORMAT: u32 = 0x0040_6d00;
 /// Overridable: called by address.
 const LOG: u32 = 0x005b_5e40;
@@ -1323,7 +1322,15 @@ fn light_off(e: &mut Engine, light: u32, reference: u32, keys: [u32; 2]) {
     {
         let node = held(e, light);
         e.mem.set_u32(keys[1], node);
-        e.call(LIGHT_SET_ADD, &args![set, keys[1]]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004e_d8c0,
+            crate::scene::unplaced_a_004::list_push_item(
+                e,
+                crate::word_as(set),
+                crate::word_as(keys[1])
+            )
+        );
         e.mem.set_u8(property + PROPERTY_LIGHT_ADDED, 1);
     }
     let node = held(e, light);

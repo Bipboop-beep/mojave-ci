@@ -3,7 +3,6 @@ use crate::havok::constraints_and_entities::bhkentity_group::push_viewer_string;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-const CINFO_CONSTRUCT: u32 = 0x004b_4f40;
 
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 
@@ -32,7 +31,12 @@ pub fn bhk_mouse_spring_action_create_cinfo(e: &mut Engine, this: Ptr, created: 
         let pad = 0x10 - (block & 0xf) as u8;
         let aligned = block.wrapping_add(u32::from(pad));
         e.mem.set_u8(aligned.wrapping_sub(1), pad);
-        let info = e.call(CINFO_CONSTRUCT, &args![aligned]).u32();
+        let info = engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x004b_4f40,
+            crate::scene::unplaced_a_004::construct_physics_bounds(e, crate::word_as(aligned))
+        )
+        .addr();
         let has_action = e.mem.u32(me + 8) != 0;
         e.mem.set_u32(me + 0xc, info);
         if has_action {
