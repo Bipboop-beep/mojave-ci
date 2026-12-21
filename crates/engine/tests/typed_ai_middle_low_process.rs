@@ -1230,6 +1230,7 @@ fn modifiers() {
     ))
     .in_world(&MANY, |w| w.modifier_call(false))
     .goes_by_address(&[0x004f_5d90, 0x0066_e920])
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
     Diff::new(entry!(

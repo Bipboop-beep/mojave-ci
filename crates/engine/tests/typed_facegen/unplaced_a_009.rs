@@ -565,6 +565,13 @@ fn model_map_budget_total_cleanup_trim_and_evict() {
         e.mem.set_u8(this + 0x20, 1);
         vec![this, u32::from(mode == 0)]
     })
+    .goes_by_address(&[
+        0x0044_dee0,
+        0x0044_ac20,
+        0x005c_a4f0,
+        0x0043_b1d0,
+        0x00ec_5fce,
+    ])
     .run()
     .assert_same();
 
@@ -1887,6 +1894,7 @@ fn model_extra_data_egm_and_file_size_helpers() {
         e.mem.set_u32(this + 8, if mode == 0 { 0 } else { data });
         vec![this]
     })
+    .goes_by_address(&[0x005c_a4f0, 0x004b_0460])
     .run()
     .assert_same();
 
@@ -2026,6 +2034,7 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
             e.mem.set_u32(this + 0xc, if mode == 0 { 0 } else { tex });
             vec![this]
         })
+        .goes_by_address(&[0x005c_a4f0, 0x004b_0460])
         .run()
         .assert_same();
 
@@ -2186,6 +2195,7 @@ fn std_vector_constructors_and_iterators() {
     .family(&FACEGEN)
     .inputs(&[Input::Of(&[0])])
     .setup(destruct_setup)
+    .goes_by_address(&[0x0048_3710])
     .run()
     .assert_same();
 

@@ -575,6 +575,7 @@ fn actor_p4_save_buffer_finish_load_steps() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .on_world(&[1, 12], |_, w| vec![w.player, w.actor])
+    .goes_by_address(&[0x0047_0440])
     .run()
     .assert_same();
     Diff::new(entry!(

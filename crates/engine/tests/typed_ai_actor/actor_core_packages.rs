@@ -785,6 +785,7 @@ fn actor_core_packages_move_to_navmesh_point() {
         })
         .inputs(&[Input::Of(&SEEDS_WITH_JIP)])
         .goes_by_address(&[0x0057_5d70])
+        .goes_by_address(&[0x0050_7610])
         .run()
         .assert_same();
     }

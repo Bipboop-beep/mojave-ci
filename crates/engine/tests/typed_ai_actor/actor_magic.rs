@@ -810,6 +810,7 @@ fn actor_magic_caster_virtuals() {
         vec![w.actor, target]
     })
     .goes_by_address(&[0x0081_e440])
+    .goes_by_address(&[0x004d_ef90])
     .run()
     .assert_same();
     Diff::new(entry!(

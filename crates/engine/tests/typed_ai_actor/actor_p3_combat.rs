@@ -368,6 +368,7 @@ fn actor_p3_life_state() {
         0x00ad_8870,
         0x00ad_8b30,
     ])
+    .goes_by_address(&[0x0057_4900])
     .run()
     .assert_same();
     // The playback delay and the lip sync word at the thread's precision (008a29ed..008a29f3,
