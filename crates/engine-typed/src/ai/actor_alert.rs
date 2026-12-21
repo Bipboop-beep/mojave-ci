@@ -385,49 +385,50 @@ fn face_for_emotion_8(e: &mut Engine, actor: u32, face: u32) {
     }
 }
 
-/// The speech `008a5580` starts when the speaker's sound file is done: the actor's slot 0x284
-/// with the speaker's name (`00460140`, its word +0), the sound handle, the speaker's base form,
-/// id, owner form (`004048e0`), word +0x18 and world space (`00441110`), the player and
-/// `(1, 1, 0, 1, 1)`; the completion callbacks registered (`00adc050`, `00adbfd0`) when `notify`
-/// is set, `bVoiceFileDone` cleared and the speech's length handed to the process's slot 0x318.
-fn start_speech(e: &mut Engine, actor: u32, speaker: u32, handle: u32, notify: u8) {
+/// The speech `008a5580` starts when the actor's sound file is done: the actor's slot 0x284 with
+/// the response's (`DialogueResponse`) voice file (`00460140`, its word +0), the sound handle, the
+/// response's emotion, emotion value, text length (`004048e0`), speaker idle and listener idle
+/// (`00441110`), the player and `(1, 1, 0, 1, 1)`; the completion callbacks registered (`00adc050`,
+/// `00adbfd0`) when `notify` is set, `bVoiceFileDone` cleared and the speech's length handed to the
+/// process's slot 0x318. The getters are folded with other classes', hence their names.
+fn start_speech(e: &mut Engine, actor: u32, response: u32, handle: u32, notify: u8) {
     let player = e.mem.u32(PLAYER);
-    let world_space = typed_call!(
+    let listener_idle = typed_call!(
         pathing::FAMILY,
         0x0044_1110,
-        pathing::location::world_space(e, Ptr::new(speaker))
+        pathing::location::world_space(e, Ptr::new(response))
     );
-    let word_18 = typed_call!(
+    let speaker_idle = typed_call!(
         FAMILY,
         0x0096_11e0,
-        actor_frame::word_at_18(e, Ptr::new(speaker))
+        actor_frame::word_at_18(e, Ptr::new(response))
     );
-    let same = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, speaker));
-    let owner_form = typed_call!(
+    let same = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, response));
+    let text_length = typed_call!(
         crate::magic::FAMILY,
         0x0040_48e0,
         crate::magic::methods::effectitem_query_offset(e, crate::word_as(same))
     );
-    let speaker_id = form_id(e, speaker);
-    let base = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, speaker));
-    let name_field = typed_call!(
+    let emotion_value = form_id(e, response);
+    let emotion = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, response));
+    let voice_field = typed_call!(
         dispatch::FAMILY,
         0x0046_0140,
-        dispatch::refs::at_10(e, Ptr::new(speaker))
+        dispatch::refs::at_10(e, Ptr::new(response))
     );
-    let name = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, name_field));
+    let voice = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, voice_field));
     let length = e
         .vcall(
             actor,
             0x284,
             &[
-                name,
+                voice,
                 handle,
-                base,
-                speaker_id,
-                owner_form,
-                word_18,
-                world_space,
+                emotion,
+                emotion_value,
+                text_length,
+                speaker_idle,
+                listener_idle,
                 player,
                 1,
                 1,
@@ -563,20 +564,20 @@ fn relax_bone_lod(e: &mut Engine, process: u32) {
 
 // Typed from 008a5580
 /// The actor's per-frame speech and movement update (`thiscall`, `RET 0xc`; the map has no name
-/// for it): `delta` the frame time, `speaker` the reference the actor speaks for (or null) and
-/// `notify` whether the completion callbacks are registered.
+/// for it): `delta` the frame time, `response` the `DialogueResponse` the actor speaks (or null)
+/// and `notify` whether the completion callbacks are registered.
 ///
 /// - Nothing without an animation (the actor's slot 0x1e4). The process's (`008d8520`) slot 0x22c
 ///   is asked first: a package of type 0x1c is the special idle.
-/// - With a speaker, a process and `bSpeakingDone`: the sound handle made (`0041a250`), the actor
-///   recorded in `011df680` and `bTalkingToPlayer` set. A speaker with a save form (`007af430`)
-///   queues that form's sound (`00933150`) with its callback (`00adbfd0`), clearing
-///   `bSoundFileDone` and `bSpeakingDone`; the emotion byte is set from `00543c30`; with the sound
-///   file done (and nothing queued), the speech starts ([`start_speech`]).
+/// - With a response, a process and `bSpeakingDone`: the sound handle made (`0041a250`), the actor
+///   recorded in `011df680` and `bTalkingToPlayer` set. A response with a voice sound (`007af430`)
+///   queues that sound (`00933150`) with its callback (`00adbfd0`), clearing `bSoundFileDone` and
+///   `bSpeakingDone`; `bUseEmotion` is set from the response's (`00543c30`); with the sound file
+///   done (and nothing queued), the speech starts ([`start_speech`]).
 /// - The ragdoll controller told (`00c748b0`). For an actor with a mover, not in the state of its
-///   slot 0x214 and not dead (`00493bb0`): the rotation towards the player while the mover is not
-///   rotating (`009ddb50`, [`rotate_to_player`]), then the move step (slot 0x348) with the mover's
-///   flag (`009c9900`) raised around it. Then the actor's slot 0x140.
+///   slot 0x214 and not in combat (`bInCombat`, `00493bb0`): the rotation towards the player while
+///   the mover is not rotating (`009ddb50`, [`rotate_to_player`]), then the move step (slot 0x348)
+///   with the mover's flag (`009c9900`) raised around it. Then the actor's slot 0x140.
 /// - The bone level of detail; the process's sound (slot 0x48c into a handle, `00ad8930`): when it
 ///   is not playing, the special idle's actor cleared and the face's mood set from the emotion (8:
 ///   the dialogue's or the reset; 1 and 5: moods 6 and 5); when it is, the emotion 8's again.
@@ -588,9 +589,9 @@ fn relax_bone_lod(e: &mut Engine, process: u32) {
 /// translation lays them out: the handle at +0, the queued sound at +0x10, the process's sound at
 /// +0x20, the offset at +0x30 and the wrapped angle at +0x3c. The handles' ends call the empty
 /// `00483710`, which is done in place: nothing.
-pub fn speech_update(e: &mut Engine, this: Ptr, delta: f32, speaker: Ptr, notify: u8) {
+pub fn speech_update(e: &mut Engine, this: Ptr, delta: f32, response: Ptr, notify: u8) {
     let actor = this.addr();
-    let speaker = speaker.addr();
+    let response = response.addr();
     let animation = e.vcall(actor, 0x1e4, &[]).u32();
     let process = actor_process(e, actor);
     let package = e.vcall(process, 0x22c, &[]).u32();
@@ -607,7 +608,7 @@ pub fn speech_update(e: &mut Engine, this: Ptr, delta: f32, speaker: Ptr, notify
     let queued = scratch + 0x10;
     let sound_state = scratch + 0x20;
     let mut speech_claimed = false;
-    if speaker != 0
+    if response != 0
         && actor_process(e, actor) != 0
         && e.mem.u8(actor.wrapping_add(SPEAKING_DONE)) != 0
     {
@@ -620,9 +621,9 @@ pub fn speech_update(e: &mut Engine, this: Ptr, delta: f32, speaker: Ptr, notify
         e.mem.set_u32(SPEAKING_ACTOR, actor);
         e.mem.set_u8(actor.wrapping_add(TALKING_TO_PLAYER), 1);
         let mut speaking = true;
-        if typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, speaker)) != 0 {
-            let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, speaker));
-            let id = form_id(e, form);
+        if typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, response)) != 0 {
+            let voice_sound = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, response));
+            let id = form_id(e, voice_sound);
             typed_call!(
                 FAMILY,
                 0x0093_3150,
@@ -659,14 +660,17 @@ pub fn speech_update(e: &mut Engine, this: Ptr, delta: f32, speaker: Ptr, notify
             speaking = false;
             e.mem.set_u8(actor.wrapping_add(SPEAKING_DONE), 0);
         }
-        let flag = typed_call!(
+        let use_emotion = typed_call!(
             crate::cell_refs::FAMILY,
             0x0054_3c30,
-            crate::cell_refs::records::get_tes_object_cell_c_cell_flags(e, crate::word_as(speaker))
+            crate::cell_refs::records::get_tes_object_cell_c_cell_flags(
+                e,
+                crate::word_as(response)
+            )
         );
-        typed_call!(FAMILY, 0x008a_5cf0, set_use_emotion(e, this, flag));
+        typed_call!(FAMILY, 0x008a_5cf0, set_use_emotion(e, this, use_emotion));
         if speaking && e.mem.u8(actor.wrapping_add(SOUND_FILE_DONE)) != 0 {
-            start_speech(e, actor, speaker, handle, notify);
+            start_speech(e, actor, response, handle, notify);
         }
     }
 

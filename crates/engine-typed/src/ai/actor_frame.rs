@@ -186,8 +186,9 @@ pub(super) fn animation_of(e: &mut Engine, actor: u32) -> u32 {
     }
 }
 
-/// The actor's slot 0x21c (false in place when it holds `0047c850`).
-pub(super) fn slot_21c(e: &mut Engine, actor: u32) -> bool {
+/// Whether the actor is a creature: its slot 0x21c, `IsCreature` (false in place when it holds
+/// `0047c850`).
+pub(super) fn is_creature(e: &mut Engine, actor: u32) -> bool {
     slot_target(e, actor, 0x21c) != ANSWERS_FALSE && e.vcall(actor, 0x21c, &[]).bool()
 }
 
@@ -588,7 +589,7 @@ pub fn actor_value_modified(e: &mut Engine, this: Ptr, index: u32) -> f32 {
     if flagged && !is_stat(e) {
         return modifier;
     }
-    if slot_21c(e, actor) && has(e, 0x1000) {
+    if is_creature(e, actor) && has(e, 0x1000) {
         return base;
     }
     let combine = has(e, 0x800)
@@ -1115,16 +1116,17 @@ fn package_step(e: &mut Engine, actor: u32, player: u32, time: f32) {
 
 // Typed from 00888070
 /// The animation step (`thiscall(actor, time)`, `RET 4`; the actor's slot 0x268) of an actor whose
-/// 3D (slot 0x1d0, asked twice) has a word +0x18: `00567050`, the process's slot 0x41c; with the
-/// slot 0x21c, an animation that has group 0xe1 (`00494710`) and a process with a creature lip-sync
-/// animation (its slot 0x748), its fraction at the count of 33 ms steps the animation's time (in
-/// milliseconds, truncated to 64 bits) is past the start time (slot 0x750) goes to `0049bdc0`, and
-/// a count past its end clears the process's slots 0x744 and 0x74c. A dying actor with a
-/// blend object whose form is not a living character plays its death section once its group 0xe0
-/// is there. Then the process's slot 0x740 with the frame time (scaled for VATS), a queued
-/// animation (`008b28c0(actor, 0x11, animation)`) when the actor's slot 0x22c(0) is false, its
-/// process's slot 0x454 true and the animation has nothing at 4; `Actor::UpdateAnimationMovement`
-/// (`008885e0`) and `Actor::PickAnimations(1.0, speed)` with one of the four speed settings.
+/// 3D (slot 0x1d0, asked twice) has a word +0x18: `00567050`, the process's slot 0x41c; for a
+/// creature (slot 0x21c), an animation that has group 0xe1 (`00494710`) and a process with a
+/// lip-sync animation (its slot 0x748), its fraction at the count of 33 ms steps the animation's
+/// time (in milliseconds, truncated to 64 bits) is past the start time (slot 0x750) goes to
+/// `0049bdc0`, and a count past its end clears the process's slots 0x744 and 0x74c. A dying actor
+/// with a blend object plays its death section ([`death_section`]: only a creature does) once its
+/// group 0xe0 is there. Then the process's slot 0x740 with the frame time (scaled for VATS), a
+/// queued animation (`008b28c0(actor, 0x11, animation)`) when the actor's slot 0x22c(0) is false,
+/// its process's slot 0x454 true and the animation has nothing at 4;
+/// `Actor::UpdateAnimationMovement` (`008885e0`) and `Actor::PickAnimations(1.0, speed)` with one
+/// of the four speed settings.
 pub fn animation_step(e: &mut Engine, this: Ptr, time: f32) {
     let actor = this.addr();
     if reference_3d(e, actor) != 0 {
@@ -1153,7 +1155,7 @@ fn animation_body(e: &mut Engine, actor: u32, time: f32) {
     let process = process_of(e, actor);
     e.vcall(process, 0x41c, &args![actor]);
     let animation = animation_of(e, actor);
-    if slot_21c(e, actor)
+    if is_creature(e, actor)
         && animation != 0
         && typed_call!(
             crate::animation::FAMILY,
@@ -1210,9 +1212,9 @@ fn animation_body(e: &mut Engine, actor: u32, time: f32) {
     }
     let time = x87_quiet_bits(time.to_bits());
     e.call(0x0088_85e0, &args![actor, animation, time]);
-    let flagged = slot_21c(e, actor);
+    let creature = is_creature(e, actor);
     let combat = in_combat(e, actor);
-    let speed_setting = match (flagged, combat) {
+    let speed_setting = match (creature, combat) {
         (false, true) => 0x011f_2ac4,
         (false, false) => 0x011f_2ad8,
         (true, true) => 0x011f_2b10,
@@ -1322,21 +1324,21 @@ fn lip_synch_step(e: &mut Engine, actor: u32, animation: u32) {
     }
 }
 
-/// The death part of [`animation_body`]: an actor whose base form is a character (type 0x2b,
-/// `00401170`) that passes its slot 0x38c is a living form and plays nothing; otherwise, with the
-/// animation's group 0xe0 there, life state 1 (`008a1800`), the actor's slot 0x2a0, the death
-/// section forced (`004955c0(animation, 0x14, 0xe0, -1, 0.0, -1)`), the section's entry (`00491040`
-/// with 1) set to its own float and updated (`0098adb0`, `00491180`, `00493900`), `0089f580`, and
-/// `bDeadFlag` cleared.
+/// The death part of [`animation_body`]. Only a creature (base form type 0x2b, `00401170`) whose
+/// slot 0x38c answers false goes on; every other actor plays nothing. With the animation's group
+/// 0xe0 there: life state 1 (`008a1800`), the actor's slot 0x2a0, the death section forced
+/// (`004955c0(animation, 0x14, 0xe0, -1, 0.0, -1)`), the section's entry (`00491040` with 1) set to
+/// its own float and updated (`0098adb0`, `00491180`, `00493900`), `0089f580`, and `bDeadFlag`
+/// cleared.
 fn death_section(e: &mut Engine, actor: u32, animation: u32) {
     let form = e.mem.u32(actor.wrapping_add(0x20));
-    let character = u32::from(typed_call!(
+    let creature = u32::from(typed_call!(
         crate::dispatch::FAMILY,
         0x0040_1170,
         crate::dispatch::form_words::byte_at_4(e, Ptr::new(form))
     )) == 0x2b;
-    let living = !character || e.vcall(actor, 0x38c, &[]).bool();
-    if living
+    let skip = !creature || e.vcall(actor, 0x38c, &[]).bool();
+    if skip
         || animation == 0
         || !typed_call!(
             crate::animation::FAMILY,
