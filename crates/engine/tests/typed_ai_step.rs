@@ -1008,6 +1008,7 @@ fn step_update_3d_model() {
         vec![w.process, w.actor]
     })
     .goes_by_address(&[0x0061_3fd0, 0x00a6_e8e0])
+    .goes_by_address(&[0x004b_5710])
     .run()
     .assert_same();
 }

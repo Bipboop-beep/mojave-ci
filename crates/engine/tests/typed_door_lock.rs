@@ -280,6 +280,7 @@ fn door_lock_ignore_early_answers() {
         let (this, actor, _) = ignore_world(e, case.word(0), case.word(1));
         vec![this, actor, 0xdead, case.word(2)]
     })
+    .goes_by_address(&[0x0050_21a0])
     .run()
     .assert_same();
 }
@@ -316,6 +317,7 @@ fn door_lock_ignore_owned_cell() {
         // The rest stays out of the way: the actor's faction check and slots answer nothing.
         vec![this, actor, 0xdead, 0]
     })
+    .goes_by_address(&[0x0050_21a0])
     .run()
     .assert_same();
 }
@@ -358,6 +360,7 @@ fn door_lock_ignore_alarm_and_player() {
         }
         vec![this, actor, 0xdead, 0]
     })
+    .goes_by_address(&[0x0050_21a0, 0x0050_2180])
     .run()
     .assert_same();
 }
@@ -533,6 +536,7 @@ fn door_lock_may_pass_and_unlock() {
         let used = e.mem.alloc(4);
         vec![this, d, 0, used]
     })
+    .goes_by_address(&[0x0050_21a0])
     .run()
     .assert_same();
 }

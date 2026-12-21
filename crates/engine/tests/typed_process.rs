@@ -614,6 +614,7 @@ fn process_update_low() {
             vec![lists, case.word(5), case.word(2)]
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x0040_1000, 0x0047_0440])
         .run()
         .assert_same();
 }
@@ -652,6 +653,7 @@ fn process_update_middle_low() {
     .max_cases(256)
     .setup(|e, case| middle_setup(e, case, 2))
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0040_1000, 0x0047_0440])
     .run()
     .assert_same();
 }
@@ -668,6 +670,7 @@ fn process_update_middle_high() {
     .max_cases(256)
     .setup(|e, case| middle_setup(e, case, 1))
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0040_1000, 0x0047_0440])
     .run()
     .assert_same();
 }
@@ -1486,6 +1489,7 @@ fn process_update_process_lists() {
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x0047_72f0])
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }

@@ -176,6 +176,7 @@ fn facegen_coords_sum() {
     })
     .max_cases(400)
     .max_calls(200_000)
+    .goes_by_address(&[0x0044_ac20, 0x004b_0460, 0x00ec_7ce3])
     .run()
     .assert_same();
 }
