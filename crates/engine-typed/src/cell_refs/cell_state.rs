@@ -327,7 +327,6 @@ const MORPH_CONTROLLER_TYPE: u32 = 0x011f_3728;
 const NAME_SLOT: u32 = 0x130;
 const NAV_POINTER_FROM_RAW: u32 = 0x0046_4fc0;
 const NI_ARRAY_COMPACT: u32 = 0x0060_0bc0;
-const NI_ARRAY_SET_GROW_BY: u32 = 0x0055_9490;
 const NI_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xdc;
 const NODE_GET_CONTROLLER: u32 = 0x00a5_c570;
@@ -875,8 +874,24 @@ pub(crate) fn list_next(e: &mut Engine, node: Ptr) -> Ptr {
 pub(crate) fn list_operation(e: &mut Engine, function: u32, list: Ptr, item: Ptr) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item.addr());
-        e.call(function, &args![list, slot]);
+        if function == LIST_PUSH_FRONT {
+            crate::forms::unplaced_a_005::prepend(e, list, slot);
+        } else {
+            e.call(function, &args![list, slot]);
+        }
     });
+}
+
+fn swap_cell_data(e: &mut Engine, swap: u32, data: Ptr) {
+    if swap == SWAP_INTERIOR_DATA {
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_6790,
+            crate::forms::unplaced_a_005::lighting_zone::lighting_data_byte_swap(e, data)
+        );
+    } else {
+        e.call(swap, &args![data]);
+    }
 }
 
 pub(crate) fn load_cell_data(e: &mut Engine, file: Ptr, data: Ptr, size: u32, swap: u32) {
@@ -894,7 +909,7 @@ pub(crate) fn load_cell_data(e: &mut Engine, file: Ptr, data: Ptr, size: u32, sw
             crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
         ) != size
     {
-        e.call(swap, &args![data]);
+        swap_cell_data(e, swap, data);
     }
     engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(data), crate::word_as(size)); registers file, data, size);
     if (engine_core::typed_call!(
@@ -903,7 +918,7 @@ pub(crate) fn load_cell_data(e: &mut Engine, file: Ptr, data: Ptr, size: u32, sw
         crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
     ) != 0)
     {
-        e.call(swap, &args![data]);
+        swap_cell_data(e, swap, data);
     }
 }
 
@@ -1895,7 +1910,7 @@ pub fn save_cell_record(e: &mut Engine, this: Ptr<TESObjectCELL>) {
             crate::forms::fields::read_byte_order_flag(e)
         ) != 0)
         {
-            e.call(SWAP_INTERIOR_DATA, &args![data]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0052_6790, crate::forms::unplaced_a_005::lighting_zone::lighting_data_byte_swap(e, crate::word_as(data)));
         }
         engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -1913,7 +1928,7 @@ pub fn save_cell_record(e: &mut Engine, this: Ptr<TESObjectCELL>) {
             crate::forms::fields::read_byte_order_flag(e)
         ) != 0)
         {
-            e.call(SWAP_INTERIOR_DATA, &args![data]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0052_6790, crate::forms::unplaced_a_005::lighting_zone::lighting_data_byte_swap(e, crate::word_as(data)));
         }
         let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -2136,7 +2151,7 @@ pub fn tes_object_cell_save_references(e: &mut Engine, this: Ptr<TESObjectCELL>,
     e.with_stack(0x10, |e, array| {
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_94b0, crate::cell_refs::operations::ni_t_array_construct(e, crate::word_as(array), crate::word_as(0u32), crate::word_as(1u32)); words array, 0u32, 1u32);
         e.call(NI_ARRAY_SET_SIZE, &args![array, 0x32u32]);
-        e.call(NI_ARRAY_SET_GROW_BY, &args![array, 0x32u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0055_9490, crate::forms::unplaced_a_005::creature_notes_misc::set_u16_at_0e(e, crate::word_as(array), crate::word_as(0x32u32)); words array, 0x32u32);
         engine_core::typed_call!(crate::game_update::FAMILY, 0x0054_1ac0, crate::game_update::cells::cell_lock_enter(e, crate::word_as(this)));
         let mut node = reference_list(e, this.cast());
         while !list_is_end(e, node) {
@@ -2763,7 +2778,7 @@ pub fn tes_object_cell_create_duplicate_form(
             {
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), reference.addr());
-                    e.call(LIST_PUSH_FRONT, &args![list, slot]);
+                    crate::forms::unplaced_a_005::prepend(e, list, slot);
                 });
             }
             node = list_next(e, node);
@@ -3071,6 +3086,12 @@ pub fn tes_object_cell_create_cell_data(e: &mut Engine, this: Ptr<TESObjectCELL>
     .ptr::<()>();
     let data = if block.is_null() {
         Ptr::NULL
+    } else if construct == INTERIOR_DATA_CONSTRUCT {
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_6640,
+            crate::forms::unplaced_a_005::lighting_zone::lighting_data_init(e, block)
+        ).cast()
     } else {
         e.call(construct, &args![block]).ptr()
     };
@@ -3154,7 +3175,7 @@ pub fn sort_loaded_references(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 .u32()
                     != 0
                 {
-                    e.call(LIST_PUSH_FRONT, &args![queue, held]);
+                    crate::forms::unplaced_a_005::prepend(e, queue, held);
                 }
             } else {
                 let loaded = loaded_data(e, this);
@@ -3169,7 +3190,7 @@ pub fn sort_loaded_references(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                     ) != 0)
                 {
                     let scripted = loaded_part(loaded, LoadedCellData::ScriptedRefs);
-                    e.call(LIST_PUSH_FRONT, &args![scripted, held]);
+                    crate::forms::unplaced_a_005::prepend(e, scripted, held);
                 }
                 if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
@@ -3182,7 +3203,7 @@ pub fn sort_loaded_references(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 .bool()
                 {
                     let activating = loaded_part(loaded, LoadedCellData::ActivatingRefs);
-                    e.call(LIST_PUSH_FRONT, &args![activating, held]);
+                    crate::forms::unplaced_a_005::prepend(e, activating, held);
                 }
             }
         }

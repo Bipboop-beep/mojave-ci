@@ -221,6 +221,7 @@ fn load_from_buffer_of_an_empty_animation() {
         0x0049_b050,
         buffers::fn_0049b050(Ptr<Animation>, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .save_runtime()
     .family(&engine_typed::save::SAVE)
     .inputs(&[Input::Of(&[0])])

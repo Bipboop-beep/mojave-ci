@@ -962,7 +962,6 @@ const MAIN_OBJECT_POINTER: u32 = 0x011d_ea0c;
 const MAIN_OBJECT_METHOD_8706B0: u32 = 0x0087_06b0;
 /// The render target's texture, its owner and the owner's slots.
 const RENDER_TARGET_TEXTURE: u32 = 0x004b_c320;
-const TEXTURE_OWNER: u32 = 0x0059_bb30;
 const OWNER_SLOT_A4: u32 = 0xa4;
 const OWNER_SLOT_9C: u32 = 0x9c;
 /// The device's two format slots, its surface creation and copy.
@@ -1338,7 +1337,7 @@ pub fn screenshot_take_save_game_screen_shot(
         let texture = e
             .call(RENDER_TARGET_TEXTURE, &args![raw_target, 0u32])
             .u32();
-        let owner = e.call(TEXTURE_OWNER, &args![texture]).u32();
+        let owner = crate::forms::unplaced_a_005::read_word_24(e, texture);
         let inner = e.vcall(owner, OWNER_SLOT_A4, &[]).u32();
         let surface_device = e.vcall(inner, OWNER_SLOT_9C, &[]).u32();
         e.vcall(

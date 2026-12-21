@@ -3750,6 +3750,7 @@ fn slots_from_009badc0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x009c_ced0, operations::handle_attack(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .with_paths(
             &[
                 &[Arguments(&[Zero]), Answer(0x0082_5c00, &[Bits(1)])],

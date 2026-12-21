@@ -57,8 +57,6 @@ const THINKING_FORMAT: u32 = 0x0107_1004;
 const SCREEN_WIDTH: u32 = 0x0071_5d40;
 /// `double` 2.0 (`01011590`).
 const TWO_DOUBLE: u32 = 0x0101_1590;
-/// `005ae3d0` (`this`, address of a card slot): adds the card to a list.
-const CARD_LIST_ADD: u32 = 0x005a_e3d0;
 /// `Controls::ClearUserActions` (`this` only).
 /// Sets an object's local translation (`this`, x, y, z): `004bc1f0`.
 const SET_LOCAL_TRANSLATE: u32 = 0x004b_c1f0;
@@ -732,7 +730,7 @@ pub fn caravan_menu_close(e: &mut Engine) {
         };
         let deck = me(e).addr() + DECK_ARRAY;
         let slot = array_slot(e, deck, index);
-        e.call(CARD_LIST_ADD, &args![list, slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot);
         index = index.wrapping_add(1);
     }
 }
@@ -2221,7 +2219,7 @@ fn load_new_money(
         }
         engine_core::typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(this.addr() + list), crate::word_as(clone_slot)));
         let animation_list = word_at(e, this.addr(), animations);
-        e.call(CARD_LIST_ADD, &args![animation_list, sequence_slot]);
+        crate::forms::unplaced_a_005::prepend(e, animation_list, sequence_slot);
     });
     let root = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, MONEY_ROOT));
     e.vcall(root, 0xdc, &args![clone, 1u32]);
@@ -4683,7 +4681,6 @@ const MESSAGE_ICON: u32 = 0x0104_9638;
 const MESSAGE_TIME: u32 = 0x0101_62c0;
 const POP_UP_SOUND: u32 = 0x0102_5cc4;
 const MENU_FILE: u32 = 0x0107_170c;
-const WORD_AT_0X24: u32 = 0x0059_bb30;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const MISSING_TILE_MESSAGE: u32 = 0x0107_16b8;
 const STACKING_TYPE_ONE: u32 = 0x0107_04f0;
@@ -4958,7 +4955,7 @@ pub fn caravan_menu_create(
         if class == typed_call!(super::FAMILY, 0x0073_cbe0, fn_0073cbe0(e)) {
             let menu = me(e).addr();
             e.mem.set_u32(menu + CHALLENGER, challenger);
-            let list = e.call(WORD_AT_0X24, &args![deck_param]).u32();
+            let list = crate::forms::unplaced_a_005::read_word_24(e, deck_param);
             e.mem.set_u32(me(e).addr() + DECK_PARAM, list);
             e.mem.set_u32(me(e).addr() + DIFF_LEVEL, difficulty);
             e.mem.set_u32(

@@ -11,7 +11,7 @@ use super::super::{
     actor_base_data, entry_conditions, fields, lifecycle, methods, object, run_005e, FAMILY,
 };
 use crate::{
-    ai, ai_queries, animation, audio, cell_refs, crt, dispatch, draw_f, extra_data, game_update,
+    ai, ai_queries, animation, audio, bs_audio, cell_refs, crt, dispatch, draw_f, extra_data, game_update,
     havok, interface, magic, main_unit, save, scene, scripts,
 };
 use engine_core::typed::leaf;
@@ -46,11 +46,8 @@ const PLAY_FOOTSTEP: u32 = 0x0083_7cc0;
 const PLAY_EFFECT_NOTE: u32 = 0x0083_a930;
 const SHAKE_CAMERA: u32 = 0x008d_1960;
 const PLAY_IMPACT_HIT_SHADER: u32 = 0x0096_2290;
-const HANDLE_PLAY: u32 = 0x00ad_8830;
 const HANDLE_SET_VOLUME: u32 = 0x00ad_89e0;
-const HANDLE_SET_MOD_FREQ: u32 = 0x00ad_8a90;
 const HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
-const HANDLE_SET_FOLLOW: u32 = 0x00ad_8f20;
 
 /// Calls the six sequential field setters of the `0x20`-byte helper object in exe order.
 fn apply_six_setters(e: &mut Engine, object: Ptr, vals: [u32; 6]) {
@@ -530,18 +527,35 @@ fn handle_set_pos(e: &mut Engine, handle: u32, pos: [u32; 3]) {
 
 fn handle_set_follow(e: &mut Engine, handle: u32, reference: u32) {
     let target = e.vcall(reference, 0x1d0, &[]).u32();
-    e.call(HANDLE_SET_FOLLOW, &args![handle, target]);
+    typed_call!(
+        bs_audio::FAMILY,
+        0x00ad_8f20,
+        bs_audio::handle::set_object_to_follow(e, Ptr::new(handle), target)
+    );
+}
+
+fn set_frequency(e: &mut Engine, handle: u32, bits: u32) {
+    typed_call!(
+        bs_audio::FAMILY,
+        0x00ad_8a90,
+        bs_audio::handle::set_mod_frequency(e, Ptr::new(handle), f32::from_bits(bits))
+    );
+}
+
+fn play_handle(e: &mut Engine, handle: u32, wait: bool) {
+    typed_call!(
+        bs_audio::FAMILY,
+        0x00ad_8830,
+        bs_audio::handle::play(e, Ptr::new(handle), u8::from(wait))
+    );
 }
 
 /// Sets default volume (`010205fc`), mod frequency, plays, and destroys `handle`.
 fn finish_handle_play(e: &mut Engine, handle: u32, frequency: u32) {
     let volume = x87_quiet_bits(e.global::<u32>(CONST_NOTE_VOL_F32));
     e.call(HANDLE_SET_VOLUME, &args![handle, volume]);
-    e.call(
-        HANDLE_SET_MOD_FREQ,
-        &args![handle, scaled_note_frequency(frequency)],
-    );
-    e.call(HANDLE_PLAY, &args![handle, 0u32]);
+    set_frequency(e, handle, scaled_note_frequency(frequency));
+    play_handle(e, handle, false);
     typed_call!(
         dispatch::FAMILY,
         0x0048_3710,
@@ -670,7 +684,7 @@ fn handle_sound_note(
             x87_load32(e.mem.u32(note.wrapping_add(8))),
             x87_m32(frequency),
         ));
-        e.call(HANDLE_SET_MOD_FREQ, &args![handle, x87_quiet_bits(note_freq)]);
+        set_frequency(e, handle, x87_quiet_bits(note_freq));
         let sound = e.mem.u32(note.wrapping_add(0xc));
         let data = typed_call!(
             cell_refs::FAMILY,
@@ -679,7 +693,7 @@ fn handle_sound_note(
         );
         let flags = e.mem.u32(data.wrapping_add(4));
         let wait = typed_call!(FAMILY, 0x005e_39b0, run_005e::map_sound_flags(e, flags)) != 0;
-        e.call(HANDLE_PLAY, &args![handle, u32::from(wait)]);
+        play_handle(e, handle, wait);
         typed_call!(
             dispatch::FAMILY,
             0x0048_3710,

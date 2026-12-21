@@ -206,6 +206,7 @@ fn actor_p3_head_tracking_and_dialogue() {
         0x008a_3ed0,
         actor_p3::fn_008a3ed0(Ptr<Actor>) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_world(0x008a_3ed0, &[Arg::This])
     .run()
     .assert_same();

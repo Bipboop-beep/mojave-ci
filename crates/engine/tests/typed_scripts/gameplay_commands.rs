@@ -801,6 +801,7 @@ fn script_get_container_inventory_count() {
     Diff::new(
         entry!(0x005e_0100, commands::script_get_container_inventory_count(ScriptArgs) -> bool),
     )
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .control_words(ROUNDING_BY_THREAD)
     .goes_by_address(&[0x00ec_62c0])
     .goes_by_address(CALLEES)

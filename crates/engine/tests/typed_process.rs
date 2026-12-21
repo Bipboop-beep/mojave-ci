@@ -578,6 +578,7 @@ fn process_update_low() {
     // `all` (0, 1, and 0x100: only its low byte counts); updates disabled;
     // the hour; `time` (0, 1, NaN); the counter's step (no budget, or one that ends the walk early).
     Diff::new(entry!(0x0096_b050, levels::update_low(Ptr<_>, f32, u32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .common()
         .inputs(&[
             Input::Of(&[0, 3, 7]),
@@ -645,6 +646,7 @@ fn process_update_middle_low() {
         0x0096_b470,
         levels::update_middle_low(Ptr<_>, f32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
     .inputs(&middle_inputs())
     .max_cases(256)
@@ -660,6 +662,7 @@ fn process_update_middle_high() {
         0x0096_b810,
         levels::update_middle_high(Ptr<_>, f32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
     .inputs(&middle_inputs())
     .max_cases(256)

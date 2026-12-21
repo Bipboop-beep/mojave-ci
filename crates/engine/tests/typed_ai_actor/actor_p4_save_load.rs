@@ -670,6 +670,7 @@ fn actor_p4_save_load_load() {
         0x008a_9940,
         actor_save_load::load_game_old(Ptr<_>, u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .on_world(
         &[5, 9, 10, 11, 12, 14, 16, 19, 21, 23, 25, 49, 58],
         |e, w| {
@@ -689,6 +690,7 @@ fn actor_p4_save_load_load() {
         0x008a_9940,
         actor_save_load::load_game_old(Ptr<_>, u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&leaf::LEAVES)
     .goes_by_address(BY_ADDRESS)
     .goes_by_address(&[

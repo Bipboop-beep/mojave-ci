@@ -1839,6 +1839,7 @@ fn low_process_save_and_load_of_a_buffer() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0091_0630, low_process::load_game_buffer(Ptr, u32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .in_world(&MOST, World::low_buffer)
         .ignore_calls(LOW_IN_PLACE)
         .goes_by_address(&[0x0066_e920])

@@ -944,6 +944,7 @@ fn block(e: &mut Engine, seed: u32) -> u32 {
 #[test]
 fn step_pending_actions() {
     Diff::new(entry!(0x008b_a600, actor_step::pending_actions(Ptr<_>)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x004b_f220, 0x004c_0c30])
         .common()
         .goes_by_address(&[0x0044_6390, 0x005f_f160])

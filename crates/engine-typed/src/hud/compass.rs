@@ -115,7 +115,6 @@ const DISCOVERED_TITLE: u32 = 0x011d_2208;
 const DISCOVERED_SOUND: u32 = 0x0106_f370;
 const EVENT: u32 = 0x005f_5950;
 const CLAMP: u32 = 0x0040_ebd0;
-const MENU_SHOWN: u32 = 0x0059_bb30;
 const ACTOR_MODE: u32 = 0x0042_5fd0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_SORT: u32 = 0x0083_fd60;
@@ -835,7 +834,7 @@ pub fn update_compass(
             crate::dispatch::tile_graph::get_menu(e, crate::word_as(compass))
         )
         .addr();
-        if e.call(MENU_SHOWN, &args![menu]).u32() == 1 {
+        if crate::forms::unplaced_a_005::read_word_24(e, menu) == 1 {
             if actor_marker {
                 set_float(e, tile, ALPHA, max_alpha);
             } else {

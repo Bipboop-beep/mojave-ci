@@ -1630,6 +1630,7 @@ fn create_chip() {
         0x00e9_5550,
         packing::create_chip(Ptr<_>, u32, u32) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x00a9_0180])
     .common()
     .inputs(&[

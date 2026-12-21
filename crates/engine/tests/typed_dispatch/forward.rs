@@ -1426,6 +1426,7 @@ fn forward_from_005e9860() {
         .run()
         .assert_same();
     Diff::new(entry!(0x005e_daf0, forward::forward_to_member_7(Ptr)))
+        .family(&engine_typed::forms::FORMS)
         .with_forward(1, 0x005e_ee60, false)
         .run()
         .assert_same();

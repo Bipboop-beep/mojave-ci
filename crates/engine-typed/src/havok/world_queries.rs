@@ -158,7 +158,6 @@ const ABS_MASK: u32 = 0x0101_7d10;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const ALLOCATOR_VTABLE: u32 = 0x010c_3af8;
 const ALL_CD_POINT_COLLECTOR_VTABLE: u32 = 0x0104_da28;
-const ATTACH_BODY: u32 = 0x0053_80d0;
 const BASE_ENTITY_LISTENER_VTABLE: u32 = 0x0102_f13c;
 const BASE_PHANTOM_LISTENER_VTABLE: u32 = 0x0104_e3d0;
 const BHK_STREAM_LOADERS: [(u32, u32); 54] = [
@@ -495,7 +494,7 @@ fn constraint_step(e: &mut Engine, cell: u32, item: u32) {
                     } else {
                         0
                     };
-                    e.call(ATTACH_BODY, &args![id, item]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0053_80d0, crate::forms::unplaced_a_005::creature_notes_misc::vcall_slot_a0_or_zero(e, crate::word_as(id), crate::word_as(item)));
                 }
             }
             e.call(IMPORT_INTERLOCKED_INCREMENT, &args![item + 4]);

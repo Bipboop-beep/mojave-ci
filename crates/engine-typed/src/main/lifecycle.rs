@@ -72,7 +72,7 @@ pub fn fam_thread_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(at + OFFSET_30, event);
     e.mem.set_u32(at + OFFSET_40, 0);
     e.mem.set_u32(at + OFFSET_44, 0);
-    let word = e.call(0x0059_bb30, &args![this]).u32();
+    let word = crate::forms::unplaced_a_005::read_word_24(e, this);
     e.mem.set_u32(at + OFFSET_48, word);
     this
 }

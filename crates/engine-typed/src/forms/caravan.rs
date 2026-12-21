@@ -41,12 +41,7 @@ const SLOT_RELEASE: u32 = 4;
 const SLOT_INIT: u32 = 0;
 const TESFORM_TYPE: u32 = 0x0118_3028;
 const CARAVAN_DECK_TYPE: u32 = 0x0118_643c;
-/// The deck's list head (`0059bb30`) and the list operations: pop a node (`0063f7b0`), count
-/// (`005ae380`), add an item (`005ae3d0`), insert after a node (`00726c60`), find an item
-/// (`005f65d0`).
-const LIST_HEAD: u32 = 0x0059_bb30;
 const LIST_COUNT: u32 = 0x005a_e380;
-const LIST_ADD: u32 = 0x005a_e3d0;
 
 // Typed from 0059a370
 /// `TESCaravanCard`'s constructor: the base and member constructors by address, the vtables, the
@@ -246,7 +241,7 @@ pub fn deck_copy(e: &mut Engine, this: Ptr, form: u32) {
         );
     }
     e.with_stack(4, |e, item| {
-        let mut node = e.call(LIST_HEAD, &args![source]).u32();
+        let mut node = crate::forms::unplaced_a_005::read_word_24(e, source);
         while node != 0 {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             if e.mem.u32(slot) == 0 {
@@ -269,7 +264,7 @@ pub fn deck_copy(e: &mut Engine, this: Ptr, form: u32) {
                 );
             } else {
                 let list = e.mem.u32(base + 0x24);
-                e.call(LIST_ADD, &args![list, item]);
+                crate::forms::unplaced_a_005::prepend(e, list, item);
             }
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
@@ -306,21 +301,21 @@ pub fn deck_differs(e: &mut Engine, this: Ptr, form: u32) -> bool {
     {
         return true;
     }
-    let own_list = e.call(LIST_HEAD, &args![this]).u32();
+    let own_list = crate::forms::unplaced_a_005::read_word_24(e, this);
     let own_count = e.call(LIST_COUNT, &args![own_list]).u32();
-    let other_list = e.call(LIST_HEAD, &args![other]).u32();
+    let other_list = crate::forms::unplaced_a_005::read_word_24(e, other);
     let other_count = e.call(LIST_COUNT, &args![other_list]).u32();
     if own_count != other_count {
         return true;
     }
-    let mut node = e.call(LIST_HEAD, &args![other]).u32();
+    let mut node = crate::forms::unplaced_a_005::read_word_24(e, other);
     while node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         if e.mem.u32(slot) == 0 {
             break;
         }
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-        let own_list = e.call(LIST_HEAD, &args![this]).u32();
+        let own_list = crate::forms::unplaced_a_005::read_word_24(e, this);
         if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,

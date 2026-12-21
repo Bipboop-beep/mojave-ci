@@ -9,7 +9,7 @@ use super::super::{
     load_screen, methods, operations, plugin_loading, records, run_005e, tesform, FAMILY,
 };
 use super::creature_notes_misc::word_at_24;
-use crate::{ai, crt, dispatch, extra_data, havok, interface, multibound, pathing, save, scene, scripts, sky};
+use crate::{ai, crt, dispatch, extra_data, havok, interface, io_tasks, multibound, pathing, save, scene, scripts, sky};
 use engine_core::typed::leaf;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
@@ -19,7 +19,6 @@ const RTTI_TES_RECIPE: u32 = 0x0118_64b0;
 const RTTI_BGS_RAGDOLL: u32 = 0x0118_614c;
 
 /// Non-native callees kept as `e.call`.
-const RECIPE_SET_CAT: u32 = 0x005a_8040;
 const LIST_COUNT: u32 = 0x005a_e380;
 
 /// Recipe record tags.
@@ -240,7 +239,7 @@ pub fn recipe_clear(e: &mut Engine, this: Ptr) {
         0x0061_cc40,
         records::set_tes_response_p_next(e, this, 0)
     );
-    e.call(RECIPE_SET_CAT, &args![this, 0u32]);
+    typed_call!(io_tasks::FAMILY, 0x005a_8040, io_tasks::fn_005a8040(e, this, 0u32));
     typed_call!(
         ai::FAMILY,
         0x005a_8060,
@@ -545,7 +544,7 @@ pub fn recipe_copy(e: &mut Engine, this: Ptr, source: Ptr) {
         0x006a_1b60,
         pathing::navmesh::info_mesh(e, crate::word_as(src))
     );
-    e.call(RECIPE_SET_CAT, &args![this, v]);
+    typed_call!(io_tasks::FAMILY, 0x005a_8040, io_tasks::fn_005a8040(e, this, v));
 
     let v = typed_call!(
         ai::FAMILY,

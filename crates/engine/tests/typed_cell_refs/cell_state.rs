@@ -6823,6 +6823,7 @@ fn state_tes_object_cell_create_cell_data() {
         0x0054_4630,
         cell_state::tes_object_cell_create_cell_data(Ptr<TESObjectCELL>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6842,6 +6843,7 @@ fn state_tes_object_cell_add_activating_ref() {
         0x0054_55c0,
         cell_state::tes_object_cell_add_activating_ref(Ptr<TESObjectCELL>, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -6999,6 +7001,7 @@ fn state_map_emittance_references() {
         0x0054_52c0,
         cell_state::map_emittance_references(Ptr<TESObjectCELL>, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
@@ -7442,6 +7445,7 @@ fn state_tes_object_cell_save_references() {
         0x0054_2040,
         cell_state::tes_object_cell_save_references(Ptr<TESObjectCELL>, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0099_38d0])
     .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
@@ -7465,6 +7469,7 @@ fn state_tes_object_cell_create_duplicate_form() {
             u32,
         ) -> Ptr<TESObjectCELL>
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -7485,6 +7490,7 @@ fn state_save_cell_record() {
         0x0054_1ce0,
         cell_state::save_cell_record(Ptr<TESObjectCELL>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -7562,6 +7568,7 @@ fn state_sort_loaded_references() {
         0x0054_4ce0,
         cell_state::sort_loaded_references(Ptr<TESObjectCELL>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0058_7870, 0x0056_9ac0, 0x0056_a250])
     .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
@@ -7629,6 +7636,7 @@ fn state_load_cell_record() {
         0x0054_22d0,
         cell_state::load_cell_record(Ptr<TESObjectCELL>, Ptr) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])

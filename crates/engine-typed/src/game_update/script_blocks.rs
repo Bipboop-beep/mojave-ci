@@ -94,7 +94,6 @@ const SCOPE_KIND: u32 = 0x15;
 const SOURCE_FILE: u32 = 0x0103_6d58;
 const SCOPE_LINE: u32 = 300;
 const ALLOCATE: u32 = 0x0040_1000;
-const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 /// The console command table (opcodes 0x100 to 0x1cc, 0x28 bytes each).
 const CONSOLE_COMMANDS: u32 = 0x0118_e8e0;
 const RECORD_SIZE: u32 = 0x28;
@@ -604,7 +603,7 @@ pub fn add_event(e: &mut Engine, this: u32, form: u32) {
             let list = e.mem.u32(actions);
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), block);
-                e.call(LIST_ADD_HEAD, &args![list, slot.addr()]);
+                crate::forms::unplaced_a_005::prepend(e, list, slot.addr());
             });
         }
         e.call(SCOPE_CLOSE, &args![guard]);

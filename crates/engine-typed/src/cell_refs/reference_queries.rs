@@ -475,7 +475,7 @@ fn component_lock_surface(e: &mut Engine, surface_owner: u32, rect: u32) {
 }
 
 fn component_lock_texture_rect(e: &mut Engine, texture: u32, rect: u32) {
-    let surface_owner = e.call(0x0059_bb30, &args![texture]).u32();
+    let surface_owner = crate::forms::unplaced_a_005::read_word_24(e, texture);
     component_lock_surface(e, surface_owner, rect);
 }
 
@@ -497,7 +497,7 @@ fn component_push_reference(e: &mut Engine, cell: Ptr, item: u32) {
     .ptr::<()>();
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(0x005a_e3d0, &args![list, slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot);
     });
 }
 
@@ -526,7 +526,7 @@ fn component_push_front_value(e: &mut Engine, list: u32, value: u32) {
     const FRAME_BYTES: u32 = 4;
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), value);
-        e.call(0x005a_e3d0, &args![list, slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot);
     });
 }
 

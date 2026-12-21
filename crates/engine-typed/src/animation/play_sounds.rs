@@ -34,8 +34,6 @@ const ACTOR_NODE: u32 = 0x1d0;
 const PLAY_HIT_SHADER: u32 = 0x0096_2290;
 const HANDLE_BY_ID: u32 = 0x00ad_73b0;
 const HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
-/// The tail's checks: a sequence's word, a time and something else.
-const AFTER_KEYS: u32 = 0x0059_bb30;
 
 /// The frame's size below EBP; every address-taken local lives at `frame + FRAME - offset`.
 const FRAME: u32 = 0x1c0;
@@ -78,7 +76,7 @@ pub fn play_sounds(e: &mut Engine, sequence: Ptr, actor: Ptr) -> bool {
         let at = |offset: u32| frame.addr() + FRAME - offset;
         keys(e, sequence, actor, &at);
     });
-    if e.call(AFTER_KEYS, &args![sequence]).u32() == 0 {
+    if crate::forms::unplaced_a_005::read_word_24(e, sequence) == 0 {
         return false;
     }
     let limit = f64::from(typed_call!(

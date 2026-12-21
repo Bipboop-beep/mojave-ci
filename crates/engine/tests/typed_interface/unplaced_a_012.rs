@@ -621,6 +621,7 @@ fn interface_manager_update_fades_covers_all_kinds_water_and_settle_paths() {
         0x0071_1ea0,
         unplaced_a_012::interface_manager_update_fades(Ptr)
     ))
+    .family_with_doubles(&forms::FORMS)
     .family_with_doubles(&INTERFACE)
     .family(&leaf::LEAVES)
     .family_with_doubles(&scene::SCENE)

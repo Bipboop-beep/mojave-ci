@@ -346,6 +346,7 @@ fn after_draw_merge_detection_lists() {
         0x008f_63e0,
         after_draw::merge_detection_lists(Ptr<_>, Ptr<_>)
     ))
+    .family(&engine_typed::forms::FORMS)
     .common()
     .goes_by_address(&[0x0066_e590])
     .goes_by_address(&[0x008f_6630])

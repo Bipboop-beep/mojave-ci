@@ -318,7 +318,6 @@ const FLOAT_MIN: u32 = 0x0040_ebd0;
 const FLOAT_MIN_VALUE: u32 = 0x0101_5f5c;
 const FORM_CREATE_DUPLICATE: u32 = 0x0048_67a0;
 const FORM_SAVES_BEFORE_HEADER: u32 = 0x0048_4150;
-const GEOMETRY_DATA_LOCKED_POINTER: u32 = 0x0059_bb30;
 const GRASS_MAP_DEFAULT_CONSTRUCT: u32 = 0x0054_0700;
 const GRASS_MAP_DESTRUCT: u32 = 0x0054_09b0;
 const GRASS_MAP_OFFSET: u32 = 0x54;
@@ -341,7 +340,6 @@ const GUARD_SIZE: u32 = 4;
 const GUARD_TAG: u32 = 0x1b;
 const IMPACT_SWAP_SIZE: u32 = 0x15C;
 const LARGEST_F32: u32 = 0x0101_6970;
-const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_MAP_SIZE: u32 = 0x10;
 const LOCAL_STRUCT_CONSTRUCT: u32 = 0x0068_15c0;
 const LOG: u32 = 0x005b_5e40;
@@ -1244,7 +1242,7 @@ fn layer_array(e: &Engine, data: Ptr<LoadedLandData>, quadrant: u32) -> u32 {
 fn list_add(e: &mut Engine, list: u32, item: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(LIST_ADD, &args![list, slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot);
     });
 }
 
@@ -1723,9 +1721,7 @@ fn update_mesh_materials(e: &mut Engine, data: Ptr<LoadedLandData>, mesh: u32, q
         crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(geometry))
     )
     .addr();
-    let locked = e
-        .call(GEOMETRY_DATA_LOCKED_POINTER, &args![geometry_data])
-        .u32();
+    let locked = crate::forms::unplaced_a_005::read_word_24(e, geometry_data);
     let normals = e.get(data, LoadedLandData::ppNormals);
     let source = element(e, normals, quadrant);
     engine_core::typed_call!(

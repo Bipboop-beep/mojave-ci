@@ -47,7 +47,6 @@ layout! {
     }
 }
 
-const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 /// `0083fd60`: sorts a topic list.
 const TOPIC_LIST_SORT: u32 = 0x0083_fd60;
 /// The `MenuTopic` destructor body `0083dec0` and constructor `0083db00`.
@@ -612,7 +611,7 @@ pub fn menu_topic_manager_initialize(
             0
         };
         e.mem.set_u32(list_slot, list);
-        e.call(LIST_ADD_HEAD, &args![this.addr() + 4, list_slot]);
+        crate::forms::unplaced_a_005::prepend(e, this.addr() + 4, list_slot);
         e.set(this, MenuTopicManager::pSpeaker, speaker);
         e.set(this, MenuTopicManager::bSpeechChallengeLoss, 0);
         e.set(this, MenuTopicManager::iLastDialogXP, 0);
@@ -1072,7 +1071,7 @@ pub fn fn_0083f1a0(e: &mut Engine, this: Ptr<MenuTopicManager>, list: u32) {
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), list);
-        e.call(LIST_ADD_HEAD, &args![this.addr() + 4, slot]);
+        crate::forms::unplaced_a_005::prepend(e, this.addr() + 4, slot);
     });
 }
 

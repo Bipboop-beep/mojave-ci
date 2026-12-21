@@ -91,7 +91,6 @@ const WORD_AT_8: u32 = 0x0044_ddc0;
 const ARRAY_ELEMENT: u32 = 0x0087_7a30;
 const LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 const WORD_AT_20: u32 = 0x007a_f430;
-const NODE_HAS_POSITION: u32 = 0x0059_bb30;
 const LINK_POSITION: u32 = 0x0071_7e50;
 const FREE_BLOCK: u32 = 0x0040_1030;
 
@@ -1055,7 +1054,7 @@ pub fn get_node_connections(e: &mut Engine, this: Ptr, node: u32, neighbours: Pt
                 let value = e.mem.u32(position + 4 * i);
                 e.mem.set_u32(door_position + 4 * i, value);
             }
-            let difference = if e.call(NODE_HAS_POSITION, &args![node]).u32() != 0 {
+            let difference = if crate::forms::unplaced_a_005::read_word_24(e, node) != 0 {
                 typed_call!(
                     FAMILY,
                     0x0043_9ef0,

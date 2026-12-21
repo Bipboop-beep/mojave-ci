@@ -161,7 +161,6 @@ const HALF_PI: u32 = 0x0106_4f50;
 const HEIGHT_LIMIT: u32 = 0x0104_ed58;
 const HUNDRED: u32 = 0x0101_7a40;
 const LARGE_TURN: u32 = 0x0109_2488;
-const LIST_PUSH_FRONT: u32 = 0x005a_e3d0;
 const LOAD_SLOT_VERSION: u32 = 0x00;
 const LOCATION_FROM_POINT: u32 = 0x006d_ce10;
 const LOCATION_FROM_REFERENCE: u32 = 0x006d_cd70;
@@ -3077,7 +3076,7 @@ pub fn handle_previous_path_transition(e: &mut Engine, this: Ptr<H>, previous: P
                     break;
                 }
                 let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, from));
-                e.call(LIST_PUSH_FRONT, &args![to, item]);
+                crate::forms::unplaced_a_005::prepend(e, to, item);
                 engine_core::typed_call!(
                     crate::sky::FAMILY,
                     0x0063_f7b0,
@@ -4320,10 +4319,7 @@ pub fn needs_avoidance(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
                 for j in 0..count {
                     let slot =
                         typed_call!(leaf::FAMILY, 0x0087_7a30, leaf::array_element(e, in_way, j));
-                    e.call(
-                        LIST_PUSH_FRONT,
-                        &args![this.addr() + H::ActorAvoidList.off, slot],
-                    );
+                    crate::forms::unplaced_a_005::prepend(e, this.addr() + H::ActorAvoidList.off, slot);
                 }
                 add_avoid_nodes(e, this, nodes, nodes_block);
                 let own = scratch;
@@ -4711,10 +4707,7 @@ pub fn avoid_initial_nodes(e: &mut Engine, actor: Ptr, request: Ptr, handler: Pt
                 let other = e.mem.u32(item);
                 e.mem.set_u32(slot.addr(), other);
                 if !handler.is_null() {
-                    e.call(
-                        LIST_PUSH_FRONT,
-                        &args![handler.addr() + H::ActorAvoidList.off, slot],
-                    );
+                    crate::forms::unplaced_a_005::prepend(e, handler.addr() + H::ActorAvoidList.off, slot);
                 }
                 let (radius, node_type) = avoid_node_radius(e, other, multiplier, None);
                 avoid_nodes_for_actor(e, other, radius, node_type, nodes, nodes_block, |e| {
@@ -5369,7 +5362,7 @@ pub fn load_game(e: &mut Engine, this: Ptr<H>, buffer: Ptr) {
                     crate::word_as(id)
                 )
             );
-            e.call(LIST_PUSH_FRONT, &args![list, id]);
+            crate::forms::unplaced_a_005::prepend(e, list, id);
         });
     }
 }

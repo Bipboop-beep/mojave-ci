@@ -458,7 +458,7 @@ trait Leveled {
 
 impl Leveled for Diff {
     fn leveled(self) -> Diff {
-        self.family(&FORMS)
+        self.family_with_doubles(&FORMS)
             .family(&leaf::LEAVES)
             .goes_by_address(BY_ADDRESS)
             // The leveled list's head (`00717e50`) is taken in place.
@@ -700,7 +700,7 @@ fn save_leveled_list() {
         0x0048_8c50,
         unplaced_members::save_leveled_list(u32, u32)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&leaf::LEAVES)
     .goes_by_address(BY_ADDRESS)
     .goes_by_address(&[0x0086_5e50, 0x0086_5f20, 0x0086_5ff0])

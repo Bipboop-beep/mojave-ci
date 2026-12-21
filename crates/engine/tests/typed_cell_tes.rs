@@ -1222,6 +1222,7 @@ fn fn_00452ed0_tests_all_cells_loaded() {
 #[test]
 fn fn_00452ff0_loads_the_grid_array() {
     Diff::new(entry!(0x0045_2ff0, tes::tes_grid_array_load(Ptr<tes::TES>)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&CELL_REFS)
         .goes_by_address(loaded_scene::CALLS)
         .goes_by_address(&[0x0045_1570, 0x0055_9450])
@@ -2103,6 +2104,7 @@ fn tes_test_all_cells_starts_and_stops_the_run() {
         0x0045_56d0,
         tes::tes_test_all_cells(Ptr<tes::TES>, i32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&CELL_REFS)
     .goes_by_address(&[0x0040_19a0, 0x00a5_fd70, 0x00a6_9e00, 0x00a6_aa40])
     .inputs(&[Input::Of(&[0xffff_ffff, 0])])

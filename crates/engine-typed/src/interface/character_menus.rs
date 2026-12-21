@@ -498,8 +498,6 @@ const LIGHT_DIFFUSE: u32 = 0x004b_c2e0;
 const LIGHT_POSITION: u32 = 0x0050_dd50;
 const LIGHT_SCALE: u32 = 0x0102_1928;
 const LIMB_WOUNDS: u32 = 0x011d_ae48;
-const LIST_ADD: u32 = 0x005a_e3d0;
-const LIST_APPEND: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_SORT: u32 = 0x0083_fd60;
 const LOST_FORMAT: u32 = 0x0101_c178;
@@ -510,7 +508,6 @@ const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const MATRIX_SET_ELEMENT: u32 = 0x0064_2660;
 const MATRIX_SET_ROTATION: u32 = 0x004a_0c90;
 const MAX_BET: u32 = 0x011a_0828;
-const MENU_FADE_STATE: u32 = 0x0059_bb30;
 const MENU_FILE: u32 = 0x0107_59bc;
 const MENU_FILE_TEXT: u32 = 0x0107_6670;
 const MESSAGE_ICON: u32 = 0x0104_9638;
@@ -1822,7 +1819,7 @@ fn idle_betting(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
 }
 
 fn idle_closing(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
-    if e.call(MENU_FADE_STATE, &args![this]).u32() == 2 {
+    if crate::forms::unplaced_a_005::read_word_24(e, this) == 2 {
         return;
     }
     let fade = x87_quiet_bits(e.global::<u32>(CURSOR_FADE));
@@ -5482,7 +5479,7 @@ pub fn slot_machine_menu_create(
                     )
                 );
             } else {
-                e.call(LIST_APPEND, &args![list, local]);
+                crate::forms::unplaced_a_005::prepend(e, list, local);
             }
             let data = e.mem.u32(local.addr());
             e.set_global(CASINO_DATA, data);
@@ -8443,7 +8440,7 @@ pub fn surgery_menu_prepare_sequences(e: &mut Engine, root: u32) {
                 let list = new_list(e);
                 e.mem.set_u32(created, list);
                 e.mem.set_u8(created + 0xc, 0);
-                e.call(LIST_ADD, &args![LIMB_WOUNDS, holder]);
+                crate::forms::unplaced_a_005::prepend(e, LIMB_WOUNDS, holder);
             } else {
                 e.mem.set_u32(holder, wound);
             }
@@ -8493,7 +8490,7 @@ pub fn surgery_menu_prepare_sequences(e: &mut Engine, root: u32) {
                             e.mem.set_u32(object_holder, object);
                             let record = e.mem.u32(record_holder);
                             let list = e.mem.u32(record + 4);
-                            e.call(LIST_ADD, &args![list, object_holder]);
+                            crate::forms::unplaced_a_005::prepend(e, list, object_holder);
                         }
                     }
                     block += 1;
@@ -8503,7 +8500,7 @@ pub fn surgery_menu_prepare_sequences(e: &mut Engine, root: u32) {
                 if e.mem.u32(record_holder) != 0 {
                     let wound = e.mem.u32(holder);
                     let list = e.mem.u32(wound);
-                    e.call(LIST_ADD, &args![list, record_holder]);
+                    crate::forms::unplaced_a_005::prepend(e, list, record_holder);
                 }
                 index += 1;
             }

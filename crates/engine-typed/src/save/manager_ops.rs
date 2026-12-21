@@ -112,7 +112,6 @@ const FIND_NEXT_FILE: u32 = 0x00fd_f068;
 const FIND_CLOSE: u32 = 0x00fd_f064;
 const FILE_ENTRY_COMPARE: u32 = 0x0084_fbe0;
 const LIST_SORT: u32 = 0x0083_fd60;
-const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const SHOW_NOTICE: u32 = 0x0070_52f0;
 const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
@@ -951,7 +950,7 @@ pub fn fn_00850c20(e: &mut Engine, _unused_this: Ptr) {
         0x005b_4940,
         crate::scripts::messages::reset_message_answer(e)
     );
-    e.call(0x005a_e270, &args![]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005a_e270, crate::forms::unplaced_a_005::creature_notes_misc::reset_tls_words(e));
     typed_call!(
         crate::scripts::FAMILY,
         0x005a_9d60,
@@ -1718,7 +1717,7 @@ pub fn fn_00851680(e: &mut Engine, this: Ptr, name: Ptr, device_id: u32, _unused
             crate::save::save_file::fn_00846a20(e, crate::word_as(entry))
         );
         let list = e.mem.u32(this.addr());
-        e.call(LIST_ADD_HEAD, &args![list, entry_slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, entry_slot);
         let count = e.mem.u32(this.addr() + 0x04);
         e.mem.set_u32(this.addr() + 0x04, count.wrapping_add(1));
     });

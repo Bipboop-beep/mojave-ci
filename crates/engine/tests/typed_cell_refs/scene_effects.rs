@@ -7691,6 +7691,7 @@ fn scene_set_or_add_faction_rank() {
         0x0043_6f80,
         scene_effects::set_or_add_faction_rank(Ptr<ExtraFactionChanges>, Ptr, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -7938,6 +7939,7 @@ fn scene_expel_from_faction() {
         0x0043_6e10,
         scene_effects::expel_from_faction(Ptr<ExtraFactionChanges>, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -8427,6 +8429,7 @@ fn scene_paint_pixel() {
         0x0054_79c0,
         scene_effects::paint_pixel(Ptr<TESObjectCELL>, i32, i32, Ptr, u32, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -8540,6 +8543,7 @@ fn scene_merge_faction_changes() {
         0x0043_70f0,
         scene_effects::merge_faction_changes(Ptr<ExtraFactionChanges>, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -8739,6 +8743,7 @@ fn scene_paint_canopy_shadow() {
         0x0054_7ad0,
         scene_effects::paint_canopy_shadow(Ptr<TESObjectCELL>, f32, f32, f32, u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(SCENE_CALLS)
     .translation_calls_plainly(&[0x0054_7830])
     .control_words(ROUNDING_BY_THREAD)
@@ -8767,6 +8772,7 @@ fn scene_copy_owned_references() {
         0x0054_b260,
         scene_effects::copy_owned_references(Ptr<TESObjectCELL>, Ptr, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -8920,6 +8926,7 @@ fn scene_tes_object_refr_remove_from_all_water() {
         0x0057_b520,
         scene_effects::tes_object_refr_remove_from_all_water(Ptr, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -8936,6 +8943,7 @@ fn scene_tes_object_refr_remove_from_all_water() {
 #[test]
 fn scene_pick_cell_reference() {
     Diff::new(entry!(0x0054_afb0, scene_effects::pick_cell_reference(Ptr, Ptr, Ptr) -> Ptr))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x0056_8e50])
         .goes_by_address(SCENE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
@@ -9057,6 +9065,7 @@ fn scene_tes_object_cell_add_reference() {
         0x0054_8230,
         scene_effects::tes_object_cell_add_reference(Ptr<TESObjectCELL>, Ptr, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(SCENE_CALLS)
     .translation_calls_plainly(&[0x0054_9630, 0x0054_a070, 0x0054_abd0])
     .control_words(ROUNDING_BY_THREAD)
@@ -9097,6 +9106,7 @@ fn scene_tes_object_cell_attach_reference_3d() {
         0x0054_8880,
         scene_effects::tes_object_cell_attach_reference_3d(Ptr<TESObjectCELL>, Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(SCENE_CALLS)
     .translation_calls_plainly(&[0x0054_9630, 0x0054_a070, 0x0054_abd0])
     .control_words(ROUNDING_BY_THREAD)

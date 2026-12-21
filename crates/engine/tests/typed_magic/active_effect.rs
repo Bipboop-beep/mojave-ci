@@ -151,6 +151,7 @@ fn insert_keeps_the_list_in_order() {
         0x007a_7eb0,
         effect::bs_simple_list_active_effect_insert(Ptr, u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0040_1000, 0x0047_0440])
     .inputs(&[Input::Of(&[0, 5, 15, 25]), Input::Of(&[0, 1])])
@@ -316,6 +317,7 @@ fn find_blocking_effect_checks_the_target_and_the_spells() {
         0x0080_4250,
         effect::fn_00804250(Ptr<effect::ActiveEffect>) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0083_3c20])
@@ -368,6 +370,7 @@ fn re_evaluate_needs_a_boundary_unless_forced() {
         0x0080_43f0,
         effect::fn_008043f0(Ptr<effect::ActiveEffect>, f32, bool)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x007d_f210, 0x0080_41a0])
@@ -424,6 +427,7 @@ fn update_advances_starts_and_finishes_the_effect() {
         0x0080_4560,
         effect::fn_00804560(Ptr<effect::ActiveEffect>, f32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
@@ -1093,6 +1097,7 @@ fn load_game_reads_the_effect_and_its_hit_effects() {
         0x0080_5330,
         effect::active_effect_load_game(Ptr<effect::ActiveEffect>, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0047_0440, 0x00aa_13e0])
@@ -1477,6 +1482,7 @@ fn load_game_buffer_reads_the_effect_and_hit_effects() {
         0x0080_6420,
         effect::active_effect_load_game_ov2(Ptr<effect::ActiveEffect>, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
@@ -1798,6 +1804,7 @@ fn start_sound_plays_through_the_actor_or_the_reference() {
         0x0080_4cd0,
         effect::fn_00804cd0(Ptr<effect::ActiveEffect>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[

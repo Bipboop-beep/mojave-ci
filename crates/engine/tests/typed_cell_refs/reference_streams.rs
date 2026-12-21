@@ -1423,6 +1423,7 @@ fn tesobjectrefr_update_p_loaded_data_paths() {
 #[test]
 fn model_loader_copy_filename_list_paths() {
     Diff::new(entry!(0x0044_7850, reference_streams::model_loader_copy_filename_list(Ptr, u32, u32) -> u32))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&CELL_REFS)
         .family(&LEAVES)
         .with_paths(

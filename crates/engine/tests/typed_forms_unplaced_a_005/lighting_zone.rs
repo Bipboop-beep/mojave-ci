@@ -1,21 +1,11 @@
 //! Differential tests for `forms::unplaced_a_005::lighting_zone` (14 functions: `00526410`..`00526a50`).
 
+use super::{alloc_filled, ROUNDING_BY_THREAD};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::forms::unplaced_a_005::lighting_zone;
 use engine_typed::forms::FORMS;
 use engine_typed::{crt, dispatch, draw_f, extra_data, save};
-
-const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
-const SENTINEL: u8 = 0x6b;
-
-fn alloc_filled(e: &mut Engine, size: u32) -> u32 {
-    let p = e.mem.alloc(size);
-    for i in 0..size {
-        e.mem.set_u8(p + i, SENTINEL);
-    }
-    p
-}
 
 #[test]
 fn encounter_zone_save_load_revert() {
@@ -38,7 +28,11 @@ fn encounter_zone_save_load_revert() {
             a[1].into_ret()
         });
         e.register_double(0x0042_80f0, |e, a| u32::from(e.mem.u32(a[0]) & a[1] != 0).into_ret());
-        e.register_double(0x0086_5e50, |_, _| Ret::default());
+        e.register_double(0x0086_5e50, |e, a| {
+            let bytes = e.mem.bytes(a[1], a[2]);
+            e.mem.write(a[0] + a[2], &bytes);
+            Ret::default()
+        });
         vec![this, buf]
     })
     .run()
@@ -131,6 +125,7 @@ fn lighting_template_lifecycle_and_data_ops() {
         0x0052_65c0,
         lighting_zone::lighting_template_construct(Ptr) -> Ptr
     ))
+    .control_words(ROUNDING_BY_THREAD)
     .family_with_doubles(&FORMS)
     .family(&crt::CRT)
     .setup(|e, _| {
@@ -224,7 +219,7 @@ fn lighting_template_load_init_copy_compare() {
     ))
     .family_with_doubles(&FORMS)
     .family(&crt::CRT)
-    .inputs(&[Input::Of(&[0x64, 0x65]), Input::Of(&[0, 1])])
+    .inputs(&[Input::Of(&[0x64, 0x65]), Input::Of(&[0, 1]), Input::Of(&[4, 5])])
     .setup(|e, case| {
         let this = alloc_filled(e, 0x50);
         let file = alloc_filled(e, 0x20);
@@ -251,10 +246,11 @@ fn lighting_template_load_init_copy_compare() {
             .into_ret()
         });
         let idx_n = idx.clone();
+        let chunk_count = case.word(2);
         e.register_double(0x0047_26f0, move |_, _| {
             let next = idx_n.get() + 1;
             idx_n.set(next);
-            u32::from(next < 4).into_ret()
+            u32::from(next < chunk_count).into_ret()
         });
         e.register_double(0x0048_61f0, |e, a| {
             for i in 0..a[3] {

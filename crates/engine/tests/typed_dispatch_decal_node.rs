@@ -255,6 +255,7 @@ fn decal_node_list_node_construct() {
 #[test]
 fn decal_node_construct() {
     Diff::new(entry!(0x004e_e050, dispatch::decal_node::construct(u32) -> u32))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x00a5_ecb0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -294,6 +295,7 @@ fn decal_node_construct_from() {
         0x004e_e120,
         dispatch::decal_node::construct_from(u32, u32, u8) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0043_d410, 0x00a5_9c60, 0x00a5_ecb0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {

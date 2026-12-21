@@ -42,7 +42,6 @@ const TEMP_WHO_DETECTS_ME_LIST: u32 = 0x26c;
 /// the list's append (`005ae3d0`, `(list, &item)`) and clear (`00470470`).
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-const LIST_APPEND: u32 = 0x005a_e3d0;
 /// The actor's slot of its package of type 0x12 (+0x428) and the package's flag store (`008f6630`).
 const SLOT_PACKAGE_0X12: u32 = 0x428;
 
@@ -174,7 +173,7 @@ fn new_detection_state(e: &mut Engine) -> u32 {
 fn list_append(e: &mut Engine, list: u32, item: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(LIST_APPEND, &args![list, slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot);
     });
 }
 

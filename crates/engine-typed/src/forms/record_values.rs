@@ -3156,7 +3156,7 @@ pub fn tes_caravan_deck_invoke_offset(e: &mut Engine, this: Ptr) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(base + FIELD_18))
     );
-    let mut node = e.call(0x0059_bb30, &args![this]).u32();
+    let mut node = crate::forms::unplaced_a_005::read_word_24(e, this);
     while node != 0 {
         let item = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -3597,7 +3597,7 @@ pub fn bgs_note_copy_from_form(e: &mut Engine, this: Ptr, source: u32) {
             0x0068_15c0,
             engine_core::typed::leaf::same_word(e, node)
         );
-        e.call(0x005a_e3d0, &args![this.addr() + FIELD_74, item]);
+        crate::forms::unplaced_a_005::prepend(e, this.addr() + FIELD_74, item);
         node = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0072_6070,
@@ -4137,7 +4137,7 @@ pub fn tescreature_update_offset(e: &mut Engine, this: Ptr, biped: u32) {
             if engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(form)); registers form).u32() == LIMIT {
                 let weapon = e.mem.u32(entry + FIELD_4);
                 if engine_core::typed_call!(crate::forms::FAMILY, 0x0046_e8c0, crate::forms::fields::tesdatahandler_test_bit_5_at_100(e, crate::word_as(weapon))) {
-                    let value = e.call(0x0052_2c00, &args![weapon]).u32();
+                    let value = engine_core::typed_call!(crate::forms::FAMILY, 0x0052_2c00, crate::forms::unplaced_a_005::weapons::holder_at_35c_if_flagged(e, crate::word_as(weapon)));
                     if engine_core::typed_call!(crate::dispatch::FAMILY, 0x004a_ae30, crate::dispatch::forward::bipedanim_forward_find_object_by_name(e, crate::word_as(biped), crate::word_as(value))).addr() == 0 {
                         engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1790, crate::forms::actor_inventory::remove_item(e, crate::word_as(base + FIELD_64), crate::word_as(entry)); registers base + FIELD_64, entry);
                         node = e.call(0x0071_7e50, &args![base + FIELD_64]).u32();
@@ -4217,7 +4217,7 @@ pub fn tesfaction_update_rank_list(e: &mut Engine, this: Ptr) -> u32 {
                 0x005a_8080,
                 crate::multibound::getters::address_3c(e, crate::word_as(this))
             );
-            e.call(0x005a_e3d0, &args![list, rank_at]);
+            crate::forms::unplaced_a_005::prepend(e, list, rank_at);
         }
     });
     count

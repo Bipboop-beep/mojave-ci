@@ -84,7 +84,6 @@ const FOLLOWER_SWIM_BREADCRUMBS_INIT: u32 = 0x0043_7c40;
 /// (`thiscall(extra, user)`, a byte).
 const LIST_COUNT: u32 = 0x005a_e380;
 const MENU_TOPIC_FORWARD: u32 = 0x0083_df80;
-const SAID_ONCE_ADD: u32 = 0x005a_e3d0;
 const WATER_ZONE_MAP_KEY: u32 = 0x004b_9ba0;
 const WATER_ZONE_MAP_LOOKUP: u32 = 0x006b_7f20;
 
@@ -726,7 +725,7 @@ pub fn add_said_once(e: &mut Engine, this: u32, info: u32) {
             let list = word_at(e, extra, EXTRA_PAYLOAD);
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), info);
-                e.call(SAID_ONCE_ADD, &args![list, slot]);
+                crate::forms::unplaced_a_005::prepend(e, list, slot);
             });
         }
     }

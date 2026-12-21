@@ -17,8 +17,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// `InvisibilityEffect`'s vtable (`0107a21c`).
 const INVISIBILITY_EFFECT_VTABLE: u32 = 0x0107_a21c;
-/// `0059bb30` (`thiscall`): the effect's magic target.
-const GET_MAGIC_TARGET: u32 = 0x0059_bb30;
 
 /// The player (`PlayerCharacter *`, `011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
@@ -38,10 +36,10 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// The effect's target as an actor: null without a magic target, otherwise
 /// `MagicTarget::GetTargetAsActor` of it (the exe asks `0059bb30` twice).
 pub(super) fn target_actor(e: &mut Engine, this: Ptr) -> u32 {
-    if e.call(GET_MAGIC_TARGET, &args![this]).u32() == 0 {
+    if crate::forms::unplaced_a_005::read_word_24(e, this) == 0 {
         return 0;
     }
-    let target = e.call(GET_MAGIC_TARGET, &args![this]).u32();
+    let target = crate::forms::unplaced_a_005::read_word_24(e, this);
     typed_call!(
         crate::magic::FAMILY,
         0x0082_2b40,

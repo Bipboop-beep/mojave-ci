@@ -2657,7 +2657,7 @@ pub fn player_character_set_selected_spell(e: &mut Engine, this: Ptr, spell: u32
 pub fn playercharacter_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
     const RECORD: u32 = 0x0103_0cdc;
     const GLOBAL: u32 = 0x0126_8280;
-    e.call(0x0056_e690, &args![this]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0056_e690, crate::forms::unplaced_a_005::creature_notes_misc::bhk_convex_shape_construct(e, crate::word_as(this)));
     e.mem.set_u32(this.addr(), RECORD);
     let count = e.mem.u32(GLOBAL);
     e.mem.set_u32(GLOBAL, count.wrapping_add(1));

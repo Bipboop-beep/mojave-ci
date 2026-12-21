@@ -1,22 +1,12 @@
 //! Differential tests for `forms::unplaced_a_005::weapons` (26 functions: `00507780`..`00522c30`).
 
+use super::{alloc_filled, ROUNDING_BY_THREAD};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::forms::unplaced_a_005::weapons;
 use engine_typed::forms::FORMS;
 use engine_typed::{ai, crt, dispatch, magic, pathing};
-
-const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
-const SENTINEL: u8 = 0x6b;
-
-fn alloc_filled(e: &mut Engine, size: u32) -> u32 {
-    let p = e.mem.alloc(size);
-    for i in 0..size {
-        e.mem.set_u8(p + i, SENTINEL);
-    }
-    p
-}
 
 #[test]
 fn float_setters_quiet_snans_under_all_rounding_modes() {
@@ -320,12 +310,18 @@ fn weapon_copy_runs_all_components_and_fields() {
 
 #[test]
 fn weapon_compare_hits_every_mismatch_and_equal_path() {
+    // Vary one field at a time so each short-circuit comparison gets its own mismatch.
+    const FIELDS: &[u32] = &[
+        0x1d4, 0x204, 0x274, 0x294, 0x2b4, 0x2d4, 0x2f4, 0x314, 0x334, 0x1ec,
+        0x218, 0x24c, 0x250, 0x21c, 0x220, 0x224, 0x228, 0x22c, 0x230, 0x234,
+        0x238, 0x23c, 0x240, 0x244, 0x248, 0x364,
+    ];
     Diff::new(entry!(0x0052_2590, weapons::weapon_compare(Ptr, Ptr) -> bool))
         .family_with_doubles(&FORMS)
         .family_with_doubles(&crt::CRT)
         .family(&ai::AI)
         .family_with_doubles(&pathing::PATHING)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), Input::Of(FIELDS)])
         .setup(|e, case| {
             let mode = case.word(0);
             let a = alloc_filled(e, 0x400);
@@ -347,16 +343,17 @@ fn weapon_compare_hits_every_mismatch_and_equal_path() {
                 if mode == 1 { 0 } else { args[0] }.into_ret()
             });
             e.register_double(0x0048_5270, move |_, _| u32::from(mode == 2).into_ret());
+            let index = case.word(1) / 4;
             e.register_double(0x004a_b500, move |_, args| {
-                let diff = if mode == 4 && args[0] == b && args[1] == 5 { 99 } else { 0 };
+                let diff = if mode == 4 && args[0] == b && args[1] == index % 7 + 1 { 99 } else { 0 };
                 (0x100 + args[1] + diff).into_ret()
             });
             e.register_double(0x004b_d570, move |_, args| {
-                let diff = if mode == 5 && args[0] == b && args[1] == 4 { 77 } else { 0 };
+                let diff = if mode == 5 && args[0] == b && args[1] == 1 << (index % 3) { 77 } else { 0 };
                 (0x200 + args[1] + diff).into_ret()
             });
             e.register_double(0x0050_1c90, move |_, args| {
-                u32::from(mode == 6 && args[0] == a + 0x368).into_ret()
+                u32::from((mode == 6 && args[0] == a + 0x368) || (mode == 10 && args[0] == a + 0x35c)).into_ret()
             });
             e.register_double(0x006e_4fb0, |_, args| (args[0] + 0xf4).into_ret());
             e.register_double(0x00ec_4835, |e, args| {
@@ -370,13 +367,10 @@ fn weapon_compare_hits_every_mismatch_and_equal_path() {
                 0u32.into_ret()
             });
             match mode {
-                3 => e.mem.set_u32(b + 0x2b0 + 4, 0xdead),
+                3 => e.mem.set_u32(b + case.word(1), 0xdead),
                 7 => e.mem.set_u8(b + 0xf4 + 0x10, 0x99),
                 8 => e.mem.set_u8(b + 0x1c0 + 4, 0x88),
                 9 => e.mem.set_u8(b + 0x370 + 8, 0x77),
-                10 => e.mem.set_u32(b + 0x220, 0x9999),
-                11 => e.mem.set_u32(b + 0x238, 0x8888),
-                12 => e.mem.set_u32(b + 0x364, 0x7777),
                 _ => {}
             }
             vec![a, b]

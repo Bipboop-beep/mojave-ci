@@ -147,7 +147,7 @@ pub fn add_loose_files(e: &mut Engine, pattern: u32, path: u32, list: u32) {
             if slash != 0 {
                 let after = slash.wrapping_add(1);
                 strcpy_s(e, after, size.wrapping_sub(after.wrapping_sub(block)), name);
-                e.call(0x005a_e3d0, &args![list, slot]);
+                crate::forms::unplaced_a_005::prepend(e, list, slot);
             }
             if e.call(NEXT, &args![handle, find]).u32() == 0 {
                 break;

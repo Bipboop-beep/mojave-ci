@@ -32,8 +32,6 @@ const SAVE_LOAD_GAME: u32 = 0x011d_df38;
 /// The data-type save handlers of `0084bcd0`.
 const MISC_STATS_SAVE: u32 = 0x004d_5fa0;
 const SKY_SAVE_GAME: u32 = 0x0063_eb70;
-/// `0059bb30` (`thiscall`): the word at +0x24.
-const TES_WORD_24: u32 = 0x0059_bb30;
 // `0078d6b0` (`cdecl`, the buffer; loading-menu unit).
 // `TESGlobal`'s value getter (`00526ac0`; result in ST0).
 
@@ -211,7 +209,7 @@ pub fn bgs_save_load_global_data_save_location_data(e: &mut Engine, buffer: u32)
             crate::save::refs::save_form_id(e, crate::word_as(buffer), crate::word_as(world), 0u32)
         );
         let tes: u32 = e.global(TES);
-        let first = e.call(TES_WORD_24, &args![tes]).u32();
+        let first = crate::forms::unplaced_a_005::read_word_24(e, tes);
         e.mem.set_u32(base + 0xc, first);
         let tes: u32 = e.global(TES);
         let second = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, tes));

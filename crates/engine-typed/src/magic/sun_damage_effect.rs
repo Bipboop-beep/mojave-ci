@@ -24,8 +24,6 @@ const SKIP_NEXT_DAMAGE: u32 = 0x4d;
 
 /// The `ActiveEffect` vtable slot `Copy` hands the sun_copy to (`CopyData`, +0x44).
 const SLOT_COPY_DATA: u32 = 0x44;
-/// `0059bb30` (thiscall): the effect's `pTarget` (+0x24).
-const ACTIVE_EFFECT_TARGET: u32 = 0x0059_bb30;
 /// The magic target's vtable slot +4 (no stack words): its reference.
 const TARGET_SLOT_REFERENCE: u32 = 0x4;
 /// The player (`PlayerCharacter*` global at `011dea3c`); its `MagicTarget` base is at +0x94.
@@ -81,7 +79,7 @@ fn save_version(e: &mut Engine) -> i32 {
 
 /// The target's reference: `pTarget`'s slot +4 (the caller has checked the target).
 fn target_reference(e: &mut Engine, this: Ptr) -> u32 {
-    let target = e.call(ACTIVE_EFFECT_TARGET, &args![this]).u32();
+    let target = crate::forms::unplaced_a_005::read_word_24(e, this);
     e.vcall(target, TARGET_SLOT_REFERENCE, &args![]).u32()
 }
 
@@ -236,7 +234,7 @@ pub fn sun_update(e: &mut Engine, this: Ptr, seconds: f32) {
         e.mem.set_u8(base + SKIP_NEXT_DAMAGE, 0);
         return;
     }
-    if e.call(ACTIVE_EFFECT_TARGET, &args![this]).u32() == 0 {
+    if crate::forms::unplaced_a_005::read_word_24(e, this) == 0 {
         return;
     }
     if target_reference(e, this) == 0 {
@@ -353,7 +351,7 @@ pub fn sun_set_hit_effect(e: &mut Engine, this: Ptr, on: u8) {
         crate::magic::effect_setting::effect_shader(e, crate::word_as(setting))
     );
     if shader == 0
-        || e.call(ACTIVE_EFFECT_TARGET, &args![this]).u32() == 0
+        || crate::forms::unplaced_a_005::read_word_24(e, this) == 0
         || engine_core::typed_call!(
             crate::ai_queries::FAMILY,
             0x0055_b980,
@@ -502,7 +500,7 @@ pub fn sun_is_causing_damage(e: &mut Engine, this: Ptr) -> bool {
     } else {
         player + PLAYER_MAGIC_TARGET
     };
-    if e.call(ACTIVE_EFFECT_TARGET, &args![this]).u32() != player_target {
+    if crate::forms::unplaced_a_005::read_word_24(e, this) != player_target {
         return false;
     }
     let sun_damage = typed_call!(FAMILY, 0x0082_a1b0, sun_damage(e, this));
@@ -519,7 +517,7 @@ pub fn sun_is_causing_damage(e: &mut Engine, this: Ptr) -> bool {
 /// its water height (when its cell has flag 2: `0057b0a0` against the position's z, vtable
 /// +0x1F4).
 pub fn sun_damage(e: &mut Engine, this: Ptr) -> f64 {
-    let reference = if e.call(ACTIVE_EFFECT_TARGET, &args![this]).u32() != 0 {
+    let reference = if crate::forms::unplaced_a_005::read_word_24(e, this) != 0 {
         target_reference(e, this)
     } else {
         0

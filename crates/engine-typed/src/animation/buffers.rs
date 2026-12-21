@@ -17,10 +17,6 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
-/// The replay delay list's push (`005ae3d0`), the `TESIdleForm` type descriptors
-/// (`01183028`, `01186a18`), the float at +0x48 of a sequence (`00639aa0`) and its setter
-/// (`0098adb0`).
-const REPLAY_LIST_PUSH: u32 = 0x005a_e3d0;
 const TYPE_DESCRIPTOR_FORM: u32 = 0x0118_3028;
 const TYPE_DESCRIPTOR_IDLE_FORM: u32 = 0x0118_6a18;
 /// The process slots: reload (0x4dc), byte (0x454), set biped (0x1cc), notify (0x1d8),
@@ -586,10 +582,7 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
         );
         e.with_stack(4, |e, cell| {
             e.mem.set_u32(cell.addr(), item);
-            e.call(
-                REPLAY_LIST_PUSH,
-                &args![a + Animation::replayDelayList.off, cell],
-            );
+            crate::forms::unplaced_a_005::prepend(e, a + Animation::replayDelayList.off, cell);
         });
     }
     // The idle: a form ID, then its state.

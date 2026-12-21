@@ -2085,7 +2085,7 @@ pub fn hudmainmenu_update_global_2(e: &mut Engine, value: u32) {
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), record);
         let hud = e.mem.u32(GLOBAL_2);
-        e.call(0x005a_e3d0, &args![hud + FIELD_264, slot]);
+        crate::forms::unplaced_a_005::prepend(e, hud + FIELD_264, slot);
     });
 }
 

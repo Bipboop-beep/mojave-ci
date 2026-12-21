@@ -70,7 +70,6 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 const HIGH_ACTORS: u32 = 0x0071_7e50;
 const FLOAT_MAX: u32 = 0x0101_6970;
 const DEFAULT_TOUCH_SETTING: u32 = 0x011c_f84c;
-const LIST_ADD: u32 = 0x005a_e3d0;
 const AREA_FACTOR: u32 = 0x011d_15e0;
 
 /// The address `00403e20` gives for a setting: the value's address.
@@ -1740,7 +1739,7 @@ pub fn fn_00818ce0(
                             ))
                     {
                         e.mem.set_u32(slot, actor);
-                        e.call(LIST_ADD, &args![list, slot]);
+                        crate::forms::unplaced_a_005::prepend(e, list, slot);
                     }
                 }
                 item = next_live_character(e, &mut node);
@@ -1779,7 +1778,7 @@ pub fn fn_00818ce0(
         {
             let player = e.mem.u32(PLAYER);
             e.mem.set_u32(slot, player);
-            e.call(LIST_ADD, &args![list, slot]);
+            crate::forms::unplaced_a_005::prepend(e, list, slot);
         }
     });
 }

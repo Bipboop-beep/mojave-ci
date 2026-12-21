@@ -13,8 +13,6 @@ use crate::crt;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `0059bb30` (`thiscall`): the effect's magic target.
-const GET_MAGIC_TARGET: u32 = 0x0059_bb30;
 /// `__RTDynamicCast` and the RTTI type descriptors `.?AVMagicTarget@@` and
 /// `.?AVNonActorMagicTarget@@`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -61,7 +59,7 @@ pub fn lock_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 0080f470
 pub fn lock_effect_start(e: &mut Engine, this: Ptr) {
-    let magic_target = e.call(GET_MAGIC_TARGET, &args![this]).u32();
+    let magic_target = crate::forms::unplaced_a_005::read_word_24(e, this);
     let target = e
         .call(
             RT_DYNAMIC_CAST,

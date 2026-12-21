@@ -71,11 +71,6 @@ image! {
 /// `PersistentSound` (Xbox PDB): the effect's `BSSoundHandle` at +0x30.
 const PERSISTENT_SOUND: u32 = 0x30;
 
-/// `005ae3d0` (thiscall on the list, one word: the address of the item): the list's insert in
-/// front of the head node.
-const LIST_INSERT_FRONT: u32 = 0x005a_e3d0;
-/// `0059bb30` (thiscall, returns a pointer): the effect's magic target object.
-const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// `__RTDynamicCast` (cdecl: object, vfDelta, source type, target type, isReference).
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// `MagicItem`'s RTTI type descriptor (`.?AVMagicItem@@`).
@@ -267,7 +262,7 @@ fn add_hit_effect(e: &mut Engine, this: Ptr<ActiveEffect>, item_slot: u32) {
         e.set(this, ActiveEffect::pHitEffects, node);
     } else {
         let list = e.get(this, ActiveEffect::pHitEffects);
-        e.call(LIST_INSERT_FRONT, &args![list, item_slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, item_slot);
     }
 }
 
@@ -496,7 +491,7 @@ pub fn bs_simple_list_active_effect_insert(e: &mut Engine, this: Ptr, item: u32,
                 let current = e.mem.u32(node);
                 if e.call(compare, &args![item, current]).i32() <= 0 {
                     if previous == 0 {
-                        e.call(LIST_INSERT_FRONT, &args![list, item_slot]);
+                        crate::forms::unplaced_a_005::prepend(e, list, item_slot);
                     } else {
                         let block = typed_call!(
                             crate::crt::FAMILY,
@@ -680,9 +675,9 @@ pub fn fn_00804250(e: &mut Engine, this: Ptr<ActiveEffect>) -> bool {
         )
         .u32();
     if e.get(this, ActiveEffect::pDisplacementSpell) != 0
-        && e.call(EFFECT_TARGET, &args![this]).u32() != 0
+        && crate::forms::unplaced_a_005::read_word_24(e, this) != 0
     {
-        let target_object = e.call(EFFECT_TARGET, &args![this]).u32();
+        let target_object = crate::forms::unplaced_a_005::read_word_24(e, this);
         let mut node = e.vcall(target_object, 8, &[]).u32();
         while node != 0 && !found {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -749,7 +744,7 @@ pub fn fn_008043f0(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32, force:
     {
         return;
     }
-    let target_object = e.call(EFFECT_TARGET, &args![this]).u32();
+    let target_object = crate::forms::unplaced_a_005::read_word_24(e, this);
     if target_object == 0 || e.vcall(target_object, 4, &[]).u32() == 0 {
         return;
     }
@@ -893,7 +888,7 @@ pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
             break 'update;
         }
         let owner = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));
-        let target_object = e.call(EFFECT_TARGET, &args![this]).u32();
+        let target_object = crate::forms::unplaced_a_005::read_word_24(e, this);
         let target_reference = e.vcall(target_object, 4, &[]).u32();
         let spell_type = e.get(this, ActiveEffect::eSpellType) as i32;
         let no_duration = typed_call!(FAMILY, 0x0080_4b30, fn_00804b30(e, spell_type));
@@ -1340,7 +1335,7 @@ pub fn fn_00804cd0(e: &mut Engine, this: Ptr<ActiveEffect>) {
             );
             typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, object))
         };
-        if sound_id == 0 || e.call(EFFECT_TARGET, &args![this]).u32() == 0 {
+        if sound_id == 0 || crate::forms::unplaced_a_005::read_word_24(e, this) == 0 {
             return;
         }
         let owner = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));
@@ -1353,10 +1348,10 @@ pub fn fn_00804cd0(e: &mut Engine, this: Ptr<ActiveEffect>) {
             0x0041_a250,
             crate::extra_data::access::sound_handle_init(e, crate::word_as(sound))
         );
-        let actor = if e.call(EFFECT_TARGET, &args![this]).u32() == 0 {
+        let actor = if crate::forms::unplaced_a_005::read_word_24(e, this) == 0 {
             0
         } else {
-            let target_object = e.call(EFFECT_TARGET, &args![this]).u32();
+            let target_object = crate::forms::unplaced_a_005::read_word_24(e, this);
             typed_call!(
                 crate::magic::FAMILY,
                 0x0082_2b40,
@@ -1437,7 +1432,7 @@ pub fn fn_00804cd0(e: &mut Engine, this: Ptr<ActiveEffect>) {
                 crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
             );
         } else {
-            let target_object = e.call(EFFECT_TARGET, &args![this]).u32();
+            let target_object = crate::forms::unplaced_a_005::read_word_24(e, this);
             let reference = e.vcall(target_object, 4, &[]).u32();
             if reference != 0 {
                 let handle = local(0x44);

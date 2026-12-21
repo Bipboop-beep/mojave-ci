@@ -12,8 +12,6 @@ use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `0059bb30` (thiscall): the effect's target (+0x24).
-const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// The player pointer (`011dea3c`).
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 
@@ -76,7 +74,7 @@ pub fn detect_life_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
 
 /// `0080cec0` when the effect's target's reference (slot +4) is the player.
 fn clear_for_the_player(e: &mut Engine, this: Ptr) {
-    let target = e.call(EFFECT_TARGET, &args![this]).u32();
+    let target = crate::forms::unplaced_a_005::read_word_24(e, this);
     if e.vcall(target, 4, &[]).u32() == e.global::<u32>(PLAYER_POINTER) {
         typed_call!(
             crate::magic::FAMILY,

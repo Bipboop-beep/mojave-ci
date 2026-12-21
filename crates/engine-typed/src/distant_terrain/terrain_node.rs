@@ -7,7 +7,7 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Layout, Ptr};
 use super::calls::{
     BYTE_AT_20, BYTE_AT_24, BYTE_AT_29, CELL_ALL_3D_FADING_IN, GEOMETRY_SET_SCALE,
     LOD_SHAPES_SEGMENTED_SITE, POINT2_SUBTRACT, PRINT_WARNING, SHAPE_DISABLE_SEGMENT,
-    SHAPE_ENABLE_ALL_SEGMENTS, SHAPE_ENABLE_SEGMENT, WORD_AT_24, WORLD_USES_PARENT,
+    SHAPE_ENABLE_ALL_SEGMENTS, SHAPE_ENABLE_SEGMENT, WORLD_USES_PARENT,
 };
 use super::layout::*;
 use super::{
@@ -730,7 +730,7 @@ pub fn update_object_blocks(
     with_heap_context(e, HEAP_OBJECTS, SOURCE_FILE, UPDATE_OBJECTS_LINE, |e| {
         let level = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
         let manager = e.get(this, BGSTerrainNode::manager);
-        let block_level = e.call(WORD_AT_24, &args![manager]).u32();
+        let block_level = crate::forms::unplaced_a_005::read_word_24(e, manager);
         if level == block_level {
             if typed_call!(FAMILY, 0x006f_e620, within_object_range(e, this, position)) {
                 let low = typed_call!(
@@ -820,7 +820,7 @@ pub fn update_object_blocks(
             }
         } else {
             let level = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
-            let block_level = e.call(WORD_AT_24, &args![manager]).u32();
+            let block_level = crate::forms::unplaced_a_005::read_word_24(e, manager);
             if level > block_level {
                 for index in 0..QUADRANT_COUNT {
                     let node = child(e, this, index);
@@ -1308,7 +1308,7 @@ pub fn find_tree_block(
 /// BGSTerrainNode::CheckIntersectsLoadedRange (Xbox PDB).
 pub fn intersects_loaded_grid(e: &mut Engine, this: Ptr<BGSTerrainNode>) -> bool {
     let tes = e.global::<u32>(TES);
-    let cell_x = e.call(WORD_AT_24, &args![tes]).u32();
+    let cell_x = crate::forms::unplaced_a_005::read_word_24(e, tes);
     let grids = setting_unsigned(e, GRIDS_TO_LOAD);
     let start_x = cell_x.wrapping_sub(grids >> 1) as i32;
     let tes = e.global::<u32>(TES);

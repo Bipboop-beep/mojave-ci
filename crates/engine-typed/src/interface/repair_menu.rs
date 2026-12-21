@@ -79,7 +79,6 @@ const HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const WEAPON_GET_FORM_HEALTH: u32 = 0x004b_cf00;
 const GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
 const EXTRA_COMPARE_FOR_CONTAINER: u32 = 0x0041_26c0;
-const LIST_APPEND: u32 = 0x005a_e3d0;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_TES_OBJECT_WEAP: u32 = 0x0118_3998;
@@ -1078,7 +1077,7 @@ pub fn repair_menu_repair_item(e: &mut Engine, _this: Ptr, item: u32) {
                     let slot = node;
                     let broken = broken_item(e);
                     let lists = e.mem.u32(broken);
-                    e.call(LIST_APPEND, &args![lists, slot]);
+                    crate::forms::unplaced_a_005::prepend(e, lists, slot);
                     stacked = true;
                 }
             }
@@ -1087,10 +1086,10 @@ pub fn repair_menu_repair_item(e: &mut Engine, _this: Ptr, item: u32) {
         if !stacked {
             if count > 1 {
                 let lists = e.mem.u32(entry);
-                e.call(LIST_APPEND, &args![lists, new_slot]);
+                crate::forms::unplaced_a_005::prepend(e, lists, new_slot);
                 let broken = broken_item(e);
                 let lists = e.mem.u32(broken);
-                e.call(LIST_APPEND, &args![lists, new_slot]);
+                crate::forms::unplaced_a_005::prepend(e, lists, new_slot);
             } else {
                 let old = e.mem.u32(old_slot);
                 typed_call!(
@@ -1104,7 +1103,7 @@ pub fn repair_menu_repair_item(e: &mut Engine, _this: Ptr, item: u32) {
                 );
                 let broken = broken_item(e);
                 let lists = e.mem.u32(broken);
-                e.call(LIST_APPEND, &args![lists, old_slot]);
+                crate::forms::unplaced_a_005::prepend(e, lists, old_slot);
             }
         } else if count == 1 {
             let lists = e.mem.u32(entry);
@@ -2099,7 +2098,7 @@ fn update_entry(e: &mut Engine, node: u32) {
                 while extra_node != 0 && node_item(e, extra_node) != 0 {
                     let slot = extra_node;
                     let lists = e.mem.u32(item);
-                    e.call(LIST_APPEND, &args![lists, slot]);
+                    crate::forms::unplaced_a_005::prepend(e, lists, slot);
                     extra_node = e.mem.u32(extra_node.wrapping_add(4));
                 }
                 let name = typed_call!(

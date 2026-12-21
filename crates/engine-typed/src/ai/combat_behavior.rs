@@ -241,7 +241,7 @@ fn component_list_append(e: &mut Engine, list: u32, item: u32) {
     const FRAME_BYTES: u32 = 4;
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(0x005a_e3d0, &args![list, slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot);
     });
 }
 
@@ -1402,7 +1402,7 @@ pub fn ai_linear_task_thread_manager_create_threads(e: &mut Engine, this: Ptr) {
         );
     }
     let first = e.mem.u32(this.addr());
-    let id = e.call(0x0059_bb30, &args![first]).u32();
+    let id = crate::forms::unplaced_a_005::read_word_24(e, first);
     e.mem.set_u32(FIRST_THREAD_ID, id);
 }
 
@@ -5400,7 +5400,7 @@ pub fn combatplan_test_step_action(e: &mut Engine, this: Ptr, action: u32) -> bo
         let steps = e.mem.u32(me);
         let step = e.mem.u32(steps.wrapping_add(i.wrapping_mul(STRIDE)));
         let first = e.mem.u32(step);
-        if e.call(0x0059_bb30, &args![first]).u32() == action {
+        if crate::forms::unplaced_a_005::read_word_24(e, first) == action {
             return true;
         }
         i = i.wrapping_add(1);
@@ -5432,7 +5432,7 @@ pub fn update_save_data(e: &mut Engine, this: Ptr, buffer: u32) {
         let steps = e.mem.u32(p);
         let current = e.mem.u32(steps.wrapping_add(index.wrapping_mul(STRIDE)));
         let action = e.mem.u32(current);
-        let id = e.call(0x0059_bb30, &args![action]).u8();
+        let id = crate::word_as::<u8>(crate::forms::unplaced_a_005::read_word_24(e, action));
         e.with_stack(1, |e, byte| {
             e.mem.set_u8(byte.addr(), id);
             engine_core::typed_call!(

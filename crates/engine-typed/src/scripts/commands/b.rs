@@ -44,9 +44,6 @@ const LIST_COUNT_NON_EMPTY: u32 = 0x005a_e380;
 const GET_IDLE_TO_PLAY: u32 = 0x0060_0950;
 /// `TESForm::GetFormByEditorID` (Xbox PDB), `cdecl` (`text`).
 const GET_FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
-/// `thiscall` (the engine map calls it `D3DTexture_LockRect`, a name
-/// identical-code folding put on it): the dword at `+0x24`.
-const WORD_AT_24: u32 = 0x0059_bb30;
 /// `thiscall` on a string object (unnamed): constructs an empty string.
 /// `thiscall` on a string object (unnamed; `text, 0`): assigns the text.
 /// `thiscall` on a string object (unnamed): destroys it.
@@ -182,7 +179,7 @@ fn start_idle(e: &mut Engine, actor: u32, idle: u32, message: u32) {
                     crate::animation::anim_object::idle_sequence(e, crate::word_as(held))
                 )
                 .addr();
-                e.call(WORD_AT_24, &args![inner]).u32() != 0
+                crate::forms::unplaced_a_005::read_word_24(e, inner) != 0
             }
         } else {
             false

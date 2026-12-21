@@ -70,7 +70,6 @@ const PARENT_CELL: u32 = 0x40;
 const PROCESS_ME: u32 = 0xbc;
 const FOLLOWER_LIST: u32 = 0xc;
 const CELL_TEST: u32 = 0x0045_0ff0;
-const LIST_PUSH: u32 = 0x005a_e3d0;
 /// Actor slots: `IsActor` (+0x100), the 3D node (+0x1d0), the update with the time (+0x25c), the
 /// animation step (+0x268) and `Actor::Update` (+0x2f8); the process's package check (+0x24).
 const SLOT_IS_ACTOR: u32 = 0x100;
@@ -397,7 +396,7 @@ fn level_0_followers(e: &mut Engine, actor: u32) {
                     extra_package => extra_package,
                 };
                 if package == 0 || !matches!(procedure(e, package), 1 | 7) {
-                    e.call(LIST_PUSH, &args![removed, local]);
+                    crate::forms::unplaced_a_005::prepend(e, removed, local);
                 } else if process_level(e, follower) != 0 {
                     let hour = typed_call!(
                         crate::save::FAMILY,
@@ -678,7 +677,7 @@ pub fn check_player_followers(e: &mut Engine) {
             if package == 0 || !matches!(procedure(e, package), 1 | 7) {
                 e.with_stack(4, |e, local| {
                     e.mem.set_u32(local.addr(), follower);
-                    e.call(LIST_PUSH, &args![dropped, local]);
+                    crate::forms::unplaced_a_005::prepend(e, dropped, local);
                 });
             } else if process_level(e, follower) != 0 {
                 e.vcall(follower, SLOT_434, &args![0u32]);
@@ -1049,7 +1048,7 @@ pub fn add_to_temp_change_list(e: &mut Engine, this: Ptr, actor: u32) {
         e.vcall(actor, SLOT_CHANGE_PROCESS, &args![1u32]);
         e.with_stack(4, |e, local| {
             e.mem.set_u32(local.addr(), actor);
-            e.call(LIST_PUSH, &args![list, local]);
+            crate::forms::unplaced_a_005::prepend(e, list, local);
         });
     };
     if !is_actor(e, actor) {
@@ -1844,7 +1843,7 @@ fn node_value(e: &mut Engine, node: u32) -> u32 {
 fn list_push_value(e: &mut Engine, list: u32, value: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), value);
-        e.call(LIST_PUSH, &args![list, slot.addr()]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot.addr());
     });
 }
 /// Removes `value` from a list (same convention as [`list_push_value`]).
@@ -2260,7 +2259,7 @@ pub fn advance_fast_travel_actors(e: &mut Engine, _this: Ptr, list: u32) {
         let object = node_value(e, node);
         if is_actor(e, object) {
             let item = node_item(e, node);
-            e.call(LIST_PUSH, &args![actors, item]);
+            crate::forms::unplaced_a_005::prepend(e, actors, item);
         }
         node = node_next(e, node);
     }
@@ -4133,7 +4132,7 @@ pub fn object_with_base_value(e: &mut Engine, this: Ptr, value: u32) -> bool {
     while index < level_end(e, this, 0) {
         let object = object_at(e, this, index);
         index = index.wrapping_add(1);
-        if object != 0 && e.call(IN_DIALOG, &args![object]).bool() {
+        if object != 0 && (crate::forms::unplaced_a_005::read_byte_81(e, object) != 0) {
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, object));
             if typed_call!(
                 crate::forms::FAMILY,
@@ -4276,7 +4275,6 @@ pub fn end_interrupt_for_reference(e: &mut Engine, this: Ptr, reference: u32) {
 }
 
 const DELETING_DESTRUCTOR_SLOT: u32 = 0x10;
-const IN_DIALOG: u32 = 0x0057_4900;
 const TES: u32 = 0x011d_ea10;
 
 /// What the temp change list does after handling one entry.
@@ -4476,7 +4474,7 @@ fn handle_temp_change_actor(e: &mut Engine, this: Ptr, high: u32) -> TempStep {
     }
     if !case_one {
         let current = temp_actor(e);
-        if e.call(IN_DIALOG, &args![current]).bool() {
+        if crate::forms::unplaced_a_005::read_byte_81(e, current) != 0 {
             let talking_to = typed_call!(
                 crate::interface::FAMILY,
                 0x0070_5190,
@@ -4487,7 +4485,7 @@ fn handle_temp_change_actor(e: &mut Engine, this: Ptr, high: u32) -> TempStep {
     }
     if case_one {
         let current = temp_actor(e);
-        if e.call(IN_DIALOG, &args![current]).bool()
+        if (crate::forms::unplaced_a_005::read_byte_81(e, current) != 0)
             && (typed_call!(
                 FAMILY,
                 0x0092_f160,
@@ -4500,7 +4498,7 @@ fn handle_temp_change_actor(e: &mut Engine, this: Ptr, high: u32) -> TempStep {
                 add_reference(e, Ptr::new(PROCESS_LISTS), current, 0, 0, 0, 0)
             );
         } else if temp_actor_has_no_file(e)
-            || (e.call(IN_DIALOG, &args![temp_actor(e)]).bool()
+            || ((crate::forms::unplaced_a_005::read_byte_81(e, temp_actor(e)) != 0)
                 && !(typed_call!(
                     FAMILY,
                     0x0092_f160,
@@ -4610,7 +4608,7 @@ fn handle_temp_change_actor(e: &mut Engine, this: Ptr, high: u32) -> TempStep {
 
     // Case 4.
     let current = temp_actor(e);
-    let talking = e.call(IN_DIALOG, &args![current]).bool();
+    let talking = (crate::forms::unplaced_a_005::read_byte_81(e, current) != 0);
     let menu_other = talking
         && typed_call!(
             crate::interface::FAMILY,
@@ -4623,7 +4621,7 @@ fn handle_temp_change_actor(e: &mut Engine, this: Ptr, high: u32) -> TempStep {
             return TempStep::Next;
         }
         let current = temp_actor(e);
-        if e.call(IN_DIALOG, &args![current]).bool() {
+        if crate::forms::unplaced_a_005::read_byte_81(e, current) != 0 {
             return TempStep::Next;
         }
     }
@@ -6243,9 +6241,9 @@ pub fn fn_00974e90(e: &mut Engine, this: Ptr, kind: u32, test: u32) -> bool {
                 super::actor_frame::word_at_18(e, Ptr::new(effect))
             );
             if owner != 0 && e.call(0x0062_1b00, &args![effect]).f32() < best_value {
-                let texture = e.call(0x0059_bb30, &args![owner]).u32();
+                let texture = crate::forms::unplaced_a_005::read_word_24(e, owner);
                 if texture != 0 {
-                    let texture = e.call(0x0059_bb30, &args![owner]).u32();
+                    let texture = crate::forms::unplaced_a_005::read_word_24(e, owner);
                     if e.vcall(texture, 4, &[]).u32() == kind
                         && typed_call!(crate::interface::FAMILY, 0x0070_43c0, crate::interface::interface_ranges::fn_007043c0(e); words test)
                     {

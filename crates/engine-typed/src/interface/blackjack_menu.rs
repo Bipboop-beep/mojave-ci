@@ -918,7 +918,11 @@ pub fn black_jack_menu_set_bet_tiles(e: &mut Engine, playing: u8) {
 fn add_card(e: &mut Engine, this: Ptr, hand: u32, index: u32, adder: u32) {
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), card_at(this, index));
-        e.call(adder, &args![hand, local]);
+        if adder == LIST_ADD_HEAD {
+            crate::forms::unplaced_a_005::prepend(e, hand, local);
+        } else {
+            e.call(adder, &args![hand, local]);
+        }
     });
 }
 
@@ -2521,7 +2525,7 @@ pub fn black_jack_menu_create(
                     )
                 );
             } else {
-                e.call(LIST_ADD_HEAD, &args![list, holder]);
+                crate::forms::unplaced_a_005::prepend(e, list, holder);
             }
             let record = e.mem.u32(holder);
             e.set_global(BET_DATA, record);
@@ -3306,7 +3310,7 @@ fn split_hand(e: &mut Engine, this: Ptr, ebp: u32) {
         );
     } else {
         let split = e.mem.u32(base + 0xd98);
-        e.call(LIST_ADD_HEAD, &args![split, card]);
+        crate::forms::unplaced_a_005::prepend(e, split, card);
     }
     let moved = e.mem.u32(card);
     typed_call!(
@@ -3392,9 +3396,6 @@ const COLLECT_SOUND: u32 = 0x0107_0d40;
 const COLLECT_DEALER_SOUND: u32 = 0x0107_0d20;
 const WIN_SOUND: u32 = 0x0107_0cf8;
 const LOSE_SOUND: u32 = 0x0107_0ce4;
-/// The menu's +0x24 (`0059bb30`; the map's folded name is `D3DTexture_LockRect`), its
-/// tile (+4, through `00726070`) and `Menu::StartFadeOut` (`00a1d910`).
-const MENU_STATE: u32 = 0x0059_bb30;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const LOSS_ICON: u32 = 0x0102_08a0;
 const GAIN_ICON: u32 = 0x0103_a830;
@@ -4535,7 +4536,7 @@ fn idle_close(e: &mut Engine, this: Ptr, ebp: u32) {
     if idle_time(e) < e.global::<f64>(ONE_DOUBLE) {
         return;
     }
-    if e.call(MENU_STATE, &args![this]).u32() == 2 {
+    if crate::forms::unplaced_a_005::read_word_24(e, this) == 2 {
         return;
     }
     let alpha = x87_quiet_bits(e.global::<u32>(FULL_ALPHA));

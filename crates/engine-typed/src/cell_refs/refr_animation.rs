@@ -146,7 +146,6 @@ const SET_OPEN_STATE: u32 = 0x0047_aec0;
 const NAME_IDLE_A: u32 = 0x0119_77d8;
 const NAME_IDLE_B: u32 = 0x0119_7820;
 const MANAGER_FIND_SEQUENCE: u32 = 0x0047_a520;
-const SEQUENCE_NOT_LOOPING: u32 = 0x0059_bb30;
 const VELOCITY_SIZE: u32 = 0xc;
 /// The cumulative byte of a controller manager (+0x68) and the controller flag `00566930` sets.
 const MANAGER_CUMULATIVE: u32 = 0x68;
@@ -1001,7 +1000,7 @@ fn controller_manager(e: &mut Engine, this: u32, node: u32) {
     } else {
         let mut time = 0.0f32;
         if idle_a != 0 {
-            if e.call(SEQUENCE_NOT_LOOPING, &args![idle_a]).u32() == 0 {
+            if crate::forms::unplaced_a_005::read_word_24(e, idle_a) == 0 {
                 time = start_sequence(e, manager, idle_a);
             } else {
                 let model = typed_call!(

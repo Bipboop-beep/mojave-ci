@@ -653,7 +653,7 @@ pub fn controller_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 )
             );
             e.mem.set_u32(copy, e.mem.u32(id));
-            e.call(0x005a_e3d0, &args![base + list, copy]);
+            crate::forms::unplaced_a_005::prepend(e, base + list, copy);
         } else {
             match chunk {
                 // FULL
@@ -2225,7 +2225,7 @@ pub fn ammo_effects_apply(e: &mut Engine, kind: u32, effects: u32, value: f32) -
         let operation = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, effect));
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         if operation == 1 {
-            e.call(0x005a_e3d0, &args![copy, slot]);
+            crate::forms::unplaced_a_005::prepend(e, copy, slot);
         } else {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
@@ -2248,7 +2248,7 @@ pub fn ammo_effects_apply(e: &mut Engine, kind: u32, effects: u32, value: f32) -
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let effect = e.mem.u32(slot);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
-        let effect_kind = e.call(0x0059_bb30, &args![effect]).u32();
+        let effect_kind = crate::forms::unplaced_a_005::read_word_24(e, effect);
         let operation = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, effect));
         let amount = x87_store32(f64::from(typed_call!(
             crate::interface::FAMILY,
@@ -2423,7 +2423,7 @@ pub fn controller_copy(e: &mut Engine, this: Ptr, source: u32) {
         let mut node = other + offset;
         while node != 0 && list_item(e, node) != 0 {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-            e.call(0x005a_e3d0, &args![base + offset, slot]);
+            crate::forms::unplaced_a_005::prepend(e, base + offset, slot);
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
     }

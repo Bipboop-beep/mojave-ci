@@ -5245,6 +5245,7 @@ fn decision_save_combat_controller() {
         0x0098_19f0,
         combat_decisions::save_combat_controller(Ptr<CombatController>, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0099_48f0, 0x009a_5eb0])
     .goes_by_address(DECISION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])

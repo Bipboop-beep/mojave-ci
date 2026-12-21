@@ -2618,6 +2618,7 @@ fn alarmpackage_update_list_contains_paths() {
         0x009e_b9c0,
         combat_groups::alarmpackage_update_list_contains(Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&AI)
     .with_paths(
         &[
@@ -2644,6 +2645,7 @@ fn alarm_package_load_game_ov2_paths() {
         0x009e_cf70,
         combat_groups::alarm_package_load_game_ov2(Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .with_paths(
         &[
             &[
@@ -2680,6 +2682,7 @@ fn escortpackage_update_list_contains_paths() {
         0x009f_0a20,
         combat_groups::escortpackage_update_list_contains(Ptr, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&AI)
     .with_paths(
         &[
@@ -2705,6 +2708,7 @@ fn escort_actor_package_data_load_game_paths() {
         0x009f_0c40,
         combat_groups::escort_actor_package_data_load_game(Ptr, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&AI)
     .with_paths(
         &[
@@ -2750,6 +2754,7 @@ fn flee_package_add_avoided_ref_paths() {
         0x009f_1310,
         combat_groups::flee_package_add_avoided_ref(Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&AI)
     .with_paths(
         &[

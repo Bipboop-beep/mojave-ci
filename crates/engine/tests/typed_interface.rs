@@ -4463,6 +4463,7 @@ fn fn_00721130_diff() {
         0x0072_1130,
         interface::menu_manager_p2::fn_00721130(u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_arena(&[Arg::Word], CALLEES, &[])
     .run()
     .assert_same();
@@ -8086,6 +8087,7 @@ fn item_list_box_remove_item_group_diff() {
         0x0071_a200,
         interface::item_list_box::list_box_remove_item_group(Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_item_list(&[Arg::Ptr, Arg::Byte], 48)
     .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
@@ -8226,6 +8228,7 @@ fn item_list_box_fn_00719ef0_diff() {
         0x0071_9ef0,
         interface::item_list_box::fn_00719ef0(Ptr, u32, u32, u32, u32, u8, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_arena_and(
         &[
             Arg::Object,
@@ -8850,6 +8853,7 @@ fn stats_menu_fn_007db250_diff() {
         0x007d_b250,
         interface::stats_menu::fn_007db250(Ptr, u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_arena(&[Arg::Ptr, Arg::Small, Arg::Ptr], CALLEES, &[])
     .run()
     .assert_same();
@@ -9283,6 +9287,7 @@ fn stats_menu_status_data_list_register_diff() {
         0x007e_0b20,
         interface::stats_menu::stats_menu_status_data_list_register(Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_status_data(&[Arg::Ptr, Arg::Ptr])
     .goes_by_address(&[0x0040_4390, 0x0040_44d0])
     .run()
@@ -9746,6 +9751,7 @@ fn stats_menu_fn_007e0a20_diff() {
         0x007e_0a20,
         interface::stats_menu::fn_007e0a20(Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_status_data(&[Arg::Ptr, Arg::Ptr])
     .run()
     .assert_same();
@@ -13437,6 +13443,7 @@ fn menutopic_menu_topic_manager_initialize_diff() {
         0x0083_e620,
         interface::menutopic::menu_topic_manager_initialize(Ptr<_>, u32, u32) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_arena(&[Arg::Ptr, Arg::Word, Arg::Word], CALLEES, &[])
     .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0047_02f0, 0x0047_0470])
     .goes_by_address(&[0x0061_a2d0])
@@ -13526,6 +13533,7 @@ fn menutopic_fn_0083f1a0_diff() {
         0x0083_f1a0,
         interface::menutopic::fn_0083f1a0(Ptr<_>, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_arena(&[Arg::Ptr, Arg::Word], CALLEES, &[])
     .run()
     .assert_same();
@@ -14637,6 +14645,7 @@ fn barter_menu_fn_0072dc30_diff() {
         0x0072_dc30,
         interface::barter_menu::fn_0072dc30(Ptr<interface::barter_menu::BarterMenu>, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004b_c550, 0x004b_f220])
     .in_arena_and(&[Arg::Object, Arg::Word], CALLEES, &[], &[0], put_barter)
     .goes_by_address(NATIVES_BY_ADDRESS)
@@ -14717,6 +14726,7 @@ fn barter_menu_remove_stolen_items_diff() {
         0x0072_eac0,
         interface::barter_menu::barter_menu_remove_stolen_items(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_arena(&[Arg::Word, Arg::Word], CALLEES, &[])
     .goes_by_address(&[0x0046_ffb0, 0x0047_0470])
     .run()
@@ -14885,6 +14895,7 @@ fn barter_menu_add_transact_item_diff() {
             i32,
         )
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004b_c550])
     .in_arena(&[Arg::Object, Arg::Int], CALLEES, &[])
     .goes_by_address(&[0x0040_1000])
@@ -15505,6 +15516,7 @@ fn ranges_fn_007832a0_diff() {
         0x0078_32a0,
         interface::interface_ranges::fn_007832a0(u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_arena(&[Arg::Word, Arg::Word], RANGES_CALLEES, &[])
     .goes_by_address(&[0x004b_ddd0])
     .run()
@@ -15831,6 +15843,7 @@ fn repair_item_diff() {
         0x007b_7f70,
         interface::repair_services_menu::repair_services_menu_repair_item(Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004b_f220])
     .in_arena(&[Arg::Ptr, Arg::Word], REPAIR_CALLEES, &[])
     .goes_by_address(&[0x0048_73d0])
@@ -16249,6 +16262,7 @@ fn roulette_set_bet_diff() {
         0x007b_ed70,
         interface::roulette_menu::roulette_menu_set_bet(Ptr, u32) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_arena_after(
         &[Arg::Object, Arg::Small],
         ROULETTE_CALLEES,
@@ -16505,6 +16519,7 @@ fn roulette_prepare_bet_tiles_diff() {
         0x007b_9c40,
         interface::roulette_menu::roulette_menu_prepare_bet_tiles(Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_arena_after(&[Arg::Object], ROULETTE_CALLEES, &[], put_bet_tiles)
     .goes_by_address(&[0x0043_8170])
     .goes_by_address(&[0x0043_81b0])
@@ -16519,6 +16534,7 @@ fn roulette_create_diff() {
         0x007b_be20,
         interface::roulette_menu::roulette_menu_create(u32, i32, i32, i32) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_arena_after(
         &[Arg::Word, Arg::Int, Arg::Int, Arg::Int],
         ROULETTE_CALLEES,
@@ -16964,6 +16980,7 @@ fn item_mod_menu_update_diff() {
         0x0078_40f0,
         interface::item_mod_menu::item_mod_menu_update()
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004b_c550, 0x004b_f220])
     .in_arena(&[], CALLEES, &[])
     .goes_by_address(&[0x004b_e2d0])
@@ -17011,6 +17028,7 @@ fn item_mod_menu_item_mod_item_diff() {
         0x0078_3af0,
         interface::item_mod_menu::item_mod_menu_item_mod_item(Ptr, u32) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004b_f220])
     .in_arena(&[Arg::Object, Arg::Word], CALLEES, &[])
     .goes_by_address(&[0x004d_5c60])
@@ -17499,6 +17517,7 @@ fn repair_menu_repair_item_diff() {
         0x007b_5d80,
         interface::repair_menu::repair_menu_repair_item(Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004b_cdb0, 0x004b_f220])
     .in_arena_and(
         &[Arg::Object, Arg::Word],
@@ -17539,6 +17558,7 @@ fn repair_menu_update_diff() {
         0x007b_6aa0,
         interface::repair_menu::repair_menu_update()
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x004b_f220])
     .in_arena(&[], CALLEES, &[])
     .max_cases(32)

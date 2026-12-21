@@ -51,7 +51,6 @@ const OBJECT_EXTRA: u32 = 0x8;
 const OBJECT_SIZE: u32 = 0xc;
 /// A list node's next node: the second word of the head inside the list.
 const NODE_NEXT: u32 = 4;
-const LIST_INSERT_BEFORE: u32 = 0x005a_e3d0;
 const DELETE_FLAG: u32 = 1;
 /// `TESGlobal`'s value (`ST0`).
 const PERCENT: u32 = 100;
@@ -343,10 +342,7 @@ pub fn add_script_object(
     if object != 0 {
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), object);
-            e.call(
-                LIST_INSERT_BEFORE,
-                &args![at(this, SCRIPT_ADDED_LIST), slot],
-            );
+            crate::forms::unplaced_a_005::prepend(e, at(this, SCRIPT_ADDED_LIST), slot);
         });
         e.vcall(owner, SLOT_ADD_CHANGE, &args![CHANGE_LEVELED_LIST_ADDED]);
     }
@@ -387,7 +383,7 @@ pub fn add_object(e: &mut Engine, this: u32, level: u16, count: u16, form: u32, 
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), object);
         if node != 0 {
-            e.call(LIST_INSERT_BEFORE, &args![node, slot]);
+            crate::forms::unplaced_a_005::prepend(e, node, slot);
         } else if last != 0 {
             engine_core::typed_call!(
                 crate::ai::FAMILY,

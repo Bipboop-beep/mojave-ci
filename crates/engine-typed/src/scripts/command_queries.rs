@@ -31,7 +31,6 @@ const BLOCK_LIMIT: u32 = 0x28;
 const BS_FILE_OPEN: u32 = 0x00af_f300;
 const BS_FILE_SIZE: u32 = 0x160;
 const BS_STRING_FORMAT: u32 = 0x0040_6f60;
-const BYTE_AT_81: u32 = 0x0057_4900;
 const CATEGORY_ACTOR: u32 = 0x0103_95c8;
 const CATEGORY_EFFECTS: u32 = 0x0103_9590;
 const CATEGORY_LOD: u32 = 0x0103_9578;
@@ -88,7 +87,6 @@ const FLOAT_HALF_PI: u32 = 0x0103_9f00;
 const FLOAT_MINUS_ONE: u32 = 0x0101_2054;
 const CONTAINER_SET_HEALTH: u32 = 0x0048_2090;
 const LOADED_AREA_TEXTURE_BYTES: u32 = 0x004a_8bb0;
-const ACTOR_IS_ITEM_EQUIPPED: u32 = 0x0057_5400;
 const NPC_UPDATE_BIPED: u32 = 0x0060_6540;
 const SKY_ACCELERATE_WEATHER_BLEND: u32 = 0x0063_e860;
 const INTERFACE_SET_TIMED_OBJECT: u32 = 0x0080_0ac0;
@@ -110,7 +108,6 @@ const FORMAT_RENDERED_TEXTURE: u32 = 0x0103_964c;
 const FORMAT_STAGE: u32 = 0x0103_d08c;
 const FORMAT_TEXTURE_DUMP: u32 = 0x0103_967c;
 const FORMAT_TEXTURE_LINE: u32 = 0x0103_952c;
-const GET_D3D_TEXTURE: u32 = 0x0059_bb30;
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const MAIN_SINGLETON: u32 = 0x011d_ea0c;
 const TES_SINGLETON: u32 = 0x011d_ea10;
@@ -123,7 +120,6 @@ const KEYWORD_EXPRESSION: u32 = 0x0103_d0d4;
 const KEYWORD_MODIFIER: u32 = 0x0103_d0ac;
 const KEYWORD_PHONEME: u32 = 0x0103_d0b8;
 const KEYWORD_RESET: u32 = 0x0103_d09c;
-const LIST_APPEND: u32 = 0x005a_e3d0;
 const LIST_COUNT_NON_NULL: u32 = 0x005a_e380;
 const LOCAL_MAP_QUADS_PER_SIDE: i32 = 0x10;
 const LOCAL_MAP_QUAD_COUNT: i32 = LOCAL_MAP_QUADS_PER_SIDE * LOCAL_MAP_QUADS_PER_SIDE;
@@ -472,7 +468,7 @@ fn limit_unit(e: &mut Engine, value: f32) -> f32 {
 pub(crate) fn list_append(e: &mut Engine, list: Ptr, element: u32) {
     e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), element);
-        e.call(LIST_APPEND, &args![list, cell]);
+        crate::forms::unplaced_a_005::prepend(e, list, cell);
     });
 }
 
@@ -1630,7 +1626,7 @@ pub fn remove_item(e: &mut Engine, a: ScriptArgs) -> bool {
                 count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, carried))).u32();
             }
             let mut worn = 0u32;
-            if e.call(ACTOR_IS_ITEM_EQUIPPED, &args![actor, item]).bool() {
+            if engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5400, crate::forms::unplaced_a_005::inventory::ref_is_wearing_object(e, crate::word_as(actor), crate::word_as(item))) {
                 let changes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_f220, crate::forms::component_queries::inventory_changes_get_inventory_changes(e, crate::word_as(a.this_obj)))).u32();
                 if changes != 0 {
                     worn = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_fda0, crate::forms::inventory_stacks::inventory_changes_wearing_object(e, crate::word_as(changes), crate::word_as(item), crate::word_as(0u32)); words changes, item, 0u32)).u32();
@@ -1642,7 +1638,7 @@ pub fn remove_item(e: &mut Engine, a: ScriptArgs) -> bool {
             if (count as i32) <= 0 {
                 continue;
             }
-            let wearable = e.call(ACTOR_IS_ITEM_EQUIPPED, &args![actor, item]).bool();
+            let wearable = engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5400, crate::forms::unplaced_a_005::inventory::ref_is_wearing_object(e, crate::word_as(actor), crate::word_as(item)));
             if wearable {
                 engine_core::typed_call!(crate::magic::FAMILY, 0x0082_48e0, crate::magic::magic_target::dispel_source(e, crate::word_as(actor + 0x94), crate::word_as(item), true); words actor + 0x94, item, 1u32);
             }
@@ -1693,7 +1689,7 @@ pub fn transfer_items(e: &mut Engine, a: ScriptArgs) -> bool {
     let mut worn = 0u32;
     if actor != 0 {
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, a.this_obj));
-        if e.call(ACTOR_IS_ITEM_EQUIPPED, &args![actor, base]).bool() {
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5400, crate::forms::unplaced_a_005::inventory::ref_is_wearing_object(e, crate::word_as(actor), crate::word_as(base))) {
             let changes = e
                 .call(GET_INVENTORY_CHANGES, &args![a.containing_obj])
                 .u32();
@@ -2019,7 +2015,7 @@ pub fn script_output_mem_stats(e: &mut Engine, a: ScriptArgs) -> bool {
         crate::game_update::tes_helpers::dump_word(e)
     );
     while texture != 0 {
-        if e.call(GET_D3D_TEXTURE, &args![texture]).u32() != 0 {
+        if crate::forms::unplaced_a_005::read_word_24(e, texture) != 0 {
             let size = e.call(0x005b_5e40, &[]).u32();
             let mut insert_at = -1i32;
             let mut i = 0i32;
@@ -2205,7 +2201,7 @@ pub fn script_output_mem_stats(e: &mut Engine, a: ScriptArgs) -> bool {
         let _size_argument = ni_pointer_get(e, slot);
         let size = e.call(0x005b_5e40, &[]).u32();
         let texture = ni_pointer_get(e, slot);
-        let d3d_texture = e.call(GET_D3D_TEXTURE, &args![texture]).u32();
+        let d3d_texture = crate::forms::unplaced_a_005::read_word_24(e, texture);
         let surface = engine_core::typed_call!(
             crate::scene::FAMILY,
             0x007d_6bb0,
@@ -4988,7 +4984,7 @@ pub fn show_activator_menu(e: &mut Engine, a: ScriptArgs) -> bool {
     if candidate != 0 {
         if e.vcall(candidate, VSLOT_IS_ACTOR, &args![]).bool() {
             query_reference = candidate;
-        } else if e.call(BYTE_AT_81, &args![candidate]).bool() {
+        } else if crate::forms::unplaced_a_005::read_byte_81(e, candidate) != 0 {
             let inner = engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x005e_3fa0,

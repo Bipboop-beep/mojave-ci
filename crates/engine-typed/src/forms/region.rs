@@ -49,7 +49,6 @@ const INCIDENTAL_SOUND_LIST: u32 = 0x10;
 const DATA_LIST_OWNS: u32 = 8;
 const DATA_LIST_SIZE: u32 = 0xc;
 const LIST_COUNT: u32 = 0x005a_e380;
-const DATA_LIST_ADD: u32 = 0x005a_e3d0;
 const COPY_SLOT: u32 = 0x14;
 const GRASS_DELETE_SLOT: u32 = 8;
 const GRASS_OBJECT_VTABLE: u32 = 0x0102_3ec4;
@@ -264,10 +263,7 @@ pub fn pick_battle_media(e: &mut Engine, this: Ptr) -> Ptr {
                 crate::word_as(chosen)
             )
         );
-        e.call(
-            DATA_LIST_ADD,
-            &args![this.byte_add(SOUND_INCIDENTALS), chosen],
-        );
+        crate::forms::unplaced_a_005::prepend(e, this.byte_add(SOUND_INCIDENTALS), chosen);
         Ptr::new(typed_call!(
             FAMILY,
             0x0048_39c0,
@@ -2077,7 +2073,7 @@ pub fn load_points(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         }
         e.with_stack(SECOND_WORD, |e, slot| {
             e.mem.set_u32(slot.addr(), point.addr());
-            e.call(DATA_LIST_ADD, &args![this, slot]);
+            crate::forms::unplaced_a_005::prepend(e, this, slot);
         });
         let at = this.addr().wrapping_add(POINT_LIST_COUNT);
         e.mem.set_u32(at, e.mem.u32(at).wrapping_add(1));
@@ -2434,7 +2430,7 @@ pub fn load_region_data(e: &mut Engine, this: Ptr, file: Ptr, region: Ptr) -> bo
                         0x0096_11e0,
                         ai::actor_frame::word_at_18(e, region)
                     );
-                    e.call(DATA_LIST_ADD, &args![list, MANAGER_DATA]);
+                    crate::forms::unplaced_a_005::prepend(e, list, MANAGER_DATA);
                 }
             });
             return true;
@@ -2934,7 +2930,7 @@ pub fn add_region(e: &mut Engine, this: Ptr, region: u32) -> bool {
         ))
         .bool()
         {
-            e.call(DATA_LIST_ADD, &args![list, slot]);
+            crate::forms::unplaced_a_005::prepend(e, list, slot);
         }
     });
     true
@@ -3577,7 +3573,7 @@ pub fn add_data(e: &mut Engine, this: Ptr, data: u32) -> bool {
     }
     e.with_stack(SECOND_WORD, |e, slot| {
         e.mem.set_u32(slot.addr(), data);
-        e.call(DATA_LIST_ADD, &args![this, slot]);
+        crate::forms::unplaced_a_005::prepend(e, this, slot);
     });
     true
 }

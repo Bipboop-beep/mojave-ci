@@ -7068,6 +7068,7 @@ fn game_update_script_block_bodies() {
 #[test]
 fn game_update_script_block_add_event() {
     Diff::new(entry!(0x005a_8d20, script_blocks::add_event(u32, u32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .blocks()
         .inputs(&[Input::Of(SB_SEEDS), Input::Of(&[0, SB_FORM])])
         .setup(|e, case| {

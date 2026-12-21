@@ -279,11 +279,8 @@ const FOV_LIMIT: u32 = 0x0103_b1a4;
 const PUSH_ACTOR_AWAY: u32 = 0x005f_5950;
 const GENERAL_RTTI_ACTOR: u32 = 0x0118_46d4;
 const GENERAL_RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
-const GET_D3D_TEXTURE: u32 = 0x0059_bb30;
 const GET_DEFAULT_OPEN_CONDITION: u32 = 0x005a_27e0;
 const GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
-const GET_INVENTORY_COUNT: u32 = 0x0057_5590;
-const GET_INVENTORY_ENTRY: u32 = 0x0057_54a0;
 const GET_INVENTORY_ITEM: u32 = 0x004d_0650;
 const GET_KNOCKBACK_SPEED: u32 = 0x0064_6580;
 const GET_NAME_GUARDED: u32 = 0x0047_4cb0;
@@ -297,7 +294,6 @@ const IS_ACTOR_SLOT: u32 = 0x100;
 const IS_MOBILE_OBJECT_SLOT: u32 = 0xfc;
 const ITEM_MESSAGE_FORMAT: u32 = 0x0103_bb6c;
 const LIMB_RESTORE_AMOUNT: u32 = 0x0103_b2d0;
-const LIST_APPEND: u32 = 0x005a_e3d0;
 const LIST_FIRST_NODE: u32 = 0x0046_12e0;
 const LIST_OWNER: u32 = 0x011c_3f2c;
 const LOVE_TESTER_MENU_CREATE_OV2: u32 = 0x0079_15f0;
@@ -475,7 +471,6 @@ const QUEST_RTTI_TES_NPC: u32 = 0x0118_3a1c;
 const QUEST_RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 
 const REFERENCE_GET_3D_SLOT: u32 = 0x1d0;
-const REFERENCE_GET_BYTE_81: u32 = 0x0057_4900;
 const REFERENCE_GET_EXTRA_DATA: u32 = 0x0052_7080;
 const REFERENCE_GET_ORIENTATION: u32 = 0x0056_fa00;
 const REFERENCE_GET_POSITION_SLOT: u32 = 0x1f4;
@@ -579,7 +574,7 @@ fn append_to_entry(e: &mut Engine, entry: u32, list: u32) {
     e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), list);
         let head = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
-        e.call(LIST_APPEND, &args![head, cell]);
+        crate::forms::unplaced_a_005::prepend(e, head, cell);
     });
 }
 
@@ -716,7 +711,7 @@ fn menu_target_of(e: &mut Engine, reference: u32) -> u32 {
     if mobile != 0 {
         if e.vcall(mobile, IS_ACTOR_SLOT, &args![]).bool() {
             target = mobile;
-        } else if e.call(REFERENCE_GET_BYTE_81, &args![mobile]).bool() {
+        } else if crate::forms::unplaced_a_005::read_byte_81(e, mobile) != 0 {
             let member = engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x005e_3fa0,
@@ -2197,7 +2192,7 @@ pub fn script_dump_texture_palette(e: &mut Engine, a: ScriptArgs) -> bool {
             );
             if world_space != 0 {
                 let grid_y = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, tes));
-                let grid_x = e.call(GET_D3D_TEXTURE, &args![tes]).u32();
+                let grid_x = crate::forms::unplaced_a_005::read_word_24(e, tes);
                 let world_name = e.vcall(world_space, 0x130, &args![]).u32();
                 e.call(
                     FORMAT_INTO_BUFFER,
@@ -2269,7 +2264,7 @@ pub fn script_dump_texture_palette(e: &mut Engine, a: ScriptArgs) -> bool {
     );
     while texture != 0 {
         texture_count += 1;
-        if e.call(GET_D3D_TEXTURE, &args![texture]).u32() != 0 {
+        if crate::forms::unplaced_a_005::read_word_24(e, texture) != 0 {
             let size = e.call(QUEST_LOG_STUB, &args![texture]).u32();
             total_size = total_size.wrapping_add(size);
             let mut insert_at = -1i32;
@@ -2460,7 +2455,7 @@ pub fn script_dump_texture_palette(e: &mut Engine, a: ScriptArgs) -> bool {
         let texture = ni_pointer_get(e, slot);
         let size = e.call(QUEST_LOG_STUB, &args![texture]).u32();
         let texture = ni_pointer_get(e, slot);
-        let d3d_texture = e.call(GET_D3D_TEXTURE, &args![texture]).u32();
+        let d3d_texture = crate::forms::unplaced_a_005::read_word_24(e, texture);
         let surface = engine_core::typed_call!(
             crate::scene::FAMILY,
             0x007d_6bb0,
@@ -4832,9 +4827,7 @@ pub fn script_show_inventory_function(e: &mut Engine, a: ScriptArgs) -> bool {
     } else {
         0
     };
-    let count = e
-        .call(GET_INVENTORY_COUNT, &args![this_obj, 0u32, 1u32])
-        .i32();
+    let count = engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5590, crate::forms::unplaced_a_005::inventory::ref_visible_stack_count_minus_one(e, crate::word_as(this_obj), crate::word_as(0u32), crate::word_as(1u32)); words this_obj, 0u32, 1u32);
     if count <= 0 {
         return true;
     }
@@ -4842,9 +4835,7 @@ pub fn script_show_inventory_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this_obj));
     console_print(e, &args![MSG_HAS_ITEMS, name, id, count]);
     for index in 0..count as u32 {
-        let item = e
-            .call(GET_INVENTORY_ENTRY, &args![this_obj, index, 0u32])
-            .u32();
+        let item = engine_core::typed_call!(crate::forms::FAMILY, 0x0057_54a0, crate::forms::unplaced_a_005::inventory::ref_get_inventory_stack(e, crate::word_as(this_obj), crate::word_as(index), crate::word_as(0u32)); words this_obj, index, 0u32);
         if item != 0 && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item)) != 0 {
             let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
             let form_type = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(form)); registers form).u32();

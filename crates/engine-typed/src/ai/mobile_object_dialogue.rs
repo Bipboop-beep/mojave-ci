@@ -211,7 +211,7 @@ fn sound_handle_copy(e: &mut Engine, handle: u32, source: u32) -> u32 {
 
 /// Whether the object is an actor (`00574900`).
 fn is_actor(e: &mut Engine, object: u32) -> bool {
-    e.call(0x0057_4900, &args![object]).bool()
+    crate::forms::unplaced_a_005::read_byte_81(e, object) != 0
 }
 
 /// The reference whose extra data the said-once records are kept in: an actor's base reference

@@ -3312,6 +3312,7 @@ fn animation_group_starts() {
         0x0049_49a0,
         anim_object::start_group_ov2(Ptr<_>, Ptr<_>, u16, i32) -> Ptr<_>
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&animation::ANIMATION)
     .goes_by_address(&[0x0055_9450])
     .inputs(&[Input::Of(&[0x1000, 0x1003, 0x8000])])
@@ -4041,6 +4042,7 @@ fn animation_add_animation_null_group() {
         0x0049_0500,
         anim_object::add_animation(Ptr<_>, u32, bool) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
     .family(&dispatch::DISPATCH)
@@ -4062,6 +4064,7 @@ fn animation_update_queued_reload_only() {
         0x0049_1180,
         anim_object::update(Ptr<_>, Ptr<_>, f32, f32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0084_d030])

@@ -187,7 +187,6 @@ const FIRST_LIST: u32 = 0x006a_1420;
 const RECORD_AT: u32 = 0x0069_50d0;
 const VERTEX_LIST_CTOR: u32 = 0x0069_17d0;
 const VERTEX_LIST_DTOR: u32 = 0x0069_1800;
-const VERTEX_AT: u32 = 0x005e_eda0;
 const VERTEX_HANDLE: u32 = 0x0069_a660;
 const HANDLE_APPEND: u32 = 0x006d_ba30;
 const CORNER_EDGES: u32 = 0x0069_a9d0;
@@ -1431,7 +1430,7 @@ fn collect_vertices(
     let (first, second) = lists;
     let mut vertex = 0u32;
     while vertex < count {
-        let slot = e.call(VERTEX_AT, &args![vertices, vertex]).u32();
+        let slot = crate::forms::unplaced_a_005::short_element(e, vertices, vertex);
         let id = u32::from(e.mem.u16(slot));
         let element = e.call(RECORD_AT, &args![triangles, index]).u32();
         let navmesh = e.mem.u32(element);

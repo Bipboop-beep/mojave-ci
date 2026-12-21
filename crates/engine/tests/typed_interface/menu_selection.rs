@@ -5932,6 +5932,7 @@ fn selection_start_create_inner() {
         0x007c_baf0,
         menu_selection::start_create_inner(Ptr<StartMenu>, u8, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x007d_74f0])
     .goes_by_address(SELECTION_CALLS)
     .translation_calls_plainly(&[0x007c_c5f0])
@@ -7069,6 +7070,7 @@ fn selection_start_do_idle() {
         0x007c_f9a0,
         menu_selection::start_do_idle(Ptr<StartMenu>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[

@@ -266,6 +266,7 @@ fn copy_data_copies_the_script_and_its_variables() {
 #[test]
 fn start_and_update_run_the_script_blocks() {
     Diff::new(entry!(0x0082_7ac0, script::script_start(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&magic::MAGIC)
         .goes_by_address(&[0x005a_bf60, 0x005a_c340])
         .inputs(&[Input::Flag])
@@ -276,6 +277,7 @@ fn start_and_update_run_the_script_blocks() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0082_7bd0, script::script_update(Ptr, u32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&magic::MAGIC)
         .goes_by_address(&[0x005a_c3c0])
         .inputs(&[Input::Flag, Input::Word])
@@ -291,6 +293,7 @@ fn start_and_update_run_the_script_blocks() {
 fn finish_runs_the_script_and_deletes_the_locals() {
     for (locals, flag) in [(true, 0u32), (false, 0), (true, 1)] {
         Diff::new(entry!(0x0082_7b20, script::script_finish(Ptr)))
+            .family_with_doubles(&engine_typed::forms::FORMS)
             .family(&magic::MAGIC)
             .goes_by_address(&[0x0047_c850, 0x005a_c380])
             .inputs(&[])

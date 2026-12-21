@@ -3220,6 +3220,7 @@ fn element() {
 #[test]
 fn list_element() {
     Diff::new(entry!(0x0069_dec0, search::list_element(Ptr, u32) -> u32))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x0069_dec0)
@@ -9959,6 +9960,7 @@ fn get_save_parent_cell() {
         0x0068_ef50,
         navmesh_records::get_save_parent_cell(Ptr) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x0068_ef50)
@@ -13990,6 +13992,7 @@ fn queue_navmesh_enable() {
         0x006c_1130,
         obstacle_manager::queue_navmesh_enable(Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006c_1130)
@@ -14013,6 +14016,7 @@ fn queue_navmesh_disable() {
         0x006c_1150,
         obstacle_manager::queue_navmesh_disable(Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006c_1150)
@@ -14491,6 +14495,7 @@ fn ops_node(e: &mut Engine, children: bool) -> u32 {
 #[test]
 fn door_opened() {
     Diff::new(entry!(0x006c_0dc0, obstacle_ops::door_opened(Ptr, u32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006c_0dc0)
@@ -14519,6 +14524,7 @@ fn door_opened() {
 #[test]
 fn door_gone() {
     Diff::new(entry!(0x006c_1060, obstacle_ops::door_gone(Ptr, u32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006c_1060)
@@ -18247,6 +18253,7 @@ fn obstacle_record_is_settled() {
 #[test]
 fn obstacle_on_listed_triangle() {
     Diff::new(entry!(0x006b_f220, obstacle_geometry::on_listed_triangle(Ptr, Ptr) -> bool))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -28014,6 +28021,7 @@ fn tds_get_node_connections() {
             0x006f_36d0,
             teleport_door::get_node_connections(Ptr, u32, Ptr) -> bool
         ))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x0041_8460, 0x0099_6840])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
@@ -35753,6 +35761,7 @@ fn add_obstacle_for_reference() {
         0x006c_0c30,
         obstacle_ops::add_obstacle_for_reference(Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006c_0c30)
@@ -35800,6 +35809,7 @@ fn remove_obstacle_for_reference() {
 #[test]
 fn on_door_close() {
     Diff::new(entry!(0x006c_0f10, obstacle_ops::on_door_close(Ptr, u32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006c_0f10)
@@ -41005,6 +41015,7 @@ fn navmesh_check_mesh() {
         0x0068_f6d0,
         navmesh::check_mesh(Ptr<_>, u32) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .cell_refs()
@@ -41061,6 +41072,7 @@ fn navmesh_check_neighbour_cells() {
         0x0069_08f0,
         navmesh::check_neighbour_cells(Ptr<_>) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .cell_refs()
@@ -43217,6 +43229,7 @@ fn collect_navmeshes() {
             0x006d_8a40,
             pathfind::collect_navmeshes(Ptr, f32, Ptr, bool) -> bool
         ))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .goes_by_address(BATCH24B_BY_ADDRESS)
@@ -43426,6 +43439,7 @@ fn form_cell_query() {
 fn no_open_edge_near() {
     for base in BY_THREAD {
         Diff::new(entry!(0x006d_9480, pathfind::no_open_edge_near(Ptr, f32) -> bool))
+            .family_with_doubles(&engine_typed::forms::FORMS)
             .goes_by_address(LOCKFREE_HELPERS)
             .common()
             .goes_by_address(BATCH24B_BY_ADDRESS)
@@ -49791,6 +49805,7 @@ fn obstacle_record_max_type() {
         0x0069_9690,
         pathing::navmesh_util_doors::obstacle_record_max_type(Ptr<_>, Ptr) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x0069_9690)
@@ -49839,6 +49854,7 @@ fn collect_closed_door_triangles() {
             0x0069_97e0,
             pathing::navmesh_util_doors::collect_closed_door_triangles(Ptr<_>, Ptr, Ptr) -> bool
         ))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .by(base)
@@ -50016,6 +50032,7 @@ fn add_triangle_unique_edges() {
         0x0069_a830,
         pathing::navmesh_util_doors::add_triangle_unique_edges(Ptr<_>, u16, Ptr) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x0069_a830)
@@ -52352,6 +52369,7 @@ fn oc_remove_recorded_entries() {
         0x006b_e6f0,
         obstacle_cutter::remove_recorded_entries(Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006b_e6f0)
@@ -52445,6 +52463,7 @@ fn oc_fold_levels() {
         0x006b_c940,
         obstacle_cutter::fold_triangle_levels(Ptr) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006b_c940)
@@ -52594,6 +52613,7 @@ fn oc_save_new_neighbours() {
         0x006b_ca20,
         obstacle_cutter::save_new_neighbours(Ptr, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006b_ca20)
@@ -52638,6 +52658,7 @@ fn oc_build_border_edges() {
         0x006b_cc60,
         obstacle_cutter::build_border_edges(Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006b_cc60)
@@ -53005,6 +53026,7 @@ fn oc_split_nav_mesh() {
             0x006b_bd30,
             obstacle_cutter::split_nav_mesh_from_obstacle(Ptr, Ptr, Ptr, Ptr) -> bool
         ))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .by(base)
@@ -53165,6 +53187,7 @@ fn oc_undo_nav_mesh() {
         0x006b_c3e0,
         obstacle_cutter::undo_nav_mesh_from_obstacle_undo_data(Ptr, Ptr, Ptr, Ptr) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006b_c3e0)
@@ -53679,6 +53702,7 @@ fn b28_build_pov_list() {
         0x0069_e3b0,
         pov_search::build_pov_list_for_triangles(Ptr, Ptr, Ptr) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x0069_e3b0)
@@ -56221,6 +56245,7 @@ fn pov29_link_ctor() {
 #[test]
 fn pov29_link_to_goal() {
     Diff::new(entry!(0x006b_1970, smoother_pov::link_to_goal(Ptr) -> bool))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006b_1970)
@@ -56254,6 +56279,7 @@ fn pov29_link_to_goal() {
 #[test]
 fn pov29_link_to_goal_under_water() {
     Diff::new(entry!(0x006b_1970, smoother_pov::link_to_goal(Ptr) -> bool))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006b_1970)
@@ -56454,6 +56480,7 @@ fn pov29_run() {
         0x006a_d770,
         smoother_pov::run(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .family(&DISTANT_TERRAIN)
@@ -57000,6 +57027,7 @@ fn pov29_try_connection() {
         0x006b_0f40,
         smoother_pov::try_connection(Ptr, Ptr, Ptr, Ptr) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006b_0f40)
@@ -57178,6 +57206,7 @@ fn pov29_walk_segment() {
 #[test]
 fn pov29_write_solution() {
     Diff::new(entry!(0x006a_fcc0, smoother_pov::write_solution(Ptr, u8)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006a_fcc0)
@@ -58525,6 +58554,7 @@ fn nls_nav_mesh_load() {
         0x0069_2950,
         navmesh_loadsave::nav_mesh_load(Ptr<_>, Ptr) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     // The compile index `00485d50` (forms family) and the empty cover array's clear `008454f0`
@@ -58978,6 +59008,7 @@ fn nls_detailed_string() {
         0x0069_3f30,
         navmesh_loadsave::get_form_detailed_string(Ptr<_>, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x0069_3f30)
@@ -59201,6 +59232,7 @@ fn nls_group_record_matches() {
         0x0069_40e0,
         navmesh_loadsave::group_record_matches(Ptr<_>, Ptr, u8, u8) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     // `00485be0` (forms family) goes by address.
@@ -59271,6 +59303,7 @@ fn nls_group_record_for() {
         0x0069_41c0,
         navmesh_loadsave::group_record_for(Ptr<_>, Ptr, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x0069_41c0)
@@ -60546,6 +60579,7 @@ fn nls_copy_unsigned_shorts() {
         0x0069_4f80,
         navmesh_loadsave::copy_unsigned_shorts(Ptr<_>, Ptr<_>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     // The empty destination's clear `008454f0` (dispatch family) goes by address: the

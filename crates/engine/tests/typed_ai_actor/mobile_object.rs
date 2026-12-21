@@ -780,7 +780,7 @@ impl InWorld for Diff {
             .ignore_calls(&[0x0087_7a30])
             .family(&DRAW)
             .family(&AI_QUERIES)
-            .family(&FORMS)
+            .family_with_doubles(&FORMS)
             .family(&ANIMATION)
             .goes_by_address(&BY_ADDRESS)
             .goes_by_address(&BY_ADDRESS_BELOW)

@@ -1177,7 +1177,6 @@ pub fn fn_007653f0(e: &mut Engine, _this: Ptr, array: Ptr, compare: u32, count: 
 /// `ItemChange::GetWorn` (`004bddd0`, `RET 4`), the inventory menu (`011d9ea4`) whose list at
 /// +0x11c the form is added to (`005ae3d0`, `RET 4`, the address of the word).
 const INVENTORY_MENU: u32 = 0x011d_9ea4;
-const LIST_ADD: u32 = 0x005a_e3d0;
 
 // Typed from 007832a0
 pub fn fn_007832a0(e: &mut Engine, _unused_1: u32, item: u32) {
@@ -1199,7 +1198,7 @@ pub fn fn_007832a0(e: &mut Engine, _unused_1: u32, item: u32) {
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), form);
         let menu = e.mem.u32(INVENTORY_MENU);
-        e.call(LIST_ADD, &args![menu.wrapping_add(0x11c), local]);
+        crate::forms::unplaced_a_005::prepend(e, menu.wrapping_add(0x11c), local);
     });
 }
 

@@ -1,26 +1,16 @@
 //! Differential tests for `forms::unplaced_a_005::creature_notes_misc` (26 functions:
 //! `00537d60`..`005f8c70`).
 
+use super::{alloc_filled, ROUNDING_BY_THREAD};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::forms::unplaced_a_005::creature_notes_misc;
 use engine_typed::forms::FORMS;
 use engine_typed::{
-    ai, ai_queries, animation, audio, cell_refs, crt, dispatch, draw_f, extra_data, game_update,
+    ai, ai_queries, animation, audio, bs_audio, cell_refs, crt, dispatch, draw_f, extra_data, game_update,
     havok, interface, magic, main_unit, save, scene, scripts,
 };
-
-const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
-const SENTINEL: u8 = 0x6b;
-
-fn alloc_filled(e: &mut Engine, size: u32) -> u32 {
-    let p = e.mem.alloc(size);
-    for i in 0..size {
-        e.mem.set_u8(p + i, SENTINEL);
-    }
-    p
-}
 
 fn write_cstr(e: &mut Engine, s: &str) -> u32 {
     let bytes = s.as_bytes();
@@ -281,7 +271,7 @@ fn bhk_shape_constructors_and_simple_readers() {
         .setup(|e, _| {
             let tls = e.tls();
             for off in 0x274..0x294 {
-                e.mem.set_u8(tls + off, SENTINEL);
+                e.mem.set_u8(tls + off, 0x6b);
             }
             vec![]
         })
@@ -291,14 +281,14 @@ fn bhk_shape_constructors_and_simple_readers() {
 
 #[test]
 fn simple_list_prepend_all_paths() {
-    Diff::new(entry!(
+    let report = Diff::new(entry!(
         0x005a_e3d0,
         creature_notes_misc::simple_list_prepend(Ptr, Ptr)
     ))
     .family(&FORMS)
-    .family_with_doubles(&crt::CRT)
+    .family(&crt::CRT)
     .family(&scene::SCENE)
-    .inputs(&[Input::Of(&[0, 1, 2])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let mode = case.word(0);
         let this = alloc_filled(e, 8);
@@ -322,16 +312,26 @@ fn simple_list_prepend_all_paths() {
                 e.mem.set_u32(this, 0x1111_0001);
                 e.mem.set_u32(this + 4, existing_tail);
                 e.mem.set_u32(other, 0x2222_0002);
-                e.register_double(0x0040_1000, move |e, a| {
+                // Keep operator new and the node constructor live. Only the heap is replaced.
+                if mode == 3 {
+                    // The game writes through the returned link even on allocation failure.
+                    e.map(0, 8);
+                    e.mem.set_u32(4, 0x6b6b_6b6b);
+                }
+                e.register_double(0x00aa_3e40, move |e, a| {
+                    assert_eq!(a, &[0x011f_6238, 8]);
                     e.mem.set_u32(other, 0x3333_0003);
-                    alloc_filled(e, a[0]).into_ret()
+                    if mode == 3 { 0u32 } else { alloc_filled(e, a[1]) }.into_ret()
                 });
             }
         }
         vec![this, other]
     })
-    .run()
-    .assert_same();
+    .run();
+    report.assert_same();
+    // Two allocations reach operator new, only the successful one builds a node.
+    #[cfg(debug_assertions)]
+    assert!(report.direct_calls >= 3);
 }
 
 #[test]
@@ -347,7 +347,7 @@ fn cmd_start_package_or_activate_all_branches() {
     .family_with_doubles(&scripts::SCRIPTS)
     .family_with_doubles(&ai_queries::AI_QUERIES)
     .family_with_doubles(&ai::AI)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17])])
     .setup(|e, case| {
         let mode = case.word(0);
         e.mem.map(0x011d_e000, 0x1000);
@@ -375,11 +375,23 @@ fn cmd_start_package_or_activate_all_branches() {
         e.mem.set_u32(vt_non_actor + 0x100, 0x0077_2101);
 
         e.mem.set_u32(player, vt_actor);
-        e.mem.set_u32(npc, vt_actor);
+        e.mem.set_u32(npc, if mode == 9 { vt_non_actor } else { vt_actor });
         e.mem.set_u32(talking_actor, vt_actor);
-        e.mem.set_u32(target, if mode == 5 { vt_non_actor } else { vt_actor });
+        e.mem.set_u32(target, if matches!(mode, 5 | 10 | 11) { vt_non_actor } else { vt_actor });
 
-        e.register_double(0x0077_2100, |_, _| 1u32.into_ret());
+        match mode {
+            8 => e.mem.set_u32(target + 8, 0x800),
+            11 => e.mem.set_u32(talking_actor + 8, 0x800),
+            14 => e.mem.set_u32(npc + 0x68, 0),
+            15 => e.mem.set_u32(target + 0x68, 0),
+            _ => {}
+        }
+        e.register_double(0x0077_2100, move |e, a| {
+            if mode == 17 && a[0] == npc {
+                e.mem.set_u32(npc + 8, 0x800);
+            }
+            1u32.into_ret()
+        });
         e.register_double(0x0077_2101, |_, _| 0u32.into_ret());
         e.register_double(0x0077_2214, move |_, _| {
             if mode == 2 { 9u32 } else { 3u32 }.into_ret()
@@ -407,15 +419,15 @@ fn cmd_start_package_or_activate_all_branches() {
             e.mem.set_u32(a[0] + 8, 0);
             Ret::default()
         });
-        e.register_double(0x0057_8950, move |_, _| talking_actor.into_ret());
-        e.register_double(0x005a_a6d0, |_, _| 0u32.into_ret());
+        e.register_double(0x0057_8950, move |_, _| if mode == 10 { 0 } else { talking_actor }.into_ret());
+        e.register_double(0x005a_a6d0, move |_, a| u32::from((mode == 12 && a[0] == npc) || (mode == 13 && a[0] == target)).into_ret());
         e.register_double(0x0057_3170, move |e, a| {
             e.mem.set_u32(log + 20, a[0]);
             e.mem.set_u32(log + 24, a[1]);
             e.mem.set_u32(log + 28, a[4]);
             Ret::default()
         });
-        e.register_double(0x0093_44a0, move |_, _| pkg.into_ret());
+        e.register_double(0x0093_44a0, move |_, _| if mode == 16 { 0 } else { pkg }.into_ret());
         e.register_double(0x0041_ca90, move |_, _| {
             if mode == 4 { 0x1cu32 } else { 0x10u32 }.into_ret()
         });
@@ -431,9 +443,10 @@ fn cmd_start_package_or_activate_all_branches() {
                 npc
             }
             3 => player,
+            6 => 0,
             _ => npc,
         };
-        let parsed_target = target;
+        let parsed_target = if mode == 7 { 0 } else { target };
         e.register_double(0x005a_ccb0, move |e, a| {
             if mode == 0 {
                 return 0u32.into_ret();
@@ -442,7 +455,7 @@ fn cmd_start_package_or_activate_all_branches() {
             e.mem.set_u32(a[8], 0x42);
             e.mem.set_u32(a[9], if mode == 4 { loc_1 } else { 0 });
             e.mem.set_u32(a[10], if mode == 4 { loc_2 } else { 0 });
-            e.mem.set_u32(a[11], 1);
+            e.mem.set_u32(a[11], if mode == 5 { 2 } else { 1 });
             e.mem.set_u32(a[12], if mode == 4 { 1 } else { 0 });
             1u32.into_ret()
         });
@@ -481,6 +494,7 @@ fn anim_note_at_and_play_notes() {
     .family_with_doubles(&ai::AI)
     .family_with_doubles(&animation::ANIMATION)
     .family_with_doubles(&audio::AUDIO)
+    .family_with_doubles(&bs_audio::BS_AUDIO)
     .family_with_doubles(&cell_refs::CELL_REFS)
     .family_with_doubles(&crt::CRT)
     .family_with_doubles(&dispatch::DISPATCH)
@@ -490,9 +504,20 @@ fn anim_note_at_and_play_notes() {
     .family(&leaf::LEAVES)
     .family_with_doubles(&main_unit::MAIN)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
+    .inputs(&[Input::Of(&[
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
+        19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    ])])
     .setup(|e, case| {
-        let scenario = case.word(0);
+        let variant = case.word(0);
+        let scenario = match variant {
+            11..=14 => 3, // creature checks and audibility
+            15..=17 => 7, // weapon checks
+            18..=21 => 9, // armor checks
+            22 | 23 => 6, // no sequence or no keys
+            24..=28 => 0, // no speed object, outlying groups, NaN and empty notes
+            _ => variant,
+        };
         e.mem.map(0x0101_2000, 0x1000);
         e.mem.map(0x0101_e000, 0x1000);
         e.mem.map(0x0102_0000, 0x1000);
@@ -509,7 +534,7 @@ fn anim_note_at_and_play_notes() {
             alloc_filled(e, 0x660)
         };
         e.mem.set_u32(0x011d_ea3c, player);
-        e.mem.set_u8(player + 0x64b, if scenario == 0 { 0 } else { 1 });
+        e.mem.set_u8(player + 0x64b, if variant == 0 { 0 } else { 1 });
 
         let pos = alloc_filled(e, 0x0c);
         e.mem.set_f32(pos, 11.25);
@@ -531,11 +556,11 @@ fn anim_note_at_and_play_notes() {
         e.mem.set_u32(vt_ref + 0x1f4, 0x0077_31f4);
         e.mem.set_u32(vt_ref + 0x21c, 0x0077_321c);
 
-        e.register_double(0x0077_3100, |_, _| 1u32.into_ret());
+        e.register_double(0x0077_3100, move |_, _| u32::from(!matches!(variant, 11 | 15 | 18)).into_ret());
         e.register_double(0x0077_31d0, move |_, _| follow_target.into_ret());
-        e.register_double(0x0077_31e4, move |_, _| speed_obj.into_ret());
+        e.register_double(0x0077_31e4, move |_, _| if variant == 24 { 0 } else { speed_obj }.into_ret());
         e.register_double(0x0077_31f4, move |_, _| pos.into_ret());
-        e.register_double(0x0077_321c, |_, _| 1u32.into_ret());
+        e.register_double(0x0077_321c, move |_, _| u32::from(variant != 12).into_ret());
 
         let sound_a = alloc_filled(e, 0x20);
         let sound_b = alloc_filled(e, 0x20);
@@ -544,7 +569,7 @@ fn anim_note_at_and_play_notes() {
         let fname = write_cstr(e, "sound\\fx\\note.wav");
         let audio_inst = alloc_filled(e, 0x10);
         let weapon = alloc_filled(e, 0x240);
-        e.mem.set_u32(weapon + 0x228, sound_a);
+        e.mem.set_u32(weapon + 0x228, if variant == 17 { 0 } else { sound_a });
         let armor_entry = alloc_filled(e, 0x10);
         let armor_form = alloc_filled(e, 0x20);
         e.mem.set_u32(armor_entry + 8, armor_form);
@@ -567,19 +592,23 @@ fn anim_note_at_and_play_notes() {
             }
         };
 
-        // Group kind: 0xb5 (in 0xb1..=0xc7) for scenarios 0, 1, 3; 0x10 (outside) for others.
-        let group_kind = if matches!(scenario, 0 | 1 | 3) { 0xb5u32 } else { 0x10u32 };
+        let group_kind = match variant {
+            25 => 0xb0u32,
+            26 => 0xc8,
+            _ if matches!(scenario, 0 | 1 | 3) => 0xb5,
+            _ => 0x10,
+        };
         e.register_double(0x005f_2420, move |_, _| group_kind.into_ret());
         e.register_double(0x0050_7b20, |e, a| e.mem.f32(a[0] + 0x118).into_ret());
         e.register_double(0x0052_4d10, |e, a| u32::from(e.mem.u8(a[0] + 0x64b)).into_ret());
 
         let looping_bit = if scenario == 0 { 0x40u32 } else { 0u32 };
         let extra_flag_val = if scenario == 1 { 0x200u32 } else { 0u32 };
-        let in_range = scenario != 2;
+        let in_range = !matches!(variant, 2 | 14 | 21);
 
-        // Build notes array (2 notes per scenario, 16 bytes each) so loops iterate multiple times.
+        // Three 16-byte notes include one excluded boundary and two dispatches.
         let notes = alloc_filled(e, 0x30);
-        e.mem.set_u32(this + 0x34, 3);
+        e.mem.set_u32(this + 0x34, if variant == 28 { 0 } else { 3 });
         e.mem.set_u32(this + 0x38, notes);
         let note0 = notes;
         let note1 = notes + 0x10;
@@ -608,7 +637,7 @@ fn anim_note_at_and_play_notes() {
             0 | 1 | 2 => {
                 // Direct sound notes (with asymmetric volume byte 173 & fractional frequency 0.83)
                 e.mem.set_u8(note1 + 4, 173);
-                e.mem.set_f32(note1 + 8, 0.83);
+                e.mem.set_u32(note1 + 8, if variant == 27 { 0x7f80_1234 } else { 0.83f32.to_bits() });
                 e.mem.set_u32(note1 + 0xc, sound_a);
                 e.mem.set_u8(note2 + 4, 91);
                 e.mem.set_f32(note2 + 8, 1.19);
@@ -701,14 +730,14 @@ fn anim_note_at_and_play_notes() {
             push_log(e, 8, a[0], a[1]);
             Ret::default()
         });
-        e.register_double(0x005f_92d0, move |_, _| sound_a.into_ret());
+        e.register_double(0x005f_92d0, move |_, _| if variant == 13 { 0 } else { sound_a }.into_ret());
         e.register_double(0x0083_a930, move |e, a| {
             push_log(e, 9, a[0], a[1]);
             Ret::default()
         });
         e.register_double(0x0070_0300, move |_, _| text_key_src.into_ret());
         e.register_double(0x0049_5f30, move |e, a| {
-            let cnt = if matches!(scenario, 8 | 9) { 0u32 } else { 2u32 };
+            let cnt = if matches!(scenario, 8 | 9) || variant == 23 { 0u32 } else { 2u32 };
             e.mem.set_u32(a[1], cnt);
             text_keys.into_ret()
         });
@@ -734,10 +763,10 @@ fn anim_note_at_and_play_notes() {
             push_log(e, 12, a[0], a[1]);
             Ret::default()
         });
-        e.register_double(0x008a_1710, move |_, _| weapon.into_ret());
+        e.register_double(0x008a_1710, move |_, _| if variant == 16 { 0 } else { weapon }.into_ret());
         e.register_double(0x008b_ffa0, |e, a| e.mem.u32(a[0] + 0x228).into_ret());
-        e.register_double(0x0089_1b90, move |_, _| armor_entry.into_ret());
-        e.register_double(0x0051_2d40, move |_, _| sound_b.into_ret());
+        e.register_double(0x0089_1b90, move |_, _| if variant == 19 { 0 } else { armor_entry }.into_ret());
+        e.register_double(0x0051_2d40, move |_, _| if variant == 20 { 0 } else { sound_b }.into_ret());
         e.register_double(0x0041_a250, |e, a| {
             e.mem.set_u32(a[0], 0);
             a[0].into_ret()
@@ -752,7 +781,7 @@ fn anim_note_at_and_play_notes() {
             a[0].into_ret()
         });
 
-        vec![this, reference, from.to_bits(), to.to_bits(), sequence]
+        vec![this, reference, from.to_bits(), to.to_bits(), if variant == 22 { 0 } else { sequence }]
     })
     .run()
     .assert_same();
@@ -860,7 +889,8 @@ fn actor_value_thunks_and_float_ops() {
         0.1f32.to_bits(),
         (-17.35f32).to_bits(),
         1e-6f32.to_bits(),
-        3.141_592_7f32.to_bits(),
+        3.139_874_7f32.to_bits(),
+        0x7f80_0001,
     ];
     Diff::new(entry!(
         0x005f_7520,
@@ -960,7 +990,7 @@ fn tes_creature_helpers() {
         e.mem.set_u32(base_form, vt_base);
         e.mem.set_u32(vt_base + 0x178, 0x0077_7178);
         if reference != 0 {
-            e.mem.set_u32(reference + 0x20, base_form);
+            e.mem.set_u32(reference + 0x20, 0);
         }
         e.register_double(0x0047_cdb0, move |_, _| u32::from(mode != 3).into_ret());
         e.register_double(0x0056_afc0, move |_, _| u32::from(mode == 2).into_ret());
@@ -968,6 +998,7 @@ fn tes_creature_helpers() {
         e.register_double(0x0047_ce10, move |e, a| {
             e.mem.set_u32(log, a[0]);
             e.mem.set_u32(log + 4, a[1]);
+            e.mem.set_u32(a[1] + 0x20, base_form);
             Ret::default()
         });
         e.register_double(0x0077_7178, |_, _| 0x9001_0001u32.into_ret());

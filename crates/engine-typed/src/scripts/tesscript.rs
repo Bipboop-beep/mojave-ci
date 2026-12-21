@@ -135,7 +135,6 @@ image! {
 
 // ---- Callees, by exe address ---------------------------------------------------------------
 
-const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 
 // ---- Logging, saving and loading --------------------------------------------------------------
@@ -390,7 +389,7 @@ pub fn fn_005a8f40(e: &mut Engine, this: Ptr<ScriptLocals>, source: u32) {
             if destination == 0 {
                 let list = new_list(e);
                 e.set(this, ScriptLocals::m_pActionList, list);
-                e.call(LIST_ADD_HEAD, &args![list, slot]);
+                crate::forms::unplaced_a_005::prepend(e, list, slot);
                 destination = e.get(this, ScriptLocals::m_pActionList);
             } else {
                 engine_core::typed_call!(
@@ -1444,14 +1443,14 @@ pub fn script_add_pending_disabled_reference(e: &mut Engine, reference: u32, fad
                     0x005a_a630,
                     script_is_pending_disabled_reference(e, reference)
                 ) {
-                    e.call(LIST_ADD_HEAD, &args![REFERENCES_TO_DISABLE, slot]);
+                    crate::forms::unplaced_a_005::prepend(e, REFERENCES_TO_DISABLE, slot);
                 }
             } else if !typed_call!(
                 FAMILY,
                 0x005a_a6d0,
                 script_is_pending_fade_disabled_reference(e, reference)
             ) {
-                e.call(LIST_ADD_HEAD, &args![REFERENCES_TO_FADE_DISABLE, slot]);
+                crate::forms::unplaced_a_005::prepend(e, REFERENCES_TO_FADE_DISABLE, slot);
             }
         });
     });
@@ -1479,7 +1478,7 @@ pub fn script_add_pending_enabled_reference(e: &mut Engine, reference: u32) {
                 0x005a_a680,
                 script_is_pending_enabled_reference(e, reference)
             ) {
-                e.call(LIST_ADD_HEAD, &args![REFERENCES_TO_ENABLE, slot]);
+                crate::forms::unplaced_a_005::prepend(e, REFERENCES_TO_ENABLE, slot);
             }
         });
     });
@@ -1742,7 +1741,7 @@ pub fn script_load_pending_references(e: &mut Engine, buffer: Ptr) {
                     .u32();
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), reference);
-                    e.call(LIST_ADD_HEAD, &args![list, slot]);
+                    crate::forms::unplaced_a_005::prepend(e, list, slot);
                 });
             }
         }

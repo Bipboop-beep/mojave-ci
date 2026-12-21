@@ -152,16 +152,12 @@ const ITEM_KEY: u32 = 0x4;
 const OBSTACLE_ITEM_VALUE: u32 = 0x8;
 const POV_ITEM_VALUE: u32 = 0x6;
 
-/// The word at +0x24 (the mesh's parent cell).
-const GET_PARENT_CELL: u32 = 0x0059_bb30;
 /// `__RTDynamicCast`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// Debug print (cdecl, format, ...).
 const PRINT: u32 = 0x005b_5e40;
 /// `BSStringT` constructor, destructor, `sprintf`.
 const STRING_PRINTF: u32 = 0x0040_6f60;
-/// `BSSimpleArray` element addresses: 2-byte (`005eeda0`).
-const ELEMENT_2: u32 = 0x005e_eda0;
 /// `NavMesh`: `pNavMeshInfo` is at +0x104; `NavMesh::GetParentSpace` (engine map).
 const MESH_GET_PARENT_SPACE: u32 = 0x0068_ef70;
 /// `NavMesh::CheckNavMesh` (engine map).
@@ -723,12 +719,12 @@ fn load_chunk(
         CHUNK_NVCA => {
             let cover = mesh + MESH_COVER;
             let bytes = array_size(e, cover).wrapping_shl(1);
-            let first = e.call(ELEMENT_2, &args![cover, 0u32]).u32();
+            let first = crate::forms::unplaced_a_005::short_element(e, cover, 0u32);
             engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(first), crate::word_as(bytes)); registers file, first, bytes);
             if swap(e) {
                 let count = array_size(e, cover);
                 for index in 0..count {
-                    let item = e.call(ELEMENT_2, &args![cover, index]).u32();
+                    let item = crate::forms::unplaced_a_005::short_element(e, cover, index);
                     e.call(SWAP_U16, &args![item, 0u32]);
                 }
             }
@@ -1243,7 +1239,7 @@ pub fn get_form_detailed_string(e: &mut Engine, this: Ptr<NavMesh>, result: Ptr)
             0x0040_37b0,
             crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
         );
-        let cell = e.call(GET_PARENT_CELL, &args![mesh]).u32();
+        let cell = crate::forms::unplaced_a_005::read_word_24(e, mesh);
         if cell != 0 {
             e.vcall(cell, 0x90, &args![text]);
         }
@@ -1335,7 +1331,7 @@ pub fn group_record_matches(
     if record == 0 || word(e, record) != e.global::<u32>(GROUP_RECORD_TAG) {
         return false;
     }
-    let cell = e.call(GET_PARENT_CELL, &args![this]).u32();
+    let cell = crate::forms::unplaced_a_005::read_word_24(e, this);
     let kind = word(e, record + 0x0c);
     let check_label = if kind == 6 {
         if accept == 0 {
@@ -1378,8 +1374,8 @@ pub fn group_record_for(e: &mut Engine, this: Ptr<NavMesh>, result: Ptr, record:
     if record == 0 {
         return;
     }
-    let cell = e.call(GET_PARENT_CELL, &args![this]).u32();
-    let cell_again = e.call(GET_PARENT_CELL, &args![this]).u32();
+    let cell = crate::forms::unplaced_a_005::read_word_24(e, this);
+    let cell_again = crate::forms::unplaced_a_005::read_word_24(e, this);
     let cell_id = form_id(e, cell_again);
     let kind = word(e, record + 0x0c);
     let fill = |e: &mut Engine, kind: u32, label: u32| {
@@ -1399,7 +1395,7 @@ pub fn group_record_for(e: &mut Engine, this: Ptr<NavMesh>, result: Ptr, record:
         let tag: u32 = e.global(GROUP_RECORD_TAG);
         e.mem.set_u32(result, tag);
         e.mem.set_u32(result + 0x0c, 9);
-        let cell = e.call(GET_PARENT_CELL, &args![this]).u32();
+        let cell = crate::forms::unplaced_a_005::read_word_24(e, this);
         let label = form_id(e, cell);
         e.mem.set_u32(result + 8, label);
         e.mem.set_u32(result + 4, 0);
@@ -2101,7 +2097,7 @@ pub fn copy_unsigned_shorts(e: &mut Engine, this: Ptr<SimpleArray>, destination:
             e.call(UNSIGNED_SHORT_SET_SIZE, &args![dest, count, true]);
         },
         |e, index, buffer| {
-            let target = e.call(ELEMENT_2, &args![destination, index]).u32();
+            let target = crate::forms::unplaced_a_005::short_element(e, destination, index);
             let value = e.mem.u16(buffer.wrapping_add(index.wrapping_mul(2)));
             e.mem.set_u16(target, value);
         },

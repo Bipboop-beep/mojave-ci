@@ -905,6 +905,7 @@ fn has_script_or_inventory() {
 #[test]
 fn init_animation() {
     Diff::new(entry!(0x0056_59f0, refr_animation::init_animation(u32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x00ec_43fb, 0x004b_f220, 0x0096_a2d0])
         .goes_by_address(BATCH_NATIVES)
         .on_reference()

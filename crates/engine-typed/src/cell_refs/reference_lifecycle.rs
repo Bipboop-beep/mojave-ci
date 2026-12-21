@@ -94,7 +94,7 @@ pub fn extradataobjects_construct(e: &mut Engine, this: Ptr, item: u32) -> Ptr {
     let list = Ptr::<()>::new(list);
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(0x005a_e3d0, &args![list, slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot);
     });
     this
 }

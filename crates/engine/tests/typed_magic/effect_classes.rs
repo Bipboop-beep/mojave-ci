@@ -110,6 +110,7 @@ fn calm_check_target_asks_the_level_formula() {
 #[test]
 fn calm_start_calms_the_combat_controller() {
     Diff::new(entry!(0x0080_aa90, calm_effect::calm_effect_start(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x0082_c000])
         .goes_by_address(&[0x0082_2b40])
         .goes_by_address(&[0x0098_07d0])
@@ -136,6 +137,7 @@ fn calm_update_dispels_when_the_target_stops_being_calm() {
         0x0080_ab10,
         calm_effect::calm_effect_update(Ptr, f32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0082_c660])
     .goes_by_address(&[0x0047_c850, 0x0080_4210, 0x0082_2b40])
     .inputs(&[Input::Flag, Input::Flag, Input::F32])
@@ -158,6 +160,7 @@ fn calm_update_dispels_when_the_target_stops_being_calm() {
 #[test]
 fn calm_finish_ends_the_combat_controller() {
     Diff::new(entry!(0x0080_abf0, calm_effect::calm_effect_finish(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x0082_c810])
         .goes_by_address(&[0x0048_3710, 0x0082_2b40])
         .setup(|e, _| {
@@ -201,6 +204,7 @@ fn cure_copy_picks_the_constructor_by_the_word_at_4c() {
 #[test]
 fn cure_start_cures_by_kind_or_dispels_by_word() {
     Diff::new(entry!(0x0080_c210, cure_effect::cure_effect_start(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x0082_4630, 0x0082_4800])
         .inputs(&[Input::Flag])
         .setup(|e, case| {

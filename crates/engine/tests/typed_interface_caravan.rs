@@ -641,6 +641,7 @@ fn caravan_close() {
         0x0073ca50,
         interface::caravan_menu::caravan_menu_close()
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x00a0_9030])
     .in_caravan(&[], &[0, 1, 2, 3], put_caravan, 400)
     .run()
@@ -1069,6 +1070,7 @@ fn caravan_load_new_bill() {
         0x0074f9b0,
         interface::caravan_menu::caravan_menu_load_new_bill(Ptr<CaravanMenu>, i32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_caravan(&[Arg::Ptr, Arg::Int], &[0, 1, 2, 3], put_caravan, 400)
     .goes_by_address(&[0x0043_8170, 0x004a_8f20])
     .goes_by_address(&[0x0043_81b0, 0x0047_aab0, 0x007c_b2e0, 0x0094_4460])
@@ -1084,6 +1086,7 @@ fn caravan_load_new_coin() {
         0x0074fc00,
         interface::caravan_menu::fn_0074fc00(Ptr<CaravanMenu>, i32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_caravan(&[Arg::Ptr, Arg::Int], &[0, 1, 2, 3], put_caravan, 400)
     .goes_by_address(&[0x0043_8170, 0x004a_8f20])
     .goes_by_address(&[0x0043_81b0, 0x0047_aab0, 0x007c_b2e0, 0x0094_4460])
@@ -1479,6 +1482,7 @@ fn caravan_prepare_ante_menu() {
 #[test]
 fn caravan_create() {
     Diff::new(entry!(0x00741060, interface::caravan_menu::caravan_menu_create(u32, u32, u32, u32, u32) -> u32))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .in_caravan(&[Arg::Ptr, Arg::Word, Arg::Int, Arg::Int, Arg::Word], &[0, 1, 2, 3], put_caravan, 400)
         .goes_by_address(&[0x0093_73f0, 0x00a0_9030])
         .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0]).goes_by_address(&[0x00ad_8830])

@@ -321,7 +321,7 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
             0x0045_43c0,
             crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(cell))
         );
-        e.call(0x0059_bb30, &args![world]).u32()
+        crate::forms::unplaced_a_005::read_word_24(e, world)
     } else {
         0
     };

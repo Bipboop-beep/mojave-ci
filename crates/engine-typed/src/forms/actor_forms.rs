@@ -487,7 +487,7 @@ pub fn update_form_list_2(e: &mut Engine, this: Ptr, form: u32) {
                 0x0050_0940,
                 crate::scripts::run::plus_18(e, crate::word_as(this))
             );
-            e.call(0x005a_e3d0, &args![list, slot]);
+            crate::forms::unplaced_a_005::prepend(e, list, slot);
             let count = e.mem.u32(this.addr() + FIELD_20);
             e.mem.set_u32(this.addr() + FIELD_20, count.wrapping_add(1));
             e.vcall(this.addr(), SLOT, &args![CHANGED_FLAG]);
@@ -1048,7 +1048,7 @@ pub fn test_form_kind(e: &mut Engine, form: u32) -> bool {
             )
             .bool()
         {
-            e.call(0x005a_e3d0, &args![active, argument]);
+            crate::forms::unplaced_a_005::prepend(e, active, argument);
         }
         let other = kind.wrapping_mul(STRIDE).wrapping_add(OTHER_LISTS);
         if e.inline_helper()
@@ -3340,7 +3340,7 @@ pub fn tes_save_load_game_load_numeric_id(e: &mut Engine, this: Ptr, ids: Ptr, s
             crate::word_as(size)
         )
     );
-    if e.call(0x0057_4900, &args![this]).bool() {
+    if crate::forms::unplaced_a_005::read_byte_81(e, this) != 0 {
         for index in 0..(size >> SHIFT) {
             let slot = ids.addr() + index * STRIDE;
             let resolved = e

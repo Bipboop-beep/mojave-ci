@@ -464,6 +464,7 @@ fn setting_collection_map_add_paths() {
 #[test]
 fn update_list_add_paths() {
     Diff::new(entry!(0x0040_9060, effect_processing::update_list_add(u32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&MAGIC)
         .with_paths(
             &[
@@ -1683,6 +1684,7 @@ fn value_modifier_effect_show_attribute_reduction_message_paths() {
         0x0082_be10,
         effect_processing::value_modifier_effect_show_attribute_reduction_message(Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&LEAVES)
     .with_paths(
         &[

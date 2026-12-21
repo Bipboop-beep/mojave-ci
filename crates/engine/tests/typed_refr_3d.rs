@@ -1397,6 +1397,7 @@ fn collision_tes_object_refr_get_bound_max() {
 #[test]
 fn detach_fn_0056fcb0() {
     Diff::new(entry!(0x0056_fcb0, detach::fn_0056fcb0(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x0057_b520])
         .in_world()
         .inputs(&[Input::Of(SEEDS)])

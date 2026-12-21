@@ -58,7 +58,6 @@ const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// (`007314c0`, `RET 0xc`), the fill from an inventory (`00719ef0`, `RET 0x18`).
 const LIST_BOX_CURRENT_ITEM: u32 = 0x007a_1910;
 const HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
-const LIST_APPEND: u32 = 0x005a_e3d0;
 const EXTRA_COMPARE_FOR_CONTAINER: u32 = 0x0041_26c0;
 const GET_REPAIR_COST: u32 = 0x0064_8230;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
@@ -1140,7 +1139,7 @@ pub fn repair_services_menu_repair_item(e: &mut Engine, this: Ptr, item: u32) {
         if !stacked {
             if count > 1 {
                 let lists = e.mem.u32(entry);
-                e.call(LIST_APPEND, &args![lists, new_slot]);
+                crate::forms::unplaced_a_005::prepend(e, lists, new_slot);
             } else {
                 let old = e.mem.u32(old_slot);
                 typed_call!(

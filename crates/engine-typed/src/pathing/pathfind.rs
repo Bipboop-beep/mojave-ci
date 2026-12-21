@@ -44,12 +44,10 @@ const CELL_GET_DATA_Y: u32 = 0x0054_4c60;
 const FLOAT_MAXIMUM_NEGATIVE: u32 = 0x0101_5f5c;
 const CELL_WIDTH: u32 = 0x0101_7a10;
 const NAVMESH_ARRAY_GET: u32 = 0x0046_4f60;
-const NAVMESH_GET_CELL: u32 = 0x0059_bb30;
 const HOLDER_COMPARE_FUNCTION: u32 = 0x0042_ff10;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 const TES_GLOBAL: u32 = 0x011d_ea10;
 const WORD_AT_OFFSET_0X34: u32 = 0x005f_36f0;
-const U16_ARRAY_ELEMENT: u32 = 0x005e_eda0;
 const SCRATCH_OBJECT_CONSTRUCT: u32 = 0x0069_af30;
 const SCRATCH_OBJECT_DESTRUCT: u32 = 0x0069_af60;
 const TRIANGLE_REFERENCE_ARRAY_ADD: u32 = 0x006d_ba30;
@@ -1576,7 +1574,7 @@ pub fn collect_navmeshes(
                         );
                         if listed == -1 {
                             let navmesh = held(e, found);
-                            let navmesh_cell = e.call(NAVMESH_GET_CELL, &args![navmesh]).u32();
+                            let navmesh_cell = crate::forms::unplaced_a_005::read_word_24(e, navmesh);
                             if navmesh_cell != 0 {
                                 let same_place = if e.call(CELL_IS_INTERIOR, &args![cell]).bool() {
                                     navmesh_cell == cell
@@ -1943,7 +1941,7 @@ pub fn no_open_edge_near(e: &mut Engine, location: Ptr, radius: f32) -> bool {
             let mut found_index = 0u32;
             while found_index < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, p(found)))
             {
-                let element = e.call(U16_ARRAY_ELEMENT, &args![found, found_index]).u32();
+                let element = crate::forms::unplaced_a_005::short_element(e, found, found_index);
                 let triangle = e.mem.u16(element) as u32;
                 let slot = typed_call!(
                     leaf::FAMILY,

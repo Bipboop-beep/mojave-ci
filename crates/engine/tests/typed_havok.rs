@@ -24031,6 +24031,7 @@ fn mopp_body_list(e: &mut Engine, this: u32) -> Vec<u32> {
 #[test]
 fn havok_env_cell_mopp_remove_bodies() {
     Diff::new(entry!(0x0062_1e80, cell_mopp::remove_bodies(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .hk()
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0099_38b0])
@@ -24909,6 +24910,7 @@ fn havok_env_contact_damage() {
         0x0062_38b0,
         collision_listener::contact_damage(Ptr, f32, u32, u32, u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .hk()
     .family(&leaf::LEAVES)
     .goes_by_address(&[

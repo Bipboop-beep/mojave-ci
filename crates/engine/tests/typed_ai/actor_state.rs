@@ -2156,6 +2156,7 @@ fn playercharacter_test_frame_bytes_paths() {
     Diff::new(
         entry!(0x0095_2830, actor_state::playercharacter_test_frame_bytes(Ptr, u32, u8, u32) -> bool),
     )
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&AI)
     .family(&LEAVES)
     .with_paths(
@@ -2219,6 +2220,7 @@ fn player_character_add_quest_stage_item_paths() {
     Diff::new(
         entry!(0x0095_28c0, actor_state::player_character_add_quest_stage_item(Ptr, u32) -> bool),
     )
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&AI)
     .family(&LEAVES)
     .with_paths(
@@ -2407,6 +2409,7 @@ fn playercharacter_update_frame_bytes_paths() {
         0x0095_2a20,
         actor_state::playercharacter_update_frame_bytes(Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&AI)
     .family(&LEAVES)
     .with_paths(
@@ -3061,6 +3064,7 @@ fn alarmpackage_invoke_package_copy_paths() {
         0x009e_c780,
         actor_state::alarmpackage_invoke_package_copy(Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&AI)
     .family(&LEAVES)
     .with_paths(
@@ -3408,6 +3412,7 @@ fn spectatorpackage_initialize_event_center_paths() {
 #[test]
 fn combat_action_get_name_paths() {
     Diff::new(entry!(0x0097_9e20, actor_state::combat_action_get_name(Ptr) -> u32))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&AI)
         .with_paths(
             &[&[
@@ -3424,6 +3429,7 @@ fn combat_action_get_name_paths() {
 #[test]
 fn combat_action_get_cost_paths() {
     Diff::new(entry!(0x0097_9e40, actor_state::combat_action_get_cost(Ptr, u32, u32) -> f32))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&AI)
         .with_paths(
             &[&[
@@ -4071,6 +4077,7 @@ fn middle_high_process_get_weapon_condition_paths() {
     Diff::new(
         entry!(0x0092_b9e0, actor_state::middle_high_process_get_weapon_condition(Ptr, u32) -> u32),
     )
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&AI)
     .family(&LEAVES)
     .with_paths(
@@ -4420,6 +4427,7 @@ fn middle_high_process_add_attached_arrow_paths() {
         0x0092_93b0,
         actor_state::middle_high_process_add_attached_arrow(Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .with_paths(
         &[
             &[Arguments(&[Zero, Zero])],

@@ -1350,7 +1350,6 @@ const ARRAY_DESTRUCTOR_CLOSED_DOORS: u32 = 0x0069_1dc0;
 const MAP_DESTRUCTOR: u32 = 0x0069_1ea0;
 const OBSTACLES_DESTRUCTOR: u32 = 0x0069_1f90;
 const AVOID_NODES_DESTRUCTOR: u32 = 0x0069_1fe0;
-const GET_PARENT_CELL: u32 = 0x0059_bb30;
 const CELL_IS_INTERIOR: u32 = 0x0042_5fd0;
 const CELL_GET_X: u32 = 0x0054_4c30;
 const CELL_GET_Y: u32 = 0x0054_4c60;
@@ -1366,7 +1365,6 @@ const UNSIGNED_MIN: u32 = 0x0042_f5a0;
 const FLIP_TRIANGLE: u32 = 0x0069_5660;
 const AVOID_NODE_ADD: u32 = 0x0069_2000;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
-const U16_ELEMENT: u32 = 0x005e_eda0;
 const PORTAL_HOLDER_860: u32 = 0x0069_0860;
 const DELETE_NAV_MESH_INFO: u32 = 0x006b_6a00;
 const MAP_BASE_CONSTRUCTOR: u32 = 0x0069_18c0;
@@ -1761,7 +1759,7 @@ pub fn check_mesh(e: &mut Engine, this: Ptr<NavMesh>, _unused_1: u32) -> bool {
         0x0040_37b0,
         crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
     );
-    let cell = e.call(GET_PARENT_CELL, &args![this]).u32();
+    let cell = crate::forms::unplaced_a_005::read_word_24(e, this);
     e.vcall(cell, GET_FORM_DETAILED_STRING_SLOT, &args![text]);
 
     let vertices = this.at(NavMesh::vertices);
@@ -1915,7 +1913,7 @@ pub fn check_mesh(e: &mut Engine, this: Ptr<NavMesh>, _unused_1: u32) -> bool {
                 }
             }
             if !cleared {
-                let cell = e.call(GET_PARENT_CELL, &args![this]).u32();
+                let cell = crate::forms::unplaced_a_005::read_word_24(e, this);
                 let own_space = typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0054_ddd0,
@@ -2166,7 +2164,7 @@ pub fn check_mesh(e: &mut Engine, this: Ptr<NavMesh>, _unused_1: u32) -> bool {
     let cover = this.at(NavMesh::cover);
     let mut cover_index = 0u32;
     while cover_index < array_size(e, cover) {
-        let slot = e.call(U16_ELEMENT, &args![cover, cover_index]).u32();
+        let slot = crate::forms::unplaced_a_005::short_element(e, cover, cover_index);
         let cover_triangle = e.mem.u16(slot);
         let tri = typed_call!(FAMILY, 0x0055_82f0, triangle(e, this, cover_triangle));
         if tri.is_null() {
@@ -2214,14 +2212,14 @@ pub fn check_mesh(e: &mut Engine, this: Ptr<NavMesh>, _unused_1: u32) -> bool {
 /// further); false if the check rejects any. Interior cells always pass. Cells without a
 /// navmesh array are skipped.
 pub fn check_neighbour_cells(e: &mut Engine, this: Ptr<NavMesh>) -> bool {
-    let cell = e.call(GET_PARENT_CELL, &args![this]).u32();
+    let cell = crate::forms::unplaced_a_005::read_word_24(e, this);
     if e.call(CELL_IS_INTERIOR, &args![cell]).bool() {
         return true;
     }
     let mut ok = true;
-    let cell = e.call(GET_PARENT_CELL, &args![this]).u32();
+    let cell = crate::forms::unplaced_a_005::read_word_24(e, this);
     let x = e.call(CELL_GET_X, &args![cell]).i32();
-    let cell = e.call(GET_PARENT_CELL, &args![this]).u32();
+    let cell = crate::forms::unplaced_a_005::read_word_24(e, this);
     let y = e.call(CELL_GET_Y, &args![cell]).i32();
     let cell_width: f64 = e.global(CELL_WIDTH);
 
@@ -2244,7 +2242,7 @@ pub fn check_neighbour_cells(e: &mut Engine, this: Ptr<NavMesh>) -> bool {
         } else {
             (0.0f32, border)
         };
-        let own_cell = e.call(GET_PARENT_CELL, &args![this]).u32();
+        let own_cell = crate::forms::unplaced_a_005::read_word_24(e, this);
         let world_space = typed_call!(
             crate::cell_refs::FAMILY,
             0x0054_ddd0,

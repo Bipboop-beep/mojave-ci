@@ -58,6 +58,7 @@ fn copy_allocates_constructs_and_copies_data() {
 #[test]
 fn start_locks_the_reference_or_dispels() {
     Diff::new(entry!(0x0080_f470, effect::lock_effect_start(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x0080_4210, 0x00ec_62c0])
         .family(&engine_typed::animation::ANIMATION)
         .goes_by_address(&[0x0056_9160, 0x0056_9250, 0x0057_89b0])

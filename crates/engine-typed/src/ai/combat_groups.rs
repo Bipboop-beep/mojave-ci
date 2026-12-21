@@ -3997,7 +3997,7 @@ pub fn alarmpackage_update_list_contains(e: &mut Engine, this: Ptr, actor: u32) 
             0x005f_65d0,
             crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
         ) {
-            e.call(0x005a_e3d0, &args![list, slot]);
+            crate::forms::unplaced_a_005::prepend(e, list, slot);
             let count = e.mem.u32(this.addr()).wrapping_add(1);
             e.mem.set_u32(this.addr(), count);
         }
@@ -4055,7 +4055,7 @@ pub fn alarm_package_load_game_ov2(e: &mut Engine, this: Ptr, buffer: u32) {
                 .u32();
             e.mem.set_u32(crime_slot, crime);
             if crime != 0 {
-                e.call(0x005a_e3d0, &args![this.addr() + CRIMES, crime_slot]);
+                crate::forms::unplaced_a_005::prepend(e, this.addr() + CRIMES, crime_slot);
             }
         }
     });
@@ -4073,7 +4073,7 @@ pub fn escortpackage_update_list_contains(e: &mut Engine, this: Ptr, actor: Ptr)
             0x005f_65d0,
             crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(word))
         ) {
-            e.call(0x005a_e3d0, &args![list, word]);
+            crate::forms::unplaced_a_005::prepend(e, list, word);
         }
     });
 }
@@ -4161,7 +4161,7 @@ pub fn escort_actor_package_data_load_game(e: &mut Engine, this: Ptr, buffer: Pt
                     crate::word_as(word)
                 )
             );
-            e.call(0x005a_e3d0, &args![list, word]);
+            crate::forms::unplaced_a_005::prepend(e, list, word);
         });
     }
 }
@@ -4179,10 +4179,7 @@ pub fn flee_package_add_avoided_ref(e: &mut Engine, this: Ptr, reference: u32) {
             )
             .bool()
         {
-            e.call(
-                0x005a_e3d0,
-                &args![this.addr().wrapping_add(AVOID_LIST), slot],
-            );
+            crate::forms::unplaced_a_005::prepend(e, this.addr().wrapping_add(AVOID_LIST), slot);
         }
     });
 }

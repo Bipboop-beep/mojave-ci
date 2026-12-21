@@ -435,7 +435,11 @@ fn give_script_to_list(e: &mut Engine, extra: u32, script: u32) {
 pub(crate) fn list_call_with_item(e: &mut Engine, method: u32, list: u32, item: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(method, &args![list, slot]);
+        if method == LIST_ADD {
+            crate::forms::unplaced_a_005::prepend(e, list, slot);
+        } else {
+            e.call(method, &args![list, slot]);
+        }
     });
 }
 

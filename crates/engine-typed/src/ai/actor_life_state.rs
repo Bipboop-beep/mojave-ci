@@ -1052,7 +1052,7 @@ pub fn move_group(
             super::playercharacter_p4::fn_0096a2d0(e, crate::word_as(list))
         );
         e.mem.set_u32(leader_word, leader);
-        e.call(0x005a_e3d0, &args![list, leader_word]);
+        crate::forms::unplaced_a_005::prepend(e, list, leader_word);
         let mut node = list;
         while node != 0 {
             let item = list_item(e, node);

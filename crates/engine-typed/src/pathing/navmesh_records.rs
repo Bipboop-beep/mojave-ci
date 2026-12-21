@@ -8,8 +8,6 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
-/// Callees.
-const GET_PARENT_CELL: u32 = 0x0059_bb30;
 const ARRAY_ADD_16: u32 = 0x0069_1b60;
 const EXTRA_INFO_ADD: u32 = 0x0069_1c10;
 
@@ -23,7 +21,7 @@ const INFO_NAV_MESH: u32 = 0x54;
 /// base at `NavMesh + 0x18`; returns the navmesh's parent cell (`0059bb30` on the `NavMesh`).
 pub fn get_save_parent_cell(e: &mut Engine, this: Ptr) -> u32 {
     let mesh = Ptr::<NavMesh>::new(this.addr().wrapping_sub(CHILD_CELL_BASE));
-    e.call(GET_PARENT_CELL, &args![mesh]).u32()
+    crate::forms::unplaced_a_005::read_word_24(e, mesh)
 }
 
 // Typed from 00690860

@@ -745,6 +745,7 @@ fn high_process_get_leveled_spells_paths() {
     Diff::new(
         entry!(0x0090_0c20, combat_behavior::high_process_get_leveled_spells(Ptr, u32, u8) -> Ptr),
     )
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -4559,6 +4560,7 @@ fn ai_linear_task_thread_manager_create_threads_paths() {
         0x008c_7290,
         combat_behavior::ai_linear_task_thread_manager_create_threads(Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .with_paths(
         &[
             &[
@@ -6765,6 +6767,7 @@ fn invoke_offset_paths() {
 #[test]
 fn combatplan_test_step_action_paths() {
     Diff::new(entry!(0x0099_4860, combat_behavior::combatplan_test_step_action(Ptr, u32) -> bool))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&AI)
         .with_paths(
             &[
@@ -6818,6 +6821,7 @@ fn update_save_data_paths() {
         0x0099_48f0,
         combat_behavior::update_save_data(Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&AI)
     .with_paths(
         &[

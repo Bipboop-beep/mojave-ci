@@ -6102,7 +6102,7 @@ crate::native::to_float(engine_core::typed_call!(crate::pathing::FAMILY, 0x0045_
     {
         e.with_stack(FRAME_BYTES_2, |e, argument| {
             e.mem.set_u32(argument.addr(), reference);
-            e.call(0x005a_e3d0, &args![LIST, argument.addr()]);
+            crate::forms::unplaced_a_005::prepend(e, LIST, argument.addr());
         });
     }
     0

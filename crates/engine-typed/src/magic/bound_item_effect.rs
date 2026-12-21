@@ -74,8 +74,6 @@ const MODEL_LOADER_POINTER: u32 = 0x011c_3b3c;
 /// `ModelLoader::ReleaseModel` (`00445300`, thiscall: three words).
 /// `EffectItemList::GetCostliestEffect` (`004064d0`, thiscall: two words).
 const EFFECT_ITEM_LIST_GET_COSTLIEST_EFFECT: u32 = 0x0040_64d0;
-/// `0059bb30` (thiscall): the effect's target (+0x24).
-const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// `TESBipedModelForm::GetBipedModel` (`004811e0`, thiscall: one word).
 const TES_BIPED_MODEL_FORM_GET_BIPED_MODEL: u32 = 0x0048_11e0;
 /// `TESBipedModelForm::FillsBipedSlot` (`00480af0`, thiscall: three words).
@@ -101,8 +99,6 @@ const MINUS_ONE: u32 = 0x0101_2054;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// `"ITMBoundDisappear"` (`010797f8`).
 const ITM_BOUND_DISAPPEAR_STRING: u32 = 0x0107_97f8;
-/// `005ae3d0` (thiscall on a list: the address of the item): the list's front insert.
-const LIST_INSERT_FRONT: u32 = 0x005a_e3d0;
 
 /// The address of displaced item slot `index`.
 fn displaced_item(this: Ptr<BoundItemEffect>, index: u32) -> u32 {
@@ -127,10 +123,10 @@ pub(super) fn cast(e: &mut Engine, object: u32, from: u32, to: u32) -> u32 {
 
 /// The effect's target as an actor (`00822b40` of `0059bb30`), null without a target.
 fn target_actor(e: &mut Engine, this: Ptr<BoundItemEffect>) -> u32 {
-    if e.call(EFFECT_TARGET, &args![this]).u32() == 0 {
+    if crate::forms::unplaced_a_005::read_word_24(e, this) == 0 {
         0
     } else {
-        let target = e.call(EFFECT_TARGET, &args![this]).u32();
+        let target = crate::forms::unplaced_a_005::read_word_24(e, this);
         typed_call!(
             crate::magic::FAMILY,
             0x0082_2b40,
@@ -369,10 +365,10 @@ pub fn fn_00807ee0(e: &mut Engine, this: Ptr<BoundItemEffect>) {
     }
     if e.get(this, BoundItemEffect::bWornCached) != 0 {
         let mut sex = 0;
-        if e.call(EFFECT_TARGET, &args![this]).u32() != 0 {
-            let target = e.call(EFFECT_TARGET, &args![this]).u32();
+        if crate::forms::unplaced_a_005::read_word_24(e, this) != 0 {
+            let target = crate::forms::unplaced_a_005::read_word_24(e, this);
             if e.vcall(target, 4, &[]).u32() != 0 {
-                let target = e.call(EFFECT_TARGET, &args![this]).u32();
+                let target = crate::forms::unplaced_a_005::read_word_24(e, this);
                 let reference = e.vcall(target, 4, &[]).u32();
                 let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
                 let npc = cast(e, base, TES_BOUND_OBJECT_TYPE, TES_NPC_TYPE);
@@ -500,9 +496,9 @@ pub fn bound_item_effect_copy(e: &mut Engine, this: Ptr<BoundItemEffect>) -> u32
     }
     if e.get(this, BoundItemEffect::bWornCached) != 0 {
         let mut sex = 0;
-        let target = e.call(EFFECT_TARGET, &args![this]).u32();
+        let target = crate::forms::unplaced_a_005::read_word_24(e, this);
         if e.vcall(target, 4, &[]).u32() != 0 {
-            let target = e.call(EFFECT_TARGET, &args![this]).u32();
+            let target = crate::forms::unplaced_a_005::read_word_24(e, this);
             let reference = e.vcall(target, 4, &[]).u32();
             let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
             let npc = cast(e, base, TES_BOUND_OBJECT_TYPE, TES_NPC_TYPE);
@@ -874,7 +870,7 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                     );
                     let change = e.get(this, BoundItemEffect::pDisplacedWeapon);
                     let lists = e.mem.u32(change);
-                    e.call(LIST_INSERT_FRONT, &args![lists, local(0x2c)]);
+                    crate::forms::unplaced_a_005::prepend(e, lists, local(0x2c));
                 }
             }
             e.vcall(actor, 0x190, &args![weapon, 0u32, 1u32]);

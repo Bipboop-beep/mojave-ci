@@ -1344,6 +1344,7 @@ fn tesobjectcell_update_reference_get_map_marker_data_paths() {
         0x0054_b830,
         reference_queries::tesobjectcell_update_reference_get_map_marker_data(Ptr, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -1384,6 +1385,7 @@ fn tesobjectcell_update_reference_get_marker_data_228_paths() {
         0x0054_b8c0,
         reference_queries::tesobjectcell_update_reference_get_marker_data_228(Ptr, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -1424,6 +1426,7 @@ fn tes_object_cell_add_furniture_to_list_paths() {
         0x0054_ca00,
         reference_queries::tes_object_cell_add_furniture_to_list(Ptr, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -3011,7 +3014,8 @@ fn tes_object_cell_set_detach_time_paths() {
 
 #[test]
 fn tes_object_cell_create_canopy_shadow_mask_for_cell_paths() {
-    Diff::new(entry!(0x0054_7830, reference_queries::tes_object_cell_create_canopy_shadow_mask_for_cell(Ptr, Ptr, Ptr) -> bool)).with_paths(&[&[Arguments(&[Zero, At(1), Zero]), Region(1,4)], &[Arguments(&[Bits(4), At(1), Zero]), Region(1,4), Answer(0x0042_5fd0, &[Bits(8)])], &[Arguments(&[Bits(4), At(1), Zero]), Region(1,4), Answer(0x0042_5fd0, &[Zero]), Answer(0x004b_c3f0, &[Zero])], &[Arguments(&[Bits(4), At(1), At(2)]), Region(1,4), Region(2,4), Region(16,4), Region(17,4), Region(11,4), Region(15,8), Set8(Global(0x011f_4ac0),Sample(6)), Set32(Global(0x011a_b3c8),Sample(7)), Set8(Global(0x011a_b3c4),Sample(8)), Set32(Member(2,0),At(15)), Set32(Member(15,0),Bits(0xc020_0001)), Set32(Member(15,4),Zero), Answer(0x0042_5fd0, &[Zero]), Answer(0x004b_c3f0, &[Bits(0x8000_0000)]), Answer(0x0043_c4b0, &[Sample(9)]), Answer(0x0043_8170, &[Sample(10)]), Answer(0x00a7_fc00, &[At(11)]), Answer(0x0043_81b0, &[Sample(12)]), Answer(0x0046_10d0, &[Sample(13)]), Answer(0x0041_c490, &[Sample(14)]), Answer(0x0059_bb30, &[At(16)]), Slot(16,0x9c, &[At(17)]), Slot(17,0x4c, &[Sample(18)]), Slot(11,0x98, &[Bits(0x5e3d_5f0f)])], &[Arguments(&[Bits(4), At(1), At(2)]), Region(1,4), Region(2,4), Region(16,4), Region(17,4), Region(11,4), Region(15,8), Region(21,4), Set8(Global(0x011f_4ac0),Sample(6)), Set32(Global(0x011a_b3c8),Sample(7)), Set8(Global(0x011a_b3c4),Sample(8)), Set32(Member(2,0),At(15)), Set32(Member(15,0),Bits(0x4000_0006)), Set32(Member(15,4),At(21)), Answer(0x0042_5fd0, &[Zero]), Answer(0x004b_c3f0, &[Bits(0x8000_0000)]), Answer(0x0043_c4b0, &[Sample(9)]), Answer(0x0043_8170, &[Sample(10)]), Answer(0x00a7_fc00, &[At(11)]), Answer(0x0043_81b0, &[Sample(12)]), Answer(0x0046_10d0, &[Sample(13)]), Answer(0x0041_c490, &[Sample(14)]), Answer(0x0059_bb30, &[At(16)]), Slot(16,0x9c, &[At(17)]), Slot(17,0x4c, &[Sample(18)]), Slot(11,0x98, &[Bits(0x0aaa_aaab)])]], false).run().assert_same();
+    Diff::new(entry!(0x0054_7830, reference_queries::tes_object_cell_create_canopy_shadow_mask_for_cell(Ptr, Ptr, Ptr) -> bool))
+        .family_with_doubles(&engine_typed::forms::FORMS).with_paths(&[&[Arguments(&[Zero, At(1), Zero]), Region(1,4)], &[Arguments(&[Bits(4), At(1), Zero]), Region(1,4), Answer(0x0042_5fd0, &[Bits(8)])], &[Arguments(&[Bits(4), At(1), Zero]), Region(1,4), Answer(0x0042_5fd0, &[Zero]), Answer(0x004b_c3f0, &[Zero])], &[Arguments(&[Bits(4), At(1), At(2)]), Region(1,4), Region(2,4), Region(16,4), Region(17,4), Region(11,4), Region(15,8), Set8(Global(0x011f_4ac0),Sample(6)), Set32(Global(0x011a_b3c8),Sample(7)), Set8(Global(0x011a_b3c4),Sample(8)), Set32(Member(2,0),At(15)), Set32(Member(15,0),Bits(0xc020_0001)), Set32(Member(15,4),Zero), Answer(0x0042_5fd0, &[Zero]), Answer(0x004b_c3f0, &[Bits(0x8000_0000)]), Answer(0x0043_c4b0, &[Sample(9)]), Answer(0x0043_8170, &[Sample(10)]), Answer(0x00a7_fc00, &[At(11)]), Answer(0x0043_81b0, &[Sample(12)]), Answer(0x0046_10d0, &[Sample(13)]), Answer(0x0041_c490, &[Sample(14)]), Answer(0x0059_bb30, &[At(16)]), Slot(16,0x9c, &[At(17)]), Slot(17,0x4c, &[Sample(18)]), Slot(11,0x98, &[Bits(0x5e3d_5f0f)])], &[Arguments(&[Bits(4), At(1), At(2)]), Region(1,4), Region(2,4), Region(16,4), Region(17,4), Region(11,4), Region(15,8), Region(21,4), Set8(Global(0x011f_4ac0),Sample(6)), Set32(Global(0x011a_b3c8),Sample(7)), Set8(Global(0x011a_b3c4),Sample(8)), Set32(Member(2,0),At(15)), Set32(Member(15,0),Bits(0x4000_0006)), Set32(Member(15,4),At(21)), Answer(0x0042_5fd0, &[Zero]), Answer(0x004b_c3f0, &[Bits(0x8000_0000)]), Answer(0x0043_c4b0, &[Sample(9)]), Answer(0x0043_8170, &[Sample(10)]), Answer(0x00a7_fc00, &[At(11)]), Answer(0x0043_81b0, &[Sample(12)]), Answer(0x0046_10d0, &[Sample(13)]), Answer(0x0041_c490, &[Sample(14)]), Answer(0x0059_bb30, &[At(16)]), Slot(16,0x9c, &[At(17)]), Slot(17,0x4c, &[Sample(18)]), Slot(11,0x98, &[Bits(0x0aaa_aaab)])]], false).run().assert_same();
 }
 
 #[test]
@@ -3020,6 +3024,7 @@ fn tesobjectcell_update_cell_persistent_flag_paths() {
         0x0054_8740,
         reference_queries::tesobjectcell_update_cell_persistent_flag(Ptr, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&LEAVES)
     .with_paths(
         &[

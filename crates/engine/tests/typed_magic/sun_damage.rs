@@ -259,6 +259,7 @@ fn copy_carries_the_fields() {
 fn damage_gets_its_inputs() {
     let words: &'static [u32] = &[0, 1, 2, 3];
     Diff::new(entry!(0x0082_a1b0, sun::sun_damage(Ptr) -> f64))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x004d_d130, 0x0040_3e20])
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
@@ -293,6 +294,7 @@ fn damage_gets_its_inputs() {
 fn is_causing_damage_only_for_the_player_target() {
     let words: &'static [u32] = &[0, 1, 2, 3];
     Diff::new(entry!(0x0082_a150, sun::sun_is_causing_damage(Ptr) -> bool))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x004d_d130, 0x0040_3e20])
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
@@ -335,6 +337,7 @@ fn update_damages_the_player() {
     // 32 it is 1 (the equal restart).
     let words: &'static [u32] = &[0, 1, 3, 7, 8, 19, 35, 39];
     Diff::new(entry!(0x0082_9bb0, sun::sun_update(Ptr, f32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x004d_d130])
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
@@ -387,6 +390,7 @@ fn update_damages_the_player() {
 fn hit_effect_on_is_skipped_or_deleted() {
     let words: &'static [u32] = &[0, 1, 2, 3];
     Diff::new(entry!(0x0082_9e00, sun::sun_set_hit_effect(Ptr, u8)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[

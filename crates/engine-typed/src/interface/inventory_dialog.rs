@@ -181,7 +181,6 @@ const AMMO_IMAGE_SIZE: u32 = 0x0107_3ae0;
 const AMMO_IMAGE_SIZE_OFFSET: u32 = 0x0104_f754;
 const AMMO_IMAGE_X: u32 = 0x0107_3ae8;
 const AMMO_IMAGE_X_OFFSET: u32 = 0x0107_3af0;
-const ANIMATING_TEXT_SHOWN: u32 = 0x0059_bb30;
 const ANIMATING_TEXT_UPDATE: u32 = 0x006f_fea0;
 const APPAREL_LABEL_SETTING: u32 = 0x011d_478c;
 const AUDIO_SOUND_BY_NAME: u32 = 0x00ad_7550;
@@ -331,9 +330,6 @@ const LAST_INFO: u32 = 0x011d_9518;
 const LAST_ROW: u32 = 0x011d_9f34;
 const LEFT_TEXT: u32 = 0x0106_f884;
 const LINE_ALPHA_TEXT: u32 = 0x0107_27cc;
-const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
-const LIST_ADD_OBJECT: u32 = 0x005a_e3d0;
-const LIST_APPEND_ADDRESS: u32 = 0x005a_e3d0;
 const LIST_BOX_ITEM_OF: u32 = 0x007e_1110;
 const LIST_BOX_SLOT_4: u32 = 0x4;
 const LIST_GET_TILE_FOR: u32 = 0x007a_22d0;
@@ -375,7 +371,6 @@ const NUM_FILTERED_TRAIT: StaticTrait = StaticTrait {
     name: NUM_FILTERED_TEXT,
 };
 const TERMINAL_FILTERED_TRAIT: u32 = 0x011d_93ec;
-const CHECK_DIALOG_STATE: u32 = 0x0057_4900;
 const ONE: u32 = 0x0101_2070;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 const ONE_STRING_FORMAT: u32 = 0x0101_9f08;
@@ -700,7 +695,7 @@ fn add_dropped_weapon(e: &mut Engine, this: Ptr<ContainerMenu>, form: u32) {
         e.with_stack(4, |e, holder| {
             e.mem.set_u32(holder.addr(), extra_list);
             let list = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
-            e.call(LIST_ADD_HEAD, &args![list, holder]);
+            crate::forms::unplaced_a_005::prepend(e, list, holder);
         });
     }
     let list = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
@@ -1693,7 +1688,7 @@ fn gamepad_wheel_shown(e: &mut Engine, this: Ptr<InventoryMenu>) {
             let object = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), object);
-                e.call(LIST_ADD_OBJECT, &args![me_addr + ITEM_UPDATE_LIST, slot]);
+                crate::forms::unplaced_a_005::prepend(e, me_addr + ITEM_UPDATE_LIST, slot);
             });
             engine_core::typed_call!(
                 crate::interface::FAMILY,
@@ -3511,10 +3506,7 @@ pub fn list_available_items(e: &mut Engine, this: Ptr, push: u8) {
         typed_call!(crate::interface::FAMILY, 0x0075_9f50, crate::interface::inventory_dialog::computers_menu_animating_text_manager_force_finish(e, text_manager(e, this)));
         e.vcall(this.wrapping_add(0x68), 0x1c, &args![]);
         if push != 0 {
-            e.call(
-                LIST_APPEND_ADDRESS,
-                &args![this.wrapping_add(0x98), this.wrapping_add(0xa8)],
-            );
+            crate::forms::unplaced_a_005::prepend(e, this.wrapping_add(0x98), this.wrapping_add(0xa8));
         }
         let speed = rate_of(e, SETTING_CHAR_RATE_A);
         e.set_global(TEXT_SPEED, speed);
@@ -4016,7 +4008,7 @@ pub fn computers_menu_animating_text_manager_update(e: &mut Engine, this: Ptr) {
         };
         if prompt {
             let item = head_item(e, this);
-            let shown = e.call(ANIMATING_TEXT_SHOWN, &args![item]).u32();
+            let shown = crate::forms::unplaced_a_005::read_word_24(e, item);
             let before = engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0044_a670,
@@ -4025,7 +4017,7 @@ pub fn computers_menu_animating_text_manager_update(e: &mut Engine, this: Ptr) {
             let item = head_item(e, this);
             e.call(ANIMATING_TEXT_UPDATE, &args![item]);
             let item = head_item(e, this);
-            let shown = e.call(ANIMATING_TEXT_SHOWN, &args![item]).u32();
+            let shown = crate::forms::unplaced_a_005::read_word_24(e, item);
             let after = engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0044_a670,
@@ -5243,7 +5235,7 @@ pub fn container_menu_switch_container(
         let object = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), object);
-            e.call(LIST_ADD_HEAD, &args![this.addr() + ACTIVE_MINE_LIST, slot]);
+            crate::forms::unplaced_a_005::prepend(e, this.addr() + ACTIVE_MINE_LIST, slot);
         });
         let object = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
         e.vcall(
@@ -7354,7 +7346,7 @@ pub fn dialog_menu_load_topics_list(e: &mut Engine, this: Ptr<DialogMenu>) {
                     let speaker = e.get(this, DialogMenu::pSpeaker);
 
                     if !e.vcall(speaker, 0x100, &args![]).bool()
-                        && e.call(CHECK_DIALOG_STATE, &args![speaker]).bool()
+                        && (crate::forms::unplaced_a_005::read_byte_81(e, speaker) != 0)
                     {
                         let object = engine_core::typed_call!(crate::forms::FAMILY, 0x005e_3fa0, crate::forms::run_005e::explosion_id(e, crate::word_as(speaker)));
                         let form =

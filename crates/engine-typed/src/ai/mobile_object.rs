@@ -1569,7 +1569,7 @@ pub fn drop_to_temp_change_list(e: &mut Engine, this: Ptr, _unused: u32) {
     if process != 0 {
         e.vcall(process, 0x10, &args![object]);
     }
-    if e.call(0x0057_4900, &args![object]).bool()
+    if (crate::forms::unplaced_a_005::read_byte_81(e, object) != 0)
         && !typed_call!(FAMILY, 0x0093_36c0, is_in_dialogue(e, this))
     {
         let value = typed_call!(
@@ -1658,7 +1658,7 @@ pub fn set_parent_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
             crate::word_as(cell)
         )
     );
-    if cell.is_null() || e.call(0x0057_4900, &args![object]).bool() {
+    if cell.is_null() || (crate::forms::unplaced_a_005::read_byte_81(e, object) != 0) {
         return;
     }
     let controller = typed_call!(FAMILY, 0x0093_06d0, char_controller(e, this));

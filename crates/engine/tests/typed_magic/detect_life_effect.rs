@@ -113,6 +113,7 @@ fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
 #[test]
 fn start_clears_for_the_player_only() {
     Diff::new(entry!(0x0080_ce60, effect::detect_life_effect_start(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x0082_c000])
         .goes_by_address(&[0x0080_cec0])
         .inputs(&[Input::Flag])
@@ -131,6 +132,7 @@ fn start_clears_for_the_player_only() {
 #[test]
 fn finish_clears_for_the_player_only() {
     Diff::new(entry!(0x0080_d0e0, effect::detect_life_effect_finish(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x0082_c810])
         .goes_by_address(&[0x0080_cec0])
         .inputs(&[Input::Flag])

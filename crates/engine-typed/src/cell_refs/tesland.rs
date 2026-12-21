@@ -149,7 +149,6 @@ const HAVOK_REFERENCED_OBJECT_VTABLE: u32 = 0x0102_e378;
 const HAVOK_MOPP_CODE_VTABLE: u32 = 0x0102_e368;
 const MOPP_MEMBER_CONSTRUCT_A: u32 = 0x0062_40d0;
 
-const PHYSICS_OBJECT_ADD_BODY: u32 = 0x0053_80d0;
 const NODE_DETACH_SLOT: u32 = 0xf0;
 const BORDER_OWNER_SLOT: u32 = 0xe8;
 
@@ -3273,7 +3272,7 @@ pub fn fn_00537eb0(e: &mut Engine, this: u32) {
             )
         {
             let body = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, body_slot));
-            e.call(PHYSICS_OBJECT_ADD_BODY, &args![physics, body]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0053_80d0, crate::forms::unplaced_a_005::creature_notes_misc::vcall_slot_a0_or_zero(e, crate::word_as(physics), crate::word_as(body)));
         }
         typed_call!(
             crate::scene::FAMILY,

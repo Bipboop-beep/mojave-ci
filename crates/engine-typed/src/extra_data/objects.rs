@@ -182,8 +182,6 @@ const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const ENTRY_LOCK_BROKEN: u32 = 0x20;
 /// The package's created flag setter (`thiscall(package, flag)`).
 const PACKAGE_SET_CREATED: u32 = 0x0067_4d70;
-/// The crime list's add (`thiscall(list, &crime)`).
-const CRIME_LIST_ADD: u32 = 0x005a_e3d0;
 
 /// The player (`PlayerCharacter*`), the leveled lock's float setting, the six lock level settings
 /// (very easy to requires key) and the `double` 0.0 the lock-broken test compares with.
@@ -1661,7 +1659,7 @@ pub fn crime_list_new_with(e: &mut Engine, this: u32, crime: u32) -> u32 {
     let list = word_at(e, this, EXTRA_PAYLOAD);
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), crime);
-        e.call(CRIME_LIST_ADD, &args![list, local]);
+        crate::forms::unplaced_a_005::prepend(e, list, local);
     });
     this
 }

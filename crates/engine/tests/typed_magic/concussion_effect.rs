@@ -257,6 +257,7 @@ fn update_adds_time_and_checks_an_actor_target() {
         0x0080_bdd0,
         effect::concussion_effect_update(Ptr<ConcussionEffect>, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_3e20, 0x0045_34f0, 0x008b_e870])

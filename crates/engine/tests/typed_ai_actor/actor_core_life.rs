@@ -882,6 +882,7 @@ fn actor_core_ragdoll_set_up() {
         0x0087_e130,
         actor_core::create_ragdoll_instance(Ptr, u32, u8, u8, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .on_world(&[Input::Flag, Input::Flag, Input::Flag], |e, w, case| {
         // No model node for a quarter of the seeds, whose controller then does not start (the exe
         // reads the node past that point).

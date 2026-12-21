@@ -5766,6 +5766,7 @@ fn terrain_add_to_persistent_ref_data() {
         0x0058_7d10,
         world_terrain::add_to_persistent_ref_data(Ptr<TESWorldSpace>, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -5828,6 +5829,7 @@ fn terrain_update_mesh() {
         0x0053_a090,
         world_terrain::update_mesh(Ptr<TESObjectLAND>, u8, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -6234,6 +6236,7 @@ fn terrain_add_multi_bound_ref() {
         0x0058_78d0,
         world_terrain::add_multi_bound_ref(Ptr<TESWorldSpace>, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -6319,6 +6322,7 @@ fn terrain_get_grass_for_location() {
         0x0058_6990,
         world_terrain::get_grass_for_location(Ptr<TESWorldSpace>, f32, f32, f32, f32, Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])

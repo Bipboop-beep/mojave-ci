@@ -34,9 +34,6 @@ image! {
 
 /// `DisintegrateArmorEffect`'s vtable (stored by its destructor).
 const DISINTEGRATE_ARMOR_EFFECT_VTABLE: u32 = 0x0107_9f2c;
-/// `004459e0` (thiscall: one word; with 1 here, an item change's deleting destructor).
-/// `0059bb30` (thiscall): the effect's target (+0x24).
-const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// `Actor::GetRandomWornArmor` (`0089d8b0`, thiscall: one word).
 const ACTOR_GET_RANDOM_WORN_ARMOR: u32 = 0x0089_d8b0;
 /// `0055d520` (thiscall on the actor, no stack words; unnamed, the reference unit): its
@@ -138,10 +135,10 @@ pub fn disintegrate_armor_effect_copy(e: &mut Engine, this: Ptr<DisintegrateArmo
 
 // Typed from 0080d340
 pub fn disintegrate_armor_effect_start(e: &mut Engine, this: Ptr<DisintegrateArmorEffect>) {
-    let actor = if e.call(EFFECT_TARGET, &args![this]).u32() == 0 {
+    let actor = if crate::forms::unplaced_a_005::read_word_24(e, this) == 0 {
         0
     } else {
-        let target = e.call(EFFECT_TARGET, &args![this]).u32();
+        let target = crate::forms::unplaced_a_005::read_word_24(e, this);
         typed_call!(
             crate::magic::FAMILY,
             0x0082_2b40,

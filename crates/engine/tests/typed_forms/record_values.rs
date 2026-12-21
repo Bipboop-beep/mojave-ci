@@ -4557,6 +4557,7 @@ fn tes_caravan_deck_invoke_offset_paths() {
         0x0059_ba80,
         record_values::tes_caravan_deck_invoke_offset(Ptr)
     ))
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -5019,6 +5020,7 @@ fn bgs_note_copy_from_form_paths() {
         0x005e_8c00,
         record_values::bgs_note_copy_from_form(Ptr, u32)
     ))
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -5524,6 +5526,7 @@ fn tescreature_update_offset_paths() {
         0x005f_bdd0,
         record_values::tescreature_update_offset(Ptr, u32)
     ))
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -5638,6 +5641,7 @@ fn tescreature_update_offset_paths() {
 #[test]
 fn tesfaction_update_rank_list_paths() {
     Diff::new(entry!(0x005f_d460, record_values::tesfaction_update_rank_list(Ptr) -> u32))
+        .family_with_doubles(&FORMS)
         .family(&LEAVES)
         .with_paths(
             &[

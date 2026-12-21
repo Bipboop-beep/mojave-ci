@@ -846,7 +846,7 @@ pub fn tes_spell_list_add_spell_ov2(e: &mut Engine, this: Ptr, spell: u32) -> bo
             crate::animation::transform::rotate_of(e, crate::word_as(this))
         )
         .addr();
-        e.call(0x005a_e3d0, &args![list, slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot);
         true
     })
 }
@@ -925,7 +925,7 @@ pub fn tes_spell_list_load_game_ov2(e: &mut Engine, this: Ptr, buffer: u32) {
                 );
                 e.mem.set_u32(slot.addr(), cast);
                 if cast != 0 {
-                    e.call(0x005a_e3d0, &args![this.addr().wrapping_add(list), slot]);
+                    crate::forms::unplaced_a_005::prepend(e, this.addr().wrapping_add(list), slot);
                 }
             });
             index += FIELD_1;

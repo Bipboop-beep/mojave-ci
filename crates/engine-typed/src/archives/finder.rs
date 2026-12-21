@@ -55,8 +55,6 @@ const PATTERN_QUESTION: u32 = 0x010a_46c0;
 /// The 8-byte list's destructor (thiscall).
 const LIST_DESTRUCTOR: u32 = 0x0047_0470;
 const LIST_SIZE: u32 = 8;
-/// The list's add (thiscall: the address of a name pointer).
-const LIST_ADD_NAME: u32 = 0x005a_e3d0;
 const BACKSLASH: u32 = b'\\' as u32;
 
 /// The array's allocate, vtable +4 (thiscall: count).
@@ -383,7 +381,7 @@ pub fn plain_file_list(e: &mut Engine, pattern: u32, second: u32, types: u32, li
             );
             e.with_stack(4, |e, local| {
                 e.mem.set_u32(local.addr(), block);
-                e.call(LIST_ADD_NAME, &args![list, local]);
+                crate::forms::unplaced_a_005::prepend(e, list, local);
             });
         }
     }

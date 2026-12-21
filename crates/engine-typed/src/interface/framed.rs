@@ -1544,7 +1544,7 @@ pub fn hackingmenu_update_strlen(e: &mut Engine, this: Ptr, word: u32) {
     );
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), copy);
-        e.call(0x005a_e3d0, &args![this, slot]);
+        crate::forms::unplaced_a_005::prepend(e, this, slot);
     });
 }
 

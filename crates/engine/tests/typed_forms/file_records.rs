@@ -482,6 +482,7 @@ fn tes_reaction_form_load_game_ov2_paths() {
         0x0048_ca90,
         file_records::tes_reaction_form_load_game_ov2(Ptr, Ptr)
     ))
+    .family_with_doubles(&FORMS)
     .with_paths(
         &[
             &[
@@ -1121,6 +1122,7 @@ fn bgstalkingactivator_update_list_add_paths() {
         0x004f_f150,
         file_records::bgstalkingactivator_update_list_add(Ptr)
     ))
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[

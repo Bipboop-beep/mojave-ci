@@ -671,6 +671,7 @@ fn build_new_file_list() {
 #[test]
 fn plain_file_list() {
     Diff::new(entry!(0x00af_e5b0, finder::plain_file_list(u32, u32, u32, u32) -> u32))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&archives::ARCHIVES)
         .inputs(&[
             Input::Of(&[3, 4]),
@@ -925,6 +926,7 @@ fn loose_files() {
         .assert_same();
 
     Diff::new(entry!(0x00b0_1930, loose::add_loose_files(u32, u32, u32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[Input::Flag, Input::Flag])

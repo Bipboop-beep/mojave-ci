@@ -21,7 +21,6 @@ const ABSORB_EFFECT_VTABLE: u32 = 0x0107_92ac;
 
 /// The `double` 0.0 (`01012060`) the magnitude (+0x20) is compared with.
 const DOUBLE_ZERO: u32 = 0x0101_2060;
-const TARGET_OF: u32 = 0x0059_bb30;
 /// `TESObjectREFR::GetDistanceFromReference` (`005723b0`, `RET 0xC`) and the setting value
 /// address `00403e20`.
 const DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
@@ -330,8 +329,8 @@ pub fn absorb_effect_update(e: &mut Engine, this: Ptr, elapsed: f32) {
     let elapsed_bits = elapsed.to_bits();
     engine_core::typed_call!(crate::magic::FAMILY, 0x0082c660, crate::magic::effect_updates::value_modifier_effect_update(e, crate::word_as(this), crate::word_as(x87_quiet_bits(elapsed_bits))); registers this, x87_quiet_bits(elapsed_bits));
     let caster = caster_actor(e, this);
-    let target = if e.call(TARGET_OF, &args![this]).u32() != 0 {
-        let target = e.call(TARGET_OF, &args![this]).u32();
+    let target = if crate::forms::unplaced_a_005::read_word_24(e, this) != 0 {
+        let target = crate::forms::unplaced_a_005::read_word_24(e, this);
         typed_call!(
             crate::magic::FAMILY,
             0x0082_2b40,
@@ -622,8 +621,8 @@ pub fn absorb_effect_start3_d(e: &mut Engine, this: Ptr) {
         engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_bc40, crate::nimain::object_net::add_extra_data(e, crate::word_as(node), crate::word_as(name), crate::word_as(flags)); registers node, name, flags);
     }
     typed_call!(crate::forms::FAMILY, 0x0051_9230, crate::forms::operations::clear_2(e, crate::word_as(flags), 1u32, 1u8); words flags, 1u32, 1u32);
-    let target = if e.call(TARGET_OF, &args![this]).u32() != 0 {
-        let target = e.call(TARGET_OF, &args![this]).u32();
+    let target = if crate::forms::unplaced_a_005::read_word_24(e, this) != 0 {
+        let target = crate::forms::unplaced_a_005::read_word_24(e, this);
         e.vcall(target, 4, &[]).u32()
     } else {
         0
@@ -924,6 +923,16 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
 
 pub(super) fn set_shader_value(e: &mut Engine, setter: u32, bolt: u32, value: u32) {
     match setter {
+        BOLT_SET_507780 => typed_call!(
+            crate::forms::FAMILY,
+            0x0050_7780,
+            crate::forms::unplaced_a_005::weapons::set_float_134(e, Ptr::new(bolt), f32::from_bits(value))
+        ),
+        BOLT_SET_5077A0 => typed_call!(
+            crate::forms::FAMILY,
+            0x0050_77a0,
+            crate::forms::unplaced_a_005::weapons::set_float_148(e, Ptr::new(bolt), value)
+        ),
         0x0080_3b30 => typed_call!(
             FAMILY,
             0x0080_3b30,

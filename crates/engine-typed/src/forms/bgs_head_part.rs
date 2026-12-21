@@ -15,8 +15,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// `TESModelTextureSwap::UnpackTextureSwapChunkData`.
 const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
-/// Adds the word at the pointer argument to a list. `RET 4`.
-const LIST_ADD: u32 = 0x005a_e3d0;
 /// The form type of a head part record.
 const FORM_TYPE_HEAD_PART: u32 = 9;
 
@@ -40,7 +38,7 @@ const EXTRA_PARTS: u32 = 0x48;
 pub fn add_extra_part(e: &mut Engine, this: Ptr, part: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), part);
-        e.call(LIST_ADD, &args![this.addr() + EXTRA_PARTS, slot]);
+        crate::forms::unplaced_a_005::prepend(e, this.addr() + EXTRA_PARTS, slot);
     });
 }
 

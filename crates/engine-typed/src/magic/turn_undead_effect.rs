@@ -18,8 +18,6 @@ const TURNED: u32 = 0x48;
 const TURN_UNDEAD_EFFECT_VTABLE: u32 = 0x0107_c53c;
 /// `ActiveEffect`'s virtual slot +0x44 (`CopyData`, Xbox PDB order).
 const SLOT_COPY_DATA: u32 = 0x44;
-/// The effect's target (`0059bb30`, thiscall; folded code: the word at +0x24).
-const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// `__RTDynamicCast` (CRT), cdecl, and the type descriptors of `MagicTarget` and `Creature`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_MAGIC_TARGET: u32 = 0x011a_0ef8;
@@ -39,8 +37,8 @@ const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 /// The target and caster actors of an effect, each 0 when the effect has none (`0059bb30`/
 /// `00822b40` and `0045cd60`/`00815410`, the getters called twice as the exe does).
 fn target_and_caster(e: &mut Engine, this: Ptr) -> (u32, u32) {
-    let target = if e.call(EFFECT_TARGET, &args![this]).u32() != 0 {
-        let target = e.call(EFFECT_TARGET, &args![this]).u32();
+    let target = if crate::forms::unplaced_a_005::read_word_24(e, this) != 0 {
+        let target = crate::forms::unplaced_a_005::read_word_24(e, this);
         engine_core::typed_call!(
             crate::magic::FAMILY,
             0x0082_2b40,

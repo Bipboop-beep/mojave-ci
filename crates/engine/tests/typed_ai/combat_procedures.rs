@@ -3288,6 +3288,7 @@ fn flee_package_load_game_ov2_paths() {
         0x009f_24d0,
         combat_procedures::flee_package_load_game_ov2(Ptr, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&AI)
     .with_paths(
         &[

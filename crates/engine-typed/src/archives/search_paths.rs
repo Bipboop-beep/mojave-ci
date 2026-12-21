@@ -22,7 +22,6 @@ const GLOBAL_LIST: u32 = 0x011f_81dc;
 const GLOBAL_FLAG: u32 = 0x011f_81e0;
 const LIST_STORAGE: u32 = 4;
 const LIST_COUNT: u32 = 8;
-const ARRAY_DESTRUCT: u32 = 0x005e_ee10;
 /// The two file-callback setters (`00aa1b90`, `00aa1a70`) and the callbacks they get
 /// (`00afdf00`, `00afde50`).
 const CALLBACK_DF00: u32 = 0x00af_df00;
@@ -212,7 +211,7 @@ pub fn search_list_destruct(e: &mut Engine, this: Ptr) {
     if e.mem.u32(GLOBAL_LIST) == this {
         e.mem.set_u32(GLOBAL_LIST, 0);
     }
-    e.call(ARRAY_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_ee10, crate::forms::unplaced_a_005::recipes_ragdoll::string_array_destruct(e, crate::word_as(this)));
 }
 
 // Typed from 00afdda0

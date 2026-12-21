@@ -496,6 +496,7 @@ fn visiting_the_root_dispatches_the_matching_payload() {
         0x006f_d060,
         runs::visit_root_payloads(Ptr<BGSTerrainManager>)
     ))
+    .family(&forms::FORMS)
     .family_with_doubles(&DISTANT_TERRAIN)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Flag])
@@ -511,7 +512,6 @@ fn visiting_the_root_dispatches_the_matching_payload() {
         e.mem.set_u16(root + 8, 0x8005);
         e.mem.set_u16(root + 0xa, 7);
         e.mem.set_u32(root + 0x14, payload);
-        e.register(0x0059_bb30, |e, a| e.mem.u32(a[0] + 0x24).into_ret());
         let recorded = Rc::clone(&recorded);
         let matches = case.word(0) == 1;
         e.register_double(0x006f_6270, move |_, a| {

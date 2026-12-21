@@ -382,7 +382,7 @@ const SCENARIOS: &[u32] = &[0, 1, 2, 3, 4, 5];
 const WITH_EMPTY_NODES: &[u32] = &[0, 1, 2, 3, 4, 5, 6];
 
 fn forms_cases(d: Diff) -> Diff {
-    d.family(&FORMS)
+    d.family_with_doubles(&FORMS)
         .family(&leaf::LEAVES)
         .goes_by_address(BY_ADDRESS)
         .ignore_calls(IN_PLACE)

@@ -42,7 +42,6 @@ const FIND_SUBSTRING: u32 = 0x00ec_7750;
 const CONTAINER_LIST: u32 = 4;
 const LIST_SIZE: u32 = 8;
 const ITEM_KEY: u32 = 4;
-const LIST_APPEND: u32 = 0x005a_e3d0;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const MAP_BUCKETS: u32 = 8;
 const DELETE_FLAG: u32 = 1;
@@ -200,7 +199,7 @@ pub fn unique_items(e: &mut Engine, this: u32) -> u32 {
     let mut node = this.wrapping_add(CONTAINER_LIST);
     while node != 0 && item(e, node) != 0 {
         let slot = item_slot(e, node);
-        e.call(LIST_APPEND, &args![list, slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot);
         node = actor_base_data::node_next(e, node);
     }
     let mut outer = list;

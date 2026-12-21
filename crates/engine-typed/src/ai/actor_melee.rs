@@ -1095,7 +1095,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
             } else {
                 e.mem.u32(UNARMED_WEAPON)
             };
-            let impact = e.call(0x0052_2ba0, &args![impact_owner, material]).u32();
+            let impact = engine_core::typed_call!(crate::forms::FAMILY, 0x0052_2ba0, crate::forms::unplaced_a_005::weapons::weapon_impact_for_material(e, crate::word_as(impact_owner), crate::word_as(material)));
             let effect = if impact == 0 {
                 0
             } else {

@@ -43,8 +43,6 @@ const RAG_DOLL_COPY: u32 = 0x004d_9670;
 const PACKAGE_GET_IS_CREATED: u32 = 0x0067_4d40;
 const PACKAGE_IS_NEVER_TO_RUN: u32 = 0x0067_4e40;
 const PACKAGE_SET_IS_CREATED: u32 = 0x0067_4d70;
-/// The add at the head of a `BSSimpleList` of the word at an address (`thiscall(list, &word)`).
-const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 /// A package's type (`0041ca90`'s signed byte at +0x20) and its time stamp (+0x38, `0041d8a0`).
 const PACKAGE_TYPE: u32 = 0x20;
 const PACKAGE_TIME_STAMP: u32 = 0x38;
@@ -320,7 +318,7 @@ pub fn add_to_player_crime_list(e: &mut Engine, this: u32, crime: u32) {
     let crimes = word_at(e, extra, EXTRA_PAYLOAD);
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), crime);
-        e.call(LIST_ADD_HEAD, &args![crimes, local]);
+        crate::forms::unplaced_a_005::prepend(e, crimes, local);
     });
 }
 

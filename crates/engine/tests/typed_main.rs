@@ -3211,6 +3211,7 @@ fn idle_process_lists() {
 fn idle_frame_update() {
     for (processors, elapsed) in [(1u32, 1000.0f64), (2, 0.0)] {
         Diff::new(entry!(0x0086e650, unit::fn_0086e650(Ptr)))
+            .family_with_doubles(&engine_typed::forms::FORMS)
             // The path manager's update (`006ebc50`), the pathing family's.
             .goes_by_address(&[0x0070_edf0, 0x006e_bc50, 0x00b6_dd00])
             .goes_by_address(&[0x006f_f580, 0x006f_f860, 0x0070_ed10, 0x0070_ed20])
@@ -6041,6 +6042,7 @@ fn misc_018_take_save_game_screenshot() {
             0x0087_8f60,
             misc_018::screenshot_take_save_game_screen_shot(Ptr<_>, Ptr<_>, u32) -> u32
         ))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0087_8f20, 0x0087_9860, 0x0087_98a0, 0x00b6_b610])
         .goes_by_address(&[

@@ -19,7 +19,7 @@
 use super::FAMILY;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
-use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
+use engine_core::{entry, typed_call, AbiFn, Engine, Ptr};
 
 /// `ActorCause` (Xbox PDB) field offsets, 0x1c bytes on the PC.
 const ACTOR: u32 = 0x00;
@@ -40,8 +40,6 @@ const GAME_STATE: u32 = 0x011d_df38;
 const ZERO_POINT: u32 = 0x011f_426c;
 /// `FLT_MAX` (`float`); the constructor stores its negation.
 const FLOAT_MAX: u32 = 0x0106_73a0;
-/// `005ae3d0` (`thiscall`, `RET 4`): adds the item whose word is at the given address to the list.
-const LIST_APPEND: u32 = 0x005a_e3d0;
 /// The bytes of a detection record (`0066e440` allocates them for each witness).
 const DETECTION_STATE_SIZE: u32 = 0x24;
 
@@ -309,7 +307,7 @@ pub fn fn_0066deb0(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(CAUSE_ID_COUNTER, next);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), base);
-        e.call(LIST_APPEND, &args![CAUSE_LIST, slot]);
+        crate::forms::unplaced_a_005::prepend(e, CAUSE_LIST, slot);
     });
     this
 }
@@ -537,7 +535,7 @@ fn load_game(e: &mut Engine, this: Ptr, buffer: u32) {
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), state);
             let witnesses = e.mem.u32(at(base, WITNESSES));
-            e.call(LIST_APPEND, &args![witnesses, slot]);
+            crate::forms::unplaced_a_005::prepend(e, witnesses, slot);
         });
     }
 }

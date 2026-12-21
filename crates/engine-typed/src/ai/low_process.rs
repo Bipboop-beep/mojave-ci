@@ -2902,9 +2902,6 @@ const ACTOR_MODIFIERS: u32 = 0xd0;
 /// The change flag of the damage modifiers, and of the old block a load before version 0x33 skips.
 const MODIFIERS_CHANGED: u32 = 0x0020_0000;
 const OLD_EXTRA_BLOCK: u32 = 0x0080_0000;
-/// The save/load game's numeric id writer and reader (`SaveNumericID`, `LoadNumericID`).
-/// `BSSimpleList::AddItem` (from a word).
-const LIST_ADD_ITEM: u32 = 0x005a_e3d0;
 /// The float remainder (`fmodf`'s wrapper, `cdecl`, two floats; ST0) and the old date's divisors
 /// (100.0 and 10000.0, floats).
 const FLOAT_REMAINDER: u32 = 0x004b_1500;
@@ -3627,10 +3624,7 @@ pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
                     crate::word_as(location)
                 )
             );
-            e.call(
-                LIST_ADD_ITEM,
-                &args![process.wrapping_add(GENERIC_LOCATIONS_LIST), location],
-            );
+            crate::forms::unplaced_a_005::prepend(e, process.wrapping_add(GENERIC_LOCATIONS_LIST), location);
         }
         if e.mem.u32(buffer.wrapping_add(0x17)) & MODIFIERS_CHANGED != 0 {
             let modifiers = process.wrapping_add(DAMAGE_MODIFIERS);
@@ -4107,11 +4101,6 @@ const TYPE_LOW_PROCESS: u32 = 0x011a_364c;
 /// `TESForm::MatchesPackageObjectType` (`00679e00`, `cdecl`, two stack words: the form and the type;
 /// its `AL`).
 const FORM_MATCHES_OBJECT_TYPE: u32 = 0x0067_9e00;
-/// The inventory's item count (`00575590`) and item at an index (`005754a0`) (`thiscall` on a
-/// reference, two stack words), the item's worn test (`004bddd0`, one stack word) and its deleting
-/// destructor (`004459e0`, one stack word).
-const REFERENCE_ITEM_COUNT: u32 = 0x0057_5590;
-const REFERENCE_ITEM_AT: u32 = 0x0057_54a0;
 /// The base form type whose references the searches walk like actors (a container).
 const CONTAINER_FORM_TYPE: u8 = 0x1b;
 
@@ -4202,13 +4191,9 @@ pub fn location_callback(e: &mut Engine, reference: u32, actor: u32) -> bool {
     if !((is_actor && reference != player) || form_type == CONTAINER_FORM_TYPE) {
         return false;
     }
-    let count = e
-        .call(REFERENCE_ITEM_COUNT, &args![reference, 0u32, 1u32])
-        .i32();
+    let count = engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5590, crate::forms::unplaced_a_005::inventory::ref_visible_stack_count_minus_one(e, crate::word_as(reference), crate::word_as(0u32), crate::word_as(1u32)); words reference, 0u32, 1u32);
     for index in 0..count.max(0) {
-        let item = e
-            .call(REFERENCE_ITEM_AT, &args![reference, index as u32, 0u32])
-            .u32();
+        let item = engine_core::typed_call!(crate::forms::FAMILY, 0x0057_54a0, crate::forms::unplaced_a_005::inventory::ref_get_inventory_stack(e, crate::word_as(reference), crate::word_as(index as u32), crate::word_as(0u32)); words reference, index as u32, 0u32);
         if item == 0 {
             continue;
         }
@@ -5394,11 +5379,6 @@ const WALK_MODE: u32 = 0x101;
 /// The guard's radius factor (`double` 0.5) and its least radius (`float` 15.0).
 const GUARD_RADIUS_FACTOR: u32 = 0x0101_1588;
 const GUARD_RADIUS_MINIMUM: u32 = 0x0101_e580;
-/// The actor's test of a numeric id (`00575450`, one stack word; its `AL`),
-/// `TESObjectREFR::GetInventoryItem` (`00576260`, two stack words) and
-/// `Pathing::ComputeLowPathDistance` (`006d6200`, `cdecl`: from, to and the address of the
-/// `float` distance).
-const ACTOR_KNOWS_ID: u32 = 0x0057_5450;
 const REFERENCE_INVENTORY_ITEM: u32 = 0x0057_6260;
 const COMPUTE_LOW_PATH_DISTANCE: u32 = 0x006d_6200;
 /// The furniture marker forms (globals): the angled one is [`ANGLED_FORM`].
@@ -5557,7 +5537,7 @@ pub fn update_followers(e: &mut Engine, _this: Ptr, actor: u32, time: f32) {
                     e.call(REFERENCE_RUN_SCRIPT, &args![follower]);
                 }
             } else if dead || (follower != 0 && follower != player) {
-                e.call(LIST_ADD_ITEM, &args![removed, local]);
+                crate::forms::unplaced_a_005::prepend(e, removed, local);
             }
             node = e.mem.u32(node.wrapping_add(4));
         }
@@ -5694,7 +5674,7 @@ pub fn get_location_for_package(
         e.mem.set_u32(process.wrapping_add(OBJECT_FOR_LOCATION), 0);
         let temp = process.wrapping_add(TEMP_LOCATIONS_LIST);
         while e.mem.u32(temp) != 0 {
-            e.call(LIST_ADD_ITEM, &args![locations, temp]);
+            crate::forms::unplaced_a_005::prepend(e, locations, temp);
             typed_call!(
                 crate::sky::FAMILY,
                 0x0063_f7b0,
@@ -6073,7 +6053,7 @@ fn target_is_actor_or_known(e: &mut Engine, process: u32, actor: u32) -> bool {
     }
     let target = e.mem.u32(process.wrapping_add(TARGET));
     let id = e.mem.u32(target.wrapping_add(0xc));
-    e.call(ACTOR_KNOWS_ID, &args![actor, id]).bool()
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5450, crate::forms::unplaced_a_005::inventory::ref_has_item_by_form_id(e, crate::word_as(actor), crate::word_as(id))) != 0
 }
 
 /// The first word of the item's extra list (its word at +0, `00559450`), `fallback` without one.
@@ -6839,13 +6819,9 @@ pub fn acquire_callback(e: &mut Engine, reference: u32, actor: u32) -> bool {
             node = e.mem.u32(node.wrapping_add(4));
         }
     }
-    let count = e
-        .call(REFERENCE_ITEM_COUNT, &args![reference, 0u32, 1u32])
-        .i32();
+    let count = engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5590, crate::forms::unplaced_a_005::inventory::ref_visible_stack_count_minus_one(e, crate::word_as(reference), crate::word_as(0u32), crate::word_as(1u32)); words reference, 0u32, 1u32);
     for index in 0..count.max(0) {
-        let item = e
-            .call(REFERENCE_ITEM_AT, &args![reference, index as u32, 0u32])
-            .u32();
+        let item = engine_core::typed_call!(crate::forms::FAMILY, 0x0057_54a0, crate::forms::unplaced_a_005::inventory::ref_get_inventory_stack(e, crate::word_as(reference), crate::word_as(index as u32), crate::word_as(0u32)); words reference, index as u32, 0u32);
         if item == 0 {
             continue;
         }

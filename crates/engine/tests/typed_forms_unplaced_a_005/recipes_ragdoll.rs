@@ -1,24 +1,15 @@
 //! Differential tests for `forms::unplaced_a_005::recipes_ragdoll` (16 functions:
 //! `005a80a0`..`005a8910` and `005eeb70`..`005ef010`).
 
+use super::alloc_filled;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::forms::unplaced_a_005::recipes_ragdoll;
 use engine_typed::forms::FORMS;
 use engine_typed::{
-    ai, crt, dispatch, extra_data, havok, interface, multibound, pathing, save, scene, scripts, sky,
+    ai, crt, dispatch, extra_data, havok, interface, io_tasks, multibound, pathing, save, scene, scripts, sky,
 };
-
-const SENTINEL: u8 = 0x6b;
-
-fn alloc_filled(e: &mut Engine, size: u32) -> u32 {
-    let p = e.mem.alloc(size);
-    for i in 0..size {
-        e.mem.set_u8(p + i, SENTINEL);
-    }
-    p
-}
 
 fn build_recipe(e: &mut Engine, inputs: &[(u32, u32)], outputs: &[(u32, u32)]) -> u32 {
     let r = alloc_filled(e, 0x90);
@@ -57,12 +48,12 @@ fn recipe_clear_and_load() {
         .family(&scripts::SCRIPTS)
         .family_with_doubles(&scene::SCENE)
         .family(&dispatch::DISPATCH)
+        .family(&io_tasks::IO_TASKS)
         .family(&ai::AI)
         .setup(|e, _| {
             let this = alloc_filled(e, 0x80);
             e.register_double(0x0068_0fe0, |_, _| Ret::default());
             e.register_double(0x0047_0470, |_, _| Ret::default());
-            e.register_double(0x005a_8040, |_, _| Ret::default());
             vec![this]
         })
         .run()
@@ -79,13 +70,15 @@ fn recipe_clear_and_load() {
     .family_with_doubles(&scripts::SCRIPTS)
     .family_with_doubles(&crt::CRT)
     .family_with_doubles(&extra_data::EXTRA_DATA)
-    .family_with_doubles(&save::SAVE)
-    .family_with_doubles(&ai::AI)
-    .inputs(&[Input::Of(&[0x69, 0x6a]), Input::Of(&[0, 1])])
+    .family(&save::SAVE)
+    .family(&scene::SCENE)
+    .family(&ai::AI)
+    .inputs(&[Input::Of(&[0x69, 0x6a]), Input::Of(&[0, 1]), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let form_type = case.word(0);
         let swap = case.word(1);
-        let this = alloc_filled(e, 0x80);
+        let mode = case.word(2);
+        let this = build_recipe(e, &[], &[]);
         let file = alloc_filled(e, 0x20);
         let vt = e.mem.alloc(0x140);
         e.mem.set_u32(this, vt);
@@ -99,11 +92,8 @@ fn recipe_clear_and_load() {
         e.register_double(0x0047_2660, move |_, _| form_type.into_ret());
         e.register_double(0x0048_5110, |_, _| Ret::default());
         e.register_double(0x0048_4ab0, |_, _| Ret::default());
-        e.register_double(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
-        e.register_double(0x005a_7be0, |e, a| {
-            e.mem.set_u32(a[0], 0);
-            e.mem.set_u32(a[0] + 4, 0);
-            a[0].into_ret()
+        e.register_double(0x0040_1000, move |e, a| {
+            if mode == 2 { 0u32 } else { alloc_filled(e, a[0]) }.into_ret()
         });
         e.register_double(0x0048_4e60, |_, _| 0x0590_0001u32.into_ret());
         e.register_double(0x0048_5d50, |e, a| {
@@ -126,9 +116,12 @@ fn recipe_clear_and_load() {
         e.register_double(0x0040_1680, move |_, _| swap.into_ret());
         e.register_double(0x0041_4220, |_, _| Ret::default());
         e.register_double(0x0048_7050, |_, _| Ret::default());
-        e.register_double(0x0090_5820, |_, _| Ret::default());
 
-        let chunks = [
+        let chunks: &'static [u32] = match mode {
+            1 => &[], // no chunks
+            2 => &[0x4c49_4352, 0x444f_4352], // allocation failure, no following quantities
+            3 => &[0x5858_5858, 0x4c49_4352, 0x5951_4352, 0x4c49_4352, 0x5951_4352],
+            _ => &[
             0x4449_4445u32, // EDID
             0x444e_424f,    // OBND
             0x4c4c_5546,    // FULL
@@ -138,7 +131,9 @@ fn recipe_clear_and_load() {
             0x5951_4352,    // RCQY
             0x444f_4352,    // RCOD
             0x5951_4352,    // RCQY
-        ];
+            ],
+        };
+        let chunk_count = chunks.len();
         let step = std::rc::Rc::new(std::cell::Cell::new(0usize));
         let step_c = step.clone();
         e.register_double(0x0047_26b0, move |_, _| {
@@ -154,7 +149,7 @@ fn recipe_clear_and_load() {
         e.register_double(0x0047_26f0, move |_, _| {
             let next = step_n.get() + 1;
             step_n.set(next);
-            u32::from(next < chunks.len()).into_ret()
+            u32::from(next < chunk_count).into_ret()
         });
         vec![this, file]
     })
@@ -172,11 +167,11 @@ fn recipe_save_copy_and_compare() {
         .family_with_doubles(&scripts::SCRIPTS)
         .family_with_doubles(&extra_data::EXTRA_DATA)
         .family_with_doubles(&ai::AI)
-        .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
+        .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Flag])
         .setup(|e, case| {
             let swap = case.word(0);
             let has_cats = case.word(1) != 0;
-            let this = build_recipe(e, &[(2, 0x101), (3, 0x102)], &[(1, 0x201)]);
+            let this = if case.word(2) == 0 { build_recipe(e, &[], &[]) } else { build_recipe(e, &[(2, 0x101), (3, 0x102)], &[(1, 0x201)]) };
             let cat_form = alloc_filled(e, 0x10);
             e.mem.set_u32(cat_form + 0xc, 0x00aa_0001);
             let subcat_form = alloc_filled(e, 0x10);
@@ -204,10 +199,12 @@ fn recipe_save_copy_and_compare() {
         .family(&pathing::PATHING)
         .family_with_doubles(&scripts::SCRIPTS)
         .family_with_doubles(&crt::CRT)
-        .family_with_doubles(&sky::SKY)
+        .family(&sky::SKY)
         .family(&save::SAVE)
-        .family_with_doubles(&ai::AI)
+        .family(&scene::SCENE)
+        .family(&ai::AI)
         .family(&dispatch::DISPATCH)
+        .family(&io_tasks::IO_TASKS)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let ok = case.word(0) != 0;
@@ -218,14 +215,7 @@ fn recipe_save_copy_and_compare() {
             e.register_double(0x00ec_43fb, move |_, a| if ok { a[0] } else { 0 }.into_ret());
             e.register_double(0x0068_0a70, |_, _| Ret::default());
             e.register_double(0x0048_51b0, |_, _| Ret::default());
-            e.register_double(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
-            e.register_double(0x0063_f7b0, |e, a| {
-                e.mem.set_u32(a[0], 0);
-                e.mem.set_u32(a[0] + 4, 0);
-                Ret::default()
-            });
-            e.register_double(0x0090_5820, |_, _| Ret::default());
-            e.register_double(0x005a_8040, |_, _| Ret::default());
+            e.register_double(0x0040_1000, |e, a| alloc_filled(e, a[0]).into_ret());
             vec![dst, src]
         })
         .run()
@@ -242,7 +232,7 @@ fn recipe_save_copy_and_compare() {
     .family_with_doubles(&scripts::SCRIPTS)
     .family_with_doubles(&crt::CRT)
     .family_with_doubles(&ai::AI)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, case| {
         let mode = case.word(0);
         let a = build_recipe(e, &[(2, 0x111), (3, 0x222)], &[(1, 0x333)]);
@@ -260,8 +250,8 @@ fn recipe_save_copy_and_compare() {
         e.register_double(0x00ec_43fb, move |_, args| {
             if mode == 1 { 0 } else { args[0] }.into_ret()
         });
-        e.register_double(0x006a_1b60, |_, _| 7u32.into_ret());
-        e.register_double(0x0062_86d0, |_, _| 8u32.into_ret());
+        e.register_double(0x006a_1b60, move |_, args| (7 + u32::from(mode == 8 && args[0] == b)).into_ret());
+        e.register_double(0x0062_86d0, move |_, args| (8 + u32::from(mode == 9 && args[0] == b)).into_ret());
         e.register_double(0x0048_5270, move |_, _| u32::from(mode == 4).into_ret());
         e.register_double(0x0068_0b70, move |_, _| u32::from(mode == 5).into_ret());
         e.register_double(0x005a_e380, |e, args| {
@@ -313,7 +303,7 @@ fn ragdoll_copy_compare_and_simple_arrays() {
     .family_with_doubles(&FORMS)
     .family_with_doubles(&crt::CRT)
     .family_with_doubles(&havok::HAVOK)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, case| {
         let mode = case.word(0);
         let a = alloc_filled(e, 0x160);
@@ -328,8 +318,8 @@ fn ragdoll_copy_compare_and_simple_arrays() {
         e.register_double(0x0048_5270, move |_, _| u32::from(mode == 2).into_ret());
         e.register_double(0x00c7_4fb0, move |_, _| u32::from(mode == 4).into_ret());
         e.register_double(0x005e_c920, move |_, _| u32::from(mode == 5).into_ret());
-        e.register_double(0x005e_ce50, |_, _| 0u32.into_ret());
-        e.register_double(0x005e_d1e0, |_, _| 0u32.into_ret());
+        e.register_double(0x005e_ce50, move |_, _| u32::from(mode == 8).into_ret());
+        e.register_double(0x005e_d1e0, move |_, _| u32::from(mode == 9).into_ret());
         e.register_double(0x005e_d4f0, move |_, _| u32::from(mode == 6).into_ret());
         vec![a, b]
     })
@@ -455,7 +445,7 @@ fn ragdoll_copy_compare_and_simple_arrays() {
     .family_with_doubles(&dispatch::DISPATCH)
     .family_with_doubles(&interface::INTERFACE)
     .inputs(&[
-        Input::Of(&[0, 1, 2, 3, 6, 12]),
+        Input::Of(&[0, 1, 2, 3, 4, 6, 8, 12]),
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
     ])
@@ -467,9 +457,9 @@ fn ragdoll_copy_compare_and_simple_arrays() {
         let vt = e.mem.alloc(0x10);
         e.mem.set_u32(this, vt);
         e.mem.set_u32(vt + 4, 0x0077_8004);
-        e.register_double(0x0077_8004, |e, a| e.mem.alloc(a[1] * 0x38).into_ret());
+        e.register_double(0x0077_8004, |e, a| alloc_filled(e, a[1] * 0x38).into_ret());
         if has_cap {
-            let buf = e.mem.alloc(8 * 0x38);
+            let buf = alloc_filled(e, 8 * 0x38);
             e.mem.set_u32(this + 4, buf);
             e.mem.set_u32(this + 8, 4);
             e.mem.set_u32(this + 0xc, 8);
@@ -481,7 +471,7 @@ fn ragdoll_copy_compare_and_simple_arrays() {
         e.register_double(0x0084_54f0, |_, _| Ret::default());
         e.register_double(0x005e_f750, |_, _| Ret::default());
         e.register_double(0x005e_f860, |e, a| {
-            let buf = e.mem.alloc(a[1] * 0x38);
+            let buf = alloc_filled(e, a[1] * 0x38);
             e.mem.set_u32(a[0] + 4, buf);
             Ret::default()
         });

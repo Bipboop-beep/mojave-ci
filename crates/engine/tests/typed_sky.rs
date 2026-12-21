@@ -1829,6 +1829,7 @@ fn moon_flag_setters_set_their_bits() {
 #[test]
 fn moon_update_moves_and_shows_the_parts() {
     Diff::new(entry!(0x0063_6020, moon::moon_update(Ptr, Ptr, f32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&SKY)
         .goes_by_address(&[
             0x0043_b370,

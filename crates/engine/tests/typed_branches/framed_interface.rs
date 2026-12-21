@@ -2426,6 +2426,7 @@ fn writes_from_007182b0() {
         0x0076_b240,
         framed::hackingmenu_update_strlen(Ptr, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&INTERFACE)
     .with_paths(
         &[&[

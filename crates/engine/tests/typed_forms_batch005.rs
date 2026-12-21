@@ -1622,6 +1622,7 @@ fn head_part_add_extra_part() {
     let added: Rc<RefCell<Vec<(u32, u32)>>> = Rc::new(RefCell::new(vec![]));
     let seen = added.clone();
     Diff::new(entry!(0x005e_7790, bgs_head_part::add_extra_part(Ptr, u32)))
+        .family_with_doubles(&FORMS)
         .inputs(&[Input::Of(&[0x1000]), Input::Of(&[0, 0x77])])
         .setup(move |e, case| {
             let sink = seen.clone();

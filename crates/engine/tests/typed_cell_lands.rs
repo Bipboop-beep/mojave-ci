@@ -2217,6 +2217,7 @@ fn fn_005348c0_copies_another_land() {
 #[test]
 fn fn_00537eb0_releases_the_scene_objects() {
     Diff::new(entry!(0x0053_7eb0, tesland::fn_00537eb0(u32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[

@@ -297,7 +297,7 @@ pub fn model_loader_copy_filename_list(
                     crate::word_as(item)
                 )
             );
-            e.call(0x005a_e3d0, &args![destination, holder]);
+            crate::forms::unplaced_a_005::prepend(e, destination, holder);
         });
         node = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,

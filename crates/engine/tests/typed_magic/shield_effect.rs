@@ -196,6 +196,7 @@ fn copy_data_copies_the_additional_value_to_a_shield() {
 fn start_adds_the_magnitude_when_flagged_or_instant() {
     let scenarios: &'static [u32] = &[0, 1, 2, 3, 4, 5, 6, 7];
     Diff::new(entry!(0x0082_8120, shield::shield_start(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x0055_b980, 0x007d_f210, 0x0066_fd90, 0x0047_f060])
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0082_5c00])
@@ -214,6 +215,7 @@ fn start_adds_the_magnitude_when_flagged_or_instant() {
 fn update_adds_magnitude_times_seconds() {
     let scenarios: &'static [u32] = &[0, 1, 2, 3, 4, 5, 6, 7];
     Diff::new(entry!(0x0082_81b0, shield::shield_update(Ptr, f32)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0082_5c00])
         .goes_by_address(&[super::SETTING_FLAG])
@@ -230,6 +232,7 @@ fn update_adds_magnitude_times_seconds() {
 fn finish_takes_the_magnitude_back_when_flagged() {
     let scenarios: &'static [u32] = &[0, 2, 4, 6];
     Diff::new(entry!(0x0082_8260, shield::shield_finish(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x007d_f210, 0x0066_fd90, 0x0047_f060])
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0082_5c00])

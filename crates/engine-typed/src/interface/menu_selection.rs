@@ -316,7 +316,6 @@ const MAIN_OBJECT: u32 = 0x011d_ea0c;
 const MAKE_LOAD_SCREEN_LIST: u32 = 0x0078_a5a0;
 const MAX_POINTS: u32 = 0x5c;
 const MAX_VALUE_TEXT: u32 = 0x0107_3df8;
-const MENU_FADE_STATE: u32 = 0x0059_bb30;
 const MENU_FILE: u32 = 0x0107_2990;
 const MENU_REFRESH_A: u32 = 0x007d_6160;
 const MENU_TILES: u32 = 0x2c;
@@ -2738,7 +2737,7 @@ fn start_menu_create_inner_body(
                         crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
                     )
                     .addr();
-                    if e.call(MENU_FADE_STATE, &args![menu]).u32() == 1 {
+                    if crate::forms::unplaced_a_005::read_word_24(e, menu) == 1 {
                         engine_core::typed_call!(
                             crate::dispatch::FAMILY,
                             0x0070_0320,
@@ -8361,7 +8360,7 @@ pub fn start_do_idle(e: &mut Engine, this: Ptr<StartMenu>) {
                     crate::dispatch::tile_graph::get_menu(e, crate::word_as(message))
                 )
                 .addr();
-                if e.call(MENU_FADE_STATE, &args![menu]).u32() == 1 {
+                if crate::forms::unplaced_a_005::read_word_24(e, menu) == 1 {
                     engine_core::typed_call!(crate::interface::FAMILY, 0x0075_f6f0, crate::interface::methods::creditsmenu_set_step(e, crate::word_as(this), 0x4000u32, 0u8); words this, 0x4000u32, 0u32);
                     engine_core::typed_call!(crate::interface::FAMILY, 0x0075_f6f0, crate::interface::methods::creditsmenu_set_step(e, crate::word_as(this), 0x8000u32, 1u8); words this, 0x8000u32, 1u32);
                     let now = engine_core::typed_call!(
@@ -8438,7 +8437,7 @@ pub fn start_do_idle(e: &mut Engine, this: Ptr<StartMenu>) {
             )
             .addr()
         };
-        if menu != 0 && e.call(MENU_FADE_STATE, &args![menu]).u32() == 1 {
+        if menu != 0 && crate::forms::unplaced_a_005::read_word_24(e, menu) == 1 {
             let owner = start_menu_global(e);
             engine_core::typed_call!(crate::interface::FAMILY, 0x0075_f6f0, crate::interface::methods::creditsmenu_set_step(e, crate::word_as(owner), 0x80_0000u32, 0u8); words owner, 0x80_0000u32, 0u32);
             let instance = engine_core::typed_call!(

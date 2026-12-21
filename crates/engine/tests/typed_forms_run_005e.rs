@@ -1288,6 +1288,7 @@ fn note_load_world(e: &mut Engine, record_type: u32, chunks: Vec<(u32, Vec<u8>)>
 #[test]
 fn note_load_reads_the_common_chunks() {
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
+        .family_with_doubles(&FORMS)
         .goes_by_address(&[0x0040_3550, 0x0048_5110, 0x0048_7050])
         .goes_by_address(&[0x006e_cd40])
         .goes_by_address(&[0x0040_1660])
@@ -1327,6 +1328,7 @@ fn note_load_reads_the_common_chunks() {
         .assert_same();
     // Another record type: false.
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
+        .family_with_doubles(&FORMS)
         .goes_by_address(&[0x0047_2660])
         .setup(|e, _| {
             note_load_world(e, 0x30, vec![]);
@@ -1342,6 +1344,7 @@ fn note_load_reads_the_common_chunks() {
 fn note_load_reads_the_typed_chunks() {
     // Type 1: TNAM is the description; SNAM is ignored.
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
+        .family_with_doubles(&FORMS)
         .goes_by_address(&[0x0048_5110])
         .goes_by_address(&[0x0048_2d50])
         .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x005e_91d0])
@@ -1364,6 +1367,7 @@ fn note_load_reads_the_typed_chunks() {
         .assert_same();
     // Type 2: a texture chunk goes to the image.
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
+        .family_with_doubles(&FORMS)
         .goes_by_address(&[0x0048_5110])
         .goes_by_address(&[0x0048_e3b0])
         .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x005e_9160])
@@ -1386,6 +1390,7 @@ fn note_load_reads_the_typed_chunks() {
         .assert_same();
     // Type 3: SNAM the speaker, TNAM the topic; a zero tag stops.
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
+        .family_with_doubles(&FORMS)
         .goes_by_address(&[0x0048_5110])
         .goes_by_address(&[
             0x0047_2660,
@@ -1416,6 +1421,7 @@ fn note_load_reads_the_typed_chunks() {
         .assert_same();
     // An empty XNAM reads nothing; a type above 3 ignores SNAM.
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
+        .family_with_doubles(&FORMS)
         .goes_by_address(&[0x0048_5110])
         .goes_by_address(&[0x0040_1660])
         .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
@@ -2373,7 +2379,7 @@ fn creature_sounds_add_keeps_the_chance_order() {
         )
     ))
     .goes_by_address(&[0x0090_5820])
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0096_a2d0])
     .inputs(&[
@@ -2464,7 +2470,7 @@ fn creature_sounds_copy_copies_each_type() {
         0x005f_0640,
         run_005e::creature_sounds_copy(Ptr<run_005e::CreatureSounds>, u32)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_1000,

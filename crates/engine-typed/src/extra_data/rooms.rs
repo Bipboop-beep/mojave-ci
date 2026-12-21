@@ -9,7 +9,7 @@
 //! (`BSExtraData`'s constructor, the vtable, the payload), as is the store of a payload word
 //! (`0041fd00`); the destructors and the data they own run as the exe has them, each a typed call.
 
-use super::links::{add_unless_held, is_empty, new_by, remove_item, LIST_ADD_HEAD};
+use super::links::{add_unless_held, is_empty, new_by, remove_item};
 use super::object_refs;
 use super::{
     access, arrays, cell_refs, extra_init, first_of_kind, free_when, list_add, list_remove,
@@ -213,10 +213,7 @@ fn change_reference(
         list_add(e, list, extra);
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), reference);
-            e.call(
-                LIST_ADD_HEAD,
-                &args![extra.wrapping_add(EXTRA_PAYLOAD), slot],
-            );
+            crate::forms::unplaced_a_005::prepend(e, extra.wrapping_add(EXTRA_PAYLOAD), slot);
         });
     }
 }

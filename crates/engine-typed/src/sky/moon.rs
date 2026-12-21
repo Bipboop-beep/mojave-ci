@@ -78,7 +78,6 @@ const ZERO: u32 = 0x0101_2060;
 /// sky's colour (`005a8080`); the moon phase index (`011cca80`).
 const DAYS_CHANGED_OWNER: u32 = 0x011d_e45c;
 const CALENDAR: u32 = 0x011d_e7b8;
-const SKY_OBJECT: u32 = 0x0059_bb30;
 const PHASE_INDEX: u32 = 0x011c_ca80;
 
 // Typed from 00634a70
@@ -835,7 +834,7 @@ pub fn moon_update(e: &mut Engine, this: Ptr, sky: Ptr, time: f32) {
             0x0063_67e0,
             shadow_fade(e, Ptr::new(t))
         )));
-        let object = e.call(SKY_OBJECT, &args![sky.addr()]).u32();
+        let object = crate::forms::unplaced_a_005::read_word_24(e, sky.addr());
         let value = x87_store32(typed_call!(
             crate::scripts::FAMILY,
             0x0084_d030,

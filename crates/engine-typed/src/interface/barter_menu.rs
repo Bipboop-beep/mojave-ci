@@ -797,8 +797,6 @@ const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
 /// cdecl, three words).
 const FORMAT_TEXT: u32 = 0x0040_6d00;
 const GET_ITEM_GROUP: u32 = 0x004d_4b00;
-/// `005ae3d0` (`thiscall`, `RET 4`): adds the word at the given address to a list.
-const LOCAL_LIST_ADD: u32 = 0x005a_e3d0;
 /// `007d6e90` (`thiscall`): the list's highlighted tile.
 const LIST_HIGHLIGHTED: u32 = 0x007d_6e90;
 /// `TESBipedModelForm::GetFormAsBipedModel` (`00480db0`, cdecl) and `GetPlayable`
@@ -1781,7 +1779,7 @@ fn readd_transaction_items(
                 e.mem.set_u32(local.addr(), extra);
                 if extra != 0 {
                     let list = word_at_0(e, change);
-                    e.call(LOCAL_LIST_ADD, &args![list, local]);
+                    crate::forms::unplaced_a_005::prepend(e, list, local);
                 }
             });
             let name = typed_call!(
@@ -2450,7 +2448,7 @@ pub fn barter_menu_remove_stolen_items(e: &mut Engine, _unused_1: u32, item: u32
                 ))
                 .bool()
                 {
-                    e.call(LOCAL_LIST_ADD, &args![list, entry_local]);
+                    crate::forms::unplaced_a_005::prepend(e, list, entry_local);
                 }
                 e.call(REFERENCE_DESTRUCT, &args![reference]);
             }
@@ -3268,7 +3266,7 @@ pub fn barter_menu_add_transact_item(e: &mut Engine, this: Ptr<BarterMenu>, coun
         if e.mem.u32(extra_local) != 0 {
             let change = e.mem.u32(entry_local);
             let extras = word_at_0(e, change);
-            e.call(LOCAL_LIST_ADD, &args![extras, extra_local]);
+            crate::forms::unplaced_a_005::prepend(e, extras, extra_local);
         }
         engine_core::typed_call!(
             crate::ai::FAMILY,

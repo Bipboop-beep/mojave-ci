@@ -3390,7 +3390,7 @@ pub fn save_combat_controller(e: &mut Engine, this: Ptr<CombatController>, buffe
             0xff
         } else {
             let action = e.get(this, CombatController::pCurrentAction);
-            e.call(0x0059_bb30, &args![action]).u8()
+            crate::word_as::<u8>(crate::forms::unplaced_a_005::read_word_24(e, action))
         };
         e.mem.set_u8(action_byte, action);
         save_bytes(e, buffer, action_byte, 1);

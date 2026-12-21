@@ -810,6 +810,7 @@ fn blackjack_create_diff() {
         0x00733630,
         interface::blackjack_menu::black_jack_menu_create(u32, u32, u32, i32) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_blackjack(
         &[Arg::Word, Arg::Word, Arg::Word, Arg::Int],
         &[0],
@@ -848,6 +849,7 @@ fn blackjack_do_click_diff() {
         0x00733ff0,
         interface::blackjack_menu::black_jack_menu_do_click(Ptr, i32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_blackjack(
         &[Arg::Object, Arg::Int, Arg::Word],
         &[0, 3, 4, 5, 6, 7, 8, 9, 0xa, 0xb, 0xc, 0xd],
@@ -864,6 +866,7 @@ fn blackjack_do_idle_diff() {
         0x00734db0,
         interface::blackjack_menu::black_jack_menu_do_idle(Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0090_5820])
     .in_blackjack(
         &[Arg::Object],
@@ -996,6 +999,7 @@ fn blackjack_unnamed_007393f0_diff() {
         0x007393f0,
         interface::blackjack_menu::fn_007393f0(Ptr) -> i32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .in_blackjack(&[Arg::Object], &[0], put_blackjack, 2000)
     .goes_by_address(&[0x0063_3c90, 0x006e_5cc0])
     .goes_by_address(&[0x0091_4ae0])

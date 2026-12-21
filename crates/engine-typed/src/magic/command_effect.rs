@@ -14,8 +14,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `0059bb30` (thiscall): the effect's target (+0x24).
-const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// The player pointer (`011dea3c`).
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 /// `100.0` (`float`, `01016410`).
@@ -26,10 +24,10 @@ const MINUS_HUNDRED: u32 = 0x0102_4100;
 /// The effect's target as an actor (`00822b40` of `0059bb30`) and its caster as an actor
 /// (`00815410` of `0045cd60`), null when missing.
 fn actor_and_commander(e: &mut Engine, this: u32) -> (u32, u32) {
-    let actor = if e.call(EFFECT_TARGET, &args![this]).u32() == 0 {
+    let actor = if crate::forms::unplaced_a_005::read_word_24(e, this) == 0 {
         0
     } else {
-        let target = e.call(EFFECT_TARGET, &args![this]).u32();
+        let target = crate::forms::unplaced_a_005::read_word_24(e, this);
         typed_call!(
             crate::magic::FAMILY,
             0x0082_2b40,

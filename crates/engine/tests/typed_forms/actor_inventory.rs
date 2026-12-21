@@ -6060,6 +6060,7 @@ fn inventory_add_record_item() {
         0x0048_17f0,
         actor_inventory::add_record_item(Ptr<TESContainer>, Ptr) -> Ptr<ContainerObject>
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6303,6 +6304,7 @@ fn inventory_merge_container_item() {
             u32,
         ) -> Ptr<ContainerObject>
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0040_e920])
     .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -6361,6 +6363,7 @@ fn inventory_tesnpc_build_default_model_list() {
         0x0060_af90,
         actor_inventory::tesnpc_build_default_model_list(Ptr<TESNPC>, u8, u8) -> Ptr
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0048_11e0])
     .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -6466,6 +6469,7 @@ fn inventory_load_npc() {
         0x0060_9220,
         actor_inventory::load_npc(Ptr<TESNPC>, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
@@ -6491,6 +6495,7 @@ fn inventory_tesnpc_init_item() {
         0x0060_3370,
         actor_inventory::tesnpc_init_item(Ptr<TESNPC>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0047_8be0, 0x0048_cd90])
     .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -6512,6 +6517,7 @@ fn inventory_inventory_changes_load_game() {
         0x004d_3cc0,
         actor_inventory::inventory_changes_load_game(Ptr<InventoryChanges>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_ca80, 0x004b_e3d0, 0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
@@ -6552,6 +6558,7 @@ fn inventory_best_ammunition() {
         0x004c_6f60,
         actor_inventory::best_ammunition(Ptr<InventoryChanges>, u32, u32) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
@@ -6573,6 +6580,7 @@ fn inventory_give_items() {
         0x0048_21a0,
         actor_inventory::give_items(Ptr<TESContainer>, Ptr, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x0048_26d0])
     .control_words(ROUNDING_BY_THREAD)
@@ -6619,6 +6627,7 @@ fn inventory_best_slot_armor() {
         0x004c_8220,
         actor_inventory::best_slot_armor(Ptr<InventoryChanges>, u32, i32, u8) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
@@ -6668,6 +6677,7 @@ fn inventory_merge_changes() {
         0x004c_3380,
         actor_inventory::merge_changes(Ptr<InventoryChanges>, u32, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0])
     .control_words(ROUNDING_BY_THREAD)
@@ -6716,6 +6726,7 @@ fn inventory_add_counted_item() {
         0x004c_1520,
         actor_inventory::add_counted_item(Ptr<InventoryChanges>, u32, i32, u32, u32, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .inputs(&[Input::Of(&[0, 1])])
@@ -6735,6 +6746,7 @@ fn inventory_equip_item() {
         0x004b_ffe0,
         actor_inventory::equip_item(Ptr<InventoryChanges>, u32, i32, u32, u32, u8, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0047_b200, 0x004c_0c90])
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
@@ -6873,6 +6885,7 @@ fn inventory_copy_template() {
         0x0060_4ba0,
         actor_inventory::copy_template(Ptr, Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0047_86e0, 0x0048_d630])
     .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -6896,6 +6909,7 @@ fn inventory_best_weapon() {
         0x004c_7400,
         actor_inventory::best_weapon(Ptr<InventoryChanges>, u32, u32, i32, u8) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0064_6060, 0x0052_2c80, 0x0064_4540])
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[
@@ -6919,6 +6933,7 @@ fn inventory_add_object() {
         0x004c_29a0,
         actor_inventory::add_object(Ptr<InventoryChanges>, u32, u32, i32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
@@ -6939,6 +6954,7 @@ fn inventory_trim_loaded_stacks() {
         0x004c_bbc0,
         actor_inventory::trim_loaded_stacks(Ptr<InventoryChanges>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_e3d0, 0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
@@ -6965,6 +6981,7 @@ fn inventory_inventory_changes_get_next_oei_fast_inventory_item() {
             u32,
         ) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -6987,6 +7004,7 @@ fn inventory_stack_by_index() {
         0x004c_94f0,
         actor_inventory::stack_by_index(Ptr<InventoryChanges>, i32) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -7009,6 +7027,7 @@ fn inventory_add_reference() {
         0x004c_1c90,
         actor_inventory::add_reference(Ptr<InventoryChanges>, u32, i32, u32, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0056_8bd0])
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_cf60, 0x004b_fba0, 0x004b_ffb0])
@@ -7035,6 +7054,7 @@ fn inventory_copy_container_objects() {
             u8,
         )
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_e1a0, 0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
@@ -7074,6 +7094,7 @@ fn inventory_remove_items() {
             u32,
         ) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_c550, 0x004b_f800, 0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)

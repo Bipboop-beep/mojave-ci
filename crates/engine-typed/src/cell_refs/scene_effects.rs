@@ -321,7 +321,6 @@ const EXTRA_TYPE_SOUND: u32 = 0x4f;
 const EXTRA_TYPE_WATER: u32 = 0x7e;
 const FACTION_LIST_OF: u32 = 0x005d_8a70;
 const FACTION_MAP_LOOKUP: u32 = 0x0057_c850;
-const FACTION_MAP_SET_AT: u32 = 0x0055_94e0;
 const FEATURE_SETTING: u32 = 0x011c_a118;
 const FIND_RECORD_BY_TYPE: u32 = 0x0052_7080;
 const FLOAT_MAX: u32 = 0x0101_6970;
@@ -386,7 +385,6 @@ const NOT_WEATHER_TEXT: u32 = 0x0102_0770;
 const NO_CACHED_RADIUS: u32 = 0x0101_2054;
 const NO_WATER_HEIGHT: u32 = 0x0101_5f5c;
 const NULL_TEXT: u32 = 0x0102_d294;
-const OBJECT_FIELD_24: u32 = 0x0059_bb30;
 const OBJECT_LOCK_STATE: u32 = 0x011c_d378;
 const OBJECT_PROCESS_LISTS: u32 = 0x011e_0e80;
 const OBJECT_REFERENCE_MAP: u32 = 0x011c_a304;
@@ -442,7 +440,6 @@ const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 const SHADE_BASE: u32 = 0x0101_e568;
 const SHADE_FALLOFF: u32 = 0x0101_2638;
 const SHAPE_SLOT_SET_POSITION: u32 = 0xb8;
-const SIMPLE_LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const SIMPLE_LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 const SLOT_AS_FORM: u32 = 0x94;
 const SLOT_AS_NODE: u32 = 0x0c;
@@ -495,7 +492,7 @@ fn add_faction_entry(e: &mut Engine, list: Ptr, faction: Ptr, rank: u8) {
     e.set(entry, FactionRank::pFaction, faction);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), entry.addr());
-        e.call(SIMPLE_LIST_ADD_HEAD, &args![list, slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot);
     });
 }
 
@@ -2044,7 +2041,7 @@ fn lock_surface(e: &mut Engine, surface_owner: u32, rect: u32) {
 }
 
 fn lock_texture_rect(e: &mut Engine, texture: u32, rect: u32) {
-    let surface_owner = e.call(OBJECT_FIELD_24, &args![texture]).u32();
+    let surface_owner = crate::forms::unplaced_a_005::read_word_24(e, texture);
     lock_surface(e, surface_owner, rect);
 }
 
@@ -2145,7 +2142,7 @@ fn paint_canopy_mask(
     let rect = e.mem.u32(rect_slot.addr());
     if e.mem.u32(rect + 4) == 0 {
         let texture = e.mem.u32(texture_slot.addr());
-        let owner = e.call(OBJECT_FIELD_24, &args![texture]).u32();
+        let owner = crate::forms::unplaced_a_005::read_word_24(e, texture);
         if owner != 0 {
             lock_surface(e, owner, rect);
         }
@@ -2875,7 +2872,7 @@ fn primitive_vectors(e: &mut Engine, this: u32, choice: &mut SoundChoice) {
 fn push_front_value(e: &mut Engine, list: u32, value: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), value);
-        e.call(SIMPLE_LIST_ADD_HEAD, &args![list, slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot);
     });
 }
 
@@ -2888,7 +2885,7 @@ fn push_reference(e: &mut Engine, cell: Ptr<TESObjectCELL>, item: u32) {
     .ptr::<()>();
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(SIMPLE_LIST_ADD_HEAD, &args![list, slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, slot);
     });
 }
 
@@ -4255,7 +4252,7 @@ pub fn merge_faction_changes(e: &mut Engine, this: Ptr<ExtraFactionChanges>, oth
             node = node_next(e, node);
             e.set(entry, FactionRank::cRank, 0xff);
             let faction = e.get(entry, FactionRank::pFaction);
-            e.call(FACTION_MAP_SET_AT, &args![map, faction, 1u32]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0055_94e0, crate::forms::unplaced_a_005::creature_notes_misc::map_set_at_u8(e, crate::word_as(map), crate::word_as(faction), crate::word_as(1u32)); words map, faction, 1u32);
         }
         if !other.is_null() {
             let mut node = e.call(FACTION_LIST_OF, &args![other.addr() + 0x30]).u32();
@@ -6260,13 +6257,13 @@ pub fn tes_object_cell_attach_reference_3d(
             0x0045_43c0,
             crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(this))
         );
-        if e.call(OBJECT_FIELD_24, &args![water_object]).u32() != 0 {
+        if crate::forms::unplaced_a_005::read_word_24(e, water_object) != 0 {
             let water_object = engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x0045_43c0,
                 crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(this))
             );
-            let inner = e.call(OBJECT_FIELD_24, &args![water_object]).u32();
+            let inner = crate::forms::unplaced_a_005::read_word_24(e, water_object);
             engine_core::typed_call!(crate::ai::FAMILY, 0x0093_7090, crate::ai::records::set_modifier_list_b_zero_values_allowed(e, crate::word_as(inner), 1u8); words inner, 1u32);
         }
         if is_interior(e, this)
@@ -8875,7 +8872,7 @@ pub fn tes_object_refr_remove_from_all_water(e: &mut Engine, this: Ptr, flag: u8
                 crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(cell))
             );
             if target != 0 {
-                let listener = e.call(0x0059_bb30, &args![target]).u32();
+                let listener = crate::forms::unplaced_a_005::read_word_24(e, target);
                 if listener != 0 {
                     engine_core::typed_call!(
                         crate::havok::FAMILY,

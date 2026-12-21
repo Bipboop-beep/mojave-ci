@@ -722,7 +722,7 @@ pub fn add_disposition_modifier(e: &mut Engine, this: Ptr, target: u32, amount: 
         let list = actor.wrapping_add(DISPOSITION_MODIFIERS);
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), item);
-            e.call(0x005a_e3d0, &args![list, slot]);
+            crate::forms::unplaced_a_005::prepend(e, list, slot);
         });
     }
 }

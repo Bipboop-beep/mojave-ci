@@ -3436,7 +3436,7 @@ trait RegionDiff {
 
 impl RegionDiff for Diff {
     fn record(self) -> Diff {
-        self.family(&FORMS)
+        self.family_with_doubles(&FORMS)
             .goes_by_address(&[chunks::READ_DATA])
             .goes_by_address(&[LIST_REMOVE_HEAD, 0x0048_3710, 0x0054_9580, HEADER_PRIORITY])
             .ignore_calls(&[0x0040_2d30])

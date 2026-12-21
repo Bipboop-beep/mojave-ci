@@ -291,6 +291,7 @@ fn scripts_locals_copy_action_list() {
         0x005a_8f40,
         tesscript::fn_005a8f40(Ptr<tesscript::ScriptLocals>, u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0090_5820])
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
@@ -889,6 +890,7 @@ fn scripts_pending_disabled_reference() {
         0x005a_a500,
         tesscript::script_add_pending_disabled_reference(u32, u8)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x0045_38a0, 0x0045_38c0, 0x005f_65d0])
     .inputs(&[Input::Of(&[0, 0x100, 0x200]), Input::Flag])
@@ -911,6 +913,7 @@ fn scripts_pending_enabled_reference() {
         0x005a_a580,
         tesscript::script_add_pending_enabled_reference(u32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x0045_38a0, 0x0045_38c0, 0x005f_65d0])
     .inputs(&[Input::Of(&[0, 0x100, 0x200])])
@@ -1105,6 +1108,7 @@ fn scripts_load_pending_references() {
         0x005a_aaf0,
         tesscript::script_load_pending_references(Ptr)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[

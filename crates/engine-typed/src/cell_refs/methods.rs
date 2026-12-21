@@ -429,8 +429,8 @@ pub fn modelloader_call_member_interlocked_increment(e: &mut Engine, this: Ptr) 
 
 // Typed from 0043c430
 pub fn modelloader_query_texture_get_surface(e: &mut Engine, this: Ptr) -> u32 {
-    if e.call(0x0059_bb30, &args![this]).u32() != 0 {
-        let surface = e.call(0x0059_bb30, &args![this]).ptr::<()>();
+    if crate::forms::unplaced_a_005::read_word_24(e, this) != 0 {
+        let surface = engine_core::Ptr::<()>::new(crate::forms::unplaced_a_005::read_word_24(e, this));
         let descriptor = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c490,

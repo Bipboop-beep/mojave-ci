@@ -32,8 +32,6 @@ const MESSAGE_BAD_REGION_LIST: u32 = 0x0101_45d8;
 /// `TESDataHandler` and the distant data's default third float.
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const LOD_DEFAULT: u32 = 0x0101_45a8;
-/// `BSSimpleList::AddHead(&item)`.
-const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 /// Other units' constructors.
 const DOOR_TELEPORT_DATA_INIT: u32 = 0x0043_a160;
 const MAP_MARKER_DATA_INIT: u32 = 0x0043_8bb0;
@@ -227,7 +225,7 @@ fn buffer_form_is_0x23(e: &mut Engine, buffer: u32) -> bool {
 fn add_head(e: &mut Engine, list: u32, item: u32) {
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), item);
-        e.call(LIST_ADD_HEAD, &args![list, local]);
+        crate::forms::unplaced_a_005::prepend(e, list, local);
     });
 }
 

@@ -126,7 +126,6 @@ pub fn unlock_vertices(e: &mut Engine, this: Ptr, buffer: u32) -> bool {
 /// the data's +0xc with its low byte replaced by its +0x14)`) and the chip maker (`00537d60`,
 /// `cdecl`, five words).
 const ARRAY_SET_AT: u32 = 0x00ba_3aa0;
-const NEW_CHIP: u32 = 0x0053_7d60;
 
 // Typed from 00e95550
 /// `NiDynamicGeometryGroup::CreateChip` (engine map), `thiscall(group, buffer data, stream)`: the
@@ -204,9 +203,7 @@ pub fn create_chip(e: &mut Engine, this: Ptr, buffer_data: u32, index: u32) -> u
             let mut chip = e.mem.u32(chips.wrapping_add(cursor.wrapping_mul(4)));
             if chip == 0 {
                 let offset = e.mem.u32(offset_slot);
-                chip = e
-                    .call(NEW_CHIP, &args![0u32, locked, offset, size, 0u32])
-                    .u32();
+                chip = engine_core::typed_call!(crate::forms::FAMILY, 0x0053_7d60, crate::forms::unplaced_a_005::creature_notes_misc::alloc_and_init_record_20(e, crate::word_as(0u32), crate::word_as(locked), crate::word_as(offset), crate::word_as(size), crate::word_as(0u32))).addr();
                 let cursor = e.mem.u32(base.wrapping_add(0x4c));
                 e.mem.set_u32(chip_slot, chip);
                 e.call(
@@ -284,9 +281,7 @@ pub fn create_chip(e: &mut Engine, this: Ptr, buffer_data: u32, index: u32) -> u
         let mut chip = e.mem.u32(chip_slot);
         if chip == 0 {
             let offset = e.mem.u32(offset_slot);
-            chip = e
-                .call(NEW_CHIP, &args![0u32, locked, offset, size, 0u32])
-                .u32();
+            chip = engine_core::typed_call!(crate::forms::FAMILY, 0x0053_7d60, crate::forms::unplaced_a_005::creature_notes_misc::alloc_and_init_record_20(e, crate::word_as(0u32), crate::word_as(locked), crate::word_as(offset), crate::word_as(size), crate::word_as(0u32))).addr();
             engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x00b5_7ea0,

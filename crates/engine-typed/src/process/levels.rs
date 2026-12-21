@@ -289,7 +289,7 @@ fn low_actor(e: &mut Engine, actor: u32, actor_slot: u32, list: u32, hour: f32, 
         || typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, actor))
         || typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, process)) != 3
     {
-        e.call(0x005a_e3d0, &args![list, actor_slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, actor_slot);
         return;
     }
     if e.mem.u8(UPDATES_DISABLED) != 0 {
@@ -370,7 +370,7 @@ pub fn update_middle_low(e: &mut Engine, this: Ptr, time: f32, _unused: u32) {
 fn middle_low_actor(e: &mut Engine, actor: u32, actor_slot: u32, list: u32, time: f32) {
     let character = e.vcall(actor, 0x100, &args![]).bool();
     if left_level(e, actor, 2) {
-        e.call(0x005a_e3d0, &args![list, actor_slot]);
+        crate::forms::unplaced_a_005::prepend(e, list, actor_slot);
         return;
     }
     if e.mem.u8(UPDATES_DISABLED) != 0 {
@@ -419,7 +419,7 @@ pub fn update_middle_high(e: &mut Engine, this: Ptr, time: f32, _unused: u32) {
                 continue;
             }
             if left_level(e, actor, 1) {
-                e.call(0x005a_e3d0, &args![list, actor_slot]);
+                crate::forms::unplaced_a_005::prepend(e, list, actor_slot);
             } else if e.mem.u8(UPDATES_DISABLED) == 0 {
                 let process = process_of(e, actor);
                 let last = typed_call!(

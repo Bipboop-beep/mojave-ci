@@ -22,8 +22,6 @@ pub(super) const ALLOCATE: u32 = 0x00aa_3e40;
 pub(super) const DEALLOCATE: u32 = 0x00aa_4060;
 /// The valid-file test (`00afb2a0`, thiscall: file entry, 0).
 const VALID_FILE: u32 = 0x00af_b2a0;
-/// The list's add of a name block (`005ae3d0`, thiscall: the block's slot).
-const LIST_ADD_NAME: u32 = 0x005a_e3d0;
 /// A hash: its low word (+0) and high word (+4); its size.
 const HASH_HIGH: u32 = 4;
 const HASH_SIZE: u32 = 8;
@@ -199,7 +197,7 @@ pub fn add_archive_files(
                         e.mem.set_u32(block_slot, block);
                         e.call(STRCPY_S, &args![block, size, prefix]);
                         strcat_s(e, block, size, name);
-                        e.call(LIST_ADD_NAME, &args![list, block_slot]);
+                        crate::forms::unplaced_a_005::prepend(e, list, block_slot);
                     }
                 } else if compared < 0 {
                     break;

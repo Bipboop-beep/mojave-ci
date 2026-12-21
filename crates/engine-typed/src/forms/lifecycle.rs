@@ -6731,7 +6731,7 @@ pub fn construct_13(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_4: u32 = 4;
     const OFFSET_14: u32 = 0x14;
     e.mem.set_u8(this.addr(), 0);
-    e.call(0x005e_ede0, &args![this.addr() + OFFSET_4]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_ede0, crate::forms::unplaced_a_005::recipes_ragdoll::string_array_construct(e, crate::word_as(this.addr() + OFFSET_4)));
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x005e_f1a0,
@@ -6745,7 +6745,7 @@ pub fn construct_14(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_4: u32 = 4;
     const OFFSET_14: u32 = 0x14;
     e.mem.set_u8(this.addr(), 0);
-    e.call(0x005e_ede0, &args![this.addr() + OFFSET_4]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_ede0, crate::forms::unplaced_a_005::recipes_ragdoll::string_array_construct(e, crate::word_as(this.addr() + OFFSET_4)));
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x005e_f380,
@@ -6761,8 +6761,8 @@ pub fn construct_14(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn destruct_22(e: &mut Engine, this: Ptr) {
     const OFFSET_30: u32 = 0x30;
     const OFFSET_20: u32 = 0x20;
-    e.call(0x005e_eff0, &args![this.addr() + OFFSET_30]);
-    e.call(0x005e_ee10, &args![this.addr() + OFFSET_20]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_eff0, crate::forms::unplaced_a_005::recipes_ragdoll::leg_array_destruct(e, crate::word_as(this.addr() + OFFSET_30)));
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_ee10, crate::forms::unplaced_a_005::recipes_ragdoll::string_array_destruct(e, crate::word_as(this.addr() + OFFSET_20)));
 }
 
 // Typed from 005edb70
@@ -6774,7 +6774,7 @@ pub fn destruct_23(e: &mut Engine, this: Ptr) {
         0x005e_f1d0,
         crate::forms::lifecycle::bgsragdoll_destruct(e, crate::word_as(this.addr() + OFFSET_14))
     );
-    e.call(0x005e_ee10, &args![this.addr() + OFFSET_4]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_ee10, crate::forms::unplaced_a_005::recipes_ragdoll::string_array_destruct(e, crate::word_as(this.addr() + OFFSET_4)));
 }
 
 // Typed from 005edbd0
@@ -6786,7 +6786,7 @@ pub fn destruct_24(e: &mut Engine, this: Ptr) {
         0x005e_f3b0,
         crate::forms::lifecycle::bgsragdoll_destruct_2(e, crate::word_as(this.addr() + OFFSET_14))
     );
-    e.call(0x005e_ee10, &args![this.addr() + OFFSET_4]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_ee10, crate::forms::unplaced_a_005::recipes_ragdoll::string_array_destruct(e, crate::word_as(this.addr() + OFFSET_4)));
 }
 
 // Typed from 005ef1d0

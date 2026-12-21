@@ -1224,7 +1224,7 @@ pub fn script_get_container_inventory_count(e: &mut Engine, a: ScriptArgs) -> bo
     if a.this_obj.is_null() {
         return true;
     }
-    let count = e.call(0x0057_5590, &args![a.this_obj, 0u32, 1u32]).i32();
+    let count = engine_core::typed_call!(crate::forms::FAMILY, 0x0057_5590, crate::forms::unplaced_a_005::inventory::ref_visible_stack_count_minus_one(e, crate::word_as(a.this_obj), crate::word_as(0u32), crate::word_as(1u32)); words a.this_obj, 0u32, 1u32);
     conditions::set_result(e, a.result, f64::from(count));
     if commands::echo_enabled(e) {
         let value = e.mem.f64(a.result.addr());

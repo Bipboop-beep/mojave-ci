@@ -872,6 +872,7 @@ fn pc_p4_caravan_card() {
         0x0096_9bc0,
         playercharacter_p4::fn_00969bc0(Ptr<_>, u32) -> bool
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
     .inputs(&[Input::Of(&SEEDS), Input::Flag])
     .setup(|e, case| {
@@ -1159,6 +1160,7 @@ fn pc_p4_rockit_add() {
         0x0096_87b0,
         playercharacter_p4::player_character_add_rock_it_ammo(Ptr<_>, u32, u32, i32)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
     .goes_by_address(&[0x0072_6bf0, 0x0076_1540])
     .inputs(&[
@@ -1190,6 +1192,7 @@ fn pc_p4_rockit_remove() {
         0x0096_8be0,
         playercharacter_p4::player_character_remove_rock_it_ammo(Ptr<_>, u32, u32, i32, u8) -> u32
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
     .goes_by_address(REMOVE_ARRAY_CALLS)
     .inputs(&[

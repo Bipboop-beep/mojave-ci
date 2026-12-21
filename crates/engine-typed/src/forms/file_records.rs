@@ -458,7 +458,7 @@ pub fn tesfile_update_operator_new(e: &mut Engine, this: Ptr, header: Ptr) {
     .addr();
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), block);
-        e.call(0x005a_e3d0, &args![this.byte_add(M_GROUPLIST), slot]);
+        crate::forms::unplaced_a_005::prepend(e, this.byte_add(M_GROUPLIST), slot);
         let entry = e.mem.u32(slot.addr());
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -1188,7 +1188,7 @@ pub fn tes_reaction_form_load_game_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
                     crate::word_as(ARGUMENT)
                 )
             );
-            e.call(0x005a_e3d0, &args![this.addr() + FIELD_4, item_at]);
+            crate::forms::unplaced_a_005::prepend(e, this.addr() + FIELD_4, item_at);
             index += FIELD_1;
         }
     });
@@ -2692,7 +2692,7 @@ pub fn bgstalkingactivator_update_list_add(e: &mut Engine, reference: Ptr) {
     ) {
         e.with_stack(FRAME_BYTES, |e, item| {
             e.mem.set_u32(item.addr(), reference.addr());
-            e.call(0x005a_e3d0, &args![RADIO_STATION_LIST, item]);
+            crate::forms::unplaced_a_005::prepend(e, RADIO_STATION_LIST, item);
         });
     }
 }

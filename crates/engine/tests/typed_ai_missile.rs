@@ -397,6 +397,7 @@ fn impact_handling() {
         0x009b_a660,
         run_009ba550::impact_handling(Ptr<MissileProjectile>)
     ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[
         LIST_IS_EMPTY,
         HOLDER_GET,

@@ -75,6 +75,7 @@ fn spell_effect(e: &mut Engine, kind: u32, cost: f64) -> u32 {
 #[test]
 fn start_dispels_the_cheaper_effects_of_type_0() {
     Diff::new(entry!(0x0080_da00, effect::dispel_effect_start(Ptr)))
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0080_4210, 0x0081_5410])
         .goes_by_address(&[0x0040_3e20, 0x0049_5460])
