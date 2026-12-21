@@ -1,6 +1,6 @@
 //! Climate selection and progression of the active weather blend.
 use super::{hdr, precipitation, state, weather_fields, FAMILY};
-use crate::{cell_refs, crt, extra_data, forms, game_update, native::to_float};
+use crate::{cell_refs, crt, extra_data, forms, game_update};
 use engine_core::x87::x87_step;
 use engine_core::{extend::Hook, prelude::*, typed::leaf};
 

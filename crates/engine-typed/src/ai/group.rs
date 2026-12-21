@@ -693,7 +693,6 @@ pub fn avoid_route(
 ) -> Ptr {
     use super::combat_roster::{add_avoid_node, avoid_array_or_new, copy_point};
     use super::process_tasks::component_setting_float as setting;
-    use crate::native::to_float;
     e.with_stack(0x40, |e, frame| {
         let middle = frame.byte_add(12);
         let point = frame.byte_add(0x24);

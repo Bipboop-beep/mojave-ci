@@ -3,7 +3,6 @@
 //! Converted callees use `typed_call!` (the variadic `00406f60` with explicit words); unconverted,
 //! overridable, and virtual calls remain calls by address. The overridable `004f15a0` is
 //! deliberately not registered.
-use engine_core::x87::x87_step;
 // =====================================================================
 // Module: form_map_support (source: form_map_support.rs)
 // Addresses: 0043a080
@@ -288,6 +287,7 @@ pub mod formcomponentcollection {
 // Addresses: 00527a40, 00527a80, 00527ac0
 // =====================================================================
 pub mod bgsworldlocation {
+    use engine_core::x87::x87_step;
     use engine_core::x87::{x87_quiet, x87_store32};
     use engine_core::{entry, typed_call, AbiFn, Engine, Ptr};
 
