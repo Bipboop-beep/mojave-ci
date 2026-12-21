@@ -7306,8 +7306,82 @@ pub fn restart_item_timer(e: &mut Engine, state: Ptr<CombatState>, item: u32) {
     }
 }
 
+// Typed from 0099ca00
+/// Test the group's recent positions first, falling back to each actor's current position.
+pub fn ally_blocks_location(
+    e: &mut Engine,
+    state: Ptr<CombatState>,
+    location: u32,
+    ignored: u32,
+) -> bool {
+    let controller = state_controller(e, state);
+    let group = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_b070,
+        crate::forms::bgs_explosion::word_at_80(e, Ptr::new(controller))
+    );
+    let count = typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_4320,
+        crate::scripts::conditions_p2::fn_005a4320(e, Ptr::new(group))
+    );
+    e.with_stack(0x30, |e, frame| {
+        let world = frame.addr() + 0x14;
+        let point = frame.addr() + 8;
+        for index in 0..count {
+            let ally = typed_call!(
+                super::FAMILY,
+                0x0096_8630,
+                super::playercharacter_p4::fn_00968630(e, Ptr::new(group), index)
+            );
+            if ally == ignored {
+                continue;
+            }
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0097_ede0,
+                crate::forms::actor_forms::bgsworldlocation_initialize_count(e, Ptr::new(world))
+            );
+            typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
+            let age = f32::from_bits(constant_bits(e, 0x0101_7718));
+            let recent = typed_call!(
+                super::FAMILY,
+                0x0098_9140,
+                super::combat_roster::advance_last_seen_time(
+                    e,
+                    Ptr::new(group),
+                    index,
+                    Ptr::new(world),
+                    age
+                )
+            );
+            let source = if recent {
+                typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, world))
+            } else {
+                e.vcall(ally, 0x1f4, &args![]).u32()
+            };
+            for offset in [0, 4, 8] {
+                let word = e.mem.u32(source + offset);
+                e.mem.set_u32(point + offset, word);
+            }
+            if typed_call!(
+                super::FAMILY,
+                0x0099_cc60,
+                super::combat_procedures::combatstate_test_frame_bytes(e, location, point, 0)
+            ) {
+                return true;
+            }
+        }
+        false
+    })
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(
+            0x0099_ca00,
+            ally_blocks_location(Ptr<CombatState>, u32, u32) -> bool
+        ),
         entry!(0x0099_a840, restart_item_timer(Ptr<CombatState>, u32)),
         entry!(0x0099_a420, forget_reference(Ptr<CombatState>, u32, u8)),
         entry!(0x0099_a530, release_invalid_items(Ptr<CombatState>)),

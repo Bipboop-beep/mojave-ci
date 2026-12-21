@@ -5705,3 +5705,58 @@ fn restart_item_timer() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn ally_blocks_location() {
+    Diff::new(entry!(
+        0x0099_ca00,
+        combat_decisions::ally_blocks_location(Ptr<CombatState>, u32, u32) -> bool
+    ))
+    .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[
+        0x004f_b070,
+        0x005a_4320,
+        0x0096_8630,
+        0x0097_ede0,
+        0x0098_9140,
+        0x0099_cc60,
+    ])
+    .inputs(&[
+        Input::Of(&[0, 1, 2]),
+        Input::Flag,
+        Input::Flag,
+        Input::Of(&[0, 1, 2, 11, 12]),
+    ])
+    .setup(|e, c| {
+        e.map(0x0101_7000, 4096);
+        e.map(0x011f_4000, 4096);
+        e.mem.set_f32(0x0101_7718, 3.0);
+        let state = e.mem.alloc(0x22c);
+        let controller = e.mem.alloc(0x84);
+        let group = e.mem.alloc(20);
+        let records = e.mem.alloc(0xd0);
+        let actors = e.mem.alloc(32);
+        let vt = e.mem.alloc(0x200);
+        e.mem.set_u32(state + 0x1c4, controller);
+        e.mem.set_u32(controller + 0x80, group);
+        e.mem.set_u32(group + 12, records);
+        e.mem.set_u32(group + 16, c.word(0));
+        e.mem.set_u32(vt + 0x1f4, 0x7320_0000);
+        for i in 0..2 {
+            let actor = actors + i * 16;
+            e.mem.set_u32(records + i * 0x68, actor);
+            e.mem.set_u32(actor, vt);
+            e.mem.set_u32(actor + 4, i + 1);
+        }
+        e.register_double(0x7320_0000, |_, a| (a[0] + 4).into_ret());
+        let recent = c.word(2);
+        e.register_double(0x0098_9140, move |e, a| {
+            e.mem.set_u32(a[2], 11 + a[1]);
+            recent.into_ret()
+        });
+        e.register_double(0x0099_cc60, |e, a| (e.mem.u32(a[1]) == a[0]).into_ret());
+        vec![state, c.word(3), if c.word(1) != 0 { actors } else { 0 }]
+    })
+    .run()
+    .assert_same();
+}

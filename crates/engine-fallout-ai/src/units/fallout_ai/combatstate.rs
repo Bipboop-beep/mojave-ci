@@ -3635,7 +3635,10 @@ pub fn fn_0099c230(e: &mut Engine, this: Ptr<CombatState>, check: CoverCheck) ->
                 .call(0x0099_cc60, &args![location, search_point, 1u32])
                 .bool();
             if !blocked {
-                blocked = fn_0099ca00(e, this, location, target);
+                blocked = e
+                    .inline_helper()
+                    .call(0x0099_ca00, &args![this, location, target])
+                    .bool();
             }
             if blocked {
                 reason = 0xd;
