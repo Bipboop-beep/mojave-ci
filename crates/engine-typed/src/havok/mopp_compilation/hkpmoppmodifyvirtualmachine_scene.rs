@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const CORRUPTED_TEXT: u32 = 0x010d_5100;
 
 const ERROR_FILE: u32 = 0x010e_d0ac;
@@ -459,7 +460,7 @@ pub fn hkp_mopp_modify_virtual_machine_query_aabb(
     let converted = |e: &Engine, at: u32, origin_at: u32| {
         let origin = f64::from(x87_quiet(e.mem.f32(origin_at)));
         let value = f64::from(x87_quiet(e.mem.f32(at)));
-        fistp(crate::native::to_float((value - origin) * scale))
+        fistp(((x87_step(value) - origin) * scale).single())
     };
     let lower_x = converted(e, b, m + 0x10).wrapping_sub(1);
     e.mem.set_u32(t + 0x20, lower_x as u32);

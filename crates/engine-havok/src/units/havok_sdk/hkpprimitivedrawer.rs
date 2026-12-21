@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use super::hkp3axissweep::MEMORY_ROUTER;
 use super::hkpsphereshape::{
@@ -288,7 +289,7 @@ pub fn hkp_primitive_drawer_display_arrow(
         store_vec(e, f + ROTATED, rotated);
         let head_scale: f64 = e.global(ARROW_HEAD_SCALE);
         e.mem
-            .set_f32(f + SCALE, (negated_length * head_scale) as f32);
+            .set_f32(f + SCALE, (x87_step(negated_length) * head_scale).single());
         copy_quiet(e, f + SCALE, f + SCALE_COPY);
         let scale = e.mem.f32(f + SCALE_COPY);
         let end = load_vec(e, f + END);

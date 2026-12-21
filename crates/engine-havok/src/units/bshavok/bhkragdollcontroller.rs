@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The memory router (`0x00c8_5750`): its field `+0x10` is the allocator the block is freed through.
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
@@ -1993,10 +1994,12 @@ pub fn bhk_ragdoll_controller_init_foot_ik(e: &mut Engine, this: Ptr, setup: u32
                 0.0
             };
             let weight_offset = e.mem.f64(WEIGHT_OFFSET);
-            let adjusted = (f64::from(weight) + weight_offset) as f32;
+            let adjusted = (x87_step(f64::from(weight)) + weight_offset).single();
             let ray_up = e.mem.f64(RAY_UP_OFFSET);
-            e.mem
-                .set_f32(record + 0x6c, (f64::from(weight) + ray_up) as f32);
+            e.mem.set_f32(
+                record + 0x6c,
+                (x87_step(f64::from(weight)) + ray_up).single(),
+            );
             e.mem.set_f32(record + 0x70, adjusted);
             e.mem.set_f32(base + 0x244, adjusted);
             let first_name = collision_name(e, first_collision);
@@ -2414,8 +2417,9 @@ pub fn bhk_ragdoll_controller_do_grab_ik(e: &mut Engine, this: Ptr, transform: u
         };
         let weight = e.mem.f32(entry + 8);
         let rate: f32 = e.global(RATE);
-        let moved =
-            ((f64::from(goal) - f64::from(weight)) * f64::from(rate) + f64::from(weight)) as f32;
+        let moved = ((x87_step(f64::from(goal)) - f64::from(weight)) * f64::from(rate)
+            + f64::from(weight))
+        .single();
         e.mem.set_f32(entry + 8, moved);
         let release_below: f32 = e.global(RELEASE_BELOW);
         if moved < release_below && held != 0 {
@@ -3045,7 +3049,8 @@ pub fn bhk_ragdoll_controller_do_foot_ik(e: &mut Engine, this: Ptr, transform: u
         let offset = e.mem.f32(base + 0x23c);
         let shifted = (f64::from(height) + f64::from(offset)) as f32;
         let scale = e.mem.f32(FOOT_HEIGHT_SCALE);
-        let mut lifted = (f64::from(scale) * f64::from(offset) + f64::from(height)) as f32;
+        let mut lifted =
+            (x87_step(f64::from(scale)) * f64::from(offset) + f64::from(height)).single();
         let delta = (f64::from(lifted) - f64::from(shifted)) as f32;
         let limit = x87_quiet(e.mem.f32(FOOT_HEIGHT_LIMIT));
         if limit < delta {
@@ -3093,8 +3098,9 @@ pub fn bhk_ragdoll_controller_do_foot_ik(e: &mut Engine, this: Ptr, transform: u
     let high = if second < first { first } else { second };
     let tracking = e.mem.u8(base + 0x221);
     if tracking == 0 {
-        let mixed = ((1.0 - f64::from(selector)) * f64::from(high)
-            + f64::from(low) * f64::from(selector)) as f32;
+        let mixed = ((x87_step(1.0) - f64::from(selector)) * f64::from(high)
+            + x87_step(f64::from(low)) * f64::from(selector))
+        .single();
         let smoothing = e.mem.f32(SMOOTHING_SCALE);
         let scaled = (f64::from(mixed) * f64::from(smoothing)) as f32;
         let current = e.mem.f32(base + 0x23c);
@@ -3113,7 +3119,7 @@ pub fn bhk_ragdoll_controller_do_foot_ik(e: &mut Engine, this: Ptr, transform: u
         e.mem.set_u8(base + 0x223, 0);
         return;
     }
-    let decayed = (f64::from(limited) * e.mem.f64(OFFSET_DECAY)) as f32;
+    let decayed = (x87_step(f64::from(limited)) * e.mem.f64(OFFSET_DECAY)).single();
     let steps = e.mem.u32(base + 0x228).wrapping_add(1);
     e.mem.set_u32(base + 0x228, steps);
     e.mem.set_f32(base + 0x23c, decayed);
@@ -3681,7 +3687,8 @@ pub fn fn_00c75910(e: &mut Engine, this: Ptr) {
     ] {
         let scale: f64 = e.global(factor);
         let value = f64::from(e.mem.f32(settings + from));
-        e.mem.set_f32(target + to, (value * scale) as f32);
+        e.mem
+            .set_f32(target + to, (x87_step(value) * scale).single());
     }
     store_scaled_counters(e, base, settings);
 }
@@ -5576,7 +5583,7 @@ pub fn bhk_ragdoll_controller_do_pose_matching(
     let factor = e.global::<f32>(TICK_FACTOR);
     let ticks = e.call(
         FLOAT_TO_INT64,
-        &args![f64::from(factor) * f64::from(interval)],
+        &args![(x87_step(f64::from(factor)) * f64::from(interval)).value()],
     );
     e.mem.set_u32(base + 0x268, ticks.eax);
     e.mem.set_u32(base + 0x26c, ticks.edx);

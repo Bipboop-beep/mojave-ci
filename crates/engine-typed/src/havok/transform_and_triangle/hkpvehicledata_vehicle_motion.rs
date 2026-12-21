@@ -6,6 +6,7 @@ use crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::store_bit
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const ABS_MASK: u32 = 0x0101_7d10;
 
 const DESCRIPTION: u32 = 0x50;
@@ -184,7 +185,7 @@ pub fn hkp_vehicle_data_init(e: &mut Engine, this: Ptr, wheel_transforms: u32, c
             store_vec(e, description + axle.wrapping_mul(0x10), moved);
             // The product stays in extended precision for the addition and is rounded to
             // `float` when stored; the `double` here holds the 48-bit product exactly.
-            let product = f64::from(e.mem.f32(wheel + 4)) * f64::from(e.mem.f32(wheel));
+            let product = (x87_step(f64::from(e.mem.f32(wheel + 4))) * f64::from(e.mem.f32(wheel))).value();
             let sum_address = description + DESCRIPTION_AXLE_SUMS + axle.wrapping_mul(4);
             let sum = product + f64::from(e.mem.f32(sum_address));
             e.mem.set_f32(sum_address, crate::native::to_float(sum));

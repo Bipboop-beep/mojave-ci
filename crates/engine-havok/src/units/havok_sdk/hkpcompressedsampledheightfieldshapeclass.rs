@@ -7,6 +7,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The memory router (`00c85750`, no arguments): its field `+0x10` is the allocator.
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
@@ -46,7 +47,7 @@ pub fn hkp_compressed_sampled_height_field_shape_get_height_at_impl(
     let sample = e.mem.u16(data.wrapping_add(index.wrapping_mul(2)));
     let scale = e.mem.f32(base + 0x74);
     let offset = e.mem.f32(base + 0x70);
-    ((f64::from(sample) * f64::from(scale)) + f64::from(offset)) as f32
+    ((x87_step(f64::from(sample)) * f64::from(scale)) + f64::from(offset)).single()
 }
 
 // Translated from 00e01180 (decompiled, FalloutNV.exe 1.4.0.525)

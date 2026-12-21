@@ -17,6 +17,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The memory router (`00c85750`): word `+0x10` is the heap allocator.
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
@@ -378,8 +379,9 @@ pub fn fn_00e09be0(
             } else {
                 0.0
             };
-            let base_cost =
-                ((f64::from(axis_cost) + f64::from(node_cost)) + f64::from(depth_term)) as f32;
+            let base_cost = ((x87_step(f64::from(axis_cost)) + f64::from(node_cost))
+                + f64::from(depth_term))
+            .single();
             let half = manager_c >> 1;
             let queue_count = e.mem.u32(queue) as i32;
             let mut position = 0i32;
@@ -435,16 +437,17 @@ pub fn fn_00e09be0(
                     let split_cost = e.call(0x00e0_a850, &args![settings, s]).f32();
                     let size_cost = e.call(0x00e0_a6c0, &args![settings, s]).f32();
                     let ratio = (f64::from(position) * f64::from(inverse_count)) as f32;
-                    let balance = ((f64::from(ratio) * BALANCE_FACTOR)
+                    let balance = ((x87_step(f64::from(ratio)) * BALANCE_FACTOR)
                         * f64::from(e.mem.f32(settings + 8)))
-                        as f32;
+                    .single();
                     let distance = sub_f32(node_key, key);
                     let distance = (f64::from(distance) * f64::from(inverse_width)) as f32;
                     let distance =
                         (f64::from(distance) * f64::from(e.mem.f32(settings + 0xc))) as f32;
-                    let sum = (((f64::from(size_cost) + f64::from(split_cost))
+                    let sum = (((x87_step(f64::from(size_cost)) + f64::from(split_cost))
                         + f64::from(balance))
-                        + f64::from(distance)) as f32;
+                        + f64::from(distance))
+                    .single();
                     let cost = (f64::from(sum) + f64::from(base_cost)) as f32;
                     if best_cost > cost {
                         best_cost = cost;
@@ -674,8 +677,9 @@ pub fn fn_00e0a0b0(
         let left_count = div20(middle_now.wrapping_sub(base_now));
         e.mem.set_u32(left + 4, left_count as u32);
         let second_now = e.mem.u32(second_count) as i32;
-        let share = ((f64::from(left_count) * f64::from(second_now))
-            / f64::from(first_count as i32)) as f32;
+        let share = ((x87_step(f64::from(left_count)) * f64::from(second_now))
+            / f64::from(first_count as i32))
+        .single();
         let scaled = e.call(FLOAT_TO_INT, &args![share]).u32();
         e.mem.set_u32(left + 8, scaled);
         let c_now = e.mem.u32(cursor_c);
@@ -1157,7 +1161,7 @@ pub fn fn_00e0a950(
             add_word(e, c, 0xffff_ffec);
             let low = e.mem.f32(node + 0x64);
             let high = e.mem.f32(node + 0x68);
-            let middle = ((f64::from(high) + f64::from(low)) * HALF) as f32;
+            let middle = ((x87_step(f64::from(high)) + f64::from(low)) * HALF).single();
             let plane = e.mem.u32(node + 0x60);
             let mediator = e.mem.u32(me + 0x28);
             let at_c = e.mem.u32(c);

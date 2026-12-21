@@ -172,6 +172,10 @@ pub const F64_VALUES: &[u64] = &[
     0x7ff8_0000_0012_3456, // a quiet NaN with a payload
 ];
 
+/// Control words for a function that computes with floats: main's 24-bit precision, then the other threads'
+/// 53-bit with each rounding direction, which shows a step the native rounds elsewhere than the exe.
+pub const ROUNDING_BY_THREAD: [u16; 5] = [0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
 /// One generated argument.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Value {
@@ -1223,13 +1227,25 @@ struct Seen {
 /// [`Diff::max_calls`]'s default.
 const DEFAULT_MAX_CALLS: usize = 100_000;
 
-/// How long one run of a case may take ([`RunWatch`]). A run takes milliseconds; one that makes no
-/// calls passes no call budget ([`Diff::max_calls`]), so a version that loops for good without
-/// calling ends here.
+/// How long one run of a case may work ([`RunWatch`]): processor time, where the system tells it. A
+/// run takes milliseconds; one that makes no calls passes no call budget ([`Diff::max_calls`]), so a
+/// version that loops for good without calling ends here, and a long run on a busy machine doesn't.
 const RUN_TIME_LIMIT: Duration = Duration::from_secs(30);
+/// How long a run may last however little it worked: one that waits for good.
+const RUN_WAIT_LIMIT: Duration = Duration::from_secs(600);
 
-/// The runs under way, by number: when each started and what it is.
-static RUNS: Mutex<BTreeMap<u64, (Instant, String)>> = Mutex::new(BTreeMap::new());
+/// A run under way.
+struct Run {
+    started: Instant,
+    /// Its thread's directory in `/proc`, on Linux.
+    thread: Option<String>,
+    /// The thread's processor time at the watchdog's first look, which comes within a second.
+    worked_before: Option<Duration>,
+    what: String,
+}
+
+/// The runs under way, by number.
+static RUNS: Mutex<BTreeMap<u64, Run>> = Mutex::new(BTreeMap::new());
 static NEXT_RUN: AtomicU64 = AtomicU64::new(0);
 static WATCHDOG: Once = Once::new();
 /// How long the watchdog waits for its message to be written before it ends the process.
@@ -1257,26 +1273,40 @@ impl RunWatch {
         });
         let run = NEXT_RUN.fetch_add(1, Ordering::Relaxed);
         let started = Instant::now();
+        thread_local! {
+            static THREAD: Option<String> = std::fs::read_link("/proc/thread-self")
+                .ok()
+                .map(|thread| format!("/proc/{}", thread.display()));
+        }
+        let watched = Run {
+            started,
+            thread: THREAD.with(Clone::clone),
+            worked_before: None,
+            what,
+        };
         RUNS.lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .insert(run, (started, what));
+            .insert(run, watched);
         RunWatch { run, started }
     }
 
     /// The run is over: it stops being watched, and one that went past [`RUN_TIME_LIMIT`] fails the
     /// test.
     fn end(self) {
-        if let Some(message) = self.forget().and_then(|what| overdue(self.started, &what)) {
+        let ended = self.forget().map(|run| Run {
+            started: self.started,
+            ..run
+        });
+        if let Some(message) = ended.and_then(|run| run.overdue()) {
             panic!("{message}");
         }
     }
 
     /// Stops watching the run; answers what it was.
-    fn forget(&self) -> Option<String> {
+    fn forget(&self) -> Option<Run> {
         RUNS.lock()
             .unwrap_or_else(PoisonError::into_inner)
             .remove(&self.run)
-            .map(|(_, what)| what)
     }
 }
 
@@ -1286,17 +1316,40 @@ impl Drop for RunWatch {
     }
 }
 
-/// What the watchdog says about a run started at `started` that is past [`RUN_TIME_LIMIT`].
-fn overdue(started: Instant, what: &str) -> Option<String> {
-    let elapsed = started.elapsed();
-    (elapsed > RUN_TIME_LIMIT).then(|| {
-        format!(
-            "{what} has run for {:.2}s, past the {}s a run may take: most likely a loop that \
+impl Run {
+    /// The processor time its thread has had, from the first number (nanoseconds) of its `schedstat`.
+    fn thread_worked(&self) -> Option<Duration> {
+        let file = format!("{}/schedstat", self.thread.as_ref()?);
+        let nanoseconds = std::fs::read_to_string(file).ok()?;
+        let nanoseconds = nanoseconds.split(' ').next()?.parse().ok()?;
+        Some(Duration::from_nanos(nanoseconds))
+    }
+
+    /// What the watchdog says about a run past [`RUN_TIME_LIMIT`] or [`RUN_WAIT_LIMIT`].
+    fn overdue(&self) -> Option<String> {
+        let elapsed = self.started.elapsed();
+        if elapsed <= RUN_TIME_LIMIT {
+            return None;
+        }
+        let worked = match (self.worked_before, self.thread_worked()) {
+            (Some(before), Some(now)) => now.saturating_sub(before),
+            _ => elapsed,
+        };
+        let (taken, limit) = if worked > RUN_TIME_LIMIT {
+            (worked, RUN_TIME_LIMIT)
+        } else if elapsed > RUN_WAIT_LIMIT {
+            (elapsed, RUN_WAIT_LIMIT)
+        } else {
+            return None;
+        };
+        Some(format!(
+            "{} has run for {:.2}s, past the {}s a run may take: most likely a loop that \
              makes no calls, which the call budget can't stop.",
-            elapsed.as_secs_f64(),
-            RUN_TIME_LIMIT.as_secs()
-        )
-    })
+            self.what,
+            taken.as_secs_f64(),
+            limit.as_secs()
+        ))
+    }
 }
 
 fn watch_runs() {
@@ -1305,8 +1358,13 @@ fn watch_runs() {
         let overdue = RUNS
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .values()
-            .find_map(|(started, what)| overdue(*started, what))
+            .values_mut()
+            .find_map(|run| {
+                if run.worked_before.is_none() {
+                    run.worked_before = run.thread_worked();
+                }
+                run.overdue()
+            })
             .map(|message| format!("{message} Ending the test process."));
         if let Some(message) = overdue {
             let (written, wait) = std::sync::mpsc::channel();
@@ -3296,6 +3354,21 @@ mod tests {
             .checked_sub(RUN_TIME_LIMIT + Duration::from_millis(250))
             .expect("a clock 30s past its start");
         watch.end();
+    }
+
+    /// A run that got little of a busy machine's time is not past its limit; one that never ends is.
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn a_run_is_held_to_the_time_it_worked() {
+        let before = |time: Duration| Instant::now().checked_sub(time).expect("an older clock");
+        let watch = RunWatch::start("a starved run".into());
+        let mut run = watch.forget().expect("the run is watched");
+        run.worked_before = run.thread_worked();
+        assert!(run.worked_before.is_some());
+        run.started = before(RUN_TIME_LIMIT * 2);
+        assert_eq!(run.overdue(), None);
+        run.started = before(RUN_WAIT_LIMIT + Duration::from_secs(1));
+        assert!(run.overdue().is_some_and(|text| text.contains("601.")));
     }
 
     /// No case generated: a green test here would have checked nothing.

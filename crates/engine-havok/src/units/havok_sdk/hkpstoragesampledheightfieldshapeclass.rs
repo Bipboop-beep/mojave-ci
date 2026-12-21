@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The memory router (`0x00c8_5750`): its field `+0x10` is the allocator the block is freed through.
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
@@ -36,7 +37,7 @@ pub fn get_height_at_impl_00d49600(e: &mut Engine, this: Ptr, x: u32, z: u32) ->
     let index = rows.wrapping_sub(z).wrapping_mul(columns).wrapping_add(x);
     let entry = index.wrapping_add(index.wrapping_mul(2));
     let at = samples.wrapping_add(entry.wrapping_mul(4)).wrapping_add(8);
-    let sum = f64::from(e.mem.f32(at)) + f64::from(e.mem.f32(object + 0x6c));
+    let sum = (x87_step(f64::from(e.mem.f32(at))) + f64::from(e.mem.f32(object + 0x6c))).value();
     sum as f32
 }
 

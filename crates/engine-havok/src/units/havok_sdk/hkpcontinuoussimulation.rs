@@ -35,6 +35,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // Profiling.
 /// `TlsGetValue` (import slot).
@@ -1642,7 +1643,7 @@ pub fn hk_ls_backstep_and_freeze_entire_island(
             .set_u32(motion_state + 0x4c, x87_quiet_bits(time.to_bits()));
         let world = e.mem.u32(island + 0x18);
         let psi_time = e.call(WORLD_GET_CURRENT_PSI_TIME, &args![world]).f32();
-        let inverse = (1.0 / (psi_time as f64 - time as f64)) as f32;
+        let inverse = (x87_step(1.0) / (x87_step(psi_time as f64) - time as f64)).single();
         e.mem.set_f32(motion_state + 0x5c, inverse);
         i += 1;
     }
@@ -3007,9 +3008,13 @@ pub fn hkp_continuous_simulation_collide_internal(
             .set_u32(input + COLLISION_INPUT_STEP_INFO + 4 * k, word);
     }
     let world = e.get(this, HkpContinuousSimulation::world).addr();
-    let scaled = e.mem.f32(world + WORLD_VALUE_300) as f64 * e.mem.f32(step_info + 8) as f64;
+    let scaled = (x87_step(e.mem.f32(world + WORLD_VALUE_300) as f64)
+        * e.mem.f32(step_info + 8) as f64)
+        .value();
     e.mem.set_f32(world + WORLD_SCALED_2EC, scaled as f32);
-    let scaled = e.mem.i32(world + WORLD_INTEGER_2F4) as f64 * e.mem.f32(step_info + 12) as f64;
+    let scaled = (x87_step(e.mem.i32(world + WORLD_INTEGER_2F4) as f64)
+        * e.mem.f32(step_info + 12) as f64)
+        .value();
     e.mem.set_f32(world + WORLD_SCALED_2F0, scaled as f32);
     let world = e.get(this, HkpContinuousSimulation::world).addr();
     world_lock(e, world);

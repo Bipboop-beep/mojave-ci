@@ -16,6 +16,7 @@ use crate::units::havok_sdk::hkpsphereshape::{
     store_vec, sum3, unpckhps, Vec4, HALF_F32, PROFILE_SLOT, THREE_F32, TLS_GET_VALUE, ZERO_F32,
 };
 use crate::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 
 /// The CRT square root (`00ec6040`, argument in ST0, answers in ST0).
 const X87_SQRT: u32 = 0x00ec_6040;
@@ -48,9 +49,9 @@ pub fn fn_00cdb910(e: &mut Engine, this: Ptr, t: f32, vector_a: u32, vector_b: u
     let b = load_vec(e, vector_b);
     let d = sum3(mul(b, a));
     let t64 = f64::from(t);
-    let x = ((1.0 - t64) + t64 * f64::from(d)) as f32;
+    let x = ((x87_step(1.0) - t64) + x87_step(t64) * f64::from(d)).single();
     let half = e.mem.f64(HALF_F64);
-    let h = ((1.0 + f64::from(x)) * half) as f32;
+    let h = ((x87_step(1.0) + f64::from(x)) * half).single();
     if h <= 0.0 {
         e.call(OPPOSITE_DIRECTIONS, &args![this, vector_a]);
         return;
@@ -65,7 +66,7 @@ pub fn fn_00cdb910(e: &mut Engine, this: Ptr, t: f32, vector_a: u32, vector_b: u
         return;
     }
     let root = e.call(X87_SQRT, &args![f64::from(h)]).f64() as f32;
-    let factor = ((t64 * half) / f64::from(root)) as f32;
+    let factor = ((x87_step(t64) * half) / f64::from(root)).single();
     let scaled = mul(cross(a, b), splat(factor));
     let rotation = [scaled[0], scaled[1], scaled[2], root];
     let squares = mul(rotation, rotation);

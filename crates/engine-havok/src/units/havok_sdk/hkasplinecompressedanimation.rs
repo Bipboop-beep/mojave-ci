@@ -32,6 +32,7 @@ use crate::units::havok_sdk::hkpboxmotion::{add, mul, sub};
 use crate::units::havok_sdk::hkpsphereshape::{
     load_bits, load_vec, profile_record, store_bits, store_vec, Vec4, PROFILE_END,
 };
+use engine_core::x87::x87_step;
 
 /// Tables in the exe's data: the alignment and the size of an element of each kind, the
 /// decoder of one element of each kind (function pointers), the degree functions, the width
@@ -392,11 +393,14 @@ pub fn fn_00e33440(e: &mut Engine, time: f32, degree: i32, knots: u32, points: u
             frame[RIGHT + step] = (knot(e, degree - 1 + j) - time) as f32;
             frame[SAVED] = 0.0;
             for r in 0..step {
-                let sum = f64::from(frame[RIGHT + r + 1]) + f64::from(frame[LEFT + step - r]);
+                let sum = (x87_step(f64::from(frame[RIGHT + r + 1]))
+                    + f64::from(frame[LEFT + step - r]))
+                .value();
                 frame[TEMPORARY] = (f64::from(frame[BASIS + r]) / sum) as f32;
                 let temporary = f64::from(frame[TEMPORARY]);
-                frame[BASIS + r] =
-                    (f64::from(frame[RIGHT + r + 1]) * temporary + f64::from(frame[SAVED])) as f32;
+                frame[BASIS + r] = (x87_step(f64::from(frame[RIGHT + r + 1])) * temporary
+                    + f64::from(frame[SAVED]))
+                .single();
                 frame[SAVED] = (temporary * f64::from(frame[LEFT + step - r])) as f32;
             }
             frame[BASIS + step] = frame[SAVED];
@@ -639,15 +643,16 @@ pub fn fn_00e33a30(
                     let fraction = if kind == 0 {
                         let step = f64::from(e.mem.u8(data));
                         data = data.wrapping_add(1);
-                        step / 255.0
+                        (x87_step(step) / 255.0).value()
                     } else {
                         let step = f64::from(e.mem.u16(data));
                         data = data.wrapping_add(2);
-                        step / 65535.0
+                        (x87_step(step) / 65535.0).value()
                     };
                     let [minimum, maximum] = bounds[lane as usize];
-                    let value = ((f64::from(maximum) - f64::from(minimum)) * fraction
-                        + f64::from(minimum)) as f32;
+                    let value = ((x87_step(f64::from(maximum)) - f64::from(minimum)) * fraction
+                        + f64::from(minimum))
+                    .single();
                     e.mem.set_f32(target + 4 * lane, value);
                 }
                 for lane in 0..4u32 {
@@ -1312,7 +1317,10 @@ pub fn hka_spline_compressed_animation_get_block_and_time(
     let fraction = (f64::from(sum) * f64::from(e.mem.f32(this + 0x40))) as f32;
     e.mem.set_f32(fraction_out, fraction);
     let frames = e.mem.u32(this + 0x30).wrapping_sub(1);
-    let scaled = f64::from(fraction) * f64::from(e.mem.f32(this + 0x3c)) * f64::from(frames as i32);
+    let scaled = (x87_step(f64::from(fraction))
+        * f64::from(e.mem.f32(this + 0x3c))
+        * f64::from(frames as i32))
+    .value();
     e.mem.set_u8(byte_out, truncate(scaled) as u8);
     byte_out
 }

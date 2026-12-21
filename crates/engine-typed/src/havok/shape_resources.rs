@@ -10,6 +10,7 @@ use super::{
 use crate::crt::{low_byte, low_half};
 use crate::native::to_float;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
 layout! {
 
@@ -1447,7 +1448,7 @@ fn update_holder_in_frame(
             f64::from(to_stick[1]),
             f64::from(to_stick[2]),
         );
-        let squared = to_float((tx * tx + ty * ty) + tz * tz);
+        let squared = ((x87_step(tx) * tx + x87_step(ty) * ty) + x87_step(tz) * tz).single();
         let length = to_float(engine_core::typed_call!(
             crate::crt::FAMILY,
             0x00ec_6040,
@@ -1455,7 +1456,9 @@ fn update_holder_in_frame(
         ));
         if length > e.global::<f32>(ZERO_FLOAT) {
             let normal = [fld(e, me + 0x30), fld(e, me + 0x34), fld(e, me + 0x38)];
-            let along = to_float((normal[1] * ty + normal[0] * tx) + normal[2] * tz);
+            let along = ((x87_step(normal[1]) * ty + x87_step(normal[0]) * tx)
+                + x87_step(normal[2]) * tz)
+                .single();
             for lane in 0..3 {
                 let part = to_float(normal[lane] * f64::from(along));
                 force[lane] = to_float(f64::from(force[lane]) + f64::from(part));
@@ -1464,9 +1467,9 @@ fn update_holder_in_frame(
         FACTOR_FLOAT_MOVING
     };
     let factor_value = x87_quiet(e.mem.f32(factor_source));
-    let scaled = to_float(
-        (f64::from(factor_value) * e.global::<f64>(SPEED_FACTOR_DOUBLE)) * f64::from(step),
-    );
+    let scaled = ((x87_step(f64::from(factor_value)) * e.global::<f64>(SPEED_FACTOR_DOUBLE))
+        * f64::from(step))
+    .single();
     let decay = to_float(engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_ae6c,
@@ -1479,7 +1482,9 @@ fn update_holder_in_frame(
     }
     if gravity_flag != 0 {
         let zero_bits = e.mem.u32(ZERO_FLOAT);
-        let pull = to_float((-f64::from(step) * fld(e, GRAVITY_SCALE_A)) * fld(e, GRAVITY_SCALE_B));
+        let pull = ((-x87_step(f64::from(step)) * fld(e, GRAVITY_SCALE_A))
+            * fld(e, GRAVITY_SCALE_B))
+        .single();
         let pull = x87_quiet(pull);
         let gravity = [
             f32::from_bits(zero_bits),
@@ -1590,10 +1595,10 @@ fn update_neighbours(
             crate::cell_refs::tes::ni_point3_unitize_get_length(e, crate::word_as(away))
         );
         let distance = fld(e, me + 0x14);
-        if length > 0.0 && distance + distance > f64::from(length) {
-            let ratio = to_float(
-                (distance - f64::from(length)) / (distance * fld(e, NEIGHBOR_RANGE_SCALE)),
-            );
+        if length > 0.0 && (x87_step(distance) + distance).value() > f64::from(length) {
+            let ratio = ((x87_step(distance) - f64::from(length))
+                / (x87_step(distance) * fld(e, NEIGHBOR_RANGE_SCALE)))
+            .single();
             let mut ratio = x87_quiet(ratio);
             if f64::from(ratio) > e.global::<f64>(CLAMP_HIGH_DOUBLE) {
                 ratio = 1.0;
@@ -1608,10 +1613,10 @@ fn update_neighbours(
             }
             if stick_point_found {
                 let normal = [fld(e, me + 0x30), fld(e, me + 0x34), fld(e, me + 0x38)];
-                let along = to_float(
-                    (normal[1] * f64::from(pushed[1]) + f64::from(pushed[0]) * normal[0])
-                        + normal[2] * f64::from(pushed[2]),
-                );
+                let along = ((x87_step(normal[1]) * f64::from(pushed[1])
+                    + x87_step(f64::from(pushed[0])) * normal[0])
+                    + x87_step(normal[2]) * f64::from(pushed[2]))
+                .single();
                 for lane in 0..3 {
                     let part = to_float(normal[lane] * f64::from(along));
                     pushed[lane] = to_float(f64::from(pushed[lane]) - f64::from(part));
@@ -1648,9 +1653,9 @@ fn update_stick_force(e: &mut Engine, this: Ptr<BhkLiquidAction>, force: &mut [f
     let mut rotated = [0f32; 3];
     for (row, value) in (0u32..).zip(rotated.iter_mut()) {
         let first = matrix(e, row, 0) * scaled[0] + matrix(e, row, 1) * scaled[1];
-        *value = to_float(first + matrix(e, row, 2) * scaled[2]);
+        *value = (x87_step(first) + x87_step(matrix(e, row, 2)) * scaled[2]).single();
     }
-    let decayed = to_float(fld(e, me + 0x1c) * e.global::<f64>(STICK_DECAY_DOUBLE));
+    let decayed = (x87_step(fld(e, me + 0x1c)) * e.global::<f64>(STICK_DECAY_DOUBLE)).single();
     e.mem.set_f32(me + 0x1c, decayed);
     for lane in 0..3 {
         force[lane] = to_float(f64::from(rotated[lane]) + f64::from(force[lane]));

@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const DEFAULT_SCORE: u32 = 0x0102_1f44;
 
 #[allow(clippy::too_many_arguments)] // Preserve the upstream calling convention.
@@ -33,13 +34,13 @@ fn rate_body(
     }
     let (y, z) = (e.mem.f32(f + 0x44).abs(), e.mem.f32(f + 0x48).abs());
     let sum = crate::native::to_float(f64::from(z) + f64::from(y));
-    let mut score = crate::native::to_float(f64::from(sum) / (f64::from(x) + e.mem.f64(ONE)));
+    let mut score = (x87_step(f64::from(sum)) / (x87_step(f64::from(x)) + e.mem.f64(ONE))).single();
     let mass = crate::native::to_float(f64::from(
         engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(Ptr::<()>::new(body + 0xe0))); registers Ptr::<()>::new(body + 0xe0))
             .f32(),
     ));
     if e.mem.f32(gun + 0x30) < mass {
-        score = crate::native::to_float(f64::from(score) + e.mem.f64(TENTH));
+        score = (x87_step(f64::from(score)) + e.mem.f64(TENTH)).single();
     }
     if best_score < score {
         return None;

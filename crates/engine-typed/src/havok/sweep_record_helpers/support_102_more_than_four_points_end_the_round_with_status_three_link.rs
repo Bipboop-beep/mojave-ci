@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 
 const ONES: u32 = 0x010e_c7f0;
 
@@ -96,7 +97,7 @@ pub fn more_than_four_points_end_the_round_with_status_three(
                         x * y
                     }));
                     let bound = crate::native::to_float(epsilon as f64 * norm_squared as f64);
-                    let accepted = bound as f64 >= side as f64 * side as f64;
+                    let accepted = bound as f64 >= (x87_step(side as f64) * side as f64).value();
                     if !accepted {
                         e.mem.set_u32(status.addr(), 0);
                         return false;
@@ -184,7 +185,7 @@ pub fn more_than_four_points_end_the_round_with_status_three(
                     store_vec(e, out.addr(), unit);
                     let norm1 = v0[2].abs() + (v0[1].abs() + v0[0].abs());
                     let tiny: f64 = e.global(TINY);
-                    let t_value = crate::native::to_float(norm1 as f64 / (norm1 as f64 + norm1 as f64 + tiny));
+                    let t_value = (x87_step(norm1 as f64) / (x87_step(norm1 as f64) + norm1 as f64 + tiny)).single();
                     let ones = load_vec(e, ONES);
                     let first_points = e.mem.u32(t + 0x60);
                     let a0 = load_vec(e, first_points);

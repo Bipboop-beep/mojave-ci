@@ -10,6 +10,7 @@ use crate::havok::simple_contacts::hkpsimulation_service::release_world_lock;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 type Vec4 = [f32; 4];
 
 const ABORT_FLAG: u32 = 0x0126_9200;
@@ -78,7 +79,7 @@ fn sweep_time_of_impact(e: &mut Engine, pass: AgentPass, body: u32, frame: u32) 
     if smallest_axis < axis_length && f64::from(cosine) < largest_cosine {
         let step = x87_quiet(e.mem.f32(info + 8));
         let saved_step_bits = x87_quiet_bits(e.mem.u32(info + 8));
-        let scaled = crate::native::to_float(f64::from(step) * e.mem.f64(SWEEP_TIME_SCALE));
+        let scaled = (x87_step(f64::from(step)) * e.mem.f64(SWEEP_TIME_SCALE)).single();
         e.mem.set_f32(info + 8, scaled);
         let limits = e.mem.u32(info + 0x60);
         let saved_first_bits = x87_quiet_bits(e.mem.u32(limits + 4));
@@ -87,10 +88,10 @@ fn sweep_time_of_impact(e: &mut Engine, pass: AgentPass, body: u32, frame: u32) 
         let limits = e.mem.u32(info + 0x60);
         e.mem.set_f32(limits + 8, scaled);
 
-        let target = crate::native::to_float(
-            (f64::from(along) - f64::from(scaled) * e.mem.f64(SWEEP_DISTANCE_SCALE))
-                / f64::from(distance),
-        );
+        let target = ((x87_step(f64::from(along))
+            - x87_step(f64::from(scaled)) * e.mem.f64(SWEEP_DISTANCE_SCALE))
+            / f64::from(distance))
+        .single();
         let target = if target > 0.0 { target } else { 0.0 };
         let first_angle = crate::native::to_float(engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_0c40, crate::havok::runtime_helpers::support_90_small_magnitudes_call_the_library_and_large_ones_clamp_object::small_magnitudes_call_the_library_and_large_ones_clamp(e, crate::word_as(cosine)); registers cosine).st0);
         let second_angle = engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_0c40, crate::havok::runtime_helpers::support_90_small_magnitudes_call_the_library_and_large_ones_clamp_object::small_magnitudes_call_the_library_and_large_ones_clamp(e, crate::word_as(target)); registers target).st0;

@@ -22,6 +22,7 @@ use crate::units::havok_sdk::hkadeltacompressedanimation::profile_record as prof
 use crate::units::havok_sdk::hkp3axissweep::MEMORY_ROUTER;
 use crate::units::havok_sdk::hkpbvagent::profile_start_record;
 use crate::units::havok_sdk::hkpsphereshape::{profile_record, PROFILE_END};
+use engine_core::x87::x87_step;
 
 /// `_decompress` (`00e300b0`, usercall: `EAX` = destination, cdecl stack arguments).
 const DECOMPRESS: u32 = 0x00e3_00b0;
@@ -163,7 +164,8 @@ pub fn sample_partial_with_data_chunks(
             for row in 0..count {
                 let low = f64::from(e.mem.f32(cell(table, row, block_size, column)));
                 let high = f64::from(e.mem.f32(cell(table, row, block_size, column) + 4));
-                let value = (high * f64::from(time) + low * f64::from(rest)) as f32;
+                let value =
+                    (x87_step(high) * f64::from(time) + x87_step(low) * f64::from(rest)).single();
                 e.mem
                     .set_f32(result.wrapping_add(row.wrapping_mul(4)), value);
             }
@@ -181,7 +183,7 @@ pub fn sample_partial_with_data_chunks(
             for row in 0..count {
                 let high = f64::from(e.mem.f32(cell(table, row, block_size, 0)));
                 let at = result.wrapping_add(row.wrapping_mul(4));
-                let value = (high * f64::from(time) + f64::from(e.mem.f32(at))) as f32;
+                let value = (x87_step(high) * f64::from(time) + f64::from(e.mem.f32(at))).single();
                 e.mem.set_f32(at, value);
             }
         }
@@ -750,7 +752,9 @@ pub fn decompress(
             let unit = 1u32 << (width & 31);
             e.mem.set_u32(parameters, width);
             let negated = -f64::from(f32::from_bits(minimum));
-            let value = (negated * f64::from(unit as i32)) / f64::from(f32::from_bits(range));
+            let value = ((x87_step(negated) * f64::from(unit as i32))
+                / f64::from(f32::from_bits(range)))
+            .value();
             let mut quantised = fistp_truncate_low(value);
             e.mem.set_u32(parameters + 4, quantised);
             if quantised == unit {
@@ -1035,7 +1039,7 @@ pub fn hka_wavelet_compressed_animation_sample_partial_tracks(
                 let this_value = f64::from(x87_quiet(
                     e.mem.f32(source.wrapping_add(index.wrapping_mul(4))),
                 ));
-                let value = (next * delta + this_value * rest) as f32;
+                let value = (x87_step(next) * delta + x87_step(this_value) * rest).single();
                 e.mem
                     .set_f32(result.wrapping_add(row.wrapping_mul(4)), value);
                 index = index.wrapping_add(e.mem.u32(t + 0x2c));
@@ -1086,7 +1090,7 @@ pub fn hka_wavelet_compressed_animation_sample_partial_tracks(
                 ));
                 let at = result.wrapping_add(row.wrapping_mul(4));
                 let sum = f64::from(x87_quiet(e.mem.f32(at)));
-                e.mem.set_f32(at, (value * delta + sum) as f32);
+                e.mem.set_f32(at, (x87_step(value) * delta + sum).single());
                 index = index.wrapping_add(e.mem.u32(t + 0x2c));
             }
             if second != table {

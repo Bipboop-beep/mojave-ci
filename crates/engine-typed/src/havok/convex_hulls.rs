@@ -13,6 +13,7 @@ use super::sdk::{
 use crate::native::to_float;
 use engine_core::estimate::rcp as rcp_estimate;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 layout! {
 
 
@@ -371,10 +372,10 @@ fn build_domain_grid(e: &mut Engine, implementation: u32, points: u32, count: i3
                 Some(0x00d8_17a8),
             );
         }
-        if fld(high[lane]) - fld(low[lane]) < minimum_width {
-            let middle = to_float((fld(high[lane]) + fld(low[lane])) * half);
+        if (x87_step(fld(high[lane])) - fld(low[lane])).value() < minimum_width {
+            let middle = ((x87_step(fld(high[lane])) + fld(low[lane])) * half).single();
             let lowest = x87_quiet(low[lane]);
-            let below = to_float(fld(middle) - minimum_width);
+            let below = (x87_step(fld(middle)) - minimum_width).single();
             let new_low = if fld(below) > fld(lowest) {
                 lowest
             } else {
@@ -382,7 +383,7 @@ fn build_domain_grid(e: &mut Engine, implementation: u32, points: u32, count: i3
             };
             low[lane] = x87_quiet(new_low);
             let highest = x87_quiet(high[lane]);
-            let above = to_float(fld(middle) + minimum_width);
+            let above = (x87_step(fld(middle)) + minimum_width).single();
             let new_high = if fld(above) < fld(highest) {
                 highest
             } else {
@@ -1231,14 +1232,14 @@ fn mass_properties_solid(e: &mut Engine, implementation: u32, frame: u32) {
         let (bx, by, bz) = (fld(b[0]), fld(b[1]), fld(b[2]));
         let (cx, cy, cz) = (fld(c[0]), fld(c[1]), fld(c[2]));
         let d = fld(determinant);
-        let twice = |value: f64| value + value;
+        let twice = |value: f64| (x87_step(value) + value).value();
 
         let t = cx * bx + bx * ax;
         let t = t + cx * ax;
         let t = ax * ax + t;
         let t = t + bx * bx;
         let t = t + cx * cx;
-        first_moments[0] = to_float(d * t + fld(first_moments[0]));
+        first_moments[0] = (x87_step(d) * t + fld(first_moments[0])).single();
 
         let t = cz * by + bz * ay;
         let t = t + az * cy;
@@ -1248,14 +1249,14 @@ fn mass_properties_solid(e: &mut Engine, implementation: u32, frame: u32) {
         let t = t + twice(az * ay);
         let t = t + twice(by * bz);
         let t = t + twice(cy * cz);
-        second_moments[0] = to_float(t * d + fld(second_moments[0]));
+        second_moments[0] = (x87_step(t) * d + fld(second_moments[0])).single();
 
         let t = ay * by + cy * by;
         let t = t + cy * ay;
         let t = t + ay * ay;
         let t = t + by * by;
         let t = t + cy * cy;
-        first_moments[1] = to_float(t * d + fld(first_moments[1]));
+        first_moments[1] = (x87_step(t) * d + fld(first_moments[1])).single();
 
         let t = az * bx + bz * cx;
         let t = t + cz * ax;
@@ -1265,14 +1266,14 @@ fn mass_properties_solid(e: &mut Engine, implementation: u32, frame: u32) {
         let t = t + twice(az * ax);
         let t = t + twice(bz * bx);
         let t = t + twice(cz * cx);
-        second_moments[1] = to_float(t * d + fld(second_moments[1]));
+        second_moments[1] = (x87_step(t) * d + fld(second_moments[1])).single();
 
         let t = bz * cz + az * bz;
         let t = t + cz * az;
         let t = t + az * az;
         let t = t + bz * bz;
         let t = t + cz * cz;
-        first_moments[2] = to_float(t * d + fld(first_moments[2]));
+        first_moments[2] = (x87_step(t) * d + fld(first_moments[2])).single();
 
         let t = cy * bx + by * ax;
         let t = t + ay * cx;
@@ -1282,16 +1283,17 @@ fn mass_properties_solid(e: &mut Engine, implementation: u32, frame: u32) {
         let t = two * (ax * ay) + t;
         let t = two * (bx * by) + t;
         let t = t + two * (cx * cy);
-        second_moments[2] = to_float(t * d + fld(second_moments[2]));
+        second_moments[2] = (x87_step(t) * d + fld(second_moments[2])).single();
         triangle = e.mem.u32(triangle);
     }
     let volume_sum = fld(total_volume);
-    let reciprocal = to_float(1.0 / (e.global::<f64>(REFERENCE_SCALE_DOUBLE) * volume_sum));
-    let half_area = fld(total_area) * e.global::<f64>(HALF_DOUBLE);
+    let reciprocal =
+        (x87_step(1.0) / (x87_step(e.global::<f64>(REFERENCE_SCALE_DOUBLE)) * volume_sum)).single();
+    let half_area = (x87_step(fld(total_area)) * e.global::<f64>(HALF_DOUBLE)).value();
     let new_centre = add(mul(splat(reciprocal), centre_sum), centroid);
     e.mem.set_f32(implementation + 0x1a4, to_float(half_area));
     store_vec(e, implementation + 0x150, new_centre);
-    let volume = to_float(volume_sum / e.global::<f64>(VOLUME_DIVISOR));
+    let volume = (x87_step(volume_sum) / e.global::<f64>(VOLUME_DIVISOR)).single();
     e.mem.set_f32(implementation + 0x1a0, volume);
     if !(fld(volume) > f64::from(e.mem.f32(PLANE_EPSILON))) {
         engine_core::typed_call!(
@@ -1312,8 +1314,9 @@ fn mass_properties_solid(e: &mut Engine, implementation: u32, frame: u32) {
         return;
     }
     let delta = sub(new_centre, centroid);
-    let tenth = to_float(1.0 / (volume_sum * e.global::<f64>(MOMENT_TEN)));
-    let twentieth = to_float(1.0 / (volume_sum * e.global::<f64>(MOMENT_TWENTY)));
+    let tenth = (x87_step(1.0) / (x87_step(volume_sum) * e.global::<f64>(MOMENT_TEN))).single();
+    let twentieth =
+        (x87_step(1.0) / (x87_step(volume_sum) * e.global::<f64>(MOMENT_TWENTY))).single();
     let first = mul(splat(tenth), first_moments);
     let (m88, m84, m80) = (fld(first[2]), fld(first[1]), fld(first[0]));
     let second = mul(splat(twentieth), second_moments);
@@ -2567,13 +2570,13 @@ pub fn cached_bounding_box(
         let extent = sub(high, low);
         let squares = mul(extent, extent);
         let length = sum3(squares).sqrt();
-        let step = to_float((fld(margin) * half_double) * fld(length));
+        let step = ((x87_step(fld(margin)) * half_double) * fld(length)).single();
         let spread = [step, step, step, e.mem.f32(ZERO_F32)];
         low = sub(low, spread);
         high = add(spread, high);
     }
     if scale != 1.0 {
-        let half_scale = to_float(half_double * fld(scale));
+        let half_scale = (x87_step(half_double) * fld(scale)).single();
         let extent = sub(high, low);
         let reach = mul(splat(half_scale), extent);
         let centre = mul(splat(e.mem.f32(HALF_FLOAT)), add(high, low));
@@ -4257,7 +4260,7 @@ pub fn cluster_cells(
     radius: f32,
 ) {
     let margin: f64 = e.global(WIDTH_MARGIN_DOUBLE);
-    let sum = to_float(fld(radius) + fld(radius) + margin);
+    let sum = (x87_step(fld(radius)) + fld(radius) + margin).single();
     let width = if fld(sum) < margin {
         x87_quiet(e.global::<f32>(WIDTH_MINIMUM_FLOAT))
     } else {
@@ -4265,7 +4268,7 @@ pub fn cluster_cells(
     };
     let squared = to_float(fld(width) * fld(width));
     let half_double: f64 = e.global(HALF_DOUBLE);
-    let extent = to_float((-fld(width)) * half_double);
+    let extent = ((-x87_step(fld(width))) * half_double).single();
     let half_float = e.mem.f32(HALF_FLOAT);
     e.with_stack(0x20, |e, block| {
         let centres = block.addr();
@@ -4388,8 +4391,7 @@ pub fn cluster_cells(
                                                     centre_block); inline);
                                                 reference = x87_quiet(e.mem.f32(found.addr()));
                                             }
-                                            let scaled = fld(reference)
-                                                * e.global::<f64>(REFERENCE_SCALE_DOUBLE);
+                                            let scaled = (x87_step(fld(reference)) * e.global::<f64>(REFERENCE_SCALE_DOUBLE)).value();
                                             if scaled < fld(distance) {
                                                 walk = e.mem.i32(candidates + 4);
                                             }
@@ -6265,7 +6267,7 @@ pub fn impl_get_oriented_rectangle(
                 let plane = e.mem.u32(implementation + 0x54).wrapping_add(index << 4);
                 let product =
                     typed_call!(crate::havok::FAMILY, 0x00d7_f090, crate::havok::convex_hulls::smallest_rectangle(e, this, Ptr::new(plane), Ptr::new(sizes), Ptr::new(frame)); inline);
-                let volume = to_float((fld(e.mem.f32(high)) - fld(e.mem.f32(low))) * fld(product));
+                let volume = ((x87_step(fld(e.mem.f32(high))) - fld(e.mem.f32(low))) * fld(product)).single();
                 if fld(volume) < fld(best_volume) {
                     best_width = width;
                     copy_vec(e, sizes, size_out.addr());
@@ -6280,7 +6282,7 @@ pub fn impl_get_oriented_rectangle(
         }
     });
     let half: f64 = e.global(HALF_DOUBLE);
-    let third = to_float(fld(e.mem.f32(size_out.addr() + 8)) * half);
+    let third = (x87_step(fld(e.mem.f32(size_out.addr() + 8))) * half).single();
     e.mem.set_f32(size_out.addr() + 8, third);
     let negated = -x87_quiet(e.mem.f32(size_out.addr() + 8));
     let axis = load_vec(e, frame_out.addr() + 0x20);

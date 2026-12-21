@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 type Vec4 = [f32; 4];
 
 const SEMI_CURRENT: u32 = esp(0x10);
@@ -243,10 +244,8 @@ pub fn hkp_primitive_drawer_display_arrow(
         let rotated = rotate_by_quaternion(e, quaternion, direction_vector);
         store_vec(e, f + ROTATED, rotated);
         let head_scale: f64 = e.global(ARROW_HEAD_SCALE);
-        e.mem.set_f32(
-            f + SCALE,
-            crate::native::to_float(negated_length * head_scale),
-        );
+        e.mem
+            .set_f32(f + SCALE, (x87_step(negated_length) * head_scale).single());
         copy_quiet(e, f + SCALE, f + SCALE_COPY);
         let scale = e.mem.f32(f + SCALE_COPY);
         let end = load_vec(e, f + END);

@@ -4,6 +4,7 @@ use super::components::{
     component_push_word_with, component_release_array_2, component_release_reference,
 };
 use crate::native::Real;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 pub(super) fn component_havok_allocate(e: &mut Engine, size: u32) -> u32 {
@@ -3433,7 +3434,8 @@ pub fn sample_stored_height(e: &mut Engine, this: Ptr, x: u32, z: u32) -> f32 {
     let at = samples
         .wrapping_add(entry.wrapping_mul(STRIDE_2))
         .wrapping_add(STEP);
-    let sum = f64::from(e.mem.f32(at)) + f64::from(e.mem.f32(object + FIELD_6C));
+    let sum =
+        (x87_step(f64::from(e.mem.f32(at))) + f64::from(e.mem.f32(object + FIELD_6C))).value();
     crate::native::to_float(sum)
 }
 

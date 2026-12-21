@@ -781,6 +781,68 @@ pub fn x87_store32(value: f64) -> u32 {
     (value as f32).to_bits()
 }
 
+/// A value on the x87 stack whose `+ - * /` round as the exe's instructions do: every step at the
+/// precision and rounding of the control word ([`x87_add`] and the others), so that a sum of products
+/// reads like one. Made by [`x87_step`]; a plain `f64` beside it is an operand, exact as `FLD` loads it.
+#[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
+pub struct X87Step(f64);
+
+/// Starts x87 arithmetic at `value`: `(x87_step(a) * b + c).single()` is `FLD a; FMUL b; FADD c;
+/// FSTP dword`, three roundings where the plain `f64` expression has one.
+#[inline]
+pub fn x87_step(value: impl Into<X87Step>) -> X87Step {
+    value.into()
+}
+
+impl X87Step {
+    /// What is on the stack.
+    #[inline]
+    pub fn value(self) -> f64 {
+        self.0
+    }
+
+    /// `FSTP dword`: rounded to a float.
+    #[inline]
+    pub fn single(self) -> f32 {
+        f32::from_bits(x87_store32(self.0))
+    }
+}
+
+impl From<f64> for X87Step {
+    #[inline]
+    fn from(value: f64) -> X87Step {
+        X87Step(value)
+    }
+}
+
+impl std::ops::Neg for X87Step {
+    type Output = X87Step;
+    /// `FCHS`: the sign flipped, a NaN's too.
+    #[inline]
+    fn neg(self) -> X87Step {
+        X87Step(-self.0)
+    }
+}
+
+macro_rules! x87_step_operators {
+    ($($operator:ident $method:ident $step:ident;)*) => {$(
+        impl<T: Into<X87Step>> std::ops::$operator<T> for X87Step {
+            type Output = X87Step;
+            #[inline]
+            fn $method(self, other: T) -> X87Step {
+                X87Step($step(self.0, other.into().0))
+            }
+        }
+    )*};
+}
+
+x87_step_operators! {
+    Add add x87_add;
+    Sub sub x87_sub;
+    Mul mul x87_mul;
+    Div div x87_div;
+}
+
 /// `FLD dword a; FMUL dword b; FSTP dword` (`b` a memory operand): the product of two floats as the
 /// exe stores it, as its bits; [`x87_mul`] of [`x87_load32`] and [`x87_m32`], then [`x87_store32`].
 ///
@@ -3056,5 +3118,20 @@ mod tests {
             "the out-of-range sine's reset lost the flag"
         );
         x87_set_precision_flag(false);
+    }
+
+    #[test]
+    fn steps_round_one_by_one() {
+        let (a, b, c) = (-0.73f32, 0.69f32, 0.53f32);
+        let [wide, main] = [0x027f, 0x007f].map(|word| {
+            let before = control_word();
+            set_control_word(word);
+            let sum = (x87_step(f64::from(a)) * f64::from(b) + f64::from(c)).single();
+            set_control_word(before);
+            sum
+        });
+        assert_eq!(wide, (f64::from(a) * f64::from(b) + f64::from(c)) as f32);
+        assert_eq!(main, a * b + c);
+        assert_ne!(wide, main);
     }
 }

@@ -3,6 +3,7 @@ use super::components::{
     component_new_limits_data, component_release_semaphore,
 };
 use super::wheel_constraint::bump as component_count_up;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 pub(super) fn component_havok_allocator(e: &mut Engine) -> u32 {
@@ -2726,8 +2727,8 @@ pub fn hkp_inertia_tensor_computer_compute_sphere_surface_mass_properties(
     let factor = e.mem.f64(SPHERE_VOLUME_FACTOR);
     let r = f64::from(radius);
     let t = f64::from(inner);
-    let outer_volume = crate::native::to_float(((r * factor) * r) * r);
-    let inner_volume = crate::native::to_float(((factor * t) * t) * t);
+    let outer_volume = (((x87_step(r) * factor) * r) * r).single();
+    let inner_volume = (((x87_step(factor) * t) * t) * t).single();
     e.with_stack(FRAME_BYTES, |e, frame| {
         let (outer, hollow) = (frame.addr(), frame.addr() + FIELD_50);
         engine_core::typed_call!(
@@ -2749,9 +2750,7 @@ pub fn hkp_inertia_tensor_computer_compute_sphere_surface_mass_properties(
                 crate::word_as(Ptr::<()>::new(hollow))
             ); inline);
         component_subtract_record(e, outer, hollow, out);
-        let scale = crate::native::to_float(
-            f64::from(mass) / (f64::from(outer_volume) - f64::from(inner_volume)),
-        );
+        let scale = (x87_step(f64::from(mass)) / (x87_step(f64::from(outer_volume)) - f64::from(inner_volume))).single();
         e.inline_helper().call(0x00ce_bfd0, &args![Ptr::<()>::new(out), scale]);
     });
     0

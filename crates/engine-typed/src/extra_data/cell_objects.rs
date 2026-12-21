@@ -56,28 +56,6 @@ fn pointer_init(e: &mut Engine, slot: u32) {
     e.mem.set_u32(slot, 0);
 }
 
-/// A `NiPointer` slot assigned null (`0066b0d0` with 0), done in place: what it held is
-/// released, then it is zero.
-fn pointer_clear(e: &mut Engine, slot: u32) {
-    if e.mem.u32(slot) != 0 {
-        pointer_release(e, slot);
-    }
-    e.mem.set_u32(slot, 0);
-}
-
-/// The release of a `NiPointer` slot (`0045cec0`), done in place as the family does it: the held
-/// object's reference count down (`004019a0`), and at zero its delete through slot 4.
-fn pointer_release(e: &mut Engine, slot: u32) {
-    let held = e.mem.u32(slot);
-    if held != 0 {
-        let count = e.mem.u32(held.wrapping_add(4)).wrapping_sub(1);
-        e.mem.set_u32(held.wrapping_add(4), count);
-        if count == 0 {
-            e.vcall(held, 4, &args![]);
-        }
-    }
-}
-
 /// The shape every one-field extra data constructor here has: the base constructor with the type,
 /// the class vtable, then the field at +0xc. Returns `this`.
 fn construct_one_field(e: &mut Engine, this: u32, kind: u8, vtable: u32, field: u32) -> u32 {
@@ -238,10 +216,26 @@ pub fn fn_0040eda0(e: &mut Engine, this: u32, world: u32) -> u32 {
 /// releases the two slots (+0x10 first), then the `BSExtraData` base.
 pub fn fn_0040ee70(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, EXTRA_HAVOK_VTABLE);
-    pointer_clear(e, this.wrapping_add(0x10));
-    pointer_clear(e, this.wrapping_add(0xc));
-    pointer_release(e, this.wrapping_add(0x10));
-    pointer_release(e, this.wrapping_add(0xc));
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(e, Ptr::new(this.wrapping_add(0x10)), Ptr::NULL)
+    );
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(e, Ptr::new(this.wrapping_add(0xc)), Ptr::NULL)
+    );
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, Ptr::new(this.wrapping_add(0x10)))
+    );
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, Ptr::new(this.wrapping_add(0xc)))
+    );
     base_destruct(e, this);
 }
 
@@ -312,8 +306,16 @@ pub fn fn_0040f5f0(e: &mut Engine, this: u32) {
 /// it, then the `BSExtraData` base.
 pub fn fn_0040ed30(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, EXTRA_CELL_3D_VTABLE);
-    pointer_clear(e, this.wrapping_add(0xc));
-    pointer_release(e, this.wrapping_add(0xc));
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(e, Ptr::new(this.wrapping_add(0xc)), Ptr::NULL)
+    );
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, Ptr::new(this.wrapping_add(0xc)))
+    );
     base_destruct(e, this);
 }
 
@@ -442,8 +444,16 @@ pub fn fn_0040f440(e: &mut Engine, this: u32, first: u32, second: u32) -> u32 {
 pub fn fn_0040f500(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, EXTRA_CELL_CANOPY_SHADOW_MASK_VTABLE);
     e.mem.set_u32(this.wrapping_add(0xc), 0);
-    pointer_clear(e, this.wrapping_add(0x10));
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(e, Ptr::new(this.wrapping_add(0x10)), Ptr::NULL)
+    );
     e.mem.set_u32(this.wrapping_add(0x18), 0);
-    pointer_release(e, this.wrapping_add(0x10));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, Ptr::new(this.wrapping_add(0x10)))
+    );
     base_destruct(e, this);
 }

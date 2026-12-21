@@ -14,6 +14,7 @@ use super::FAMILY;
 use crate::native::to_float;
 use engine_core::ptr::Ptr;
 use engine_core::sse;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_div, x87_load32, x87_quiet, x87_store32};
 use engine_core::{typed_call, Engine};
 
@@ -337,10 +338,10 @@ fn cast_ray_against_capsule(
         e.global::<f32>(MINUS_ONE)
     } else {
         let parameter = f64::from(x87_quiet(e.mem.f32(parameter_address)));
-        let quotient = to_float(
-            (f64::from(radius) * f64::from(radius) - f64::from(distance_squared))
-                / f64::from(perpendicular_squared),
-        );
+        let quotient = ((x87_step(f64::from(radius)) * f64::from(radius)
+            - f64::from(distance_squared))
+            / f64::from(perpendicular_squared))
+        .single();
         let root = to_float(typed_call!(
             crate::crt::FAMILY,
             0x00ec_6040,
