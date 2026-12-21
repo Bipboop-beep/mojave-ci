@@ -1,5 +1,6 @@
 use super::HkpMoppRayBundleVirtualMachine;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 const ONE_FLOAT: u32 = 0x0101_2068;
 
 const SCALE_DOUBLE: u32 = 0x010d_5198;
@@ -64,7 +65,7 @@ pub fn query_ray_bundle(
     // 1 / scale through the x87 stack (a double, then stored as a float).
     let inverse = crate::native::to_float(1.0f64 / f64::from(scale));
     st(e, this_addr + 0x20, splat(inverse.to_bits()));
-    let step = crate::native::to_float(f64::from(scale) * e.mem.f64(SCALE_DOUBLE));
+    let step = (x87_step(f64::from(scale)) * e.mem.f64(SCALE_DOUBLE)).single();
     let step_vec = splat(step.to_bits());
     let origin = ld(e, info.addr() + 0x10);
     let origin_x = shufps(origin, 0x00);

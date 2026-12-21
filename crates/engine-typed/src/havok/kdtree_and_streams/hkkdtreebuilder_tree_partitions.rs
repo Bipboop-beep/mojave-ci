@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const FALLBACK_MESSAGE: u32 = 0x010d_a240;
 
 const REPORT_SINK: u32 = 0x0126_8360;
@@ -594,7 +595,7 @@ pub fn split_tree_entries(
             let face_area = widen(e.mem.f32(s+0xe0+4*axis));
             // Each candidate moves one strip from the right box to the left.
             // Both areas are stored as floats before weighting by the counts.
-            let mut right_area = crate::native::to_float(step_area*bins+face_area);
+            let mut right_area = (x87_step(step_area) * bins + face_area).single();
             let mut left_area = crate::native::to_float(face_area);
             for bin in 0..7u32 {
                 let offset = 4*axis + 0x10*bin;
@@ -605,7 +606,7 @@ pub fn split_tree_entries(
                 e.mem.set_i32(s+0xdc,right);
                 e.mem.set_f32(s+0x74,left_area);
                 e.mem.set_f32(s+0x6c,right_area);
-                let cost=crate::native::to_float(f64::from(left)*f64::from(left_area)+f64::from(right)*f64::from(right_area));
+                let cost=(x87_step(f64::from(left)) * f64::from(left_area) + x87_step(f64::from(right)) * f64::from(right_area)).single();
                 e.mem.set_f32(s+0xac,cost);
                 let allowed=(left>0 && right>0) || (wide && mask_bits & axis_bits[axis as usize]!=0);
                 if allowed && cost < e.mem.f32(s+0xb8) {

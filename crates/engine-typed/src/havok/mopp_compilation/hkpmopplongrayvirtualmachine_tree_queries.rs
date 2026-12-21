@@ -405,14 +405,14 @@ fn run_bounds(e: &mut Engine, segment: u32, frame: u32, axis: u32, low: f32, hig
     let other = lanes(e, frame + FRAME_BODY);
     let start_high = crate::native::to_float(wide(start) - wide(high));
     let end_high = crate::native::to_float(wide(end) - wide(high));
-    if 0.0 > wide(end_high) * wide(start_high) {
+    if 0.0 > (x87_step(wide(end_high)) * wide(start_high)).value() {
         let t = crossing(start_high, end_high);
         let clipped = blend(e, t, point, other);
         store_lanes(e, segment + 0x10 - 0x10 * falling, clipped);
     }
     let start_low = crate::native::to_float(wide(start) - wide(low));
     let end_low = crate::native::to_float(wide(end) - wide(low));
-    if wide(end_low) * wide(start_low) < 0.0 {
+    if (x87_step(wide(end_low)) * wide(start_low)).value() < 0.0 {
         let t = crossing(start_low, end_low);
         let clipped = blend(e, t, point, other);
         store_lanes(e, segment + 0x10 * falling, clipped);
@@ -458,7 +458,7 @@ fn run_split(
     let zero = e.mem.f64(ZERO_DOUBLE);
     let one: f32 = 1.0;
     if end_high > start_high {
-        if wide(end_high) * wide(start_high) < zero {
+        if (x87_step(wide(end_high)) * wide(start_high)).value() < zero {
             let t = crossing(start_high, end_high);
             let clipped = blend(e, t, point, other);
             store_lanes(e, ray + 0x10, clipped);
@@ -472,7 +472,7 @@ fn run_split(
             chunk,
         );
 
-        if wide(end_low) * wide(start_low) < zero {
+        if (x87_step(wide(end_low)) * wide(start_low)).value() < zero {
             let t = crossing(start_low, end_low);
             let (a, b) = (lanes(e, segment), lanes(e, segment + 0x10));
             let clipped = blend(e, t, a, b);
@@ -488,7 +488,7 @@ fn run_split(
         }
         Some(second)
     } else {
-        if wide(end_low) * wide(start_low) < zero {
+        if (x87_step(wide(end_low)) * wide(start_low)).value() < zero {
             let t = crossing(start_low, end_low);
             let clipped = blend(e, t, point, other);
             store_lanes(e, ray + 0x10, clipped);
@@ -502,7 +502,7 @@ fn run_split(
             chunk,
         );
 
-        if wide(end_high) * wide(start_high) < zero {
+        if (x87_step(wide(end_high)) * wide(start_high)).value() < zero {
             let t = crossing(start_high, end_high);
             let (a, b) = (lanes(e, segment), lanes(e, segment + 0x10));
             let clipped = blend(e, t, a, b);
@@ -590,7 +590,7 @@ fn copy_words(e: &mut Engine, to: u32, from: u32, len: u32) {
 }
 
 fn crossing(a: f32, b: f32) -> f32 {
-    crate::native::to_float(wide(a) / (wide(a) - wide(b)))
+    (x87_step(wide(a)) / (x87_step(wide(a)) - wide(b))).single()
 }
 
 fn lanes(e: &Engine, at: u32) -> [f32; 4] {

@@ -3058,7 +3058,9 @@ pub fn diagonalize_symmetric_matrix(e: &mut Engine, matrix: Ptr, out: Ptr) {
     }
     let one = e.mem.f64(ONE_D);
     for _ in 0..5 {
-        let square = |e: &Engine, offset: u32| rounded(load(e, m + offset) * load(e, m + offset));
+        let square = |e: &Engine, offset: u32| {
+            rounded((x87_step(load(e, m + offset)) * load(e, m + offset)).value())
+        };
         let (mut best, mut p, mut q) = (square(e, 4), 0u32, 1u32);
         let second = square(e, 8);
         if best < second {
@@ -3078,7 +3080,9 @@ pub fn diagonalize_symmetric_matrix(e: &mut Engine, matrix: Ptr, out: Ptr) {
         let diagonal_q = load(e, m + q * 20);
         let diagonal_p = load(e, m + p * 20);
         let off_diagonal = load(e, m + (p + 4 * q) * 4);
-        let theta = rounded((diagonal_q - diagonal_p) / (off_diagonal + off_diagonal));
+        let theta = rounded(
+            ((x87_step(diagonal_q) - diagonal_p) / (x87_step(off_diagonal) + off_diagonal)).value(),
+        );
         let sign = if theta > 0.0 {
             1.0
         } else {

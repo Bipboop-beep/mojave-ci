@@ -1,5 +1,6 @@
 use super::HkgpConvexHullImpl;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 fn fld(value: f32) -> f64 {
     f64::from(super::quiet(value))
 }
@@ -62,7 +63,7 @@ fn grid_coordinate(e: &mut Engine, limits: &GridLimits, value: f32) -> i32 {
     } else {
         (super::quiet(e.mem.f32(HALF_FLOAT)), m)
     };
-    let sum = fld(rounding) + fld(base);
+    let sum = (x87_step(fld(rounding)) + fld(base)).value();
     engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,sum); registers sum).i32()
 }
 
@@ -285,10 +286,11 @@ fn visit_sort_weights(e: &mut Engine, data: u32, low: i32, high: i32, _extra: u3
         let mut left = low;
         let mut right = high;
         loop {
-            while (fld(e.mem.f32(record(left) + 8)) - pivot) * minus_one > 0.0 {
+            while ((x87_step(fld(e.mem.f32(record(left) + 8))) - pivot) * minus_one).value() > 0.0 {
                 left += 1;
             }
-            while (pivot - fld(e.mem.f32(record(right) + 8))) * minus_one > 0.0 {
+            while ((x87_step(pivot) - fld(e.mem.f32(record(right) + 8))) * minus_one).value() > 0.0
+            {
                 right -= 1;
             }
             if right < left {
@@ -336,10 +338,10 @@ fn visit_sort_scores(e: &mut Engine, data: u32, low: i32, high: i32, _extra: u32
         let mut left = low;
         let mut right = high;
         loop {
-            while fld(e.mem.f32(record(left) + 4)) - pivot > 0.0 {
+            while (x87_step(fld(e.mem.f32(record(left) + 4))) - pivot).value() > 0.0 {
                 left += 1;
             }
-            while pivot - fld(e.mem.f32(record(right) + 4)) > 0.0 {
+            while (x87_step(pivot) - fld(e.mem.f32(record(right) + 4))).value() > 0.0 {
                 right -= 1;
             }
             if right < left {

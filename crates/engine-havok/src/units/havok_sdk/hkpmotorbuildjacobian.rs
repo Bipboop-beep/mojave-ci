@@ -252,7 +252,7 @@ pub fn hk1d_linear_velocity_motor_begin_jacobian(
     let pairs = add(shuffle(combined, combined, 0x4e), combined);
     let total = add(shuffle(pairs, pairs, 0xb1), pairs)[0];
     let epsilon: f64 = e.global(EPSILON);
-    let value = (f64::from(total) + epsilon) as f32;
+    let value = (x87_step(f64::from(total)) + epsilon).single();
     e.mem.set_f32(jacobian + 0x2c, value);
     let inverse = (1.0 / f64::from(value)) as f32;
     e.mem.set_f32(jacobian + 0x1c, inverse);

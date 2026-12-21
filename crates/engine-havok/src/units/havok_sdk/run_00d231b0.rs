@@ -30,6 +30,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// Runs `f` on an exe-shaped frame: a function that aligns `ESP` (`AND ESP,0xfffffff0`) and
 /// then reserves `below` bytes (its `SUB ESP` and pushes) has its frame `below` bytes under a
@@ -354,18 +355,20 @@ pub fn fn_00d234e0(e: &mut Engine, shape: Ptr, point: Ptr, out: Ptr, context: Pt
             let length = square_root(e, cross_squared);
             unit = scale(reciprocal(length), cross);
             hit = dot3(unit, perpendicular);
-            let bound = f64::from(radius_squared) * f64::from(along_squared);
+            let bound = (x87_step(f64::from(radius_squared)) * f64::from(along_squared)).value();
             let hit_squared = (f64::from(hit) * f64::from(hit)) as f32;
             if f64::from(hit_squared) <= bound {
                 perpendicular = vsub(perpendicular, scale(hit, unit));
                 hit = 0.0;
             }
         }
-        let reach = f64::from(margin) + f64::from(radius);
-        let reach_squared = (reach * reach) as f32;
-        let limit = f64::from(reach_squared) * f64::from(along_squared);
-        let slack = ((f64::from(offset_squared) - f64::from(hit) * f64::from(hit))
-            - f64::from(along_squared)) as f32;
+        let reach = (x87_step(f64::from(margin)) + f64::from(radius)).value();
+        let reach_squared = (x87_step(reach) * reach).single();
+        let limit = (x87_step(f64::from(reach_squared)) * f64::from(along_squared)).value();
+        let slack = ((x87_step(f64::from(offset_squared))
+            - x87_step(f64::from(hit)) * f64::from(hit))
+            - f64::from(along_squared))
+        .single();
         if f64::from(slack) <= limit {
             if hit == 0.0 {
                 copy_vec(e, shape + 0x10, out);
@@ -374,7 +377,9 @@ pub fn fn_00d234e0(e: &mut Engine, shape: Ptr, point: Ptr, out: Ptr, context: Pt
             perpendicular = scale(hit, unit);
         }
     } else {
-        let bound = (f64::from(radius_squared) + e.mem.f64(ONE)) * f64::from(along_squared);
+        let bound = ((x87_step(f64::from(radius_squared)) + e.mem.f64(ONE))
+            * f64::from(along_squared))
+        .value();
         if f64::from(offset_squared) <= bound {
             copy_vec(e, shape + 0x10, out);
             return;
@@ -383,12 +388,14 @@ pub fn fn_00d234e0(e: &mut Engine, shape: Ptr, point: Ptr, out: Ptr, context: Pt
     if 1.0 > blend {
         let perpendicular_squared = dot3(perpendicular, perpendicular);
         if perpendicular_squared >= e.mem.f32(EPSILON)
-            && e.mem.f64(ONE_THOUSANDTH) * f64::from(offset_squared)
+            && (x87_step(e.mem.f64(ONE_THOUSANDTH)) * f64::from(offset_squared)).value()
                 < f64::from(perpendicular_squared)
         {
             let ratio = (f64::from(offset_squared) / f64::from(perpendicular_squared)) as f32;
             let root = square_root(e, ratio);
-            let weight = (f64::from(blend) + (1.0 - f64::from(blend)) * f64::from(root)) as f32;
+            let weight = (x87_step(f64::from(blend))
+                + (x87_step(1.0) - f64::from(blend)) * f64::from(root))
+            .single();
             let scaled = scale(weight, perpendicular);
             let along_scaled = dot3(axis, scaled);
             let result = vadd(origin, vsub(scaled, scale(along_scaled, axis)));
@@ -441,7 +448,7 @@ pub fn fn_00d23850(e: &mut Engine, context: Ptr, first: Ptr, second: Ptr, point:
     let first_offset = dot3(a1, a0);
     let second_offset = dot3(b1, b0);
     let along = dot3(vadd(a1, b1), line);
-    let middle = (e.mem.f64(HALF) * f64::from(along)) as f32;
+    let middle = (x87_step(e.mem.f64(HALF)) * f64::from(along)).single();
     let sum = vadd(
         vadd(scale(middle, cross), scale(first_offset, around_second)),
         scale(second_offset, around_first),
@@ -460,31 +467,39 @@ pub fn fn_00d23850(e: &mut Engine, context: Ptr, first: Ptr, second: Ptr, point:
     let facing = dot3(reference, line);
     let distance = dot3(to_target, line);
     let first_base = (f64::from(e.mem.f32(a + 0x20)) + f64::from(e.mem.f32(b + 0x20))) as f32;
-    let distance_squared = f64::from(distance) * f64::from(distance);
-    let slot = if f64::from(distance) * f64::from(facing) > e.mem.f64(ZERO) {
+    let distance_squared = (x87_step(f64::from(distance)) * f64::from(distance)).value();
+    let slot = if (x87_step(f64::from(distance)) * f64::from(facing)).value() > e.mem.f64(ZERO) {
         0x24
     } else {
         0x28
     };
-    let selected = f64::from(e.mem.f32(a + slot)) + f64::from(e.mem.f32(b + slot));
-    let shifted = (f64::from(facing) * selected + f64::from(first_base)) as f32;
-    let middle_offset = (f64::from(shifted) * e.mem.f64(HALF)) as f32;
-    let weight_sum = f64::from(e.mem.f32(a + 0x2c)) + f64::from(e.mem.f32(b + 0x2c));
-    let weight = (e.mem.f64(HALF) * weight_sum) as f32;
+    let selected =
+        (x87_step(f64::from(e.mem.f32(a + slot))) + f64::from(e.mem.f32(b + slot))).value();
+    let shifted = (x87_step(f64::from(facing)) * selected + f64::from(first_base)).single();
+    let middle_offset = (x87_step(f64::from(shifted)) * e.mem.f64(HALF)).single();
+    let weight_sum =
+        (x87_step(f64::from(e.mem.f32(a + 0x2c))) + f64::from(e.mem.f32(b + 0x2c))).value();
+    let weight = (x87_step(e.mem.f64(HALF)) * weight_sum).single();
     let distance_squared_stored = distance_squared as f32;
-    let remainder = f64::from(to_target_squared) - f64::from(distance_squared_stored);
+    let remainder =
+        (x87_step(f64::from(to_target_squared)) - f64::from(distance_squared_stored)).value();
     let middle_squared = (f64::from(middle_offset) * f64::from(middle_offset)) as f32;
-    let limit = remainder * f64::from(middle_squared);
+    let limit = (x87_step(remainder) * f64::from(middle_squared)).value();
     if limit >= f64::from(distance_squared_stored) {
         store_vec(e, out.addr(), on_line);
         return;
     }
     let mut step = distance;
-    if 1.0 > weight && e.mem.f64(ONE_THOUSANDTH) * f64::from(to_target_squared) < distance_squared {
+    if 1.0 > weight
+        && (x87_step(e.mem.f64(ONE_THOUSANDTH)) * f64::from(to_target_squared)).value()
+            < distance_squared
+    {
         let inverse = reciprocal(distance).abs();
         let root = square_root(e, to_target_squared);
         let ratio = (f64::from(root) * f64::from(inverse)) as f32;
-        let blended = (f64::from(weight) + (1.0 - f64::from(weight)) * f64::from(ratio)) as f32;
+        let blended = (x87_step(f64::from(weight))
+            + (x87_step(1.0) - f64::from(weight)) * f64::from(ratio))
+        .single();
         step = (f64::from(blended) * f64::from(distance)) as f32;
     }
     store_vec(e, out.addr(), vadd(scale(step, line), on_line));
@@ -811,7 +826,7 @@ fn search(e: &mut Engine, input: u32, output: u32, solver: u32) {
             }
             let margin = e.mem.f32(e.mem.u32(output + 0x24) + 16 * index as u32 + 8);
             let allowed = (f64::from(margin) + f64::from(distance)) as f32;
-            if f64::from(approach) * f64::from(best_time) > f64::from(allowed) {
+            if (x87_step(f64::from(approach)) * f64::from(best_time)).value() > f64::from(allowed) {
                 best_index = index;
                 best_time = (f64::from(allowed) / f64::from(approach)) as f32;
             }
@@ -824,7 +839,8 @@ fn search(e: &mut Engine, input: u32, output: u32, solver: u32) {
             remaining = (f64::from(remaining) - f64::from(best_time)) as f32;
             for entry in 0..count {
                 let record = entry_word(e, solver, entry as u32, 2);
-                let accumulated = f64::from(e.mem.f32(record + 4)) + f64::from(best_time);
+                let accumulated =
+                    (x87_step(f64::from(e.mem.f32(record + 4))) + f64::from(best_time)).value();
                 e.mem.set_f32(record + 4, accumulated as f32);
                 e.mem.set_u8(record, 1);
             }
@@ -845,8 +861,9 @@ fn search(e: &mut Engine, input: u32, output: u32, solver: u32) {
         e.mem.set_u32(slot + 4, plane);
         e.mem.set_u32(slot + 8, record);
         e.mem.set_u32(slot, best_index as u32);
-        let margin = f64::from(e.mem.f32(record + 8)) + e.mem.f64(MARGIN_STEP);
-        e.mem.set_f32(record + 8, (margin + margin) as f32);
+        let margin = (x87_step(f64::from(e.mem.f32(record + 8))) + e.mem.f64(MARGIN_STEP)).value();
+        e.mem
+            .set_f32(record + 8, (x87_step(margin) + margin).single());
         e.call(0x00d2_3f50, &args![ptr(solver)]);
         if remaining < 0.0 || remaining.is_nan() {
             return;

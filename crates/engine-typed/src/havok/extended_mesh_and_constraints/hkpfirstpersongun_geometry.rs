@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const EPSILON: u32 = 0x0104_da4c;
 
 const TIME_FACTOR: u32 = 0x0101_1598;
@@ -57,7 +58,7 @@ pub fn hkp_first_person_gun_calc_velocity_to_target(
     }
     let time = crate::native::to_float(f64::from(length) / f64::from(speed));
     let factor: f64 = e.global(TIME_FACTOR);
-    let scale = crate::native::to_float(f64::from(time) * factor);
+    let scale = (x87_step(f64::from(time)) * factor).single();
     let gravity = load_vec(e, gravity.addr());
     let mut correction = gravity.map(|lane| scale * lane);
     let correction_length = sum3(zip_with(correction, correction, |p, q| p * q)).sqrt();

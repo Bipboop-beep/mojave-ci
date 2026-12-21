@@ -10,6 +10,7 @@ use super::actions::count_up as increment_count;
 use super::bshavok::{add_viewer_string, enter_scope, havok_allocate, leave_scope};
 use super::convex_shape::cinfo_of;
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::x87::{
     rsqrt_estimate, x87_add, x87_load32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
 };
@@ -488,7 +489,7 @@ pub fn init(e: &mut Engine, this: Ptr, cinfo: u32) {
     let rows = f64::from(e.mem.i32(field + 0x14));
     e.mem.set_u32(field, VTABLE_HK_HEIGHT_FIELD);
     let word = e.mem.u32(source + 0x30);
-    let rows_less_one = rows - e.global::<f64>(ONE_DOUBLE);
+    let rows_less_one = (x87_step(rows) - e.global::<f64>(ONE_DOUBLE)).value();
     e.mem.set_u32(field + 0x60, word);
     let truncated = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,

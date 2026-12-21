@@ -1,5 +1,6 @@
 //! World construction, batch updates and broad phase movement.
 use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use engine_core::x87::x87_step;
 const PROFILE_END: u32 = 0x010c_41f8;
 
 use super::hkpworld_f::{
@@ -461,17 +462,17 @@ pub fn construct(e: &mut Engine, this: Ptr, cinfo: Ptr, version: u32) -> Ptr {
         copy_word(e, c + 0x80, w + DYNAMICS_WORD_2F4);
         let iterations = f64::from(e.mem.u32(c + 0x80) as i32);
         e.mem
-            .set_u32(w + 0x300, store_float(rounded(1.0 / iterations)));
+            .set_u32(w + 0x300, store_float(rounded((x87_step(1.0) / iterations).value())));
         // m_numMicroSteps, m_maxConstraintViolationSqrd, m_invNumMicroSteps (FDIVR).
         copy_word(e, c + 0x84, w + DYNAMICS_WORD_2F8);
         let violation = x87_load32(e.mem.u32(c + 0x88));
         e.mem.set_u32(
             w + DYNAMICS_FLOAT_308,
-            store_float(rounded(violation * violation)),
+            store_float(rounded((x87_step(violation) * violation).value())),
         );
         let micro_steps = f64::from(e.mem.u32(c + 0x84) as i32);
         e.mem
-            .set_u32(w + 0x2fc, store_float(rounded(1.0 / micro_steps)));
+            .set_u32(w + 0x2fc, store_float(rounded((x87_step(1.0) / micro_steps).value())));
         // m_forceCoherentConstraintOrderingInSolver, the two inactive-frame flags and the
         // integrate counter; m_deltaTime and m_invDeltaTime are 0.
         copy_byte(e, c + 0x8c, w + DYNAMICS_BYTE_304);
@@ -790,7 +791,7 @@ pub fn construct(e: &mut Engine, this: Ptr, cinfo: Ptr, version: u32) -> Ptr {
         if delta == 0.0 {
             e.mem.set_u32(w + 0x1dc, store_float(0.0));
         } else {
-            e.mem.set_u32(w + 0x1dc, store_float(rounded(1.0 / delta)));
+            e.mem.set_u32(w + 0x1dc, store_float(rounded((x87_step(1.0) / delta).value())));
         }
         let input = e.mem.u32(w + 0x78);
         e.mem.set_u32(input + 0x68, w + 0x1d0);

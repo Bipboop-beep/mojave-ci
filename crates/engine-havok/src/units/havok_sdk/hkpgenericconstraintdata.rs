@@ -834,13 +834,13 @@ pub fn fn_00d51170(
         let pi = e.mem.f64(PI);
         let two_pi = e.mem.f64(TWO_PI);
         let mut turn = f64::from(e.mem.f32(block + 0x18));
-        if turn < 0.0 && 0.0 < limit && pi < limit - turn {
-            let moved = (turn + two_pi) as f32;
+        if turn < 0.0 && 0.0 < limit && pi < (x87_step(limit) - turn).value() {
+            let moved = (x87_step(turn) + two_pi).single();
             e.mem.set_f32(block + 0x18, moved);
             turn = f64::from(moved);
         }
-        if 0.0 < turn && limit < 0.0 && pi < turn - limit {
-            let moved = (turn - two_pi) as f32;
+        if 0.0 < turn && limit < 0.0 && pi < (x87_step(turn) - limit).value() {
+            let moved = (x87_step(turn) - two_pi).single();
             e.mem.set_f32(block + 0x18, moved);
             turn = f64::from(moved);
         }
