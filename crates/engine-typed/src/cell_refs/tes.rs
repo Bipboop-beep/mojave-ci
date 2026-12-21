@@ -926,7 +926,11 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
             crate::game_update::tes_cells::clean_up_unused_textures(e, this.addr(), 0)
         );
     }
-    e.call(0x0062_f460, &args![]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_f460,
+        crate::env::water::refresh_levels(e)
+    );
     let terrain_timed = Timed::main(Hitch::GridTerrainNs);
     if typed_call!(
         crate::ai::FAMILY,

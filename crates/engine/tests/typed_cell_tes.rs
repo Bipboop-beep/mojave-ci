@@ -1045,6 +1045,11 @@ fn grid_world(e: &mut Engine) -> u32 {
 }
 
 /// The doubles a grid function's work is handed to.
+fn install_grid_doubles(e: &mut Engine) {
+    silence(e, GRID_DOUBLES);
+    e.register_double(0x0062_f460, nothing);
+}
+
 const GRID_DOUBLES: &[u32] = &[
     0x0047_0470,
     0x0045_c840,
@@ -1098,7 +1103,6 @@ const GRID_DOUBLES: &[u32] = &[
     0x00c6_b540,
     0x00c6_8f00,
     0x0068_a830,
-    0x0062_f460,
     0x006f_ca90,
     0x0058_6170,
     0x004f_d3e0,
@@ -1151,11 +1155,11 @@ fn fn_00452580_follows_the_position_across_the_grid() {
         0x0062_71b0,
     ])
     .goes_by_address(&[0x00ec_7d40])
-    .goes_by_address(&[0x004f_d3e0])
+    .goes_by_address(&[0x004f_d3e0, 0x0062_f460])
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, case| {
         let this = grid_world(e);
-        silence(e, GRID_DOUBLES);
+        install_grid_doubles(e);
         e.map(0x7000_0000, 0x1000);
         e.map(0x7400_0000, 0x1000);
         e.register(0x004f_d3e0, |_, _| ret(0));
@@ -1241,7 +1245,7 @@ fn fn_00452ff0_loads_the_grid_array() {
         .setup(|e, case| {
             let this = grid_world(e);
             put_setting(e, 0x011c_63cc, 0);
-            silence(e, GRID_DOUBLES);
+            install_grid_doubles(e);
             e.mem.set_u32(0x011c_3f2c, 0x7000_0000);
             let handler = e.mem.alloc(0x20);
             e.set_global(0x011c_3f2c, handler);
@@ -1268,7 +1272,7 @@ fn the_grid_loader_checks_the_game_update_cell_buffer() {
     e.typed_apply_for_test(&engine_core::typed::all_families(), "cell_refs,game_update");
     let this = grid_world(&mut e);
     put_setting(&mut e, 0x011c_63cc, 1);
-    silence(&mut e, GRID_DOUBLES);
+    install_grid_doubles(&mut e);
     e.register(0x0045_1a50, nothing);
     let handler = e.mem.alloc(0x20);
     e.set_global(0x011c_3f2c, handler);
@@ -1952,7 +1956,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
         const NODE: u32 = 0x18;
         let root = e.mem.alloc(NODE + 4);
         e.mem.set_u32(this + LAND_ROOT, root);
-        silence(e, GRID_DOUBLES);
+        install_grid_doubles(e);
         e.map(0x7000_0000, 0x1000);
         e.map(CONTROL, 0x1000);
         e.register(0x004f_d3e0, |_, _| ret(0x7200_0000));
@@ -2050,7 +2054,7 @@ fn fn_00454450_leaves_the_interior() {
             e.map(SPACE, EXTENT);
 
             let this = grid_world(e);
-            silence(e, GRID_DOUBLES);
+            install_grid_doubles(e);
             e.map(0x7000_0000, 0x1000);
             e.register(0x004f_d3e0, |_, _| ret(0x7200_0000));
             e.register(0x004ba490, |_, _| ret(0x7500_0000));

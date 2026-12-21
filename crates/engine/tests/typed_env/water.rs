@@ -873,3 +873,183 @@ fn water_listener() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn refresh_levels() {
+    Diff::new(entry!(0x0062_f460, water::refresh_levels()))
+        .family(&env::ENV)
+        .family(&engine_typed::game_update::GAME_UPDATE)
+        // The typed grid readers load exterior data in place.
+        .ignore_calls(&[0x0054_45d0])
+        .family(&engine_typed::multibound::MULTIBOUND)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&engine_typed::scene::SCENE)
+        .family(&engine_typed::magic::MAGIC)
+        .family(&engine_typed::ai::AI)
+        .goes_by_address(&[0x0054_71e0, 0x0062_e710])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(FLOATS)])
+        .setup(|e, c| {
+            let path = c.word(0);
+            let level = c.word(1);
+            for page in [0x011c_c000, 0x0101_5000, 0x0102_4000, 0x011d_e000] {
+                e.map(page, 4096);
+            }
+            let listener = marked_block(e);
+            let table = marked_block(e);
+            let tes = e.mem.alloc(0xc0);
+            let grid = marked_block(e);
+            let slots = marked_block(e);
+            e.mem.set_u32(0x011c_c54c, listener);
+            e.mem.set_f32(0x0101_5f5c, -f32::MAX);
+            e.mem.set_f64(0x0102_41b0, f64::from(-f32::MAX));
+            e.mem.set_u32(0x011d_ea10, tes);
+            e.mem
+                .set_u32(listener + 0x28, if path == 0 { 0 } else { 2 });
+            e.mem.set_u32(listener + 0x20, table);
+            e.mem.set_u8(listener + 8, 1);
+            e.mem.set_u32(tes + 8, grid);
+            e.mem.set_u32(tes + 0xb8, u32::from(path == 1));
+            e.mem.set_u32(grid + 12, 2);
+            e.mem.set_u32(grid + 16, slots);
+            for i in 0..4 {
+                let cell = e.mem.alloc(0x50);
+                let data = marked_block(e);
+                e.mem.set_u32(cell + 0x48, data);
+                e.mem.set_i32(data, -3);
+                e.mem.set_i32(data + 4, 8);
+                e.mem
+                    .set_u8(cell + 0x24, if path >= 3 && i != 1 { 2 } else { 0 });
+                e.mem
+                    .set_u32(cell, if i == 0 { level } else { 4.5f32.to_bits() });
+                e.mem
+                    .set_u32(slots + 4 * i, if path == 2 || i == 2 { 0 } else { cell });
+            }
+            e.register_double(0x0054_71e0, |e, a| Ret {
+                st0: f64::from(e.mem.f32(a[0])),
+                ..Ret::default()
+            });
+            e.register_double(0x0062_e710, move |e, a| {
+                assert_eq!(a[0], listener);
+                e.mem.set_u32(table + 4 * (a[2] + 2 * a[3]), a[1]);
+                Ret::default()
+            });
+            vec![]
+        })
+        .run()
+        .assert_same();
+}
+
+fn zone_args(e: &mut Engine, path: u32) -> Vec<u32> {
+    let zone = marked_block(e);
+    let target = e.mem.alloc(0x60);
+    let data = marked_block(e);
+    let key = 0x100u32;
+    let collidable = 0x9876u32;
+    let size = match path {
+        2 | 3 => 1,
+        4 => 2,
+        _ => 0,
+    };
+    e.mem
+        .set_u32(zone + 0x14, if path == 0 || path == 5 { 0 } else { target });
+    e.mem.set_u32(target + 0x54, data);
+    e.mem.set_u32(target + 0x58, size);
+    e.mem.set_u32(target + 0x5c, 4);
+    e.mem
+        .set_u32(data, if path == 3 { collidable } else { 0x2222 });
+    e.mem.set_u32(data + 4, collidable);
+    e.register_double(0x0057_b730, move |_, a| {
+        assert_eq!(a, [zone, key]);
+        Ret {
+            eax: if path == 1 { 0 } else { target },
+            ..Ret::default()
+        }
+    });
+    let fresh = e.mem.alloc(0x60);
+    e.register_double(0x0055_3300, move |_, a| {
+        assert_eq!(a, [0x60]);
+        Ret {
+            eax: if path == 5 { 0 } else { fresh },
+            ..Ret::default()
+        }
+    });
+    e.register_double(0x007c_b2e0, move |e, a| {
+        assert_eq!(e.mem.u32(a[1]), collidable);
+        let count = e.mem.u32(a[0] + 8);
+        e.mem.set_u32(a[0] + 8, count + 1);
+        Ret {
+            eax: count,
+            ..Ret::default()
+        }
+    });
+    e.register_double(0x009a_4320, move |e, a| {
+        assert_eq!(a, [target + 0x50, size - 1, 1]);
+        e.mem.set_u32(target + 0x58, size - 1);
+        Ret::default()
+    });
+    e.register_double(0x0061_ff30, move |e, a| {
+        assert_eq!(a, [zone, target]);
+        e.mem.set_u32(zone + 0x14, 0);
+        Ret::default()
+    });
+    vec![zone, key, collidable]
+}
+
+#[test]
+fn construct_target() {
+    Diff::new(entry!(0x0062_e590,water::construct_target(Ptr,u32,u32)->Ptr))
+        .family(&env::ENV)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&engine_typed::pathing::PATHING)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
+        .goes_by_address(&[0x007c_b2e0])
+        .setup(|e, _| {
+            let mut args = zone_args(e, 0);
+            args[0] = e.mem.alloc(0x60);
+            args
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn add_water_target() {
+    Diff::new(entry!(0x0062_e3d0,water::add_water_target(Ptr,u32,u32,u32)->u32))
+        .family(&env::ENV)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&engine_typed::pathing::PATHING)
+        .family(&engine_typed::dispatch::DISPATCH)
+        // array_find compares words in place for this comparator.
+        .ignore_calls(&[0x009a_3830])
+        .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
+        .family_with_doubles(&engine_typed::ai::AI)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+        .expect_stops(|c| c.word(0) == 5)
+        .setup(|e, c| {
+            let mut args = zone_args(e, c.word(0));
+            args.push(0x90);
+            args
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn remove_water_target() {
+    Diff::new(entry!(
+        0x0062_e500,
+        water::remove_water_target(Ptr, u32, u32)
+    ))
+    .family(&engine_core::typed::leaf::LEAVES)
+    .family(&engine_typed::dispatch::DISPATCH)
+    // array_find compares words in place for this comparator.
+    .ignore_calls(&[0x009a_3830])
+    .goes_by_address(&[0x0057_b730, 0x009a_4320, 0x0061_ff30])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 6])])
+    .setup(|e, c| zone_args(e, c.word(0)))
+    .run()
+    .assert_same();
+}

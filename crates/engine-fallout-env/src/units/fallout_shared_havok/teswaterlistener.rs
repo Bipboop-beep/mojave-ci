@@ -407,7 +407,9 @@ pub fn water_zone_add_target(
     let target = if memory == 0 {
         0
     } else {
-        water_target_entry_water_target_entry(e, Ptr::new(memory), key, collidable).addr()
+        e.inline_helper()
+            .call(0x0062_e590, &args![memory, key, collidable])
+            .u32()
     };
     let node = target.wrapping_add(TARGET_NODE);
     e.call(0x0062_0760, &args![node, data, 1u32]);
@@ -1245,7 +1247,8 @@ pub fn fn_0062fc70(e: &mut Engine, this: Ptr<TESWaterListener>, removal: Ptr<Que
     if zone != 0 {
         let target = e.get(removal, QueuedRemoval::pTarget);
         let collidable = e.get(removal, QueuedRemoval::pCollidable);
-        fn_0062e500(e, Ptr::new(zone), target, collidable);
+        e.inline_helper()
+            .call(0x0062_e500, &args![zone, target, collidable]);
         e.call(ZONE_FIRST_TARGET, &args![zone]);
     }
     let body = e.get(removal, QueuedRemoval::pRB);

@@ -585,10 +585,190 @@ pub fn water_listener(e: &mut Engine) -> u32 {
     e.global(INSTANCE)
 }
 
+fn grid_entry(e: &mut Engine, x: u32, y: u32) -> u32 {
+    let tes = e.global::<u32>(0x011d_ea10);
+    let slot = typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_7050,
+        crate::game_update::tes_helpers::grid_cell(e, Ptr::new(tes), x, y)
+    );
+    e.mem.u32(slot)
+}
+
+// Typed from 0062f460
+pub fn refresh_levels(e: &mut Engine) {
+    const DRY: u32 = 0x0101_5f5c;
+    let listener = typed_call!(super::FAMILY,0x0062_f3d0,water_listener(e); inline);
+    let dry = x87_quiet(e.mem.f32(DRY));
+    e.mem.set_f32(listener + 0x24, dry);
+    let width = e.mem.i32(listener + 0x28);
+    for row in 0..width {
+        for column in 0..width {
+            let dry = x87_quiet(e.mem.f32(DRY));
+            let cell = grid_entry(e, row as u32, column as u32);
+            let level = if cell != 0
+                && typed_call!(
+                    crate::scene::FAMILY,
+                    0x0045_18e0,
+                    crate::scene::frame::cell_has_water(e, Ptr::new(cell))
+                ) {
+                typed_call!(crate::cell_refs::FAMILY,0x0054_71e0,crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e,crate::word_as(cell)); registers cell).f32()
+            } else {
+                dry
+            };
+            e.call(0x0062_e710, &args![listener, level.to_bits(), row, column]);
+            if level > x87_quiet(e.mem.f32(listener + 0x24)) {
+                e.mem.set_f32(listener + 0x24, x87_quiet(level));
+            }
+        }
+    }
+    let origin = grid_entry(e, 0, 0);
+    if origin != 0 {
+        let x = typed_call!(
+            crate::game_update::FAMILY,
+            0x0054_4c30,
+            crate::game_update::frame::cell_grid_x(e, origin)
+        );
+        e.mem.set_i32(listener + 0x2c, x);
+        let y = typed_call!(
+            crate::game_update::FAMILY,
+            0x0054_4c60,
+            crate::game_update::frame::cell_grid_y(e, origin)
+        );
+        e.mem.set_i32(listener + 0x30, y);
+    }
+    let tes = e.global::<u32>(0x011d_ea10);
+    if typed_call!(
+        crate::magic::FAMILY,
+        0x0040_36b0,
+        crate::magic::alchemy_item::cost_override(e, Ptr::new(tes))
+    ) == 0
+        && f64::from(x87_quiet(e.mem.f32(listener + 0x24))) == e.global::<f64>(0x0102_41b0)
+    {
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0093_7090,
+            crate::ai::records::set_modifier_list_b_zero_values_allowed(e, Ptr::new(listener), 0u8)
+        );
+    }
+}
+
+fn zone_target(e: &mut Engine, zone: Ptr, key: u32) -> u32 {
+    if e.mem.u32(zone.addr() + 0x14) == 0 {
+        return 0;
+    }
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_b730,
+        crate::cell_refs::operations::tesobjectrefr_query_offset_5(e, zone, key)
+    )
+}
+
+fn collidable_index(e: &mut Engine, list: Ptr, slot: Ptr) -> i32 {
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0071_9b20,
+        crate::dispatch::refs::array_find(e, list, slot.addr(), 0u32, 0x009a_3830u32)
+    )
+}
+
+fn include_collidable(e: &mut Engine, list: Ptr, collidable: u32) {
+    e.with_stack(4, |e, slot| {
+        e.mem.set_u32(slot.addr(), collidable);
+        if collidable_index(e, list, slot) == -1 {
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(e, list, slot)
+            );
+        }
+    });
+}
+
+// Typed from 0062e590
+pub fn construct_target(e: &mut Engine, target: Ptr, key: u32, collidable: u32) -> Ptr {
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0061_fba0,
+        crate::havok::run_0061fba0::target_entry_construct(e, target, key, 0u32)
+    );
+    e.mem.set_u32(target.addr(), 0x0104_e438);
+    let list = target.byte_add(0x50);
+    typed_call!(super::FAMILY,0x0063_1750,construct_collidables(e,list);inline);
+    include_collidable(e, list, collidable);
+    target
+}
+
+// Typed from 0062e3d0
+pub fn add_water_target(e: &mut Engine, zone: Ptr, key: u32, collidable: u32, data: u32) -> u32 {
+    let found = zone_target(e, zone, key);
+    if found != 0 {
+        include_collidable(e, Ptr::new(found + 0x50), collidable);
+        return found;
+    }
+    let memory = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_3300,
+        crate::cell_refs::operations::tesobjectcell_query_argument_1(e, 0x60u32)
+    );
+    let target = if memory == 0 {
+        0
+    } else {
+        typed_call!(super::FAMILY,0x0062_e590,construct_target(e,Ptr::new(memory),key,collidable);inline).addr()
+    };
+    // The translation continues with the embedded node even on allocation failure.
+    let link = Ptr::new(target.wrapping_add(0x10));
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_0760,
+        crate::havok::zone_target::update_link_flags(e, link, data, true)
+    );
+    let head = e.mem.u32(zone.addr() + 0x14);
+    let next = if head == 0 { 0 } else { head + 0x10 };
+    typed_call!(
+        crate::ai::FAMILY,
+        0x006e_cd40,
+        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, link, next)
+    );
+    e.mem.set_u32(zone.addr() + 0x14, target);
+    target
+}
+
+// Typed from 0062e500
+pub fn remove_water_target(e: &mut Engine, zone: Ptr, key: u32, collidable: u32) {
+    let target = zone_target(e, zone, key);
+    if target == 0 {
+        return;
+    }
+    let list = Ptr::new(target + 0x50);
+    let index = e.with_stack(4, |e, slot| {
+        e.mem.set_u32(slot.addr(), collidable);
+        collidable_index(e, list, slot)
+    });
+    if index != -1 {
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009a_4320,
+            crate::ai::methods::bs_simple_array_body_part_move_items(e, list, index as u32, 1u32)
+        );
+    }
+    if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, list.addr())) == 0 {
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0061_ff30,
+            crate::havok::zone_target::set_current_target(e, zone, Ptr::new(target))
+        );
+    }
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x0063_0100, squared_length(u32,u32) -> u32),
         entry!(0x0063_0b40, vector_length(u32,u32) -> u32),
+        entry!(0x0062_e3d0, add_water_target(Ptr,u32,u32,u32)->u32),
+        entry!(0x0062_e500, remove_water_target(Ptr, u32, u32)),
+        entry!(0x0062_e590, construct_target(Ptr,u32,u32)->Ptr),
+        entry!(0x0062_f460, refresh_levels()),
         entry!(0x0062_e780, construct_listener(Ptr) -> Ptr),
         entry!(0x0062_f3d0, water_listener() -> u32),
         entry!(0x0062_f2f0, listener_enabled(Ptr) -> u8),
