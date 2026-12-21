@@ -668,6 +668,7 @@ fn model_map_budget_total_cleanup_trim_and_evict() {
         let this = alloc_sentinel(e, 0x24);
         vec![this, case.word(0), skipped]
     })
+    .goes_by_address(&[0x00ec_5fce])
     .run()
     .assert_same();
 }
