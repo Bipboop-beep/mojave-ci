@@ -3,6 +3,7 @@
 use super::active_effect::ActiveEffect;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, NiPlane, NiPoint3};
+use engine_core::x87::x87_step;
 layout! {
 
 
@@ -4310,7 +4311,7 @@ pub fn bstempeffectsimpledecal_update(e: &mut Engine, this: Ptr<Decal>, delta: f
     let zero: f64 = e.global(ZERO);
     let one: f64 = e.global(ONE);
     if overshoot as f64 >= zero && overshoot as f64 <= one {
-        let alpha = crate::native::to_float((1.0f64 - overshoot as f64) / one);
+        let alpha = ((x87_step(1.0f64) - overshoot as f64) / one).single();
         let property_type = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_f350,
@@ -4906,7 +4907,7 @@ pub fn bstempeffectsimpledecal_create_debug_box(
         let z = e.mem.f32(vertices + 12 * i + 8);
         e.mem.set_f32(
             vertices + 12 * i + 8,
-            crate::native::to_float((depth as f64 + depth as f64) * z as f64),
+            ((x87_step(depth as f64) + depth as f64) * z as f64).single(),
         );
         crate::dispatch::copy_words(e, color.addr(), colors + 16 * i, 4);
         i += 1;

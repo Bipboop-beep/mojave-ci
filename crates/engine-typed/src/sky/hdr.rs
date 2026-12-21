@@ -1,6 +1,7 @@
 //! Time-of-day image space modifiers for current and previous weather.
 use super::{colors, runs, FAMILY};
 use crate::{animation, cell_refs, crt, dispatch, forms, native::to_float, scripts};
+use engine_core::x87::x87_step;
 use engine_core::{extend::jip_patches, prelude::*};
 
 const CURRENT: u32 = 0x11c;
@@ -75,15 +76,19 @@ struct Light {
 }
 
 fn twilight(hour: f32, start: f32, end: f32, half: f64, dawn: bool) -> Light {
-    let span = f64::from(to_float((f64::from(end) - f64::from(start)) * half));
+    let span = f64::from(((x87_step(f64::from(end)) - f64::from(start)) * half).single());
     let middle = f64::from(to_float(f64::from(start) + span));
     let hour = f64::from(hour);
     let before = middle > hour;
-    let distance = if before { middle - hour } else { hour - middle };
+    let distance = if before {
+        (x87_step(middle) - hour).value()
+    } else {
+        (x87_step(hour) - middle).value()
+    };
     Light {
         first: if dawn { 0 } else { 2 },
         second: Some(if before == dawn { 3 } else { 1 }),
-        blend: f64::from(to_float(1.0 - distance / span)),
+        blend: f64::from((x87_step(1.0) - x87_step(distance) / span).single()),
     }
 }
 
@@ -107,7 +112,7 @@ fn daylight(
     Light {
         first,
         second: Some(second),
-        blend: f64::from(to_float(1.0 - (end - f64::from(hour)) / span)),
+        blend: f64::from((x87_step(1.0) - (x87_step(end) - f64::from(hour)) / span).single()),
     }
 }
 

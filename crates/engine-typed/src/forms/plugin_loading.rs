@@ -6425,9 +6425,36 @@ pub fn create_form_of_type(e: &mut Engine, form_type: u8) -> Ptr {
                         super::image_modifier::construct(e, Ptr::new(memory))
                     )
                     .addr(),
-                    0x0040_1a10 => engine_core::typed_call!(crate::forms::FAMILY, 0x0040_1a10, crate::forms::unplaced_a_001::hunger_stage_construct(e, crate::word_as(memory))).into_ret().u32(),
-                    0x0040_20f0 => engine_core::typed_call!(crate::forms::FAMILY, 0x0040_20f0, crate::forms::unplaced_a_001::sleep_stage_construct(e, crate::word_as(memory))).into_ret().u32(),
-                    0x0040_2820 => engine_core::typed_call!(crate::forms::FAMILY, 0x0040_2820, crate::forms::unplaced_a_001::alchemy_item_construct(e, crate::word_as(memory))).into_ret().u32(),
+                    0x0040_1a10 => engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_1a10,
+                        crate::forms::unplaced_a_001::hunger_stage_construct(
+                            e,
+                            crate::word_as(memory)
+                        )
+                    )
+                    .into_ret()
+                    .u32(),
+                    0x0040_20f0 => engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_20f0,
+                        crate::forms::unplaced_a_001::sleep_stage_construct(
+                            e,
+                            crate::word_as(memory)
+                        )
+                    )
+                    .into_ret()
+                    .u32(),
+                    0x0040_2820 => engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_2820,
+                        crate::forms::unplaced_a_001::alchemy_item_construct(
+                            e,
+                            crate::word_as(memory)
+                        )
+                    )
+                    .into_ret()
+                    .u32(),
                     _ => e.call(construct, &args![memory]).u32(),
                 }
             };

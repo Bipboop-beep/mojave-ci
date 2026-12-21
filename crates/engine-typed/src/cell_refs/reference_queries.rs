@@ -1,5 +1,6 @@
 use super::components;
 use crate::native::Real;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 fn component_compare_payload_word(e: &mut Engine, this: Ptr, other: Ptr, target_type: u32) -> bool {
@@ -3071,8 +3072,8 @@ let word = e.mem.u32(IDENTITY_ROTATION + VALUE * index);
 e.mem.set_u32(at + VALUE * index, word);
 };
 let half = e.mem.f64(HALF_CELL_SIZE);
-e.mem.set_f32(at + FIELD_24, crate::native::to_float(f64::from(cell_x << SHIFT) + half));
-e.mem.set_f32(at + FIELD_28, crate::native::to_float(f64::from(cell_y << SHIFT) + half));
+e.mem.set_f32(at + FIELD_24, (x87_step(f64::from(cell_x << SHIFT)) + half).single());
+e.mem.set_f32(at + FIELD_28, (x87_step(f64::from(cell_y << SHIFT)) + half).single());
 e.mem.set_f32(at + FIELD_2C, 0.0f32);
 engine_core::typed_call!(crate::havok::FAMILY,0x0062_2590,crate::havok::cell_mopp::place_grid(e,crate::word_as(collision),crate::word_as(world),crate::word_as(at+FIELD_24),crate::word_as(TERRAIN_FLAGS)));
 });

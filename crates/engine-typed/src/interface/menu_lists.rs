@@ -3,6 +3,7 @@ use super::control::{component_ftol as float_to_int, component_tile_value as til
 use super::map_menu_p3::above;
 use super::menu_manager_p2 as lists;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 
 const FIRST: u32 = 4;
 const SECOND: u32 = 8;
@@ -1713,7 +1714,7 @@ fn start_scroll_steps(e: &mut Engine, list: Ptr, count: ListBoxCount) {
     let mut steps = 1i32;
     if total > zero && visible > zero && visible < total {
         let n = crate::word_as::<u32>(count(e, list));
-        let ratio = (f64::from(n) * (total - visible) / total) as f32;
+        let ratio = (x87_step(f64::from(n)) * (x87_step(total) - visible) / total).single();
         let bits = ratio.to_bits();
         let rounded=typed_call!(crate::cell_refs::FAMILY,0x004e_4430,crate::cell_refs::operations::teswater_query(e,crate::word_as(bits));registers bits).f32();
         let whole = engine_core::abi::RetVal::into_ret(typed_call!(
@@ -1726,7 +1727,7 @@ fn start_scroll_steps(e: &mut Engine, list: Ptr, count: ListBoxCount) {
             .call(0x0064_7b70, &args![whole.wrapping_add(1), 2i32])
             .i32();
         if steps > 1 {
-            let delta = ((total - visible) / f64::from(steps - 1)) as f32;
+            let delta = ((x87_step(total) - visible) / f64::from(steps - 1)).single();
             let id = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1860, crate::dispatch::text_traits::lookup(e, crate::word_as(SCROLL_DELTA_TEXT)); registers SCROLL_DELTA_TEXT).u32();
             typed_call!(crate::dispatch::FAMILY,0x00a0_12d0,crate::dispatch::tile::set_float(e,crate::word_as(container),crate::word_as(id),crate::word_as(delta),1u8);words container,id,delta,1u32);
         }

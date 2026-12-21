@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const FRAME_SIZE: u32 = 0x2b0;
 
 const GUARD_FLAG: u32 = 0x0126_9cbd;
@@ -217,7 +218,7 @@ fn decode_split(e: &Engine, opcode: u8, pc: u32, segment: u32) -> Split {
             let one = e.mem.f64(ONE_DOUBLE);
             Split {
                 axis: axis as i32,
-                high: crate::native::to_float(one + wide(low)),
+                high: (x87_step(one) + wide(low)).single(),
                 low,
                 start,
                 end,

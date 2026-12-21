@@ -1,6 +1,7 @@
 //! Weather sound list ownership, crossfades and thunder timing.
 use super::{clouds, state, weather_fields, FAMILY};
 use crate::{ai, cell_refs, crt, forms, native::to_float, scene};
+use engine_core::x87::x87_step;
 use engine_core::{prelude::*, typed::leaf};
 
 const DIRTY: u32 = 0x011c_cd04;
@@ -147,11 +148,11 @@ fn rising(pct: f32, start: f32) -> f32 {
         return 0.0;
     }
     let start = f64::from(start);
-    to_float((f64::from(pct) - start) / (1.0 - start))
+    ((x87_step(f64::from(pct)) - start) / (x87_step(1.0) - start)).single()
 }
 fn falling(pct: f32, end: f32) -> f32 {
     if end > pct {
-        to_float(1.0 - f64::from(pct) / f64::from(end))
+        (x87_step(1.0) - x87_step(f64::from(pct)) / f64::from(end)).single()
     } else {
         0.0
     }

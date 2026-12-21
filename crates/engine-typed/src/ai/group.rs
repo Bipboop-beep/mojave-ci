@@ -1,6 +1,7 @@
 //! Combat group lifetime and membership.
 use super::combat_coordination::{CombatGroup, CombatTarget};
 use super::combat_procedures::component_time_stamp_age as age;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, typed::leaf, typed_call, AbiFn, Engine, Layout, Ptr};
 
 const MANAGER: u32 = 0x011f_1958;
@@ -710,10 +711,10 @@ pub fn avoid_route(
         );
         let half_squared = squared_offset(e, end, middle, frame.byte_add(0x18));
         let radius = f64::from(radius);
-        let extent = to_float(radius * radius + f64::from(half_squared));
+        let extent = (x87_step(radius) * radius + f64::from(half_squared)).single();
         let a = f64::from(setting(e, 0x011c_f380));
         let b = f64::from(setting(e, 0x011c_f380));
-        let limit = to_float(a * b * f64::from(extent));
+        let limit = (x87_step(a) * b * f64::from(extent)).single();
         for index in 0..target_count(e, group) {
             let other = target_actor(e, group, index);
             if other == exclude.addr() {
@@ -1056,8 +1057,10 @@ pub fn visit_search_locations(e: &mut Engine, group: Ptr, position: Ptr) {
             let left = f64::from(remaining(e, entry));
             if left > cap {
                 let score = f64::from(e.mem.f32(entry.addr() + 0x18));
-                e.mem
-                    .set_f32(entry.addr() + 0x18, to_float(score - (left - cap)));
+                e.mem.set_f32(
+                    entry.addr() + 0x18,
+                    (x87_step(score) - (x87_step(left) - cap)).single(),
+                );
             }
             let id = e.mem.u32(entry.addr() + 0x14);
             if id == 0 {
@@ -1095,7 +1098,7 @@ pub fn visit_search_locations(e: &mut Engine, group: Ptr, position: Ptr) {
                         0x006a_7f50,
                         crate::pathing::search::first_float(e, slot.cast())
                     );
-                    let moved = to_float(prev - (left - cap));
+                    let moved = (x87_step(prev) - (x87_step(left) - cap)).single();
                     e.with_stack(4, |e, scratch| {
                         typed_call!(
                             crate::cell_refs::FAMILY,

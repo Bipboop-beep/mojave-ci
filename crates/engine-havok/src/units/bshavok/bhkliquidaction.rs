@@ -13,6 +13,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use super::bhklimitedhingeconstraint::{
     allocate_sized, enter_scope, push_viewer_string, REMOVE_REFERENCE,
@@ -671,8 +672,9 @@ fn update_holder_in_frame(
         FACTOR_FLOAT_MOVING
     };
     let factor_value = x87_quiet(e.mem.f32(factor_source));
-    let scaled =
-        ((f64::from(factor_value) * e.global::<f64>(SPEED_FACTOR_DOUBLE)) * f64::from(step)) as f32;
+    let scaled = ((x87_step(f64::from(factor_value)) * e.global::<f64>(SPEED_FACTOR_DOUBLE))
+        * f64::from(step))
+    .single();
     let decay = e.call(X87_EXP, &args![f64::from(scaled)]).f64() as f32;
     let decay = x87_quiet(decay);
     let mut lanes = [0f32; 4];
@@ -681,7 +683,9 @@ fn update_holder_in_frame(
     }
     if gravity_flag != 0 {
         let zero_bits = e.mem.u32(ZERO_FLOAT);
-        let pull = ((-f64::from(step) * fld(e, GRAVITY_SCALE_A)) * fld(e, GRAVITY_SCALE_B)) as f32;
+        let pull = ((-x87_step(f64::from(step)) * fld(e, GRAVITY_SCALE_A))
+            * fld(e, GRAVITY_SCALE_B))
+        .single();
         let pull = x87_quiet(pull);
         let gravity = [
             f32::from_bits(zero_bits),
@@ -780,9 +784,10 @@ fn update_neighbours(
         }
         let length = e.call(UNITIZE_GET_LENGTH, &args![away]).f32();
         let distance = fld(e, me + 0x14);
-        if length > 0.0 && distance + distance > f64::from(length) {
-            let ratio =
-                ((distance - f64::from(length)) / (distance * fld(e, NEIGHBOR_RANGE_SCALE))) as f32;
+        if length > 0.0 && (x87_step(distance) + distance).value() > f64::from(length) {
+            let ratio = ((x87_step(distance) - f64::from(length))
+                / (x87_step(distance) * fld(e, NEIGHBOR_RANGE_SCALE)))
+            .single();
             let mut ratio = x87_quiet(ratio);
             if f64::from(ratio) > e.global::<f64>(CLAMP_HIGH_DOUBLE) {
                 ratio = 1.0;
@@ -797,8 +802,10 @@ fn update_neighbours(
             }
             if stick_point_found {
                 let normal = [fld(e, me + 0x30), fld(e, me + 0x34), fld(e, me + 0x38)];
-                let along = ((normal[1] * f64::from(pushed[1]) + f64::from(pushed[0]) * normal[0])
-                    + normal[2] * f64::from(pushed[2])) as f32;
+                let along = ((x87_step(normal[1]) * f64::from(pushed[1])
+                    + x87_step(f64::from(pushed[0])) * normal[0])
+                    + x87_step(normal[2]) * f64::from(pushed[2]))
+                .single();
                 for lane in 0..3 {
                     let part = (normal[lane] * f64::from(along)) as f32;
                     pushed[lane] = (f64::from(pushed[lane]) - f64::from(part)) as f32;

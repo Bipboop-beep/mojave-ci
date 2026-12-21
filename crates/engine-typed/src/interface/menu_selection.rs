@@ -18,6 +18,7 @@ use super::map_menu_p3::above;
 use super::menu_lists::{node_item as dialog_node_item, node_next};
 use engine_core::args;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
 
@@ -9552,8 +9553,9 @@ pub fn delete_highlighted_save(e: &mut Engine) {
             if f64::from(threshold) == current {
                 let menu = start_menu_global(e);
                 let threshold = e.get(menu.cast::<StartMenu>(), StartMenu::fSaveLoadThreshold);
-                let position =
-                    f64::from(limit) + f64::from(threshold) - e.global::<f64>(DOUBLE_ONE);
+                let position = (x87_step(f64::from(limit)) + f64::from(threshold)
+                    - e.global::<f64>(DOUBLE_ONE))
+                .value();
                 let index = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::crt::FAMILY,
                     0x00ec_62c0,
@@ -9634,7 +9636,8 @@ pub fn delete_highlighted_save(e: &mut Engine) {
             if f64::from(threshold) != e.global::<f64>(DOUBLE_ZERO) {
                 let menu = start_menu_global(e);
                 let threshold = e.get(menu.cast::<StartMenu>(), StartMenu::fSaveLoadThreshold);
-                let lowered = f64::from(threshold) - e.global::<f64>(DOUBLE_ONE);
+                let lowered =
+                    (x87_step(f64::from(threshold)) - e.global::<f64>(DOUBLE_ONE)).value();
                 let menu = start_menu_global(e);
                 e.set(
                     menu.cast::<StartMenu>(),
@@ -9797,13 +9800,15 @@ fn sync_range(e: &mut Engine, option: Ptr, settings: RangeSettings) {
         let extra = setting_float(e, settings.extra);
         e.mem.set_f32(
             settings.copy + 4,
-            super::narrow(f64::from(value) + f64::from(extra)),
+            super::narrow((x87_step(f64::from(value)) + f64::from(extra)).value()),
         );
     } else {
         for (addr, offset) in [(settings.current, 0x14), (settings.default, 0x18)] {
             let value = f64::from(setting_float(e, addr));
-            let ratio =
-                super::narrow((value - f64::from(low)) / (f64::from(high) - f64::from(low)));
+            let ratio = super::narrow(
+                ((x87_step(value) - f64::from(low)) / (x87_step(f64::from(high)) - f64::from(low)))
+                    .value(),
+            );
             save_step(e, option, offset, f64::from(ratio));
         }
     }

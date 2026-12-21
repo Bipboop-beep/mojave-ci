@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// Thiscall getter (`00403e20`): the address of the value word at `this + 4`
 /// (a zeroed scratch word when `this` is null). The objects passed here sit
@@ -453,7 +454,7 @@ pub fn fn_0062be90(e: &mut Engine, a: f32, b: f32) -> f32 {
     let level = if threshold < b {
         let offset = value_at(e, 0x011c_f2fc);
         let slope = value_at(e, 0x011c_e984);
-        (b as f64 * slope as f64 + offset as f64) as f32
+        (x87_step(b as f64) * slope as f64 + offset as f64).single()
     } else {
         0.0
     };

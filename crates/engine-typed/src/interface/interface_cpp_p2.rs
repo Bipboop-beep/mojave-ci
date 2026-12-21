@@ -12,6 +12,7 @@ use crate::game_update;
 use crate::{crt, dispatch, multibound};
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 use engine_core::Ptr;
 
 /// What this file does in place besides [`in_place::ADDRESSES`]: plain reads and stores the exe
@@ -2728,7 +2729,7 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
         0x18 | 0x1a => {
             tile_set_int(e, cells[4], 0x100a, 0);
             let condition = super::narrow(
-                engine_core::typed_call!(
+                (x87_step(engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x004b_cdb0,
                     crate::forms::component_queries::item_change_get_item_health(
@@ -2736,8 +2737,9 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
                         crate::word_as(item),
                         crate::word_as(1u32)
                     )
-                ) as f64
-                    / e.global::<f64>(PERCENT_DIVISOR),
+                ) as f64)
+                    / e.global::<f64>(PERCENT_DIVISOR))
+                .value(),
             );
             flags = 0x3c;
             copy_text(e, armor_text, 0x80, DASHES);
@@ -2821,7 +2823,7 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
                     crate::word_as(0u32)
                 )
             );
-            let fraction = super::narrow(current as f64 / health as f64);
+            let fraction = super::narrow((x87_step(current as f64) / health as f64).value());
             let level = smaller_float(1.0f32, fraction);
             tile_set_float(e, cells[4], meter_trait, level);
         }
@@ -2857,10 +2859,11 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
                 e.mem.set_f32(entry_out, 1.0);
                 let player = e.global::<u32>(PLAYER);
                 e.call(HANDLE_ENTRY_POINT, &args![0x49u32, player, entry_out]);
-                weight = super::narrow(weight as f64 * e.mem.f32(entry_out) as f64);
+                weight =
+                    super::narrow((x87_step(weight as f64) * e.mem.f32(entry_out) as f64).value());
             }
             let condition = super::narrow(
-                engine_core::typed_call!(
+                (x87_step(engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x004b_cdb0,
                     crate::forms::component_queries::item_change_get_item_health(
@@ -2868,8 +2871,9 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
                         crate::word_as(item),
                         crate::word_as(1u32)
                     )
-                ) as f64
-                    / e.global::<f64>(PERCENT_DIVISOR),
+                ) as f64)
+                    / e.global::<f64>(PERCENT_DIVISOR))
+                .value(),
             );
             let mut field_19c = e.mem.i32(weapon.wrapping_add(0x19c));
             let player = e.global::<u32>(PLAYER);
@@ -2926,7 +2930,9 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
                 )
                 .u8() as u32;
             if projectiles > 1 {
-                let each = super::narrow(damage_for_display as f64 / projectiles as f64);
+                let each = super::narrow(
+                    (x87_step(damage_for_display as f64) / projectiles as f64).value(),
+                );
                 e.call(
                     FORMAT_TEXT,
                     &args![
@@ -3147,8 +3153,12 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
             let text = setting_text(e, SETTING_MODS_TITLE);
             tile_set_text(e, cells[7], title_trait, text);
             titled = true;
-            height_a = super::narrow(height_a as f64 + e.global::<f64>(MOD_ROW_HEIGHT));
-            height_b = super::narrow(height_b as f64 + e.global::<f64>(MOD_ROW_HEIGHT));
+            height_a = super::narrow(
+                (x87_step(height_a as f64) + e.global::<f64>(MOD_ROW_HEIGHT)).value(),
+            );
+            height_b = super::narrow(
+                (x87_step(height_b as f64) + e.global::<f64>(MOD_ROW_HEIGHT)).value(),
+            );
             let mod_item = e.call(ITEM_FORM_GET_MOD, &args![mod_form, 1u32]).u32();
             if mod_item != 0 {
                 let name = name_characters(e, mod_item.wrapping_add(0x30));
@@ -3173,7 +3183,9 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
                 tile_set_text(e, cells[8], title_trait, text);
                 titled = true;
             }
-            height_b = super::narrow(height_b as f64 + e.global::<f64>(MOD_ROW_HEIGHT));
+            height_b = super::narrow(
+                (x87_step(height_b as f64) + e.global::<f64>(MOD_ROW_HEIGHT)).value(),
+            );
         }
         if slots & 4 != 0 {
             let mod_item = e.call(ITEM_FORM_GET_MOD, &args![mod_form, 4u32]).u32();
@@ -3215,8 +3227,10 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
     let player = e.global::<u32>(PLAYER);
     e.call(HANDLE_ENTRY_POINT, &args![0x37u32, player, entry_out]);
     if e.mem.f32(entry_out) > 0.0 && weight <= float_setting(e, WEIGHT_LIMIT_SETTING) {
-        weight =
-            super::narrow(f64::from(weight) * f64::from(float_setting(e, WEIGHT_FACTOR_SETTING)));
+        weight = super::narrow(
+            (x87_step(f64::from(weight)) * f64::from(float_setting(e, WEIGHT_FACTOR_SETTING)))
+                .value(),
+        );
     }
     if weight <= 0.0 || weight.is_nan() {
         copy_text(e, weight_text, 0x20, DASHES);
@@ -3261,7 +3275,9 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
 
     // The heights of the cells below.
     let extent = tile_float(e, display, TRAIT_0FB0);
-    let mut base = super::narrow((extent as f64 / e.global::<f64>(TWO)) - e.global::<f64>(TWENTY));
+    let mut base = super::narrow(
+        ((x87_step(extent as f64) / e.global::<f64>(TWO)) - e.global::<f64>(TWENTY)).value(),
+    );
     if flags & 0x10 != 0 || flags & 0x20 != 0 {
         base += base;
     }
@@ -3271,13 +3287,13 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
         e,
         cells[8],
         TRAIT_0FA2,
-        super::narrow(base as f64 + height_a as f64),
+        super::narrow((x87_step(base as f64) + height_a as f64).value()),
     );
     tile_set_float(
         e,
         cells[9],
         TRAIT_0FA2,
-        super::narrow(base as f64 + height_b as f64),
+        super::narrow((x87_step(base as f64) + height_b as f64).value()),
     );
 }
 

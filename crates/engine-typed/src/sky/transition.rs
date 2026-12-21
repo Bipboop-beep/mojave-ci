@@ -1,6 +1,7 @@
 //! Climate selection and progression of the active weather blend.
 use super::{hdr, precipitation, state, weather_fields, FAMILY};
 use crate::{cell_refs, crt, extra_data, forms, game_update, native::to_float};
+use engine_core::x87::x87_step;
 use engine_core::{extend::Hook, prelude::*, typed::leaf};
 
 const CLIMATE: u32 = 0xc;
@@ -32,7 +33,9 @@ fn refresh_due(e: &mut Engine, sky: u32, climate: u32) -> bool {
         0x0045_1cd0,
         cell_refs::fields::tes_read_u8_at_54(e, Ptr::new(climate))
     );
-    let interval = f64::from((255 - u32::from(rate)) * 22) * e.global::<f64>(0x0102_31e8) + 1.0;
+    let interval =
+        (x87_step(f64::from((255 - u32::from(rate)) * 22)) * e.global::<f64>(0x0102_31e8) + 1.0)
+            .value();
     hours > interval && e.mem.u32(sky + LAST) == 0
 }
 
@@ -193,11 +196,11 @@ pub fn update(e: &mut Engine, sky: u32) {
     let pct = progress(e, sky);
     e.mem.set_f32(sky + PERCENT, pct);
     if e.mem.u32(sky + FLAGS) & 8 != 0 {
-        let delta = f64::from(pct) - f64::from(e.mem.f32(sky + ACCEL_BEGIN));
-        let scale = f64::from(setting(e, 0x011c_cc28)) + 1.0;
+        let delta = (x87_step(f64::from(pct)) - f64::from(e.mem.f32(sky + ACCEL_BEGIN))).value();
+        let scale = (x87_step(f64::from(setting(e, 0x011c_cc28))) + 1.0).value();
         let begin = f64::from(e.mem.f32(sky + ACCEL_BEGIN));
         e.mem
-            .set_f32(sky + PERCENT, to_float(scale * delta + begin));
+            .set_f32(sky + PERCENT, (x87_step(scale) * delta + begin).single());
     }
     if f64::from(e.mem.f32(sky + PERCENT)) > e.global::<f64>(0x0101_2070) {
         e.mem.set_u32(sky + LAST, 0);

@@ -371,7 +371,11 @@ pub fn telekinesis_listener_construct(
     third: u32,
 ) -> Ptr {
     let base = this.addr();
-    typed_call!(crate::havok::FAMILY, 0x0062_34b0, crate::havok::collision_listener::construct_listener_base(e, crate::word_as(base)));
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_34b0,
+        crate::havok::collision_listener::construct_listener_base(e, crate::word_as(base))
+    );
     engine_core::typed_call!(crate::havok::FAMILY, 0x0061_f580, crate::havok::unplaced_a_006::hkp_entity_listener_construct(e, crate::word_as(base.wrapping_add(4))); registers base.wrapping_add(4));
     engine_core::typed_call!(
         crate::pathing::FAMILY,

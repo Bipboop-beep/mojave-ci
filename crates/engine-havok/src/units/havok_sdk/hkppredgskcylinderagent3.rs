@@ -324,7 +324,8 @@ fn contact_points(
     let normal = load_bits(e, separating);
     let count = e.mem.u8(agent_data + 0xe);
     store_bits(e, f + PROCESS_NORMAL_COPY, normal);
-    let sum = ((f64::from(tolerance) + f64::from(radius_a)) + f64::from(radius_b)) as f32;
+    let sum =
+        ((x87_step(f64::from(tolerance)) + f64::from(radius_a)) + f64::from(radius_b)).single();
     e.mem.set_f32(f + PROCESS_THRESHOLD, sum);
     // The square of the sum: the last word of the block above the work points (normal, radii,
     // tolerance, square) that the manifold finish reads.

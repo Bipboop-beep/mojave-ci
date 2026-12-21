@@ -19057,8 +19057,7 @@ fn ls_copy_and_compare() {
                 e,
                 source,
                 &[0x0118_3028],
-                &[(0x0118_6110, if case.word(0) != 0 { 0 } else { source }),
-    ],
+                &[(0x0118_6110, if case.word(0) != 0 { 0 } else { source })],
             );
             e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, source]
@@ -19275,8 +19274,7 @@ fn ls_category_load_save_copy_compare() {
                 e,
                 source,
                 &[0x0118_3028],
-                &[(0x0118_6490, if case.word(0) != 0 { 0 } else { source }),
-    ],
+                &[(0x0118_6490, if case.word(0) != 0 { 0 } else { source })],
             );
             e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, source]

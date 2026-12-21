@@ -4131,8 +4131,16 @@ pub fn stats_menu_update_active_effects(e: &mut Engine, this: Ptr) {
                     crate::forms::fallout_shared::dehydration_for_value(e, level)
                 )
                 .addr(),
-                HUNGER_STAGE => engine_core::typed_call!(crate::forms::FAMILY, 0x0040_2030, crate::forms::unplaced_a_001::hunger_stage_for_value(e, level.to_bits())),
-                SLEEP_STAGE => engine_core::typed_call!(crate::forms::FAMILY, 0x0040_2760, crate::forms::unplaced_a_001::sleep_stage_for_value(e, level.to_bits())),
+                HUNGER_STAGE => engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_2030,
+                    crate::forms::unplaced_a_001::hunger_stage_for_value(e, level.to_bits())
+                ),
+                SLEEP_STAGE => engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_2760,
+                    crate::forms::unplaced_a_001::sleep_stage_for_value(e, level.to_bits())
+                ),
                 _ => e.call(finder, &args![level]).u32(),
             };
         }

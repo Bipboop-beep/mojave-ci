@@ -27,6 +27,7 @@
 use crate::prelude::*;
 use crate::types::BSSimpleArray;
 use crate::units::crt::glue::alloca16_esp;
+use engine_core::x87::x87_step;
 
 /// Global holding the `CombatManager*` singleton.
 const COMBAT_MANAGER: u32 = 0x011f_1958;
@@ -1056,10 +1057,10 @@ pub fn fn_00985b40(e: &mut Engine, this: Ptr<CombatSearchLocation>, location: Pt
     let cap: f32 = e.global(0x0108_d5a0);
     let distance = e.call(0x0040_ebd0, &args![distance, cap]).f32();
     let divisor: f64 = e.global(0x0108_d598);
-    let mut score = (remaining as f64 - distance as f64 / divisor) as f32;
+    let mut score = (x87_step(remaining as f64) - x87_step(distance as f64) / divisor).single();
     if e.get(this, CombatSearchLocation::iTargetID) != 0 {
         let bonus: f64 = e.global(0x0102_0758);
-        score = (score as f64 + bonus) as f32;
+        score = (x87_step(score as f64) + bonus).single();
     }
     score
 }
@@ -2527,10 +2528,10 @@ pub fn fn_009892a0(
         e.call(POINT_SCALE_DOWN, &args![added, middle, two]);
         e.call(POINT_SUBTRACT, &args![point, offset, middle]);
         let length = e.call(POINT_LENGTH_SQUARED, &args![offset]).f32();
-        let mut limit = (radius as f64 * radius as f64 + length as f64) as f32;
+        let mut limit = (x87_step(radius as f64) * radius as f64 + length as f64).single();
         let setting_a = float_setting(e, 0x011c_f380);
         let setting_b = float_setting(e, 0x011c_f380);
-        limit = (setting_a as f64 * setting_b as f64 * limit as f64) as f32;
+        limit = (x87_step(setting_a as f64) * setting_b as f64 * limit as f64).single();
         let mut array = array;
         let count = e.call(TARGET_COUNT, &args![this]).u32();
         for index in 0..count {
@@ -4118,7 +4119,8 @@ pub fn fn_0098bd70(e: &mut Engine, this: Ptr<CombatGroup>, position: Ptr) {
             let remaining = e.inline_helper().call(0x0098_5bb0, &args![entry]).f32();
             if remaining as f64 > thirty {
                 let score = e.get(entry, CombatSearchLocation::fScore);
-                let lowered = (score as f64 - (remaining as f64 - thirty)) as f32;
+                let lowered =
+                    (x87_step(score as f64) - (x87_step(remaining as f64) - thirty)).single();
                 e.set(entry, CombatSearchLocation::fScore, lowered);
             }
             let target_id = e.get(entry, CombatSearchLocation::iTargetID);
@@ -4177,7 +4179,8 @@ pub fn fn_0098bd70(e: &mut Engine, this: Ptr<CombatGroup>, position: Ptr) {
                 }
                 let stamp_at = target.byte_add(stamp);
                 let stamp_value = e.call(TIME_STAMP_VALUE, &args![stamp_at]).f64();
-                let moved = (stamp_value - (excess_value as f64 - thirty)) as f32;
+                let moved =
+                    (x87_step(stamp_value) - (x87_step(excess_value as f64) - thirty)).single();
                 e.with_stack(4, |e, scratch| {
                     e.call(TIME_STAMP_SET, &args![scratch, moved]);
                     let bits = e.mem.u32(scratch.addr());

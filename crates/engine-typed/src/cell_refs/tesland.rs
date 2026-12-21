@@ -16,6 +16,7 @@ use crate::native;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::fistp_chop;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 engine_core::layout! {
@@ -2854,8 +2855,9 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                         e.mem.f32(extents.addr().wrapping_add(4)),
                     )
                 });
-                let half_height =
-                    native::to_float((f64::from(high) - f64::from(low)) / e.global::<f64>(F64_TWO));
+                let half_height = ((x87_step(f64::from(high)) - f64::from(low))
+                    / e.global::<f64>(F64_TWO))
+                .single();
                 let size: f32 = e.global(F32_1024);
                 e.with_stack(12, |e, local| {
                     let point = typed_call!(
@@ -2879,8 +2881,8 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                 let corner_y = typed_call!(FAMILY, 0x0053_4080, fn_00534080(e, this))
                     + e.global::<f64>(F64_1024);
                 let y = native::to_float(corner_y + ((quadrant / 2) << 11) as f64);
-                let z =
-                    native::to_float((f64::from(low) + f64::from(high)) / e.global::<f64>(F64_TWO));
+                let z = ((x87_step(f64::from(low)) + f64::from(high)) / e.global::<f64>(F64_TWO))
+                    .single();
                 e.with_stack(12, |e, translation| {
                     e.mem.set_f32(translation.addr(), x);
                     e.mem.set_f32(translation.addr().wrapping_add(4), y);

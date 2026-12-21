@@ -520,7 +520,11 @@ pub fn initialize_extents(e: &mut Engine, this: Ptr) -> Ptr {
     let flag = base.wrapping_add(0x20);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, base));
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, flag));
-    typed_call!(crate::scene::FAMILY, 0x004b_4d50, crate::scene::unplaced_a_004::store_four_floats_raw(e, this, 1.0, 1.0, 1.0, 0.0));
+    typed_call!(
+        crate::scene::FAMILY,
+        0x004b_4d50,
+        crate::scene::unplaced_a_004::store_four_floats_raw(e, this, 1.0, 1.0, 1.0, 0.0)
+    );
     e.mem.set_u32(base.wrapping_add(0x10), 2);
     e.mem.set_u32(base.wrapping_add(0x14), 2);
     e.mem.set_f32(base.wrapping_add(0x18), 0.0);

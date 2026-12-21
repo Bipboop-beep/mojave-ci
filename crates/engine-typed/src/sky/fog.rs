@@ -3,6 +3,7 @@ use super::{clouds, colors, pointer_get, state, weather_fields, FAMILY};
 use crate::{
     ai, ai_queries, cell_refs, dispatch, draw, draw_f, forms, game_update, native::to_float, scene,
 };
+use engine_core::x87::x87_step;
 use engine_core::{prelude::*, typed::leaf};
 
 const NEAR: u32 = 0xd4;
@@ -139,7 +140,7 @@ fn submerged(e: &mut Engine, sky: u32, water: u32, z: f32) {
         surface = cell_height(e, player);
     }
     let scale = e.global::<f32>(0x011c_cc60);
-    let mut depth = to_float((f64::from(surface) - f64::from(z)) * f64::from(scale));
+    let mut depth = ((x87_step(f64::from(surface)) - f64::from(z)) * f64::from(scale)).single();
     if f64::from(depth) > e.global::<f64>(0x0101_2070) {
         depth = 1.0;
     }
@@ -236,7 +237,7 @@ fn outside(e: &mut Engine, sky: u32, weather: u32) {
         let pct = f64::from(e.mem.f32(sky + 0xf4));
         let value = f64::from(e.mem.f32(sky + offset));
         e.mem.set_f32(sky + offset, to_float(value * pct));
-        let rest = 1.0 - f64::from(e.mem.f32(sky + 0xf4));
+        let rest = (x87_step(1.0) - f64::from(e.mem.f32(sky + 0xf4))).value();
         let old = mix(e, previous, day, night);
         let combined = old * rest + f64::from(e.mem.f32(sky + offset));
         e.mem.set_f32(sky + offset, to_float(combined));
@@ -302,8 +303,8 @@ fn fit_camera(e: &mut Engine, sky: u32) {
     let limit = f64::from(e.mem.f32(slot));
     let far = f64::from(e.mem.f32(sky + FAR));
     let near = f64::from(e.mem.f32(sky + NEAR));
-    let ratio = to_float((far - f64::from(plane)) / (far - limit));
-    let adjusted = to_float(near - (near - limit) * f64::from(ratio));
+    let ratio = ((x87_step(far) - f64::from(plane)) / (x87_step(far) - limit)).single();
+    let adjusted = (x87_step(near) - (x87_step(near) - limit) * f64::from(ratio)).single();
     e.mem.set_f32(sky + NEAR, adjusted);
     e.mem.set_f32(sky + FAR, plane);
     let clipped = typed_call!(

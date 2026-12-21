@@ -7,6 +7,7 @@ use super::components::{
 use super::reference_lifecycle::component_persistent_flag as persistent_flag;
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleList;
+use engine_core::x87::x87_step;
 layout! {
 
 
@@ -692,7 +693,7 @@ pub(crate) fn initialize_references(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                     crate::extra_data::objects::angles_of(e, crate::word_as(reference))
                 );
                 let factor: f64 = e.global(MINUS_ONE);
-                let north = crate::native::to_float(f64::from(e.mem.f32(rotation + 8)) * factor);
+                let north = (x87_step(f64::from(e.mem.f32(rotation + 8))) * factor).single();
                 let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x0046_10d0,

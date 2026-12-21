@@ -8,6 +8,7 @@ use super::commands::{
 use super::conditions::set_result;
 use engine_core::args;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_add, x87_load32, x87_mul, x87_quiet_bits, x87_store32, x87_sub};
 enum CombatOption {
     Toggle { global: u32, message: u32 },
@@ -1811,7 +1812,7 @@ pub fn place_at_reference(
         slot += 1;
         let step = e.global::<f64>(RING_ANGLE_STEP);
         let start = engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_5420, crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e));
-        let mut angle = (start as f64 * step) as f32;
+        let mut angle = (x87_step(start as f64) * step).single();
         for _ in 0..8 {
             let radius = e.global::<f32>(RING_RADIUS);
             let y = engine_core::typed_call!(crate::dispatch::FAMILY, 0x005c_53d0, crate::dispatch::forward::tesscriptfunctions_forward_ring_y(e, crate::word_as(angle)));
@@ -1831,7 +1832,7 @@ pub fn place_at_reference(
                 .u32();
             crate::dispatch::copy_words(e,sum,ring + 12 * slot,3);
             slot += 1;
-            angle = (angle as f64 + step) as f32;
+            angle = (x87_step(angle as f64) + step).single();
         }
 
         let form_type = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(form_addr)); registers form_addr).u32();
@@ -1895,10 +1896,10 @@ pub fn place_at_reference(
                 let source = e.vcall(this_addr, 0x1f4, &args![]).u32();
                 crate::dispatch::copy_words(e,source,from,3);
                 let height = e.global::<f64>(PICK_HEIGHT);
-                let from_z = (e.mem.f32(from + 8) as f64 + height) as f32;
+                let from_z = (x87_step(e.mem.f32(from + 8) as f64) + height).single();
                 e.mem.set_f32(from + 8, from_z);
                 crate::dispatch::copy_words(e,ring + 12 * ring_index,to,3);
-                let to_z = (e.mem.f32(to + 8) as f64 + height) as f32;
+                let to_z = (x87_step(e.mem.f32(to + 8) as f64) + height).single();
                 e.mem.set_f32(to + 8, to_z);
                 e.call(N045_PICK_SET_START, &args![pick, from]);
                 e.call(N045_PICK_SET_END, &args![pick, to]);

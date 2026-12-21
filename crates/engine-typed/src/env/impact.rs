@@ -1,6 +1,7 @@
 //! Contact damage settings and the mass of a scene subtree.
 use crate::{dispatch, game_update};
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 
 fn setting(e: &mut Engine, address: u32) -> f32 {
     let value = typed_call!(
@@ -33,7 +34,7 @@ pub fn contact_damage(e: &mut Engine, mass: f32, speed: f32) -> f32 {
     let level = if speed > limit {
         let offset = setting(e, 0x011c_f2fc);
         let slope = setting(e, 0x011c_e984);
-        (f64::from(speed) * f64::from(slope) + f64::from(offset)) as f32
+        (x87_step(f64::from(speed)) * f64::from(slope) + f64::from(offset)).single()
     } else {
         0.0
     };

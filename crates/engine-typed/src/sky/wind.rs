@@ -2,6 +2,7 @@
 use super::{precipitation, weather_fields, FAMILY};
 use crate::{cell_refs, forms, game_update, native::to_float};
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 
 pub(super) fn fraction(e: &mut Engine, weather: u32, offset: u32) -> f32 {
     typed_call!(
@@ -33,11 +34,11 @@ pub fn update_wind(e: &mut Engine, sky: u32) {
     if previous != 0 {
         let scaled = to_float(f64::from(wind) * f64::from(e.mem.f32(sky + 0xf4)));
         e.mem.set_f32(sky + 0xcc, scaled);
-        let remaining = 1.0 - f64::from(e.mem.f32(sky + 0xf4));
+        let remaining = (x87_step(1.0) - f64::from(e.mem.f32(sky + 0xf4))).value();
         let old = speed(e, 0x0063_c52c, previous);
         e.mem.set_f32(
             sky + 0xcc,
-            to_float(f64::from(old) * remaining + f64::from(scaled)),
+            (x87_step(f64::from(old)) * remaining + f64::from(scaled)).single(),
         );
     }
     let first: u32 = e.global(0x011a_9b50);
@@ -59,14 +60,13 @@ pub fn update_wind(e: &mut Engine, sky: u32) {
         0x0045_2e70,
         game_update::tes_cells::wind_value(e, 0u8)
     );
-    let phase = to_float(
-        f64::from(seconds) / e.global::<f64>(0x0101_2640)
-            * e.global::<f64>(0x0104_eea0)
-            * amplitude,
-    );
+    let phase = (x87_step(f64::from(seconds)) / e.global::<f64>(0x0101_2640)
+        * e.global::<f64>(0x0104_eea0)
+        * amplitude)
+        .single();
     let sine = typed_call!(FAMILY, 0x0063_c600, wind_sample(e, phase));
     let x = to_float(f64::from(sine) * amplitude);
-    let shifted = to_float(f64::from(phase) * e.global::<f64>(0x0104_ee98));
+    let shifted = (x87_step(f64::from(phase)) * e.global::<f64>(0x0104_ee98)).single();
     let other = typed_call!(
         forms::FAMILY,
         0x0057_e960,

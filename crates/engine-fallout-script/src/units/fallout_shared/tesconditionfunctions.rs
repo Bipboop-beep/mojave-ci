@@ -25,6 +25,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// Offset in the TLS block of the byte that turns on the condition
 /// functions' debug lines (`*(*(FS:[0x2c] + _tls_index * 4) + 0x268)`).
@@ -1351,7 +1352,7 @@ pub(crate) fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, resu
         let mut heights = [0f32; 3];
         for (slot, fraction) in heights.iter_mut().zip(fractions) {
             let fraction: f64 = e.global(fraction);
-            *slot = (height as f64 * fraction + eye_z as f64) as f32;
+            *slot = (x87_step(height as f64) * fraction + eye_z as f64).single();
         }
 
         let tes: u32 = e.global(TES);

@@ -18,6 +18,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- callees outside this file ----
 
@@ -1276,13 +1277,15 @@ pub fn fn_0063b630(
     let blend: f32;
     if a < hour && hour < b {
         e.mem.set_u32(first, 0);
-        let half = ((b as f64 - a as f64) * e.global::<f64>(DOUBLE_HALF)) as f32;
+        let half = ((x87_step(b as f64) - a as f64) * e.global::<f64>(DOUBLE_HALF)).single();
         let middle = (a as f64 + half as f64) as f32;
         if middle > hour {
-            blend = (1.0 - (middle as f64 - hour as f64) / half as f64) as f32;
+            blend =
+                (x87_step(1.0) - (x87_step(middle as f64) - hour as f64) / half as f64).single();
             e.mem.set_u32(second, 3);
         } else {
-            blend = (1.0 - (hour as f64 - middle as f64) / half as f64) as f32;
+            blend =
+                (x87_step(1.0) - (x87_step(hour as f64) - middle as f64) / half as f64).single();
             e.mem.set_u32(second, 1);
         }
     } else if b <= hour && hour <= high_noon {
@@ -1290,21 +1293,23 @@ pub fn fn_0063b630(
         e.mem.set_u32(second, 1);
         e.mem.set_u32(first, 4);
         let span = (high_noon as f64 - b as f64) as f32;
-        blend = (1.0 - (high_noon as f64 - hour as f64) / span as f64) as f32;
+        blend = (x87_step(1.0) - (x87_step(high_noon as f64) - hour as f64) / span as f64).single();
     } else if high_noon <= hour && hour <= c {
         e.mem.set_u32(second, 4);
         e.mem.set_u32(first, 1);
         let span = (c as f64 - high_noon as f64) as f32;
-        blend = (1.0 - (c as f64 - hour as f64) / span as f64) as f32;
+        blend = (x87_step(1.0) - (x87_step(c as f64) - hour as f64) / span as f64).single();
     } else if c < hour && hour < d {
         e.mem.set_u32(first, 2);
-        let half = ((d as f64 - c as f64) * e.global::<f64>(DOUBLE_HALF)) as f32;
+        let half = ((x87_step(d as f64) - c as f64) * e.global::<f64>(DOUBLE_HALF)).single();
         let middle = (c as f64 + half as f64) as f32;
         if middle > hour {
-            blend = (1.0 - (middle as f64 - hour as f64) / half as f64) as f32;
+            blend =
+                (x87_step(1.0) - (x87_step(middle as f64) - hour as f64) / half as f64).single();
             e.mem.set_u32(second, 1);
         } else {
-            blend = (1.0 - (hour as f64 - middle as f64) / half as f64) as f32;
+            blend =
+                (x87_step(1.0) - (x87_step(hour as f64) - middle as f64) / half as f64).single();
             e.mem.set_u32(second, 3);
         }
     } else if d <= hour || a >= hour {
@@ -1328,7 +1333,7 @@ pub fn fn_0063b630(
     let second_scaled = (complement as f64 * percent as f64) as f32;
     e.mem.set_f32(sample.addr() + 0x10, first_scaled);
     e.mem.set_f32(sample.addr() + 0x14, second_scaled);
-    let rest = 1.0 - percent as f64;
+    let rest = (x87_step(1.0) - percent as f64).value();
     let third = (rest * e.mem.f32(sample.addr() + 0x18) as f64) as f32;
     e.mem.set_f32(sample.addr() + 0x18, third);
     let fourth = (rest * e.mem.f32(sample.addr() + 0x1c) as f64) as f32;
@@ -1798,7 +1803,7 @@ pub fn fn_0063c490(e: &mut Engine, this: Ptr<Sky>) {
         let percent = e.get(this, Sky::fCurrentWeatherPct);
         let scaled = (speed as f64 * percent as f64) as f32;
         e.set(this, Sky::fWindSpeed, scaled);
-        let rest = 1.0 - e.get(this, Sky::fCurrentWeatherPct) as f64;
+        let rest = (x87_step(1.0) - e.get(this, Sky::fCurrentWeatherPct) as f64).value();
         let last_speed = match jip_wind_speed(e, 0x0063_c52c, last_weather) {
             Some(speed) => f64::from(speed),
             None => e
@@ -1819,11 +1824,11 @@ pub fn fn_0063c490(e: &mut Engine, this: Ptr<Sky>) {
     let seconds = e.call(0x0045_2e70, &args![0u32]).f64();
     let hour_seconds: f64 = e.global(0x0101_2640);
     let two_pi: f64 = e.global(0x0104_eea0);
-    let phase = (seconds / hour_seconds * two_pi * fifteen as f64) as f32;
+    let phase = (x87_step(seconds) / hour_seconds * two_pi * fifteen as f64).single();
     let sine = e.call(0x0063_c600, &args![phase]).f32();
     let x = (sine as f64 * fifteen as f64) as f32;
     let factor: f64 = e.global(0x0104_ee98);
-    let shifted = (phase as f64 * factor) as f32;
+    let shifted = (x87_step(phase as f64) * factor).single();
     let other = e.call(0x0057_e960, &args![shifted]).f32();
     let y = (other as f64 * fifteen as f64) as f32;
     e.call(0x0063_c670, &args![x, y]);
@@ -1877,10 +1882,12 @@ pub fn fn_0063c690(e: &mut Engine, this: Ptr<Sky>, dest: Ptr, source: Ptr, light
             let packed = e.mem.u32(source.addr() + 4 * j);
             let byte = (packed >> (8 * channel)) & 0xff;
             let weight = e.mem.f32(source.addr() + 0x10 + 4 * j);
-            sum = (byte as f64 * weight as f64 + sum as f64) as f32;
+            sum = (x87_step(byte as f64) * weight as f64 + sum as f64).single();
         }
-        e.mem
-            .set_f32(dest.addr() + 4 * channel, (sum as f64 * scale) as f32);
+        e.mem.set_f32(
+            dest.addr() + 4 * channel,
+            (x87_step(sum as f64) * scale).single(),
+        );
     }
     let lightning = e.call(MIN_FLOAT, &args![1.0f32, lightning]).f32();
     let zero: f64 = e.global(DOUBLE_ZERO);
@@ -2363,7 +2370,7 @@ pub fn fn_0063d1d0(e: &mut Engine, this: Ptr<Sky>) {
         let elapsed = hours_since_last_update(e, this);
         let byte = e.call(CLIMATE_UPDATE_BYTE, &args![climate]).u8() as u32;
         let scale: f64 = e.global(RECIPROCAL_255);
-        let limit = ((0xff - byte) * 0x16) as i32 as f64 * scale + 1.0;
+        let limit = (x87_step(((0xff - byte) * 0x16) as i32 as f64) * scale + 1.0).value();
         // Both the comparison and the last-weather test must hold.
         refresh = limit < elapsed && e.get(this, Sky::pLastWeather).is_null();
     }

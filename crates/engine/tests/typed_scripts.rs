@@ -5844,8 +5844,7 @@ fn scripts_quest_load_reads_each_chunk_kind() {
         script_form_tables(e);
         let quest = quest_world(e, 0x7400_0048);
         let chunks: Vec<(u32, Vec<u8>)> = match case.word(0) {
-            0 => vec![(0x1111, vec![]),
-    ],
+            0 => vec![(0x1111, vec![])],
             1 => vec![(0x4449_4445, vec![1, 2, 3]), (0x1111, vec![])],
             2 => vec![(0x444e_424f, vec![]), (0x1111, vec![])],
             3 => vec![(0x4952_4353, vec![1, 2, 3, 4]), (0x1111, vec![])],

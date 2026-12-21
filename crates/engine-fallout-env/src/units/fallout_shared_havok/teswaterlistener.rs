@@ -6,6 +6,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `TESWaterListener` (Xbox PDB), 0x40 bytes; the PC code uses the same
@@ -552,7 +553,8 @@ pub fn fn_0062e970(e: &mut Engine, this: Ptr<TESWaterListener>, object: u32, wat
             return;
         }
         let factor = setting_float(e, 0x011d_00a8);
-        let mut strength = (f64::from(factor) * f64::from(speed) + f64::from(mass)) as f32;
+        let mut strength =
+            (x87_step(f64::from(factor)) * f64::from(speed) + f64::from(mass)).single();
         if f64::from(fld(e, at(0x20))) > e.global::<f64>(ZERO) {
             let scale = setting_float(e, 0x011d_0ab4);
             strength = (f64::from(strength) * f64::from(scale)) as f32;

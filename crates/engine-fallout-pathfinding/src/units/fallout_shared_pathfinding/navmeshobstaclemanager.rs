@@ -52,6 +52,7 @@
 use crate::prelude::*;
 use crate::types::{BSSimpleArray, BSSimpleList, NiTMap, NiTPointerMap};
 use engine_core::x87::x87_mul;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `NavMeshObstacleManager` (Xbox PDB), PC offsets. The real object is a
@@ -2741,7 +2742,7 @@ pub fn fn_006c2650(e: &mut Engine, data: u32) -> bool {
                 let coordinate = e.mem.f32(world + 4 * axis);
                 let remainder = e.call(FLOAT_REMAINDER, &args![coordinate, cell_size]).f32();
                 if float_abs(e, remainder) < edge {
-                    let pushed = (edge as f64 + edge as f64 + coordinate as f64) as f32;
+                    let pushed = (x87_step(edge as f64) + edge as f64 + coordinate as f64).single();
                     e.mem.set_f32(world + 4 * axis, pushed);
                     let offset = e
                         .call(POINT3_SUBTRACT, &args![world, at(difference), center])

@@ -61,6 +61,7 @@
 use crate::prelude::*;
 use crate::types::BSSimpleList;
 use crate::units::fallout_shared::tesobjectrefr::TESObjectREFR;
+use engine_core::x87::x87_step;
 
 /// A four-character chunk tag as the record reader compares it (the bytes
 /// in file order, read as a little-endian word).
@@ -1486,7 +1487,7 @@ pub(crate) fn initialize_references(e: &mut Engine, this: Ptr<TESObjectCELL>) {
             if form == e.global::<u32>(PLAYER_HELPER_FORM) {
                 let rotation = e.call(REFERENCE_ROTATION, &args![reference]).u32();
                 let factor: f64 = e.global(MINUS_ONE);
-                let north = (e.mem.f32(rotation + 8) as f64 * factor) as f32;
+                let north = (x87_step(e.mem.f32(rotation + 8) as f64) * factor).single();
                 let list = e.call(CELL_EXTRA_DATA_LIST, &args![cell]).ptr::<()>();
                 e.call(EXTRA_LIST_SET_NORTH_ROTATION, &args![list, north]);
             }

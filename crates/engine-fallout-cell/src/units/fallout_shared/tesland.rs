@@ -85,6 +85,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- Data of the exe ------------------------------------------------------
 
@@ -2628,7 +2629,8 @@ pub fn fn_005374f0(e: &mut Engine, this: Ptr<TESObjectLAND>) {
                     e.call(LAND_QUADRANT_EXTENTS, &args![this, extents, quadrant]);
                     (e.mem.f32(extents.addr()), e.mem.f32(extents.addr() + 4))
                 });
-                let half_height = ((high as f64 - low as f64) / e.global::<f64>(F64_TWO)) as f32;
+                let half_height =
+                    ((x87_step(high as f64) - low as f64) / e.global::<f64>(F64_TWO)).single();
                 let size: f32 = e.global(F32_1024);
                 e.with_stack(12, |e, local| {
                     let point = typed_call!(
@@ -2638,11 +2640,15 @@ pub fn fn_005374f0(e: &mut Engine, this: Ptr<TESObjectLAND>) {
                     );
                     e.call(ROOT_SET_LOCAL_TRANSLATE, &args![root, point]);
                 });
-                let corner_x = e.call(0x00534050, &args![this]).f64() + e.global::<f64>(F64_1024);
+                let corner_x = (x87_step(e.call(0x00534050, &args![this]).f64())
+                    + e.global::<f64>(F64_1024))
+                .value();
                 let x = (corner_x + ((quadrant % 2) << 11) as f64) as f32;
-                let corner_y = e.call(0x00534080, &args![this]).f64() + e.global::<f64>(F64_1024);
+                let corner_y = (x87_step(e.call(0x00534080, &args![this]).f64())
+                    + e.global::<f64>(F64_1024))
+                .value();
                 let y = (corner_y + ((quadrant / 2) << 11) as f64) as f32;
-                let z = ((low as f64 + high as f64) / e.global::<f64>(F64_TWO)) as f32;
+                let z = ((x87_step(low as f64) + high as f64) / e.global::<f64>(F64_TWO)).single();
                 e.with_stack(12, |e, translation| {
                     e.mem.set_f32(translation.addr(), x);
                     e.mem.set_f32(translation.addr() + 4, y);

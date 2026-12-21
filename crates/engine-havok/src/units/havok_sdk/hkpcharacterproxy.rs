@@ -1008,12 +1008,13 @@ fn surface_interaction_step(
     let closing = dot3(relative, normal);
     e.mem.set_f32(frame + 0x68, closing);
     let nine_tenths: f64 = e.global(DOUBLE_NINE_TENTHS);
-    let mut push = (-(closing as f64) * nine_tenths) as f32;
+    let mut push = (-x87_step(closing as f64) * nine_tenths).single();
     let distance = position[3];
     if distance < 0.0 {
         let step_value = e.mem.f32(step + 0xc);
         let four_tenths: f64 = e.global(DOUBLE_FOUR_TENTHS);
-        push = ((distance as f64 * step_value as f64) * four_tenths + push as f64) as f32;
+        push =
+            ((x87_step(distance as f64) * step_value as f64) * four_tenths + push as f64).single();
     }
     let mut impulse = [0.0f32; 4];
     store4(e, frame + 0x90, position);

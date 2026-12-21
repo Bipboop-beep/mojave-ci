@@ -35,11 +35,11 @@ pub mod stars;
 pub mod state;
 pub mod sun;
 pub mod transition;
+pub mod unplaced_a_006;
+pub mod unplaced_a_009;
 pub mod weather_audio;
 pub mod weather_fields;
 pub mod wind;
-pub mod unplaced_a_006;
-pub mod unplaced_a_009;
 
 pub const FAMILY: FamilyId = FamilyId::new(41);
 

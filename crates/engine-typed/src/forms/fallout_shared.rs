@@ -5403,7 +5403,11 @@ fn remove_threshold(e: &mut Engine, stage: u32, count_addr: u32, table_addr: u32
         return;
     }
     let new_count = e.global::<u32>(count_addr).wrapping_sub(1);
-    let array = engine_core::typed_call!(crate::forms::FAMILY, 0x0040_24e0, crate::forms::unplaced_a_001::alloc_zeroed_word_array(e, new_count));
+    let array = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0040_24e0,
+        crate::forms::unplaced_a_001::alloc_zeroed_word_array(e, new_count)
+    );
     if array != 0 {
         let mut out = 0u32;
         let mut i = 0u32;
