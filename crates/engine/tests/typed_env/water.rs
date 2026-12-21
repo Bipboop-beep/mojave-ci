@@ -886,7 +886,8 @@ fn refresh_levels() {
         .family(&engine_typed::scene::SCENE)
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_typed::ai::AI)
-        .goes_by_address(&[0x0054_71e0, 0x0062_e710])
+        .family(&engine_typed::dispatch::DISPATCH)
+        .goes_by_address(&[0x0054_71e0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(FLOATS)])
         .setup(|e, c| {
             let path = c.word(0);
@@ -928,11 +929,8 @@ fn refresh_levels() {
                 st0: f64::from(e.mem.f32(a[0])),
                 ..Ret::default()
             });
-            e.register_double(0x0062_e710, move |e, a| {
-                assert_eq!(a[0], listener);
-                e.mem.set_u32(table + 4 * (a[2] + 2 * a[3]), a[1]);
-                Ret::default()
-            });
+            e.map(0x011c_5000, 4096);
+            e.mem.set_f32(0x011c_582c, 0.125);
             vec![]
         })
         .run()
@@ -1052,4 +1050,59 @@ fn remove_water_target() {
     .setup(|e, c| zone_args(e, c.word(0)))
     .run()
     .assert_same();
+}
+
+#[test]
+fn set_cell_level() {
+    Diff::new(entry!(
+        0x0062_e710,
+        water::set_cell_level(Ptr, f32, u32, u32)
+    ))
+    .family(&engine_typed::dispatch::DISPATCH)
+    .inputs(&[Input::Of(FLOATS), Input::Of(&[0, 1, 2])])
+    .setup(|e, c| {
+        let listener = marked_block(e);
+        let table = marked_block(e);
+        e.map(0x011c_5000, 4096);
+        e.mem.set_f32(0x011c_582c, 0.125);
+        e.mem.set_u32(listener + 0x20, table);
+        e.mem.set_u32(listener + 0x28, 3);
+        let (column, row) = match c.word(1) {
+            0 => (1, 2),
+            1 => (u32::MAX, 1),
+            _ => (1, 0x4000_0000),
+        };
+        vec![listener, c.word(0), column, row]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn construct_single_cell_listener() {
+    Diff::new(entry!(0x0062_e630,water::construct_single_cell_listener(Ptr,f32)->Ptr))
+        .family(&env::ENV)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_typed::havok::HAVOK)
+        .family(&engine_typed::animation::ANIMATION)
+        .family(&engine_typed::interface::INTERFACE)
+        .family(&engine_typed::forms::FORMS)
+        .goes_by_address(&[0x0040_1000])
+        .inputs(&[Input::Of(FLOATS), Input::Of(&[0, 1])])
+        .expect_stops(|c| c.word(1) == 0)
+        .setup(|e, c| {
+            e.map(0x011c_5000, 4096);
+            e.mem.set_f32(0x011c_582c, 0.375);
+            let table = if c.word(1) == 0 { 0 } else { marked_block(e) };
+            e.register_double(0x0040_1000, move |_, a| {
+                assert_eq!(a, [4]);
+                Ret {
+                    eax: table,
+                    ..Ret::default()
+                }
+            });
+            vec![marked_block(e), c.word(0)]
+        })
+        .run()
+        .assert_same();
 }

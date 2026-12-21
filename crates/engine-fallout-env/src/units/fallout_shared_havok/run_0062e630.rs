@@ -55,7 +55,8 @@ pub fn fn_0062e630(e: &mut Engine, this: Ptr, value: f32) -> Ptr {
     e.mem.set_u32(base.wrapping_add(0x28), 1);
     let table = e.call(ALLOCATE, &args![4u32]).u32();
     e.mem.set_u32(base.wrapping_add(0x20), table);
-    fn_0062e710(e, this, x87_quiet(value), 0, 0);
+    e.inline_helper()
+        .call(0x0062_e710, &args![this, x87_quiet(value), 0u32, 0u32]);
     e.mem.set_u32(base.wrapping_add(0x2c), 0);
     e.mem.set_u32(base.wrapping_add(0x30), 0);
     this

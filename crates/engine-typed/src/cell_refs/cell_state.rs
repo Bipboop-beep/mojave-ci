@@ -399,7 +399,6 @@ const TESTING_TRIANGLES_FORMAT: u32 = 0x0102_f1e0;
 const TRIANGLE_LIFT: u32 = 0x0102_f1d8;
 const UPDATE_RECORD_SIZE: u32 = 12;
 const UPDATE_TIME: u32 = 0x011c_3c08;
-const WATER_CONSTRUCT: u32 = 0x0062_e630;
 const WATER_HEIGHT: u32 = u32::from_le_bytes(*b"XCLW");
 const WATER_NOISE_TEXTURE: u32 = u32::from_le_bytes(*b"XNAM");
 const WATER_NOISE_TEXTURE_OFFSET: u32 = 0x58;
@@ -4843,7 +4842,7 @@ pub fn build_interior_world(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                         0
                     } else {
                         let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(this)))).f32();
-                        e.call(WATER_CONSTRUCT, &args![block, height]).u32()
+                        engine_core::typed_call!(crate::env::FAMILY,0x0062_e630,crate::env::water::construct_single_cell_listener(e,Ptr::new(block),height)).addr()
                     };
                     engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_a620, crate::havok::lifecycle::bhkworld_update_reference_owner_notify(e, crate::word_as(world), crate::word_as(water)));
                 }

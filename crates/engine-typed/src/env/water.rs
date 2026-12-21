@@ -525,8 +525,7 @@ pub fn leave_water(e: &mut Engine, listener: Ptr, collidable: Ptr, _unused: u32)
     true
 }
 
-// Typed from 0062e780
-pub fn construct_listener(e: &mut Engine, listener: Ptr) -> Ptr {
+fn initialize_listener(e: &mut Engine, listener: Ptr) {
     let zone = listener.byte_add(0x14);
     typed_call!(
         crate::dispatch::FAMILY,
@@ -547,6 +546,42 @@ pub fn construct_listener(e: &mut Engine, listener: Ptr) -> Ptr {
         0x0048_f200,
         crate::animation::anim_object::list_construct(e, listener.byte_add(0x34))
     );
+}
+
+// Typed from 0062e710
+pub fn set_cell_level(e: &mut Engine, listener: Ptr, value: f32, column: u32, row: u32) {
+    let width = e.mem.u32(listener.addr().wrapping_add(0x28));
+    let index = row.wrapping_mul(width).wrapping_add(column);
+    let bits = engine_core::x87::x87_quiet_bits(value.to_bits());
+    let converted=typed_call!(crate::dispatch::FAMILY,0x004a_3e90,crate::dispatch::math::havok_scale(e,crate::word_as(bits));registers bits).f64();
+    let table = e.mem.u32(listener.addr().wrapping_add(0x20));
+    e.mem.set_u32(
+        table.wrapping_add(index.wrapping_mul(4)),
+        engine_core::x87::x87_store32(converted),
+    );
+}
+
+// Typed from 0062e630
+pub fn construct_single_cell_listener(e: &mut Engine, listener: Ptr, level: f32) -> Ptr {
+    initialize_listener(e, listener);
+    let base = listener.addr();
+    e.mem.set_u32(base.wrapping_add(0x28), 1);
+    let table = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 4u32)
+    );
+    e.mem.set_u32(base.wrapping_add(0x20), table.addr());
+    typed_call!(super::FAMILY,0x0062_e710,set_cell_level(e,listener,x87_quiet(level),0u32,0u32);inline);
+    e.mem.set_u32(base.wrapping_add(0x2c), 0);
+    e.mem.set_u32(base.wrapping_add(0x30), 0);
+    listener
+}
+
+// Typed from 0062e780
+pub fn construct_listener(e: &mut Engine, listener: Ptr) -> Ptr {
+    initialize_listener(e, listener);
+    let base = listener.addr();
     let setting = typed_call!(
         crate::multibound::FAMILY,
         0x0043_d4d0,
@@ -616,7 +651,11 @@ pub fn refresh_levels(e: &mut Engine) {
             } else {
                 dry
             };
-            e.call(0x0062_e710, &args![listener, level.to_bits(), row, column]);
+            typed_call!(
+                super::FAMILY,
+                0x0062_e710,
+                set_cell_level(e, Ptr::new(listener), level, row as u32, column as u32)
+            );
             if level > x87_quiet(e.mem.f32(listener + 0x24)) {
                 e.mem.set_f32(listener + 0x24, x87_quiet(level));
             }
@@ -768,6 +807,8 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0062_e3d0, add_water_target(Ptr,u32,u32,u32)->u32),
         entry!(0x0062_e500, remove_water_target(Ptr, u32, u32)),
         entry!(0x0062_e590, construct_target(Ptr,u32,u32)->Ptr),
+        entry!(0x0062_e630,construct_single_cell_listener(Ptr,f32)->Ptr),
+        entry!(0x0062_e710, set_cell_level(Ptr, f32, u32, u32)),
         entry!(0x0062_f460, refresh_levels()),
         entry!(0x0062_e780, construct_listener(Ptr) -> Ptr),
         entry!(0x0062_f3d0, water_listener() -> u32),
