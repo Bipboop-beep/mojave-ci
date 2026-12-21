@@ -313,15 +313,16 @@ pub fn fn_00ec3b35(e: &mut Engine) {
 /// while the free count at `011c165c` is below 10, takes the entry at that index, increments
 /// the count and calls the entry when it is not null.
 pub fn fn_00ec3b4f(e: &mut Engine) {
-    loop {
-        let index = e.mem.u32(ATEXIT_FREE_011C165C);
-        if index >= 10 {
-            return;
-        }
-        let function = e.mem.u32(ATEXIT_TABLE_0126FC6C + index * 4);
-        e.mem.set_u32(ATEXIT_FREE_011C165C, index + 1);
+    let mut index = e.mem.u32(ATEXIT_FREE_011C165C);
+    while index < 10 {
+        let slot = ATEXIT_TABLE_0126FC6C + index * 4;
+        let function = e.mem.u32(slot);
+        index += 1;
+        e.mem.set_u32(ATEXIT_FREE_011C165C, index);
         if function != 0 {
-            e.call(function, &args![]);
+            let target = e.mem.u32(slot);
+            e.call(target, &args![]);
+            index = e.mem.u32(ATEXIT_FREE_011C165C);
         }
     }
 }
@@ -342,8 +343,8 @@ pub fn fn_00ec3b5a(e: &mut Engine) {
     loop {
         let mut node = e.call(INTERLOCKED_EXCHANGE, &args![head, 0u32]).u32();
         while node != 0 {
-            let next = e.mem.u32(node);
             let word = e.mem.u32(node + 8);
+            let next = e.mem.u32(node);
             e.call(RELEASE_00ECF80B, &args![word]);
             e.call(FREE, &args![node]);
             node = next;

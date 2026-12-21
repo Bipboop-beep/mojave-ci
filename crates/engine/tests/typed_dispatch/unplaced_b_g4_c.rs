@@ -85,6 +85,8 @@ fn make_vtable(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
 
 #[test]
 fn string_throw_helpers() {
+    let pending = Rc::new(Cell::new(0u32));
+    let throw_setup = Rc::clone(&pending);
     Diff::new(entry!(0x00ec_30b0, g4c::fn_00ec30b0()))
         .g4c()
         .local_at(0x0044_a4c0, 0, 0x1c)
@@ -92,7 +94,9 @@ fn string_throw_helpers() {
         .local_at(0x0044_a2e0, 1, 0x1c)
         .local_at(0x00ec_7894, 0, 0x28)
         .expect_stops(|_| true)
-        .setup(|e, _| {
+        .setup(move |e, _| {
+            let reached = Rc::clone(&throw_setup);
+            reached.set(reached.get() + 1);
             e.map(0x010f_1000, 0x1000);
             e.mem.write(0x010f_1e18, b"string too long\0");
             e.register(0x0044_a4c0, |e, a| {
@@ -103,12 +107,21 @@ fn string_throw_helpers() {
                 e.mem.set_u32(a[0], a[1]);
                 ret(a[0])
             });
-            e.register(0x00ec_7894, |_, _| panic!("cxx throw length_error"));
+            e.register_double(0x00ec_7894, move |e, a| {
+                let message = e.mem.u32(a[0]);
+                if a[1] == 0x0114_0cb0 && e.mem.u32(message + 4) == 0x010f_1e18 {
+                    reached.set(reached.get() - 1);
+                }
+                panic!("cxx throw length_error")
+            });
             vec![]
         })
         .run()
         .assert_same();
+    assert_eq!(pending.get(), 0, "missing length_error throw");
 
+    let pending = Rc::new(Cell::new(0u32));
+    let throw_setup = Rc::clone(&pending);
     Diff::new(entry!(0x00ec_30e8, g4c::fn_00ec30e8()))
         .g4c()
         .local_at(0x0044_a4c0, 0, 0x1c)
@@ -116,7 +129,9 @@ fn string_throw_helpers() {
         .local_at(0x00ec_3093, 1, 0x1c)
         .local_at(0x00ec_7894, 0, 0x28)
         .expect_stops(|_| true)
-        .setup(|e, _| {
+        .setup(move |e, _| {
+            let reached = Rc::clone(&throw_setup);
+            reached.set(reached.get() + 1);
             e.map(0x010f_1000, 0x1000);
             e.mem.write(0x010f_1e28, b"invalid string position\0");
             e.register(0x0044_a4c0, |e, a| {
@@ -127,11 +142,18 @@ fn string_throw_helpers() {
                 e.mem.set_u32(a[0], a[1]);
                 ret(a[0])
             });
-            e.register(0x00ec_7894, |_, _| panic!("cxx throw out_of_range"));
+            e.register_double(0x00ec_7894, move |e, a| {
+                let message = e.mem.u32(a[0]);
+                if a[1] == 0x0117_327c && e.mem.u32(message + 4) == 0x010f_1e28 {
+                    reached.set(reached.get() - 1);
+                }
+                panic!("cxx throw out_of_range")
+            });
             vec![]
         })
         .run()
         .assert_same();
+    assert_eq!(pending.get(), 0, "missing out_of_range throw");
 }
 
 #[test]

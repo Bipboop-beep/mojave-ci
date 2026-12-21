@@ -259,7 +259,7 @@ pub fn process_commands(
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x00b7_a870,
-                crate::dispatch::unplaced_b_g4_a::fn_00b7a870(e, pass_enum, 0u32)
+                crate::dispatch::unplaced_b_g4_a::fn_00b7a870(e, pass_enum); words pass_enum, 0u32
             );
             if shader != 0 {
                 let first = e.global::<u32>(shader.wrapping_add(0x34));
