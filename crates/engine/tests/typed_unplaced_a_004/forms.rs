@@ -540,7 +540,7 @@ fn run_polygon_bound_diff(diff: Diff, cache_offset: u32, cached_val: f32) {
         .family(&pathing::PATHING)
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(move |e, case| {
             install_polygon_globals(e);
             let poly = match case.word(0) {
@@ -550,6 +550,16 @@ fn run_polygon_bound_diff(diff: Diff, cache_offset: u32, cached_val: f32) {
                     p
                 }
                 1 => make_polygon(e, &[], 0),
+                3 | 4 => {
+                    let nan = f32::from_bits(if case.word(0) == 3 {
+                        0x7f80_0001
+                    } else {
+                        0xffc0_1234
+                    });
+                    let p = make_polygon(e, &[(nan, nan), (2.125, -3.75), (nan, nan)], 0);
+                    e.mem.set_u32(p + cache_offset, nan.to_bits());
+                    p
+                }
                 _ => make_polygon(
                     e,
                     &[

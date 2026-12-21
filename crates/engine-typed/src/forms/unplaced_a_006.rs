@@ -13,7 +13,9 @@ use super::{
 };
 use crate::havok::blend_controller::NiTLargeArray;
 use crate::shader::layout::NiTArray;
-use crate::{ai, cell_refs, crt, dispatch, draw_f, interface, magic, multibound, scene, scripts, word_as};
+use crate::{
+    ai, cell_refs, crt, dispatch, draw_f, interface, magic, multibound, scene, scripts, word_as,
+};
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
@@ -130,7 +132,11 @@ pub fn creature_copy(e: &mut Engine, this: Ptr, source: u32) {
     }
     e.mem.set_u32(t + 0x128, 0);
 
-    typed_call!(FAMILY, 0x0047_f190, ai_form::copy_component(e, t + 0x90, source));
+    typed_call!(
+        FAMILY,
+        0x0047_f190,
+        ai_form::copy_component(e, t + 0x90, source)
+    );
     typed_call!(
         FAMILY,
         0x0048_d630,
@@ -206,8 +212,16 @@ pub fn creature_copy(e: &mut Engine, this: Ptr, source: u32) {
     let word_34 = e.mem.u32(ptr_30);
     e.mem.set_u32(t + 0x34, word_34);
 
-    let byte_130 = typed_call!(FAMILY, 0x005f_9ad0, creature_byte_130(e, Ptr::new(creature)));
-    typed_call!(FAMILY, 0x005f_9af0, creature_set_byte_130(e, this, byte_130));
+    let byte_130 = typed_call!(
+        FAMILY,
+        0x005f_9ad0,
+        creature_byte_130(e, Ptr::new(creature))
+    );
+    typed_call!(
+        FAMILY,
+        0x005f_9af0,
+        creature_set_byte_130(e, this, byte_130)
+    );
 
     let f_134 = typed_call!(
         magic::FAMILY,
@@ -278,7 +292,11 @@ pub fn creature_copy(e: &mut Engine, this: Ptr, source: u32) {
     );
     e.mem.set_u32(t + 0x154, word_154);
 
-    let word_14c = typed_call!(FAMILY, 0x005f_9b30, creature_word_14c(e, Ptr::new(creature)));
+    let word_14c = typed_call!(
+        FAMILY,
+        0x005f_9b30,
+        creature_word_14c(e, Ptr::new(creature))
+    );
     e.call(SET_WORD_14C, &args![this, word_14c]);
 
     let paired = typed_call!(
@@ -430,7 +448,11 @@ pub fn creature_compare(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
             return true;
         }
     }
-    let w9c_mine = typed_call!(ai::FAMILY, 0x009c_0070, ai::projectile::fn_009c0070(e, this));
+    let w9c_mine = typed_call!(
+        ai::FAMILY,
+        0x009c_0070,
+        ai::projectile::fn_009c0070(e, this)
+    );
     if w9c_mine
         != typed_call!(
             ai::FAMILY,
@@ -646,7 +668,13 @@ pub fn tesnpc_destruct_body(e: &mut Engine, this: Ptr) {
     typed_call!(
         crt::FAMILY,
         0x00ec_5fce,
-        crt::runtime::eh_vector_destructor_iterator(e, Ptr::new(base + 0x134), 0x20, 4, 0x0044_9680)
+        crt::runtime::eh_vector_destructor_iterator(
+            e,
+            Ptr::new(base + 0x134),
+            0x20,
+            4,
+            0x0044_9680
+        )
     );
     typed_call!(
         FAMILY,
@@ -684,7 +712,11 @@ pub fn topic_reset_quest_infos(e: &mut Engine, this: Ptr, quest: u32) {
         );
         let info = e.mem.u32(element);
         if info != 0
-            && typed_call!(FAMILY, 0x0061_9b20, topic_info_flag_bit_2(e, Ptr::new(info)))
+            && typed_call!(
+                FAMILY,
+                0x0061_9b20,
+                topic_info_flag_bit_2(e, Ptr::new(info))
+            )
             && typed_call!(
                 magic::FAMILY,
                 0x0061_9b40,
@@ -715,13 +747,7 @@ pub fn reset_all_topics_for_quest(e: &mut Engine, quest: u32) {
     }
     let handler: u32 = e.global(DATA_HANDLER_GLOBAL);
     let mut node = e.call(DATA_HANDLER_TOPICS, &args![handler]).u32();
-    while node != 0
-        && !typed_call!(
-            leaf::FAMILY,
-            0x0082_56d0,
-            leaf::both_words_zero(e, node)
-        )
-    {
+    while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let topic = e.mem.u32(item);
         typed_call!(
@@ -751,11 +777,7 @@ pub fn topic_has_quest_entry(e: &mut Engine, this: Ptr, quest: u32, flag: u8) ->
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         if e.mem.u32(entry) == quest {
             let infos = e.call(PLUS_FOUR, &args![entry]).u32();
-            let count = typed_call!(
-                leaf::FAMILY,
-                0x0084_e3a0,
-                leaf::word_at_c(e, infos)
-            );
+            let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, infos));
             return count > 0 || flag == 0;
         }
     }
@@ -775,11 +797,7 @@ pub fn topic_find_entry_for_info(e: &mut Engine, this: Ptr, info: u32) -> u32 {
         let entry = list_node_item(e, node);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         let infos = e.call(PLUS_FOUR, &args![entry]).u32();
-        let count = typed_call!(
-            leaf::FAMILY,
-            0x0084_e3a0,
-            leaf::word_at_c(e, infos)
-        );
+        let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, infos));
         let mut index = 0u32;
         while index < count {
             if e.call(ENTRY_INFO, &args![entry, index]).u32() == info {
@@ -819,11 +837,7 @@ pub fn topic_find_quest_for_info(e: &mut Engine, this: Ptr, info: u32) -> u32 {
         let entry = list_node_item(e, node);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         let infos = e.call(PLUS_FOUR, &args![entry]).u32();
-        let count = typed_call!(
-            leaf::FAMILY,
-            0x0084_e3a0,
-            leaf::word_at_c(e, infos)
-        );
+        let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, infos));
         let mut index = 0u32;
         while index < count {
             if e.call(ENTRY_INFO, &args![entry, index]).u32() == info {
@@ -899,12 +913,9 @@ pub fn create_default_topics(e: &mut Engine) {
             while index < default_topic_count(e, kind) {
                 let entry = default_topic_entry(e, kind, index as u32);
                 if e.mem.u32(entry) == 0 {
-                    let block = typed_call!(
-                        crt::FAMILY,
-                        0x0040_1000,
-                        crt::crt_a::operator_new(e, 0x48)
-                    )
-                    .addr();
+                    let block =
+                        typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 0x48))
+                            .addr();
                     let topic = if block != 0 {
                         typed_call!(
                             FAMILY,
@@ -915,7 +926,8 @@ pub fn create_default_topics(e: &mut Engine) {
                     } else {
                         0
                     };
-                    e.mem.set_u32(default_topic_entry(e, kind, index as u32), topic);
+                    e.mem
+                        .set_u32(default_topic_entry(e, kind, index as u32), topic);
 
                     let entry = default_topic_entry(e, kind, index as u32);
                     let word = e.mem.u32(entry + 4);
@@ -941,7 +953,11 @@ pub fn create_default_topics(e: &mut Engine) {
                     typed_call!(
                         FAMILY,
                         0x0048_9100,
-                        lifecycle::tessoundfile_set_sound_file(e, Ptr::new(topic + 0x18), Ptr::new(text))
+                        lifecycle::tessoundfile_set_sound_file(
+                            e,
+                            Ptr::new(topic + 0x18),
+                            Ptr::new(text)
+                        )
                     );
 
                     let entry = default_topic_entry(e, kind, index as u32);
@@ -972,7 +988,11 @@ pub fn create_default_topics(e: &mut Engine) {
                 index += 1;
             }
         }
-        typed_call!(scene::FAMILY, 0x0040_4ee0, scene::helpers::scope_leave(e, timer));
+        typed_call!(
+            scene::FAMILY,
+            0x0040_4ee0,
+            scene::helpers::scope_leave(e, timer)
+        );
     });
 }
 
@@ -1040,8 +1060,7 @@ pub fn topic_sort_quest_entries(e: &mut Engine, this: Ptr) -> bool {
         while node != 0 && list_node_item(e, node) != 0 {
             if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node)) != 0 {
                 let first = list_node_item(e, node);
-                let next =
-                    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
+                let next = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
                 let second = list_node_item(e, next);
                 if first != 0 && second != 0 {
                     let first_key = quest_entry_key(e, first);
@@ -1059,11 +1078,8 @@ pub fn topic_sort_quest_entries(e: &mut Engine, this: Ptr) -> bool {
                                     locals.addr()
                                 )
                             );
-                            let next = typed_call!(
-                                leaf::FAMILY,
-                                0x0072_6070,
-                                leaf::word_at_4(e, node)
-                            );
+                            let next =
+                                typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
                             typed_call!(
                                 interface::FAMILY,
                                 0x0072_6c60,
@@ -1352,11 +1368,7 @@ pub fn list_insert_ordered(e: &mut Engine, value: u32, list: Ptr) {
         }
         let mut node = list.addr();
         while node != 0 {
-            if typed_call!(
-                leaf::FAMILY,
-                0x0082_56d0,
-                leaf::both_words_zero(e, node)
-            ) {
+            if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
                 return;
             }
             let item = list_node_item(e, node);

@@ -13,7 +13,11 @@ const SKY_TASK_VTABLE: u32 = 0x0104_f118;
 // Typed from 00633080
 /// Constructs an `Atmosphere`: `SkyObject` base, vtable `0104eb68`, four `NiPointer`s at `+8..+0x14`, and `+0x18 = 1`.
 pub fn atmosphere_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    typed_call!(FAMILY, 0x0063_f830, skyobject::sky_object_construct(e, this));
+    typed_call!(
+        FAMILY,
+        0x0063_f830,
+        skyobject::sky_object_construct(e, this)
+    );
     e.mem.set_u32(this.addr(), ATMOSPHERE_VTABLE);
     for offset in [0x8u32, 0xc, 0x10, 0x14] {
         pointer_make(e, this.addr().wrapping_add(offset));

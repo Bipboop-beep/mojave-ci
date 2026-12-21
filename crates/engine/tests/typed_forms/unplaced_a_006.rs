@@ -72,11 +72,7 @@ fn build_list_nodes(e: &mut Engine, head: u32, items: &[u32]) {
     }
     for (i, &item) in items.iter().enumerate() {
         e.mem.set_u32(nodes[i], item);
-        let next = if i + 1 < nodes.len() {
-            nodes[i + 1]
-        } else {
-            0
-        };
+        let next = if i + 1 < nodes.len() { nodes[i + 1] } else { 0 };
         e.mem.set_u32(nodes[i] + 4, next);
     }
 }
@@ -289,15 +285,18 @@ fn creature_byte_130_reads_field() {
 
 #[test]
 fn creature_set_byte_130_writes_only_target_byte() {
-    Diff::new(entry!(0x005f_9af0, unplaced_a_006::creature_set_byte_130(Ptr, u8)))
-        .family(&FORMS)
-        .inputs(&[Input::Of(&[0x00, 0x01, 0x7f, 0xff])])
-        .setup(|e, case| {
-            let this = alloc_sentinel(e, 0x140);
-            vec![this, case.word(0)]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x005f_9af0,
+        unplaced_a_006::creature_set_byte_130(Ptr, u8)
+    ))
+    .family(&FORMS)
+    .inputs(&[Input::Of(&[0x00, 0x01, 0x7f, 0xff])])
+    .setup(|e, case| {
+        let this = alloc_sentinel(e, 0x140);
+        vec![this, case.word(0)]
+    })
+    .run()
+    .assert_same();
 }
 
 #[test]
@@ -408,9 +407,7 @@ fn creature_compare_checks_every_field_and_float_branch() {
                 args[0].into_ret()
             }
         });
-        e.register_double(0x0048_5270, move |_, _| {
-            u32::from(s == 1).into_ret()
-        });
+        e.register_double(0x0048_5270, move |_, _| u32::from(s == 1).into_ret());
         e.register_double(0x0046_1580, move |_, _| {
             u32::from(matches!(s, 12..=15 | 20)).into_ret()
         });
@@ -423,9 +420,7 @@ fn creature_compare_checks_every_field_and_float_branch() {
                 _ => 0u32.into_ret(),
             }
         });
-        e.register_double(0x005f_06f0, move |_, _| {
-            u32::from(s == 13).into_ret()
-        });
+        e.register_double(0x005f_06f0, move |_, _| u32::from(s == 13).into_ret());
         e.register_double(0x005f_9100, move |_, args| {
             if s == 16 && args[0] == b {
                 0x2222u32.into_ret()
@@ -693,7 +688,9 @@ fn topic_reset_quest_infos_clears_matching_entries_only() {
             push_log(e, log, 0x4c, a[0], a[1]);
             Ret::default()
         });
-        e.register(0x0061_9b40, |e, a| u32::from(e.mem.u8(a[0] + 0x28)).into_ret());
+        e.register(0x0061_9b40, |e, a| {
+            u32::from(e.mem.u8(a[0] + 0x28)).into_ret()
+        });
 
         let topic = alloc_sentinel(e, 0x48);
         let quest = 0x9001u32;
@@ -749,7 +746,9 @@ fn reset_all_topics_for_quest_walks_data_handler_list() {
             push_log(e, log, 0x4c, a[0], a[1]);
             Ret::default()
         });
-        e.register(0x0061_9b40, |e, a| u32::from(e.mem.u8(a[0] + 0x28)).into_ret());
+        e.register(0x0061_9b40, |e, a| {
+            u32::from(e.mem.u8(a[0] + 0x28)).into_ret()
+        });
 
         let handler = alloc_sentinel(e, 0x30);
         e.map(DATA_HANDLER_GLOBAL, 4);
@@ -860,7 +859,8 @@ fn topic_find_quest_for_info_handles_null_redirect_and_scan() {
         register_topic_list_helpers(e);
         let topic = alloc_sentinel(e, 0x48);
         let redirected = alloc_sentinel(e, 0x48);
-        e.mem.set_u8(topic + 0x25, if case.word(0) == 1 { 1 } else { 0 });
+        e.mem
+            .set_u8(topic + 0x25, if case.word(0) == 1 { 1 } else { 0 });
         e.mem.set_u8(redirected + 0x25, 0);
 
         let e1 = build_quest_entry(e, 0xaa01, &[0x1111], 0);
@@ -1113,7 +1113,8 @@ fn clear_default_topics_nulls_only_topic_slots_across_eight_kinds() {
                 if count > 0 {
                     let tbl = alloc_sentinel(e, count * 0xc);
                     for i in 0..count {
-                        e.mem.set_u32(tbl + i * 0xc, 0x8000_0000 + (k as u32) * 0x10 + i);
+                        e.mem
+                            .set_u32(tbl + i * 0xc, 0x8000_0000 + (k as u32) * 0x10 + i);
                         e.mem.set_u32(tbl + i * 0xc + 4, 0x1111_0000 + i);
                         e.mem.set_u32(tbl + i * 0xc + 8, 0x2222_0000 + i);
                     }
@@ -1288,7 +1289,10 @@ fn form_kind_is_46_member_tests_byte() {
         unplaced_a_006::form_kind_is_46_member(Ptr, u8) -> bool
     ))
     .family(&FORMS)
-    .inputs(&[Input::Of(&[0x1000]), Input::Of(&[0x00, 0x45, 0x46, 0x47, 0xff])])
+    .inputs(&[
+        Input::Of(&[0x1000]),
+        Input::Of(&[0x00, 0x45, 0x46, 0x47, 0xff]),
+    ])
     .run()
     .assert_same();
 }
@@ -1565,25 +1569,28 @@ fn large_primitive_array_deleting_destruct_respects_delete_bit() {
 
 #[test]
 fn topic_info_mark_said_respects_flag_bit_4() {
-    Diff::new(entry!(0x0061_f220, unplaced_a_006::topic_info_mark_said(Ptr)))
-        .family(&FORMS)
-        .inputs(&[Input::Of(&[0x00, 0x0f, 0x10, 0xff])])
-        .setup(|e, case| {
-            let log = make_log(e);
-            let vt = alloc_sentinel(e, 0x60);
-            let f48 = VT_BASE + 0x48;
-            e.mem.set_u32(vt + 0x48, f48);
-            e.register_double(f48, move |e, a| {
-                push_log(e, log, 0x48, a[0], a[1]);
-                Ret::default()
-            });
-            let this = alloc_sentinel(e, 0x30);
-            e.mem.set_u32(this, vt);
-            e.mem.set_u8(this + 0x25, case.word(0) as u8);
-            vec![this]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0061_f220,
+        unplaced_a_006::topic_info_mark_said(Ptr)
+    ))
+    .family(&FORMS)
+    .inputs(&[Input::Of(&[0x00, 0x0f, 0x10, 0xff])])
+    .setup(|e, case| {
+        let log = make_log(e);
+        let vt = alloc_sentinel(e, 0x60);
+        let f48 = VT_BASE + 0x48;
+        e.mem.set_u32(vt + 0x48, f48);
+        e.register_double(f48, move |e, a| {
+            push_log(e, log, 0x48, a[0], a[1]);
+            Ret::default()
+        });
+        let this = alloc_sentinel(e, 0x30);
+        e.mem.set_u32(this, vt);
+        e.mem.set_u8(this + 0x25, case.word(0) as u8);
+        vec![this]
+    })
+    .run()
+    .assert_same();
 }
 
 #[test]
@@ -1707,8 +1714,8 @@ fn list_insert_ordered_covers_empty_dup_before_tail_and_guards() {
         });
         let list = alloc_sentinel(e, 8);
         match case.word(0) {
-            0 => vec![0, list],        // value == 0
-            1 => vec![0x50, 0],        // list == 0
+            0 => vec![0, list], // value == 0
+            1 => vec![0x50, 0], // list == 0
             2 => {
                 // empty list -> LIST_PUT_BEFORE at head
                 build_list_nodes(e, list, &[]);

@@ -225,11 +225,14 @@ fn character_proxy_point_query_covers_camera_x87_and_dispatch_paths() {
         let f6d4 = VT_BASE + 0x10;
         e.mem.set_u32(player_vt + 0x6d4, f6d4);
         e.mem.set_u32(player_obj, player_vt);
-        e.mem.set_u32(process + 0x68, if s == 8 { 0 } else { player_obj });
+        e.mem
+            .set_u32(process + 0x68, if s == 8 { 0 } else { player_obj });
         e.set_global(PLAYER_PROCESS_GLOBAL, if s == 0 { 0 } else { process });
 
         let target_node = alloc_sentinel(e, 0x20);
-        e.register_double(f6d4, move |_, _| if s == 9 { 0 } else { target_node }.into_ret());
+        e.register_double(f6d4, move |_, _| {
+            if s == 9 { 0 } else { target_node }.into_ret()
+        });
 
         let this = alloc_sentinel(e, 0x20);
         let member0 = alloc_sentinel(e, 0x20);
@@ -420,7 +423,8 @@ fn collision_dispatch_table_lookup_indexes_table() {
         let idx = ((row * 3 + col) % 7) as u8;
         e.mem.set_u8(tbl + 0x1a0 + (row << 5) + col, idx);
         for i in 0..7u32 {
-            e.mem.set_u32(tbl + 0x9a8 + i * 0x14, 0x0050_0000 + i * 0x100);
+            e.mem
+                .set_u32(tbl + 0x9a8 + i * 0x14, 0x0050_0000 + i * 0x100);
         }
         vec![tbl, row, col]
     })
@@ -675,13 +679,26 @@ fn fo_island_listener_on_entity_covers_active_inactive_and_layer_paths() {
             a[1].into_ret()
         });
         e.register_double(0x0043_b4d0, move |_, _| {
-            if matches!(s, 5 | 6 | 11 | 12) { 0x14u32 } else { 0x05 }.into_ret()
+            if matches!(s, 5 | 6 | 11 | 12) {
+                0x14u32
+            } else {
+                0x05
+            }
+            .into_ret()
         });
         e.register(0x0056_09f0, |e, a| u32::from(e.mem.u8(a[0])).into_ret());
-        e.register_double(0x004b_5a50, move |_, _| if s == 7 { 0 } else { owner }.into_ret());
-        e.register_double(0x0056_f930, move |_, _| if s == 8 || s == 11 { 0 } else { refr }.into_ret());
-        e.register_double(0x008d_6f30, move |_, _| if s == 9 { 0u32 } else { 0x4444 }.into_ret());
-        e.register_double(0x0054_97a0, move |_, _| if s == 10 { 0 } else { cell_obj }.into_ret());
+        e.register_double(0x004b_5a50, move |_, _| {
+            if s == 7 { 0 } else { owner }.into_ret()
+        });
+        e.register_double(0x0056_f930, move |_, _| {
+            if s == 8 || s == 11 { 0 } else { refr }.into_ret()
+        });
+        e.register_double(0x008d_6f30, move |_, _| {
+            if s == 9 { 0u32 } else { 0x4444 }.into_ret()
+        });
+        e.register_double(0x0054_97a0, move |_, _| {
+            if s == 10 { 0 } else { cell_obj }.into_ret()
+        });
         e.register_double(0x008c_7aa0, move |_, _| u32::from(s == 1).into_ret());
         e.register_double(0x0054_abd0, move |e, a| {
             push_log(e, log, 0xabd0, a[0], a[1]);
@@ -693,7 +710,9 @@ fn fo_island_listener_on_entity_covers_active_inactive_and_layer_paths() {
             e.mem.set_u32(a[0], a[1]);
             a[0].into_ret()
         });
-        e.register_double(0x004b_5a80, move |_, _| if s == 12 { 0 } else { body }.into_ret());
+        e.register_double(0x004b_5a80, move |_, _| {
+            if s == 12 { 0 } else { body }.into_ret()
+        });
         e.register_double(0x0043_b300, move |_, _| u32::from(s == 5).into_ret());
 
         vec![this, if s == 0 { 0 } else { entity }]
@@ -794,9 +813,7 @@ fn fo_island_listener_on_activate_marks_and_wakes_entities() {
             push_log(e, log, 0xdc, a[0], a[1]);
             Ret::default()
         });
-        e.register(0x0062_9ab0, |e, a| {
-            (e.mem.u32(a[0]) + a[1] * 4).into_ret()
-        });
+        e.register(0x0062_9ab0, |e, a| (e.mem.u32(a[0]) + a[1] * 4).into_ret());
         e.register(0x004b_5a50, |e, a| e.mem.u32(a[0]).into_ret());
         e.register(0x0056_f930, |_, a| a[0].into_ret());
         e.register(0x008d_6f30, |_, _| 0x4444u32.into_ret());
@@ -875,7 +892,9 @@ fn fo_island_listener_on_deactivate_covers_lighting_jip_seam_and_transform_sync(
     .family_with_doubles(&SCENE)
     .family_with_doubles(&SCRIPTS)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])])
+    .inputs(&[Input::Of(&[
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+    ])])
     .setup(|e, case| {
         let s = case.word(0);
         let log = make_log(e);
@@ -959,19 +978,28 @@ fn fo_island_listener_on_deactivate_covers_lighting_jip_seam_and_transform_sync(
             Ret::default()
         });
         e.register_double(0x0043_b4d0, move |_, _| {
-            if matches!(s, 1 | 13 | 14) { 0x14u32 } else { 0x05 }.into_ret()
+            if matches!(s, 1 | 13 | 14) {
+                0x14u32
+            } else {
+                0x05
+            }
+            .into_ret()
         });
 
         e.register(0x0062_9ab0, |e, a| (e.mem.u32(a[0]) + a[1] * 4).into_ret());
         e.register_double(0x004b_5a50, move |_, _| owner.into_ret());
-        e.register_double(0x0056_f930, move |_, _| if s == 13 { 0 } else { refr }.into_ret());
+        e.register_double(0x0056_f930, move |_, _| {
+            if s == 13 { 0 } else { refr }.into_ret()
+        });
         e.register(0x005d_43c0, |_, a| (a[0] + 0x44).into_ret());
         e.register_double(0x0042_e250, move |_, _| u32::from(s == 10).into_ret());
         e.register_double(0x0062_4b70, move |_, a| {
             // Scenario 2: flag 8 set, flag 0x80 clear -> takes lighting branch!
             u32::from((s == 2 && a[1] == 8) || s == 11).into_ret()
         });
-        e.register_double(0x008d_6f30, move |_, _| if s == 12 { 0u32 } else { 0x4444 }.into_ret());
+        e.register_double(0x008d_6f30, move |_, _| {
+            if s == 12 { 0u32 } else { 0x4444 }.into_ret()
+        });
         e.register_double(0x0054_8880, move |e, a| {
             push_log(e, log, 0x8880, a[0], a[1]);
             Ret::default()
@@ -1062,7 +1090,8 @@ fn hk_to_ni_rotation_copy_copies_three_columns() {
         let src = alloc_sentinel(e, 0x30);
         let dst = alloc_sentinel(e, 0x24);
         for i in 0..12u32 {
-            e.mem.set_u32(src + i * 4, (-1.375f32 + i as f32 * 0.1875).to_bits());
+            e.mem
+                .set_u32(src + i * 4, (-1.375f32 + i as f32 * 0.1875).to_bits());
         }
         register_rotation_copy(e);
         vec![dst, src]
@@ -1161,8 +1190,10 @@ fn loaded_area_bound_update_builds_six_wall_box_and_scans_lists() {
             let lo = -1.375f32 - (i as f32) * 0.625;
             let hi = 2.125f32 + (i as f32) * 0.375;
             for lane in 0..4u32 {
-                e.mem.set_f32(proxy + 0xb0 + lane * 4, lo - lane as f32 * 0.125);
-                e.mem.set_f32(proxy + 0xc0 + lane * 4, hi + lane as f32 * 0.25);
+                e.mem
+                    .set_f32(proxy + 0xb0 + lane * 4, lo - lane as f32 * 0.125);
+                e.mem
+                    .set_f32(proxy + 0xc0 + lane * 4, hi + lane as f32 * 0.25);
             }
             e.mem.set_u32(wall, proxy);
             e.mem.set_u32(this + 8 + i * 4, wall);
@@ -1260,7 +1291,10 @@ fn proxy_get_aabb_handles_present_and_null_proxy() {
         let out = alloc_sentinel(e, 0x20);
         let proxy = alloc_sentinel(e, 0xd0);
         for i in 0..8u32 {
-            e.mem.set_u32(proxy + 0xb0 + i * 4, (2.375f32 + i as f32 * 0.3125).to_bits());
+            e.mem.set_u32(
+                proxy + 0xb0 + i * 4,
+                (2.375f32 + i as f32 * 0.3125).to_bits(),
+            );
         }
         let zero = alloc_sentinel(e, 0x10);
         for i in 0..4u32 {
@@ -1301,7 +1335,11 @@ fn aabb_from_min_max_copies_both_vectors() {
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let this = alloc_sentinel(e, 0x20);
-        let min = if case.word(0) == 0 { alloc_sentinel(e, 0x10) } else { this + 0x10 };
+        let min = if case.word(0) == 0 {
+            alloc_sentinel(e, 0x10)
+        } else {
+            this + 0x10
+        };
         let max = alloc_sentinel(e, 0x10);
         for i in 0..4u32 {
             e.mem.set_f32(min + i * 4, -3.125 - i as f32 * 0.25);
@@ -1324,7 +1362,8 @@ fn setup_bound_queries(e: &mut Engine) -> u32 {
     let bounds = alloc_sentinel(e, 0x20);
     for i in 0..4u32 {
         e.mem.set_f32(bounds + i * 4, -5.375 - i as f32 * 0.25);
-        e.mem.set_f32(bounds + 0x10 + i * 4, 4.875 + i as f32 * 0.125);
+        e.mem
+            .set_f32(bounds + 0x10 + i * 4, 4.875 + i as f32 * 0.125);
     }
 
     let filler_vt = alloc_sentinel(e, 0x50);
@@ -1334,7 +1373,11 @@ fn setup_bound_queries(e: &mut Engine) -> u32 {
     e.mem.set_u32(filler, filler_vt);
     e.register(f3c, |e, a| {
         let outside = e.mem.u32(a[1]) != 0;
-        let (lo, hi) = if outside { (10.375f32, 12.125f32) } else { (-1.625, 1.875) };
+        let (lo, hi) = if outside {
+            (10.375f32, 12.125f32)
+        } else {
+            (-1.625, 1.875)
+        };
         for i in 0..4u32 {
             e.mem.set_f32(a[2] + i * 4, lo - i as f32 * 0.125);
             e.mem.set_f32(a[2] + 0x10 + i * 4, hi + i as f32 * 0.25);
@@ -1519,7 +1562,12 @@ fn vector_and_lanes_masks_four_lanes_with_aliasing() {
         } else {
             a
         };
-        let av = [0xffff_00ffu32, 1.375f32.to_bits(), (-2.625f32).to_bits(), 0x8000_0001];
+        let av = [
+            0xffff_00ffu32,
+            1.375f32.to_bits(),
+            (-2.625f32).to_bits(),
+            0x8000_0001,
+        ];
         let bv = [0x0f0f_f0f0u32, 0xf0f0_0f0f, 0x5555_aaaa, 0xffff_ffff];
         for i in 0..4usize {
             e.mem.set_u32(a + (i as u32) * 4, av[i]);
@@ -1638,7 +1686,8 @@ fn loaded_area_bound_check_phantoms_warps_outside_layer_1e_actors() {
                 e.mem.set_u32(rf + 4, is_actor);
                 e.mem.set_u32(item + 0x10, u32::from(outside != 2));
                 e.mem.set_u32(item + 0x14, layer);
-                e.mem.set_u32(item + 0x18, if is_actor == 2 { 0 } else { rf });
+                e.mem
+                    .set_u32(item + 0x18, if is_actor == 2 { 0 } else { rf });
                 e.mem.set_u32(item + 0x24, outside);
                 e.mem.set_u32(buf + (i as u32) * 4, item);
             }
@@ -1756,7 +1805,8 @@ fn loaded_area_bound_warp_body_covers_jip_seam_group_and_single_x87_paths() {
         let filler = alloc_sentinel(e, 0x10);
         e.mem.set_u32(reference, ref_vt);
         e.mem.set_u32(collidable, col_vt);
-        e.mem.set_u32(collidable + 0xb0, if s == 9 { 0 } else { 0x7777_1111 });
+        e.mem
+            .set_u32(collidable + 0xb0, if s == 9 { 0 } else { 0x7777_1111 });
         e.mem.set_u32(kind_obj, kind_vt);
         e.mem.set_u32(constraint_item + 0xc, kind_obj);
         e.mem.set_u32(filler, filler_vt);
@@ -1786,7 +1836,9 @@ fn loaded_area_bound_warp_body_covers_jip_seam_group_and_single_x87_paths() {
 
         e.register_double(0x0056_31e0, move |_, _| u32::from(s == 1).into_ret());
         e.register(0x0043_b560, |_, a| a[0].into_ret());
-        e.register_double(FIND_COLLIDABLE_REF, move |_, _| if s == 7 { 0 } else { collidable }.into_ret());
+        e.register_double(FIND_COLLIDABLE_REF, move |_, _| {
+            if s == 7 { 0 } else { collidable }.into_ret()
+        });
         e.register(STACK_TRANSFORM_CONSTRUCT, |e, a| {
             for i in 0..16u32 {
                 e.mem.set_u32(a[0] + i * 4, 0);
@@ -1853,7 +1905,10 @@ fn loaded_area_bound_warp_body_covers_jip_seam_group_and_single_x87_paths() {
         e.register(0x0056_0d30, |_, a| (a[0] + a[1] * 4).into_ret());
         e.register(0x0043_9e90, |e, a| {
             for i in 0..3u32 {
-                let v = f32::from_bits(x87_store32(x87_add(x87_load32(e.mem.u32(a[2] + i * 4)), 0.5)));
+                let v = f32::from_bits(x87_store32(x87_add(
+                    x87_load32(e.mem.u32(a[2] + i * 4)),
+                    0.5,
+                )));
                 e.mem.set_f32(a[1] + i * 4, v);
             }
             a[1].into_ret()
@@ -1944,7 +1999,8 @@ fn aabb_include_point_updates_min_and_max() {
             let offset = 4 * lane as u32;
             e.mem.set_f32(this + offset, value - 0.25);
             e.mem.set_f32(this + 0x10 + offset, value + 0.75);
-            e.mem.set_f32(point + offset, [2.625, -5.875, 0.5, 0.0][lane]);
+            e.mem
+                .set_f32(point + offset, [2.625, -5.875, 0.5, 0.0][lane]);
         }
         e.mem.set_u32(point + 12, case.word(0));
         vec![this, point]
@@ -2093,7 +2149,9 @@ fn water_listener_remove_zone_clears_all_extra_data_entries_and_removes() {
         });
         e.register(0x0082_5c00, |e, a| e.mem.u32(a[0] + 0x14).into_ret());
         e.register(0x005d_43c0, |_, a| (a[0] + 0x44).into_ret());
-        e.register(0x0042_f130, |e, a| u32::from(e.mem.u32(a[0]) > 0).into_ret());
+        e.register(0x0042_f130, |e, a| {
+            u32::from(e.mem.u32(a[0]) > 0).into_ret()
+        });
         e.register_double(0x0042_f030, move |e, a| {
             let left = e.mem.u32(a[0]).saturating_sub(1);
             e.mem.set_u32(a[0], left);
@@ -2125,11 +2183,7 @@ fn water_listener_prune_contacts_covers_dead_matching_keep_and_x87_distance() {
     .family_with_doubles(&DRAW_F)
     .family_with_doubles(&FORMS)
     .family_with_doubles(&MULTIBOUND)
-    .inputs(&[
-        Input::Of(&[0, 1, 2, 3, 4]),
-        Input::Flag,
-        Input::Flag,
-    ])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         let s = case.word(0);
         let check_dist = case.word(1);
@@ -2154,7 +2208,7 @@ fn water_listener_prune_contacts_covers_dead_matching_keep_and_x87_distance() {
         }
         e.mem.set_u32(r_dead + 4, 0);
         e.mem.set_u32(r_alive + 4, 1);
-        e.mem.set_f32(r_second_hi + 4, 2.5);   // > scaled
+        e.mem.set_f32(r_second_hi + 4, 2.5); // > scaled
         e.mem.set_f32(r_second_lo + 4, 0.125); // <= scaled
 
         let water_rec = alloc_sentinel(e, 0x10);

@@ -9,8 +9,8 @@
 
 use super::{
     acoustic_space, area_bound, camera_caster, display_streams, entity_lifecycle, filter,
-    hkpworld_a, hkpworld_b, keyframe, maths, methods, ragdoll_motion, run_0061fba0, simulation_operations,
-    triangle_and_weapon_shapes, world_shapes, zone_target, FAMILY,
+    hkpworld_a, hkpworld_b, keyframe, maths, methods, ragdoll_motion, run_0061fba0,
+    simulation_operations, triangle_and_weapon_shapes, world_shapes, zone_target, FAMILY,
 };
 use crate::{
     ai, ai_queries, cell_refs, crt, dispatch, draw, draw_f, env, extra_data, forms, game_update,
@@ -216,7 +216,12 @@ fn box_contains_and_overlaps(
             cell_refs::fields::tesobjectrefr_read_i8(e, result)
         )
     });
-    inside && typed_call!(FAMILY, 0x0062_8c50, aabb_overlaps_box(e, bounds, object_box)) != 0
+    inside
+        && typed_call!(
+            FAMILY,
+            0x0062_8c50,
+            aabb_overlaps_box(e, bounds, object_box)
+        ) != 0
 }
 
 /// Unlinks `node` from a `BSSimpleList`-style water list via a 4-byte stack cell (`0049c5d0`).
@@ -234,7 +239,11 @@ fn unlink_water_node(e: &mut Engine, list: u32, node: u32) {
 // Typed from 0061f460
 /// Constructs a `BGSAcousticSpaceListener`, initializing its base listener, map (`0x25` buckets) and byte `+0x14`.
 pub fn acoustic_space_listener_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    typed_call!(FAMILY, 0x0061_f4d0, bhk_entity_listener_construct(e, this, 0));
+    typed_call!(
+        FAMILY,
+        0x0061_f4d0,
+        bhk_entity_listener_construct(e, this, 0)
+    );
     e.mem.set_u32(this.addr(), ACOUSTIC_SPACE_LISTENER_VTABLE);
     typed_call!(
         FAMILY,
@@ -332,25 +341,14 @@ pub fn character_proxy_point_query(
         ) {
             let process = e.mem.u32(PLAYER_PROCESS_GLOBAL);
             if process != 0
-                && typed_call!(
-                    leaf::FAMILY,
-                    0x008d_8520,
-                    leaf::word_at_68(e, process)
-                ) != 0
+                && typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, process)) != 0
             {
                 let process = e.mem.u32(PLAYER_PROCESS_GLOBAL);
-                let object = typed_call!(
-                    leaf::FAMILY,
-                    0x008d_8520,
-                    leaf::word_at_68(e, process)
-                );
+                let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, process));
                 if e.vcall(object, 0x6d4, &[]).u32() != 0 {
                     let process = e.mem.u32(PLAYER_PROCESS_GLOBAL);
-                    let object = typed_call!(
-                        leaf::FAMILY,
-                        0x008d_8520,
-                        leaf::word_at_68(e, process)
-                    );
+                    let object =
+                        typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, process));
                     let target = e.vcall(object, 0x6d4, &[]).u32();
                     let value = typed_call!(
                         draw::FAMILY,
@@ -434,7 +432,10 @@ pub fn character_proxy_point_query(
                     let lowered = f64::from(typed_call!(
                         dispatch::FAMILY,
                         0x004a_3e90,
-                        dispatch::math::havok_scale(e, f32::from_bits(x87_quiet_bits(second_float)))
+                        dispatch::math::havok_scale(
+                            e,
+                            f32::from_bits(x87_quiet_bits(second_float))
+                        )
                     ));
                     let value = x87_sub(x87_m32(e.mem.u32(word)), lowered);
                     e.mem.set_u32(word, x87_store32(value));
@@ -442,11 +443,7 @@ pub fn character_proxy_point_query(
             }
             member
         } else {
-            typed_call!(
-                leaf::FAMILY,
-                0x0055_9450,
-                leaf::word_at_0(e, this + 4)
-            )
+            typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this + 4))
         };
 
         typed_call!(FAMILY, 0x0062_1930, proxy_query_block_construct(e, block));
@@ -524,22 +521,16 @@ pub fn character_proxy_point_query(
                     0x004a_e6c0,
                     scene::containers::proxy_word(e, Ptr::new(member))
                 );
-                let inner_second = typed_call!(
-                    leaf::FAMILY,
-                    0x0055_9450,
-                    leaf::word_at_0(e, model_second)
-                );
+                let inner_second =
+                    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model_second));
                 let column = typed_call!(
                     dispatch::FAMILY,
                     0x0043_b230,
                     dispatch::scene::first_controller(e, word_as(inner_second))
                 )
                 .addr();
-                let inner_first = typed_call!(
-                    leaf::FAMILY,
-                    0x0055_9450,
-                    leaf::word_at_0(e, model_first)
-                );
+                let inner_first =
+                    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model_first));
                 let row = typed_call!(
                     dispatch::FAMILY,
                     0x0043_b230,
@@ -619,11 +610,7 @@ pub fn collision_dispatch_table_lookup(e: &mut Engine, this: u32, row: u32, colu
 /// Constructs a 0x50-byte proxy query input block by running `006815c0` on `+0..+0x14` and `00621990` on `+0x20`.
 pub fn proxy_query_block_construct(e: &mut Engine, this: u32) -> u32 {
     for offset in [0x0u32, 0x4, 0x8, 0xc, 0x10, 0x14] {
-        typed_call!(
-            leaf::FAMILY,
-            0x0068_15c0,
-            leaf::same_word(e, this + offset)
-        );
+        typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, this + offset));
     }
     typed_call!(FAMILY, 0x0062_1990, vector_triple_construct(e, this + 0x20));
     this
@@ -633,16 +620,8 @@ pub fn proxy_query_block_construct(e: &mut Engine, this: u32) -> u32 {
 /// Constructs three 16-byte vectors at `this`, `this + 0x10` and `this + 0x20` via `006815c0`.
 pub fn vector_triple_construct(e: &mut Engine, this: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, this));
-    typed_call!(
-        leaf::FAMILY,
-        0x0068_15c0,
-        leaf::same_word(e, this + 0x10)
-    );
-    typed_call!(
-        leaf::FAMILY,
-        0x0068_15c0,
-        leaf::same_word(e, this + 0x20)
-    );
+    typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, this + 0x10));
+    typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, this + 0x20));
     this
 }
 
@@ -789,11 +768,7 @@ pub fn fo_island_listener_on_activate(e: &mut Engine, _this: Ptr, island: Ptr) {
         return;
     }
     let entities = typed_call!(FAMILY, 0x0062_4700, island_entities_array(e, island));
-    let count = typed_call!(
-        leaf::FAMILY,
-        0x0072_6070,
-        leaf::word_at_4(e, entities)
-    ) as i32;
+    let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entities)) as i32;
     let mut index = 0i32;
     while index < count {
         let slot = typed_call!(
@@ -825,11 +800,7 @@ pub fn fo_island_listener_on_deactivate(e: &mut Engine, _this: Ptr, island: Ptr)
         return;
     }
     let entities = typed_call!(FAMILY, 0x0062_4700, island_entities_array(e, island));
-    let count = typed_call!(
-        leaf::FAMILY,
-        0x0072_6070,
-        leaf::word_at_4(e, entities)
-    ) as i32;
+    let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entities)) as i32;
     let mut index = 0i32;
     while index < count {
         let slot = typed_call!(
@@ -919,17 +890,11 @@ pub fn fo_island_listener_on_deactivate(e: &mut Engine, _this: Ptr, island: Ptr)
             let matches = match jip {
                 Some(answer) => answer & 0xff != 0,
                 None => {
-                    let form = typed_call!(
-                        leaf::FAMILY,
-                        0x007a_f430,
-                        leaf::word_at_20(e, reference)
-                    );
+                    let form =
+                        typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
                     form == e.global::<u32>(ASH_PILE_FORM_A) || {
-                        let form = typed_call!(
-                            leaf::FAMILY,
-                            0x007a_f430,
-                            leaf::word_at_20(e, reference)
-                        );
+                        let form =
+                            typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
                         form == e.global::<u32>(ASH_PILE_FORM_B)
                     }
                 }
@@ -952,11 +917,17 @@ pub fn fo_island_listener_on_deactivate(e: &mut Engine, _this: Ptr, island: Ptr)
             let owner = typed_call!(
                 forms::FAMILY,
                 0x004b_5a50,
-                forms::file_records::globalfunc_query_world_object_get_property(e, Ptr::new(entity))
+                forms::file_records::globalfunc_query_world_object_get_property(
+                    e,
+                    Ptr::new(entity)
+                )
             );
             if owner != 0
-                && (typed_call!(FAMILY, 0x0062_4bb0, collision_object_flag_8(e, Ptr::new(owner)))
-                    & 0xff)
+                && (typed_call!(
+                    FAMILY,
+                    0x0062_4bb0,
+                    collision_object_flag_8(e, Ptr::new(owner))
+                ) & 0xff)
                     == 0
             {
                 typed_call!(
@@ -1196,7 +1167,11 @@ pub fn proxy_get_aabb(e: &mut Engine, this: Ptr, out: Ptr) {
         e.with_stack(BOX_SIZE, |e, local| {
             let first = typed_call!(scene::FAMILY, 0x0045_8b20, scene::frame::zero_vector(e));
             let second = typed_call!(scene::FAMILY, 0x0045_8b20, scene::frame::zero_vector(e));
-            let made = typed_call!(FAMILY, 0x0062_8950, aabb_from_min_max(e, local, second, first));
+            let made = typed_call!(
+                FAMILY,
+                0x0062_8950,
+                aabb_from_min_max(e, local, second, first)
+            );
             typed_call!(FAMILY, 0x0062_81a0, area_bound::copy_box(e, out, made));
         });
     }
@@ -1258,15 +1233,13 @@ pub fn loaded_area_bound_check_islands(e: &mut Engine, this: Ptr, bounds: Ptr, g
             )
             .addr();
             let item = e.mem.u32(element);
-            let inner = typed_call!(FAMILY, 0x0062_4700, island_entities_array(e, Ptr::new(item)));
+            let inner = typed_call!(
+                FAMILY,
+                0x0062_4700,
+                island_entities_array(e, Ptr::new(item))
+            );
             let mut index = 0i32;
-            while index
-                < typed_call!(
-                    leaf::FAMILY,
-                    0x0072_6070,
-                    leaf::word_at_4(e, inner)
-                ) as i32
-            {
+            while index < typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, inner)) as i32 {
                 let element = typed_call!(
                     env::FAMILY,
                     0x0062_9ab0,
@@ -1280,11 +1253,7 @@ pub fn loaded_area_bound_check_islands(e: &mut Engine, this: Ptr, bounds: Ptr, g
                     dispatch::refs::at_10(e, Ptr::new(item))
                 )
                 .addr();
-                if typed_call!(
-                    leaf::FAMILY,
-                    0x0055_9450,
-                    leaf::word_at_0(e, object)
-                ) != 0
+                if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, object)) != 0
                     && !box_contains_and_overlaps(e, bounds, object, actor, object_box)
                 {
                     let reference = typed_call!(
@@ -1313,7 +1282,11 @@ pub fn loaded_area_bound_check_islands(e: &mut Engine, this: Ptr, bounds: Ptr, g
                         typed_call!(
                             env::FAMILY,
                             0x0062_99c0,
-                            env::loadedareabound::fn_006299c0(e, gathered, Ptr::new(reference_slot))
+                            env::loadedareabound::fn_006299c0(
+                                e,
+                                gathered,
+                                Ptr::new(reference_slot)
+                            )
                         );
                     }
                 }
@@ -1507,11 +1480,7 @@ pub fn loaded_area_bound_check_phantoms(
                 dispatch::refs::at_10(e, Ptr::new(item))
             )
             .addr();
-            if typed_call!(
-                leaf::FAMILY,
-                0x0055_9450,
-                leaf::word_at_0(e, object)
-            ) != 0
+            if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, object)) != 0
                 && !box_contains_and_overlaps(e, bounds, object, owner, object_box)
             {
                 let word = typed_call!(
@@ -2025,11 +1994,7 @@ pub fn water_listener_remove_zone(e: &mut Engine, this: Ptr, key: u32) {
         scene::frame::word_at_14(e, Ptr::new(object))
     );
     while node != 0 {
-        let reference = typed_call!(
-            leaf::FAMILY,
-            0x0084_e3a0,
-            leaf::word_at_c(e, node + 0x10)
-        );
+        let reference = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, node + 0x10));
         if reference != 0 {
             loop {
                 let extra = typed_call!(
@@ -2056,7 +2021,11 @@ pub fn water_listener_remove_zone(e: &mut Engine, this: Ptr, key: u32) {
                 );
             }
         }
-        node = typed_call!(FAMILY, 0x0061_fef0, zone_target::next_entry(e, Ptr::new(node)));
+        node = typed_call!(
+            FAMILY,
+            0x0061_fef0,
+            zone_target::next_entry(e, Ptr::new(node))
+        );
     }
     e.call(WATER_ZONE_REMOVE, &args![this.addr() + 0x14, object]);
 }
