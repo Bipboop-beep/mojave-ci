@@ -235,7 +235,7 @@ pub fn fn_004aa3d0(e: &mut Engine, this: Ptr<BGSTextureUseMap>, node: Ptr, flag:
             let count = e.call(NODE_CHILD_COUNT, &args![as_node]).u32();
             for index in 0..count {
                 let child = e.call(NODE_CHILD_AT, &args![as_node, index]).u32();
-                fn_004aa3d0(e, this, Ptr::new(child), flag);
+                e.call(0x004a_a3d0, &args![this, Ptr::<()>::new(child), flag]);
             }
         }
         if set_current_user {

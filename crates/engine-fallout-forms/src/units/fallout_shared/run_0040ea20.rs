@@ -84,7 +84,9 @@ pub fn fn_0040ea20(e: &mut Engine, this: Ptr, list: Ptr, health_form: Ptr) {
     let epsilon: f32 = e.global(HEALTH_EPSILON);
     // ContainerItemExtra::fHealthMult (Xbox PDB) +0x08
     let multiplier: f32 = e.mem.f32(this.addr() + 8);
-    if fn_0040eb10(e, multiplier, 1.0, epsilon) {
+    if e.call(0x0040_eb10, &args![multiplier, 1.0f32, epsilon])
+        .bool()
+    {
         return;
     }
     let health = e.vcall(health_form.addr(), 0x10, &args![]).u32();

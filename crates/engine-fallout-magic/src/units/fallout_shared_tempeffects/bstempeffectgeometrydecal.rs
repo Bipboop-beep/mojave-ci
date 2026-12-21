@@ -1697,16 +1697,20 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
                 let b = corner(e, 1);
                 let c = corner(e, 2);
                 if a != b && a != c && b != c {
-                    let hit = fn_00683a70(
-                        e,
-                        this,
-                        triangle as u32,
-                        0,
-                        u32::from(strips),
-                        triangles,
-                        projected,
-                        vertex_map,
-                    );
+                    let hit = e
+                        .call(
+                            0x0068_3a70,
+                            &args![
+                                this,
+                                triangle as u32,
+                                0u32,
+                                u32::from(strips),
+                                triangles,
+                                projected,
+                                vertex_map
+                            ],
+                        )
+                        .bool();
                     if hit && ok {
                         let mut k: i32 = 0;
                         while k < 3 {
@@ -1940,18 +1944,20 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
             } else {
                 (0, 0)
             };
-            fn_00687d90(
-                e,
-                this,
-                target,
-                new_count,
-                out_count,
-                new_positions,
-                new_projected,
-                triangles_copy,
-                new_bones,
-                list,
-                list_parts,
+            e.call(
+                0x0068_7d90,
+                &args![
+                    this,
+                    target,
+                    new_count,
+                    out_count,
+                    new_positions,
+                    new_projected,
+                    triangles_copy,
+                    new_bones,
+                    list,
+                    list_parts
+                ],
             );
             e.mem.set_u32(base + 0x5c, u32::from(new_count));
         } else {
@@ -2373,16 +2379,20 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
                         triangle += 1;
                         continue;
                     }
-                    let hit = fn_00683a70(
-                        e,
-                        this,
-                        t,
-                        vertex_base,
-                        u32::from(strips),
-                        triangles,
-                        projected,
-                        0,
-                    );
+                    let hit = e
+                        .call(
+                            0x0068_3a70,
+                            &args![
+                                this,
+                                t,
+                                vertex_base,
+                                u32::from(strips),
+                                triangles,
+                                projected,
+                                0u32
+                            ],
+                        )
+                        .bool();
                     if hit && ok {
                         let mut k: i32 = 0;
                         while k < 3 {
@@ -2632,18 +2642,20 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
             } else {
                 (0, 0)
             };
-            fn_00687d90(
-                e,
-                this,
-                target,
-                new_count,
-                out_count,
-                new_positions,
-                new_projected,
-                triangles_copy,
-                new_bones,
-                list,
-                list_parts,
+            e.call(
+                0x0068_7d90,
+                &args![
+                    this,
+                    target,
+                    new_count,
+                    out_count,
+                    new_positions,
+                    new_projected,
+                    triangles_copy,
+                    new_bones,
+                    list,
+                    list_parts
+                ],
             );
             e.mem.set_u32(base + 0x5c, u32::from(new_count));
         } else {

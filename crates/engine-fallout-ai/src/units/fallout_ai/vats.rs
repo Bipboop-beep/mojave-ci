@@ -665,7 +665,7 @@ pub fn vats_get_count(e: &mut Engine, this: Ptr<Vats>) -> i32 {
 /// `VATS::ClearData` (Xbox PDB): clears the command list, frees the camera shot and resets the
 /// camera fields, and stops the two image-space modifiers.
 pub fn vats_clear_data(e: &mut Engine, this: Ptr<Vats>) {
-    vats_clear_command_list(e, this);
+    e.call(0x009c_a410, &args![this]);
     let camera = e.get(this, Vats::pCamera);
     if !camera.is_null() {
         e.call(FREE_CAMERA, &args![camera]);
@@ -810,7 +810,7 @@ pub fn vats_set_mode(e: &mut Engine, this: Ptr<Vats>, mode: i32, force: u8) {
     } else if (2..4).contains(&mode) {
         let target = e.global::<u32>(TARGET_REFERENCE);
         if target != 0 {
-            fn_009c9ae0(e, Ptr::new(VATS_SINGLETON), target);
+            e.call(0x009c_9ae0, &args![Ptr::<()>::new(VATS_SINGLETON), target]);
         }
     }
 }
@@ -1097,7 +1097,7 @@ pub fn vats_quit_vats_playback(e: &mut Engine, this: Ptr<Vats>, force: u8, keep_
             }
         }
     } else {
-        vats_clear_command_list(e, this);
+        e.call(0x009c_a410, &args![this]);
         let setting = e
             .call(SETTING_FLOAT_POINTER, &args![QUIT_DELAY_SETTING])
             .u32();
@@ -1192,7 +1192,7 @@ pub fn fn_009c8c40(e: &mut Engine, this: Ptr<Vats>, reference: u32) {
         return;
     }
     let current = e.call(0x009c_71c0, &engine_core::args![this]).u32();
-    fn_009c95e0(e, this, Ptr::new(current));
+    e.call(0x009c_95e0, &args![this, Ptr::<()>::new(current)]);
     let timer = e.get(this, Vats::fCameraMinTimer);
     if !parity_even(x87_compare(timer as f64, e.global::<f64>(ZERO_DOUBLE)) & 0x44) {
         let mut more = true;
@@ -1202,7 +1202,7 @@ pub fn fn_009c8c40(e: &mut Engine, this: Ptr<Vats>, reference: u32) {
             if e.global::<i32>(CAMERA_STAGE) <= count {
                 return;
             }
-            more = vats_use_next_camera(e, this);
+            more = e.call(0x009c_9920, &args![this]).bool();
         }
     }
 }
@@ -1461,8 +1461,9 @@ pub fn vats_update_melee_attack(e: &mut Engine, this: Ptr<Vats>, command: Ptr<Va
     let stranger = e.global::<u32>(STRANGER_ACTOR);
     let miss_fortune = e.global::<u32>(MISS_FORTUNE_ACTOR);
     let target = e.get(command, VatsCommand::pTarget).addr();
-    let applies =
-        actor == stranger || actor == miss_fortune || vats_is_melee_command(e, this, command);
+    let applies = actor == stranger
+        || actor == miss_fortune
+        || e.call(0x009c_9f60, &args![this, command]).bool();
     if applies && target != 0 {
         let reach;
         if e.get(command, VatsCommand::bStranger) {
@@ -1509,7 +1510,7 @@ pub fn vats_update_melee_attack(e: &mut Engine, this: Ptr<Vats>, command: Ptr<Va
         if found {
             e.vcall(actor, 0x2a8, &args![point]);
             e.vcall(actor, 0x2c0, &args![target]);
-            if player == actor && !vats_get_line_of_sight(e, this, command) {
+            if player == actor && !e.call(0x009c_8f20, &args![this, command]).bool() {
                 face_target_position(e, actor, target);
             }
         } else {
@@ -1564,7 +1565,7 @@ fn restore_alpha(e: &mut Engine, special_actor: u32) {
 /// also 2 when the distance from the first (and then the second) reference to the target exceeds
 /// the target's bound value plus the distance setting.
 pub fn fn_009c95e0(e: &mut Engine, this: Ptr<Vats>, command: Ptr<VatsCommand>) {
-    if vats_is_melee_command(e, this, command) {
+    if e.call(0x009c_9f60, &args![this, command]).bool() {
         let actor = e.global::<u32>(CURRENT_ACTOR);
         let animation = e.call(ACTOR_GET_ANIMATION, &args![actor]).u32();
         if e.global::<i32>(CAMERA_STAGE) != 0 {
@@ -1695,7 +1696,7 @@ fn advance_cameras_at_stage_two(e: &mut Engine, this: Ptr<Vats>) {
                 if e.global::<i32>(CAMERA_STAGE) <= count {
                     break;
                 }
-                more = vats_use_next_camera(e, this);
+                more = e.call(0x009c_9920, &args![this]).bool();
             }
         }
     }
@@ -2066,14 +2067,14 @@ pub fn fn_009c9fe0(e: &mut Engine, this: Ptr<Vats>, out: Ptr, distance: f32) -> 
 /// success set, the player as target), switches to mode 4 and sets the HUD menu mode to 4.
 // Translation incomplete: 009ca1f0 - C++ exception-unwinding frame (FS:[0], handler 00eeb0fb, state 0 around the command allocation) not translated
 pub fn fn_009ca1f0(e: &mut Engine, this: Ptr<Vats>) {
-    vats_quit_vats_playback(e, this, 0, 0);
+    e.call(0x009c_8950, &args![this, 0u8, 0u8]);
     let command = new_command(e);
     e.set(command, VatsCommand::eAction, 0xfu32);
     e.set(command, VatsCommand::bSuccess, true);
     let player = e.global::<u32>(PLAYER_POINTER);
     e.set(command, VatsCommand::pTarget, Ptr::new(player));
     e.inline_helper().call(0x009c_71a0, &args![this, command]);
-    vats_set_mode(e, this, 4, 0);
+    e.call(0x009c_6c30, &args![this, 4i32, 0u8]);
     e.call(HUD_SET_MENU_MODE, &args![4u32]);
 }
 
@@ -2096,7 +2097,7 @@ fn new_command(e: &mut Engine) -> Ptr<VatsCommand> {
 /// the mode becomes 4.
 // Translation incomplete: 009ca2c0 - C++ exception-unwinding frame (FS:[0], handler 00ef2e1b, state 0 around the command allocation) not translated
 pub fn fn_009ca2c0(e: &mut Engine, this: Ptr<Vats>, target: u32, limb: i32) {
-    vats_quit_vats_playback(e, this, 0, 0);
+    e.call(0x009c_8950, &args![this, 0u8, 0u8]);
     let command = new_command(e);
     e.set(command, VatsCommand::eAction, 0x12u32);
     e.set(command, VatsCommand::bSuccess, true);
@@ -2119,7 +2120,7 @@ pub fn fn_009ca2c0(e: &mut Engine, this: Ptr<Vats>, target: u32, limb: i32) {
     e.call(HIT_DATA_SET_COUNTER, &args![hit_data, 0x10u32, 1u32]);
     e.set_global(CURRENT_ACTOR, player);
     e.inline_helper().call(0x009c_71a0, &args![this, command]);
-    vats_set_mode(e, this, 4, 0);
+    e.call(0x009c_6c30, &args![this, 4i32, 0u8]);
 }
 
 // Translated from 009ca410 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2162,7 +2163,7 @@ pub fn fn_009c7240(e: &mut Engine, this: Ptr<Vats>) {
     update_end_countdown(e, this);
     let target = e.global::<u32>(TARGET_REFERENCE);
     if target != 0 && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this)) != 0 {
-        fn_009c9ae0(e, Ptr::new(VATS_SINGLETON), target);
+        e.call(0x009c_9ae0, &args![Ptr::<()>::new(VATS_SINGLETON), target]);
     }
 }
 
@@ -2198,7 +2199,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
                 if e.global::<i32>(CAMERA_STAGE) <= count {
                     break;
                 }
-                more = vats_use_next_camera(e, this);
+                more = e.call(0x009c_9920, &args![this]).bool();
             }
         }
     } else if !camera.is_null() && head != e.global::<u32>(LAST_COMMAND) {
@@ -2234,7 +2235,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
         }
         if !e.get(this, Vats::pCameraList).is_null() {
             if stage_changed {
-                if !vats_use_next_camera(e, this) {
+                if !e.call(0x009c_9920, &args![this]).bool() {
                     let actor = current_actor(e);
                     let stranger_command = e.mem.u8(head.wrapping_add(6)) != 0;
                     let miss_fortune_command = e.mem.u8(head.wrapping_add(0x24)) != 0;
@@ -2243,7 +2244,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
                     {
                         e.mem.set_u8(head.wrapping_add(8), 0);
                     } else {
-                        fn_009c8c40(e, this, 0);
+                        e.call(0x009c_8c40, &args![this, 0u32]);
                     }
                 }
             } else {
@@ -2268,7 +2269,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
             }
         }
         if first_time {
-            vats_update_melee_attack(e, this, Ptr::new(head));
+            e.call(0x009c_9280, &args![this, Ptr::<()>::new(head)]);
         }
         e.set_global(LAST_COMMAND, head);
         if e.global::<i32>(LAST_COMMAND_COUNTER) > 1 {
@@ -2307,7 +2308,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
     let camera = e.get(this, Vats::pCamera);
     if !camera.is_null() {
         if !e.call(CAMERA_IS_INITIALIZED, &args![camera]).bool() {
-            fn_009c95e0(e, this, Ptr::new(head));
+            e.call(0x009c_95e0, &args![this, Ptr::<()>::new(head)]);
             let camera = e.get(this, Vats::pCamera);
             if !camera.is_null() {
                 let count = e.call(WORD_AT_0X38, &args![camera]).i32();
@@ -2325,7 +2326,9 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
     let action = e.mem.u32(head);
     if e.call(IS_ATTACK_ACTION, &args![action]).bool() {
         let player = e.global::<u32>(PLAYER_POINTER);
-        if !vats_is_melee_command(e, this, Ptr::new(head))
+        if !e
+            .call(0x009c_9f60, &args![this, Ptr::<()>::new(head)])
+            .bool()
             && !e.call(IS_ACTION_SEVEN_OR_EIGHT, &args![action]).bool()
             && action != 6
             && e.call(ACTOR_GET_ANIM_ACTION, &args![player]).i32() != 9
@@ -2341,8 +2344,10 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
             let camera = e.get(this, Vats::pCamera);
             let shot_timer = e.get(this, Vats::fCameraMinTimer) as f64;
             if camera.is_null() || !parity_even(x87_compare(shot_timer, zero) & 0x44) {
-                if vats_is_melee_command(e, this, Ptr::new(head)) {
-                    fn_009c95e0(e, this, Ptr::new(head));
+                if e.call(0x009c_9f60, &args![this, Ptr::<()>::new(head)])
+                    .bool()
+                {
+                    e.call(0x009c_95e0, &args![this, Ptr::<()>::new(head)]);
                     let actor = current_actor(e);
                     if e.call(ACTOR_GET_ANIM_ACTION, &args![actor]).i32() == -1 {
                         finished = true;
@@ -2359,7 +2364,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
             }
             if finished {
                 pending = f32::from_bits(x87_quiet_bits(e.mem.u32(head.wrapping_add(0x20))));
-                vats_free_head_action(e, this);
+                e.call(0x009c_86b0, &args![this]);
             }
         }
         if e.vcall(process, 0x148, &args![]).u32() != 0 {
@@ -2370,7 +2375,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
         let actor = current_actor(e);
         if e.call(ACTOR_GET_ANIM_ACTION, &args![actor]).i32() == -1 {
             pending = f32::from_bits(x87_quiet_bits(e.mem.u32(head.wrapping_add(0x20))));
-            vats_free_head_action(e, this);
+            e.call(0x009c_86b0, &args![this]);
         }
     } else {
         let action = e.mem.u32(head);
@@ -2409,7 +2414,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
                         }
                     }
                     pending = f32::from_bits(x87_quiet_bits(e.mem.u32(head.wrapping_add(0x20))));
-                    vats_free_head_action(e, this);
+                    e.call(0x009c_86b0, &args![this]);
                 }
             }
             4 => {
@@ -2674,7 +2679,7 @@ fn start_camera_shot(e: &mut Engine, this: Ptr<Vats>, head: u32) {
     }
     let camera = e.get(this, Vats::pCamera);
     if !camera.is_null() && !e.call(CAMERA_IS_INITIALIZED, &args![camera]).bool() {
-        vats_use_next_camera(e, this);
+        e.call(0x009c_9920, &args![this]);
     }
 }
 
@@ -2716,7 +2721,7 @@ fn update_camera_timing(e: &mut Engine, this: Ptr<Vats>) {
     let limit = e.mem.f32(limit_pointer) as f64;
     let shot_time = e.global::<f32>(PLAYBACK_SHOT_TIME) as f64;
     if !parity_even(x87_compare(limit, shot_time) & 0x05) {
-        vats_quit_vats_playback(e, this, 0, 0);
+        e.call(0x009c_8950, &args![this, 0u8, 0u8]);
     }
     let camera = e.get(this, Vats::pCamera);
     if !camera.is_null() && e.call(CAMERA_IS_INITIALIZED, &args![camera]).bool() {
@@ -2792,7 +2797,7 @@ fn update_end_countdown(e: &mut Engine, this: Ptr<Vats>) {
             }
         }
         if finish {
-            vats_set_mode(e, this, 0, 0);
+            e.call(0x009c_6c30, &args![this, 0i32, 0u8]);
             if e.get(this, Vats::iKillCount) > 0 {
                 let weapon = e.call(ACTOR_GET_CURRENT_WEAPON, &args![player]).u32();
                 let weapon = if weapon != 0 {

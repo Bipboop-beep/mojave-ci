@@ -295,7 +295,7 @@ pub fn fn_008d4ab0(e: &mut Engine, this: Ptr, form: u32) -> bool {
         };
         if object != 0 {
             let next = e.call(NEXT_FORM_0045BC00, &args![object, 0u32]).u32();
-            result = fn_008d4ab0(e, this, next);
+            result = e.call(0x008d_4ab0, &args![this, next]).bool();
         }
     }
     let depth: u32 = e.global(DEPTH_011DFFE4);

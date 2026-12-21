@@ -1198,7 +1198,7 @@ pub fn tesnpc_get_head_part_mod_texture_file_name(
             }
             npc = next;
         }
-        return tesnpc_get_head_part_mod_texture_file_name(e, npc, index, buffer, size);
+        return e.call(0x0060_4310, &args![npc, index, buffer, size]).bool();
     }
     let file = e.call(GET_OWNER_MASTER, &args![this]).u32();
     if file == 0 {
@@ -1266,7 +1266,10 @@ pub fn fn_006044e0(e: &mut Engine, this: Ptr<TESNPC>, index: i32, slot: Ptr) {
         return;
     }
     e.with_stack(0x104, |e, buffer| {
-        if !tesnpc_get_head_part_mod_texture_file_name(e, this, index, buffer, 0x104) {
+        if !e
+            .call(0x0060_4310, &args![this, index, buffer, 0x104u32])
+            .bool()
+        {
             e.call(NI_POINTER_ASSIGN, &args![slot, 0u32]);
             return;
         }
@@ -2830,7 +2833,7 @@ pub fn tesnpc_replace_ref_model(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
             biped = e.call(0x0095_0b00, &args![player, first_person]).u32();
             node = e.call(0x0095_0bb0, &args![player, 1u32]).u32();
         }
-        fn_00606540(e, this, actor, Ptr::new(biped), 0);
+        e.call(0x0060_6540, &args![this, actor, Ptr::<()>::new(biped), 0u8]);
         e.call(0x004a_c1e0, &args![biped, 0u32]);
         if node != 0 {
             refresh_node(e, node);
@@ -6202,14 +6205,16 @@ pub fn fn_0060bba0(e: &mut Engine, first: u32, last: u32, destination_end: u32) 
         let local_tag = u32::from(e.mem.u8(local));
         let last_unwrapped = unwrap_iterator(e, words + 4);
         let first_unwrapped = unwrap_iterator(e, words);
-        fn_0060be80(
-            e,
-            first_unwrapped,
-            last_unwrapped,
-            destination_end,
-            local_tag,
-            tag,
-            0,
+        e.call(
+            0x0060_be80,
+            &args![
+                first_unwrapped,
+                last_unwrapped,
+                destination_end,
+                local_tag,
+                tag,
+                0u32
+            ],
         );
     });
 }

@@ -1211,7 +1211,7 @@ fn start_menu_create_inner_body(
             if e.call(START_MENU_CLASS_GETTER, &args![]).u32() == entry {
                 break;
             }
-            if fn_007cc5f0(e, entry) {
+            if e.call(0x007c_c5f0, &args![entry]).bool() {
                 let tile = e.call(TILE_GET_MENU_BY_CLASS, &args![entry]).u32();
                 if tile != 0 && e.call(TILE_GET_MENU, &args![tile]).u32() != 0 {
                     let menu = e.call(TILE_GET_MENU, &args![tile]).u32();

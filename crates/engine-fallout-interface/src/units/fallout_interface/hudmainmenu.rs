@@ -1000,7 +1000,7 @@ fn create_scene(e: &mut Engine, menu: u32) {
         let setting = e.call(0x0040_3e20, &args![0x011d_9774_u32]).u32();
         let alpha = quiet_f32(e.mem.f32(setting));
         e.call(0x0077_e430, &args![alpha]);
-        hud_main_menu_set_menu_mode(e, 5);
+        e.call(0x0077_1700, &args![5i32]);
         let critical = e.call(0x0071_3d70, &args![]).u32();
         e.call(0x0045_38c0, &args![critical]);
         e.call(0x0045_cec0, &args![cancellation]);
@@ -1088,7 +1088,10 @@ fn create_hud(e: &mut Engine, checked: bool) -> Ptr {
     }
 
     let current_menu = current_hud(e);
-    if !fn_00770070(e, Ptr::new(current_menu)) {
+    if !e
+        .call(0x0077_0070, &args![Ptr::<()>::new(current_menu)])
+        .bool()
+    {
         typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words 0x0107_2e70_u32);
         e.call(0x0070_37e0, &args![]);
     }
@@ -1972,11 +1975,23 @@ pub fn hud_main_menu_update_enemy_health(e: &mut Engine, this: Ptr<HUDMainMenu>,
     }
     if e.call(0x0047_7ba0, &args![enemy]).bool() {
         let enemy_meter = e.mem.u32(this.addr() + 0x80);
-        hud_main_menu_update_meter(e, Ptr::new(enemy_meter), 0.0, 2, 0, 0);
+        e.call(
+            0x0077_48b0,
+            &args![Ptr::<()>::new(enemy_meter), 0.0f32, 2i32, 0i32, 0i32],
+        );
     } else {
         let show = !e.vcall(enemy.addr(), 0x22c, &args![0_u32]).bool();
         let enemy_meter = e.mem.u32(this.addr() + 0x80);
-        hud_main_menu_update_meter(e, Ptr::new(enemy_meter), ratio, 2, i32::from(show), 0);
+        e.call(
+            0x0077_48b0,
+            &args![
+                Ptr::<()>::new(enemy_meter),
+                ratio,
+                2i32,
+                i32::from(show),
+                0i32
+            ],
+        );
     }
     e.with_stack(0x108, |e, storage| {
         e.mem.set_f32(storage.addr(), 0.0);
@@ -2659,7 +2674,7 @@ pub fn hud_main_menu_set_menu_mode(e: &mut Engine, requested_mode: i32) {
                         } else {
                             let player = e.mem.u32(0x011d_ea3c);
                             if e.call(0x005a_03f0, &args![player, 1_u32]).u8() != 0 {
-                                hud_main_menu_set_menu_mode(e, 0xc);
+                                e.call(0x0077_1700, &args![0xci32]);
                                 1
                             } else {
                                 let player = e.mem.u32(0x011d_ea3c);
@@ -4316,7 +4331,7 @@ pub fn hud_main_menu_set_target_type(e: &mut Engine, target: Ptr, enabled: bool)
             }
         }
         if show {
-            hud_main_menu_set_enemy_actor(e, Ptr::new(actor));
+            e.call(0x0077_3190, &args![Ptr::<()>::new(actor)]);
             for id in [0x15_u32, 0x16, 0x17, 0x17] {
                 let item = hud_tile(e, id);
                 hud_trait(e, item, 0xfa3, 1);
@@ -4328,7 +4343,10 @@ pub fn hud_main_menu_set_target_type(e: &mut Engine, target: Ptr, enabled: bool)
                 e.call(0x00a0_7530, &args![item, 8_u32]);
             }
             let menu = e.mem.u32(0x011d_96c0);
-            hud_main_menu_update_enemy_health(e, Ptr::new(menu), Ptr::new(actor));
+            e.call(
+                0x0077_01e0,
+                &args![Ptr::<()>::new(menu), Ptr::<()>::new(actor)],
+            );
         }
     }
     e.mem
@@ -4554,7 +4572,10 @@ pub fn fn_007721c0(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         let ratio = e.call(0x0040_ebd0, &args![ratio, 1.0_f32]).f32();
         let offset = if e.mem.u8(0x011d_96b8) != 0 { -50 } else { 0 };
         let health_tile = e.mem.u32(this.addr() + 0x50);
-        hud_main_menu_update_meter(e, Ptr::new(health_tile), ratio, 0, 0, offset);
+        e.call(
+            0x0077_48b0,
+            &args![Ptr::<()>::new(health_tile), ratio, 0i32, 0i32, offset],
+        );
         e.mem.set_f32(0x011a_0110, condition);
     }
 }
@@ -4605,14 +4626,19 @@ pub fn hud_main_menu_update_status_mode_ui(
     let actor_value = |e: &mut Engine, id: u32| e.vcall(values, 8, &args![id]).i32() as f32;
     let radiation = actor_value(e, 0x36);
     let radiation_tile = e.mem.u32(menu + 0x178);
-    fn_00773e90(e, this, Ptr::new(radiation_tile), radiation, false);
+    e.call(
+        0x0077_3e90,
+        &args![this, Ptr::<()>::new(radiation_tile), radiation, false],
+    );
     let damaged_limb_tile = e.mem.u32(menu + 0x17c);
-    fn_00773e90(
-        e,
-        this,
-        Ptr::new(damaged_limb_tile),
-        condition,
-        !status_mode,
+    e.call(
+        0x0077_3e90,
+        &args![
+            this,
+            Ptr::<()>::new(damaged_limb_tile),
+            condition,
+            !status_mode
+        ],
     );
     if !status_mode {
         for offset in [0x164_u32, 0x168, 0x16c] {
@@ -4627,7 +4653,10 @@ pub fn hud_main_menu_update_status_mode_ui(
         ] {
             let value = actor_value(e, id);
             let item = e.mem.u32(menu + offset);
-            fn_00773e90(e, this, Ptr::new(item), value, advance_blink);
+            e.call(
+                0x0077_3e90,
+                &args![this, Ptr::<()>::new(item), value, advance_blink],
+            );
         }
     }
 }
@@ -6249,7 +6278,7 @@ pub fn hud_main_menu_update_quest_text(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     {
         let hud = current_hud(e);
         let reminder_tile = e.mem.u32(hud + 0x5c);
-        hud_main_menu_handle_reminder_fade(e, this, Ptr::new(reminder_tile));
+        e.call(0x0077_b430, &args![this, Ptr::<()>::new(reminder_tile)]);
     }
 }
 
@@ -6392,7 +6421,7 @@ fn quest_popup_text(
 ) {
     let head = quest_queue_head(e);
     if e.mem.u32(head + 4) == 1 {
-        hud_main_menu_kill_quest_objectives(e, this);
+        e.call(0x0077_f5e0, &args![this]);
     }
     e.with_stack(0x104, |e, title| {
         let head = quest_queue_head(e);

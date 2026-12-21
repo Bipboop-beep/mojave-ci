@@ -875,10 +875,12 @@ pub fn fn_004a5100(e: &mut Engine, radius: f32, word: u32) -> u32 {
             .u32()
     };
     e.vcall(sphere, 8, &args![word]);
-    bgs_primitive_sphere_set_radius(
-        e,
-        Ptr::new(sphere),
-        f32::from_bits(reloaded(radius.to_bits())),
+    e.call(
+        0x004a_78e0,
+        &args![
+            Ptr::<()>::new(sphere),
+            f32::from_bits(reloaded(radius.to_bits()))
+        ],
     );
     e.mem.set_u32(sphere.wrapping_add(4), 2);
     sphere
@@ -1564,7 +1566,7 @@ pub fn bgs_primitive_sphere_build(e: &mut Engine, this: Ptr) {
             )
             .u32();
         let radius = reloaded(e.mem.u32(at));
-        bgs_primitive_sphere_set_radius(e, this, f32::from_bits(radius));
+        e.call(0x004a_78e0, &args![this, f32::from_bits(radius)]);
         e.vcall(t, 8, &args![t + 8]);
     }
     e.with_stack(0xc, |e, point| {

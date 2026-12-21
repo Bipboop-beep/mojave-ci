@@ -233,7 +233,7 @@ pub fn fn_004b1050(e: &mut Engine, this: Ptr) -> u32 {
 /// (the day), the upper half of `EAX` its `EAX`'s.
 pub fn fn_004b1070(e: &mut Engine, this: Ptr) -> u32 {
     let day_of_year = u32::from(e.mem.u16(this.addr()));
-    let split = fn_004b1190(e, day_of_year);
+    let split: u64 = RetVal::from_ret(e.call(0x004b_1190, &args![day_of_year]));
     let month = split as u32;
     let day = (split >> 32) as u32;
     (month & 0xffff_0000) | (day & 0xffff)
@@ -244,7 +244,7 @@ pub fn fn_004b1070(e: &mut Engine, this: Ptr) -> u32 {
 /// the `EAX` of `004b1190` of its day of the year.
 pub fn fn_004b10a0(e: &mut Engine, this: Ptr) -> u32 {
     let day_of_year = u32::from(e.mem.u16(this.addr()));
-    fn_004b1190(e, day_of_year) as u32
+    e.call(0x004b_1190, &args![day_of_year]).u32()
 }
 
 // Translated from 004b1190 (decompiled, FalloutNV.exe 1.4.0.525)

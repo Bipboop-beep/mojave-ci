@@ -344,7 +344,7 @@ fn create_contents(e: &mut Engine, root: u32) -> u32 {
     let menu: u32 = e.global(TRAIT_MENU_ME);
     e.call(MENU_SET_MENU_TILE, &args![menu, root, 0u32]);
     let menu: u32 = e.global(TRAIT_MENU_ME);
-    if !fn_007e6dd0(e, Ptr::new(menu)) {
+    if !e.call(0x007e_6dd0, &args![Ptr::<()>::new(menu)]).bool() {
         e.call(PRINT_MESSAGE, &args![CREATION_FAILED_MESSAGE]);
         return 0;
     }
@@ -410,7 +410,7 @@ fn create_contents(e: &mut Engine, root: u32) -> u32 {
     });
 
     let menu: u32 = e.global(TRAIT_MENU_ME);
-    fn_007e7030(e, Ptr::new(menu));
+    e.call(0x007e_7030, &args![Ptr::<()>::new(menu)]);
     for (field, trait_global) in [
         (CURR_POINTS, USER_TRAIT_011DAF64),
         (MAX_POINTS, USER_TRAIT_011DAF68),

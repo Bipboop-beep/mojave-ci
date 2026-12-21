@@ -186,11 +186,11 @@ pub fn lip_synch_anim_load_from_file_ov2(e: &mut Engine, file: u32) -> u32 {
         let size = e.mem.u32(header + 4);
         let data = e.call(ALLOCATE, &args![size.wrapping_add(0x10)]).u32();
         if e.mem.u32(header + 8) & 1 != 0 {
-            fn_004d5880(e, file, data, remaining, size);
+            e.call(0x004d_5880, &args![file, data, remaining, size]);
         } else {
             e.call(FILE_READ, &args![file, data, size]);
         }
-        let anim = fn_004d5570(e, data, size);
+        let anim = e.call(0x004d_5570, &args![data, size]).u32();
         e.vcall(file, 0, &args![1u32]);
         e.call(OPERATOR_DELETE, &args![data]);
         anim
@@ -232,7 +232,9 @@ pub fn fn_004d5570(e: &mut Engine, data: u32, size: u32) -> u32 {
     offset = offset.wrapping_add(4);
     let block = e.call(ALLOCATE, &args![0x10u32]).u32();
     anim = if block != 0 {
-        fn_004d4f70(e, Ptr::new(block), frames, start).addr()
+        e.call(0x004d_4f70, &args![Ptr::<()>::new(block), frames, start])
+            .ptr()
+            .addr()
     } else {
         0
     };

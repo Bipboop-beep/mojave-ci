@@ -254,7 +254,7 @@ fn queue_cell(
 
 /// The report's call of `004a8fe0` at `0x4A8BE6`.
 fn report_reads_budgets(e: &mut Engine) {
-    fn_004a8fe0(e);
+    e.call(0x004a_8fe0, &args![]);
 }
 
 // Translated from 004a8bb0 (decompiled, FalloutNV.exe 1.4.0.525)

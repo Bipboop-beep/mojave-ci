@@ -1245,7 +1245,7 @@ pub fn fn_00584170(e: &mut Engine, this: Ptr<TESWorldSpace>) {
         let flags = e.get(this, TESWorldSpace::sParentUseFlags) as u32;
         e.call(ADD_CHUNK_U16, &args![CHUNK_PARENT_USE_FLAGS, flags]);
     }
-    if !fn_00586340(e, this, 4) {
+    if !e.call(0x0058_6340, &args![this, 4i32]).bool() {
         let climate = e.call(0x0058_5fe0, &args![this]).ptr::<()>();
         if !climate.is_null() {
             let climate = e.call(0x0058_5fe0, &args![this]).ptr::<()>();
@@ -1253,7 +1253,7 @@ pub fn fn_00584170(e: &mut Engine, this: Ptr<TESWorldSpace>) {
             e.call(ADD_CHUNK_U32, &args![CHUNK_CLIMATE, id]);
         }
     }
-    if !fn_00586340(e, this, 3) {
+    if !e.call(0x0058_6340, &args![this, 3i32]).bool() {
         let water = e.call(0x0058_6070, &args![this]).ptr::<()>();
         if !water.is_null() {
             let water = e.call(0x0058_6070, &args![this]).ptr::<()>();
@@ -1261,7 +1261,7 @@ pub fn fn_00584170(e: &mut Engine, this: Ptr<TESWorldSpace>) {
             e.call(ADD_CHUNK_U32, &args![CHUNK_WATER, id]);
         }
     }
-    if !fn_00586340(e, this, 1) {
+    if !e.call(0x0058_6340, &args![this, 1i32]).bool() {
         let lod_water = e.call(0x0058_60c0, &args![this]).ptr::<()>();
         if !lod_water.is_null() {
             let lod_water = e.call(0x0058_60c0, &args![this]).ptr::<()>();
@@ -1271,7 +1271,7 @@ pub fn fn_00584170(e: &mut Engine, this: Ptr<TESWorldSpace>) {
             e.call(ADD_CHUNK_U32, &args![CHUNK_LOD_WATER_HEIGHT, height]);
         }
     }
-    if !fn_00586340(e, this, 0) {
+    if !e.call(0x0058_6340, &args![this, 0i32]).bool() {
         e.with_stack(8, |e, block| {
             let land = e.get(this, TESWorldSpace::fDefaultLandHeight);
             e.mem.set_f32(block.addr(), land);
@@ -1286,7 +1286,7 @@ pub fn fn_00584170(e: &mut Engine, this: Ptr<TESWorldSpace>) {
             }
         });
     }
-    if !fn_00586340(e, this, 2) {
+    if !e.call(0x0058_6340, &args![this, 2i32]).bool() {
         e.call(TEXTURE_SAVE, &args![this.addr() + 0x24, CHUNK_ICON]);
         if e.call(SAVING_SWAPPED, &args![]).bool() {
             e.call(
@@ -1316,7 +1316,7 @@ pub fn fn_00584170(e: &mut Engine, this: Ptr<TESWorldSpace>) {
     if e.call(SAVING_SWAPPED, &args![]).bool() {
         e.call(SWAP_MAP_OFFSET_BLOCK, &args![this.addr() + 0x90]);
     }
-    if !fn_00586340(e, this, 5) {
+    if !e.call(0x0058_6340, &args![this, 5i32]).bool() {
         let image_space = e.call(GET_IMAGE_SPACE_RAW, &args![this]).u32();
         if image_space != 0 {
             let image_space = e.call(GET_IMAGE_SPACE_RAW, &args![this]).u32();

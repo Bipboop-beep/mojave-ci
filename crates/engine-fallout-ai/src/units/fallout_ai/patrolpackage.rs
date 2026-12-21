@@ -415,7 +415,7 @@ pub fn patrol_actor_package_data_set_next_reference_for_patrol(
         index = index.wrapping_add(1);
     }
     if usable == 0 {
-        return patrol_actor_package_data_set_next_reference_for_patrol(e, this, 0);
+        return e.call(0x009f_2ea0, &args![this, 0u32]).u8();
     }
     result
 }

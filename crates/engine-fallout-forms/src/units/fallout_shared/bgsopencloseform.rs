@@ -321,9 +321,13 @@ pub fn bgs_open_close_form_handle_activate(
             break 'controller;
         }
         let name = e.call(0x0047_a500, &[]).u32();
-        let open = fn_0047a520(e, Ptr::new(manager), name);
+        let open = e
+            .call(0x0047_a520, &args![Ptr::<()>::new(manager), name])
+            .u32();
         let name = e.call(0x0047_a510, &[]).u32();
-        let close = fn_0047a520(e, Ptr::new(manager), name);
+        let close = e
+            .call(0x0047_a520, &args![Ptr::<()>::new(manager), name])
+            .u32();
         if open == 0 || close == 0 {
             break 'controller;
         }
@@ -648,7 +652,7 @@ pub fn bgs_open_close_form_set_open_state(
         return 0;
     }
     let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-    if !bgs_open_close_form_is_open_close_form(e, base) {
+    if !e.call(0x0047_a490, &args![base]).bool() {
         return 0;
     }
     if e.call(USE_TASK_QUEUE, &[]).bool()
@@ -667,9 +671,13 @@ pub fn bgs_open_close_form_set_open_state(
     let mut done = 0u8;
     if manager != 0 {
         let name = e.call(0x0047_a500, &[]).u32();
-        let open_sequence = fn_0047a520(e, Ptr::new(manager), name);
+        let open_sequence = e
+            .call(0x0047_a520, &args![Ptr::<()>::new(manager), name])
+            .u32();
         let name = e.call(0x0047_a510, &[]).u32();
-        let close_sequence = fn_0047a520(e, Ptr::new(manager), name);
+        let close_sequence = e
+            .call(0x0047_a520, &args![Ptr::<()>::new(manager), name])
+            .u32();
         if open_sequence != 0 && close_sequence != 0 {
             let (target, other) = if open != 0 {
                 (open_sequence, close_sequence)

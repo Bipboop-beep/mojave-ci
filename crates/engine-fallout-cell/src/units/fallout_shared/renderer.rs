@@ -1128,7 +1128,10 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
         return 0;
     }
     e.call(SET_PERF_OPTIONS, &args![1u32]);
-    let caps = fn_004dc120(e, Ptr::new(adapter), 1).addr();
+    let caps = e
+        .call(0x004d_c120, &args![Ptr::<()>::new(adapter), 1u32])
+        .ptr()
+        .addr();
     if caps == 0 {
         e.call(0x004d_c330, &engine_core::args![MESSAGE_DEVICE_CAPS]);
         return 0;
@@ -2016,7 +2019,7 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
     }
     if found != 0 {
         found = 0;
-        let caps = fn_004dc120(e, adapter, 1).addr();
+        let caps = e.call(0x004d_c120, &args![adapter, 1u32]).ptr().addr();
         if caps != 0 && e.call(0x004d_cda0, &[]).u32() as u8 != 0 {
             let flags = e.mem.u32(caps.wrapping_add(CAPS_FLAGS_OFFSET));
             found = u8::from(flags & 0x1_0000 != 0);
@@ -2968,13 +2971,17 @@ pub fn fn_004de100(e: &mut Engine) {
             }
         }
         let info = at(SETUP_INFO);
-        let result = fn_004dd2c0(
-            e,
-            display,
-            Ptr::new(info),
-            Ptr::new(at(SETUP_COUNT)),
-            Ptr::new(at(SETUP_ENTRIES)),
-        );
+        let result = e
+            .call(
+                0x004d_d2c0,
+                &args![
+                    display,
+                    Ptr::<()>::new(info),
+                    Ptr::<()>::new(at(SETUP_COUNT)),
+                    Ptr::<()>::new(at(SETUP_ENTRIES))
+                ],
+            )
+            .i32();
         if result != 1 {
             e.call(PRINTF, &args![EYEFINITY_QUERY_FAILED, display]);
             return;

@@ -1020,7 +1020,7 @@ pub fn hacking_menu_get_char_hit(e: &mut Engine, this: Ptr<HackingMenu>) -> i32 
         let manager = e.global::<u32>(INTERFACE_MANAGER);
         let position = if e.call(CURSOR_HAS_FLOAT_POSITION, &args![manager]).bool() {
             let manager = e.global::<u32>(INTERFACE_MANAGER);
-            x87_store32(fn_007697f0(e, Ptr::new(manager)))
+            x87_store32(e.call(0x0076_97f0, &args![Ptr::<()>::new(manager)]).f64())
         } else {
             let manager = e.global::<u32>(INTERFACE_MANAGER);
             let position = e.call(CURSOR_INT_POSITION, &args![manager]).i32();

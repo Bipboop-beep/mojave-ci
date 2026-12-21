@@ -120,7 +120,11 @@ pub fn fn_0050de20(e: &mut Engine, this: Ptr, holder: u32, extra: u32) -> bool {
         e.call(POINTER_COPY, &args![slot, holder]);
         e.mem.u32(slot.addr())
     });
-    fn_0050de60(e, this, pointer, holder.wrapping_add(4), extra)
+    e.call(
+        0x0050_de60,
+        &args![this, pointer, holder.wrapping_add(4), extra],
+    )
+    .bool()
 }
 
 // Translated from 0050de60 (decompiled, FalloutNV.exe 1.4.0.525)

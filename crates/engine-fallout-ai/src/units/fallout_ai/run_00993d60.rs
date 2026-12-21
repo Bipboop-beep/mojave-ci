@@ -106,7 +106,7 @@ pub fn fn_00993db0(
     e.mem.set_u32(p + 0x10, 0xffff_ffff);
     e.mem.set_u32(p + 0x14, controller);
     let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, links));
-    fn_00993fd0(e, this, count);
+    e.call(0x0099_3fd0, &args![this, count]);
 
     let mut index = 0u32;
     while index < e.mem.u32(p + 0x4) {

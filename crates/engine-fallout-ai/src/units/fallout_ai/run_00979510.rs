@@ -375,13 +375,16 @@ pub fn fn_00979a70(e: &mut Engine, this: Ptr, node: u32, length: f32, current: f
         let own = if positive {
             x87_quiet_bits(current_bits)
         } else {
-            x87_store32(f64::from(fn_00979840(e, this, node)))
+            x87_store32(f64::from(e.call(0x0097_9840, &args![this, node]).f32()))
         };
         let own = x87_quiet_bits(own);
         // `FCOMP 0.0; TEST AH,0x44; JNP`: anything but exactly 0.0.
         if x87_load32(own) != zero {
             let scale = x87_store32(x87_div(x87_load32(length_bits), x87_m32(own)));
-            fn_009795e0(e, this, node, f32::from_bits(x87_quiet_bits(scale)));
+            e.call(
+                0x0097_95e0,
+                &args![this, node, f32::from_bits(x87_quiet_bits(scale))],
+            );
         }
         return;
     }
@@ -392,12 +395,14 @@ pub fn fn_00979a70(e: &mut Engine, this: Ptr, node: u32, length: f32, current: f
     let mut index = 0u32;
     while index < e.call(0x0043_b480, &args![children]).u32() {
         let child = e.call(0x0043_b4a0, &args![children, index]).u32();
-        fn_00979a70(
-            e,
-            this,
-            child,
-            f32::from_bits(x87_quiet_bits(length_bits)),
-            f32::from_bits(x87_quiet_bits(current_bits)),
+        e.call(
+            0x0097_9a70,
+            &args![
+                this,
+                child,
+                f32::from_bits(x87_quiet_bits(length_bits)),
+                f32::from_bits(x87_quiet_bits(current_bits))
+            ],
         );
         index += 1;
     }

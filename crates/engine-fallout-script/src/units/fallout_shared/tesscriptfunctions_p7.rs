@@ -1248,7 +1248,7 @@ pub fn fn_005d8930(e: &mut Engine) -> bool {
         let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let topic = e.mem.u32(data);
         if topic != 0 {
-            let mut inner = fn_005d8a70(e, topic);
+            let mut inner = e.call(0x005d_8a70, &args![topic]).u32();
             while inner != 0 {
                 let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, inner));
                 let item = e.mem.u32(data);

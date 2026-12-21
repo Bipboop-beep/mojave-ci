@@ -2919,7 +2919,7 @@ pub fn fn_00929960(e: &mut Engine, this: Ptr<MiddleHighProcess>, actor: u32, for
         force = true;
         e.mem.set_f32(p + 0x198, 0.0);
     }
-    if !fn_00929820(e, this, actor) {
+    if !e.call(0x0092_9820, &args![this, actor]).bool() {
         return;
     }
     let collection = e.call(PACKAGE_IDLE_COLLECTION, &args![package]).u32();

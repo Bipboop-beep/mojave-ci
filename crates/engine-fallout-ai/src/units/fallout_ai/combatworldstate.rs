@@ -375,7 +375,7 @@ pub fn combat_world_state_array_update(
             weapon_type = 7;
         }
         e.call(0x009a_ad00, &engine_core::args![this, 0xbu32, weapon_type]);
-        fn_009aad20(e, this, 0xffff_0018, weapon_type);
+        e.call(0x009a_ad20, &args![this, 0xffff_0018u32, weapon_type]);
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, attacker));
         let value = if e.vcall(process, 0x454, &args![]).bool() {
             weapon_type
@@ -387,7 +387,7 @@ pub fn combat_world_state_array_update(
         e.call(0x009a_ad00, &engine_core::args![this, 0xcu32, value]);
         for item in 0..5u32 {
             if e.call(0x0097_cfc0, &args![state, item]).u32() != 0 {
-                fn_009aad20(e, this, 0xffff_0016, item + 0x11);
+                e.call(0x009a_ad20, &args![this, 0xffff_0016u32, item + 0x11]);
                 break;
             }
         }
@@ -425,7 +425,7 @@ pub fn combat_world_state_array_update(
                 _ => {}
             }
             if applies {
-                fn_009aad20(e, this, 0xffff_0017, item + 0x11);
+                e.call(0x009a_ad20, &args![this, 0xffff_0017u32, item + 0x11]);
                 break;
             }
         }

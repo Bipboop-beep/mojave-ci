@@ -630,7 +630,7 @@ fn create_finish(e: &mut Engine, root: u32, top_menu_set: bool) -> bool {
     );
     if !e.call(0x007a_92a0, &[]).ptr::<()>().is_null() {
         let me = menu_object(e);
-        message_menu_load_next_message(e, Ptr::new(me));
+        e.call(0x007a_92e0, &args![Ptr::<()>::new(me)]);
     }
     if top_menu_set {
         let setting = e
@@ -807,7 +807,7 @@ pub fn fn_007a8e60(
                         &args![7u32, 0u32, 0u32, 0u32, 1u32, not_modal as u32],
                     );
                 } else {
-                    message_menu_create(e);
+                    e.call(0x007a_8ba0, &args![]);
                 }
             } else {
                 e.set_global(DEFERRED_CREATION, 1u8);
@@ -1756,7 +1756,7 @@ pub fn fn_007aa720(e: &mut Engine, choices: u32, object: u32) -> bool {
                     &args![7u32, 0u32, 0u32, 0u32, 1u32, 0u32],
                 );
             } else {
-                message_menu_create(e);
+                e.call(0x007a_8ba0, &args![]);
             }
         }
         true

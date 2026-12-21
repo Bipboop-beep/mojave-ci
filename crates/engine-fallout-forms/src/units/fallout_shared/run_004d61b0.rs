@@ -638,7 +638,7 @@ pub fn fn_004d66d0(e: &mut Engine, this: Ptr, parent: u32, object: Ptr) {
                 }
             }
         }
-        fn_004d7ab0(e, this, own_item, object);
+        e.call(0x004d_7ab0, &args![this, own_item, object]);
         let properties = e.call(0x0043_0830, &args![object]).u32();
         if !e.call(0x0076_b610, &args![properties]).bool() {
             let group = insert_group(e, base, item, own_item, 0x0102_0e44);
@@ -668,7 +668,10 @@ pub fn fn_004d66d0(e: &mut Engine, this: Ptr, parent: u32, object: Ptr) {
         }
         let collision = e.call(0x0068_38b0, &args![object]).u32();
         if collision != 0 {
-            fn_004d7df0(e, this, own_item, Ptr::new(collision));
+            e.call(
+                0x004d_7df0,
+                &args![this, own_item, Ptr::<()>::new(collision)],
+            );
         }
         delete_string_list(e, list);
         if e.vcall(object, 0xc, &args![]).u32() != 0 {
@@ -676,7 +679,7 @@ pub fn fn_004d66d0(e: &mut Engine, this: Ptr, parent: u32, object: Ptr) {
             while index < e.call(0x0043_b480, &args![object]).u32() {
                 let child = e.call(0x0043_b4a0, &args![object, index]).u32();
                 if child != 0 {
-                    fn_004d66d0(e, this, own_item, Ptr::new(child));
+                    e.call(0x004d_66d0, &args![this, own_item, Ptr::<()>::new(child)]);
                 }
                 index += 1;
             }
@@ -701,7 +704,7 @@ fn list_controller_detail(e: &mut Engine, this: Ptr, item: u32, controller: u32)
         let interpolators = e.call(IS_KIND_OF, &args![0x011f_36bcu32, controller]).u32();
         if interpolators != 0 {
             let parent = e.mem.u32(item);
-            fn_004d8830(e, this, parent, interpolators);
+            e.call(0x004d_8830, &args![this, parent, interpolators]);
         }
     }
 }
@@ -756,7 +759,7 @@ pub fn fn_004d74c0(e: &mut Engine, window: u32, parent: u32, code: u32) {
                     let child = e.mem.u32(block + 0x4);
                     send_message(e, window, TVM_EXPAND, code, child);
                     let child = e.mem.u32(block + 0x4);
-                    fn_004d74c0(e, window, child, code);
+                    e.call(0x004d_74c0, &args![window, child, code]);
                 }
             }
             let current = e.mem.u32(block + 0x4);
@@ -873,7 +876,7 @@ pub fn fn_004d75b0(e: &mut Engine, window: u32, message: u32, wparam: u32, lpara
                         };
                         let tree = e.mem.u32(header);
                         let selected = e.mem.u32(block + 0x4);
-                        fn_004d74c0(e, tree, selected, code);
+                        e.call(0x004d_74c0, &args![tree, selected, code]);
                         let tree = e.mem.u32(header);
                         let selected = e.mem.u32(block + 0x4);
                         send_message(e, tree, TVM_EXPAND, code, selected);
@@ -1069,7 +1072,7 @@ pub fn fn_004d7df0(e: &mut Engine, this: Ptr, parent: u32, object: Ptr) {
         e.vcall(object, 0x60, &args![list]);
         insert_list_strings(e, base, item, list);
         let body = e.call(0x006f_a820, &args![collision]).u32();
-        fn_004d80b0(e, this, created, body);
+        e.call(0x004d_80b0, &args![this, created, body]);
     });
     delete_string_list(e, list);
 }
@@ -1102,7 +1105,7 @@ pub fn fn_004d80b0(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
     let shape = e.call(IS_KIND_OF, &args![0x0126_8110u32, object]).u32();
     if shape != 0 {
         let inner = e.call(0x004a_e6a0, &args![shape]).u32();
-        fn_004d80b0(e, this, created, inner);
+        e.call(0x004d_80b0, &args![this, created, inner]);
         let compound = e.call(IS_KIND_OF, &args![0x0126_81c0u32, object]).u32();
         if compound != 0 && e.call(0x00c8_d0d0, &args![compound]).u32() != 0 {
             let mut node = e.call(0x007d_6bb0, &args![compound]).u32();
@@ -1113,7 +1116,7 @@ pub fn fn_004d80b0(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
                 }
                 let entry = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                 let child = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
-                fn_004d80b0(e, this, created, child);
+                e.call(0x004d_80b0, &args![this, created, child]);
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             }
         }
@@ -1125,7 +1128,7 @@ pub fn fn_004d80b0(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
                 let inner = e
                     .call(0x004d_8630, &engine_core::args![Ptr::<()>::new(single)])
                     .u32();
-                fn_004d80b0(e, this, created, inner);
+                e.call(0x004d_80b0, &args![this, created, inner]);
             } else {
                 let several = e.call(IS_KIND_OF, &args![0x0126_81a8u32, wrapper]).u32();
                 if several != 0 {
@@ -1139,7 +1142,7 @@ pub fn fn_004d80b0(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
                                     &engine_core::args![Ptr::<()>::new(several), index],
                                 )
                                 .u32();
-                            fn_004d80b0(e, this, created, inner);
+                            e.call(0x004d_80b0, &args![this, created, inner]);
                             index += 1;
                         }
                     }
@@ -1151,14 +1154,14 @@ pub fn fn_004d80b0(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
                 let inner = e
                     .call(0x004d_8510, &engine_core::args![Ptr::<()>::new(first)])
                     .u32();
-                fn_004d80b0(e, this, created, inner);
+                e.call(0x004d_80b0, &args![this, created, inner]);
             } else {
                 let last = e.call(IS_KIND_OF, &args![0x0126_818cu32, object]).u32();
                 if last != 0 {
                     let inner = e
                         .call(0x004d_8530, &engine_core::args![Ptr::<()>::new(last)])
                         .u32();
-                    fn_004d80b0(e, this, created, inner);
+                    e.call(0x004d_80b0, &args![this, created, inner]);
                 }
             }
         }
@@ -1336,7 +1339,7 @@ pub fn fn_004d8830(e: &mut Engine, this: Ptr, parent: u32, controller: u32) {
                     let shown = e.call(ITEM_TEXT, &args![text, 0u32]).u32();
                     e.mem.set_u32(item + 0x18, shown);
                     let created = insert_item(e, base, item);
-                    fn_004d8a40(e, this, created, interpolator);
+                    e.call(0x004d_8a40, &args![this, created, interpolator]);
                 }
             }
             index = index.wrapping_add(1);

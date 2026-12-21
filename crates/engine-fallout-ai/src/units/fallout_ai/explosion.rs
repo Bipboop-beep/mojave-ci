@@ -562,7 +562,7 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
             e.call(0x0052_99a0, &args![modifier, 1.0f32, 0u32]);
         }
 
-        fn_009b2940(e, this);
+        e.call(0x009b_2940, &args![this]);
         // Keep this through the registry so Initialize's existing regression
         // doubles can still isolate its 3D initialization branch.
         e.call(0x009a_d670, &args![this]);
@@ -609,7 +609,7 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
                     let radiation = e.call(0x008d_01e0, &args![base]).f32();
                     let zero = e.global::<f64>(0x0101_2060);
                     if radiation as f64 > zero {
-                        fn_009b13a0(e, this);
+                        e.call(0x009b_13a0, &args![this]);
                         let base = e.call(0x0041_81e0, &args![this]).u32();
                         let radius = e.inline_helper().call(0x009a_d5a0, &args![base]).f32();
                         let extra = e.call(0x005d_43c0, &args![this]).u32();
@@ -1273,7 +1273,7 @@ pub fn fn_009ae5d0(e: &mut Engine, this: Ptr, _unused_1: u32) {
     let frame_count = e.mem.u32(this.addr() + 0xe4).wrapping_add(1);
     e.mem.set_u32(this.addr() + 0xe4, frame_count);
     if !e.call(0x009a_d5f0, &args![this]).bool() {
-        fn_009b13a0(e, this);
+        e.call(0x009b_13a0, &args![this]);
         light_fade(e, this);
     }
 
@@ -1298,7 +1298,7 @@ fn light_fade(e: &mut Engine, this: Ptr) {
     {
         return;
     }
-    fn_009b1320(e, this);
+    e.call(0x009b_1320, &args![this]);
 }
 
 // Translated from 009afbb0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2286,7 +2286,7 @@ pub fn fn_009b1510(e: &mut Engine, this: Ptr, target: Ptr, object: Ptr, distance
         let name = e.vcall(object.addr(), 0xc, &args![]).u32();
         let part = e.call(0x008b_3ef0, &args![actor, name]).i32();
         if part != -1 && part != 0xe {
-            fn_009b1630(e, this, target, part, quiet_f32(distance));
+            e.call(0x009b_1630, &args![this, target, part, quiet_f32(distance)]);
         }
     }
 }
@@ -2916,7 +2916,7 @@ pub fn fn_009b2ed0(e: &mut Engine, records: Ptr, mut first: i32, last: i32, stat
                 }
             }
             if first < high {
-                fn_009b2ed0(e, records, first, high, state);
+                e.call(0x009b_2ed0, &args![records, first, high, state]);
             }
             if low >= last {
                 break;
@@ -3559,7 +3559,7 @@ pub fn explosion_apply_effects(e: &mut Engine, this: Ptr) {
     }
     if e.mem.i32(object + 0xe4) > 0 && e.mem.u8(object + 0xd6) != 0 && e.mem.u8(object + 0xd7) == 0
     {
-        fn_009afef0(e, this);
+        e.call(0x009a_fef0, &args![this]);
     }
     if e.mem.u8(object + 0xd5) == 0 || e.mem.u8(object + 0xd4) != 0 {
         return;
@@ -3583,7 +3583,10 @@ pub fn explosion_apply_effects(e: &mut Engine, this: Ptr) {
             0x0055_9450,
             leaf::word_at_0(e, frame.point(0x28))
         );
-        fn_009afaf0(e, frame.point(0x40), collider_buffer, collider_capacity);
+        e.call(
+            0x009a_faf0,
+            &args![frame.point(0x40), collider_buffer, collider_capacity],
+        );
         e.call(0x00cb_d960, &args![]);
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, object + 0xa0));
         e.call(0x00c9_f1e0, &args![phantom, frame.point(0x40)]);
@@ -3667,7 +3670,7 @@ pub fn explosion_apply_effects(e: &mut Engine, this: Ptr) {
             index += 1;
         }
         if e.mem.u8(object + 0xd5) != 0 && e.mem.u8(object + 0xd6) == 0 {
-            explosion_process_targets(e, this);
+            e.call(0x009b_00a0, &args![this]);
         }
         e.call(0x009a_fc10, &engine_core::args![frame.point(0x40)]);
         e.inline_helper()
@@ -3779,7 +3782,7 @@ pub fn explosion_process_targets(e: &mut Engine, this: Ptr) {
                 e.call(0x0041_81e0, &args![this]).u32()
             };
             e.call(0x005a_c750, &args![weapon, action, 0x100u32]);
-            let damage = (fn_009b0f80(e, this) as f64 * power as f64) as f32;
+            let damage = (e.call(0x009b_0f80, &args![this]).f32() as f64 * power as f64) as f32;
             let target = e.mem.u32(target_record);
             if e.call(0x0047_7ba0, &args![target]).bool()
                 && e.call(0x009a_cce0, &engine_core::args![this]).u32()
@@ -3801,14 +3804,19 @@ pub fn explosion_process_targets(e: &mut Engine, this: Ptr) {
                 e.mem.u32(origin + 4),
                 e.mem.u32(origin + 8),
             ];
-            if !explosion_run_los_pick(
-                e,
-                this,
-                position[0],
-                position[1],
-                position[2],
-                Ptr::new(actor),
-            ) {
+            if !e
+                .call(
+                    0x009b_1810,
+                    &args![
+                        this,
+                        position[0],
+                        position[1],
+                        position[2],
+                        Ptr::<()>::new(actor)
+                    ],
+                )
+                .bool()
+            {
                 continue;
             }
 

@@ -2671,7 +2671,7 @@ pub fn tes_object_refr_has_free_marker(
     let mut found = false;
     if let Some(kind) = base_type(e, this.addr()) {
         if kind == 0x27 || used_only == 0 {
-            found = tes_object_refr_get_first_free_marker_index(e, this, used_only) != -1;
+            found = e.call(0x0056_82c0, &args![this, used_only]).i32() != -1;
         }
     }
     found
@@ -2739,7 +2739,7 @@ pub fn fn_00568480(e: &mut Engine, this: Ptr<TESObjectREFR>) {
         && typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, me)) != 0
     {
         for index in 0..FURNITURE_MARKER_LIMIT {
-            tes_object_refr_set_marker_used(e, this, index, 0);
+            e.call(0x0056_8020, &args![this, index, 0u8]);
             e.inline_helper()
                 .call(0x0056_8150, &engine_core::args![this, index, 0u32]);
         }
@@ -2902,7 +2902,10 @@ pub fn tes_object_refr_get_closest_free_marker(
             {
                 continue;
             }
-            if tes_object_refr_get_marker_used(e, this, index, ignore_reserved) != 0 {
+            if e.call(0x0056_7f80, &args![this, index, ignore_reserved])
+                .u8()
+                != 0
+            {
                 continue;
             }
             let entry = e.call(FURNITURE_MARKER_AT, &args![markers, index]).u32();
@@ -3581,7 +3584,7 @@ pub fn tes_object_refr_get_extra_lock(e: &mut Engine, this: Ptr<TESObjectREFR>) 
         let link = e.inline_helper().call(0x0056_8e50, &args![this]).u32();
         if link != 0 && typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, link)) != 0 {
             let door = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, link));
-            lock = tes_object_refr_get_extra_lock(e, Ptr::new(door));
+            lock = e.call(0x0056_91f0, &args![Ptr::<()>::new(door)]).u32();
         }
     }
     lock
@@ -3698,7 +3701,7 @@ pub fn find_emittance_property(e: &mut Engine, node: Ptr) -> bool {
         let count = e.call(NODE_CHILD_COUNT, &args![as_node]).u32();
         for index in 0..count {
             let child = e.call(NODE_CHILD_AT, &args![as_node, index]).u32();
-            if find_emittance_property(e, Ptr::new(child)) {
+            if e.call(0x0056_9410, &args![Ptr::<()>::new(child)]).bool() {
                 return true;
             }
         }
@@ -3727,7 +3730,7 @@ pub fn tes_object_refr_check_uses_external_emittance(
     let mut found = false;
     if e.vcall(me, SLOT_GET_3D, &args![]).u32() != 0 {
         let node = e.vcall(me, SLOT_GET_3D, &args![]).u32();
-        found = find_emittance_property(e, Ptr::new(node));
+        found = e.call(0x0056_9410, &args![Ptr::<()>::new(node)]).bool();
         if !found && e.call(0x0056_9580, &args![this]).u32() != 0 {
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, me));
             let name = e.vcall(me, SLOT_NAME, &args![]).u32();
@@ -3833,7 +3836,18 @@ pub fn fn_00569670(e: &mut Engine, object: Ptr, visitor: Ptr, found: Ptr, stop: 
         let mut index = 0u32;
         while index < e.call(GROUP_CHILD_COUNT, &args![group]).u32() {
             let child = e.call(NODE_CHILD_AT, &args![group, index]).u32();
-            if fn_00569670(e, Ptr::new(child), Ptr::new(visitor), Ptr::new(found), stop) == 0 {
+            if e.call(
+                0x0056_9670,
+                &args![
+                    Ptr::<()>::new(child),
+                    Ptr::<()>::new(visitor),
+                    Ptr::<()>::new(found),
+                    stop
+                ],
+            )
+            .u8()
+                == 0
+            {
                 return 0;
             }
             index += 1;
@@ -4105,7 +4119,10 @@ pub fn tes_object_refr_redraw_ref_links(
             .u32();
         if target != 0 {
             e.inline_helper().call(0x0056_9be0, &args![this, flag]);
-            tes_object_refr_redraw_ref_links(e, Ptr::new(target), flag, Ptr::new(visited));
+            e.call(
+                0x0056_9cb0,
+                &args![Ptr::<()>::new(target), flag, Ptr::<()>::new(visited)],
+            );
         }
         let list = extra_list(e, me);
         let mut node = e.call(EXTRA_GET_LINKED_CHILDREN, &args![list]).u32();
@@ -4116,7 +4133,10 @@ pub fn tes_object_refr_redraw_ref_links(
                 .call(0x0056_9be0, &args![Ptr::<()>::new(child), flag]);
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let child = e.mem.u32(slot);
-            tes_object_refr_redraw_ref_links(e, Ptr::new(child), flag, Ptr::new(visited));
+            e.call(
+                0x0056_9cb0,
+                &args![Ptr::<()>::new(child), flag, Ptr::<()>::new(visited)],
+            );
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
         e.call(VISITED_REMOVE_ALL, &args![own]);

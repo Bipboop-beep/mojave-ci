@@ -579,7 +579,7 @@ pub fn trait_select_menu_navigate(e: &mut Engine, this: Ptr, up: u8) {
         }
     };
     if let Some(index) = target {
-        trait_select_menu_set_button_as_highlighted(e, this, index, 0);
+        e.call(0x007e_8470, &args![this, index, 0u8]);
     }
 }
 

@@ -283,7 +283,7 @@ pub fn player_character_add_eat_drink_item(
     let kind = e.vcall(item.addr(), 0x18, &args![]).u32();
     if kind == 7 {
         let limit = 100;
-        if fn_0095d160(e, this) < limit {
+        if e.call(0x0095_d160, &args![this]).i32() < limit {
             let list = e.get(this, PlayerCharacter::EatDrinkItems);
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), item.addr());
@@ -416,7 +416,10 @@ pub fn fn_0095d3f0(
     stack_all: u8,
 ) -> u8 {
     if item.addr() != 0 && e.call(GET_BYTE_AT_384, &args![item]).bool() {
-        return u8::from(fn_0095d450(e, this, item, mode, flag, stack_all));
+        return u8::from(
+            e.call(0x0095_d450, &args![this, item, mode, flag, stack_all])
+                .bool(),
+        );
     }
     e.vcall(this.addr(), 0x3e8, &args![item, mode, flag]).u8()
 }
@@ -1752,7 +1755,10 @@ pub fn fn_0095f6c0(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
         return;
     }
     let distance: f32 = e.global(F32_CONSTANT_01013974);
-    player_character_create_mouse_spring(e, this, Ptr::new(target), 1, distance);
+    e.call(
+        0x0095_f930,
+        &args![this, Ptr::<()>::new(target), 1u32, distance],
+    );
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, spring_slot)) != 0 {
         e.vcall(target, 0x48, &args![4u32]);
     }
@@ -2311,7 +2317,10 @@ pub fn player_character_update_drop_spring(
             let factor = setting_float(e, SETTING_011D0628);
             let distance = (factor as f64 * scale as f64) as f32;
             let grabbed = e.get(this, PlayerCharacter::pGrabbedObject);
-            player_character_create_mouse_spring(e, this, grabbed.cast(), 2, distance);
+            e.call(
+                0x0095_f930,
+                &args![this, grabbed.cast::<()>(), 2u32, distance],
+            );
         }
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, spring_slot)) != 0 {
             let query = |e: &mut Engine, state: u32| {

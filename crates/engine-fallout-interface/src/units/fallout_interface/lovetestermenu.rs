@@ -308,7 +308,9 @@ pub fn love_tester_menu_create(e: &mut Engine, points: u32) {
         e.mem.set_u32(MENU_INSTANCE, found);
         let (complete, missing) = e.with_stack(4, |e, index| {
             let instance = menu(e);
-            let complete = fn_00791750(e, Ptr::new(instance), index);
+            let complete = e
+                .call(0x0079_1750, &args![Ptr::<()>::new(instance), index])
+                .bool();
             (complete, e.mem.u32(index.addr()))
         });
         if !complete {
@@ -324,7 +326,7 @@ pub fn love_tester_menu_create(e: &mut Engine, points: u32) {
         let instance = menu(e);
         e.call(INIT_MACHINE, &args![instance]);
         let instance = menu(e);
-        let camera = love_tester_menu_init_camera(e, Ptr::new(instance));
+        let camera = e.call(0x0079_45f0, &args![Ptr::<()>::new(instance)]).u32();
         e.call(POINTER_ASSIGN, &args![CAMERA_POINTER, camera]);
         e.call(SCRIPT_005CFCB0, &args![1u32]);
         e.call(MENU_PREP_FOR_VISIBILITY, &args![found, 0u32]);
@@ -643,8 +645,8 @@ pub fn love_tester_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _unused_2: 
     match id {
         0 | 1 => {
             if e.mem.u8(base + 0x54) != 0 {
-                love_tester_menu_turn_page(e, this, id == 0);
-                love_tester_menu_refresh_page(e, this);
+                e.call(0x0079_49f0, &args![this, id == 0]);
+                e.call(0x0079_5e20, &args![this]);
             }
         }
         2 | 3 => {
@@ -670,13 +672,13 @@ pub fn love_tester_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _unused_2: 
             if before < after {
                 play_sound(e, SOUND_VALUE_UP);
             }
-            love_tester_menu_refresh_page(e, this);
+            e.call(0x0079_5e20, &args![this]);
         }
         4 => {
             let used = e.call(GET_TOTAL_POINTS_USED, &args![this]).u32();
             if used == e.mem.u32(base + 0x58) {
                 play_sound(e, SOUND_FINISH);
-                fn_007917a0(e);
+                e.call(0x0079_17a0, &args![]);
             } else {
                 play_sound(e, SOUND_REFUSED);
             }
@@ -720,7 +722,7 @@ pub fn love_tester_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _unused_2: 
                 e.mem.set_u32(base + 0x4c, chosen.wrapping_sub(1));
                 play_sound(e, SOUND_CHOICE);
             }
-            love_tester_menu_refresh_page(e, this);
+            e.call(0x0079_5e20, &args![this]);
         }
         7 => {
             if e.mem.i32(base + 0x48) == 8 && e.mem.i32(base + 0x4c) < 7 {
@@ -728,7 +730,7 @@ pub fn love_tester_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _unused_2: 
                 e.mem.set_u32(base + 0x4c, chosen.wrapping_add(1));
                 play_sound(e, SOUND_CHOICE);
             }
-            love_tester_menu_refresh_page(e, this);
+            e.call(0x0079_5e20, &args![this]);
         }
         _ => {}
     }
@@ -957,7 +959,7 @@ pub fn love_tester_menu_turn_page(e: &mut Engine, this: Ptr, forward: bool) -> b
             let used = e.call(GET_TOTAL_POINTS_USED, &args![this]).u32();
             if used == e.mem.u32(base + 0x58) {
                 play_sound(e, SOUND_FINISH);
-                fn_007917a0(e);
+                e.call(0x0079_17a0, &args![]);
             } else {
                 play_sound(e, SOUND_REFUSED);
             }
@@ -1672,7 +1674,20 @@ fn new_text_item(e: &mut Engine, refresh: u32, name: u32, second_name: u32, valu
     if block == 0 {
         return 0;
     }
-    fn_007950b0(e, Ptr::new(block), refresh, name, second_name, value, 1, 0).addr()
+    e.call(
+        0x0079_50b0,
+        &args![
+            Ptr::<()>::new(block),
+            refresh,
+            name,
+            second_name,
+            value,
+            1u8,
+            0u32
+        ],
+    )
+    .ptr()
+    .addr()
 }
 
 /// The cabinet's (+0x60 of the instance) object named by the text at `text`, through a
@@ -2050,9 +2065,9 @@ pub fn love_tester_menu_init_machine(e: &mut Engine, this: Ptr) {
         }
         let done = new_button(e, CLICK_CLOSE, REFRESH_NEXT, 0x0107_4814);
         add_item(e, this + 0x184, frame.at(0x5c), done);
-        love_tester_menu_load_button_and_text_images(e, Ptr::new(this));
+        e.call(0x0079_6100, &args![Ptr::<()>::new(this)]);
         let instance = menu(e);
-        love_tester_menu_refresh_page(e, Ptr::new(instance));
+        e.call(0x0079_5e20, &args![Ptr::<()>::new(instance)]);
         e.call(0x0079_5c60, &[]);
     });
 }

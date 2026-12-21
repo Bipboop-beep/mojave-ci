@@ -5871,7 +5871,16 @@ pub fn fn_0053d8f0(e: &mut Engine, this: Ptr<TESObjectLAND>, lands: Ptr, bounds:
                     }
                     let normals = e.get(data, LoadedLandData::ppNormals);
                     let at = element(e, normals, quadrant) + vertex * 12;
-                    fn_0053e290(e, this, quadrant as i32, vertex as i32, Ptr::new(at), lands);
+                    e.call(
+                        0x0053_e290,
+                        &args![
+                            this,
+                            quadrant as i32,
+                            vertex as i32,
+                            Ptr::<()>::new(at),
+                            lands
+                        ],
+                    );
                 }
             }
             let all_present = (0..8).all(|index| e.mem.u32(lands.addr() + 4 * index) != 0);
@@ -6480,7 +6489,7 @@ pub fn tes_object_land_get_land_height(
             e.mem.set_f32(out.addr(), height);
             return false;
         }
-        fn_0053f1e0(e, this, info, out)
+        e.call(0x0053_f1e0, &args![this, info, out]).bool()
     })
 }
 
@@ -7254,7 +7263,7 @@ pub fn fn_00540830(e: &mut Engine, this: Ptr, max_size: u16, grow_by: u16) -> Pt
 /// does nothing for bytes) on the shrunk and the grown range, and stores
 /// the size.
 pub fn fn_00540860(e: &mut Engine, this: Ptr, allocator: u32, new_size: i32) {
-    fn_00540bc0(e, this, allocator, new_size);
+    e.call(0x0054_0bc0, &args![this, allocator, new_size]);
     let data = e.mem.u32(this.addr());
     let size = e.mem.i32(this.addr() + 4);
     typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words data.wrapping_add(new_size as u32), size.wrapping_sub(new_size), 0u32);

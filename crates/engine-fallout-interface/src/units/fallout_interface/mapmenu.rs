@@ -7642,7 +7642,7 @@ pub fn map_menu_add_map_icons(e: &mut Engine, this: Ptr<MapMenu>) {
         e.call(TILE_SET_FLOAT, &args![map, target, value, 0u32]);
     }
     e.call(0x0079_e0a0, &args![this]);
-    map_menu_add_companion_markers(e, this);
+    e.call(0x0079_ea30, &args![this]);
     let player = e.mem.u32(PLAYER_011DEA3C);
     if e.call(0x0079_8400, &args![player]).u32() != 0 {
         e.call(0x0079_f6f0, &args![this]);

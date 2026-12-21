@@ -1464,7 +1464,7 @@ pub fn middle_high_process_destructor(e: &mut Engine, this: Ptr<MiddleHighProces
     e.mem.set_u32(p + 0x248, 0);
     e.mem.set_u32(p + 0x24c, 0);
     e.mem.set_u32(p + 0x250, 0);
-    middle_high_process_remove_all_queued_items(e, this);
+    e.call(0x0091_5ae0, &args![this]);
     e.call(POINTER_RELEASE, &args![p + 0x220]);
     e.call(LIST_DESTRUCT, &args![p + 0x1b0]);
     e.call(POINTER_RELEASE, &args![p + 0x138]);
@@ -1971,7 +1971,7 @@ pub fn middle_high_process_add_queued_item(
             e.mem.set_u8(item + 0x10, force_unequip);
             e.mem.set_u8(item + 0x11, equip_calling);
             e.mem.set_u8(item + 0xf, play_sounds);
-            fn_00913a20(e, Ptr::new(item), actor);
+            e.call(0x0091_3a20, &args![Ptr::<()>::new(item), actor]);
             if word(e, p, 0x230) == 0 {
                 let block = e.call(ALLOCATE, &args![8u32]).u32();
                 let list = if block == 0 {
@@ -5312,8 +5312,8 @@ pub fn middle_high_process_evaluate_order_acquire_list(
     let may_other = running != 0 && e.call(PACKAGE_FLAG2_200, &args![running]).bool();
     loop {
         if node == 0 || node_item(e, node) == 0 {
-            fn_0091b580(e, this);
-            fn_0091b640(e, this);
+            e.call(0x0091_b580, &args![this]);
+            e.call(0x0091_b640, &args![this]);
             e.call(LIST_CLEAR, &args![p + 0x74]);
             return;
         }
@@ -5657,7 +5657,7 @@ pub fn middle_high_process_update_ov2(
                         && (location == 0
                             || !e.call(REFERENCE_IS_FURNITURE, &args![location]).bool());
                 }
-                2 => go_on = middle_high_process_process_activate_one_hour(e, this, actor),
+                2 => go_on = e.call(0x0091_d810, &args![this, actor]).bool(),
                 5 => {
                     go_on = e
                         .inline_helper()
@@ -5667,17 +5667,13 @@ pub fn middle_high_process_update_ov2(
                 6 => {
                     get_up_if_sitting(e, p, actor);
                     let seconds = x87_quiet(e.global::<f32>(ACCOMPANY_SECONDS));
-                    go_on = middle_high_process_process_follow_one_hour(
-                        e,
-                        this,
-                        actor,
-                        seconds.to_bits(),
-                        1,
-                    );
+                    go_on = e
+                        .call(0x0091_d3c0, &args![this, actor, seconds.to_bits(), 1u8])
+                        .bool();
                 }
                 7 => {
                     get_up_if_sitting(e, p, actor);
-                    go_on = fn_0091c810(e, this, actor);
+                    go_on = e.call(0x0091_c810, &args![this, actor]).bool();
                 }
                 8 => {
                     get_up_if_sitting(e, p, actor);
@@ -5733,7 +5729,7 @@ pub fn middle_high_process_update_ov2(
                         let current = e.vcall(p, 0x22c, &[]).u32();
                         e.vcall(p, 0xc8, &args![actor, current, 1u32]);
                     }
-                    middle_high_process_process_activate_one_hour(e, this, actor);
+                    e.call(0x0091_d810, &args![this, actor]);
                     go_on = current_package_done_high(e, actor, |e, current| {
                         e.vcall(current, 0x144, &args![actor, 0u32]).bool()
                     });
@@ -10602,7 +10598,7 @@ pub fn middle_high_process_force_weapon_drawn_sheathed(
             e.call(WORD_CALL_00450F90, &args![released, 0u32]);
         }
         if actor == e.global::<u32>(PLAYER) {
-            middle_high_process_reparent_weapon(e, this, draw, bones, animation, actor);
+            e.call(0x0092_3960, &args![this, draw, bones, animation, actor]);
         } else {
             let busy = e.vcall(p, 0x44c, &[]).bool()
                 || e.vcall(p, 0x148, &[]).u32() != 0

@@ -415,7 +415,7 @@ pub fn virtual_actor_path_handler_update(
             e.vcall(actor, 0x2c4, &args![x87_quiet_bits(angle)]);
             let node = current_node(e, this);
             if e.call(NODE_IS_DOOR, &args![node]).bool() {
-                let used = virtual_actor_path_handler_use_door_at_node(e, this, position);
+                let used = e.call(0x009e_ad90, &args![this, position]).i32();
                 if used >= -2 {
                     if used < 0 {
                         return 3;

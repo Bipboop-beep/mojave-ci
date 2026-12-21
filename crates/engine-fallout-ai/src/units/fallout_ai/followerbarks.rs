@@ -307,7 +307,7 @@ pub fn follower_barks_trigger_follower_bark(e: &mut Engine, speaker: u32, kind: 
             &engine_core::args![Ptr::<()>::new(new_entry), speaker, kind],
         );
         if may_say {
-            fn_008d6050(e, Ptr::new(new_entry));
+            e.call(0x008d_6050, &args![Ptr::<()>::new(new_entry)]);
         }
     }
 }

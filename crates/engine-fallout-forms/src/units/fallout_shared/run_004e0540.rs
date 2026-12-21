@@ -592,8 +592,8 @@ fn water_update(e: &mut Engine, this: Ptr, camera: u32) {
         let value = e.call(0x0064_28b0, &args![first]).f64();
         let hundred: f64 = e.global(HUNDRED_DOUBLE);
         let scaled = x87_mul(value, hundred);
-        let low = fn_004e2080(e, 0.0, scaled);
-        let clamped = fn_004e2050(e, 1.0, low);
+        let low = e.call(0x004e_2080, &args![0.0f32, scaled]).f64();
+        let clamped = e.call(0x004e_2050, &args![1.0f32, low]).f64();
         e.set_global(0x011f_f3a4, x87_store32(clamped));
 
         let sky = e.call(0x0046_dd00, &args![]).u32();

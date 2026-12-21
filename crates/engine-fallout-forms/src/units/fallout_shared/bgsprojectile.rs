@@ -1069,7 +1069,9 @@ pub fn bgs_projectile_get_pre_clone_count(
         .u8();
     let mut count = truncated.wrapping_mul(projectiles as i32).wrapping_mul(3);
     if e.call(PROJECTILE_TYPE, &args![this]).u32() != TYPE_0X20000 {
-        let clip = tes_object_weap_get_form_clip_rounds(e, Ptr::new(weapon), 0);
+        let clip = e
+            .call(0x004f_e160, &args![Ptr::<()>::new(weapon), 0u8])
+            .i32();
         count = e.call(MIN_INT, &args![count, clip]).i32();
     }
     if e.call(FLAGS_TEST, &args![this, FLAG_0X100]).bool() {

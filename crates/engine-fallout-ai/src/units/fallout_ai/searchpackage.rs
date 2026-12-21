@@ -301,7 +301,10 @@ pub fn search_package_calculate_location_to_examine(
                 e.mem.u32(position + 4),
                 e.mem.u32(position + 8),
             );
-            fn_009f6830(e, this, x, y, z, point_x, point_y, point_z, cell, world);
+            e.call(
+                0x009f_6830,
+                &args![this, x, y, z, point_x, point_y, point_z, cell, world],
+            );
         }
         let has_next = e.call(ARRAY_IS_EMPTY_0076B610, &args![covers]).u8() == 0
             && e.mem.u32(base + NEXT_COVER)

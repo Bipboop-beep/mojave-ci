@@ -2949,14 +2949,12 @@ pub fn tes_object_refr_activate(
         let extra = extra_list(e, me);
         let ash_pile = e.call(0x0041_e310, &args![extra]).u32();
         if ash_pile != 0 {
-            return tes_object_refr_activate(
-                e,
-                Ptr::new(ash_pile),
-                activator,
-                flag,
-                arg_10,
-                arg_14,
-            );
+            return e
+                .call(
+                    0x0057_3170,
+                    &args![Ptr::<()>::new(ash_pile), activator, flag, arg_10, arg_14],
+                )
+                .bool();
         }
     }
     e.set_global::<u8>(0x011c_a428, 0);
@@ -3057,7 +3055,7 @@ pub fn tes_object_refr_activate(
                 && e.site(0x0057_3512, &[me]).is_some())
             && !e.call(0x0057_2d30, &args![this, 1u32]).bool()
         {
-            fn_00572d50(e, this, 2);
+            e.call(0x0057_2d50, &args![this, 2u32]);
             e.call(0x0057_2e10, &engine_core::args![this, activator]);
             if e.global::<i32>(0x011c_a424) < 5 {
                 let depth = e.global::<i32>(0x011c_a424);
@@ -3459,7 +3457,7 @@ pub fn fn_00573f40(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     let list = extra_list(e, me);
     let ash_pile = e.call(0x0041_e310, &args![list]).u32();
     if ash_pile != 0 && !is_skipped_base(e, me, 0x0057_3fe8) {
-        fn_00573f40(e, Ptr::new(ash_pile));
+        e.call(0x0057_3f40, &args![Ptr::<()>::new(ash_pile)]);
     }
     if is_actor(e, me) {
         e.vcall(me, 0x208, &args![1u32]);
@@ -3555,13 +3553,13 @@ pub fn fn_00573f40(e: &mut Engine, this: Ptr<TESObjectREFR>) {
         if e.call(0x0056_aa70, &args![child]).bool() {
             let list = extra_list(e, child);
             e.call(0x0041_dc20, &args![list]);
-            tes_object_refr_disable(e, Ptr::new(child));
+            e.call(0x0057_4400, &args![Ptr::<()>::new(child)]);
         } else {
             let list = extra_list(e, child);
             if e.call(0x0041_dbd0, &args![list]).bool() {
                 e.call(0x0056_c780, &args![child, 1u32]);
             }
-            fn_00573f40(e, Ptr::new(child));
+            e.call(0x0057_3f40, &args![Ptr::<()>::new(child)]);
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
@@ -3623,7 +3621,7 @@ pub fn tes_object_refr_disable(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     let list = extra_list(e, me);
     let ash_pile = e.call(0x0041_e310, &args![list]).u32();
     if ash_pile != 0 && !is_skipped_base(e, me, 0x0057_445b) {
-        tes_object_refr_disable(e, Ptr::new(ash_pile));
+        e.call(0x0057_4400, &args![Ptr::<()>::new(ash_pile)]);
     }
     e.inline_helper()
         .call(0x0057_6760, &engine_core::args![this]);
@@ -3718,9 +3716,9 @@ pub fn tes_object_refr_disable(e: &mut Engine, this: Ptr<TESObjectREFR>) {
             if e.call(0x0041_dbd0, &args![list]).bool() {
                 e.call(0x0056_c780, &args![child, 1u32]);
             }
-            fn_00573f40(e, Ptr::new(child));
+            e.call(0x0057_3f40, &args![Ptr::<()>::new(child)]);
         } else {
-            tes_object_refr_disable(e, Ptr::new(child));
+            e.call(0x0057_4400, &args![Ptr::<()>::new(child)]);
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
@@ -3972,7 +3970,7 @@ pub fn tes_object_refr_set_location_on_reference_z(
         // OBJ_REFR::Location (Xbox PDB) +0x30
         copy_words(e, local.addr(), me + 0x30, 3);
         e.mem.set_f32(local.addr() + 8, z);
-        tes_object_refr_set_location_on_reference(e, this, local);
+        e.call(0x0057_5830, &args![this, local]);
     });
 }
 
@@ -4419,7 +4417,7 @@ pub fn tes_object_refr_clamp_to_ground(e: &mut Engine, this: Ptr<TESObjectREFR>)
             if e.call(0x0055_47c0, &args![cell, point, height]).bool() {
                 let ground = e.mem.f32(height);
                 e.mem.set_f32(point + 8, ground);
-                tes_object_refr_set_location_on_reference(e, this, Ptr::new(point));
+                e.call(0x0057_5830, &args![this, Ptr::<()>::new(point)]);
                 clamped = true;
             }
         });

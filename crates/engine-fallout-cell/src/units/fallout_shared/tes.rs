@@ -1577,7 +1577,7 @@ pub fn fn_004515a0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, flag: u8) {
     e.set(this, TES::iCurrentQueuedX, grid_x);
     let grid_y = e.get(this, TES::iCurrentGridY);
     e.set(this, TES::iCurrentQueuedY, grid_y);
-    fn_004512c0(e, this, pos, flag);
+    e.call(0x0045_12c0, &args![this, pos, flag]);
     e.call(0x0062_f460, &args![]);
 }
 
@@ -1780,7 +1780,7 @@ pub fn tes_load_grid_cell(
     let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, cell));
     let data_y = e.call(CELL_GET_DATA_Y, &args![cell]).u32();
     let data_x = e.call(CELL_GET_DATA_X, &args![cell]).u32();
-    let name = fn_00451cb0(e, Ptr::new(cell));
+    let name = e.call(0x0045_1cb0, &args![Ptr::<()>::new(cell)]).u32();
     e.with_stack(268, |e, message| {
         e.call(
             0x00ec_623a,
@@ -2508,7 +2508,7 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
         }
         let world_space = e.get(this, TES::pWorldSpace);
         e.call(0x0045_7d70, &args![this, 1u32, world_space, 0u32]);
-        fn_004515a0(e, this, pos, 0);
+        e.call(0x0045_15a0, &args![this, pos, 0u8]);
         return true;
     }
     let x_value = e.mem.f32(pos.addr());
@@ -3062,13 +3062,15 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
         while x < grids_to_load(e) {
             let mut y = 0u32;
             while y < grids_to_load(e) {
-                tes_load_grid_cell(
-                    e,
-                    this,
-                    x,
-                    y,
-                    origin_x.wrapping_add(x as i32),
-                    origin_y.wrapping_add(y as i32),
+                e.call(
+                    0x0045_1a50,
+                    &args![
+                        this,
+                        x,
+                        y,
+                        origin_x.wrapping_add(x as i32),
+                        origin_y.wrapping_add(y as i32)
+                    ],
                 );
                 let world_space = e.call(GET_WORLD_SPACE, &args![this]).u32();
                 let data_handler: u32 = e.global(DATA_HANDLER);
@@ -3620,7 +3622,7 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
             e.set(this, TES::iSaveGridX, grid_x);
             let grid_y = e.get(this, TES::iCurrentGridY);
             e.set(this, TES::iSaveGridY, grid_y);
-            tes_cull_grid_cells(e, this, 1, 0);
+            e.call(0x0045_0dd0, &args![this, 1u8, 0u32]);
         }
         let x_value = e.mem.f32(pos.addr());
         let cell_x = e.call(FLOAT_TO_INT_ROUNDED, &args![x_value]).i32() >> 12;
@@ -3843,7 +3845,7 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
                     e.set(this, TES::iCurrentGridX, save_x);
                     let save_y = e.get(this, TES::iSaveGridY);
                     e.set(this, TES::iCurrentGridY, save_y);
-                    tes_cull_grid_cells(e, this, 0, pos.addr());
+                    e.call(0x0045_0dd0, &args![this, 0u8, pos.addr()]);
                 } else {
                     e.set(this, TES::iCurrentGridX, 0x7fff_ffff);
                     e.set(this, TES::iCurrentGridY, 0x7fff_ffff);

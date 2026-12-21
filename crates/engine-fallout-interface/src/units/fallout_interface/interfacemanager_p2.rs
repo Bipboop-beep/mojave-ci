@@ -704,8 +704,8 @@ pub fn interface_manager_do_wheel_move(
 ) -> u32 {
     let divisor = st0(e.call(0x0070_ecb0, &args![]));
     let mut position = (e.get(this, InterfaceManagerFields::fMouseWheel) as f64 / divisor) as f32;
-    if interface_manager_is_pipboy_menu_topmost(e) {
-        let height = interface_manager_get_menu_height(e) as f64;
+    if e.call(0x0071_7920, &args![]).bool() {
+        let height = e.call(0x0071_7860, &args![]).f32() as f64;
         let offset: f64 = e.global(0x0106_f3a8);
         position = (x87_step(position as f64) / height - offset).single();
     }
@@ -1770,7 +1770,7 @@ pub fn fn_00719580(e: &mut Engine, tile: Ptr) {
             let item = e.call(0x0057_cbe0, &args![children, slot]).u32();
             node = e.mem.u32(slot);
             let child = e.mem.u32(item);
-            fn_00719580(e, Ptr::new(child));
+            e.call(0x0071_9580, &args![Ptr::<()>::new(child)]);
         }
     });
 
@@ -1814,7 +1814,7 @@ pub fn fn_00719630(e: &mut Engine, this: Ptr<InterfaceManagerFields>, _unused_1:
 
     // InterfaceManager::pMenusRoot (Xbox PDB) +0x9C
     let menus_root = e.mem.u32(this.addr() + 0x9C);
-    fn_00719580(e, Ptr::new(menus_root));
+    e.call(0x0071_9580, &args![Ptr::<()>::new(menus_root)]);
     let menus_root = e.mem.u32(this.addr() + 0x9C);
     let mut node = if menus_root != 0 {
         typed_call!(

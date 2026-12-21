@@ -120,7 +120,7 @@ pub fn fn_00838750(e: &mut Engine, this: Ptr) -> u32 {
 
 /// The sound `"FST" + material name + suffix` (through the data handler).
 fn footstep_sound(e: &mut Engine, buffer: u32, material: u32, suffix: u32) -> u32 {
-    let name = fn_008374b0(e, material);
+    let name = e.call(0x0083_74b0, &args![material]).u32();
     e.call(
         FORMAT,
         &args![buffer, 0x103u32, FOOTSTEP_FORMAT, name, suffix],
@@ -827,18 +827,26 @@ fn collision_sound_body(e: &mut Engine, collision: u32) {
     let first_sound;
     let second_sound;
     if !casing {
-        first_sound = impact_mixer_get_sound_for_type(
-            e,
-            i32::from(first_material) as u32,
-            f32::from_bits(first_mass),
-            f32::from_bits(x87_quiet_bits(strength)),
-        );
-        second_sound = impact_mixer_get_sound_for_type(
-            e,
-            i32::from(second_material) as u32,
-            f32::from_bits(second_mass),
-            f32::from_bits(x87_quiet_bits(strength)),
-        );
+        first_sound = e
+            .call(
+                0x0083_9e00,
+                &args![
+                    i32::from(first_material) as u32,
+                    f32::from_bits(first_mass),
+                    f32::from_bits(x87_quiet_bits(strength))
+                ],
+            )
+            .u32();
+        second_sound = e
+            .call(
+                0x0083_9e00,
+                &args![
+                    i32::from(second_material) as u32,
+                    f32::from_bits(second_mass),
+                    f32::from_bits(x87_quiet_bits(strength))
+                ],
+            )
+            .u32();
     } else {
         flags = 0x80;
         // `FLD first; FLD second; FCOMPP; TEST AH,5; JP`: the first when
@@ -1534,7 +1542,7 @@ fn jump_land_body(e: &mut Engine, actor: u32, material: u32, handle: u32) {
         {
             material = land_material(e, cell, point, material);
         }
-        let row = fn_0083a910(e, material as i32);
+        let row = e.call(0x0083_a910, &args![material as i32]).u32();
         let mut first_sound = e
             .mem
             .u32(LANDING_SOUNDS.wrapping_add(row.wrapping_mul(0x28)));
@@ -1905,7 +1913,7 @@ fn movement_body(
             (footstep_entry(e, reference, step, flagged), step)
         }
     };
-    let row = fn_0083a910(e, material as i32);
+    let row = e.call(0x0083_a910, &args![material as i32]).u32();
     let first_sound = e
         .mem
         .u32(FOOTSTEP_SOUNDS.wrapping_add(row.wrapping_mul(0x28)) + entry * 4);

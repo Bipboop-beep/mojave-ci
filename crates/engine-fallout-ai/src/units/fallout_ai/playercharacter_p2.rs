@@ -3267,7 +3267,7 @@ fn clone_inventory_3d_create(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool
         let model = pointer_target(e, slot);
         e.call(0x00b6_bb30, &args![model, 1.0f32]);
         let model = pointer_target(e, slot);
-        fn_00951940(e, this.cast(), model);
+        e.call(0x0095_1940, &args![this.cast::<()>(), model]);
         let model = pointer_target(e, slot);
         e.call(0x0044_0460, &args![model, INVENTORY_MODEL_ARGUMENT]);
         let model = pointer_target(e, slot);
@@ -3511,7 +3511,7 @@ pub fn fn_00951940(e: &mut Engine, _this: Ptr, node: u32) {
             e.call(0x0045_0f90, &args![child, 0u32]);
             let child_node = e.vcall(child, 0xc, &args![]).u32();
             if child_node != 0 {
-                fn_00951940(e, _this, child_node);
+                e.call(0x0095_1940, &args![_this, child_node]);
             }
         }
         index += 1;
@@ -4451,7 +4451,7 @@ pub fn player_character_focus_on_actor(
         e.inline_helper()
             .call(0x0095_00a0, &engine_core::args![this]);
         let hide = u8::from(!e.get(this, PlayerCharacter::b3rdPerson));
-        fn_00951a10(e, this, hide);
+        e.call(0x0095_1a10, &args![this, hide]);
     }
     let cell = e.call(PARENT_CELL_OF, &args![player]).u32();
     let mut interior = false;
@@ -6522,7 +6522,7 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
                 let x = e.mem.f32(position);
                 let y = e.mem.f32(position + 4);
                 let z = e.mem.f32(position + 8);
-                player_character_set_player_map_marker(e, this, x, y, z, place);
+                e.call(0x0095_2e60, &args![this, x, y, z, place]);
             }
         }
         if save_version(e) >= 0x63 {
@@ -6735,7 +6735,7 @@ pub fn fn_00958990(e: &mut Engine, this: Ptr<PlayerCharacter>, first: u32, secon
     let scroll = e.mem.u32(player + 0x6f0);
     if scroll != 0 {
         let form = load_cast_form(e, scroll, RTTI_RESOLVE_SCROLL);
-        fn_0094c950(e, this, Ptr::new(form));
+        e.call(0x0094_c950, &args![this, Ptr::<()>::new(form)]);
     }
     for (offset, target) in [(0x73cu32, RTTI_LOAD_FIRE_NODE), (0x758, RTTI_RESOLVE_0758)] {
         let id = e.mem.u32(player + offset);
@@ -7433,7 +7433,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     e.mem.set_u32(player + 0x6f4, 0);
     if place != 0 {
         let [x, y, z] = position.map(f32::from_bits);
-        player_character_set_player_map_marker(e, this, x, y, z, place);
+        e.call(0x0095_2e60, &args![this, x, y, z, place]);
     }
     let region = buffer_read_form(e, buffer, RTTI_LOAD_REGION);
     e.mem.set_u32(player + 0x760, region);

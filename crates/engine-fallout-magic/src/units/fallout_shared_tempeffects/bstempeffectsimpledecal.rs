@@ -1880,14 +1880,18 @@ pub fn bstempeffectsimpledecal_clip_mesh(e: &mut Engine, this: Ptr<Decal>, geome
                     )
                     .i32();
                 if clipped != 0
-                    && !fn_0068cb60(
-                        e,
-                        this,
-                        clipped,
-                        Ptr::new(polygon_indices),
-                        Ptr::new(polygon_vertices),
-                        Ptr::new(polygon_normals),
-                    )
+                    && !e
+                        .call(
+                            0x0068_cb60,
+                            &args![
+                                this,
+                                clipped,
+                                Ptr::<()>::new(polygon_indices),
+                                Ptr::<()>::new(polygon_vertices),
+                                Ptr::<()>::new(polygon_normals)
+                            ],
+                        )
+                        .bool()
                 {
                     break;
                 }

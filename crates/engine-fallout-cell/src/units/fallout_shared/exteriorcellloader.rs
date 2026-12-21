@@ -379,7 +379,13 @@ pub fn exterior_cell_loader_try_cancel_tasks(e: &mut Engine, this: Ptr) -> i32 {
                 if removed {
                     let task = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
                     let manager = e.global::<u32>(0x0120_2d98);
-                    if !fn_00528870(e, Ptr::new(manager), Ptr::new(task), 0) {
+                    if !e
+                        .call(
+                            0x0052_8870,
+                            &args![Ptr::<()>::new(manager), Ptr::<()>::new(task), 0u32],
+                        )
+                        .bool()
+                    {
                         refused += 1;
                     }
                 }

@@ -1056,7 +1056,7 @@ pub fn fn_00997cf0(e: &mut Engine, this: Ptr<CombatState>) {
     if e.get(this, CombatState::bInventoryDirty) != 0
         || (timer_running(e, inventory_timer) && timer_expired(e, inventory_timer))
     {
-        fn_009993c0(e, this);
+        e.call(0x0099_93c0, &args![this]);
     }
     e.call(0x009a_0c50, &args![this, 0u32]);
 
@@ -1323,7 +1323,7 @@ pub fn fn_00998a50(e: &mut Engine, this: Ptr<CombatState>) {
                 }
                 if chosen != e.get(this, CombatState::pCurrentEmbeddedWeapon) {
                     e.set(this, CombatState::pCurrentEmbeddedWeapon, chosen);
-                    fn_009993c0(e, this);
+                    e.call(0x0099_93c0, &args![this]);
                     let controller = state_controller(e, this);
                     e.call(0x0097_f200, &args![controller]);
                 }
@@ -2656,15 +2656,18 @@ fn find_location_of_kind(e: &mut Engine, this: Ptr<CombatState>, context: FindCo
         2 | 4 | 5 => {
             let controller = state_controller(e, this);
             let weapon = e.call(0x0070_31c0, &args![controller]).u32();
-            fn_0099b8e0(
-                e,
-                this,
-                weapon,
-                Ptr::new(search_info),
-                cover,
-                location.addr(),
-                kind,
+            e.call(
+                0x0099_b8e0,
+                &args![
+                    this,
+                    weapon,
+                    Ptr::<()>::new(search_info),
+                    cover,
+                    location.addr(),
+                    kind
+                ],
             )
+            .bool()
         }
         3 => {
             let distance = constant_bits(e, DODGE_DISTANCE);
@@ -2760,7 +2763,11 @@ fn find_location_of_kind(e: &mut Engine, this: Ptr<CombatState>, context: FindCo
             .bool(),
         0xb => {
             let weapon = e.mem.u32(member(this, 0x18));
-            fn_0099b5a0(e, this, location, member(this, 0x76), weapon)
+            e.call(
+                0x0099_b5a0,
+                &args![this, location, member(this, 0x76), weapon],
+            )
+            .bool()
         }
         0xd => e.call(0x0099_f480, &args![this, location, kind]).bool(),
         0xe => {
@@ -6813,15 +6820,18 @@ pub fn combat_state_find_best_flee_location(
             return true;
         }
         if cover_location != 0
-            && fn_0099b8e0(
-                e,
-                this,
-                0,
-                this.at(CombatState::CoverSearchInfo),
-                cover_location,
-                out.addr(),
-                kind,
+            && e.call(
+                0x0099_b8e0,
+                &args![
+                    this,
+                    0u32,
+                    this.at(CombatState::CoverSearchInfo),
+                    cover_location,
+                    out.addr(),
+                    kind
+                ],
             )
+            .bool()
         {
             return true;
         }
@@ -7875,7 +7885,7 @@ pub fn fn_009a2040(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
         );
     }
     let count = e.call(LOAD_VARIABLE_SIZE, &args![buffer]).u32();
-    fn_009a3480(e, Ptr::new(me + 0x164), count, 1);
+    e.call(0x009a_3480, &args![Ptr::<()>::new(me + 0x164), count, 1u8]);
     for index in 0..count {
         let entry = e.call(0x0084_4160, &args![me + 0x164, index]).u32();
         e.call(
@@ -7884,7 +7894,7 @@ pub fn fn_009a2040(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
         );
     }
     let count = e.call(LOAD_VARIABLE_SIZE, &args![buffer]).u32();
-    fn_009a3610(e, Ptr::new(me + 0x174), count, 1);
+    e.call(0x009a_3610, &args![Ptr::<()>::new(me + 0x174), count, 1u8]);
     for index in 0..count {
         let entry = e.call(0x006d_ad90, &args![me + 0x174, index]).u32();
         e.call(

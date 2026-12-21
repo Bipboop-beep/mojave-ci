@@ -2365,7 +2365,7 @@ pub fn start_menu_save_load_idle(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
         {
             e.inline_helper()
                 .call(0x007d_4b40, &engine_core::args![this]);
-            start_menu_finish_prep_save_load(e, this);
+            e.call(0x007d_3c70, &args![this]);
             set_flag(e, this, FLAG_LOADING_SAVEGAMES, false);
             return true;
         }

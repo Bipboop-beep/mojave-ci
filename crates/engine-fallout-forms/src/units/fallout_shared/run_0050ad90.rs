@@ -734,14 +734,16 @@ pub fn fn_0050bd60(
             let inner_count = inner_form + 4;
             e.mem.set_u32(inner_form, 0);
             e.mem.set_u16(inner_count, 0);
-            fn_0050bd60(
-                e,
-                Ptr::new(nested),
-                owner,
-                level,
-                inner_form,
-                inner_count,
-                recurse,
+            e.call(
+                0x0050_bd60,
+                &args![
+                    Ptr::<()>::new(nested),
+                    owner,
+                    level,
+                    inner_form,
+                    inner_count,
+                    recurse
+                ],
             );
             picked = e.mem.u32(inner_form);
             number = (u32::from(number).wrapping_mul(u32::from(e.mem.u16(inner_count)))) as u16;
@@ -759,7 +761,7 @@ pub fn fn_0050bf90(e: &mut Engine, this: Ptr, owner: u32, level: u16) -> u32 {
         let count = form + 4;
         e.mem.set_u32(form, 0);
         e.mem.set_u16(count, 0);
-        fn_0050bd60(e, this, owner, level, form, count, 1);
+        e.call(0x0050_bd60, &args![this, owner, level, form, count, 1u8]);
         let picked = e.mem.u32(form);
         if picked == 0 {
             return 0;

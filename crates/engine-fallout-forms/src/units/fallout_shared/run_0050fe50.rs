@@ -341,7 +341,7 @@ pub fn fn_005101e0(e: &mut Engine, this: Ptr, previous: u32, node: u32) -> u32 {
         e.call(NODE_SET_NEXT, &args![node, 0u32]);
     }
     let base = this.addr();
-    if fn_00510360(e, this, node) == 0 {
+    if e.call(0x0051_0360, &args![this, node]).u32() == 0 {
         e.mem.set_u32(base + 8, node);
     }
     if e.call(0x0051_0380, &engine_core::args![this, node]).u32() == 0 {

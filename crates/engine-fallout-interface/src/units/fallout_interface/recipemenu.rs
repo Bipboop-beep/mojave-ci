@@ -1772,7 +1772,7 @@ pub fn recipe_menu_create(e: &mut Engine, crafter: u32, category: u32) -> u32 {
 fn finish_create(e: &mut Engine, root: u32, crafter: u32, category: u32) -> u32 {
     let menu = me(e);
     e.call(MENU_SET_MENU_TILE, &args![menu, root, 0u32]);
-    if !fn_007273f0(e, Ptr::new(me(e))) {
+    if !e.call(0x0072_73f0, &args![Ptr::<()>::new(me(e))]).bool() {
         e.call(PRINT_MESSAGE, &args![CREATION_FAILED_TEXT]);
     }
     // `FCOMP double; TEST AH,0x44`: equal (and ordered) to either stacking type.
@@ -1844,7 +1844,7 @@ fn finish_create(e: &mut Engine, root: u32, crafter: u32, category: u32) -> u32 
     let menu = me(e);
     e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
     let menu = me(e);
-    fn_00727680(e, Ptr::new(menu), 0, category);
+    e.call(0x0072_7680, &args![Ptr::<()>::new(menu), 0u32, category]);
     root
 }
 
@@ -1941,8 +1941,8 @@ pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
             e.vcall(list, 0, &args![first]);
             e.vcall(list, 0x10, &args![]);
             e.call(LIST_BOX_SAVE_LIST_STATE, &args![list]);
-            list_box_tes_recipe_filter(e, Ptr::new(list), FILTER_00728D60);
-            list_box_tes_recipe_restore_list_state(e, Ptr::new(list), 1);
+            e.call(0x0072_9fe0, &args![Ptr::<()>::new(list), FILTER_00728D60]);
+            e.call(0x0072_a660, &args![Ptr::<()>::new(list), 1u8]);
         }
         7 => {
             let count = e.global::<u32>(CAN_MAKE_011D8EA8);
@@ -2035,8 +2035,10 @@ pub fn fn_00727680(e: &mut Engine, this: Ptr, _unused_1: u32, category: u32) {
                 e.call(FORMAT, &args![buffer, 0x100u32, ONE_STRING_FORMAT, name]);
             }
             let list = Ptr::new(this.addr() + RECIPE_LIST);
-            let tile = fn_00729ae0(e, list, recipe, buffer.addr(), 0, 0);
-            let alpha = if fn_00727920(e, recipe) == 0 {
+            let tile = e
+                .call(0x0072_9ae0, &args![list, recipe, buffer.addr(), 0u32, 0u32])
+                .u32();
+            let alpha = if e.call(0x0072_7920, &args![recipe]).u32() == 0 {
                 0x7fu32
             } else {
                 0xff
@@ -2178,7 +2180,7 @@ pub fn recipe_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
             e.vcall(base, 0x14, &args![6u32, 0u32]);
             e.call(LIST_BOX_SAVE_LIST_STATE, &args![base + RECIPE_LIST]);
             e.vcall(base + INGREDIENT_LIST, 0, &args![0u32]);
-            list_box_tes_recipe_restore_list_state(e, Ptr::new(base + RECIPE_LIST), 0);
+            e.call(0x0072_a660, &args![Ptr::<()>::new(base + RECIPE_LIST), 0u8]);
         }
         6 => {
             e.vcall(base, 0x14, &args![3u32, 0u32]);
@@ -2235,7 +2237,7 @@ fn show_selected(e: &mut Engine, this: Ptr) {
     }
     let holder = e.mem.u32(base + 0x50);
     let form = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, selected));
-    fn_00728da0(e, this, form, holder);
+    e.call(0x0072_8da0, &args![this, form, holder]);
     let tile = e.mem.u32(base + 0x50);
     e.call(TILE_SET_INT, &args![tile, 0xfa3u32, 1u32]);
     let form = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, selected));
@@ -2352,14 +2354,18 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
                         );
                     }
                     let item = node_item(e, node);
-                    let tile = list_box_tes_recipe_component_add_item(
-                        e,
-                        Ptr::new(base + INGREDIENT_LIST),
-                        item,
-                        buffer.addr(),
-                        0,
-                        0,
-                    );
+                    let tile = e
+                        .call(
+                            0x0072_a900,
+                            &args![
+                                Ptr::<()>::new(base + INGREDIENT_LIST),
+                                item,
+                                buffer.addr(),
+                                0u32,
+                                0u32
+                            ],
+                        )
+                        .u32();
                     let item = node_item(e, node);
                     let count = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
                     if have < count && !single_output {
@@ -2373,13 +2379,15 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
                     .call(ERROR_ITEM_00464F30, &args![ERROR_WITH_CAST_TEXT, 0u32])
                     .u32();
                 let item = node_item(e, node);
-                list_box_tes_recipe_component_add_item(
-                    e,
-                    Ptr::new(base + INGREDIENT_LIST),
-                    item,
-                    error_text,
-                    0,
-                    0,
+                e.call(
+                    0x0072_a900,
+                    &args![
+                        Ptr::<()>::new(base + INGREDIENT_LIST),
+                        item,
+                        error_text,
+                        0u32,
+                        0u32
+                    ],
                 );
             }
             node = node_next(e, node);
@@ -2427,7 +2435,7 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
         e.call(TILE_SET_INT, &args![tile, 0xfa9u32, alpha]);
     }
     let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
-    let can_make = u32::from(fn_00727920(e, recipe) != 0);
+    let can_make = u32::from(e.call(0x0072_7920, &args![recipe]).u32() != 0);
     let tile = me_tile(e, 0x44);
     e.call(TILE_SET_INT, &args![tile, 0xfafu32, can_make]);
 }
@@ -2839,9 +2847,9 @@ pub fn fn_00728c10(e: &mut Engine, first: u32, second: u32) -> i32 {
     let b = e.mem.u32(second + 4);
     let b_name = e.call(STRING_TEXT, &args![b + 0x18]).u32();
     let a = e.mem.u32(first + 4);
-    let a_count = fn_00727920(e, a) as i32;
+    let a_count = e.call(0x0072_7920, &args![a]).u32() as i32;
     let b = e.mem.u32(second + 4);
-    let b_count = fn_00727920(e, b) as i32;
+    let b_count = e.call(0x0072_7920, &args![b]).u32() as i32;
     if (a_count > 0 && b_count > 0) || (a_count <= 0 && b_count <= 0) {
         e.call(COMPARE_STRINGS, &args![a_name, b_name]).i32()
     } else if a_count > 0 {

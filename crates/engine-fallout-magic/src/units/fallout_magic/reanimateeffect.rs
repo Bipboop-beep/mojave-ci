@@ -284,7 +284,12 @@ pub fn reanimate_effect_copy(e: &mut Engine, this: Ptr<ReanimateEffect>) -> u32 
         let caster = e.mem.u32(base.wrapping_add(0x28));
         let spell = e.mem.u32(base.wrapping_add(8));
         let effect = e.mem.u32(base.wrapping_add(0xc));
-        fn_008265b0(e, Ptr::new(block), caster, spell, effect).addr()
+        e.call(
+            0x0082_65b0,
+            &args![Ptr::<()>::new(block), caster, spell, effect],
+        )
+        .ptr()
+        .addr()
     } else {
         0
     };

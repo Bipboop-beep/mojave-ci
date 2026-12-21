@@ -149,7 +149,7 @@ pub fn fn_00507e30(
         let w = e.mem.u32(s + 0x2c + 4 * i);
         e.mem.set_u32(s + 0xc + 4 * i, w);
     }
-    let factor = fn_00508240(e, this, span);
+    let factor = e.call(0x0050_8240, &args![this, span]).f32();
     let field = e.mem.f32(s + 0x18);
     e.mem.set_f32(
         s + 0x18,
@@ -169,7 +169,7 @@ pub fn fn_00507e30(
         let w = e.mem.u32(s + 0x3c + 4 * i);
         e.mem.set_u32(s + 0x1c + 4 * i, w);
     }
-    let factor = fn_005081d0(e, this, span);
+    let factor = e.call(0x0050_81d0, &args![this, span]).f32();
     let field = e.mem.f32(s + 0x28);
     e.mem.set_f32(
         s + 0x28,

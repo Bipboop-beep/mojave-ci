@@ -1098,9 +1098,7 @@ pub fn biped_anim_recursively_remove_all_decal_placement_vector_data_from_weapon
             let mut index = 0;
             while index < child_count(e, children) {
                 let child = child_at(e, children, index);
-                biped_anim_recursively_remove_all_decal_placement_vector_data_from_weapon_bone(
-                    e, this, child,
-                );
+                e.call(0x004a_b130, &args![this, child]);
                 index += 1;
             }
         }
@@ -1163,7 +1161,7 @@ pub fn fn_004ab250(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, argument: u3
         if bone_index == 0xffff_ffff || e.get(bone(this, bone_index), BipedBone::cFlags) & 1 != 0 {
             let slot = e.global::<u32>(SKIN_SLOTS + 4 * index);
             let item = e.call(FORM_SLOT_ITEM, &args![form, argument, slot]).ptr();
-            fn_004abad0(e, this, form, item, slot);
+            e.call(0x004a_bad0, &args![this, form, item, slot]);
         }
     }
 }
@@ -1200,7 +1198,7 @@ pub fn fn_004ab400(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, flags: u8) {
             && typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form))
                 != FORM_ID_SPECIAL_WEAPON
         {
-            let chosen = fn_004ab500(e, form, flags);
+            let chosen = e.call(0x004a_b500, &args![form, flags]).u32();
             if chosen != 0 {
                 anims = Ptr::new(chosen);
             }
@@ -1698,7 +1696,7 @@ fn load_part(
                 .call(HAS_MOD_EFFECT_ACTIVE, &args![item_change, 0x0eu32, effect])
                 .bool();
             stack_free(e, effect);
-            fn_004ab750(e, this, form, mod_slots);
+            e.call(0x004a_b750, &args![this, form, mod_slots]);
             if e.call(0x004a_d010, &engine_core::args![form]).bool()
                 && player_biped(e, 0) == this.addr()
                 && (!e.call(0x004a_d030, &args![form]).bool() || has_effect)
@@ -1788,15 +1786,19 @@ fn load_part(
         }
         e.call(SET_TRANSLATION, &args![node, ZERO_TRANSLATION]);
         e.call(SET_ROTATION, &args![node, IDENTITY_ROTATION]);
-        result = biped_anim_apply_skinned_objects(
-            e,
-            this,
-            node,
-            slot,
-            first_person as u8,
-            has_slot_6 as u8,
-            Ptr::NULL,
-        );
+        result = e
+            .call(
+                0x004a_d290,
+                &args![
+                    this,
+                    node,
+                    slot,
+                    first_person as u8,
+                    has_slot_6 as u8,
+                    Ptr::<()>::NULL
+                ],
+            )
+            .ptr();
         if result.is_null() {
             result = node;
             if !this.is_null() && is_face_gen_slot(e, this, slot) {
@@ -2146,30 +2148,38 @@ pub fn biped_anim_apply_skinned_objects(
             let mut attached = Ptr::NULL;
             if skinned_class.is_null() {
                 let parent_object = ni_pointer_get(e, attachment);
-                attached = biped_anim_attach_skinned_object(
-                    e,
-                    this,
-                    node,
-                    parent_object,
-                    slot,
-                    first_flag,
-                    second_flag,
-                    face_model,
-                );
+                attached = e
+                    .call(
+                        0x004a_d4a0,
+                        &args![
+                            this,
+                            node,
+                            parent_object,
+                            slot,
+                            first_flag,
+                            second_flag,
+                            face_model
+                        ],
+                    )
+                    .ptr();
             } else {
                 let mut index = 0;
                 while index < child_count(e, skinned_class) {
                     let child = child_at(e, skinned_class, index);
-                    attached = biped_anim_attach_skinned_object(
-                        e,
-                        this,
-                        child,
-                        Ptr::NULL,
-                        slot,
-                        first_flag,
-                        second_flag,
-                        face_model,
-                    );
+                    attached = e
+                        .call(
+                            0x004a_d4a0,
+                            &args![
+                                this,
+                                child,
+                                Ptr::<()>::NULL,
+                                slot,
+                                first_flag,
+                                second_flag,
+                                face_model
+                            ],
+                        )
+                        .ptr();
                     index += 1;
                 }
             }
@@ -2610,7 +2620,7 @@ pub fn biped_anim_attach_to_skeleton(
         }
         let child_node = e.vcall(child.addr(), 0x0c, &[]).ptr::<()>();
         if e.call(IS_KIND_OF, &args![SKINNED_CLASS, as_node]).bool() && !child_node.is_null() {
-            biped_anim_attach_to_skeleton(e, skeleton, child, parent, 1);
+            e.call(0x004a_de40, &args![skeleton, child, parent, 1u8]);
         } else if e.vcall(child.addr(), 0x18, &[]).u32() == 0 {
             if !reported && !child_node.is_null() && e.call(NODE_CHECK_9C, &args![child]).u32() != 0
             {
@@ -2632,7 +2642,7 @@ pub fn biped_anim_attach_to_skeleton(
             array_add(e, moved, child);
             e.vcall(as_node.addr(), 0xe8, &args![child]);
         } else {
-            biped_anim_attach_to_skeleton(e, skeleton, child, parent, flag);
+            e.call(0x004a_de40, &args![skeleton, child, parent, flag]);
         }
     }
     e.call(0x004a_dd70, &engine_core::args![as_node]);
@@ -2972,19 +2982,26 @@ pub fn biped_anim_attach_helmet(
                 first_person = true;
             }
         }
-        let mut result = biped_anim_apply_skinned_objects(
-            e,
-            this,
-            node,
-            slot,
-            first_person as u8,
-            has_slot_6 as u8,
-            face_model,
-        );
+        let mut result = e
+            .call(
+                0x004a_d290,
+                &args![
+                    this,
+                    node,
+                    slot,
+                    first_person as u8,
+                    has_slot_6 as u8,
+                    face_model
+                ],
+            )
+            .ptr();
         if result.is_null() {
             result = node;
             let root = e.get(this, BipedAnim::root);
-            biped_anim_attach_to_parent(e, root, node, Ptr::NULL, this, slot, face_model.addr());
+            e.call(
+                0x004a_e250,
+                &args![root, node, Ptr::<()>::NULL, this, slot, face_model.addr()],
+            );
         }
         if !result.is_null() {
             let form = e.get(object(this, slot), BipedObject::pParent);
@@ -3166,7 +3183,10 @@ pub fn biped_anim_load_and_attach_add_on(
             let name = node_name(e, copy);
             e.call(LOG, &args![ADD_ON_SKINNED_FORMAT, name]);
         } else {
-            biped_anim_attach_to_parent(e, root, copy, file, Ptr::NULL, slot, 0);
+            e.call(
+                0x004a_e250,
+                &args![root, copy, file, Ptr::<()>::NULL, slot, 0u32],
+            );
         }
         if !skinned && e.vcall(copy.addr(), 0x0c, &[]).u32() != 0 {
             let above = e.call(NODE_PARENT, &args![copy]).ptr::<()>();
@@ -3315,7 +3335,7 @@ pub fn biped_anim_adjust_skin_complexion(
     if property.is_null() {
         return;
     }
-    let skin = biped_anim_get_skin_biped_object(e, node, property);
+    let skin = e.call(0x004a_f360, &args![node, property]).u32();
     if skin == 0xffff_ffff {
         return;
     }
@@ -3650,7 +3670,7 @@ pub fn fn_004afc80(e: &mut Engine, this: Ptr) {
     if count == 0 {
         e.mem.set_u32(block_at, 0);
     } else {
-        let block = fn_005e0ba0(e, count as u32);
+        let block = e.call(0x005e_0ba0, &args![count as u32]).ptr();
         e.mem.set_u32(block_at, block.addr());
         let mut index: u32 = 0;
         while index < e.mem.u16(size_at) as u32 {

@@ -814,7 +814,7 @@ pub fn bgs_decal_manager_update_simple_decals(e: &mut Engine, this: Ptr<BGSDecal
             }
             let decal_ptr = Ptr::<()>::new(decal);
             if e.mem.u8(decal + DECAL_QUERY_PENDING) != 0 {
-                bgs_decal_manager_issue_decal_occlusion_query(e, this, decal_ptr);
+                e.call(0x004a_04c0, &args![this, decal_ptr]);
                 e.mem.set_u8(decal + DECAL_QUERY_PENDING, 0);
             }
             if e.mem.u32(decal + DECAL_QUERY) == 0 {
@@ -945,7 +945,7 @@ pub fn fn_004a03f0(e: &mut Engine, this: Ptr<BGSDecalManager>) {
             if emitter == 0 {
                 continue;
             }
-            fn_004a2d50(e, Ptr::new(emitter));
+            e.call(0x004a_2d50, &args![Ptr::<()>::new(emitter)]);
             if e.call(EMITTER_FINISHED, &args![emitter]).bool() {
                 e.call(EMITTER_LIST_REMOVE, &args![emitters, node]);
                 e.call(
@@ -1046,7 +1046,7 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
         let spin = f + SPIN;
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, spin));
         let angle = e.call(DECAL_ROTATION, &args![decal]).f32();
-        fn_004a0c90(e, Ptr::new(spin), angle);
+        e.call(0x004a_0c90, &args![Ptr::<()>::new(spin), angle]);
         let product = e
             .call(MATRIX_MULTIPLY, &args![spin, f + PRODUCT, rotation])
             .u32();
@@ -1495,10 +1495,10 @@ pub fn bgs_decal_manager_add_decal(
                 let target = e.mem.u32(p + 0x28);
                 if setting_flag(e, SETTING_DECALS)
                     && target != 0
-                    && !fn_004a19d0(e, Ptr::new(target))
+                    && !e.call(0x004a_19d0, &args![Ptr::<()>::new(target)]).bool()
                 {
                     e.mem.set_u8(p + 0x71, 1);
-                    bgs_decal_manager_add_geometry_decal_recurse(e, this, placement);
+                    e.call(0x004a_1a70, &args![this, placement]);
                 }
             }
             2 => add_decal_type_2(e, this, placement, force),
@@ -1520,7 +1520,7 @@ fn add_decal_type_1(
         return;
     }
     let target = e.mem.u32(p + 0x28);
-    if target == 0 || fn_004a19d0(e, Ptr::new(target)) {
+    if target == 0 || e.call(0x004a_19d0, &args![Ptr::<()>::new(target)]).bool() {
         return;
     }
     // 8 bytes each for the frequency and the two counters, 12 for the
@@ -1546,7 +1546,7 @@ fn add_decal_type_1(
             if setting_flag(e, SETTING_DEBUG_LOG) {
                 e.call(LOG, &args![TEXT_INSTANTIATED]);
             }
-            bgs_decal_manager_add_geometry_decal_recurse(e, this, placement);
+            e.call(0x004a_1a70, &args![this, placement]);
         }
         if setting_flag(e, SETTING_PROFILE) {
             e.call(QUERY_PERFORMANCE_COUNTER, &args![end]);
@@ -1611,14 +1611,17 @@ fn add_decal_type_2(
 ) {
     let p = placement.addr();
     let target = e.mem.u32(p + 0x28);
-    if setting_flag(e, SETTING_SKINNED_DECALS) && target != 0 && !fn_004a19d0(e, Ptr::new(target)) {
+    if setting_flag(e, SETTING_SKINNED_DECALS)
+        && target != 0
+        && !e.call(0x004a_19d0, &args![Ptr::<()>::new(target)]).bool()
+    {
         e.with_stack(0x30, |e, frame| {
             let f = frame.addr();
             load_camera_position(e, f);
             let bound_source = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, target));
             let distance = distance_to_bound(e, f, bound_source);
             if projected_decal_allowed(e, distance, force) {
-                bgs_decal_manager_add_projected_decal_recurse(e, this, placement);
+                e.call(0x004a_2070, &args![this, placement]);
             } else {
                 log_skin_limit(e);
             }
@@ -1639,10 +1642,10 @@ fn add_decal_type_2(
             } else {
                 0
             };
-            if projected != 0 && !fn_004a19d0(e, Ptr::new(node)) {
+            if projected != 0 && !e.call(0x004a_19d0, &args![Ptr::<()>::new(node)]).bool() {
                 e.mem.set_u32(p + 0x28, projected);
                 if projected_decal_allowed(e, distance, force) {
-                    bgs_decal_manager_add_projected_decal_recurse(e, this, placement);
+                    e.call(0x004a_2070, &args![this, placement]);
                 } else {
                     log_skin_limit(e);
                 }
@@ -1729,9 +1732,11 @@ fn add_decal_type_2(
             );
             fn_004a0c10(e, Ptr::new(normal));
             let reference = e.call(FIND_REFERENCE_FOR_3D, &args![object]).u32();
-            if fn_004a19d0(e, Ptr::new(object))
+            if e.call(0x004a_19d0, &args![Ptr::<()>::new(object)]).bool()
                 || reference == 0
-                || !fn_004a1060(e, Ptr::new(reference), 1)
+                || !e
+                    .call(0x004a_1060, &args![Ptr::<()>::new(reference), 1u32])
+                    .bool()
             {
                 continue;
             }
@@ -1742,7 +1747,7 @@ fn add_decal_type_2(
             copy_words(e, p, position, 3);
             copy_words(e, p + 0x0c, normal, 3);
             e.mem.set_u32(p + 0x28, object);
-            bgs_decal_manager_add_geometry_decal_recurse(e, this, placement);
+            e.call(0x004a_1a70, &args![this, placement]);
             e.call(LIST_ADD_HEAD, &args![list, slot]);
         }
         e.call(LIST_REMOVE_ALL, &args![list]);
@@ -1862,7 +1867,7 @@ pub fn bgs_decal_manager_add_geometry_decal_recurse(
             let child = e.call(CHILD_AT, &args![node, index]).u32();
             if child != 0 {
                 e.mem.set_u32(p + 0x28, child);
-                bgs_decal_manager_add_geometry_decal_recurse(e, this, placement);
+                e.call(0x004a_1a70, &args![this, placement]);
             }
             index += 1;
         }
@@ -1908,7 +1913,16 @@ pub fn bgs_decal_manager_add_geometry_decal_recurse(
                 );
                 let extent = e.call(DECAL_WIDTH_GETTER, &args![entry]).f32();
                 e.call(POINT3_SUBTRACT, &args![p, offset, entry_origin]);
-                let result = fn_004a1f90(e, Ptr::new(squared), Ptr::new(offset), Ptr::new(offset));
+                let result = e
+                    .call(
+                        0x004a_1f90,
+                        &args![
+                            Ptr::<()>::new(squared),
+                            Ptr::<()>::new(offset),
+                            Ptr::<()>::new(offset)
+                        ],
+                    )
+                    .ptr();
                 copy_words(e, offset, result.addr(), 3);
                 let size_a = e.mem.f32(p + 0x38);
                 let size_b = e.mem.f32(p + 0x3c);
@@ -2105,7 +2119,7 @@ fn projected_with_found_slot(
         let child = e.call(CHILD_AT, &args![target, index]).u32();
         if child != 0 {
             e.mem.set_u32(p + 0x28, child);
-            let keep_going = bgs_decal_manager_add_projected_decal_recurse(e, this, placement);
+            let keep_going = e.call(0x004a_2070, &args![this, placement]).bool();
             if !keep_going && e.mem.u32(p + 0x28) != 0 {
                 let skin_node = e.mem.u32(p + 0x50);
                 if skin_node != 0 {
@@ -2701,7 +2715,12 @@ fn emit_decal(
         object = e.call(GET_NI_AV_OBJECT, &args![collidable]).u32();
     }
     let reference = e.call(FIND_REFERENCE_FOR_3D, &args![object]).u32();
-    if !is_terrain && (reference == 0 || !fn_004a1060(e, Ptr::new(reference), 1)) {
+    if !is_terrain
+        && (reference == 0
+            || !e
+                .call(0x004a_1060, &args![Ptr::<()>::new(reference), 1u32])
+                .bool())
+    {
         return false;
     }
     let (x, y, z) = (
@@ -2710,7 +2729,7 @@ fn emit_decal(
         e.mem.u32(hit_point + 8),
     );
     let cell = e.call(TES_CELL_AT_POINT, &args![tes, x, y, z]).u32();
-    fn_004a37b0(e, Ptr::new(placement));
+    e.call(0x004a_37b0, &args![Ptr::<()>::new(placement)]);
     copy_words(e, placement, hit_point, 3);
     copy_words(e, placement + 0x0c, normal, 3);
     e.mem.set_f32(placement + 0x38, size);

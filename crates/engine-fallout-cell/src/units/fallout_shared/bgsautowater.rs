@@ -246,7 +246,14 @@ pub fn bg_auto_water_generate_polygons(e: &mut Engine, cell: Ptr) {
                     let payload = e.call(0x0063_17a0, &args![list, inner]).u32();
                     let second_polygon = e.mem.u32(payload);
                     if first_polygon != second_polygon
-                        && fn_0049eed0(e, Ptr::new(first_polygon), Ptr::new(second_polygon))
+                        && e.call(
+                            0x0049_eed0,
+                            &args![
+                                Ptr::<()>::new(first_polygon),
+                                Ptr::<()>::new(second_polygon)
+                            ],
+                        )
+                        .bool()
                     {
                         e.mem.set_u32(cursor.addr(), outer);
                         let list = e.mem.u32(0x011c_57b0);
@@ -395,7 +402,7 @@ pub fn bg_auto_water_gather_line_segments(e: &mut Engine, cell: Ptr) {
                     let x = e.mem.f32(vertex.addr());
                     let y = e.mem.f32(vertex.addr() + 4);
                     let z = e.mem.f32(vertex.addr() + 8);
-                    *bits = bg_auto_water_which_cell_edge(e, cell, x, y, z);
+                    *bits = e.call(0x0049_ef60, &args![cell, x, y, z]).u32();
                 }
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, intersection));
                 let mut count = 0u16;

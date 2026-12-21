@@ -380,7 +380,11 @@ pub fn fn_004d9dc0(e: &mut Engine, this: Ptr<RagDollData>, node: Ptr, placed: Pt
         } else {
             0
         };
-        if object != 0 && fn_004d9dc0(e, this, Ptr::new(object), placed) == 0 {
+        if object != 0
+            && e.call(0x004d_9dc0, &args![this, Ptr::<()>::new(object), placed])
+                .u8()
+                == 0
+        {
             result = 0;
         }
         if e.mem.u32(placed.addr()) >= u32::from(e.get(this, RagDollData::iBoneCount)) {
@@ -688,13 +692,12 @@ pub fn rag_doll_data_update_rag_doll_data_from_node(
         let child = e.call(CHILD_AT, &args![node, index]).u32();
         let object = node_object(e, child);
         if object != 0
-            && rag_doll_data_update_rag_doll_data_from_node(
-                e,
-                this,
-                Ptr::new(object),
-                placed,
-                u32::from(flag as u8),
-            ) == 0
+            && e.call(
+                0x004d_9bd0,
+                &args![this, Ptr::<()>::new(object), placed, u32::from(flag as u8)],
+            )
+            .u8()
+                == 0
         {
             result = 0;
         }
@@ -729,7 +732,7 @@ pub fn rag_doll_data_create_rag_doll_bone_array(
     }
     let root = e.vcall(reference.addr(), 0x1d0, &[]).u32();
     let object = node_object(e, root);
-    let count = fn_004da180(e, object);
+    let count = e.call(0x004d_a180, &args![object]).u8();
     e.set(this, RagDollData::iBoneCount, count);
     if e.get(this, RagDollData::iBoneCount) == 0 {
         return;
@@ -739,7 +742,11 @@ pub fn rag_doll_data_create_rag_doll_bone_array(
     e.set(this, RagDollData::pBoneArray, bones);
     let ok = e.with_stack(4, |e, placed| {
         e.mem.set_u32(placed.addr(), 0);
-        rag_doll_data_update_rag_doll_data_from_node(e, this, Ptr::new(object), placed, 1)
+        e.call(
+            0x004d_9bd0,
+            &args![this, Ptr::<()>::new(object), placed, 1u32],
+        )
+        .u8()
     });
     if ok == 0 {
         e.call(LOG, &args![INIT_FAILED]);
@@ -765,7 +772,7 @@ pub fn fn_004da180(e: &mut Engine, node: u32) -> u8 {
         let child = e.call(CHILD_AT, &args![node, index]).u32();
         let object = node_object(e, child);
         if object != 0 {
-            count = count.wrapping_add(fn_004da180(e, object));
+            count = count.wrapping_add(e.call(0x004d_a180, &args![object]).u8());
         }
         index += 1;
     }

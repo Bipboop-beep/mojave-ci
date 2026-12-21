@@ -303,7 +303,11 @@ pub fn fn_00994bd0(e: &mut Engine, this: Ptr, controller: u32, make_debug_window
                     }
                     list = e.call(NODE_NEXT, &args![list]).u32();
                 }
-                fn_00994f10(e, this, controller, goal, node.addr(), make_debug_window)
+                e.call(
+                    0x0099_4f10,
+                    &args![this, controller, goal, node.addr(), make_debug_window],
+                )
+                .u32()
             });
             if plan != 0 {
                 return plan;

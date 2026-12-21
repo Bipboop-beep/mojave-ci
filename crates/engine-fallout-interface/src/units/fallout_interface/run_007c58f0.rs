@@ -86,7 +86,7 @@ pub fn fn_007c58f0(e: &mut Engine, this: Ptr, outcome: i32) -> bool {
         0 => {
             while e.call(SPIN_007C56E0, &args![this]).i32() < outcome {}
             let spin = e.call(INTERPRET_SPIN, &args![this]).i32();
-            fn_007c58f0(e, this, spin)
+            e.call(0x007c_58f0, &args![this, spin]).bool()
         }
         1 | 5 => {
             if reel(e, 0) == reel(e, 1) {

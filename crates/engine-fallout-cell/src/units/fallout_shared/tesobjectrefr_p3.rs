@@ -2009,7 +2009,7 @@ pub fn bhk_shape_phantom_set_transform(e: &mut Engine, this: Ptr, transform: Ptr
 /// translated.
 pub fn ni2hk(e: &mut Engine, out: Ptr, source: Ptr) -> Ptr {
     let out = e.call(TRIVIAL_CONSTRUCTOR, &args![out]).u32();
-    fn_0056dff0(e, Ptr::new(out), source);
+    e.call(0x0056_dff0, &args![Ptr::<()>::new(out), source]);
     let vector = e.mem.alloc(16);
     e.call(TRIVIAL_CONSTRUCTOR, &args![vector]);
     let translation = e
@@ -2132,7 +2132,7 @@ pub fn tes_object_refr_init_havok_for_primitive_trigger(e: &mut Engine, this: Pt
     let mut locals = Locals::default();
     let mut shape = 0u32;
     let unused_transform = locals.alloc(e, 0x40);
-    fn_0056ded0(e, Ptr::new(unused_transform));
+    e.call(0x0056_ded0, &args![Ptr::<()>::new(unused_transform)]);
     let box_vector = locals.alloc(e, 16);
     e.call(TRIVIAL_CONSTRUCTOR, &args![box_vector]);
     e.call(0x0056_7490, &args![me, 1.0f32]);

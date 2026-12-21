@@ -81,7 +81,7 @@ pub fn fn_0068a8f0(e: &mut Engine, this: Ptr, node: u32, list: u32, count: Ptr) 
         let mut child: u32 = 0;
         while child < e.call(CHILD_COUNT, &args![as_node]).u32() {
             let next = e.call(CHILD_AT, &args![as_node, child]).u32();
-            fn_0068a8f0(e, this, next, list, count);
+            e.call(0x0068_a8f0, &args![this, next, list, count]);
             child = child.wrapping_add(1);
         }
     }

@@ -41,7 +41,7 @@ pub fn fn_009380e0(e: &mut Engine, object: Ptr) {
     while index < e.call(CONTAINER_COUNT, &args![container]).u32() {
         let child = e.call(CONTAINER_ITEM, &args![container, index]).u32();
         if child != 0 {
-            fn_009380e0(e, Ptr::new(child));
+            e.call(0x0093_80e0, &args![Ptr::<()>::new(child)]);
         }
         index = index.wrapping_add(1);
     }

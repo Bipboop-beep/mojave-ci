@@ -1344,7 +1344,7 @@ pub fn interface_manager_initialize(e: &mut Engine, phase: i32, flag: u8) {
     e.set_global(HAS_360_CONTROLLER, (state == 0) as u8);
     if e.global::<u32>(MANAGER_SINGLETON) == 0 {
         let manager = construct_new(e, OPERATOR_NEW, 0x580, |e, block| {
-            interface_manager_construct(e, block.cast()).cast()
+            e.call(0x0070_a130, &args![block.cast::<()>()]).ptr().cast()
         });
         e.set_global(MANAGER_SINGLETON, manager.addr());
         // UI Organizer's UIOLoad, which its patch at 0070a049 runs right after the store.
@@ -1354,9 +1354,9 @@ pub fn interface_manager_initialize(e: &mut Engine, phase: i32, flag: u8) {
     }
     let manager: Ptr<InterfaceManager> = Ptr::new(e.global(MANAGER_SINGLETON));
     if phase == 1 {
-        interface_manager_init(e, manager, flag);
+        e.call(0x0070_adb0, &args![manager, flag]);
     } else if phase == 2 {
-        interface_manager_init_second(e, manager);
+        e.call(0x0070_b240, &args![manager]);
     }
     let manager: Ptr<InterfaceManager> = Ptr::new(e.global(MANAGER_SINGLETON));
     e.set(manager, InterfaceManager::iSoundPauses, 0);
@@ -1950,7 +1950,7 @@ pub fn interface_manager_init_second(e: &mut Engine, this: Ptr<InterfaceManager>
             e.call(NODE_UPDATE, &args![node, update_data]);
         });
         e.set(this, InterfaceManager::pCursor, cursor);
-        fn_007118d0(e, this);
+        e.call(0x0071_18d0, &args![this]);
         let cursor = e.get(this, InterfaceManager::pCursor);
         let node = e.call(TILE_IMAGE_NODE, &args![cursor]).u32();
         e.call(NODE_SET_FLAG, &args![node, 1u32]);
@@ -2536,7 +2536,7 @@ fn idle_menu_cursor_and_focus(e: &mut Engine, this: Ptr<InterfaceManager>) {
             tile_set_int(e, cursor, 0xfa3, 1);
         }
     }
-    fn_007118d0(e, this);
+    e.call(0x0071_18d0, &args![this]);
     if e.get(this, InterfaceManager::bMouseInMotion) == 0 {
         let over = e.call(GET_MOUSE_OVER_TARGET, &args![this]).u32();
         let keep_focus = over != 0 && {
@@ -2947,8 +2947,8 @@ fn idle_click(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut IdleState
     } else {
         let console = e.call(MENU_CONSOLE_INSTANCE, &args![1u32]).u32();
         if e.call(CONSOLE_PRIMARY_DOWN, &args![console]).bool() {
-            fn_00710880(e, this);
-            interface_manager_display_current_pick_ref(e, this);
+            e.call(0x0071_0880, &args![this]);
+            e.call(0x0071_0ad0, &args![this]);
         }
     }
 }
@@ -3062,7 +3062,7 @@ fn idle_button_and_wheel(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mu
                 } else if (last.wrapping_sub(1)) < index as u32 {
                     e.set(this, InterfaceManager::iCurrentPickIndex, -1);
                 }
-                interface_manager_display_current_pick_ref(e, this);
+                e.call(0x0071_0ad0, &args![this]);
             }
         }
     }
@@ -3097,7 +3097,7 @@ fn translate_controls_events(e: &mut Engine, this: Ptr<InterfaceManager>, slot: 
 /// `bShowMouse` is set.
 fn idle_pad_menu_event(e: &mut Engine, this: Ptr<InterfaceManager>) {
     if !pointer_shown(e, this) {
-        interface_manager_do_gamepad_event(e, this, 0);
+        e.call(0x0070_f6e0, &args![this, 0i32]);
     }
 }
 
@@ -3246,7 +3246,7 @@ fn idle_dispatch_key(
             event
         };
         if event != 0 {
-            interface_manager_do_gamepad_event(e, this, event);
+            e.call(0x0070_f6e0, &args![this, event]);
             e.call(CLEAR_KEYSTROKES, &args![state.controls]);
         }
     }
@@ -3403,7 +3403,7 @@ fn idle_console_and_hot_keys(e: &mut Engine, this: Ptr<InterfaceManager>, state:
             != 0
     };
     if key_down && e.get(this, InterfaceManager::field_4bc) == 0 {
-        fn_0070f4e0(e, this, 0, 0);
+        e.call(0x0070_f4e0, &args![this, 0u32, 0u32]);
     } else {
         let weapon_state = typed_call!(
             leaf::FAMILY,
@@ -3425,7 +3425,7 @@ fn idle_console_and_hot_keys(e: &mut Engine, this: Ptr<InterfaceManager>, state:
     idle_pipboy_hot_keys(e, this, state);
     let top = e.call(GET_ENTER_STACK_TOP, &args![this]).u32();
     if top == 0 || e.call(IS_PIPBOY_MENU_TOPMOST, &args![]).bool() {
-        interface_manager_update_pipboy(e, this);
+        e.call(0x0070_ee80, &args![this]);
     }
     e.call(TUTORIAL_MANAGER_UPDATE, &args![this.addr() + 0x4d4]);
 }
@@ -3485,7 +3485,7 @@ fn idle_pipboy_hot_keys(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut
         }
     }
     if pressed && e.get(this, InterfaceManager::field_4bc) == 0 {
-        fn_0070f4e0(e, this, 0, menu);
+        e.call(0x0070_f4e0, &args![this, 0u32, menu]);
     }
     if pressed && e.get(this, InterfaceManager::field_4bc) == 3 {
         let root = e.call(GET_MENUS_ROOT, &args![this]).u32();
@@ -3588,7 +3588,10 @@ pub fn interface_manager_update_pipboy(e: &mut Engine, this: Ptr<InterfaceManage
                     .u32()
                     != 0
             {
-                if fn_0070f490(e, Ptr::new(animation), 2) == 1 {
+                if e.call(0x0070_f490, &args![Ptr::<()>::new(animation), 2i32])
+                    .u32()
+                    == 1
+                {
                     pipboy_pose_reached(e, this, player, &mut animation);
                 }
             } else {
@@ -3943,7 +3946,7 @@ pub fn interface_manager_do_gamepad_event(e: &mut Engine, this: Ptr<InterfaceMan
             // record link): the released byte at `EBP-0xd` (+0x77).
             event = e.with_stack(0x84, |e, frame| {
                 let out = Ptr::new(frame.addr() + 0x77);
-                let result = interface_manager_get_top_gamepad_button(e, this, flag_a, flag_b, out);
+                let result = e.call(0x0071_0060, &args![this, flag_a, flag_b, out]).i32();
                 released = e.mem.u8(out.addr()) != 0;
                 result
             });
@@ -3993,7 +3996,7 @@ pub fn interface_manager_do_gamepad_event(e: &mut Engine, this: Ptr<InterfaceMan
             } else if count.wrapping_sub(1) < index as u32 {
                 e.set(this, InterfaceManager::iCurrentPickIndex, -1);
             }
-            interface_manager_display_current_pick_ref(e, this);
+            e.call(0x0071_0ad0, &args![this]);
         }
     }
 }
@@ -5208,7 +5211,7 @@ pub fn interface_manager_recursive_fade(
             let mut index = 0u32;
             while index < e.call(NODE_CHILD_COUNT, &args![children]).u32() {
                 let child = e.call(NODE_CHILD_AT, &args![children, index]).u32();
-                interface_manager_recursive_fade(e, _this, child, fade, alpha);
+                e.call(0x0071_2450, &args![_this, child, fade, alpha]);
                 index += 1;
             }
         }
@@ -6252,7 +6255,7 @@ fn render_menus_in(e: &mut Engine, this: Ptr<InterfaceManager>) {
                         || ((e.call(IS_IN_PIPBOY_MENU, &args![]).bool()
                             || e.get(this, InterfaceManager::bIsInRenderedMenu) != 0)
                             && e.call(IS_CURRENT_RENDERED_MENU_TOPMOST, &args![]).bool()));
-                fn_007134d0(e, this, culling.addr(), topmost as u32);
+                e.call(0x0071_34d0, &args![this, culling.addr(), topmost as u32]);
                 if pass_active {
                     reset_render_pass(e);
                 }
@@ -6807,7 +6810,8 @@ pub fn interface_manager_pop_from_enter_stack(
             let console = e.call(MENU_CONSOLE_INSTANCE, &args![1u32]).u32();
             e.call(MENU_CONSOLE_TOGGLE_VISIBLE, &args![console]);
         }
-        interface_manager_pop_from_enter_stack(e, this, CONSOLE_STACK_ENTRY as i32, 0)
+        e.call(0x0071_4fd0, &args![this, CONSOLE_STACK_ENTRY as i32, 0u8])
+            .i32()
     } else if index < 1 {
         if class == 1 {
             e.call(HIDE_MENUS, &args![]);
@@ -6854,13 +6858,13 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
         let value = e.mem.u32(translation + 4 * word);
         e.mem.set_u32(base + 0x2c + 4 * word, value);
     }
-    let width = interface_manager_get_screen_width(e) as f64;
+    let width = e.call(0x0071_5d40, &args![]).f32() as f64;
     let scaled_x = (x87_step(width) * x_fraction as f64).value();
-    let width = interface_manager_get_screen_width(e) as f64;
+    let width = e.call(0x0071_5d40, &args![]).f32() as f64;
     e.mem.set_f32(base + 0x2c, (scaled_x - width / two) as f32);
-    let height = fn_00715da0(e) as f64;
+    let height = e.call(0x0071_5da0, &args![]).f32() as f64;
     let scaled_z = (x87_step(height) * -z_fraction as f64).value();
-    let height = fn_00715da0(e) as f64;
+    let height = e.call(0x0071_5da0, &args![]).f32() as f64;
     e.mem.set_f32(base + 0x34, (height / two + scaled_z) as f32);
     let cursor = e.get(this, InterfaceManager::pCursor);
     let node = e.call(TILE_IMAGE_NODE, &args![cursor]).u32();
@@ -6879,7 +6883,7 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
         let offset: f64 = e.global(CURSOR_X_OFFSET);
         let shifted_x = (x87_step(e.mem.f32(base + 0x2c) as f64) + offset).value();
         let desktop_width = e.call(GET_DESKTOP_WIDTH, &args![]).f64();
-        let width = interface_manager_get_screen_width(e) as f64;
+        let width = e.call(0x0071_5d40, &args![]).f32() as f64;
         let scaled = (desktop_width / width) * shifted_x;
         let desktop_width = e.call(GET_DESKTOP_WIDTH, &args![]).f64();
         e.mem.set_f32(
@@ -6891,7 +6895,7 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
         let half_height = (x87_step(desktop_height) / two).value();
         let z = e.mem.f32(base + 0x34) as f64;
         let desktop_height = e.call(GET_DESKTOP_HEIGHT, &args![]).f64();
-        let height = fn_00715da0(e) as f64;
+        let height = e.call(0x0071_5da0, &args![]).f32() as f64;
         e.mem.set_f32(
             point.addr() + 8,
             (x87_step(half_height) - (x87_step(desktop_height) / height) * z).single(),
@@ -6929,7 +6933,7 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
         if e.mem.f32(base + 0x38) != new_x || e.mem.f32(base + 0x40) != new_z {
             e.set(this, InterfaceManager::bMouseInMotion, 1);
             let desktop_width = e.call(GET_DESKTOP_WIDTH, &args![]).f64();
-            let width = interface_manager_get_screen_width(e) as f64;
+            let width = e.call(0x0071_5d40, &args![]).f32() as f64;
             let scaled =
                 ((x87_step(desktop_width) / width) * e.mem.f32(base + 0x38) as f64).value();
             let desktop_width = e.call(GET_DESKTOP_WIDTH, &args![]).f64();
@@ -6942,7 +6946,7 @@ pub fn fn_007151b0(e: &mut Engine, this: Ptr<InterfaceManager>, x_fraction: f32,
             let desktop_height = e.call(GET_DESKTOP_HEIGHT, &args![]).f64();
             let half_height = (x87_step(desktop_height) / two).value();
             let desktop_height = e.call(GET_DESKTOP_HEIGHT, &args![]).f64();
-            let height = fn_00715da0(e) as f64;
+            let height = e.call(0x0071_5da0, &args![]).f32() as f64;
             let z = e.mem.f32(base + 0x40) as f64;
             e.mem.set_f32(
                 base + 0x40,
@@ -7091,7 +7095,7 @@ fn count_focus_change(e: &mut Engine, this: Ptr<InterfaceManager>, tile: u32) {
     if value > e.global::<f64>(ZERO_DOUBLE) {
         let count = e.get(this, InterfaceManager::iLastXDefault).wrapping_add(1);
         e.set(this, InterfaceManager::iLastXDefault, count);
-        fn_00715c60(e, tile, 0xfd6, count);
+        e.call(0x0071_5c60, &args![tile, 0xfd6u32, count]);
     }
 }
 
@@ -7197,17 +7201,17 @@ pub fn fn_00715c60(e: &mut Engine, tile: u32, trait_id: u32, value: u32) {
 pub fn interface_manager_get_default_focus(e: &mut Engine, this: Ptr<InterfaceManager>) {
     let found = e.with_stack(4, |e, best| {
         e.mem.set_u32(best.addr(), 0x8000_0000);
-        interface_manager_scan_for_max_focus(e, this, best.addr(), 0)
+        e.call(0x0071_60f0, &args![this, best.addr(), 0u32]).u32()
     });
     if found == 0 {
-        interface_manager_set_current_focus_target(e, this, 0, 0xfc3, 1);
+        e.call(0x0071_5860, &args![this, 0u32, 0xfc3u32, 1u8]);
         return;
     }
     if !(e.jg_events()
         && e.site(0x0071_5cd5, &[this.addr(), found, 0xfc3, 1])
             .is_some())
     {
-        interface_manager_set_current_focus_target(e, this, found, 0xfc3, 1);
+        e.call(0x0071_5860, &args![this, found, 0xfc3u32, 1u8]);
     }
     if !e.call(HAS_360_CONTROLLER_GETTER, &args![]).bool()
         || e.get(this, InterfaceManager::bShowMouse) != 0
@@ -7402,7 +7406,7 @@ pub fn interface_manager_scan_for_max_focus(
             let element = e.call(LIST_NEXT_ELEMENT, &args![children, cursor]).u32();
             let child = e.mem.u32(element);
             e.mem.set_i32(child_best, i32::MIN);
-            let candidate = interface_manager_scan_for_max_focus(e, _this, child_best, child);
+            let candidate = e.call(0x0071_60f0, &args![_this, child_best, child]).u32();
             let value = e.mem.i32(child_best);
             if candidate != 0 && value > best_value {
                 best_value = value;

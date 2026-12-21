@@ -1453,14 +1453,14 @@ pub fn hit_data_initialize_hit_data_ov3(
             let damage = x87_store32(x87_mul(x87_load32(damage), x87_m32(factor)));
             e.set(hit, HitData::fHealthDamage, damage);
         }
-        hit_data_check_critical_strike(e, hit);
+        e.call(0x009b_7060, &args![hit]);
         if !reduce_damage_deferred(e, 0x009b_5623, hit, 0) {
             reduce_damage(e, hit, 0);
         }
     }
-    hit_data_set_targeted_limb(e, hit, 0);
+    e.call(0x009b_6620, &args![hit, 0u32]);
     if counts {
-        hit_data_determine_outcome(e, hit);
+        e.call(0x009b_73d0, &args![hit]);
     }
 }
 
@@ -1663,12 +1663,12 @@ pub fn hit_data_initialize_hit_data_ov4(
     }
     let damage = e.get(hit, HitData::fHealthDamage);
     e.set(hit, HitData::fTotalDamage, x87_quiet_bits(damage));
-    hit_data_check_critical_strike(e, hit);
+    e.call(0x009b_7060, &args![hit]);
     if !reduce_damage_deferred(e, 0x009b_5702, hit, 1) {
         reduce_damage(e, hit, 1);
     }
-    hit_data_set_targeted_limb(e, hit, projectile);
-    hit_data_determine_outcome(e, hit);
+    e.call(0x009b_6620, &args![hit, projectile]);
+    e.call(0x009b_73d0, &args![hit]);
 }
 
 // Translated from 009b5720 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1775,7 +1775,7 @@ pub fn hit_data_initialize_impact_data(
         }
     });
     reduce_damage(e, hit, 1);
-    hit_data_determine_outcome(e, hit);
+    e.call(0x009b_73d0, &args![hit]);
 }
 
 // Translated from 009b65d0 (decompiled, FalloutNV.exe 1.4.0.525)

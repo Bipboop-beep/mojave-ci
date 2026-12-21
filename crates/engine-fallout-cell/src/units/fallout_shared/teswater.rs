@@ -1746,8 +1746,8 @@ pub fn tes_water_system_update_placeable_water(
     for_each_list_item(e, group_list, |e, item| {
         let group: Ptr<PlaceableWaterGroup> = Ptr::new(item);
         if e.get(group, PlaceableWaterGroup::bRenderGroup) {
-            tes_water_system_update_water_shader_properties(e, this, group);
-            fn_004e3d60(e, this, group);
+            e.call(0x004e_3520, &args![this, group]);
+            e.call(0x004e_3d60, &args![this, group]);
         }
     });
 }
@@ -2170,7 +2170,7 @@ pub fn tes_water_system_update_lod_water(
     let lod_group = e.get(this, TESWaterSystem::pLODWaterGroup);
     if e.get(lod_group, PlaceableWaterGroup::bRenderGroup) {
         let lod_group = e.get(this, TESWaterSystem::pLODWaterGroup);
-        tes_water_system_update_water_shader_properties(e, this, lod_group);
+        e.call(0x004e_3520, &args![this, lod_group]);
     }
 }
 
@@ -2184,7 +2184,7 @@ pub fn tes_water_system_update_water_shader_properties(
 ) {
     let members = group.at(PlaceableWaterGroup::PlaceableWaterList).addr();
     for_each_list_item(e, members, |e, reference| {
-        tes_water_system_update_water_shader_properties_ov2(e, this, group, reference);
+        e.call(0x004e_3590, &args![this, group, reference]);
     });
 }
 
@@ -2483,7 +2483,7 @@ fn update_water_form_for_reference(e: &mut Engine, this: Ptr<TESWaterSystem>, re
     // The property's noise map: the system's shared one, or the form's own.
     if setting_flag(e, SETTING_USE_PER_WORLD_SPACE_NOISE) {
         if pointer_in_slot(e, noise_height_map) == 0 {
-            fn_004e45a0(e, this, noise_height_map);
+            e.call(0x004e_45a0, &args![this, noise_height_map]);
         }
     } else if pointer_in_slot(e, noise_height_map) == 0
         || e.call(0x004e_4640, &engine_core::args![water_form]).u8() != 0
@@ -3114,7 +3114,7 @@ pub fn tes_water_system_add_placeable_water_ov2(
                         );
                     }
                     joined_a_group = true;
-                    tes_water_system_update_water_shader_properties_ov2(e, this, group, reference);
+                    e.call(0x004e_3590, &args![this, group, reference]);
                     list_add_head(
                         e,
                         address_of(group, PlaceableWaterGroup::PlaceableWaterList),
@@ -3156,7 +3156,7 @@ pub fn tes_water_system_add_placeable_water_ov2(
             );
             let water_type = e.vcall(base_form, BASE_FORM_GET_WATER_FORM, &[]).u32();
             e.set(group, PlaceableWaterGroup::pWaterType, Ptr::new(water_type));
-            tes_water_system_update_water_shader_properties_ov2(e, this, group, reference);
+            e.call(0x004e_3590, &args![this, group, reference]);
             list_add_head(
                 e,
                 address_of(group, PlaceableWaterGroup::PlaceableWaterList),
@@ -3190,7 +3190,7 @@ pub fn tes_water_system_add_placeable_water_ov2(
             }
         }
         e.call(0x004e_65d0, &engine_core::args![this]);
-        tes_water_system_reset_stencil_bit_refs(e, this);
+        e.call(0x004e_5640, &args![this]);
         true
     })
 }
@@ -3428,7 +3428,7 @@ pub fn fn_004e5140(
             if e.call(LIST_IS_EMPTY, &args![groups]).bool()
                 && e.get(this, TESWaterSystem::pLODWaterGroup).is_null()
             {
-                fn_004e6620(e, this, true, false);
+                e.call(0x004e_6620, &args![this, true, false]);
             }
         }
         cursor = next;
@@ -3540,9 +3540,9 @@ pub fn tes_water_system_remove_placeable_water(
                             }
                         }
                         if e.call(LIST_IS_EMPTY, &args![groups]).bool() {
-                            fn_004e6620(e, this, true, false);
+                            e.call(0x004e_6620, &args![this, true, false]);
                         }
-                        tes_water_system_reset_stencil_bit_refs(e, this);
+                        e.call(0x004e_5640, &args![this]);
                         return true;
                     }
                     cursor = next;
@@ -4170,7 +4170,7 @@ pub fn fn_004e6620(
     }
     e.set_global(ACTIVE_WATER_GROUPS, 0u32);
     if !keep_visibility {
-        fn_004e6370(e, this, false, false, false);
+        e.call(0x004e_6370, &args![this, false, false, false]);
     }
     true
 }
@@ -5336,7 +5336,9 @@ pub fn tes_water_system_add_ripple(
             }
             let quad_size = setting_float(e, SETTING_WADING_WATER_QUAD_SIZE);
             let root = e.call(0x004e_7ff0, &[]).u32();
-            let geometry = fn_004e8160(e, this, group, root, quad_size);
+            let geometry = e
+                .call(0x004e_8160, &args![this, group, root, quad_size])
+                .u32();
             assign_slot(e, geometry_slot, geometry);
             e.with_stack(0x0c, |e, spot| {
                 let spot = spot.addr();
@@ -5435,7 +5437,8 @@ pub fn fn_004e8950(e: &mut Engine, this: Ptr<TESWaterSystem>) -> bool {
     }
     let group_list = this.at(TESWaterSystem::PlaceableWaterGroupList).addr();
     any_list_item(e, group_list, |e, group| {
-        fn_004e83e0(e, this.addr(), Ptr::new(group))
+        e.call(0x004e_83e0, &args![this.addr(), Ptr::<()>::new(group)])
+            .bool()
     })
 }
 
@@ -5474,7 +5477,7 @@ pub fn fn_004e8a00(e: &mut Engine, this: Ptr<TESWaterSystem>) {
         if e.call(LIST_IS_EMPTY, &args![actors]).bool() {
             return;
         }
-        if !fn_004e83e0(e, this.addr(), group) {
+        if !e.call(0x004e_83e0, &args![this.addr(), group]).bool() {
             return;
         }
         for_each_list_item(e, actors, |e, actor| {
@@ -5509,7 +5512,9 @@ fn update_wading_actor(
     if pointer_in_slot(e, geometry_slot) == 0 {
         let quad_size = setting_float(e, SETTING_WADING_WATER_QUAD_SIZE);
         let root = e.call(0x004e_7ff0, &[]).u32();
-        let geometry = fn_004e8160(e, this, group, root, quad_size);
+        let geometry = e
+            .call(0x004e_8160, &args![this, group, root, quad_size])
+            .u32();
         assign_slot(e, geometry_slot, geometry);
     }
     let plane = group.at(PlaceableWaterGroup::ReflectWaterPlane).addr();
@@ -5642,7 +5647,7 @@ pub fn tes_water_system_update_water_displacement_simulation(
     let stopped = e.call(RENDERED_TEXTURE_STOP, &args![height_map]).u32();
     e.call(RENDER_TARGET_SET, &args![6u32, stopped]);
     if e.global::<u8>(DISPLACEMENT_RENDER_FLAG) != 0 {
-        fn_004e9550(e, this);
+        e.call(0x004e_9550, &args![this]);
     }
     if !e.call(0x004e_9510, &[]).bool() {
         e.call(RENDER_TARGET_RESET, &[]);
@@ -5988,7 +5993,7 @@ pub fn fn_004e9550(e: &mut Engine, this: Ptr<TESWaterSystem>) {
         });
 
         e.call(CULLING_PROCESS_SET_CAMERA, &args![culling, 0u32]);
-        fn_004e9ce0(e, 0, 0);
+        e.call(0x004e_9ce0, &args![0u32, 0u8]);
         e.set_global(WADING_RENDER_ACTIVE_FLAG, 0u8);
         e.call(CULLING_PROCESS_DESTRUCT, &args![culling]);
         e.call(CAMERA_DESTRUCT, &args![camera]);
@@ -6995,7 +7000,10 @@ fn submit_reflection_plane(e: &mut Engine, this: u32, plane: u32, last: f32) {
             &args![vector, normal_x, normal_y, normal_z, last],
         );
         let words: Vec<f32> = (0..4).map(|i| e.mem.f32(vector + 4 * i)).collect();
-        fn_004ecef0(e, this, words[0], words[1], words[2], words[3], 0);
+        e.call(
+            0x004e_cef0,
+            &args![this, words[0], words[1], words[2], words[3], 0u32],
+        );
     });
 }
 
@@ -8084,7 +8092,10 @@ pub fn fn_004ed3e0(e: &mut Engine, this: Ptr<PlaceableWaterGroup>) {
     assign_slot(e, address_of(this, PlaceableWaterGroup::spDepthSorter), 0);
     let tes = e.global::<u32>(TES_POINTER);
     let system = e.call(TES_GET_WATER_SYSTEM, &args![tes]).u32();
-    fn_004e58a0(e, Ptr::new(system), this, 1, 0);
+    e.call(
+        0x004e_58a0,
+        &args![Ptr::<()>::new(system), this, 1u32, 0u32],
+    );
     let water_type = e.get(this, PlaceableWaterGroup::pWaterType);
     if !water_type.is_null() {
         let form: Ptr<TESWaterForm> = Ptr::new(water_type.addr());

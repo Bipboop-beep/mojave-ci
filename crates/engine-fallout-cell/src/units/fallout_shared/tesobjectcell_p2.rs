@@ -2261,7 +2261,7 @@ pub fn tes_object_cell_perform_cell_node_attach(
         || (node.addr() != e.call(0x0054_97a0, &engine_core::args![this]).u32()
             && e.vcall(node.addr(), NODE_SLOT_14, &args![]).u32() == 0)
     {
-        fn_0054a070(e, this, reference, 1, 0);
+        e.call(0x0054_a070, &args![this, reference, 1u8, 0u8]);
     }
     let node_3d = e
         .vcall(reference.addr(), REFERENCE_SLOT_GET_3D, &args![])
@@ -2672,7 +2672,12 @@ fn place_loaded_3d(
         if key != 0 && !check_bounds {
             e.call(SCRAP_MAP_SET, &args![scrap_map, key, 1u32]);
             let node = slot_get(e, node_slot);
-            placed = fn_005497c0(e, this, reference, node, key, found_out, check_bounds);
+            placed = e
+                .call(
+                    0x0054_97c0,
+                    &args![this, reference, node, key, found_out, check_bounds],
+                )
+                .bool();
             if !placed {
                 let owner = reference_extra_list(e, Ptr::new(key));
                 let mut cursor = e.call(EXTRA_LIST_GET_LINK_LIST, &args![owner]).u32();
@@ -2686,15 +2691,12 @@ fn place_loaded_3d(
                         if linked != 0 {
                             e.call(SCRAP_MAP_SET, &args![scrap_map, linked, 1u32]);
                             let node = slot_get(e, node_slot);
-                            placed = fn_005497c0(
-                                e,
-                                this,
-                                reference,
-                                node,
-                                linked,
-                                found_out,
-                                check_bounds,
-                            );
+                            placed = e
+                                .call(
+                                    0x0054_97c0,
+                                    &args![this, reference, node, linked, found_out, check_bounds],
+                                )
+                                .bool();
                         }
                         if !placed {
                             let list = reference_extra_list(e, Ptr::new(item));
@@ -2702,15 +2704,19 @@ fn place_loaded_3d(
                                 e.call(EXTRA_LIST_GET_LINKED_KEY, &args![list, 1u32]).u32();
                             if linked != 0 {
                                 let node = slot_get(e, node_slot);
-                                placed = fn_005497c0(
-                                    e,
-                                    this,
-                                    reference,
-                                    node,
-                                    linked,
-                                    found_out,
-                                    check_bounds,
-                                );
+                                placed = e
+                                    .call(
+                                        0x0054_97c0,
+                                        &args![
+                                            this,
+                                            reference,
+                                            node,
+                                            linked,
+                                            found_out,
+                                            check_bounds
+                                        ],
+                                    )
+                                    .bool();
                                 e.call(SCRAP_MAP_SET, &args![scrap_map, linked, 1u32]);
                             }
                         }
@@ -2842,7 +2848,12 @@ fn walk_room_entry(
     let room = slot_get(e, slot);
     if e.vcall(room, ROOM_NODE_SLOT_CHILDREN, &args![]).u32() != 0 {
         let node = slot_get(e, w.node_slot);
-        if fn_005497c0(e, this, reference, node, key, w.found_out, w.check_bounds) {
+        if e.call(
+            0x0054_97c0,
+            &args![this, reference, node, key, w.found_out, w.check_bounds],
+        )
+        .bool()
+        {
             *placed = true;
             return;
         }

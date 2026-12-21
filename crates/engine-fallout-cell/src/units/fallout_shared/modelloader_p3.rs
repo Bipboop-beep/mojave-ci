@@ -1883,7 +1883,7 @@ pub fn model_loader_queue_face_gen_file(
     flag: u32,
 ) {
     e.with_stack(4, |e, loaded| {
-        let found = fn_004483a0(e, this, name);
+        let found = e.call(0x0044_83a0, &args![this, name]).u32();
         e.call(LOADED_FILE_POINTER_CONSTRUCT, &args![loaded, found]);
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, loaded)) == 0 {
             let block = allocate_task_block(e);

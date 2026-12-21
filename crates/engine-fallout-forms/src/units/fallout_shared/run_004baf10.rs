@@ -564,7 +564,10 @@ fn render_mask(e: &mut Engine, this: u32, ebp: u32) {
     let camera = pointer_get(e, at(ebp, POINTER_E));
     e.vcall(second_node, 0xdc, &args![camera, 1u32]);
     let second_node = pointer_get(e, at(ebp, POINTER_B));
-    fn_004bc1f0(e, Ptr::new(second_node), 0.0, 0.0, 1.0);
+    e.call(
+        0x004b_c1f0,
+        &args![Ptr::<()>::new(second_node), 0.0f32, 0.0f32, 1.0f32],
+    );
     let rotation = |e: &mut Engine, slot: i32, target: i32| {
         let scratch = at(ebp, slot);
         e.call(ROTATION_CONSTRUCT, &args![scratch, 0u32, 0u32, 0u32]);

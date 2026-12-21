@@ -318,7 +318,7 @@ pub fn magic_projectile_magic_projectile(
         let cell = e.call(REFERENCE_CELL_008D6F30, &args![reference]).u32();
         e.call(SET_CELL_00930700, &args![base, cell]);
     }
-    let dummy = magic_projectile_get_dummy_object_reference(e);
+    let dummy = e.call(0x0081_e310, &args![]).u32();
     e.call(SET_OBJECT_REFERENCE, &args![base, dummy]);
     this
 }

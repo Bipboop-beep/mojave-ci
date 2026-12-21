@@ -445,9 +445,12 @@ pub fn bgs_ragdoll_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     let count = u32::from(e.mem.u16(d + 2));
                     e.call(ARRAY_SET_SIZE_005EF010, &args![base + 0xc0, count, 1u32]);
                     let count = u32::from(e.mem.u16(d + 4));
-                    fn_005ef1f0(e, Ptr::new(base + 0xe4), count, 1);
+                    e.call(0x005e_f1f0, &args![Ptr::<()>::new(base + 0xe4), count, 1u8]);
                     let count = u32::from(e.mem.u16(d + 6));
-                    fn_005ef3d0(e, Ptr::new(base + 0x108), count, 1);
+                    e.call(
+                        0x005e_f3d0,
+                        &args![Ptr::<()>::new(base + 0x108), count, 1u8],
+                    );
                     for (index, offset) in [0x40u32, 0x90, 0xd0, 0xf4, 0x118].iter().enumerate() {
                         let byte = e.mem.u8(d + 8 + index as u32);
                         e.mem.set_u8(base + offset, byte);

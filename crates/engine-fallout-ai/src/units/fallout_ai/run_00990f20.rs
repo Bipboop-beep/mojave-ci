@@ -407,7 +407,7 @@ pub fn fn_00991600(e: &mut Engine, this: Ptr<CombatManager>, skip_member_pass: u
             index += 1;
         }
     }
-    fn_00991770(e, this);
+    e.call(0x0099_1770, &args![this]);
 }
 
 // Translated from 00991770 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -871,7 +871,7 @@ pub fn fn_007887a0(e: &mut Engine, this: Ptr<LoadingMenu>) {
     let audio = audio_instance(e);
     e.call(AUDIO_FADE, &args![audio, 1000u32]);
     e.mem.set_u8(INITIAL_LOAD, 0);
-    fn_0078a940(e, this);
+    e.call(0x0078_a940, &args![this]);
     let slide_sound = this.addr() + SLIDE_SOUND;
     let initial_sound = this.addr() + INITIAL_SLIDE_SOUND;
     e.call(SOUND_STOP, &args![slide_sound]);
@@ -1263,12 +1263,12 @@ pub fn loading_menu_create_impl(e: &mut Engine, this: Ptr<LoadingMenu>, location
             let property = slide_property(e, slide_two, false);
             e.set(this, LoadingMenu::pSlide2TSP, Ptr::new(property));
         }
-        loading_menu_make_load_screen_list(e, this);
+        e.call(0x0078_a5a0, &args![this]);
         if e.mem.u8(INITIAL_LOAD) == 0 {
-            fn_0078a280(e, this, 0);
-            fn_0078a9f0(e, this);
-            fn_0078a3e0(e, this, 0);
-            fn_0078abd0(e, this);
+            e.call(0x0078_a280, &args![this, 0u32]);
+            e.call(0x0078_a9f0, &args![this]);
+            e.call(0x0078_a3e0, &args![this, 0u32]);
+            e.call(0x0078_abd0, &args![this]);
         }
         let slide_scale: f32 = e.global(SLIDE_SCALE);
         let node = model_of(e, model_tile);
@@ -1448,7 +1448,7 @@ pub fn loading_menu_update(e: &mut Engine, this: Ptr<LoadingMenu>) {
                 e.call(SLEEP_TICK, &args![5u32]);
             }
             let slide = e.get(this, LoadingMenu::pSlide1TSP).addr();
-            fn_0078a3e0(e, this, slide);
+            e.call(0x0078_a3e0, &args![this, slide]);
         }
         if e.get(this, LoadingMenu::uiFadeInComplete) == 0 && flag(e, this, 4) {
             e.call(FADE_STEP, &args![this]);
@@ -1489,16 +1489,16 @@ fn swap_load_screen(e: &mut Engine, this: Ptr<LoadingMenu>) {
             if value == e.global::<f64>(ZERO) && !xui_is_up(e) {
                 let tip = tile(e, this, SLOT_TIP_A);
                 if !flag(e, this, 3) || e.call(TILE_IS_TRUE, &args![tip, 0xfa3u32]).bool() {
-                    fn_0078a280(e, this, 0);
+                    e.call(0x0078_a280, &args![this, 0u32]);
                 }
             }
         }
-        fn_0078a9f0(e, this);
-        fn_0078a3e0(e, this, 0);
+        e.call(0x0078_a9f0, &args![this]);
+        e.call(0x0078_a3e0, &args![this, 0u32]);
         let sequence = e.call(TILE_SEQUENCE, &args![model_tile]).u32();
         let target = e.call(TILE_TARGET, &args![model_tile]).u32();
         e.call(TILE_SEQUENCE_CALL, &args![target, sequence, 0.0f32]);
-        fn_0078abd0(e, this);
+        e.call(0x0078_abd0, &args![this]);
         let next = e.get(this, LoadingMenu::pNextLoadScreen).addr();
         if e.mem.u8(INITIAL_LOAD) != 0 && next == load_screens(this) {
             set_flag(e, this, 0, 1);
@@ -1513,7 +1513,7 @@ fn swap_load_screen(e: &mut Engine, this: Ptr<LoadingMenu>) {
     }
     let time = now(e);
     e.set(this, LoadingMenu::uiNextBackgroundSwap, time);
-    fn_0078a1c0(e, this, 1);
+    e.call(0x0078_a1c0, &args![this, 1u32]);
     let sequence = if flag(e, this, 1) {
         SEQUENCE_ODD
     } else {
@@ -1728,7 +1728,7 @@ pub fn loading_menu_make_load_screen_list(e: &mut Engine, this: Ptr<LoadingMenu>
         0x0082_56d0,
         leaf::both_words_zero(e, load_screens(this))
     ) {
-        fn_0078a940(e, this);
+        e.call(0x0078_a940, &args![this]);
         cleared = true;
     }
     let overlay = xui_is_up(e) || overlay_active(e);
@@ -1795,8 +1795,8 @@ pub fn loading_menu_make_load_screen_list(e: &mut Engine, this: Ptr<LoadingMenu>
     if cleared {
         let model_tile = tile(e, this, SLOT_MODEL);
         if !e.call(0x0078_a1f0, &engine_core::args![model_tile]).bool() {
-            fn_0078a3e0(e, this, 0);
-            fn_0078abd0(e, this);
+            e.call(0x0078_a3e0, &args![this, 0u32]);
+            e.call(0x0078_abd0, &args![this]);
         }
     }
     set_flag(e, this, 7, 1);
@@ -1804,7 +1804,7 @@ pub fn loading_menu_make_load_screen_list(e: &mut Engine, this: Ptr<LoadingMenu>
     e.set(this, LoadingMenu::pCurrentLoadScreen, Ptr::new(first));
     e.call(CALC_FACES, &args![this]);
     let current = e.get(this, LoadingMenu::pCurrentLoadScreen).addr();
-    fn_0078b3f0(e, this, current, 1);
+    e.call(0x0078_b3f0, &args![this, current, 1u8]);
 }
 
 /// Whether `MakeLoadScreenList`'s second pass (without the location) is held
@@ -2853,9 +2853,9 @@ pub fn fn_0078cc50(e: &mut Engine, this: Ptr<LoadingMenu>) {
         let remaining = end.wrapping_sub(ticks);
         let duration: f32 = e.global(FADE_DURATION);
         let value = (x87_step(1.0) - x87_step(remaining as f64) / duration as f64).single();
-        fn_0078ce10(e, this, menu_tile, value);
+        e.call(0x0078_ce10, &args![this, menu_tile, value]);
     } else {
-        fn_0078ce10(e, this, menu_tile, 1.0);
+        e.call(0x0078_ce10, &args![this, menu_tile, 1.0f32]);
         set_flag(e, this, 4, 0);
         let count = e.get(this, LoadingMenu::m_SlideCount);
         e.set(this, LoadingMenu::m_SlideCount, count.wrapping_add(1));
@@ -2889,7 +2889,7 @@ pub fn fn_0078ce10(e: &mut Engine, this: Ptr<LoadingMenu>, item: u32, value: f32
     let mut value = e.call(FLOAT_MAX, &args![value, 0.0f32]).f32();
     if e.vcall(item, TILE_TYPE_SLOT, &args![]).u32() == MODEL_TILE_TYPE {
         let model = model_of(e, item);
-        fn_0078cf10(e, this, model, value);
+        e.call(0x0078_cf10, &args![this, model, value]);
         return;
     }
     if item == tile(e, this, SLOT_FADE_IMAGE) {
@@ -2905,7 +2905,7 @@ pub fn fn_0078ce10(e: &mut Engine, this: Ptr<LoadingMenu>, item: u32, value: f32
         while e.mem.u32(iterator.addr()) != 0 {
             let element = e.call(POINTER_LIST_STEP, &args![list, iterator]).u32();
             let child = e.mem.u32(element);
-            fn_0078ce10(e, this, child, value);
+            e.call(0x0078_ce10, &args![this, child, value]);
         }
     });
 }
@@ -2923,7 +2923,7 @@ pub fn fn_0078cf10(e: &mut Engine, _this: Ptr<LoadingMenu>, node: u32, value: f3
     let mut index = 0u32;
     while children != 0 && index < e.call(NODE_CHILD_COUNT, &args![children]).u32() {
         let child = e.call(NODE_CHILD_AT, &args![children, index]).u32();
-        fn_0078cf10(e, _this, child, value);
+        e.call(0x0078_cf10, &args![_this, child, value]);
         index += 1;
     }
     if e.vcall(node, HAS_PROPERTY_SLOT, &args![]).u32() != 0 {
@@ -3235,8 +3235,8 @@ pub fn loading_menu_thread_thread_proc(e: &mut Engine, this: Ptr<LoadingMenuThre
             next_round = now(e).wrapping_add(0x32);
         }
         let menu = Ptr::<LoadingMenu>::new(e.mem.u32(MENU_INSTANCE));
-        loading_menu_update(e, menu);
-        loading_menu_show_changes(e);
+        e.call(0x0078_9820, &args![menu]);
+        e.call(0x0078_d080, &args![]);
     }
 }
 
