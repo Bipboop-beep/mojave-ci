@@ -19,6 +19,7 @@
 use super::actor::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The global `PlayerCharacter *` (`thePlayer`).
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
@@ -13402,10 +13403,12 @@ fn hit_me_limb_damage(e: &mut Engine, s: &mut HitMe) {
                 s.limb = e.call(BODY_PART_LIMB_NUMBER, &args![part]).u8() as i8 as i32;
                 if s.limb >= 0 && s.limb < 0x4d {
                     let percent = e.call(BODY_PART_PERCENT, &args![part]).u8();
-                    let share = f64::from(percent) * e.global::<f64>(ONE_HUNDREDTH);
+                    let share =
+                        (x87_step(f64::from(percent)) * e.global::<f64>(ONE_HUNDREDTH)).value();
                     let maximum = e.vcall(this.addr() + 0xa4, 0x00, &args![0x10u32]).i32();
-                    let damage = (s.health as f64 / (maximum as f64 * share)
-                        * e.global::<f64>(HUNDRED)) as f32;
+                    let damage = (x87_step(s.health as f64) / (x87_step(maximum as f64) * share)
+                        * e.global::<f64>(HUNDRED))
+                    .single();
                     let weapon = s.weapon(e);
                     let selected = if weapon != 0 {
                         weapon

@@ -8,6 +8,7 @@ use crate::units::havok_sdk::hkgeometryprocessing::{
     refined_inverse_length, rotate_c9, rotate_d2, store_vec4, sub4, sum3, test_parity_even,
     x87_to_float, Vec4, X87, X87_SQRT,
 };
+use engine_core::x87::x87_step;
 
 /// `hkgpConvexHull` functions (all `thiscall` on the hull, a local of 0x14 bytes): the
 /// constructor (`00d76ca0`), `BuildConfig`'s constructor (`00d74d40`, on a local of 0x10
@@ -1574,9 +1575,11 @@ pub fn get_is_box_geometry(
         let half_double = e.mem.f64(HALF_AS_DOUBLE);
         for axis in 0..3u32 {
             let (minimum, maximum) = bound(e, axis);
-            extents[axis as usize] = x87_to_float(float_to_x87(maximum) - float_to_x87(minimum));
-            centre[axis as usize] =
-                x87_to_float((float_to_x87(minimum) + float_to_x87(maximum)) * half_double);
+            extents[axis as usize] =
+                x87_to_float((x87_step(float_to_x87(maximum)) - float_to_x87(minimum)).value());
+            centre[axis as usize] = x87_to_float(
+                ((x87_step(float_to_x87(minimum)) + float_to_x87(maximum)) * half_double).value(),
+            );
         }
         store_vec4(e, half_extents, mul4([half; 4], extents));
         let minus_one = e.mem.f32(MINUS_ONE_FLOAT);

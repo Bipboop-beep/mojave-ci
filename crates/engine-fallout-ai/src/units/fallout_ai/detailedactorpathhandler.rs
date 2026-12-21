@@ -4071,7 +4071,8 @@ fn add_avoid_nodes(e: &mut Engine, this: Ptr<H>, nodes: u32, block: Ptr) {
             )
             .u32();
         let distance = e.call(POINT_LENGTH, &args![offset]).f64() as f32;
-        let reach = e.call(ACTOR_GET_RADIUS, &args![other]).f64() + own_radius as f64;
+        let reach =
+            (x87_step(e.call(ACTOR_GET_RADIUS, &args![other]).f64()) + own_radius as f64).value();
         if (distance as f64) < reach {
             near_factor = fld(e, AVOID_RADIUS_WALK);
         }
@@ -4763,11 +4764,14 @@ fn avoid_node_radius(
     let small = kind == 4 || e.vcall(other, ACTOR_SLOT_214, &[]).u32() == 9;
     let radius = e.call(ACTOR_GET_RADIUS, &args![other]).f64();
     if small {
-        ((radius * double(e, HALF) * multiplier as f64) as f32, 0)
+        (
+            (x87_step(radius) * double(e, HALF) * multiplier as f64).single(),
+            0,
+        )
     } else {
-        let scaled = radius * multiplier as f64;
+        let scaled = (x87_step(radius) * multiplier as f64).value();
         let scaled = match factor {
-            Some(factor) => scaled * factor as f64,
+            Some(factor) => (x87_step(scaled) * factor as f64).value(),
             None => scaled,
         };
         (scaled as f32, 2)

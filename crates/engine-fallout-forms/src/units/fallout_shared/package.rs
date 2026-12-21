@@ -55,6 +55,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `operator new(size)`.
 const OPERATOR_NEW: u32 = 0x0040_1000;
@@ -2324,7 +2325,7 @@ pub fn fn_00676280(e: &mut Engine, this: Ptr<TESPackage>, actor: Object) -> i32 
                         let smaller = e.call(FLOAT_MIN, &args![x, y]).f32();
                         let smallest = e.call(FLOAT_MIN, &args![smaller, z]).f32();
                         let half: f64 = e.global(HALF);
-                        let radius = (smallest as f64 * half) as f32;
+                        let radius = (x87_step(smallest as f64) * half).single();
                         radius as i64 as i32
                     })
                 });

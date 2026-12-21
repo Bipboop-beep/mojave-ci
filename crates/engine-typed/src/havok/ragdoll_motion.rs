@@ -1677,10 +1677,12 @@ fn splat(value: f32) -> Lanes {
 fn store_scaled_counters(e: &mut Engine, controller: u32, settings: u32) {
     let factor: f64 = e.global(0x0102_90b0);
     let first = e.mem.u32(settings + 0x38);
-    let first = engine_core::x87::fistp_chop64(factor * fild_unsigned(e, first));
+    let first =
+        engine_core::x87::fistp_chop64((x87_step(factor) * fild_unsigned(e, first)).value());
     e.mem.set_u32(controller + 0x29c, low_counter_word(first));
     let second = e.mem.u32(settings + 0x3c);
-    let second = engine_core::x87::fistp_chop64(factor * fild_unsigned(e, second));
+    let second =
+        engine_core::x87::fistp_chop64((x87_step(factor) * fild_unsigned(e, second)).value());
     e.mem.set_u32(controller + 0x298, low_counter_word(second));
 }
 

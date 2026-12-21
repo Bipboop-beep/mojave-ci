@@ -68,6 +68,7 @@ use crate::{
 };
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_mul_store32, x87_quiet, x87_quiet_bits,
     x87_store32, x87_sub,
@@ -781,7 +782,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 crate::ai::records::set_player_character_f_counter_attack_timer(
                     e,
                     crate::word_as(this),
-                    crate::word_as(narrow(counter_timer - delta as f64))
+                    crate::word_as(narrow((x87_step(counter_timer) - delta as f64).value()))
                 )
             );
         }
@@ -922,7 +923,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             let actor_timer = e.mem.f32(this.wrapping_add(F_ACTION_TIMER));
             e.mem.set_f32(
                 this.wrapping_add(F_ACTION_TIMER),
-                narrow(actor_timer as f64 - elapsed),
+                narrow((x87_step(actor_timer as f64) - elapsed).value()),
             );
         } else {
             e.mem.set_u32(this.wrapping_add(F_ACTION_VALUE), 0);
@@ -2566,9 +2567,9 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
         }
         if typed_call!(FAMILY, 0x004b_71d0, readers::platform_swap(e)) {
             let divisor: f64 = e.mem.f64(AXIS_DIVISOR);
-            let mut stick_x = narrow(axis_a as f64 / divisor); // -0x224
-            let mut stick_y = narrow(axis_b as f64 / divisor); // -0x228
-            let mut stick_z = narrow(axis_c as f64 / divisor); // -0x22c
+            let mut stick_x = narrow((x87_step(axis_a as f64) / divisor).value()); // -0x224
+            let mut stick_y = narrow((x87_step(axis_b as f64) / divisor).value()); // -0x228
+            let mut stick_z = narrow((x87_step(axis_c as f64) / divisor).value()); // -0x22c
             if e.call(0x008a_7570, &args![this]).u32() == 0xb {
                 stick_x = 0.0;
                 stick_y = 0.0;
@@ -2760,7 +2761,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 crate::ai::actor_p3::actor_get_current_speed(e, crate::word_as(this))
             ));
             let move_speed: f32 = e.mem.f32(MOVE_SPEED);
-            let step = narrow(speed * move_speed as f64);
+            let step = narrow((x87_step(speed) * move_speed as f64).value());
             typed_call!(
                 pathing::FAMILY,
                 0x0043_9180,
@@ -4277,9 +4278,9 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 let mut at = read_floats(e, position_copy);
                 let z: f64 = e.mem.f64(MARKER_OFFSET_Z);
                 let xy: f64 = e.mem.f64(MARKER_OFFSET_XY);
-                at[2] = narrow(at[2] as f64 + z);
-                at[1] = narrow(at[1] as f64 + xy);
-                at[0] = narrow(at[0] as f64 + xy);
+                at[2] = narrow((x87_step(at[2] as f64) + z).value());
+                at[1] = narrow((x87_step(at[1] as f64) + xy).value());
+                at[0] = narrow((x87_step(at[0] as f64) + xy).value());
                 let marker_position = local(frame, -0x3b4);
                 for (i, value) in (0u32..).zip(at.iter()) {
                     e.mem.set_f32(marker_position.wrapping_add(4 * i), *value);
@@ -4553,7 +4554,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     crate::ai::methods::playercharacter_set_f_time_since_last_ammo_regen_tick(
                         e,
                         crate::word_as(this),
-                        crate::word_as(narrow(regen - elapsed))
+                        crate::word_as(narrow((x87_step(regen) - elapsed).value()))
                     )
                 );
                 let process = process_of(e, this);

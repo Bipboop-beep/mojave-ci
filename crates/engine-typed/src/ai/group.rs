@@ -971,7 +971,7 @@ pub fn build_doors(e: &mut Engine, group: Ptr) {
             let actor = typed_call!(super::FAMILY, 0x0090_3600, super::methods::highprocess_query_offset(e, group, i));
             world_location(e, Ptr::new(actor), location);
             let distance = f64::from(engine_core::typed_call!(crate::forms::FAMILY, 0x00527a80, crate::forms::forms_016::bgs_world_location_get_distance(e, crate::word_as(centre), crate::word_as(location))));
-            if distance < outer * outer {
+            if distance < (x87_step(outer) * outer).value() {
                 continue;
             }
             let radius = e.mem.f32(small.addr());

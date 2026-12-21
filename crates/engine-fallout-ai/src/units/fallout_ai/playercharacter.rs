@@ -20,6 +20,7 @@
 use crate::prelude::*;
 use crate::types::{BSSimpleArray, BSSimpleList, NiPoint3};
 use crate::units::fallout_ai::actor::Actor;
+use engine_core::x87::x87_step;
 
 /// `operator new` (cdecl, size).
 pub(crate) const OPERATOR_NEW: u32 = 0x0040_1000;
@@ -3627,7 +3628,7 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
             let counter_timer = e.call(0x0094_43a0, &args![this]).f64();
             e.call(
                 0x0094_4380,
-                &args![this, (counter_timer - delta as f64) as f32],
+                &args![this, (x87_step(counter_timer) - delta as f64).single()],
             );
         }
         let has_perk = e
@@ -3716,7 +3717,7 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
             e.set(
                 this.cast::<Actor>(),
                 Actor::fTimeronAction,
-                (actor_timer as f64 - elapsed) as f32,
+                (x87_step(actor_timer as f64) - elapsed).single(),
             );
         } else {
             e.set(this.cast::<Actor>(), Actor::iActionValue, 0);
@@ -4721,9 +4722,9 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
         }
         if e.call(0x004b_71d0, &args![]).bool() {
             let divisor: f64 = e.global(AXIS_DIVISOR);
-            let mut stick_x = (axis_a as f64 / divisor) as f32; // -0x224
-            let mut stick_y = (axis_b as f64 / divisor) as f32; // -0x228
-            let mut stick_z = (axis_c as f64 / divisor) as f32; // -0x22c
+            let mut stick_x = (x87_step(axis_a as f64) / divisor).single(); // -0x224
+            let mut stick_y = (x87_step(axis_b as f64) / divisor).single(); // -0x228
+            let mut stick_z = (x87_step(axis_c as f64) / divisor).single(); // -0x22c
             if e.call(0x008a_7570, &args![this]).u32() == 0xb {
                 stick_x = 0.0;
                 stick_y = 0.0;
@@ -4847,7 +4848,7 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
             e.set_global(LOOK_SPEED_011A3B40, (look_axis * look_scale) as f32);
             let speed = e.call(0x008a_0b10, &args![this]).f64();
             let move_speed: f32 = e.global(MOVE_SPEED_011A3B3C);
-            let step = (speed * move_speed as f64) as f32;
+            let step = (x87_step(speed) * move_speed as f64).single();
             e.call(0x0043_9180, &args![stick, step]);
             if e.call(0x0050_d4a0, &args![this]).bool() {
                 let turn = local(frame, -0x298);
@@ -5709,9 +5710,9 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
                 let mut at = read_floats(e, position_copy);
                 let z: f64 = e.global(MARKER_OFFSET_Z);
                 let xy: f64 = e.global(MARKER_OFFSET_XY);
-                at[2] = (at[2] as f64 + z) as f32;
-                at[1] = (at[1] as f64 + xy) as f32;
-                at[0] = (at[0] as f64 + xy) as f32;
+                at[2] = (x87_step(at[2] as f64) + z).single();
+                at[1] = (x87_step(at[1] as f64) + xy).single();
+                at[0] = (x87_step(at[0] as f64) + xy).single();
                 let marker_position = local(frame, -0x3b4);
                 for (i, value) in at.iter().enumerate() {
                     e.mem.set_f32(marker_position + 4 * i as u32, *value);
@@ -5870,7 +5871,10 @@ fn update_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32, frame
             if rate > zero {
                 let regen = e.call(0x0094_4300, &args![this]).f64();
                 let elapsed = e.call(0x0084_d030, &args![GAME_TIMER]).f64();
-                e.call(0x0094_42e0, &args![this, (regen - elapsed) as f32]);
+                e.call(
+                    0x0094_42e0,
+                    &args![this, (x87_step(regen) - elapsed).single()],
+                );
                 let process = process_of(e, this);
                 let list = e.vcall(process, 0x14c, &args![]).u32();
                 if list != 0 {

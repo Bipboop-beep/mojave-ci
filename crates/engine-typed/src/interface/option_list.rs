@@ -1,6 +1,7 @@
 //! Navigation and layout of character creation options.
 use super::FAMILY;
 use crate::{dispatch, scene};
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, typed::leaf, typed_call, AbiFn, Engine, Ptr};
 
 fn visit_options(e: &mut Engine, list: u32, mut visit: impl FnMut(&mut Engine, u32)) {
@@ -68,8 +69,8 @@ pub fn scroll_options(e: &mut Engine, list: u32, lines: i32) {
     visit_options(e, list, |e, item| {
         let tile = e.mem.u32(item);
         let y = trait_value(e, tile, 0xfa2);
-        let offset = f64::from(lines) * f64::from(e.mem.f32(stride));
-        let position = (offset + f64::from(y)) as f32;
+        let offset = (x87_step(f64::from(lines)) * f64::from(e.mem.f32(stride))).value();
+        let position = (x87_step(offset) + f64::from(y)).single();
         typed_call!(
             dispatch::FAMILY,
             0x00a0_12d0,

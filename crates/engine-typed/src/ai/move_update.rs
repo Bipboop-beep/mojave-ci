@@ -1,5 +1,6 @@
 //! Combat procedure move update: path creation, cover search, arrival and hiding.
 
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, typed::leaf, typed_call, x87::x87_store32, AbiFn, Engine, Ptr};
 
 const DESTINATION: u32 = 0x14;
@@ -248,8 +249,10 @@ fn add_firing_z_offset(e: &mut Engine, f: &MoveFrame) {
         )
     ));
     let z = f64::from(e.mem.f32(t + LOOK_AT_Z));
-    e.mem
-        .set_f32(t + LOOK_AT_Z, f32::from_bits(x87_store32(offset + z)));
+    e.mem.set_f32(
+        t + LOOK_AT_Z,
+        f32::from_bits(x87_store32((x87_step(offset) + z).value())),
+    );
 }
 
 fn update_path_failed(e: &mut Engine, f: &MoveFrame) {
@@ -573,7 +576,9 @@ fn update_follow_target(e: &mut Engine, f: &MoveFrame) -> bool {
 fn squared_setting(e: &mut Engine, setting: u32) -> f32 {
     let first = setting_float(e, setting);
     let second = setting_float(e, setting);
-    f32::from_bits(x87_store32(f64::from(first) * f64::from(second)))
+    f32::from_bits(x87_store32(
+        (x87_step(f64::from(first)) * f64::from(second)).value(),
+    ))
 }
 
 fn update_cover_search(e: &mut Engine, f: &MoveFrame) -> bool {
@@ -660,8 +665,9 @@ fn update_cover_search(e: &mut Engine, f: &MoveFrame) -> bool {
         );
         let maximum = e.global::<f64>(MAX_SEARCH_LENGTH);
 
-        if f64::from(total) + f64::from(length) > maximum {
-            let remaining = f32::from_bits(x87_store32(maximum - f64::from(total)));
+        if (x87_step(f64::from(total)) + f64::from(length)).value() > maximum {
+            let remaining =
+                f32::from_bits(x87_store32((x87_step(maximum) - f64::from(total)).value()));
             typed_call!(
                 crate::pathing::FAMILY,
                 0x0043_9180,
@@ -684,7 +690,9 @@ fn update_cover_search(e: &mut Engine, f: &MoveFrame) -> bool {
             }
             done = true;
         }
-        total = f32::from_bits(x87_store32(f64::from(total) + f64::from(length)));
+        total = f32::from_bits(x87_store32(
+            (x87_step(f64::from(total)) + f64::from(length)).value(),
+        ));
         for i in 0..3 {
             let word = e.mem.u32(next + i * 4);
             e.mem.set_u32(current + i * 4, word);
@@ -842,7 +850,7 @@ fn update_arrival(e: &mut Engine, f: &MoveFrame) {
         let first = setting_float(e, DESTINATION_SIGHT_RANGE);
         let second = setting_float(e, DESTINATION_SIGHT_RANGE);
 
-        if (f64::from(first) * f64::from(second)) > distance {
+        if ((x87_step(f64::from(first)) * f64::from(second)).value()) > distance {
             let pathing = f.local(0x15c);
             e.call(
                 PATHING_LOCATION_NEW_FROM_POINT,
@@ -1037,7 +1045,9 @@ fn update_hiding(e: &mut Engine, f: &MoveFrame) {
             0x006a_7f50,
             crate::pathing::search::first_float(e, crate::word_as(t + HIDING_TIMER))
         );
-        let limit = f32::from_bits(x87_store32(started + e.global::<f64>(ONE_DOUBLE)));
+        let limit = f32::from_bits(x87_store32(
+            (x87_step(started) + e.global::<f64>(ONE_DOUBLE)).value(),
+        ));
         let now = f64::from(typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_5dd0,

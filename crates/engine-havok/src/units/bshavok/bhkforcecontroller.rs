@@ -10,6 +10,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use super::bhkentity::{aligned_allocate, enter_scope, MEMORY_MANAGER};
 
@@ -187,7 +188,7 @@ fn force_vector(
     let source = e.mem.u32(holder + 8);
     let scaled = (f64::from(factor) * f64::from(magnitude)) as f32;
     let speed_source = x87_quiet(e.mem.f32(source + 0x194));
-    let speed = (f64::from(speed_source) * e.mem.f64(SPEED_FACTOR)) as f32;
+    let speed = (x87_step(f64::from(speed_source)) * e.mem.f64(SPEED_FACTOR)).single();
     let mut out = [0.0; 4];
     for (lane, value) in input.iter().enumerate() {
         out[lane] = scaled_vector(scaled, speed, *value);

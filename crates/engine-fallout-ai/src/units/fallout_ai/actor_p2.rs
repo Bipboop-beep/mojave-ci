@@ -37,6 +37,7 @@
 use super::actor::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// Returns the actor's flag word (`00884990` copies bit `0x800` into
 /// `bSwimming`; `004997b0`, `00884750` and the follow code test other bits).
@@ -3853,7 +3854,7 @@ fn drowning_step(e: &mut Engine, f: &UpdateFrame, breath_time: f32) {
     let step = e
         .call(UPDATE_STEP_SETTING, &args![UPDATE_STEP_OBJECT])
         .f64();
-    let mut remaining = (timer as f64 - step) as f32;
+    let mut remaining = (x87_step(timer as f64) - step).single();
     if remaining < 0.0 {
         if e.vcall(this.addr(), VSLOT_ACTOR_FLAG_0X360, &args![])
             .bool()
@@ -3864,7 +3865,7 @@ fn drowning_step(e: &mut Engine, f: &UpdateFrame, breath_time: f32) {
             let step = e
                 .call(UPDATE_STEP_SETTING, &args![UPDATE_STEP_OBJECT])
                 .f64();
-            let damage = (step * damage_rate) as f32;
+            let damage = (x87_step(step) * damage_rate).single();
             e.vcall(
                 this.addr(),
                 VSLOT_DAMAGE_0X338,
@@ -3903,11 +3904,11 @@ fn drowning_step(e: &mut Engine, f: &UpdateFrame, breath_time: f32) {
             .vcall(this.addr(), VSLOT_GET_POSITION_0X1F4, &args![])
             .u32();
         let height = e.mem.f32(position + 8);
-        let depth = (water - height as f64) as f32;
+        let depth = (x87_step(water) - height as f64).single();
         let ratio = (depth as f64 / speed as f64) as f32;
-        let scaled = (ratio as f64 * e.global::<f64>(DROWN_TIME_FACTOR)) as f32;
+        let scaled = (x87_step(ratio as f64) * e.global::<f64>(DROWN_TIME_FACTOR)).single();
         let one = e.global::<f64>(DOUBLE_ONE);
-        if (remaining as f64) < scaled as f64 + one
+        if (remaining as f64) < (x87_step(scaled as f64) + one).value()
             && !e.call(ACTOR_TEST_0X87F570, &args![this]).bool()
             && !e.call(ACTOR_IS_SURFACING, &args![this]).bool()
         {
@@ -4106,15 +4107,16 @@ fn creature_mode(e: &mut Engine, f: &UpdateFrame, in_water: bool, wading: bool) 
             let proxy = e.call(CHARACTER_PROXY_POSITION, &args![controller]).u32();
             let high = indexed_float(e, proxy, 2);
             let factor = e.global::<f64>(CONTROLLER_FACTOR_A);
-            let blend = ((high as f64 - low as f64)
-                + (low as f64 * factor * e.mem.f32(controller + 0x55c) as f64))
-                as f32;
-            let reference = (e.mem.f32(controller + 0x53c) as f64
-                - e.global::<f64>(CONTROLLER_OFFSET_A)) as f32;
+            let blend = ((x87_step(high as f64) - low as f64)
+                + (x87_step(low as f64) * factor * e.mem.f32(controller + 0x55c) as f64))
+                .single();
+            let reference = (x87_step(e.mem.f32(controller + 0x53c) as f64)
+                - e.global::<f64>(CONTROLLER_OFFSET_A))
+            .single();
             let drop = e
                 .call(CONTROLLER_FUNCTION_0X4A3E90, &args![reference])
                 .f64();
-            let excess = (blend as f64 - drop) as f32;
+            let excess = (x87_step(blend as f64) - drop).single();
             if (excess as f64) < factor {
                 velocity_modifier(e, controller, CONTROLLER_PUSH_DOWN);
             } else if excess as f64 > factor {
@@ -4186,8 +4188,9 @@ fn splash_sound_and_effects(e: &mut Engine, f: &UpdateFrame) {
     let velocity = indexed_float(e, controller + 0x4f0, 2);
     let mut volume = 1.0f32;
     if (velocity as f64) > e.global::<f64>(CONTROLLER_LIMIT_C) {
-        volume = (velocity as f64 * e.global::<f64>(CONTROLLER_LIMIT_B)
-            / e.global::<f64>(CONTROLLER_DIVISOR)) as f32;
+        volume = (x87_step(velocity as f64) * e.global::<f64>(CONTROLLER_LIMIT_B)
+            / e.global::<f64>(CONTROLLER_DIVISOR))
+        .single();
     }
     let cap = e.global::<f32>(VOLUME_CAP);
     volume = e.call(CLAMP_MIN_4DD150, &args![volume, cap]).f32();
@@ -4303,7 +4306,7 @@ fn water_effects(e: &mut Engine, f: &UpdateFrame, in_water: bool, wading: bool, 
             let step = e
                 .call(UPDATE_STEP_SETTING, &args![UPDATE_STEP_OBJECT])
                 .f64();
-            let damage = (step * rate as f64) as f32;
+            let damage = (x87_step(step) * rate as f64).single();
             if damage as f64 > 0.0 {
                 e.vcall(
                     this.addr(),
@@ -4348,7 +4351,7 @@ fn water_effects(e: &mut Engine, f: &UpdateFrame, in_water: bool, wading: bool, 
     let step = e
         .call(UPDATE_STEP_SETTING, &args![UPDATE_STEP_OBJECT])
         .f64();
-    let scaled = (step * amount as f64) as f32;
+    let scaled = (x87_step(step) * amount as f64).single();
     if this.addr() == player {
         e.call(
             0x0088_b050,
@@ -4383,7 +4386,7 @@ fn animation_block_flags(e: &mut Engine, f: &UpdateFrame) {
             let step = e
                 .call(UPDATE_STEP_SETTING, &args![UPDATE_STEP_OBJECT])
                 .f64();
-            let remaining = (value - step) as f32;
+            let remaining = (x87_step(value) - step).single();
             let process = process_of(e, this);
             e.vcall(process, PROCESS_VSLOT_0X4B4, &args![remaining]);
         }
@@ -4397,12 +4400,13 @@ fn animation_block_flags(e: &mut Engine, f: &UpdateFrame) {
         let current = e.call(PROCESS_FLOAT_0X7DF1F0, &args![process]).f32();
         let hour = e.call(CALENDAR_GET_HOUR, &args![CALENDAR]).f32();
         let difference = if current as f64 > hour as f64 {
-            (current as f64 + e.global::<f64>(HOURS_PER_DAY) - hour as f64) as f32
+            (x87_step(current as f64) + e.global::<f64>(HOURS_PER_DAY) - hour as f64).single()
         } else {
             (hour as f64 - current as f64) as f32
         };
         let scale = e.call(CALENDAR_GET_TIME_SCALE, &args![CALENDAR]).f64();
-        waking = (difference as f64) < scale * e.global::<f64>(WAKE_TIME_FACTOR);
+        waking =
+            (difference as f64) < (x87_step(scale) * e.global::<f64>(WAKE_TIME_FACTOR)).value();
     }
     let owner = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, animation));
     let object = if owner != 0 {
@@ -4778,7 +4782,7 @@ pub fn actor_restore_fatigue(e: &mut Engine, this: Ptr<Actor>, amount: f32) {
             .f32();
         if (current as f64) < zero {
             let one: f64 = e.global(DOUBLE_ONE);
-            let missing = (-(current as f64) + one) as f32;
+            let missing = (-x87_step(current as f64) + one).single();
             e.call(0x0088_b740, &args![this, RESTORED_VALUE_FATIGUE, missing]);
         }
     }
@@ -5081,7 +5085,7 @@ fn sight_origin(e: &mut Engine, this: Ptr<Actor>, eye_level: bool, origin: u32) 
         e.call(GET_EYE_LEVEL, &args![this]).f32()
     } else {
         let factor: f64 = e.global(SIGHT_HEIGHT_FACTOR);
-        (e.call(0x0088_53a0, &args![this]).f32() as f64 * factor) as f32
+        (x87_step(e.call(0x0088_53a0, &args![this]).f32() as f64) * factor).single()
     };
     if object == 0 {
         let z = e.mem.f32(origin + 8);
@@ -5174,7 +5178,7 @@ pub fn actor_line_of_sight(
             .call(SETTING_VALUE_ADDRESS, &args![VIEW_CONE_DEGREES_SETTING])
             .u32();
         let to_radians: f64 = e.global(DEGREES_TO_RADIANS_FACTOR);
-        let cone = (e.mem.f32(degrees_address) as f64 * to_radians) as f32;
+        let cone = (x87_step(e.mem.f32(degrees_address) as f64) * to_radians).single();
         let position = e.call(POSITION_VECTOR_OF, &args![target]).u32();
         if !e.call(0x0088_c570, &args![this, position, cone]).bool() {
             return false;
@@ -5403,7 +5407,7 @@ pub fn fn_0088c240(
             .call(SETTING_VALUE_ADDRESS, &args![VIEW_CONE_DEGREES_SETTING])
             .u32();
         let to_radians: f64 = e.global(DEGREES_TO_RADIANS_FACTOR);
-        let cone = (e.mem.f32(degrees_address) as f64 * to_radians) as f32;
+        let cone = (x87_step(e.mem.f32(degrees_address) as f64) * to_radians).single();
         if !e.call(0x0088_c570, &args![this, point, cone]).bool() {
             return false;
         }
@@ -8463,7 +8467,8 @@ fn second_hit_decal(
     set_vector_words(e, ray_direction, vector_words(e, direction_a));
     let half: f64 = e.global(DOUBLE_HALF);
     let z = e.mem.f32(ray_direction + 8);
-    e.mem.set_f32(ray_direction + 8, (z as f64 - half) as f32);
+    e.mem
+        .set_f32(ray_direction + 8, (x87_step(z as f64) - half).single());
     e.call(VECTOR_NORMALIZE, &args![ray_direction]);
     let reach: f32 = e.global(HIT_RAY_REACH);
     let ray_vector = e
@@ -8570,11 +8575,11 @@ fn second_hit_decal(
             e.mem.set_f32(record + 0x5c, value);
             let divisor: f64 = e.global(COLOR_BYTE_DIVISOR);
             let color = e.call(DECAL_COLOR_WORD, &args![entry]).u32();
-            let red = (((color >> 16) & 0xff) as f64 / divisor) as f32;
+            let red = (x87_step(((color >> 16) & 0xff) as f64) / divisor).single();
             let color = e.call(DECAL_COLOR_WORD, &args![entry]).u32();
-            let green = ((((color & 0xffff) >> 8) & 0xff) as f64 / divisor) as f32;
+            let green = (x87_step((((color & 0xffff) >> 8) & 0xff) as f64) / divisor).single();
             let color = e.call(DECAL_COLOR_WORD, &args![entry]).u32();
-            let blue = ((color & 0xff) as f64 / divisor) as f32;
+            let blue = (x87_step((color & 0xff) as f64) / divisor).single();
             let colour_vector = typed_call!(
                 leaf::FAMILY,
                 0x0041_6870,
@@ -8586,7 +8591,7 @@ fn second_hit_decal(
                 for offset in [0x38u32, 0x3c] {
                     let value = e.mem.f32(record + offset);
                     e.mem
-                        .set_f32(record + offset, (value as f64 * factor) as f32);
+                        .set_f32(record + offset, (x87_step(value as f64) * factor).single());
                 }
             }
             e.call(CELL_ADD_HIT, &args![decal_cell, record, 1u32, 0u32]);
@@ -9005,11 +9010,11 @@ fn weapon_hit_effects(
     e.mem.set_u8(record + 0x75, byte);
     let divisor: f64 = e.global(COLOR_BYTE_DIVISOR);
     let color = e.call(DECAL_COLOR_WORD, &args![entry]).u32();
-    let red = (((color >> 16) & 0xff) as f64 / divisor) as f32;
+    let red = (x87_step(((color >> 16) & 0xff) as f64) / divisor).single();
     let color = e.call(DECAL_COLOR_WORD, &args![entry]).u32();
-    let green = ((((color & 0xffff) >> 8) & 0xff) as f64 / divisor) as f32;
+    let green = (x87_step((((color & 0xffff) >> 8) & 0xff) as f64) / divisor).single();
     let color = e.call(DECAL_COLOR_WORD, &args![entry]).u32();
-    let blue = ((color & 0xff) as f64 / divisor) as f32;
+    let blue = (x87_step((color & 0xff) as f64) / divisor).single();
     let colour_vector = typed_call!(
         leaf::FAMILY,
         0x0041_6870,
@@ -9022,7 +9027,7 @@ fn weapon_hit_effects(
         for offset in [0x38u32, 0x3c] {
             let value = e.mem.f32(record + offset);
             e.mem
-                .set_f32(record + offset, (value as f64 * factor) as f32);
+                .set_f32(record + offset, (x87_step(value as f64) * factor).single());
         }
     }
     let cell = e.call(GET_PARENT_CELL, &args![this]).u32();
@@ -9207,7 +9212,7 @@ fn do_trap(e: &mut Engine, frame_pointer: u32, this: Ptr<Actor>, trap: u32, trap
             if let Some(index) = find_script_variable(e, script, TRAP_LEVELLED_DAMAGE_NAME) {
                 let level = e.call(ACTOR_LEVEL, &args![this]).u16() as f64;
                 let value = script_float(e, locals, index);
-                damage = (value as f64 * level + damage as f64) as f32;
+                damage = (x87_step(value as f64) * level + damage as f64).single();
             }
             if let Some(index) = find_script_variable(e, script, TRAP_PUSH_BACK_NAME) {
                 push_force = script_float(e, locals, index);
@@ -9228,7 +9233,7 @@ fn do_trap(e: &mut Engine, frame_pointer: u32, this: Ptr<Actor>, trap: u32, trap
                 impulse = script_float(e, locals, index);
             } else {
                 let divisor: f64 = e.global(TRAP_PUSH_TO_IMPULSE_DIVISOR);
-                impulse = (push_force as f64 / divisor) as f32;
+                impulse = (x87_step(push_force as f64) / divisor).single();
             }
         }
     }
@@ -9280,7 +9285,7 @@ fn do_trap(e: &mut Engine, frame_pointer: u32, this: Ptr<Actor>, trap: u32, trap
                 .call(VECTOR_ROOT_INTO, &args![direction, under(0xd0)])
                 .u32();
             let length = e.call(VECTOR_LENGTH_FN, &args![rooted]).f64();
-            speed_scale = (length / range as f64) as f32;
+            speed_scale = (x87_step(length) / range as f64).single();
             let limit: f64 = e.global(TRAP_SPEED_SCALE_LIMIT);
             if speed_scale as f64 > limit {
                 speed_scale = e.global(TRAP_SPEED_SCALE_VALUE);
@@ -9303,7 +9308,8 @@ fn do_trap(e: &mut Engine, frame_pointer: u32, this: Ptr<Actor>, trap: u32, trap
             .call(VECTOR_COMPONENT_ADDRESS, &args![velocity, 2u32])
             .u32();
         let height = e.call(0x0088_53a0, &args![this]).f32();
-        let half_height = (height as f64 / e.global::<f64>(TRAP_HALF_HEIGHT_DIVISOR)) as f32;
+        let half_height =
+            (x87_step(height as f64) / e.global::<f64>(TRAP_HALF_HEIGHT_DIVISOR)).single();
         let scaled = e.call(SCALE_BY_GLOBAL_FACTOR, &args![half_height]).f32();
         let z = e.mem.f32(component);
         e.mem.set_f32(component, (z as f64 + scaled as f64) as f32);
@@ -9322,7 +9328,7 @@ fn do_trap(e: &mut Engine, frame_pointer: u32, this: Ptr<Actor>, trap: u32, trap
             .vcall(owner, OWNER_VSLOT_VALUE_0X0C, &args![TRAP_ACTOR_VALUE])
             .f64();
         let divisor: f64 = e.global(TRAP_LEVEL_FACTOR_DIVISOR);
-        let fraction = (resisted / divisor) as f32;
+        let fraction = (x87_step(resisted) / divisor).single();
         let capped = e.call(FLOAT_HELPER_MIN, &args![fraction, 1.0f32]).f32();
         let factor = (1.0 - capped as f64) as f32;
         damage = (damage as f64 * factor as f64) as f32;
@@ -9339,7 +9345,7 @@ fn do_trap(e: &mut Engine, frame_pointer: u32, this: Ptr<Actor>, trap: u32, trap
         let setting = e
             .call(UPDATE_STEP_SETTING, &args![UPDATE_STEP_OBJECT])
             .f32();
-        damage = (setting as f64 * speed_scale as f64 * damage as f64) as f32;
+        damage = (x87_step(setting as f64) * speed_scale as f64 * damage as f64).single();
     }
     e.vcall(
         this.addr(),
@@ -9347,7 +9353,7 @@ fn do_trap(e: &mut Engine, frame_pointer: u32, this: Ptr<Actor>, trap: u32, trap
         &args![damage, 0.0f32, 0u32],
     );
     let height = e.call(0x0088_53a0, &args![this]).f32();
-    let half_height = (height as f64 * e.global::<f64>(DOUBLE_HALF)) as f32;
+    let half_height = (x87_step(height as f64) * e.global::<f64>(DOUBLE_HALF)).single();
     let eye = e
         .call(
             VECTOR_TIMES_FLOAT_INTO,
@@ -9441,7 +9447,8 @@ fn do_trap(e: &mut Engine, frame_pointer: u32, this: Ptr<Actor>, trap: u32, trap
                 let setting = e
                     .call(UPDATE_STEP_SETTING, &args![UPDATE_STEP_OBJECT])
                     .f32();
-                push_force = (setting as f64 * speed_scale as f64 * push_force as f64) as f32;
+                push_force =
+                    (x87_step(setting as f64) * speed_scale as f64 * push_force as f64).single();
             }
             let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, trap + 4));
             if form != 0 {

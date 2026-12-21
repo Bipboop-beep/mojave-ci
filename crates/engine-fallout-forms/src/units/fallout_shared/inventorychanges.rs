@@ -59,6 +59,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use super::extradatalist::{list_item, list_next};
 use crate::types::NiTMap;
@@ -1208,7 +1209,7 @@ pub fn item_change_get_item_health(e: &mut Engine, this: Ptr<ItemChange>, as_per
             let cap: f32 = e.global(HUNDRED_FLOAT);
             let limited = e.call(FLOAT_MIN, &args![cap, ratio]).f32();
             let hundred: f64 = e.global(HUNDRED_DOUBLE);
-            return (limited as f64 * hundred) as f32;
+            return (x87_step(limited as f64) * hundred).single();
         }
     }
     if as_percent {

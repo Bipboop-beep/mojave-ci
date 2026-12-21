@@ -127,8 +127,8 @@ pub fn scale_impulse(e: &mut Engine, value: f32, body: Ptr, limited: bool) -> f3
         );
         const LIMIT: u32 = 0x011d_1284;
         if amount < setting(e, LIMIT) {
-            let fraction = f64::from(amount) / f64::from(setting(e, LIMIT));
-            factor = (fraction * f64::from(factor)) as f32;
+            let fraction = (x87_step(f64::from(amount)) / f64::from(setting(e, LIMIT))).value();
+            factor = (x87_step(fraction) * f64::from(factor)).single();
         }
     }
     factor = (f64::from(factor) * f64::from(setting(e, 0x011d_070c))) as f32;

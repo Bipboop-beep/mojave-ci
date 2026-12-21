@@ -1415,7 +1415,7 @@ pub fn fn_0062ff10(
         e.mem.set_f32(level, height);
         let margin = setting_float(e, 0x011d_1248);
         let margin = e.call(SCALE_FLOAT, &args![margin.to_bits()]).f32();
-        let limit = f64::from(fld(e, level)) + f64::from(margin);
+        let limit = (x87_step(f64::from(fld(e, level))) + f64::from(margin)).value();
         let top = e.call(VECTOR_TERM, &args![at(0x20), at(0x70), 2u32]).u32();
         let top = e.call(VECTOR_LENGTH, &args![top]).f64();
         if !(top > limit) {
@@ -1571,12 +1571,13 @@ fn buoyancy(
     let top = component(e, at(0x40), 2);
     let bottom = component(e, bounds, 2);
     let height = (f64::from(top) - f64::from(bottom)) as f32;
-    let quarter = f64::from(height) * e.global::<f64>(QUARTER);
-    let low = (f64::from(component(e, bounds, 2)) + quarter) as f32;
-    let most = f64::from(height) * e.global::<f64>(EIGHTY_FIVE_HUNDREDTHS);
-    let high = (f64::from(component(e, bounds, 2)) + most) as f32;
+    let quarter = (x87_step(f64::from(height)) * e.global::<f64>(QUARTER)).value();
+    let low = (x87_step(f64::from(component(e, bounds, 2))) + quarter).single();
+    let most = (x87_step(f64::from(height)) * e.global::<f64>(EIGHTY_FIVE_HUNDREDTHS)).value();
+    let high = (x87_step(f64::from(component(e, bounds, 2))) + most).single();
     let level = f64::from(x87_quiet(level));
-    let ratio = ((level - f64::from(low)) / (f64::from(high) - f64::from(low))) as f32;
+    let ratio = ((x87_step(level) - f64::from(low)) / (x87_step(f64::from(high)) - f64::from(low)))
+        .single();
     let zero = e.global::<f64>(ZERO);
     let ratio = f64::from(ratio);
     if ratio <= zero {
@@ -1617,13 +1618,15 @@ fn buoyancy(
         let shortest = extreme_axis(e, at(0x140), false);
         let long = component(e, at(0x140), longest);
         let short = component(e, at(0x140), shortest);
-        let short = f64::from(short) * e.global::<f64>(ONE_AND_A_HALF);
+        let short = (x87_step(f64::from(short)) * e.global::<f64>(ONE_AND_A_HALF)).value();
         if f64::from(long) > short {
             let long = component(e, at(0x140), longest);
             let short = component(e, at(0x140), shortest);
-            let tilt = (f64::from(long) / f64::from(short)) * e.global::<f64>(ONE_TENTH);
+            let tilt = ((x87_step(f64::from(long)) / f64::from(short))
+                * e.global::<f64>(ONE_TENTH))
+            .value();
             let sign = f64::from(e.inline_helper().call(0x0063_1070, &args![factor]).f32());
-            let arm = sign * tilt;
+            let arm = (x87_step(sign) * tilt).value();
             let slot = e.call(COMPONENT, &args![at(0x130), shortest]).u32();
             e.mem.set_f32(slot, arm as f32);
             e.call(0x0062_40d0, &args![at(0x180)]);
@@ -1644,7 +1647,7 @@ fn buoyancy(
     e.inline_helper()
         .call(0x0063_1140, &args![body, delta, at(0xd0), at(0x100)]);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x190)));
-    let weight = (f64::from(mass) * e.global::<f64>(MINUS_ONE)) as f32;
+    let weight = (x87_step(f64::from(mass)) * e.global::<f64>(MINUS_ONE)).single();
     e.call(VECTOR_FROM_FLOAT, &args![at(0x1b0), weight.to_bits()]);
     e.inline_helper()
         .call(0x0063_0ae0, &args![at(0x190), at(0x1b0), at(0x70)]);

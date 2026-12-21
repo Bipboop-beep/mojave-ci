@@ -385,7 +385,7 @@ pub fn fn_00595600(e: &mut Engine, this: Ptr, flag: u8) -> u8 {
         let delay = (x87_step(f64::from(e.mem.f32(base + 0x7c)))
             * e.global::<f64>(THOUSAND_01017B70))
         .value();
-        let until = f64::from(now) + delay;
+        let until = (x87_step(f64::from(now)) + delay).value();
         e.mem.set_u32(base + 0x24, fistp_truncate_low(until));
     }
     if e.mem.u8(base + 0x34) == 0

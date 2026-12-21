@@ -2875,12 +2875,14 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                         )
                     );
                 });
-                let corner_x = typed_call!(FAMILY, 0x0053_4050, fn_00534050(e, this))
-                    + e.global::<f64>(F64_1024);
-                let x = native::to_float(corner_x + ((quadrant % 2) << 11) as f64);
-                let corner_y = typed_call!(FAMILY, 0x0053_4080, fn_00534080(e, this))
-                    + e.global::<f64>(F64_1024);
-                let y = native::to_float(corner_y + ((quadrant / 2) << 11) as f64);
+                let corner_x = (x87_step(typed_call!(FAMILY, 0x0053_4050, fn_00534050(e, this)))
+                    + e.global::<f64>(F64_1024))
+                .value();
+                let x = (x87_step(corner_x) + ((quadrant % 2) << 11) as f64).single();
+                let corner_y = (x87_step(typed_call!(FAMILY, 0x0053_4080, fn_00534080(e, this)))
+                    + e.global::<f64>(F64_1024))
+                .value();
+                let y = (x87_step(corner_y) + ((quadrant / 2) << 11) as f64).single();
                 let z = ((x87_step(f64::from(low)) + f64::from(high)) / e.global::<f64>(F64_TWO))
                     .single();
                 e.with_stack(12, |e, translation| {

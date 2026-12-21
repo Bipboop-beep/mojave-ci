@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const SAVED_K_DOP_SIZE: u32 = 0x70;
 
 const CORRUPTED_TEXT: u32 = 0x010d_5100;
@@ -194,8 +195,8 @@ fn visit_hkp_mopp_k_dop_geometries_virtual_machine_query_mopp_k_dop_geometries_r
                     let factor = scale(e, t);
                     let upper = (byte(e, c + 1) << shift).wrapping_add(base);
                     let lower = (byte(e, c + 2) << shift).wrapping_add(base);
-                    let upper = crate::native::to_float(f64::from(i32::from_le_bytes(upper.to_le_bytes())) * factor);
-                    let lower = crate::native::to_float(f64::from(i32::from_le_bytes(lower.to_le_bytes())) * factor);
+                    let upper = (x87_step(f64::from(i32::from_le_bytes(upper.to_le_bytes()))) * factor).single();
+                    let lower = (x87_step(f64::from(i32::from_le_bytes(lower.to_le_bytes()))) * factor).single();
                     let skip = byte(e, c + 3);
                     query_both_halves(e, this, s, c + 4, axis, (0, skip), (upper, lower));
                     return;
@@ -224,8 +225,8 @@ fn visit_hkp_mopp_k_dop_geometries_virtual_machine_query_mopp_k_dop_geometries_r
                     let sum = sum as f32;
                     let upper = crate::native::to_float(upper + f64::from(sum));
                     let lower = crate::native::to_float(f64::from(sum) + lower);
-                    let upper = crate::native::to_float(f64::from(upper) * factor);
-                    let lower = crate::native::to_float(f64::from(lower) * factor);
+                    let upper = (x87_step(f64::from(upper)) * factor).single();
+                    let lower = (x87_step(f64::from(lower)) * factor).single();
                     let skip = byte(e, c + 3);
                     query_both_halves(e, this, s, c + 4, axis, (0, skip), (upper, lower));
                     return;
@@ -238,8 +239,8 @@ fn visit_hkp_mopp_k_dop_geometries_virtual_machine_query_mopp_k_dop_geometries_r
                     let cell = f64::from(1u32.wrapping_shl(shift) as i32);
                     let factor = scale(e, t);
                     let cell_end = crate::native::to_float(cell + f64::from(position));
-                    let lower = crate::native::to_float(f64::from(position) * factor);
-                    let upper = crate::native::to_float(factor * f64::from(cell_end));
+                    let lower = (x87_step(f64::from(position)) * factor).single();
+                    let upper = (x87_step(factor) * f64::from(cell_end)).single();
                     let skip = byte(e, c + 2);
                     query_both_halves(e, this, s, c + 3, axis, (0, skip), (upper, lower));
                     return;
@@ -251,8 +252,8 @@ fn visit_hkp_mopp_k_dop_geometries_virtual_machine_query_mopp_k_dop_geometries_r
                     let factor = scale(e, t);
                     let upper = (byte(e, c + 1) << shift).wrapping_add(base);
                     let lower = (byte(e, c + 2) << shift).wrapping_add(base);
-                    let upper = crate::native::to_float(f64::from(i32::from_le_bytes(upper.to_le_bytes())) * factor);
-                    let lower = crate::native::to_float(f64::from(i32::from_le_bytes(lower.to_le_bytes())) * factor);
+                    let upper = (x87_step(f64::from(i32::from_le_bytes(upper.to_le_bytes()))) * factor).single();
+                    let lower = (x87_step(f64::from(i32::from_le_bytes(lower.to_le_bytes()))) * factor).single();
                     let near = big_endian(e, c + 3, 2);
                     let far = big_endian(e, c + 5, 2);
                     query_both_halves(e, this, s, c + 7, axis, (near, far), (upper, lower));
@@ -266,13 +267,13 @@ fn visit_hkp_mopp_k_dop_geometries_virtual_machine_query_mopp_k_dop_geometries_r
                         let factor = scale(e, t);
                         let lower = (byte(e, c + 1) << shift).wrapping_add(base);
                         let upper = (byte(e, c + 2) << shift).wrapping_add(base);
-                        let lower = crate::native::to_float(f64::from(i32::from_le_bytes(lower.to_le_bytes())) * factor);
-                        let upper = crate::native::to_float(f64::from(i32::from_le_bytes(upper.to_le_bytes())) * factor);
+                        let lower = (x87_step(f64::from(i32::from_le_bytes(lower.to_le_bytes()))) * factor).single();
+                        let upper = (x87_step(f64::from(i32::from_le_bytes(upper.to_le_bytes()))) * factor).single();
                         (axis, lower, upper, 3)
                     } else {
                         let factor = scale(e, t);
-                        let lower = crate::native::to_float(f64::from(big_endian(e, c + 1, 3) as i32) * factor);
-                        let upper = crate::native::to_float(f64::from(big_endian(e, c + 4, 3) as i32) * factor);
+                        let lower = (x87_step(f64::from(big_endian(e, c + 1, 3) as i32)) * factor).single();
+                        let upper = (x87_step(f64::from(big_endian(e, c + 4, 3) as i32)) * factor).single();
                         (op - 0x29, lower, upper, 7)
                     };
                     let limit = e.mem.u32(t + 0xb4) as i32;

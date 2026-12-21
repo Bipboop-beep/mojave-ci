@@ -17,6 +17,7 @@ use engine_core::abi::RetVal;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 engine_core::layout! {
@@ -177,7 +178,7 @@ fn grid_moved_far(e: &mut Engine, delta_x: i32, delta_y: i32) -> bool {
 fn grid_cell_centre(e: &mut Engine, grid: i32) -> f32 {
     let half: f64 = e.global(DOUBLE_HALF);
     let size: f64 = e.global(DOUBLE_CELL_SIZE);
-    native::to_float((grid as f64 + half) * size)
+    ((x87_step(grid as f64) + half) * size).single()
 }
 
 /// Stores the world position of the centre of the current grid cell in [`GRID_CENTRE`] (what
@@ -1401,7 +1402,8 @@ pub fn fn_00453550(e: &mut Engine, this: Ptr<TES>, delta: f32) {
                 0x0084_d030,
                 crate::scripts::run::float_at_c(e, crate::word_as(FRAME_TIME_OBJECT))
             );
-            seconds = setting_float(e, SETTING_ANIMATION_MULT) as f64 * frame_time;
+            seconds =
+                (x87_step(setting_float(e, SETTING_ANIMATION_MULT) as f64) * frame_time).value();
         }
         let sky = e.get(this, TES::pSky);
         typed_call!(
@@ -1447,7 +1449,7 @@ pub fn tes_update_cell_main_thread(e: &mut Engine, this: Ptr<TES>) {
             0x0084_d030,
             crate::scripts::run::float_at_c(e, crate::word_as(FRAME_TIME_OBJECT))
         );
-        setting_float(e, SETTING_ANIMATION_MULT) as f64 * frame_time
+        (x87_step(setting_float(e, SETTING_ANIMATION_MULT) as f64) * frame_time).value()
     } else {
         f64::from(typed_call!(
             crate::game_update::FAMILY,
@@ -3157,14 +3159,14 @@ fn test_visit_cell(e: &mut Engine, this: Ptr<TES>, cell: u32, started: u32) {
             crate::game_update::frame::cell_grid_y(e, crate::word_as(cell))
         )
         .wrapping_shl(12);
-        let y = native::to_float(y_corner as f64 + half_cell);
+        let y = (x87_step(y_corner as f64) + half_cell).single();
         let x_corner = typed_call!(
             crate::game_update::FAMILY,
             0x0054_4c30,
             crate::game_update::frame::cell_grid_x(e, crate::word_as(cell))
         )
         .wrapping_shl(12);
-        let x = native::to_float(x_corner as f64 + half_cell);
+        let x = (x87_step(x_corner as f64) + half_cell).single();
         let scratch = e.mem.alloc(12);
         let made = typed_call!(
             leaf::FAMILY,
@@ -3316,7 +3318,7 @@ fn test_visit_cell(e: &mut Engine, this: Ptr<TES>, cell: u32, started: u32) {
         crate::crt::unplaced_b_g5::clock(e)
     );
     let thousand: f64 = e.global(TEST_DOUBLE_THOUSAND);
-    let elapsed = native::to_float(finished.wrapping_sub(started) as i32 as f64 / thousand);
+    let elapsed = (x87_step(finished.wrapping_sub(started) as i32 as f64) / thousand).single();
     let scope = e.mem.alloc(12);
     typed_call!(
         crate::main_unit::FAMILY,

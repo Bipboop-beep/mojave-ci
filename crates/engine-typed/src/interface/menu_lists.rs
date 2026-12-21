@@ -1917,7 +1917,7 @@ pub fn remove_file_node(e: &mut Engine, list: Ptr, node: u32, previous: u32) -> 
             let container = Ptr::<()>::new(e.mem.u32(list.addr() + CONTAINER));
             let id = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1860, crate::dispatch::text_traits::lookup(e, crate::word_as(NUM_FILTERED_TEXT)); registers NUM_FILTERED_TEXT).u32();
             let value = tile_value(e, container, id);
-            let lowered = (value - e.global::<f64>(0x0101_2070)) as f32;
+            let lowered = (x87_step(value) - e.global::<f64>(0x0101_2070)).single();
             let id = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1860, crate::dispatch::text_traits::lookup(e, crate::word_as(NUM_FILTERED_TEXT)); registers NUM_FILTERED_TEXT).u32();
             typed_call!(crate::dispatch::FAMILY,0x00a0_12d0,crate::dispatch::tile::set_float(e,crate::word_as(container),crate::word_as(id),lowered,1u8);words container,id,lowered,1u32);
         }

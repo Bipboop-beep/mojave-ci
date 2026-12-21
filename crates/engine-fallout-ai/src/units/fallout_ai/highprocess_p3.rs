@@ -26,6 +26,7 @@
 use super::highprocess::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The global holding the `PlayerCharacter` pointer.
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
@@ -1425,7 +1426,7 @@ pub fn high_process_process_create_follow(e: &mut Engine, this: Ptr<HighProcess>
     };
     let hour = e.call(0x0086_7da0, &args![0x011d_e7b8u32]).f64();
     let package_hour = e.call(0x0062_1b00, &args![package_slot]).f64();
-    let difference = (hour - package_hour) as f32;
+    let difference = (x87_step(hour) - package_hour).single();
     let wrapped = e.call(0x0040_8840, &args![difference]).f32();
     let limit = e.global::<f64>(0x0107_0c80);
     if f64::from(wrapped) >= limit || (e.mem.u32(process + 0x40) != 0 && wanted <= 0) {
@@ -3722,7 +3723,7 @@ pub fn fn_008e51b0(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
     let process = this.addr();
     let a = actor.addr();
     let frame = e.call(FRAME_TIME, &args![FRAME_TIMER]).f64();
-    let timer = (f64::from(e.mem.f32(process + DOOR_TIMER)) - frame) as f32;
+    let timer = (x87_step(f64::from(e.mem.f32(process + DOOR_TIMER))) - frame).single();
     e.mem.set_f32(process + DOOR_TIMER, timer);
     // `FCOMP` against 0.0: continues for "at most 0" or unordered.
     if f64::from(timer) > e.global::<f64>(ZERO_DOUBLE) {
@@ -14270,7 +14271,7 @@ fn activate_walk_to_target(
     let renew = if e.call(ACTOR_IS_PATHING_COMPLETE, &args![actor]).bool() {
         true
     } else {
-        let scaled = (f64::from(radius) * e.global::<f64>(WANDER_RADIUS_FACTOR)) as f32;
+        let scaled = (x87_step(f64::from(radius)) * e.global::<f64>(WANDER_RADIUS_FACTOR)).single();
         let setting = e
             .call(SETTING_VALUE, &args![TRAVEL_TARGET_DISTANCE_SETTING])
             .u32();
@@ -15742,7 +15743,7 @@ fn update_case_target_package_walk(
             .u32();
         let step = e.mem.f32(step);
         let stamp = e.get(this, HighProcess::fDetectListTimer);
-        if hour >= step + stamp {
+        if f64::from(hour) >= (x87_step(f64::from(step)) + f64::from(stamp)).value() {
             e.set(this, HighProcess::fDetectListTimer, hour);
             e.vcall(
                 process,
@@ -16678,7 +16679,8 @@ pub fn high_process_update(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         let hour = e.call(CALENDAR_GET_HOUR, &args![CALENDAR_INSTANCE]).f32();
         let start = e.call(PROCESS_SCRIPT_START_HOUR, &args![process + 4]).f32();
         let elapsed = e.call(FLOAT_ABSOLUTE_VALUE, &args![hour - start]).f64() as f32;
-        let elapsed = (f64::from(elapsed) * e.global::<f64>(SCRIPT_END_TIME_SCALE)) as f32;
+        let elapsed =
+            (x87_step(f64::from(elapsed)) * e.global::<f64>(SCRIPT_END_TIME_SCALE)).single();
         if end_time <= elapsed {
             e.set(this, HighProcess::fPackageEvalTimer, 0.0);
             never_to_run = true;

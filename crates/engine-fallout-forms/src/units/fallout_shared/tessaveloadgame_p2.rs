@@ -44,6 +44,7 @@ use super::tessaveloadgame::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::NiTPointerMap;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `NiTLargePrimitiveArray<T>` (Xbox PDB), 0x18 bytes: vtable, element
@@ -718,7 +719,7 @@ pub fn tes_save_load_game_test_all_cells(e: &mut Engine, this: Ptr<TESSaveLoadGa
             let words = e.mem.bytes(placed_position, 12);
             e.mem.write(location, &words);
             let height_offset: f64 = e.global(HEIGHT_OFFSET);
-            let height = (e.mem.f32(location + 8) as f64 + height_offset) as f32;
+            let height = (x87_step(e.mem.f32(location + 8) as f64) + height_offset).single();
             e.mem.set_f32(location + 8, height);
             e.call(REF_SET_POSITION, &args![placed, location]);
             e.mem.free(location);

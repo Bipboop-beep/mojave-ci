@@ -18,6 +18,7 @@ use super::FAMILY;
 use engine_core::abi::RetVal;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_mul_store32, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
 
@@ -2302,7 +2303,8 @@ pub fn tes_test_cell(e: &mut Engine, _this: Ptr<TES>, cell: Ptr, mode: u32, star
     let minutes = rest / 60_000;
     let rest = rest - minutes * 60_000;
     let seconds = rest / 1000;
-    let loading = after.wrapping_sub(before) as f64 / e.mem.f64(MILLISECONDS_PER_SECOND);
+    let loading =
+        (x87_step(after.wrapping_sub(before) as f64) / e.mem.f64(MILLISECONDS_PER_SECOND)).value();
     if typed_call!(
         crate::game_update::FAMILY,
         0x0042_5fd0,

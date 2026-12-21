@@ -16,6 +16,7 @@ use crate::units::havok_sdk::hkpsphereshape::{
     copy_vec, inverse_length, load_bits, load_vec, profile_record, store_vec, sum3, PROFILE_END,
     SIGN_MASK,
 };
+use engine_core::x87::x87_step;
 use std::cmp::Ordering;
 
 /// `hkpWorld::getCurrentTime` and `getCurrentPsiTime` (`00c91020`, `00c91030`: thiscall on the
@@ -717,7 +718,7 @@ fn sweep_time_of_impact(e: &mut Engine, pass: AgentPass, body: u32, frame: u32) 
     if smallest_axis < axis_length && f64::from(cosine) < largest_cosine {
         let step = x87_quiet(e.mem.f32(info + 8));
         let saved_step_bits = x87_quiet_bits(e.mem.u32(info + 8));
-        let scaled = (f64::from(step) * e.mem.f64(SWEEP_TIME_SCALE)) as f32;
+        let scaled = (x87_step(f64::from(step)) * e.mem.f64(SWEEP_TIME_SCALE)).single();
         e.mem.set_f32(info + 8, scaled);
         let limits = e.mem.u32(info + 0x60);
         let saved_first_bits = x87_quiet_bits(e.mem.u32(limits + 4));
@@ -727,8 +728,10 @@ fn sweep_time_of_impact(e: &mut Engine, pass: AgentPass, body: u32, frame: u32) 
         e.mem.set_f32(limits + 8, scaled);
         // `(along - scaled * 0.05) / distance`, kept at full precision until it is stored,
         // and replaced by zero unless it is above zero.
-        let target = ((f64::from(along) - f64::from(scaled) * e.mem.f64(SWEEP_DISTANCE_SCALE))
-            / f64::from(distance)) as f32;
+        let target = ((x87_step(f64::from(along))
+            - x87_step(f64::from(scaled)) * e.mem.f64(SWEEP_DISTANCE_SCALE))
+            / f64::from(distance))
+        .single();
         let target = if target > 0.0 { target } else { 0.0 };
         let first_angle = e.call(ARC_COSINE, &args![cosine]).st0 as f32;
         let second_angle = e.call(ARC_COSINE, &args![target]).st0;

@@ -3,6 +3,7 @@
 //! Converted callees use `typed_call!` (the variadic `00406f60` with explicit words); unconverted,
 //! overridable, and virtual calls remain calls by address. The overridable `004f15a0` is
 //! deliberately not registered.
+use engine_core::x87::x87_step;
 // =====================================================================
 // Module: form_map_support (source: form_map_support.rs)
 // Addresses: 0043a080
@@ -319,7 +320,7 @@ pub mod bgsworldlocation {
             (true, false) => a,
             (false, true) => x87_quiet(b),
             (false, false) => {
-                let product = a as f64 * b as f64;
+                let product = (x87_step(a as f64) * b as f64).value();
                 if product.is_nan() {
                     f32::from_bits(0xffc0_0000)
                 } else {

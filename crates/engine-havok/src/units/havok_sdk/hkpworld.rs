@@ -21,6 +21,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------------------------
 // Callees outside this file, by address.
@@ -5007,7 +5008,7 @@ fn query_tolerance(e: &Engine, world: u32, query: u32) -> f32 {
     let wanted = f64::from(x87_quiet(e.mem.f32(query + 8)));
     let input = e.mem.u32(world + 0x78);
     let margin = f64::from(x87_quiet(e.mem.f32(input + 8)));
-    (wanted - margin * e.mem.f64(HALF)) as f32
+    (x87_step(wanted) - x87_step(margin) * e.mem.f64(HALF)).single()
 }
 
 // Translated from 00c96df0 (decompiled, FalloutNV.exe 1.4.0.525)

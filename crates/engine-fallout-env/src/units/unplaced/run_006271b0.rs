@@ -29,6 +29,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::units::fallout_shared_havok::loadedareabound::LoadedAreaBound;
+use engine_core::x87::x87_step;
 
 /// `LoadedAreaBound::spPhantomA` (Xbox PDB) `+0x08`: six `NiPointer`s.
 const PHANTOMS: u32 = 0x08;
@@ -374,7 +375,7 @@ fn push_body_back(
     let dampen = e.mem.f32(this.addr() + VELOCITY_DAMPEN);
     let minus_one: f64 = e.global(MINUS_ONE);
     let factor = if wall != 1 {
-        dampen as f64 * minus_one
+        (x87_step(dampen as f64) * minus_one).value()
     } else {
         dampen as f64
     } as f32;
@@ -382,7 +383,8 @@ fn push_body_back(
     e.call(0x0062_7920, &args![velocity, scale]);
     let component = e.call(VECTOR_COMPONENT, &args![velocity, 2u32]).u32();
     let z = e.mem.f32(component);
-    e.mem.set_f32(component, (z as f64 * minus_one) as f32);
+    e.mem
+        .set_f32(component, (x87_step(z as f64) * minus_one).single());
     e.call(0x0056_1690, &args![body, velocity]);
 }
 

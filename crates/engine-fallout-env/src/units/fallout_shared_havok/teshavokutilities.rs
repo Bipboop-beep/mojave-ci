@@ -126,7 +126,7 @@ pub fn fn_0062b520(e: &mut Engine, value: f32, body: Ptr, limited: bool) -> f32 
         let limit = value_at(e, 0x011d_1284);
         if amount < limit {
             let limit = value_at(e, 0x011d_1284);
-            factor = (amount as f64 / limit as f64 * factor as f64) as f32;
+            factor = (x87_step(amount as f64) / limit as f64 * factor as f64).single();
         }
     }
     factor = (factor as f64 * value_at(e, 0x011d_070c) as f64) as f32;
@@ -600,7 +600,7 @@ pub fn fn_0062c300(e: &mut Engine, node: Ptr) -> f32 {
     let body = node_rigid_body(e, node);
     if body != 0 {
         let value = e.call(0x004b_5400, &args![body]).f64();
-        total = (value + total as f64) as f32;
+        total = (x87_step(value) + total as f64).single();
     }
     let children = e.vcall(node.addr(), 0xc, &[]).u32();
     if children != 0 && child_count(e, children) != 0 {

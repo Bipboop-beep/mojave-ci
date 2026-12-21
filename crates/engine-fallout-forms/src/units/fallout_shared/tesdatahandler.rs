@@ -129,6 +129,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::{BSSimpleList, NiTArray};
+use engine_core::x87::x87_step;
 
 /// `operator new(size)` (cdecl, one stack argument).
 const OPERATOR_NEW: u32 = 0x0040_1000;
@@ -7471,11 +7472,11 @@ fn print_collision_info(e: &mut Engine, check: &ModelCheck, model: u32, referenc
             size,
             faces,
             convex_count,
-            convex_count as f64 / size,
-            convex_count as f64 / faces as f64,
+            (x87_step(convex_count as f64) / size).value(),
+            (x87_step(convex_count as f64) / faces as f64).value(),
             triangle_count,
-            triangle_count as f64 / size,
-            triangle_count as f64 / faces as f64
+            (x87_step(triangle_count as f64) / size).value(),
+            (x87_step(triangle_count as f64) / faces as f64).value()
         ],
     );
 }

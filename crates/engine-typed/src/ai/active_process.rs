@@ -10,6 +10,7 @@ use super::components::component_set_targeted as set_targeted;
 use super::process_lists::list_is_empty;
 use super::process_tasks::component_setting_float as setting_float;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 layout! {
 
     pub struct DetectionState: 0x24 {
@@ -2419,8 +2420,7 @@ fn activate_walk_to_target(
     {
         true
     } else {
-        let scaled =
-            crate::native::to_float(f64::from(radius) * e.global::<f64>(WANDER_RADIUS_FACTOR));
+        let scaled = (x87_step(f64::from(radius)) * e.global::<f64>(WANDER_RADIUS_FACTOR)).single();
         let setting = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x0040_3e20,
@@ -11314,7 +11314,7 @@ fn update_case_target_package_walk(
         );
         let step = e.mem.f32(step);
         let stamp = e.get(this, HighProcess::fDetectListTimer);
-        if hour >= step + stamp {
+        if f64::from(hour) >= (x87_step(f64::from(step)) + f64::from(stamp)).value() {
             e.set(this, HighProcess::fDetectListTimer, hour);
             e.vcall(
                 process,
@@ -13861,7 +13861,7 @@ pub fn process_create_follow(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr)
         0x0062_1b00,
         crate::havok::decal_caster::float_at_10(e, crate::word_as(package_slot))
     ));
-    let difference = crate::native::to_float(hour - package_hour);
+    let difference = (x87_step(hour) - package_hour).single();
     let wrapped = engine_core::typed_call!(
         crate::pathing::FAMILY,
         0x0040_8840,
@@ -19575,7 +19575,7 @@ pub fn update(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         );
         let elapsed = crate::native::to_float(engine_core::typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(hour - start)); registers hour - start).f64());
         let elapsed =
-            crate::native::to_float(f64::from(elapsed) * e.global::<f64>(SCRIPT_END_TIME_SCALE));
+            (x87_step(f64::from(elapsed)) * e.global::<f64>(SCRIPT_END_TIME_SCALE)).single();
         if end_time <= elapsed {
             e.set(this, HighProcess::fPackageEvalTimer, 0.0);
             never_to_run = true;
@@ -21387,7 +21387,7 @@ pub fn update_process(e: &mut Engine, this: Ptr, actor: Ptr, delta: f32) {
                 0x0040_8840,
                 crate::pathing::point::abs(e, crate::word_as(difference))
             );
-            let scaled = crate::native::to_float(f64::from(wrapped) * e.global::<f64>(0x0101_7a40));
+            let scaled = (x87_step(f64::from(wrapped)) * e.global::<f64>(0x0101_7a40)).single();
             if timer <= scaled {
                 e.mem.set_f32(base + 0x2b4, 0.0);
                 rescheduled = true;

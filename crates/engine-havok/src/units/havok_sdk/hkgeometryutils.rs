@@ -196,7 +196,7 @@ pub fn hk_geometry_utils_create_capsule_geometry(
         // The angle of side `j`: `2 pi j / sides`.
         let side_angle = |j: i32| {
             let turn = ((x87_step(f64::from(j)) / f64::from(sides_float)) * pi).value();
-            turn + turn
+            (x87_step(turn) + turn).value()
         };
         // The top pole.
         let apex = (x87_step(f64::from(radius_float)) + half_length_double).value();

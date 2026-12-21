@@ -27,6 +27,7 @@ use crate::units::fallout_shared::tesnpc::{
     FACEGEN_INIT_COORD, GET_SEX, NPC_GET_EYE_COLOR, NPC_GET_HEAD_PARTS, SAVE_LOAD_GAME,
     SAVE_LOAD_UNAVAILABLE, TESNPC, VECTOR_CONSTRUCTOR_ITERATOR, VSLOT_GET_COMBAT_STYLE,
 };
+use engine_core::x87::x87_step;
 
 /// `NiPointer<T>::operator=(T *)` (`0066b0d0`, thiscall, returns the
 /// pointer it was called on) and the `NiPointer` assignment from another
@@ -239,9 +240,10 @@ pub fn fn_00601830(
                 let fraction = e.call(RANDOM_FRACTION, &args![]).f64();
                 let scale: f64 = e.global(ROW0_RANDOM_SCALE);
                 let offset: f64 = e.global(ROW0_RANDOM_OFFSET);
-                (fraction * scale + offset) as f32
+                (x87_step(fraction) * scale + offset).single()
             };
-            let new_second = (second as f64 - (first as f64 - new_first as f64)) as f32;
+            let new_second =
+                (x87_step(second as f64) - (x87_step(first as f64) - new_first as f64)).single();
             let low = e.global::<f32>(ROW0_LOW);
             let high = e.global::<f32>(ROW0_HIGH);
             set_face_row(e, random_coord, 0, (new_first, new_second), low, high);
@@ -254,10 +256,11 @@ pub fn fn_00601830(
                 let fraction = e.call(RANDOM_FRACTION, &args![]).f64();
                 let scale: f64 = e.global(ROW1_RANDOM_SCALE);
                 let offset: f64 = e.global(ROW1_RANDOM_OFFSET);
-                let new_first = (fraction * scale - offset) as f32;
+                let new_first = (x87_step(fraction) * scale - offset).single();
                 (
                     new_first,
-                    (second as f64 - (first as f64 - new_first as f64)) as f32,
+                    (x87_step(second as f64) - (x87_step(first as f64) - new_first as f64))
+                        .single(),
                 )
             };
             let low = e.global::<f32>(ROW1_LOW);

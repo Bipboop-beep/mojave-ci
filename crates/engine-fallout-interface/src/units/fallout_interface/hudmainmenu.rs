@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `HUDMainMenu` (Xbox PDB), 0x278 bytes. The offsets used here are
@@ -5561,12 +5562,13 @@ pub fn hud_main_menu_update_compass(
     let player = current_player(e);
     let process = e.call(0x008d_6f30, &args![player]).u32();
     let process_heading = e.call(0x0055_5ad0, &args![process]).f64();
-    let degrees = ((process_heading + player_heading) * e.global::<f64>(0x0102_f248)) as f32;
+    let degrees =
+        ((x87_step(process_heading) + player_heading) * e.global::<f64>(0x0102_f248)).single();
     let magnitude = e.call(0x0040_8840, &args![degrees]).f64();
     let revolutions = e
         .call(
             0x00ec_62c0,
-            &args![magnitude / e.global::<f64>(0x0103_c348)],
+            &args![(x87_step(magnitude) / e.global::<f64>(0x0103_c348)).value()],
         )
         .i32();
     let offset = (f64::from(degrees) - f64::from(revolutions.wrapping_mul(360))) as f32;
@@ -5577,11 +5579,11 @@ pub fn hud_main_menu_update_compass(
             &args![0.0_f32, 1.0_f32, 0.0_f32, semicircle, offset],
         )
         .f32();
-    let compass_offset = (f64::from(normalized) - e.global::<f64>(0x0107_0c80)) as f32;
+    let compass_offset = (x87_step(f64::from(normalized)) - e.global::<f64>(0x0107_0c80)).single();
     let target = e.vcall(compass.addr(), 0x20, &args![]).u32();
     if target != 0 {
         let adjusted = if compass_offset < 0.0 {
-            (f64::from(compass_offset) + e.global::<f64>(0x0101_2070)) as f32
+            (x87_step(f64::from(compass_offset)) + e.global::<f64>(0x0101_2070)).single()
         } else {
             compass_offset
         };
@@ -5594,7 +5596,8 @@ pub fn hud_main_menu_update_compass(
     let player_position = compass_position(e, player);
     let hud = current_hud(e);
     let display_width = e.mem.i32(hud + 0x214);
-    let inner_width = (f64::from(display_width) * e.global::<f64>(0x0102_17d8) * 2.0) as f32;
+    let inner_width =
+        (x87_step(f64::from(display_width)) * e.global::<f64>(0x0102_17d8) * 2.0).single();
     let outer_width = (f64::from(display_width) * 2.0) as f32;
     let opacity_setting = typed_call!(
         leaf::FAMILY,
@@ -5838,9 +5841,9 @@ pub fn hud_main_menu_update_compass(
             let scaled = e
                 .call(0x0040_ebd0, &args![distance, objective_limit_squared])
                 .f64();
-            let ratio = (scaled / f64::from(objective_limit_squared)) as f32;
+            let ratio = (x87_step(scaled) / f64::from(objective_limit_squared)).single();
             let half: f64 = e.global(0x0101_1590);
-            let half_alpha = (f64::from(max_alpha) / half) as f32;
+            let half_alpha = (x87_step(f64::from(max_alpha)) / half).single();
             _alpha = compass_interpolate(e, half_alpha, max_alpha, ratio, 0.0, distance);
         }
         if objective_tiles == 0 {
@@ -5879,7 +5882,7 @@ pub fn hud_main_menu_update_compass(
             half_angle as f32,
             angle,
         );
-        let x_cap = (f64::from(inner_width) + e.global::<f64>(0x0107_3568)) as f32;
+        let x_cap = (x87_step(f64::from(inner_width)) + e.global::<f64>(0x0107_3568)).single();
         if x > x_cap {
             x = x_cap;
         }
@@ -6072,7 +6075,7 @@ pub fn hud_main_menu_update_compass(
                     half_angle as f32,
                     angle,
                 );
-                let added = (f64::from(x) + e.global::<f64>(0x0101_1590)) as f32;
+                let added = (x87_step(f64::from(x)) + e.global::<f64>(0x0101_1590)).single();
                 let heading_trait = e.mem.u32(0x011d_9e60);
                 hud_set_float(e, tile, heading_trait, added);
                 hud_trait(e, tile, 0xfa3, 1);
@@ -8751,7 +8754,7 @@ fn condition_flash_step(e: &Engine, alpha: f32) -> f64 {
 
 /// The compass's largest alpha at `0x7792F9`: the exe's `opacity x 255` (`FMUL [0x101E568]`).
 fn compass_max_alpha(e: &mut Engine, opacity: f32) -> f32 {
-    (f64::from(opacity) * e.global::<f64>(0x0101_e568)) as f32
+    (x87_step(f64::from(opacity)) * e.global::<f64>(0x0101_e568)).single()
 }
 
 /// The player's cell at `0x779F1F`: the exe's `008d6f30`.

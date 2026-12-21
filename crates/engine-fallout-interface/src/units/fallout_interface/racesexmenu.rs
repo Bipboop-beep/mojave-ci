@@ -34,6 +34,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::units::fallout_interface::forenderedmenuracesex::FORenderedMenuRaceSex;
+use engine_core::x87::x87_step;
 
 /// cdecl, one word: the absolute value of a stick axis.
 const ABSOLUTE_VALUE: u32 = 0x0072_fa60;
@@ -4800,7 +4801,7 @@ fn place_options_from(e: &mut Engine, list: u32, cursor: u32) {
             let y = e.call(GET_FLOAT_TRAIT, &args![tile, 0xfa2u32]).f32();
             let tile = e.mem.u32(previous);
             let height = e.call(GET_FLOAT_TRAIT, &args![tile, 0xfb0u32]).f32();
-            height as f64 + y as f64
+            (x87_step(height as f64) + y as f64).value()
         } else {
             let trait_id = e
                 .call(ADD_USER_TRAIT, &args![TOP_BOUND_TRAIT_NAME, u32::MAX])
@@ -5312,7 +5313,7 @@ pub fn menu_option_list_scroll_by(e: &mut Engine, this: Ptr<MenuOptionList>, del
             let tile = e.mem.u32(option);
             let y = e.call(GET_FLOAT_TRAIT, &args![tile, 0xfa2u32]).f32();
             let step = e.get(this, MenuOptionList::fScrollDelta);
-            let moved = (delta as f64 * step as f64 + y as f64) as f32;
+            let moved = (x87_step(delta as f64) * step as f64 + y as f64).single();
             e.call(SET_FLOAT_TRAIT, &args![tile, 0xfa2u32, moved, 1u32]);
         }
     });

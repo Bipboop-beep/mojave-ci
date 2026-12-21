@@ -35,6 +35,7 @@ use super::startmenu::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::BSSimpleArray;
+use engine_core::x87::x87_step;
 
 // ---- globals ---------------------------------------------------------------
 
@@ -1502,7 +1503,7 @@ pub fn fn_007d49a0(
         e,
         container,
         TRAIT_0FA1,
-        (f64::from(x_value as i32) - sum) as f32,
+        (x87_step(f64::from(x_value as i32)) - sum).single(),
         true,
     );
     let container = tile_of(e, this, TILE_CONFIRM_CONTAINER);
@@ -1515,7 +1516,7 @@ pub fn fn_007d49a0(
         e,
         container,
         TRAIT_0FA2,
-        (f64::from(y_value as i32) - sum) as f32,
+        (x87_step(f64::from(y_value as i32)) - sum).single(),
         true,
     );
     let container = tile_of(e, this, TILE_CONFIRM_CONTAINER);
@@ -3945,14 +3946,17 @@ fn set_total_list_height(e: &mut Engine, this: Ptr<ListBoxLayout>, unfiltered: L
     if f64::from(total) > zero && f64::from(visible) > zero {
         if f64::from(visible) < f64::from(total) {
             let count = unfiltered(e, this) as u32;
-            let ratio = (f64::from(count) * (f64::from(total) - f64::from(visible))
-                / f64::from(total)) as f32;
+            let ratio = (x87_step(f64::from(count))
+                * (x87_step(f64::from(total)) - f64::from(visible))
+                / f64::from(total))
+            .single();
             let rounded = e.call(ROUND_FLOAT, &args![ratio]).f32();
             let whole = float_to_int(e, f64::from(rounded));
             steps = e.call(MAX_INT, &args![whole.wrapping_add(1), 2i32]).i32();
         }
         if steps > 1 {
-            let delta = ((f64::from(total) - f64::from(visible)) / f64::from(steps - 1)) as f32;
+            let delta =
+                ((x87_step(f64::from(total)) - f64::from(visible)) / f64::from(steps - 1)).single();
             let delta_trait = e
                 .call(TILE_TEXT_TO_TRAIT, &args![TRAIT_NAME_SCROLL_DELTA])
                 .u32();
@@ -4593,7 +4597,7 @@ pub fn fn_007d9ac0(e: &mut Engine, this: Ptr<ListBoxLayout>, node: u32, previous
                 .u32();
             let filtered = tile_value(e, container, filtered_trait);
             let one: f64 = e.global(ONE_AS_DOUBLE);
-            let lowered = (filtered - one) as f32;
+            let lowered = (x87_step(filtered) - one).single();
             let filtered_trait = e
                 .call(TILE_TEXT_TO_TRAIT, &args![LIST_RESET_TRAIT_NAME])
                 .u32();

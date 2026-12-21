@@ -27,6 +27,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- addresses outside this unit ---------------------------------------------------------------
 
@@ -1781,10 +1782,10 @@ pub fn fn_00646910(
     }
     if walking {
         let walking_penalty = setting(e, SETTING_WALKING_SPREAD_PENALTY);
-        spread = (walking_penalty as f64 / perk_factor as f64 + spread as f64) as f32;
+        spread = (x87_step(walking_penalty as f64) / perk_factor as f64 + spread as f64).single();
     } else if running {
         let running_penalty = setting(e, SETTING_RUNNING_SPREAD_PENALTY);
-        spread = (running_penalty as f64 / perk_factor as f64 + spread as f64) as f32;
+        spread = (x87_step(running_penalty as f64) / perk_factor as f64 + spread as f64).single();
     }
     if !aimed {
         let unaimed = setting(e, SETTING_UNAIMED_SPREAD_PENALTY);
@@ -1867,7 +1868,8 @@ pub fn fn_00646910(
     spread = (spread as f64 + skill_penalty as f64) as f32;
     let wobble = setting(e, SETTING_WOBBLE_TO_SKILL_CONVERSION);
     let hundredth: f64 = e.global(ONE_HUNDREDTH_DOUBLE);
-    let skill_scale = (1.0 - skill_float as f64 * wobble as f64 * hundredth) as f32;
+    let skill_scale =
+        (x87_step(1.0) - x87_step(skill_float as f64) * wobble as f64 * hundredth).single();
     spread = (spread as f64 * skill_scale as f64) as f32;
     let minimum = setting(e, SETTING_MIN_GUN_SPREAD_VALUE);
     if x87_compare(minimum as f64, spread as f64) & 0x41 == 0 {
@@ -2415,7 +2417,7 @@ pub fn fn_00647870(e: &mut Engine, required: u32, skill: u32, bonus: u32) -> f32
         let shortfall = required.wrapping_sub(skill).wrapping_sub(bonus);
         let shortfall_float = shortfall as f64 as f32;
         let ten: f64 = e.global(TEN_DOUBLE);
-        let tenths = (shortfall_float as f64 / ten) as f32;
+        let tenths = (x87_step(shortfall_float as f64) / ten).single();
         let rounded = e.call(ROUND_FLOAT, &args![x87_quiet(tenths)]).f32();
         steps = x87_truncate_to_u32_via_i64(rounded as f64);
         e.with_stack(4, |e, slot| {

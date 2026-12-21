@@ -752,8 +752,9 @@ pub fn fn_00e35050(e: &mut Engine, this: Ptr) {
 /// One interpolated value: `second * second_weight + first * first_weight`, computed in double
 /// precision (the `FMUL`/`FMUL`/`FADDP` sequence) and rounded to `float` at the store.
 fn blend(first: f32, second: f32, first_weight: f32, second_weight: f32) -> f32 {
-    (f64::from(second) * f64::from(second_weight) + f64::from(first) * f64::from(first_weight))
-        as f32
+    (x87_step(f64::from(second)) * f64::from(second_weight)
+        + x87_step(f64::from(first)) * f64::from(first_weight))
+    .single()
 }
 
 /// The track statistics both sampling functions take when the caller's track counts differ from

@@ -61,7 +61,7 @@ fn rounded(value: f64) -> f64 {
 
 /// `[addr] = (term + [addr])` rounded to a float; the stored value.
 fn accumulate(e: &mut Engine, addr: u32, term: f64) -> f64 {
-    let sum = rounded(term + load(e, addr));
+    let sum = rounded((x87_step(term) + load(e, addr)).value());
     store(e, addr, sum);
     sum
 }
@@ -350,32 +350,32 @@ pub fn internal_inertia_tensor_computer_comp_projection_integrals(
         let a_cu = rounded(a_sq * a0);
         let b_sq = rounded(b0 * b0);
         let b_cu = rounded(b_sq * b0);
-        let a1_sq = rounded(a1 * a1);
-        let b1_sq = rounded(b1 * b1);
-        let b1_cu = rounded(b1_sq * b1);
+        let a1_sq = rounded((x87_step(a1) * a1).value());
+        let b1_sq = rounded((x87_step(b1) * b1).value());
+        let b1_cu = rounded((x87_step(b1_sq) * b1).value());
         let sum_a = rounded(a1 + a0);
-        let ca = rounded(sum_a * a1 + a_sq);
-        let ka = rounded(ca * a1 + a_cu);
+        let ca = rounded((x87_step(sum_a) * a1 + a_sq).value());
+        let ka = rounded((x87_step(ca) * a1 + a_cu).value());
         let cb = rounded((b1 + b0) * b1 + b_sq);
-        let kb = rounded(cb * b1 + b_cu);
+        let kb = rounded((x87_step(cb) * b1 + b_cu).value());
         let two = (a1 + a1) * a0;
         let pa = rounded((two + a1_sq * three) + a_sq);
         let pb = rounded(three * a_sq + (a1_sq + two));
-        accumulate(e, t + 0xc, sum_a * db);
-        accumulate(e, t + 0x10, ca * db);
-        accumulate(e, t + 0x18, ka * db);
+        accumulate(e, t + 0xc, (x87_step(sum_a) * db).value());
+        accumulate(e, t + 0x10, (x87_step(ca) * db).value());
+        accumulate(e, t + 0x18, (x87_step(ka) * db).value());
         let a_4 = rounded(a_cu * a0);
-        let la = rounded(ka * a1 + a_4);
-        accumulate(e, t + 0x24, la * db);
-        accumulate(e, t + 0x14, cb * da);
-        accumulate(e, t + 0x20, kb * da);
+        let la = rounded((x87_step(ka) * a1 + a_4).value());
+        accumulate(e, t + 0x24, (x87_step(la) * db).value());
+        accumulate(e, t + 0x14, (x87_step(cb) * da).value());
+        accumulate(e, t + 0x20, (x87_step(kb) * da).value());
         let b_4 = rounded(b_cu * b0);
-        let lb = rounded(kb * b1 + b_4);
-        accumulate(e, t + 0x30, lb * da);
+        let lb = rounded((x87_step(kb) * b1 + b_4).value());
+        accumulate(e, t + 0x30, (x87_step(lb) * da).value());
         accumulate(e, t + 0x1c, db * (pa * b1 + pb * b0));
-        let a1_cu = rounded(a1_sq * a1);
+        let a1_cu = rounded((x87_step(a1_sq) * a1).value());
         let qa = rounded(four * a1_cu + pa * a0);
-        let qb = rounded(pb * a1 + a_cu * four);
+        let qb = rounded((x87_step(pb) * a1 + x87_step(a_cu) * four).value());
         accumulate(e, t + 0x28, (qa * b1 + qb * b0) * db);
         let x = (b1_sq * three) * b0;
         let s = four * b1_cu + x;
@@ -389,10 +389,14 @@ pub fn internal_inertia_tensor_computer_comp_projection_integrals(
         at_b = at_b.wrapping_add(0x10);
     }
     let half = e.mem.f64(HALF_D);
-    store(e, t + 0xc, load(e, t + 0xc) * half);
+    store(e, t + 0xc, (x87_step(load(e, t + 0xc)) * half).value());
     for (offset, divisor) in PROJECTION_DIVISORS {
         let divisor = e.mem.f64(divisor);
-        store(e, t + offset, load(e, t + offset) / divisor);
+        store(
+            e,
+            t + offset,
+            (x87_step(load(e, t + offset)) / divisor).value(),
+        );
     }
 }
 
@@ -589,7 +593,9 @@ pub fn fn_00cec880(e: &mut Engine, matrix: Ptr, out: Ptr) {
     }
     let one = e.mem.f64(ONE_D);
     for _ in 0..5 {
-        let square = |e: &Engine, offset: u32| rounded(load(e, m + offset) * load(e, m + offset));
+        let square = |e: &Engine, offset: u32| {
+            rounded((x87_step(load(e, m + offset)) * load(e, m + offset)).value())
+        };
         let (mut best, mut p, mut q) = (square(e, 4), 0u32, 1u32);
         let second = square(e, 8);
         if best < second {
@@ -609,20 +615,31 @@ pub fn fn_00cec880(e: &mut Engine, matrix: Ptr, out: Ptr) {
         let diagonal_q = load(e, m + q * 20);
         let diagonal_p = load(e, m + p * 20);
         let off_diagonal = load(e, m + (p + 4 * q) * 4);
-        let theta = rounded((diagonal_q - diagonal_p) / (off_diagonal + off_diagonal));
+        let theta = rounded(
+            ((x87_step(diagonal_q) - diagonal_p) / (x87_step(off_diagonal) + off_diagonal)).value(),
+        );
         let sign = if theta > 0.0 {
             1.0
         } else {
             f64::from(e.global::<f32>(MINUS_ONE_F32))
         };
-        let root = rounded(e.call(X87_SQRT, &args![rounded(theta * theta + one)]).f64());
+        let root = rounded(
+            e.call(
+                X87_SQRT,
+                &args![rounded((x87_step(theta) * theta + one).value())],
+            )
+            .f64(),
+        );
         let tangent = rounded(sign / (root + rounded(theta.abs())));
         let hypotenuse = rounded(
-            e.call(X87_SQRT, &args![rounded(tangent * tangent + one)])
-                .f64(),
+            e.call(
+                X87_SQRT,
+                &args![rounded((x87_step(tangent) * tangent + one).value())],
+            )
+            .f64(),
         );
-        let cosine = rounded(1.0 / hypotenuse);
-        let sine = rounded(cosine * tangent);
+        let cosine = rounded((x87_step(1.0) / hypotenuse).value());
+        let sine = rounded((x87_step(cosine) * tangent).value());
         e.with_stack(0x60, |e, locals| {
             let (g, h) = (locals.addr(), locals.addr() + 0x30);
             for row in 0..3 {
@@ -1669,7 +1686,7 @@ pub fn hkp_inertia_tensor_computer_compute_triangle_surface_mass_properties(
         store_vec(e, g, centre);
         if limit > thickness {
             let nine = e.mem.f64(NINE_D);
-            let f = m / e.mem.f64(TWELVE_D);
+            let f = (x87_step(m) / e.mem.f64(TWELVE_D)).value();
             let at = |corner: Vec4, lane: usize| f64::from(corner[lane]);
             let g64 = [0, 1, 2].map(|lane| at(centre, lane));
             let diagonal = |lane: usize| {
@@ -1688,9 +1705,9 @@ pub fn hkp_inertia_tensor_computer_compute_triangle_surface_mass_properties(
             let xz = xz + at(vc, 2) * at(vc, 0);
             let yz = (at(va, 2) * at(va, 1) + g64[2] * c9y) + at(vb, 2) * at(vb, 1);
             let yz = yz + at(vc, 2) * at(vc, 1);
-            let xy = -f64::from((xy * f) as f32);
-            let xz = -f64::from((xz * f) as f32);
-            let yz = -f64::from((yz * f) as f32);
+            let xy = -f64::from((x87_step(xy) * f).single());
+            let xz = -f64::from((x87_step(xz) * f).single());
+            let yz = -f64::from((x87_step(yz) * f).single());
             let xx = izz + iyy;
             let yy = izz + ixx;
             let zz = ixx + iyy;
@@ -1722,8 +1739,8 @@ pub fn hkp_inertia_tensor_computer_compute_triangle_surface_mass_properties(
             finish_surface(e, out, mass, thickness, length, g, rows);
         } else {
             let direction = normalised(e, normal);
-            let half = (f64::from(thickness) * e.mem.f64(HALF_D)) as f32;
-            let lower = (-e.mem.f64(HALF_D) * f64::from(thickness)) as f32;
+            let half = (x87_step(f64::from(thickness)) * e.mem.f64(HALF_D)).single();
+            let lower = (-x87_step(e.mem.f64(HALF_D)) * f64::from(thickness)).single();
             let corners = [va, vb, vc];
             let scratch = base + 0xc0;
             let vertices = base + 0xd0;
@@ -1816,7 +1833,7 @@ fn finish_surface(
     store(
         e,
         out + VOLUME,
-        (f64::from(length) * half) * f64::from(thickness),
+        ((x87_step(f64::from(length)) * half) * f64::from(thickness)).value(),
     );
     copy_vec(e, centre, out + CENTRE);
 }
@@ -1913,12 +1930,14 @@ fn rotation_from(e: &mut Engine, scratch: u32, up: Vec4, direction: Vec4) -> [Ve
 /// holds `(L^2 / 12 + r^2 / 4)` twice and `r^2 / 2` (each rounded to a float, the first as the
 /// sum of `((L * (L / 2)) * 0.5) / 3.0` and `r^2 * 0.25`).
 fn cylinder_diagonal(e: &mut Engine, r: f32, length: f32) -> (f64, f64) {
-    let r2 = f64::from(r) * f64::from(r);
+    let r2 = (x87_step(f64::from(r)) * f64::from(r)).value();
     let l = f64::from(length);
-    let thick = ((l * (l * e.mem.f64(HALF_D))) * e.mem.f64(HALF_D)) / e.mem.f64(THREE_D);
+    let thick = (((x87_step(l) * (x87_step(l) * e.mem.f64(HALF_D))) * e.mem.f64(HALF_D))
+        / e.mem.f64(THREE_D))
+    .value();
     (
-        f64::from((thick + r2 * e.mem.f64(QUARTER_D)) as f32),
-        f64::from((r2 * e.mem.f64(HALF_D)) as f32),
+        f64::from((x87_step(thick) + x87_step(r2) * e.mem.f64(QUARTER_D)).single()),
+        f64::from((x87_step(r2) * e.mem.f64(HALF_D)).single()),
     )
 }
 
@@ -2368,7 +2387,7 @@ pub fn compute_recursive_shape_volume_mass_properties(
                 store_vec(e, first, sub(a, along));
                 store_vec(e, second, add(along, b));
                 let core = e.call(CYLINDER_RADIUS, &args![shape]).f64();
-                let grown = (core + f64::from(radius)) as f32;
+                let grown = (x87_step(core) + f64::from(radius)).single();
                 e.call(
                     0x00ce_f6d0,
                     &args![

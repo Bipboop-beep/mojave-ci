@@ -2643,11 +2643,11 @@ pub fn fn_005374f0(e: &mut Engine, this: Ptr<TESObjectLAND>) {
                 let corner_x = (x87_step(e.call(0x00534050, &args![this]).f64())
                     + e.global::<f64>(F64_1024))
                 .value();
-                let x = (corner_x + ((quadrant % 2) << 11) as f64) as f32;
+                let x = (x87_step(corner_x) + ((quadrant % 2) << 11) as f64).single();
                 let corner_y = (x87_step(e.call(0x00534080, &args![this]).f64())
                     + e.global::<f64>(F64_1024))
                 .value();
-                let y = (corner_y + ((quadrant / 2) << 11) as f64) as f32;
+                let y = (x87_step(corner_y) + ((quadrant / 2) << 11) as f64).single();
                 let z = ((x87_step(low as f64) + high as f64) / e.global::<f64>(F64_TWO)).single();
                 e.with_stack(12, |e, translation| {
                     e.mem.set_f32(translation.addr(), x);

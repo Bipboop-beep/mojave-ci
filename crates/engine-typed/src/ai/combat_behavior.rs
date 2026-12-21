@@ -2,6 +2,7 @@
 #![allow(clippy::neg_cmp_op_on_partial_ord)]
 
 use crate::native::Real;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 fn component_try_locked_vcall(e: &mut Engine, this: Ptr, _slot: u32, message: Ptr) -> bool {
@@ -3042,9 +3043,9 @@ pub fn playercharacter_update_setting_float_pointer(e: &mut Engine, this: Ptr) {
     );
     let time_scale = engine_core::typed_call!(crate::save::FAMILY, 0x0086_7950, crate::save::calendar::calendar_get_time_scale(e, crate::word_as(CALENDAR)); registers CALENDAR).f64();
     let seconds_per_hour = e.mem.f64(SECONDS_PER_HOUR);
-    let step = crate::native::to_float(seconds_per_hour / time_scale);
+    let step = (x87_step(seconds_per_hour) / time_scale).single();
     let clock = engine_core::typed_call!(crate::process::FAMILY, 0x0096_d490, crate::process::update::system_time_clock(e, crate::word_as(PROCESS_LISTS)); registers PROCESS_LISTS).f64();
-    let new_clock = crate::native::to_float(clock + f64::from(step));
+    let new_clock = (x87_step(clock) + f64::from(step)).single();
     engine_core::typed_call!(
         crate::process::FAMILY,
         0x0096_d4b0,

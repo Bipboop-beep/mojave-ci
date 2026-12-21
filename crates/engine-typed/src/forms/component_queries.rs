@@ -1,4 +1,5 @@
 use crate::native::Real;
+use engine_core::x87::x87_step;
 
 use super::components::{
     component_cast_caravan_card, component_checked_cast, component_game_unavailable,
@@ -2203,7 +2204,7 @@ pub fn item_change_get_item_health(e: &mut Engine, this: Ptr, as_percent: bool) 
                 crate::draw_f::helpers::float_min(e, crate::word_as(cap), crate::word_as(ratio))
             );
             let hundred = e.mem.f64(HUNDRED_DOUBLE);
-            return crate::native::to_float(f64::from(limited) * hundred);
+            return (x87_step(f64::from(limited)) * hundred).single();
         }
     }
     if as_percent {

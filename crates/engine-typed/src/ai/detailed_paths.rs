@@ -373,7 +373,7 @@ fn add_avoid_nodes(e: &mut Engine, this: Ptr<H>, nodes: u32, block: Ptr) {
         )
         .addr();
         let distance = crate::native::to_float(engine_core::typed_call!(crate::pathing::FAMILY, 0x0045_7990, crate::pathing::point::length(e, crate::word_as(offset)); registers offset).f64());
-        let reach = engine_core::typed_call!(super::FAMILY, 0x008b_e1b0, super::actor_p6b::radius(e, crate::word_as(other)); registers other).f64() + own_radius as f64;
+        let reach = (x87_step(engine_core::typed_call!(super::FAMILY, 0x008b_e1b0, super::actor_p6b::radius(e, crate::word_as(other)); registers other).f64()) + own_radius as f64).value();
         if (distance as f64) < reach {
             near_factor = fld(e, AVOID_RADIUS_WALK);
         }
@@ -395,13 +395,13 @@ fn avoid_node_radius(
     let radius = engine_core::typed_call!(super::FAMILY, 0x008b_e1b0, super::actor_p6b::radius(e, crate::word_as(other)); registers other).f64();
     if small {
         (
-            crate::native::to_float(radius * double(e, HALF) * multiplier as f64),
+            (x87_step(radius) * double(e, HALF) * multiplier as f64).single(),
             0,
         )
     } else {
-        let scaled = radius * multiplier as f64;
+        let scaled = (x87_step(radius) * multiplier as f64).value();
         let scaled = match factor {
-            Some(factor) => scaled * factor as f64,
+            Some(factor) => (x87_step(scaled) * factor as f64).value(),
             None => scaled,
         };
         (crate::native::to_float(scaled), 2)

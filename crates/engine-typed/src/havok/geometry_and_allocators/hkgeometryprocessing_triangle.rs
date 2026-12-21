@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 const EDGE_SUM_THRESHOLD: u32 = 0x0104_da4c;
 
 const THREE_DOUBLE: u32 = 0x0102_1928;
@@ -89,7 +90,8 @@ pub fn triangle_quality(e: &mut Engine, a: u32, b: u32, c: u32) -> f32 {
     let length = sum3(mul4(normal, normal)).sqrt();
     let root = x87_to_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,three); registers three).f64());
     let length = float_to_x87(length);
-    let numerator = x87_to_float(float_to_x87(root) * (length + length));
+    let numerator =
+        x87_to_float((x87_step(float_to_x87(root)) * (x87_step(length) + length)).value());
     let ca_squared = x87_quiet(sum3(mul4(edge_ac, edge_ac)));
     let to_c = sub4(vb, vc);
     let bc_squared = x87_quiet(sum3(mul4(to_c, to_c)));

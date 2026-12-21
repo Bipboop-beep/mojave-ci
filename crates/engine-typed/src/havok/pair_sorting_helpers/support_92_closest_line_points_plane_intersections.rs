@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const LINE_EPSILON: u32 = 0x010c_b420;
 
 type Vec4 = [f32; 4];
@@ -174,7 +175,7 @@ pub fn project_onto_plane(e: &mut Engine, shape: Ptr, point: Ptr, out: Ptr, cont
             }
         }
         let reach = x87_add(f64::from(margin), f64::from(radius));
-        let reach_squared = crate::native::to_float(reach * reach);
+        let reach_squared = (x87_step(reach) * reach).single();
         let limit = x87_mul(f64::from(reach_squared), f64::from(along_squared));
         let slack = crate::native::to_float(x87_sub(
             x87_sub(

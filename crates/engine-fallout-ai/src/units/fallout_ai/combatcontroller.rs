@@ -28,6 +28,7 @@
 use crate::prelude::*;
 use crate::types::{BSSimpleArray, NiPoint3};
 use crate::units::fallout_ai::highprocess::CombatTimer;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `CombatController` (Xbox PDB), 0x188 bytes on PC. Field names from the
@@ -392,7 +393,7 @@ pub fn combat_controller_combat_controller(
     let count: i32 = e.global(CONTROLLER_COUNT);
     let remainder = count.wrapping_rem(10);
     let one_tenth: f64 = e.global(ONE_TENTH);
-    let stagger = (remainder as f64 * one_tenth) as f32;
+    let stagger = (x87_step(remainder as f64) * one_tenth).single();
     let count: i32 = e.global(CONTROLLER_COUNT);
     e.set_global(CONTROLLER_COUNT, count.wrapping_add(1));
 

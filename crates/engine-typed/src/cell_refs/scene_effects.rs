@@ -13,6 +13,7 @@ use crate::geometry::low_half;
 use crate::shader::lighting::idx;
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleArray;
+use engine_core::x87::x87_step;
 use engine_core::x87::{
     fistp_chop, x87_load32, x87_load64, x87_m32, x87_mul, x87_quiet_bits, x87_store32,
 };
@@ -1274,7 +1275,8 @@ fn check_fell_out(
                     0x0045_bb80,
                     crate::draw::packet::world_translate(e, crate::word_as(node_owner))
                 );
-                let drop = e.mem.f32(me + 8) as f64 - e.mem.f32(current + 8) as f64;
+                let drop =
+                    (x87_step(e.mem.f32(me + 8) as f64) - e.mem.f32(current + 8) as f64).value();
                 let radius = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::scripts::FAMILY,
                     0x0084_d030,
@@ -1287,7 +1289,8 @@ fn check_fell_out(
                     let saved = e
                         .vcall(refr, SLOT_GET_POSITION, &args![scratch + 0x10])
                         .u32();
-                    let drop = e.mem.f32(me + 8) as f64 - e.mem.f32(saved + 8) as f64;
+                    let drop =
+                        (x87_step(e.mem.f32(me + 8) as f64) - e.mem.f32(saved + 8) as f64).value();
                     let radius = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::scripts::FAMILY,
                         0x0084_d030,
@@ -1321,7 +1324,8 @@ fn check_fell_out(
             let arg0 = scratch + 0x20;
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0053_f440, crate::cell_refs::world_terrain::get_min_max_land_height(e, crate::word_as(land), crate::word_as(arg0)); registers land, arg0)
         }.u32();
-        let limit = narrow(e.mem.f32(lowest) as f64 - e.global::<f64>(GROUND_MARGIN));
+        let limit =
+            narrow((x87_step(e.mem.f32(lowest) as f64) - e.global::<f64>(GROUND_MARGIN)).value());
         let current = engine_core::typed_call!(
             crate::draw::FAMILY,
             0x0045_bb80,
@@ -2412,7 +2416,8 @@ fn position_changed(e: &mut Engine, node: Ptr, node_owner: u32, refr: u32, scrat
                     let parameters = args![Ptr::<()>::new(body)];
                     e.inline_helper().call(0x0057_7b50, &parameters).f32()
                 };
-                let scaled = narrow(velocity as f64 * e.global::<f64>(VELOCITY_SCALE));
+                let scaled =
+                    narrow((x87_step(velocity as f64) * e.global::<f64>(VELOCITY_SCALE)).value());
                 if scaled as f64 > e.global::<f64>(VELOCITY_LIMIT) {
                     engine_core::typed_call!(
                         crate::cell_refs::FAMILY,

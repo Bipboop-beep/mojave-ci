@@ -849,7 +849,7 @@ fn update_stick_force(e: &mut Engine, this: Ptr<BhkLiquidAction>, force: &mut [f
         let first = matrix(e, row, 0) * scaled[0] + matrix(e, row, 1) * scaled[1];
         *value = (first + matrix(e, row, 2) * scaled[2]) as f32;
     }
-    let decayed = (fld(e, me + 0x1c) * e.global::<f64>(STICK_DECAY_DOUBLE)) as f32;
+    let decayed = (x87_step(fld(e, me + 0x1c)) * e.global::<f64>(STICK_DECAY_DOUBLE)).single();
     e.mem.set_f32(me + 0x1c, decayed);
     for lane in 0..3 {
         force[lane] = (f64::from(rotated[lane]) + f64::from(force[lane])) as f32;

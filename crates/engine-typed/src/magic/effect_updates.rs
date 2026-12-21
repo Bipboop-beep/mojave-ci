@@ -4307,7 +4307,7 @@ pub fn bstempeffectsimpledecal_update(e: &mut Engine, this: Ptr<Decal>, delta: f
         0x0048_8d50,
         crate::facegen::keyframe::get_time(e, crate::word_as(this))
     );
-    let overshoot = crate::native::to_float(age - lifetime);
+    let overshoot = (x87_step(age) - lifetime).single();
     let zero: f64 = e.global(ZERO);
     let one: f64 = e.global(ONE);
     if overshoot as f64 >= zero && overshoot as f64 <= one {

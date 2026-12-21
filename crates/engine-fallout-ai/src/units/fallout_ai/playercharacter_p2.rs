@@ -40,6 +40,7 @@ use super::playercharacter::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::{BSSimpleList, NiPoint3};
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------
 // Globals
@@ -1666,9 +1667,9 @@ pub fn fn_0094df80(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     e.call(0x0081_5b00, &args![player + MAGIC_CASTER]);
     let time_scale = e.call(0x0086_7950, &args![CALENDAR]).f64();
     let seconds_per_hour: f64 = e.global(SECONDS_PER_HOUR);
-    let step = (seconds_per_hour / time_scale) as f32;
+    let step = (x87_step(seconds_per_hour) / time_scale).single();
     let clock = e.call(0x0096_d490, &args![PROCESS_LISTS]).f64();
-    let new_clock = (clock + step as f64) as f32;
+    let new_clock = (x87_step(clock) + step as f64).single();
     e.call(0x0096_d4b0, &args![PROCESS_LISTS, new_clock]);
     e.call(0x0086_7a40, &args![CALENDAR, step]);
 

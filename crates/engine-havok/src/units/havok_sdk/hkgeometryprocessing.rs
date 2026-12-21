@@ -7,6 +7,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 
 /// Four `float` lanes of an `xmm` register.
 pub(crate) type Vec4 = [f32; 4];
@@ -1635,7 +1636,8 @@ pub fn hk_geometry_processing_squared_distance_from_point_to_triangle(
         if barycentric != 0 {
             let zero = e.mem.f32(ZERO_SCALAR);
             let fraction = |e: &Engine, slot: u32| e.mem.f32(base + slot);
-            let complement = |value: f32| x87_to_float(1.0 - float_to_x87(value));
+            let complement =
+                |value: f32| x87_to_float((x87_step(1.0) - float_to_x87(value)).value());
             let weights = match closest {
                 2 => {
                     let t = fraction(e, 0x18);

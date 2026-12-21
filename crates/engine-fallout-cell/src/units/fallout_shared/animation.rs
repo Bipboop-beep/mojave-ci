@@ -61,6 +61,7 @@
 use crate::prelude::*;
 use crate::types::{BSSimpleList, NiTPointerMap};
 use crate::units::fallout_shared::extradataobjects::NiPoint3;
+use engine_core::x87::x87_step;
 
 // ---- Callees outside this unit ---------------------------------------------
 
@@ -7784,7 +7785,7 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                 let object = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, sub));
                 if object != 0 {
                     let end = e.call(SEQUENCE_END_TIME, &args![sequence]).f64();
-                    let fade = (end * double_constant(e, DOUBLE_THREE_QUARTERS)) as f32;
+                    let fade = (x87_step(end) * double_constant(e, DOUBLE_THREE_QUARTERS)).single();
                     e.call(LIGHT_FADE, &args![object, 1u32, fade]);
                     let amount = e.mem.f32(value);
                     e.call(SET_FLOAT_AT_10, &args![object, amount]);

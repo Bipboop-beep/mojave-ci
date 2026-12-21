@@ -1,5 +1,6 @@
 //! Queries on the global array of screen faders.
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     pub struct Fader: 0x1c {
@@ -96,13 +97,13 @@ fn advance(e: &mut Engine, fader: Ptr<Fader>, increasing: bool, limit: f64) {
         0x0070_13e0,
         super::control::fadermanager_get_offset(e, Ptr::new(0x011f_6394)); inline
     );
-    let step = f64::from(seconds) / f64::from(e.get(fader, Fader::duration));
+    let step = (x87_step(f64::from(seconds)) / f64::from(e.get(fader, Fader::duration))).value();
     let opacity = f64::from(e.get(fader, Fader::opacity));
     // Compare after rounding. An unordered result must survive either limit.
     let next = if increasing {
-        opacity + step
+        (x87_step(opacity) + step).value()
     } else {
-        opacity - step
+        (x87_step(opacity) - step).value()
     } as f32;
     let value = if increasing && f64::from(next) > limit {
         1.0
@@ -201,13 +202,13 @@ fn screen_mesh(e: &mut Engine, frame: Ptr) -> screen::Quad {
         0x004d_c1f0,
         cell_refs::fields::renderer_read_render_width(e)
     );
-    let x = (f64::from(width) * half) as f32;
+    let x = (x87_step(f64::from(width)) * half).single();
     let height = typed_call!(
         cell_refs::FAMILY,
         0x004d_c200,
         cell_refs::fields::renderer_read_render_height(e)
     );
-    let z = (f64::from(height) * half) as f32;
+    let z = (x87_step(f64::from(height)) * half).single();
     // The constructors return the point to copy, which can differ from the temporary.
     for (i, (x, z)) in (0..4u32).zip([(-x, z), (-x, -z), (x, z), (x, -z)]) {
         let temp = frame.byte_add(0xb0 - i * 12);

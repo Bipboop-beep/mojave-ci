@@ -2596,8 +2596,10 @@ pub(crate) fn unpack_colour(e: &mut Engine, packed: u32, out: Ptr) {
     let scale: f64 = e.global(COLOUR_BYTE_SCALE);
     let channels = [packed & 0xff, (packed >> 8) & 0xff, (packed >> 16) & 0xff];
     for (i, channel) in channels.into_iter().enumerate() {
-        e.mem
-            .set_f32(out.addr() + 4 * i as u32, (channel as f64 / scale) as f32);
+        e.mem.set_f32(
+            out.addr() + 4 * i as u32,
+            (x87_step(channel as f64) / scale).single(),
+        );
     }
 }
 

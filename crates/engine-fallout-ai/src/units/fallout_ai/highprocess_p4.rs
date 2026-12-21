@@ -12,6 +12,7 @@
 use super::highprocess::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- Callees and globals shared by the functions below -------------------------------
 
@@ -2154,7 +2155,7 @@ pub fn high_process_update_ov2(e: &mut Engine, this: Ptr, actor: Ptr, delta: f32
             let processed = e.call(0x0062_1b00, &args![base + 4]).f32();
             let difference = (f64::from(hour) - f64::from(processed)) as f32;
             let wrapped = e.call(0x0040_8840, &args![difference]).f32();
-            let scaled = (f64::from(wrapped) * e.global::<f64>(0x0101_7a40)) as f32;
+            let scaled = (x87_step(f64::from(wrapped)) * e.global::<f64>(0x0101_7a40)).single();
             if timer <= scaled {
                 e.mem.set_f32(base + 0x2b4, 0.0);
                 rescheduled = true;

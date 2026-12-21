@@ -22,6 +22,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 
 /// The game heap singleton and its `Deallocate` (`00aa4060`, thiscall `(block)`).
 const HEAP_SINGLETON: u32 = 0x011f_6238;
@@ -1124,7 +1125,9 @@ fn apply_push(
     let mass = e.call(GET_MASS, &args![motion]).st0 as f32;
     let base = e.global::<f32>(IMPULSE_BASE);
     let limit = e.global::<f32>(IMPULSE_LIMIT);
-    let mut factor = ((f64::from(base) - f64::from(speed) * f64::from(t)) * f64::from(mass)) as f32;
+    let mut factor = ((x87_step(f64::from(base)) - x87_step(f64::from(speed)) * f64::from(t))
+        * f64::from(mass))
+    .single();
     if limit < factor {
         factor = limit;
     }

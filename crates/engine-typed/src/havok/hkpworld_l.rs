@@ -786,7 +786,7 @@ pub fn construct(e: &mut Engine, this: Ptr, cinfo: Ptr, version: u32) -> Ptr {
         let step_end = store_float(x87_load32(e.global::<u32>(CTOR_STEP_TIME)));
         e.mem.set_u32(w + 0x1d4, step_end);
         let step = x87_load64(e.global::<u64>(CTOR_STEP_DOUBLE));
-        let delta = x87_load32(store_float(rounded(step - 0.0)));
+        let delta = x87_load32(store_float(rounded((x87_step(step) - 0.0).value())));
         e.mem.set_u32(w + 0x1d8, store_float(delta));
         if delta == 0.0 {
             e.mem.set_u32(w + 0x1dc, store_float(0.0));
@@ -1039,8 +1039,10 @@ fn ctor_collision_input_extents(e: &mut Engine, input: u32, cinfo: u32) {
     if delta == zero {
         e.mem.set_u32(input + 0x5c, store_float(zero));
     } else {
-        e.mem
-            .set_u32(input + 0x5c, store_float(rounded(one / delta)));
+        e.mem.set_u32(
+            input + 0x5c,
+            store_float(rounded((x87_step(one) / delta).value())),
+        );
     }
     let lane_filler = e.global::<f32>(CTOR_LANE_FILLER);
     let mut min = [0f32; 4];
@@ -1084,7 +1086,7 @@ fn ctor_deactivation_levels(e: &mut Engine, world: u32, cinfo: u32, gravity: f64
     let zero = 0.0f64;
     // FLD double 0.1; FMUL ST0,ST1 (D8 C9); FSTP: the angular scale.
     let tenth = x87_load64(e.global::<u64>(CTOR_TENTH));
-    let angular_scale = store_float(rounded(tenth * gravity));
+    let angular_scale = store_float(rounded((x87_step(tenth) * gravity).value()));
     let frame_factor = x87_load64(e.global::<u64>(CTOR_FRAME_FACTOR));
     for level in 0..6u32 {
         // The switch on the level (jump table `00c96a0c` for 0..4, default above 4).
@@ -1111,17 +1113,18 @@ fn ctor_deactivation_levels(e: &mut Engine, world: u32, cinfo: u32, gravity: f64
         // 00c95f8a: the linear factor times the gravity (FMUL ST0,ST2).
         let linear = store_float(rounded(x87_load32(linear_bits) * gravity));
         let angular = x87_load32(angular_bits);
-        let angular_gravity = rounded(angular * gravity);
+        let angular_gravity = rounded((x87_step(angular) * gravity).value());
         let linear = x87_load32(linear);
         // FDIVP ST2,ST0: the angular product over the linear one, through a float.
         let ratio = x87_load32(store_float(rounded(angular_gravity / linear)));
         // m_invNumSteps (+0x300) times the frame factor (FMUL ST0,ST6), times the ratio.
         let inverse_steps = x87_load32(e.mem.u32(world + 0x300));
-        let product = rounded(ratio * rounded(inverse_steps * frame_factor));
+        let product = rounded(ratio * rounded((x87_step(inverse_steps) * frame_factor).value()));
         // +8 (m_slowObjectVelocityMultiplier): FSUBR ST0,ST6.
         e.mem.set_u32(row + 8, store_float(rounded(one - product)));
         // +0 (m_linearVelocityThresholdInv): FDIVR ST0,ST6.
-        e.mem.set_u32(row, store_float(rounded(one / linear)));
+        e.mem
+            .set_u32(row, store_float(rounded((x87_step(one) / linear).value())));
         // +4 (m_angularVelocityThresholdInv): FMUL dword (the angular scale), FDIVR ST0,ST5.
         let scaled = rounded(linear * x87_m32(angular_scale));
         e.mem.set_u32(row + 4, store_float(rounded(one / scaled)));
@@ -1129,7 +1132,9 @@ fn ctor_deactivation_levels(e: &mut Engine, world: u32, cinfo: u32, gravity: f64
         // a negative, zero or unordered factor to the large constant.
         let threshold = if angular > zero {
             let inverse_steps = x87_load32(e.mem.u32(world + 0x300));
-            store_float(rounded(rounded(inverse_steps * frame_factor) / angular))
+            store_float(rounded(
+                rounded((x87_step(inverse_steps) * frame_factor).value()) / angular,
+            ))
         } else {
             store_float(x87_load32(e.global::<u32>(CTOR_NO_THRESHOLD)))
         };
@@ -1137,12 +1142,14 @@ fn ctor_deactivation_levels(e: &mut Engine, world: u32, cinfo: u32, gravity: f64
         // m_deactivationReferenceDistance (cinfo +0xa8) through a float slot.
         let distance = x87_load32(x87_quiet_bits(e.mem.u32(cinfo + 0xa8)));
         // +0x10 / +0x14 (m_maxDistSqrd): d * d and (4 d)^2.
-        e.mem
-            .set_u32(row + 0x10, store_float(rounded(distance * distance)));
+        e.mem.set_u32(
+            row + 0x10,
+            store_float(rounded((x87_step(distance) * distance).value())),
+        );
         let four = rounded(x87_load64(e.global::<u64>(CTOR_FOUR)) * distance);
         e.mem.set_u32(row + 0x14, store_float(rounded(four * four)));
         // +0x18 / +0x1a (m_maxRotSqrd, hkHalf): the top 16 bits of (2 d)^2 and (8 d)^2.
-        let twice = rounded(distance + distance);
+        let twice = rounded((x87_step(distance) + distance).value());
         let twice_bits = store_float(rounded(twice * twice));
         e.mem
             .set_u16(row + 0x18, u16::try_from(twice_bits >> 16).unwrap());

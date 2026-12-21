@@ -20,6 +20,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `Projectile` (Xbox PDB). The PC size is not confirmed by an allocation
@@ -2050,7 +2051,7 @@ pub fn fn_009bbef0(
                         e.set(
                             this,
                             Projectile::fWeaponCondition,
-                            (health / form_health as f64) as f32,
+                            (x87_step(health) / form_health as f64).single(),
                         );
                         let owner = if actor != 0 { actor + 0xA4 } else { 0 };
                         let damage = e.call(0x004b_df00, &args![item, owner, 1.0f32, 1u32]).f64();
@@ -2084,7 +2085,11 @@ pub fn fn_009bbef0(
             if mod_active {
                 let scale: f64 = e.global(MOD_DAMAGE_SCALE);
                 let damage = e.get(this, Projectile::fDamage);
-                e.set(this, Projectile::fDamage, (damage as f64 * scale) as f32);
+                e.set(
+                    this,
+                    Projectile::fDamage,
+                    (x87_step(damage as f64) * scale).single(),
+                );
             }
         }
     }
@@ -2110,10 +2115,14 @@ pub fn fn_009bbef0(
                     let weight = e.call(0x0048_ebc0, &args![form, u32::from(flag)]).f64() as f32;
                     let limit = setting_float(e, SETTING_ROCKIT_WEIGHT);
                     let clamped = e.call(0x0040_4010, &args![limit, weight]).f64();
-                    let bonus = (clamped * e.mem.f32(scale) as f64) as f32;
+                    let bonus = (x87_step(clamped) * e.mem.f32(scale) as f64).single();
                     let bonus = e.call(0x0040_4010, &args![0.0f32, bonus]).f64();
                     let damage = e.get(this, Projectile::fDamage);
-                    e.set(this, Projectile::fDamage, (bonus + damage as f64) as f32);
+                    e.set(
+                        this,
+                        Projectile::fDamage,
+                        (x87_step(bonus) + damage as f64).single(),
+                    );
                 }
             }
         }
@@ -3586,7 +3595,7 @@ fn add_physical_projectile(
             let setting = e.call(SETTING_VALUE, &args![0x011c_e308u32]).u32();
             let base = e.call(GET_BASE_OBJECT, &args![this]).u32();
             let factor = e.call(0x006d_2c20, &args![base]).f64();
-            let value = (factor * e.mem.f32(setting) as f64) as f32;
+            let value = (x87_step(factor) * e.mem.f32(setting) as f64).single();
             e.call(0x00c6_a120, &args![root, value, 1u32, 0u32]);
         } else {
             let value = setting_float(e, 0x011c_e308);
@@ -3746,7 +3755,7 @@ fn add_character_controller(
             e.call(0x00c6_9ee0, &args![root, 1u32, 0u32]);
         }
         let lift: f64 = e.global(0x0102_40b0);
-        z = (z as f64 + lift) as f32;
+        z = (x87_step(z as f64) + lift).single();
         reposition = true;
     }
     if world == 0 {
@@ -3807,7 +3816,7 @@ fn build_character_controller(e: &mut Engine, this: Ptr<Projectile>, root: u32, 
             e.call(0x0081_0590, &args![info, 6u32, filter]);
             if e.vcall(actor + 0xA4, 8, &args![0x33u32]).i32() > 0 {
                 let divisor = e.call(0x0071_6440, &args![]).f64();
-                speed = ((1.0 / divisor) * speed as f64) as f32;
+                speed = ((x87_step(1.0) / divisor) * speed as f64).single();
             }
         }
         e.call(0x0040_7860, &args![info, x87_quiet(speed)]);
@@ -3889,12 +3898,12 @@ pub fn projectile_update(e: &mut Engine, this: Ptr<Projectile>, _unused_1: u32) 
         let player: u32 = e.global(PLAYER);
         if e.call(GET_SHOOTER, &args![this]).u32() == player {
             let scale = e.call(0x009c_8cc0, &args![VATS]).f64();
-            time = (scale * time as f64) as f32;
+            time = (x87_step(scale) * time as f64).single();
         } else {
             let target: u32 = e.global(0x011f_21cc);
             if e.call(GET_SHOOTER, &args![this]).u32() == target {
                 let scale = e.call(0x009c_8d60, &args![VATS]).f64();
-                time = (scale * time as f64) as f32;
+                time = (x87_step(scale) * time as f64).single();
             }
         }
     }
@@ -3902,7 +3911,7 @@ pub fn projectile_update(e: &mut Engine, this: Ptr<Projectile>, _unused_1: u32) 
         let base = e.call(GET_BASE_OBJECT, &args![this]).u32();
         let duration = e.call(0x006c_a4e0, &args![base]).f64() as f32;
         let alpha = e.get(this, Projectile::fAlpha);
-        let alpha = (alpha as f64 - time as f64 / duration as f64) as f32;
+        let alpha = (x87_step(alpha as f64) - x87_step(time as f64) / duration as f64).single();
         e.set(this, Projectile::fAlpha, alpha);
         if e.get(this, Projectile::fAlpha) as f64 <= 0.0 {
             e.set(this, Projectile::fAlpha, 0.0);
@@ -4272,12 +4281,13 @@ fn pick_axis_ratio(e: &mut Engine, offset: u32, extent: u32) -> f32 {
 /// side of `bound` on each axis: `greater` selects the upper bound test
 /// (`bound < start + ray`) or the lower one (`bound > start + ray`).
 fn pick_clamp_axis(e: &mut Engine, start: u32, ray: u32, bound: u32, axis: u32, upper: bool) {
-    let reach = e.mem.f32(start + axis) as f64 + e.mem.f32(ray + axis) as f64;
+    let reach = (x87_step(e.mem.f32(start + axis) as f64) + e.mem.f32(ray + axis) as f64).value();
     let limit = e.mem.f32(bound + axis) as f64;
     let outside = if upper { limit < reach } else { limit > reach };
     if outside {
-        let scale =
-            ((limit - e.mem.f32(start + axis) as f64) / e.mem.f32(ray + axis) as f64) as f32;
+        let scale = ((x87_step(limit) - e.mem.f32(start + axis) as f64)
+            / e.mem.f32(ray + axis) as f64)
+            .single();
         e.call(0x0043_9180, &args![ray, scale]);
     }
 }
@@ -4394,7 +4404,7 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
         }
         let far = e.call(0x0097_9260, &args![this]).f64();
         let near = e.call(0x0050_8070, &args![this]).f64();
-        let length = (far - near) as f32;
+        let length = (x87_step(far) - near).single();
         e.call(0x0045_bb20, &args![direction, ray, length]);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, origin));
         e.call(0x00c6_6be0, &args![world, origin]);
@@ -5453,11 +5463,11 @@ fn add_impact_decals(
         e.mem.set_f32(at(0x1D4), value);
         let scale: f64 = e.global(0x0101_e568);
         let color = e.call(0x004a_4220, &args![data]).u32();
-        let red = rounded(((color >> 16) & 0xFF) as f64 / scale);
+        let red = rounded((x87_step(((color >> 16) & 0xFF) as f64) / scale).value());
         let color = e.call(0x004a_4220, &args![data]).u32();
-        let green = rounded(((color as u16 as i32 >> 8) & 0xFF) as f64 / scale);
+        let green = rounded((x87_step(((color as u16 as i32 >> 8) & 0xFF) as f64) / scale).value());
         let color = e.call(0x004a_4220, &args![data]).u32();
-        let blue = rounded((color & 0xFF) as f64 / scale);
+        let blue = rounded((x87_step((color & 0xFF) as f64) / scale).value());
         let rgb = typed_call!(
             leaf::FAMILY,
             0x0041_6870,
@@ -5520,7 +5530,7 @@ fn add_impact_effect(
             .into_ret()
             .f64();
             let twice: f64 = e.global(0x0101_1590);
-            let factor = rounded(dot * twice);
+            let factor = rounded((x87_step(dot) * twice).value());
             let scaled = e
                 .call(0x004a_3760, &args![at(0x2A8), factor, surface])
                 .u32();
