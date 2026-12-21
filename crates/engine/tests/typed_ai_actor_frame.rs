@@ -952,6 +952,7 @@ fn actor_frame_update() {
             vec![w.actor, case.word(1)]
         })
         .goes_by_address(&[0x005f_65d0])
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -1722,6 +1723,7 @@ fn actor_frame_update_due_hour() {
             vec![w.actor, 0x3c88_8889]
         })
         .goes_by_address(&[0x005f_65d0])
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }

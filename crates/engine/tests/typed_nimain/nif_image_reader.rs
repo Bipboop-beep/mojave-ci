@@ -44,6 +44,7 @@ fn nif_image_reader_lifecycle_and_can_read_file() {
             let this = e.mem.alloc(0x800);
             vec![this]
         })
+        .goes_by_address(&[0x00a6_44a0])
         .run()
         .assert_same();
 

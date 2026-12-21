@@ -2846,6 +2846,7 @@ fn path_handle_deleted_reference() {
         1 => prepare_deleted_reference_leaves_door_candidates_and_avoid_list(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0060_0bc0])
     .run()
     .assert_same();
 }

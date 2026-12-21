@@ -12412,6 +12412,7 @@ fn actor_process_avoid_area() {
         6 => prepare_test_high_process_process_avoid_area_request(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0050_7610])
     .run()
     .assert_same();
 }
@@ -12504,6 +12505,7 @@ fn actor_wander_one_hour() {
         2 => prepare_test_fn_008f36c0_sets_a_wander_goal(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0050_7610])
     .run()
     .assert_same();
 }
@@ -12807,6 +12809,7 @@ fn actor_attach_shape_phantom() {
         2 => prepare_test_fn_008e4e50_makes_the_phantom(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x004b_4e50])
     .run()
     .assert_same();
 }
@@ -13406,6 +13409,7 @@ fn actor_process_ambush_wait() {
         8 => prepare_test_process_ambush_wait_leaves_when_far_and_hides_when_near(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0050_76c0])
     .run()
     .assert_same();
 }

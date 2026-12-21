@@ -121,6 +121,7 @@ fn image_converter_destruction_singleton_and_palette() {
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| setup_destruct(e, c, false))
+        .goes_by_address(&[0x00a6_44a0])
         .run()
         .assert_same();
 

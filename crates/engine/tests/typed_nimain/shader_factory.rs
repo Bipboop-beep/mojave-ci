@@ -284,6 +284,7 @@ fn register_release_and_destruct_shader_factory() {
             }
             vec![f]
         })
+        .goes_by_address(&[0x00aa_0250])
         .run()
         .assert_same();
 

@@ -345,6 +345,7 @@ fn lifecycle_and_reader_list() {
             }
             vec![conv]
         })
+        .goes_by_address(&[0x00a6_44a0])
         .run()
         .assert_same();
 

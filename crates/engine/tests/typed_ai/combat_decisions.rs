@@ -5561,6 +5561,7 @@ fn decision_choose_cover_candidate() {
             _ => unreachable!(),
         })
         .goes_by_address(&[0x005c_3420])
+        .goes_by_address(&[0x0050_76c0])
         .run()
         .assert_same();
 }

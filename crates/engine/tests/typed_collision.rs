@@ -791,6 +791,7 @@ fn collision_hk_to_ni() {
             vec![c]
         })
         .goes_by_address(&[0x00cb_2850, 0x00c8_de20])
+        .goes_by_address(&[0x0062_4b10])
         .run()
         .assert_same();
 }
@@ -818,6 +819,7 @@ fn collision_hk_to_ni_reciprocal_source() {
             vec![c]
         })
         .goes_by_address(&[0x00cb_2850, 0x00c8_de20])
+        .goes_by_address(&[0x0062_4b10])
         .run()
         .assert_same();
 }
