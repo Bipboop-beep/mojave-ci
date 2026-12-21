@@ -27,8 +27,9 @@ use engine_core::typed::{leaf, Family, Threads};
 use engine_typed::facegen::{self, ninode};
 
 /// The face family's functions of other units this test doubles: the animation data's eye
-/// tracking (`0064be40`) and the actor's facegen coordinate cycle (`00652510`).
-const STOOD_IN: [u32; 2] = [0x0064_be40, 0x0065_2510];
+/// tracking (`0064be40`), the actor's facegen coordinate cycle (`00652510`), and the LOD
+/// switch (`00653e50`).
+const STOOD_IN: [u32; 3] = [0x0064_be40, 0x0065_2510, 0x0065_3e50];
 
 /// The face family but [`STOOD_IN`], under the family's id.
 static FACE: Family = Family {
@@ -418,7 +419,7 @@ trait Common {
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        self.goes_by_address(&[0x0045_0410])
+        self.goes_by_address(&[0x0045_0410, 0x0065_3e50])
             .goes_by_address(&[0x008d_8660, 0x009d_7c60, 0x0043_b1b0, 0x0043_7730])
             .family(&FACE)
             .family(&engine_typed::multibound::MULTIBOUND)

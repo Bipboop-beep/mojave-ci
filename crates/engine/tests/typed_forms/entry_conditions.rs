@@ -1109,7 +1109,7 @@ fn combat_formulas_calc_weapon_damage_for_display_paths() {
         0x0064_50f0,
         entry_conditions::combat_formulas_calc_weapon_damage_for_display(Ptr, f32, Ptr, Ptr) -> f32
     ))
-    .goes_by_address(&[0x0064_4ce0])
+    .goes_by_address(&[0x0064_4ce0, 0x0064_5380])
     .with_paths(
         &[
             &[

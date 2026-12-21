@@ -247,7 +247,7 @@ fn pp_lighting_more_slots() {
         shader::pp_lighting::setup_geometry(Ptr<_>, u32) -> bool
     ))
     .with_shader_doubles()
-    .goes_by_address(&[0x00a5_9d30])
+    .goes_by_address(&[0x00a5_9d30, 0x0065_4640])
     .inputs(&[Input::Of(&[0, 1, 0x0008_0000]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         let answer = case.word(2);

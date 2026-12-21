@@ -61,6 +61,7 @@ impl FaceGenCase for Diff {
         self.goes_by_address(BATCH_NATIVES)
             .family(&facegen::FACEGEN)
             .family_with_doubles(&engine_typed::animation::ANIMATION)
+            .family_with_doubles(&engine_typed::scene::SCENE)
             .goes_by_address(MATRIX_VECTOR)
     }
 }
@@ -494,6 +495,22 @@ fn entry(e: &mut Engine, with_model: bool) -> u32 {
     entry
 }
 
+/// The model stores pointers to two name holders, each containing a string pointer.
+fn name_source(e: &mut Engine, first: u32, second: u32) -> u32 {
+    let source = junk(e, 0x10);
+    for (offset, name) in [(8, first), (0xc, second)] {
+        let holder = if name == 0 {
+            0
+        } else {
+            let at = e.mem.alloc(4);
+            e.mem.set_u32(at, name);
+            at
+        };
+        e.mem.set_u32(source + offset, holder);
+    }
+    source
+}
+
 /// The map's walk: `count` nodes (next, key, entry), the entries by `kinds` (bit `2i`: no entry,
 /// bit `2i + 1`: an entry without a model), from the first position.
 fn nodes(e: &mut Engine, count: u32, kinds: u32) {
@@ -678,7 +695,7 @@ fn manager_lock_paths_of_the_model_map() {
         .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
-    // The look-up: found or not, the entry's model present or not.
+    // A hit requires a live model. Exercise both missing and already loaded attachments.
     Diff::new(entry!(
         0x0065_0200,
         manager::find_model(Ptr<_>, u32, u32) -> bool
@@ -690,7 +707,17 @@ fn manager_lock_paths_of_the_model_map() {
         world(e);
         let map = model_map(e, 1, 0, &[]);
         e.mem.set_u32(FOUND, case.word(0));
-        let entry = entry(e, case.word(1) == 1);
+        let entry = entry(e, true);
+        if case.word(1) != 0 {
+            let model = e.mem.u32(entry + 8);
+            for offset in [8, 0xc] {
+                let holder = junk(e, 0xc);
+                let data = e.mem.alloc(0x34);
+                e.mem.zero(data, 0x34);
+                e.mem.set_u32(holder + 8, data);
+                e.mem.set_u32(model + offset, holder);
+            }
+        }
         e.mem.set_u32(ENTRY, entry);
         let key = text(e, b"Head");
         let slot = junk(e, 4);
@@ -711,7 +738,6 @@ fn manager_lock_paths_of_the_model_map() {
         let source = match case.word(0) {
             0 => 0,
             kind => {
-                let source = junk(e, 0x10);
                 let first = match kind {
                     1 => 0,
                     2 => text(e, b""),
@@ -727,23 +753,7 @@ fn manager_lock_paths_of_the_model_map() {
                 } else {
                     (first, second)
                 };
-                let h1 = if first != 0 {
-                    let h = e.mem.alloc(4);
-                    e.mem.set_u32(h, first);
-                    h
-                } else {
-                    0
-                };
-                let h2 = if second != 0 {
-                    let h = e.mem.alloc(4);
-                    e.mem.set_u32(h, second);
-                    h
-                } else {
-                    0
-                };
-                e.mem.set_u32(source + 8, h1);
-                e.mem.set_u32(source + 0xc, h2);
-                source
+                name_source(e, first, second)
             }
         };
         vec![map, source]
@@ -1117,10 +1127,8 @@ fn manager_singleton() {
             e.mem.set_u32(FOUND, case.word(1));
             let entry = entry(e, true);
             e.mem.set_u32(ENTRY, entry);
-            let source = junk(e, 8);
             let (first, second) = (text(e, b"Head"), text(e, b"Hat"));
-            e.mem.set_u32(source, first);
-            e.mem.set_u32(source + 4, second);
+            let source = name_source(e, first, second);
             vec![if case.word(2) == 1 { source } else { 0 }]
         })
         .run()
@@ -1136,10 +1144,8 @@ fn manager_singleton() {
             e.mem.set_u32(FOUND, case.word(1));
             let entry = entry(e, true);
             e.mem.set_u32(ENTRY, entry);
-            let source = junk(e, 8);
             let (first, second) = (text(e, b"Head"), text(e, b"Hat"));
-            e.mem.set_u32(source, first);
-            e.mem.set_u32(source + 4, second);
+            let source = name_source(e, first, second);
             vec![if case.word(2) == 1 { source } else { 0 }]
         })
         .run()

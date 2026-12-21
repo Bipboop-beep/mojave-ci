@@ -11,6 +11,7 @@ const INSTANCE: u32 = 0x0120_2d74;
 const HOOK: u32 = 0x0120_2d70;
 const HANDLER: u32 = 0x0300_0100;
 const OTHER_CALLS: &[u32] = &[
+    0x0065_c1f0,
     0x00ec_65a6,
     0x00ec_6bd2,
     0x00ec_61c0,
