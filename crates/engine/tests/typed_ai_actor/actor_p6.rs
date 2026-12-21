@@ -24,6 +24,7 @@ use engine_core::typed::diff::{Case, Diff, Input, MAIN_THREAD};
 use engine_core::typed::leaf;
 use engine_typed::ai::{actor_p6, AI};
 
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 const VT_FN: u32 = 0x00ff_4000;
 const VT_SLOTS: u32 = 0x800;
 /// The stand-ins' answers (a word a callee, in [`CALLEES`]' order) and the word `0042e760` makes
@@ -156,6 +157,9 @@ const CALLEES: [u32; 105] = [
 /// The typed callees by address in these tests (stand-ins): the other families' and, in the tests
 /// that leave the AI family unnamed, its own.
 const BY_ADDRESS: &[u32] = &[
+    0x0064_36c0,
+    0x0064_9530,
+    0x0064_9580,
     0x00a4_1520,
     0x007e_5810,
     0x0040_6d30,
@@ -924,6 +928,28 @@ fn actor_p6_health_endurance_and_locomotion() {
     .on_world(&[Input::Of(&FLOATS), Input::Of(&FLOATS)], |w, case| {
         vec![owner(w, case), 0x16, case.word(1), case.word(2)]
     })
+    .control_words(ROUNDING_BY_THREAD)
+    .run()
+    .assert_same();
+    // The slot and base health for seed 3 force the negative branch. The sum
+    // passed to the adjustment falls strictly between two normal float values.
+    Diff::new(entry!(
+        0x008b_9ea0,
+        actor_p6::endurance_modified(Ptr, u32, f32, f32)
+    ))
+    .family(&AI)
+    .family(&leaf::LEAVES)
+    .goes_by_address(BY_ADDRESS)
+    .control_words(ROUNDING_BY_THREAD)
+    .setup(|e, _| {
+        let w = world(e, 3, false);
+        vec![
+            w.actor + 0xa4,
+            0x16,
+            1.234567f32.to_bits(),
+            (-0.035f32).to_bits(),
+        ]
+    })
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1030,12 +1056,12 @@ fn actor_p6_cached_values() {
     // These two hand on a null owner for a null actor.
     Diff::new(entry!(0x008b_9b70, actor_p6::cached_medicine(Ptr) -> f32))
         .on_world(&[Input::Of(&[1, 0])], actor_or_null)
-        .moves_floats()
+        .control_words(ROUNDING_BY_THREAD)
         .run()
         .assert_same();
     Diff::new(entry!(0x008b_9c10, actor_p6::cached_survival(Ptr) -> f32))
         .on_world(&[Input::Of(&[1, 0])], actor_or_null)
-        .moves_floats()
+        .control_words(ROUNDING_BY_THREAD)
         .run()
         .assert_same();
     Diff::new(entry!(

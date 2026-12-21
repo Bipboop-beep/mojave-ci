@@ -347,6 +347,7 @@ fn af_00643c20_derived_skill_value() {
 
 #[test]
 fn af_00643c90_av_derive_skill() {
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
     Diff::new(entry!(
         0x0064_3c90,
         aiformulas::ai_formulas_av_derive_skill(u32, u32, u8) -> f32
@@ -402,6 +403,7 @@ fn af_00643c90_av_derive_skill() {
     })
     .max_cases(24)
     .goes_by_address(&[0x0064_3c20, ENTRY_00643BF0])
+    .control_words(ROUNDING_BY_THREAD)
     .run()
     .assert_same();
 }

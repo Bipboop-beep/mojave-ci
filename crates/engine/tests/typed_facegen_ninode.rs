@@ -759,7 +759,9 @@ fn facegen_ninode_settings() {
 
 /// The distance's cases: the node's x (the camera at the default position, or a holder at the
 /// origin), around the far limit of 100 +- 10.
-const DISTANCES: [u32; 9] = [
+const DISTANCES: [u32; 11] = [
+    0x42b3_e000, // 89.9375, camera offset can move this above 90
+    0x42db_e000, // 109.9375, camera offset can move this above 110
     0x4248_0000, // 50
     0x42b4_0000, // 90: the narrow limit
     0x42b2_0000, // 89
@@ -773,6 +775,7 @@ const DISTANCES: [u32; 9] = [
 
 #[test]
 fn facegen_ninode_distance_switch() {
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
     Diff::new(entry!(0x0066_3450, ninode::distance_switch(Ptr<_>, u32)))
         .common()
         .inputs(&[
@@ -797,6 +800,7 @@ fn facegen_ninode_distance_switch() {
             vec![n, case.word(0)]
         })
         .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
+        .control_words(ROUNDING_BY_THREAD)
         .run()
         .assert_same();
 }

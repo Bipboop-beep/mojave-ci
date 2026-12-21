@@ -831,7 +831,10 @@ pub fn actor_endurance_modified_callback(
     if value >= 0.0 || value.is_nan() {
         return;
     }
-    let sum = previous + change;
+    let sum = f32::from_bits(engine_core::x87::x87_store32(x87_add(
+        engine_core::x87::x87_load32(previous.to_bits()),
+        x87_m32(change.to_bits()),
+    )));
     let adjustment = e.call(ENDURANCE_ADJUSTMENT, &args![owner, sum]).f32();
     let base = e.call(GET_BASE_FORM, &args![actor]).u32();
     let health = e.call(GET_BASE_HEALTH, &args![base]).i32() as f64;

@@ -905,15 +905,18 @@ pub fn extra_data_construct(
         }
         let vertices = e.call(OBJECT_VERTEX_COUNT, &args![object]).u32() & 0xffff;
         e.mem.set_u32(field(0x14), vertices);
-        let mut total = vertices;
-        if extra_points != 0 && extra_count != 0 {
-            total = total.wrapping_add(extra_count);
-        }
+        let total = e.mem.u32(field(0x14));
         e.mem.set_u32(field(0x10), total);
+        if extra_points != 0 && extra_count != 0 {
+            let total = e.mem.u32(field(0x10)).wrapping_add(extra_count);
+            e.mem.set_u32(field(0x10), total);
+        }
+        let total = e.mem.u32(field(0x10));
         let array = new_points(e, total);
         e.mem.set_u32(field(0xc), array);
         let mut target = array;
-        for _ in 0..vertices {
+        let mut i = 0;
+        while i < e.mem.u32(field(0x14)) {
             e.with_stack(0xc, |e, point| {
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
                 engine_core::typed_call!(
@@ -932,9 +935,14 @@ pub fn extra_data_construct(
             });
             target = target.wrapping_add(0xc);
             e.call(CURSOR_NEXT, &args![cursor]);
+            i += 1;
         }
         if extra_points != 0 && extra_count != 0 {
-            let at = vertices.wrapping_mul(0xc).wrapping_add(array);
+            let at = e
+                .mem
+                .u32(field(0x14))
+                .wrapping_mul(0xc)
+                .wrapping_add(e.mem.u32(field(0xc)));
             e.call(
                 MEMCPY,
                 &args![at, extra_points, extra_count.wrapping_mul(0xc)],

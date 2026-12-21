@@ -388,6 +388,7 @@ fn facegen_coords_init() {
 
 #[test]
 fn facegen_coords_set_statistic() {
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
     Diff::new(entry!(
         0x0065_2320,
         coords::set_statistic(u32, u32, u32, u32, f32)
@@ -410,7 +411,14 @@ fn facegen_coords_set_statistic() {
         Input::Of(&[0, 1]),
         // The first entry, the last of three, one past, far past (an unsigned compare).
         Input::Of(&[0, 2, 3, 0xffff_ffff]),
-        Input::Of(&[0, 0x3f80_0000, 0xc120_0000, 0x7fc0_0000, 0x7f80_0001]),
+        Input::Of(&[
+            0,
+            0x3f80_0000,
+            0xc120_0000,
+            0x7fc0_0000,
+            0x7f80_0001,
+            0x3eaa_aaab,
+        ]),
         Input::Of(&[0, 1]),
     ])
     .setup(|e, case: &Case| {
@@ -433,6 +441,7 @@ fn facegen_coords_set_statistic() {
     })
     .max_cases(300)
     .max_calls(200_000)
+    .control_words(ROUNDING_BY_THREAD)
     .run()
     .assert_same();
 }

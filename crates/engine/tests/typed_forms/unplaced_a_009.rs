@@ -266,10 +266,11 @@ fn calculate_detection_base_exercises_all_branches_and_rounding() {
     .translation_calls_plainly(&[0x00ec_9b5d, 0x00ec_9d22, 0x00ed_2720])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
-        Input::Of(&[0, 1]),    // sign_word positive or 0
-        Input::Of(DISTANCES),  // distance
-        Input::Of(&[0, 1]),    // flags + long_range
-        Input::Of(&[0, 1, 7]), // product_factor (covers (0,1) vs >=1 vs <=0)
+        Input::Of(&[0, 1]),       // sign_word positive or 0
+        Input::Of(DISTANCES),     // distance
+        Input::Of(&[0, 1]),       // flags + long_range
+        Input::Of(&[0, 1, 7]),    // product_factor
+        Input::Of(&[15, 0, 205]), // The integer percent quotient becomes 0, 1 or -1.
     ])
     .setup(|e, case| {
         map_constants_and_settings(e);
@@ -284,7 +285,19 @@ fn calculate_detection_base_exercises_all_branches_and_rounding() {
             e.mem.set_f32(0x011c_e024 + 4, 0.05);
             e.mem.set_f32(0x011c_d08c + 4, 0.02);
         }
-        vec![7, sign_word, dist, 15, 4, f, f ^ 1, f, pf, held, f]
+        vec![
+            7,
+            sign_word,
+            dist,
+            case.word(4),
+            4,
+            f,
+            f ^ 1,
+            f,
+            pf,
+            held,
+            f,
+        ]
     })
     .run()
     .assert_same();
@@ -334,9 +347,10 @@ fn calculate_detection_level_writes_three_outputs_across_modes() {
     .translation_calls_plainly(&[0x00ec_9b5d, 0x00ec_9d22, 0x00ed_2720])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
-        Input::Of(&[0, 1, 2]), // mode: 0 (neither), 1, 2 (== 2.0)
-        Input::Flag,           // zero_multiplier & long_range & flag_c
-        Input::Of(&[1, 4]),    // count: <=1 vs >1
+        Input::Of(&[0, 1, 2]),       // mode: 0 (neither), 1, 2 (== 2.0)
+        Input::Flag,                 // zero_multiplier & long_range & flag_c
+        Input::Of(&[1, 4]),          // count: <=1 vs >1
+        Input::Of(&[0, 1, 2, 3, 4]), // percent, flags and final minimum
     ])
     .setup(|e, case| {
         map_constants_and_settings(e);
@@ -346,33 +360,45 @@ fn calculate_detection_level_writes_three_outputs_across_modes() {
         let mode = case.word(0);
         let flag = case.word(1);
         let count = case.word(2);
-        let sign_word = if mode == 2 { 0 } else { 1 };
+        let variant = case.word(3);
+        let sign_word = u32::from(mode != 2 && variant != 1);
+        let percent = if variant == 0 { 15 } else { 0 };
+        let active = u32::from(variant != 2);
+        // Beyond both ranges the power vanishes. Isolate the signed lower limit.
+        let distance = if variant >= 3 {
+            e.mem
+                .set_f32(0x011c_d7e4 + 4, if variant == 3 { 0.375 } else { -0.375 });
+            e.mem.set_f32(0x011c_da04 + 4, 0.0);
+            310.375f32
+        } else {
+            31.375f32
+        };
         vec![
-            7,                   // tenths
-            11,                  // base
-            sign_word,           // sign_word
-            5,                   // multiplier
-            31.375f32.to_bits(), // distance
-            6,                   // added
-            15,                  // percent
-            flag,                // zero_multiplier
-            8,                   // scaled
-            1,                   // flag_a
-            1,                   // flag_b
-            flag,                // flag_c
-            flag ^ 1,            // flag_d
-            1,                   // flag_e
-            3,                   // product_factor
-            count,               // count
-            flag,                // long_range
-            1,                   // flag_f
-            mode,                // mode
-            out_a,               // out_first
-            out_b,               // out_second
-            out_c,               // out_third
-            2,                   // subtract_a
-            5,                   // subtract_b
-            1,                   // subtract_c
+            7,                  // tenths
+            11,                 // base
+            sign_word,          // sign_word
+            5,                  // multiplier
+            distance.to_bits(), // distance
+            6,                  // added
+            percent,            // percent
+            flag,               // zero_multiplier
+            8,                  // scaled
+            active,             // flag_a
+            active,             // flag_b
+            flag,               // flag_c
+            flag ^ 1,           // flag_d
+            active,             // flag_e
+            3,                  // product_factor
+            count,              // count
+            flag,               // long_range
+            active,             // flag_f
+            mode,               // mode
+            out_a,              // out_first
+            out_b,              // out_second
+            out_c,              // out_third
+            2,                  // subtract_a
+            5,                  // subtract_b
+            1,                  // subtract_c
         ]
     })
     .run()
@@ -513,7 +539,13 @@ fn setup_actor_owner(e: &mut Engine, first: bool, second: bool, level: u16, av7:
     e.register_double(0x00ff_5218, move |_, _| u32::from(first).into_ret());
     e.register_double(0x00ff_5360, move |_, _| u32::from(second).into_ret());
     e.register_double(0x00ff_5020, move |_, _| f64::from(av7).into_ret());
-    e.register_double(0x00ff_5028, move |_, _| u32::from(level).into_ret());
+    let mut level_read = false;
+    e.register_double(0x00ff_5028, move |_, a| {
+        assert_eq!(a, &[owner]);
+        let value = if level_read { level + 2 } else { level };
+        level_read = true;
+        (0xcafe_0000u32 | u32::from(value)).into_ret()
+    });
     owner
 }
 
@@ -529,6 +561,8 @@ fn av_derive_health_and_fatigue_and_helpers_cover_all_actor_modes() {
                 1 => (false, true, 0u16, 0u32), // PC with level == 0
                 2 => (true, false, 3u16, 1u32), // NPC with override count
                 3 => (true, false, 3u16, 0u32), // NPC without override
+                5 => (false, true, 3u16, 1u32),
+                6 => (true, true, 3u16, 1u32),
                 _ => (false, false, 0u16, 0u32),
             };
             let owner = setup_actor_owner(e, first, second, level, 7.25);
@@ -539,7 +573,7 @@ fn av_derive_health_and_fatigue_and_helpers_cover_all_actor_modes() {
         }
     };
     let actor_inputs = &[
-        Input::Of(&[0, 1, 2, 3, 4]), // mode
+        Input::Of(&[0, 1, 2, 3, 4, 5, 6]), // mode
         Input::Of(&const { [6.375f32.to_bits(), 9.125f32.to_bits()] }),
     ];
     Diff::new(entry!(0x0064_36c0, unplaced_a_009::calculate_actor_health_value(u32, f32) -> f32))
@@ -794,8 +828,14 @@ fn calculate_weapon_dps_covers_weapon_unarmed_mods_npc_and_jip_seam() {
         // 3: melee weapon (type 1), no item, NPC owner, crit_chance>0, flag_a/b=1
         // 4: unarmed player character
         // 5: unarmed NPC with owner
-        // 6: health = NaN (enters body), type 13, rate == 0
-        Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
+        // 6: NaN health, type 13, zero shots
+        // 7, 8: over the clip threshold, with and without the override
+        // 9: thrown type 11, projectile without data, no ammo, zero shots
+        // 10: unarmed NPC with a zero rate
+        // 11, 12, 13: type 0, type 2 and the signed sentinel
+        // 14: weapon with unknown type outside the jump table
+        // 15: the projectile disappears before the thrown override
+        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]),
     ])
     .setup(|e, case| {
         map_constants_and_settings(e);
@@ -810,9 +850,14 @@ fn calculate_weapon_dps_covers_weapon_unarmed_mods_npc_and_jip_seam() {
         e.mem.set_u32(actor, vt_actor);
         e.mem.set_u32(owner, vt_owner);
 
-        let is_player = u32::from(mode == 4);
-        e.mem
-            .set_u32(0x011d_ea3c, if mode == 4 { actor } else { 0x9999_0000 });
+        if mode == 10 {
+            e.mem.set_f32(0x011c_fbf0 + 4, 0.0);
+        }
+        let is_player = u32::from(matches!(mode, 4 | 7));
+        e.mem.set_u32(
+            0x011d_ea3c,
+            if is_player != 0 { actor } else { 0x9999_0000 },
+        );
         e.register_double(0x00ff_621c, move |_, _| is_player.into_ret());
         e.register(0x00ff_6444, |_, _| 23u32.into_ret());
         e.register(0x00ff_600c, |_, a| {
@@ -824,13 +869,17 @@ fn calculate_weapon_dps_covers_weapon_unarmed_mods_npc_and_jip_seam() {
         let vt_part = e.mem.alloc(0x20);
         e.mem.set_u32(vt_part + 0x10, 0x00ff_6010);
         e.mem.set_u32(weapon + 0x9c, vt_part);
-        e.mem
-            .set_f32(weapon + 0x14c, if mode == 6 { 0.0 } else { 3.25 });
+        e.mem.set_f32(
+            weapon + 0x14c,
+            if matches!(mode, 6 | 9) { 0.0 } else { 3.25 },
+        );
         e.mem.set_f32(weapon + 0x150, 0.425);
         e.mem.set_f32(weapon + 0x154, 1.625);
         e.mem.set_f32(weapon + 0x178, 0.875);
-        e.mem.set_u32(weapon + 0x12c, 0x200);
-        e.mem.set_u16(weapon + 0x1c0, 35);
+        e.mem
+            .set_u32(weapon + 0x12c, if mode == 11 { 0 } else { 0x200 });
+        e.mem
+            .set_u16(weapon + 0x1c0, if mode == 11 { 0 } else { 35 });
         e.register(0x00ff_6010, |e, _| {
             e.mem.set_f32(0x011c_e2c0 + 4, 1.375);
             42u32.into_ret()
@@ -840,7 +889,8 @@ fn calculate_weapon_dps_covers_weapon_unarmed_mods_npc_and_jip_seam() {
         let ammo = alloc_sentinel(e, 0x100);
         let proj = alloc_sentinel(e, 0x100);
         let proj_data = alloc_sentinel(e, 0x40);
-        e.mem.set_u32(proj + 0x84, proj_data);
+        e.mem
+            .set_u32(proj + 0x84, if mode == 9 { 0 } else { proj_data });
 
         // Doubles for complex callees
         e.register(0x004b_d510, |_, a| {
@@ -854,12 +904,21 @@ fn calculate_weapon_dps_covers_weapon_unarmed_mods_npc_and_jip_seam() {
             u32::from(a[1] == 2 || a[1] == 0xc).into_ret()
         });
         e.register(0x0064_5dc0, |_, _| 2.75f64.into_ret());
-        e.register_double(0x0052_5980, move |_, _| ammo.into_ret());
+        e.register_double(0x0052_5980, move |_, _| {
+            if mode == 9 { 0u32 } else { ammo }.into_ret()
+        });
         e.register(0x0059_a030, |_, a| {
             f64::from(f32::from_bits(a[2]) * 1.125).into_ret()
         });
+        let mut projectile_reads = 0;
         e.register_double(0x0052_5a90, move |_, _| {
-            if mode == 1 || mode == 2 { proj } else { 0 }.into_ret()
+            projectile_reads += 1;
+            if matches!(mode, 1 | 2 | 9) || (mode == 15 && projectile_reads <= 3) {
+                proj
+            } else {
+                0
+            }
+            .into_ret()
         });
         e.register(0x006a_78f0, |_, _| 11.625f64.into_ret());
         e.register(0x0052_5b20, |_, _| 2u32.into_ret());
@@ -868,10 +927,17 @@ fn calculate_weapon_dps_covers_weapon_unarmed_mods_npc_and_jip_seam() {
             2 => 10,
             3 => 1,
             6 => 13,
+            9 | 15 => 11,
+            11 => 0,
+            12 => 2,
+            13 => -1,
+            14 => 14,
             _ => 3,
         };
         e.register_double(0x0044_6390, move |_, _| (wtype as u32).into_ret());
-        e.register(0x004f_e160, |_, _| 5u32.into_ret());
+        e.register_double(0x004f_e160, move |_, _| {
+            if matches!(mode, 7 | 8) { 9u32 } else { 5 }.into_ret()
+        });
         e.register(0x008d_85e0, |_, _| 0x20u32.into_ret());
         e.register(0x0066_ef50, |_, _| 67.5f64.into_ret());
         e.register(0x005e_58f0, |e, a| {
@@ -880,8 +946,10 @@ fn calculate_weapon_dps_covers_weapon_unarmed_mods_npc_and_jip_seam() {
             Ret::default()
         });
         e.register(0x0064_77b0, |_, _| 1.125f64.into_ret());
-        e.register(0x004c_0c30, |_, _| 1u32.into_ret());
-        e.register_double(0x0052_4b40, move |_, _| u32::from(mode == 2).into_ret());
+        e.register_double(0x004c_0c30, move |_, _| u32::from(mode != 12).into_ret());
+        e.register_double(0x0052_4b40, move |_, _| {
+            u32::from(matches!(mode, 2 | 9)).into_ret()
+        });
         e.register(0x0064_5c40, |_, _| 0.625f64.into_ret());
         e.register(0x008d_1eb0, |_, _| 1.75f64.into_ret());
         e.register(0x0064_6d00, |_, a| {
@@ -899,14 +967,18 @@ fn calculate_weapon_dps_covers_weapon_unarmed_mods_npc_and_jip_seam() {
             _ => 0.725f32.to_bits(),
         };
         let passed_owner = owner;
-        let passed_weapon = if mode == 4 || mode == 5 { 0 } else { weapon };
+        let passed_weapon = if matches!(mode, 4 | 5 | 10) {
+            0
+        } else {
+            weapon
+        };
         let use_perks = u32::from(mode == 1);
         let passed_item = if mode == 1 { item } else { 0 };
-        let ignore_clip = u32::from(mode == 1);
+        let ignore_clip = u32::from(matches!(mode, 1 | 8));
         let no_jam = u32::from(mode == 3);
         let skill_override: i32 = if mode == 2 { 75 } else { -1 };
         let crit_chance = if mode == 3 { 0.175f32 } else { 0.0 };
-        let crit_mult = if mode == 1 || mode == 3 {
+        let crit_mult = if matches!(mode, 1 | 3 | 11) {
             1.375f32
         } else {
             0.0

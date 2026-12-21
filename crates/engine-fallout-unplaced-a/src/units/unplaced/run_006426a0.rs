@@ -72,6 +72,7 @@ fn sun_query_in(e: &mut Engine, this: Ptr, first: u32, accumulator: Ptr, third: 
                 &args![accumulator, object, first, third],
             );
             let value = e.call(FLOAT_AT_98, &args![object]).f64();
+            let scale = e.global::<f64>(SCALE_25);
             let raised = x87_quiet_bits(x87_store32(x87_mul(value, scale)));
             e.call(0x0064_27a0, &args![object, f32::from_bits(raised)]);
         }

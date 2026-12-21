@@ -1010,6 +1010,8 @@ pub fn calculate_weapon_dps(
     let mut clip_rounds: i32 = 1;
     let mut damage: u32;
     let mut critical = 0f32.to_bits();
+    // The initial rate is overwritten on both paths, but its source is read before the callbacks.
+    let _initial_rate = x87_quiet_bits(e.global::<u32>(0x0101_6970));
     let mut rate: u32;
     let condition = x87_quiet_bits(health.to_bits());
     let mut mod_flag_clip = 0u8;

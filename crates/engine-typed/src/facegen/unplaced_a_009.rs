@@ -3241,6 +3241,7 @@ pub fn load_egt_data(e: &mut Engine, this: Ptr) -> bool {
             {
                 false
             } else {
+                let texture = e.mem.u32(this.addr() + 0xc);
                 let name = held(e, texture);
                 let data =
                     typed_call!(FAMILY, 0x0065_9780, super::model::egt_data_load(e, name)).addr();

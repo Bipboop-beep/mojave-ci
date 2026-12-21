@@ -66,16 +66,23 @@ fn sun_occlusion_query_scales_radius_and_guards_branches() {
         e.mem.set_u32(object + 0x98, case.word(1));
         let mode = case.word(0);
         e.mem.set_u8(this + 0x24, u8::from(mode != 1));
-        let returned_obj = if mode == 0 { 0 } else { object };
-        e.register_double(OBJECT_006FA820, move |_, _| returned_obj.into_ret());
+        let first = alloc_sentinel(e, 0xb0);
+        e.mem
+            .set_u32(this + 0x10, if mode == 0 { 0 } else { first });
+        e.register(OBJECT_006FA820, |e, a| e.mem.u32(a[0] + 0x10).into_ret());
         e.register(TIMER_SCOPE_CONSTRUCT, |_, a| a[0].into_ret());
         e.register(TIMER_SCOPE_DESTROY, |_, _| Ret::default());
-        e.register(SET_ACCUMULATOR, |e, a| {
+        e.register_double(SET_ACCUMULATOR, move |e, a| {
+            assert_eq!(a, &[this + 0x28, acc]);
+            e.mem.set_u32(this + 0x10, object);
             e.mem.set_u32(a[0], a[1]);
             a[0].into_ret()
         });
-        e.register(FLOAT_AT_98, |e, a| {
-            e.set_global::<f64>(SCALE_25, 25.0);
+        let mut first_read = true;
+        e.register_double(FLOAT_AT_98, move |e, a| {
+            assert_eq!(a, &[object]);
+            e.set_global::<f64>(SCALE_25, if first_read { 25.0 } else { 12.375 });
+            first_read = false;
             f64::from(f32::from_bits(e.mem.u32(a[0] + 0x98))).into_ret()
         });
         e.register(DO_SUN_OCCLUSION_QUERY, |e, a| {
@@ -173,7 +180,7 @@ fn sun_glare_property_value_matches_kind_and_quiets_snan() {
     .family_with_doubles(&PATHING)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
-        Input::Of(&[0, 1, 2]), // 0: no prop, 1: wrong kind, 2: kind 0xd
+        Input::Of(&[0, 1, 2, 3]), // Missing, wrong kind, matched, missing on final lookup.
         Input::Of(VALS),
     ])
     .setup(|e, case| {
@@ -183,11 +190,19 @@ fn sun_glare_property_value_matches_kind_and_quiets_snan() {
         e.mem.set_u32(this + 0x14, obj);
         e.mem.set_u32(prop + 0x6c, case.word(1));
         let mode = case.word(0);
-        e.register_double(GET_PROPERTY, move |_, _| {
-            if mode == 0 { 0u32 } else { prop }.into_ret()
+        let mut lookup = 0;
+        e.register_double(GET_PROPERTY, move |_, a| {
+            assert_eq!(a, &[obj, 3]);
+            lookup += 1;
+            if mode == 0 || (mode == 3 && lookup == 3) {
+                0u32
+            } else {
+                prop
+            }
+            .into_ret()
         });
         e.register_double(PROPERTY_KIND, move |_, _| {
-            if mode == 2 { 0xdu32 } else { 0x5u32 }.into_ret()
+            if mode >= 2 { 0xdu32 } else { 0x5u32 }.into_ret()
         });
         vec![this]
     })

@@ -153,6 +153,7 @@ fn pp_lighting_setup_passes() {
 
 #[test]
 fn pp_lighting_more_slots() {
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
     // The constructor taking an object.
     Diff::new(entry!(
         0x00bb_4540,
@@ -254,13 +255,13 @@ fn pp_lighting_more_slots() {
         e.register_double(0x00b6_7a40, move |_, _| ret(answer));
         let property = if case.word(1) != 0 { 0x0b03_0000 } else { 0 };
         e.register_double(0x00a5_9d30, move |_, _| ret(property));
-        e.register(0x00a5_9d30, |_, _| ret(0));
         e.register(0x0065_4640, |_, _| Ret::default());
         let this = e.mem.alloc(0x108);
         set(e, this + 0x20, case.word(0));
         let geometry = e.mem.alloc(0xc0);
         vec![this, geometry]
     })
+    .control_words(ROUNDING_BY_THREAD)
     .run()
     .assert_same();
 }

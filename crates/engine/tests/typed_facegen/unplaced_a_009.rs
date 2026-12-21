@@ -169,7 +169,9 @@ fn anim_data_construct_rtti_class_name_and_setters() {
     let animation_setup = |offset: u32| {
         move |e: &mut Engine, case: &Case| {
             let this = alloc_sentinel(e, 0x120);
-            let arr = alloc_sentinel(e, 0x80);
+            // A signed negative index passes the upper bound. Reserve the
+            // preceding element so that writing index -1 stays in the fixture.
+            let arr = alloc_sentinel(e, 0x84) + 4;
             e.mem.set_u32(this + offset + 0xc, arr);
             vec![this, case.word(0), case.word(1)]
         }
@@ -181,7 +183,7 @@ fn anim_data_construct_rtti_class_name_and_setters() {
     .family(&FACEGEN)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
-        Input::Of(&[0, 14, 15]),
+        Input::Of(&[u32::MAX, 0, 14, 15]),
         Input::Of(&const { [2.375f32.to_bits(), 0x7f80_0001] }),
     ])
     .setup(animation_setup(0x10))
@@ -194,7 +196,7 @@ fn anim_data_construct_rtti_class_name_and_setters() {
     .family(&FACEGEN)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
-        Input::Of(&[0, 16, 17]),
+        Input::Of(&[u32::MAX, 0, 16, 17]),
         Input::Of(&const { [2.375f32.to_bits(), 0x7f80_0001] }),
     ])
     .setup(animation_setup(0x94))
@@ -207,7 +209,7 @@ fn anim_data_construct_rtti_class_name_and_setters() {
     .family(&FACEGEN)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
-        Input::Of(&[0, 15, 16]),
+        Input::Of(&[u32::MAX, 0, 15, 16]),
         Input::Of(&const { [2.375f32.to_bits(), 0x7f80_0001] }),
     ])
     .setup(animation_setup(0xc8))
@@ -220,7 +222,7 @@ fn anim_data_construct_rtti_class_name_and_setters() {
     .family(&FACEGEN)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
-        Input::Of(&[0, 1]),
+        Input::Of(&[u32::MAX, 0, 1]),
         Input::Of(&const { [2.375f32.to_bits(), 0x7f80_0001] }),
     ])
     .setup(animation_setup(0xfc))
@@ -593,9 +595,10 @@ fn model_map_budget_total_cleanup_trim_and_evict() {
         0x0065_cec0,
         0x0065_cc50,
     ])
-    .inputs(&[Input::Flag])
+    .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
-        let m1 = make_facegen_model(e, 1, 0, false); // egm_size = 0x4c
+        // When the oldest mesh is still in use, the total cannot decrease.
+        let m1 = make_facegen_model(e, 1, 0, case.word(0) == 2); // egm_size = 0x4c
         let m2 = make_facegen_model(e, 1, 0, false); // egm_size = 0x4c
         setup_map_walk(e, &[(1, m1, 10), (2, m2, 30)]);
         e.register(0x0045_7fe0, |_, _| 100u32.into_ret());
@@ -608,7 +611,7 @@ fn model_map_budget_total_cleanup_trim_and_evict() {
         let this = alloc_sentinel(e, 0x24);
         e.mem.set_u32(this + 0x18, 0x60); // 0x4c + 0x4c = 0x98 > 0x60 -> evicts m1 -> 0x4c <= 0x60
         e.mem.set_u32(this + 0x1c, 0x1000);
-        let model = if case.word(0) != 0 {
+        let model = if case.word(0) == 1 {
             let m = alloc_sentinel(e, 0x10);
             let inner = make_facegen_model(e, 0, 1, false);
             e.mem.set_u32(m + 8, inner);
@@ -1427,11 +1430,27 @@ fn attach_hair_eyes_build_head_and_update_head() {
     .family_with_doubles(&CRT)
     .control_words(ROUNDING_BY_THREAD)
     .translation_calls_plainly(&[0x00ed_4563])
-    .inputs(&[Input::Of(&[0, 1, 2])]) // 0: null node, 1: detail found + tint, 2: detail not found + default texture
+    // Null node, detail hit, detail miss, second shader kind, low and high
+    // rejected shader kinds, no image, and a valid node with null data.
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let mode = case.word(0);
         let (head_holder, _) = setup_head_build_doubles(e, true, false);
         let node = e.mem.u32(head_holder);
+        let kind = match mode {
+            3 => 12u32,
+            4 => 7,
+            5 => 13,
+            _ => 8,
+        };
+        e.register_double(0x0044_1110, move |_, _| kind.into_ret());
+        if mode == 6 {
+            // Neither lookup yields an image. The shader must use the default.
+            e.register(0x0045_68c0, |e, a| {
+                e.mem.set_u32(a[2], 0);
+                Ret::default()
+            });
+        }
         let data = alloc_sentinel(e, 0x100);
         let models_buf = alloc_sentinel(e, 8 * 4);
         let textures_buf = alloc_sentinel(e, 8 * 4);
@@ -1445,7 +1464,7 @@ fn attach_hair_eyes_build_head_and_update_head() {
             Ret::default()
         });
         for i in 0..8u32 {
-            let valid = i < 2;
+            let valid = i < 2 || (mode == 3 && i == 2);
             e.mem.set_u32(models_buf + 4 * i, u32::from(valid));
             let tf = if valid {
                 let p = alloc_sentinel(e, 0x10);
@@ -1469,7 +1488,7 @@ fn attach_hair_eyes_build_head_and_update_head() {
         }
         e.mem.set_u32(data + 0x84, 0x00c3_7b2d); // asymmetric RGB bytes
         e.mem.set_u32(data + 0x90, 1);
-        e.mem.set_u8(data + 0xd4, 1);
+        e.mem.set_u8(data + 0xd4, u8::from(mode != 3));
 
         e.register(0x0065_2440, |_, _| 2.75f64.into_ret());
         e.register(0x0065_30e0, |_, _| 0x5300u32.into_ret());
@@ -1488,7 +1507,10 @@ fn attach_hair_eyes_build_head_and_update_head() {
         });
         e.register(0x0054_0570, |_, _| 0u32.into_ret());
         e.register(0x004a_f8a0, |_, _| 0x5a00u32.into_ret());
-        e.register(0x009a_9350, |_, _| 0.375f64.into_ret());
+        e.register_double(0x009a_9350, move |_, _| {
+            let alpha = if mode == 6 { 1.0f64 } else { 0.375 };
+            alpha.into_ret()
+        });
         e.register(0x0040_6d00, |e, a| {
             e.mem.set_cstr(a[0], b"head.dds");
             0u32.into_ret()
@@ -1500,7 +1522,7 @@ fn attach_hair_eyes_build_head_and_update_head() {
         // Two children on node: one eye, one hair/accessory (for color application)
         let c_eye = alloc_sentinel(e, 0x10);
         let c_hair = alloc_sentinel(e, 0x10);
-        let kids = [c_eye, c_hair];
+        let kids = [if mode == 3 { 0 } else { c_eye }, c_hair];
         e.register(0x0045_3470, |_, _| 2u32.into_ret());
         e.register_double(0x0043_b4a0, move |_, a| kids[a[1] as usize].into_ret());
         e.register(0x0041_3f40, |_, a| a[0].into_ret());
@@ -1516,7 +1538,7 @@ fn attach_hair_eyes_build_head_and_update_head() {
         });
 
         let passed_node = if mode == 0 { 0 } else { node };
-        vec![passed_node, data]
+        vec![passed_node, if mode == 7 { 0 } else { data }]
     })
     .run()
     .assert_same();
@@ -1932,9 +1954,9 @@ fn model_extra_data_egm_and_file_size_helpers() {
 
 #[test]
 fn egt_data_sdm_tag_and_std_vector_helpers() {
-    // 0065c2c0 (null tex, already loaded, empty name, loads EGT)
+    // 0065c2c0 (null tex, already loaded, empty name, loads EGT, changed holders)
     Diff::new(entry!(0x0065_c2c0, unplaced_a_009::load_egt_data(Ptr) -> bool))
-        .family(&FACEGEN)
+        .family_with_doubles(&FACEGEN)
         .family(&leaf::LEAVES)
         .family_with_doubles(&SCENE)
         .family_with_doubles(&MAGIC)
@@ -1947,7 +1969,7 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
             0x0044_a580,
             0x0044_a730,
         ])
-        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             map_facegen_globals(e);
             e.map(0x010a_2000, 0x1000);
@@ -1968,7 +1990,31 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
             e.mem.set_u32(tex, fname);
             e.mem.set_u32(tex + 8, if mode == 1 { 0x6000 } else { 0 });
             e.mem.set_u32(this + 0xc, if mode == 0 { 0 } else { tex });
-            e.register_double(0x0040_48e0, move |_, _| u32::from(mode == 3).into_ret());
+            if mode == 4 {
+                // Both calls can replace the holder. The name belongs to the
+                // second holder and the loaded data belongs to the third.
+                let second = e.mem.alloc(0xc);
+                let third = e.mem.alloc(0xc);
+                let replacement = e.mem.alloc(0x10);
+                e.mem.set_cstr(replacement, b"other.egt");
+                e.mem.set_u32(second, replacement);
+                e.register_double(0x0040_48e0, move |e, a| {
+                    assert_eq!(a[0], tex);
+                    e.mem.set_u32(this + 0xc, second);
+                    1u32.into_ret()
+                });
+                e.register_double(0x0065_9780, move |e, a| {
+                    assert_eq!(a[0], replacement);
+                    e.mem.set_u32(this + 0xc, third);
+                    0x6010u32.into_ret()
+                });
+                e.register_double(0x0040_4ee0, move |e, _| {
+                    assert_eq!(e.mem.u32(third + 8), 0x6010);
+                    Ret::default()
+                });
+            } else {
+                e.register_double(0x0040_48e0, move |_, _| u32::from(mode == 3).into_ret());
+            }
             vec![this]
         })
         .run()

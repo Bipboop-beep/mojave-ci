@@ -949,7 +949,10 @@ pub fn endurance_modified(e: &mut Engine, owner: Ptr, _unused: u32, previous: f3
     if !below {
         return;
     }
-    let sum = to_float(f64::from(previous) + f64::from(change));
+    let sum = f32::from_bits(engine_core::x87::x87_store32(x87_add(
+        engine_core::x87::x87_load32(previous.to_bits()),
+        x87_m32(change.to_bits()),
+    )));
     let adjustment = engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0064_36c0,

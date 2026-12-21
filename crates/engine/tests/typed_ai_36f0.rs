@@ -873,6 +873,7 @@ fn contact_report() {
 
 #[test]
 fn ray_test() {
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
     const PARENT_CELL: u32 = 0x008d_6f30;
     const CELL_WORLD: u32 = 0x0045_43c0;
     const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
@@ -1004,6 +1005,7 @@ fn ray_test() {
         .goes_by_address(&[0x004a_3f70])
         .goes_by_address(&[0x0052_4ac0])
         .goes_by_address(&[0x0043_9f50])
+        .control_words(ROUNDING_BY_THREAD)
         .run()
         .assert_same();
 }

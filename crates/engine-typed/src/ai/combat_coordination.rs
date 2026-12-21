@@ -726,7 +726,6 @@ const PRINT_TEXT: u32 = 0x0040_6d00;
 const PROCEDURE: u32 = 0x08;
 const PROCEDURES_FOR_ACTIVITIES: u32 = 0x011a_5f3c;
 const PROCEDURE_DURATION: u32 = 0x0c;
-const GET_PROCEDURE_DURATION: u32 = 0x0064_35c0;
 const PROCEDURE_WEIGHT: u32 = 0x5c;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const REFERENCE_GET_FIRST_FREE_MARKER_INDEX: u32 = 0x0056_82c0;
@@ -8966,11 +8965,16 @@ pub fn choose_scored_procedure(e: &mut Engine, this: Ptr, actor: Ptr, package: P
             super::actor_core_values::base_byte_90(e, crate::word_as(actor))
         );
         let procedure = e.mem.u32(base + PROCEDURE);
-        let duration = e
-            .call(GET_PROCEDURE_DURATION, &args![value, procedure])
-            .f64();
-        e.mem
-            .set_u32(base + PROCEDURE_DURATION, x87_store32(duration));
+        let duration = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_35c0,
+            crate::forms::unplaced_a_009::calculate_spread_amount(
+                e,
+                crate::word_as(value),
+                crate::word_as(procedure)
+            )
+        );
+        e.mem.set_u32(base + PROCEDURE_DURATION, duration.to_bits());
         for i in 0..6 {
             let weight = e.mem.u8(base + PROCEDURE_WEIGHT + i);
             let weight = if u32::from(weight) < 0xff {
@@ -9377,11 +9381,16 @@ pub fn move_to_sandbox_location(e: &mut Engine, this: Ptr, actor: Ptr, distance:
                 0x0087_f990,
                 super::actor_core_values::base_byte_90(e, crate::word_as(mover))
             );
-            let duration = e
-                .call(GET_PROCEDURE_DURATION, &args![value, procedure])
-                .f64();
-            e.mem
-                .set_u32(base + PROCEDURE_DURATION, x87_store32(duration));
+            let duration = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0064_35c0,
+                crate::forms::unplaced_a_009::calculate_spread_amount(
+                    e,
+                    crate::word_as(value),
+                    crate::word_as(procedure)
+                )
+            );
+            e.mem.set_u32(base + PROCEDURE_DURATION, duration.to_bits());
         }
     }
     true

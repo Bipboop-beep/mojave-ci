@@ -321,6 +321,7 @@ const READ_CASES: [(u32, u32, u32); 5] = [(0, 0, 0), (0, 1, 1), (2, 0, 0), (41, 
 
 #[test]
 fn facegen_controls_read_from_file() {
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
     Diff::new(entry!(
         0x00aa_af10,
         controls::read_from_file(Ptr<_>, Ptr<_>, u32) -> bool
@@ -341,6 +342,7 @@ fn facegen_controls_read_from_file() {
         vec![set, FILE, sizes]
     })
     .goes_by_address(&[0x0060_b410])
+    .control_words(ROUNDING_BY_THREAD)
     .run()
     .assert_same();
 }
@@ -458,6 +460,7 @@ const TABLE_CASES: [(u32, u32, u32, u32); 8] = [
 
 #[test]
 fn facegen_controls_table_value() {
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
     Diff::new(entry!(
         0x00aa_c3f0,
         controls::table_value(Ptr<_>, i32, i32, i32, u32) -> f32
@@ -472,12 +475,14 @@ fn facegen_controls_table_value() {
         vec![set, group, first, second, table]
     })
     .goes_by_address(&[0x0060_b410])
+    .control_words(ROUNDING_BY_THREAD)
     .run()
     .assert_same();
 }
 
 #[test]
 fn facegen_controls_set_table_value() {
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
     Diff::new(entry!(
         0x00aa_c820,
         controls::set_table_value(Ptr<_>, i32, i32, i32, f32, u32)
@@ -498,6 +503,7 @@ fn facegen_controls_set_table_value() {
         vec![set, group, first, second, case.word(1), table]
     })
     .goes_by_address(&[0x0060_b410])
+    .control_words(ROUNDING_BY_THREAD)
     .run()
     .assert_same();
 }

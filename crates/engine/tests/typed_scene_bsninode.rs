@@ -130,6 +130,7 @@ fn bsninode_reparent_skin_instances() {
 
 #[test]
 fn bsninode_build_from_source() {
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
     // The variant: 0 takes apart without the check, 1 is animated by its controllers, 2 takes
     // apart after a failed billboard test, 3 is animated as a billboard.
     Diff::new(entry!(
@@ -273,6 +274,7 @@ fn bsninode_build_from_source() {
     .goes_by_address(&[0x0043_9410, 0x0065_4640])
     .goes_by_address(&[0x00a5_b950, 0x00a5_bba0, 0x00a5_bca0, 0x00a5_bf50])
     .goes_by_address(&[0x00a6_d450])
+    .control_words(ROUNDING_BY_THREAD)
     .run()
     .assert_same();
 }

@@ -1752,6 +1752,7 @@ fn morph_file() -> Vec<u8> {
 
 #[test]
 fn facegen_files_read_egm_file() {
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
     Diff::new(entry!(
         0x00aa_fc80,
         sdk_files::fff_read_egm_file(u32, u32, Ptr, Ptr) -> bool
@@ -1778,6 +1779,7 @@ fn facegen_files_read_egm_file() {
         set_text(e, STRING_A, b"head.egm");
         vec![STRING_A, OUT_A, VEC_A, VEC_B]
     }))
+    .control_words(ROUNDING_BY_THREAD)
     .run()
     .assert_same();
 }

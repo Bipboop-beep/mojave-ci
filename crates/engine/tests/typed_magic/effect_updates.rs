@@ -5382,7 +5382,7 @@ fn effects_bstempeffectsimpledecal_finalize_geometry() {
     .goes_by_address(EFFECTS_CALLS)
     .goes_by_address(&[MATERIAL_SET_SPECULAR])
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_finalize_builds_the_lighting_path_for_a_normal_decal(e),
@@ -5398,6 +5398,15 @@ fn effects_bstempeffectsimpledecal_finalize_geometry() {
         10 => prepare_finalize_reuses_an_existing_decal_node(e),
         11 => prepare_finalize_fails_without_a_shape_or_a_parent(e, 0),
         12 => prepare_finalize_fails_without_a_shape_or_a_parent(e, 1),
+        13 => {
+            let Finalizing { decal, .. } = finalize_scene(e);
+            e.set(decal, Decal::fSpecular, f32::from_bits(0x7f80_1234));
+            e.register_double(MATERIAL_SET_SPECULAR, |_, a| {
+                assert_eq!(a[1], 0x7fc0_1234);
+                Ret::default()
+            });
+            args![decal].to_vec()
+        }
         _ => unreachable!(),
     })
     .goes_by_address(&[0x0044_1130, 0x00b5_5360, 0x00b5_7e30, 0x00b6_6ad0])

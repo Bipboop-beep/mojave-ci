@@ -1235,7 +1235,7 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
 
     // Material property.
     let material = new_object(e, 0x4c, MATERIAL_PROPERTY_CONSTRUCT, &[]);
-    let specular = e.get(this, Decal::fSpecular);
+    let specular = engine_core::x87::x87_quiet(e.get(this, Decal::fSpecular));
     e.call(MATERIAL_SET_SPECULAR, &args![material, specular]);
     let shape = ni_pointer_get(e, t + Decal::sp3D.off);
     e.call(ATTACH_PROPERTY, &args![shape, material]);

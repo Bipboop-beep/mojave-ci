@@ -518,6 +518,7 @@ fn model(e: &mut Engine, differential: u32, statistical: u32, first: u32) -> u32
 
 #[test]
 fn facegen_morph_head() {
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
     Diff::new(entry!(
         0x0066_0ba0,
         morph::head_construct(Ptr<_>, u32) -> Ptr<_>
@@ -543,6 +544,7 @@ fn facegen_morph_head() {
         vec![head, m]
     })
     .max_calls(400_000)
+    .control_words(ROUNDING_BY_THREAD)
     .run()
     .assert_same();
     Diff::new(entry!(0x0066_1de0, morph::head_destruct(Ptr<_>)))
@@ -717,7 +719,7 @@ fn facegen_morph_extra_data() {
         0x00a7_b440,
     ])
     .inputs(&[
-        Input::Of(&[3, 0, 1, 2]),
+        Input::Of(&[3, 0, 1, 2, 4]),
         Input::Of(&[1, 0]),
         Input::Of(&[1, 0]),
         Input::Of(&[2, 0, 5]),
@@ -745,6 +747,13 @@ fn facegen_morph_extra_data() {
         };
         let data = e.mem.alloc(0x18);
         e.mem.write(data, &[0x5au8; 0x18]);
+        if case.word(0) == 4 {
+            // The allocator shrinks the live vertex range. Copy one point and append there.
+            e.register_double(0x0040_1000, move |e, a| {
+                e.mem.set_u32(data + 0x14, 1);
+                ret(e.mem.alloc(a[0].max(1)))
+            });
+        }
         vec![data, object, extra, case.word(3)]
     })
     .run()

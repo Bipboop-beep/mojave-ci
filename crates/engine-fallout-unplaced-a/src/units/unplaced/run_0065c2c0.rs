@@ -90,6 +90,8 @@ pub fn fn_0065c2c0(e: &mut Engine, this: Ptr<FaceGenModel>) -> bool {
             if e.call(STRING_LENGTH, &args![texture]).u32() == 0 {
                 false
             } else {
+                let texture: Ptr<FaceGenModelTextureData> =
+                    Ptr::new(e.get(this, FaceGenModel::pTextureData));
                 let name = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, texture));
                 let data = e.call(LOAD_EGT_DATA, &args![name]).u32();
                 let texture: Ptr<FaceGenModelTextureData> =

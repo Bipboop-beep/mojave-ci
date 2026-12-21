@@ -932,6 +932,7 @@ fn actor_p4_melee_explosion_push() {
 
 #[test]
 fn actor_p4_melee_swing() {
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
     Diff::new(entry!(0x008a_e660, actor_melee::melee_swing(Ptr, u8) -> bool))
         .goes_by_address(&[0x0068_90b0, 0x0064_5c20])
         .goes_by_address(&[0x004b_5820, 0x0052_4c40, 0x0051_4410, 0x0083_7520])
@@ -948,6 +949,7 @@ fn actor_p4_melee_swing() {
         .goes_by_address(&[0x0043_9f50, 0x0064_6310, 0x0064_63e0])
         .goes_by_address(&[0x00a6_d2d0])
         .goes_by_address(&[0x00ad_8830])
+        .control_words(ROUNDING_BY_THREAD)
         .run()
         .assert_same();
 }
