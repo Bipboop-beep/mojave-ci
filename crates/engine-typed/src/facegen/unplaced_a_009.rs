@@ -267,7 +267,11 @@ fn matrix_element(e: &mut Engine, matrix: u32, row: u32, column: u32) -> u32 {
 }
 
 /// Shared body for empty `std::vector` constructors (`0065c630`, `0065c750`, `0065cca0`, `0065cdd0`).
-fn construct_std_vector(e: &mut Engine, this: Ptr, init: fn(&mut Engine, Ptr) -> bool) -> Ptr {
+fn construct_std_vector(
+    e: &mut Engine,
+    this: Ptr,
+    initialize_storage: fn(&mut Engine, Ptr) -> bool,
+) -> Ptr {
     let allocator = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), this.addr());
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, slot));
@@ -278,7 +282,7 @@ fn construct_std_vector(e: &mut Engine, this: Ptr, init: fn(&mut Engine, Ptr) ->
         0x0065_d3a0,
         super::unplaced_a_007::construct_vector_base(e, this, allocator)
     );
-    init(e, this);
+    initialize_storage(e, this);
     this
 }
 

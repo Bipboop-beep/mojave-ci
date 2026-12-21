@@ -247,6 +247,7 @@ const DISPATCH_CALLED: &[u32] = &[
 
 trait Common {
     fn common(self) -> Diff;
+    fn packing_families(self) -> Diff;
     /// [`Common::common`] with the dispatch family's functions by address, to their translations on
     /// both sides. Their maths is native: a sum of products rounds once where the exe's 24-bit code
     /// rounds each step, so on the main thread's control word it parts from the exe in the last bits
@@ -256,6 +257,10 @@ trait Common {
 }
 
 impl Common for Diff {
+    fn packing_families(self) -> Diff {
+        families(self.family_with_doubles(&dispatch::DISPATCH))
+    }
+
     /// Every family the paths reach, on.
     fn common(self) -> Diff {
         families(self.family(&dispatch::DISPATCH))
@@ -1864,13 +1869,11 @@ fn build_declaration() {
 /// off here: its `typed_call!` goes by address, and `typed_geometry.rs` runs the typed one.
 #[test]
 fn pack_stream() {
-    families(
-        Diff::new(entry!(
-            0x00e7_6770,
-            packing::pack_stream(Ptr<_>, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32
-        ))
-        .family_with_doubles(&dispatch::DISPATCH),
-    )
+    Diff::new(entry!(
+        0x00e7_6770,
+        packing::pack_stream(Ptr<_>, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32
+    ))
+    .packing_families()
     .goes_by_address(&[0x00e7_a200, 0x00a9_0180])
     .inputs(&[
         Input::Of(&[0, 1, 2]),

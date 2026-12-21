@@ -1053,7 +1053,7 @@ pub fn sun_occlusion(
     typed_call!(
         crate::dispatch::FAMILY,
         0x00b7_a870,
-        crate::dispatch::unplaced_b_g4_a::fn_00b7a870(e, 9u32); words 9u32, 0u32
+        crate::dispatch::unplaced_b_g4_a::fn_00b7a870(e, 9u32); words 9u32; unused 0u32
     );
     let first = e.mem.u32(shader + 0x34);
     e.vcall(first, 0x24, &[]);

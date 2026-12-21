@@ -1210,7 +1210,7 @@ fn shader_tables_and_passes() {
     for extra in [false, true] {
         let stages_seen = Rc::new(Cell::new(0u32));
         let stage_setup = Rc::clone(&stages_seen);
-        Diff::new(entry!(0x00b7_a870, g4a::fn_00b7a870(u32)))
+        Diff::new(entry!(0x00b7_a870, g4a::fn_00b7a870(u32) -> engine_core::Ret))
             .g4a()
             .inputs(&[Input::Of(pass_cases), Input::Of(&[0, 1, 2]), Input::Flag])
             .setup(move |e, c| {

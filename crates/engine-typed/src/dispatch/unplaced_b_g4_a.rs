@@ -1937,7 +1937,8 @@ fn set_pass_render_state(e: &mut Engine, index: u32, state: u32, value: u32) {
 
 // Typed from 00b7a870
 /// Configures shader textures, render states, and texture stage address modes for `pass`.
-pub fn fn_00b7a870(e: &mut Engine, pass: u32) {
+/// The direct path has no result. Preserve the register answer when a query calls a replacement.
+pub fn fn_00b7a870(e: &mut Engine, pass: u32) -> engine_core::Ret {
     let mut shaders = [0u32; 4];
     for (slot, kind) in shaders.iter_mut().zip([1u32, 0xe, 0xf, 0xd]) {
         *slot = typed_call!(
@@ -1991,7 +1992,7 @@ pub fn fn_00b7a870(e: &mut Engine, pass: u32) {
         }
     }
     if pass >= SHADER_SLOT_COUNT {
-        return;
+        return engine_core::Ret::default();
     }
     set_pass_render_state(e, pass, 0x1c, 0);
     if e.mem.u8(DISABLE_COLOR_WRITES) & 1 != 0 {
@@ -2040,7 +2041,7 @@ pub fn fn_00b7a870(e: &mut Engine, pass: u32) {
         e.mem.set_u32(0x011f_a2f4, y);
         e.mem.set_u32(0x011f_a2f8, z);
         e.mem.set_u32(0x011f_a2fc, w);
-        return;
+        return engine_core::Ret::default();
     }
     let slot = SHADERS_TABLE + 4 * pass;
     let mut shader = e.mem.u32(slot);
@@ -2060,6 +2061,7 @@ pub fn fn_00b7a870(e: &mut Engine, pass: u32) {
         shader = e.mem.u32(slot);
         stage += 1;
     }
+    engine_core::Ret::default()
 }
 
 const FOG_PROPS: u32 = 0x010b_abec;
@@ -2216,7 +2218,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00b7_a380, fn_00b7a380() -> Ptr),
         entry!(0x00b7_a6f0, fn_00b7a6f0(Ptr, u32, u32) -> u32),
         entry!(0x00b7_a730, fn_00b7a730(Ptr) -> bool),
-        entry!(0x00b7_a870, fn_00b7a870(u32)),
+        entry!(0x00b7_a870, fn_00b7a870(u32) -> engine_core::Ret),
         entry!(0x00bc_5a80, fn_00bc5a80(Ptr)),
         entry!(0x00be_0870, fn_00be0870(Ptr) -> bool),
     ]

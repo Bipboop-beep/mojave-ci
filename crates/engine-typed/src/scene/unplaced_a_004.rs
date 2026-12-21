@@ -1749,7 +1749,7 @@ pub fn splatter_add(e: &mut Engine, request: u32, duration: u32) {
         e.mem.set_u32(values.wrapping_add(8), FLOAT_ONE_BITS);
         e.mem.set_u32(values, FLOAT_ZERO_BITS);
         let zero: f64 = e.global(DBL_ZERO);
-        let dur_bits = if x87_load32(duration) > e.global::<f64>(DBL_ZERO) {
+        let dur_bits = if x87_load32(duration) > zero {
             x87_quiet_bits(duration)
         } else {
             x87_quiet_bits(read_setting_float_bits(e, SETTING_DURATION))

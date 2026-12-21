@@ -2112,7 +2112,10 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
     })
     .run()
     .assert_same();
+}
 
+#[test]
+fn std_vector_constructors_and_iterators() {
     // 0065c630, 0065c750, 0065cca0, 0065cdd0 (4 vector constructors)
     let construct_setup = |e: &mut Engine, _: &Case| {
         e.register(0x0044_d670, |e, a| {

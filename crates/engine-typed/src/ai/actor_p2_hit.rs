@@ -590,7 +590,7 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
             crate::forms::entry_conditions::query_random_float(e, crate::word_as(points))
         );
         if points > 0 {
-            engine_core::typed_call!(crate::scene::FAMILY, 0x004e_0330, crate::scene::unplaced_a_004::splatter_add(e, crate::word_as(points), crate::word_as(0.0f32)); words points, 0.0f32, 0u32);
+            engine_core::typed_call!(crate::scene::FAMILY, 0x004e_0330, crate::scene::unplaced_a_004::splatter_add(e, crate::word_as(points), crate::word_as(0.0f32)); words points, 0.0f32; unused 0u32);
         }
     }
     let armor_hit = target != 0

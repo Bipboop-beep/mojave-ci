@@ -1450,7 +1450,12 @@ fn loaded_area_bound_check_islands_filters_deduplicates_and_warps() {
         register_aabb_helpers(e);
         // The first body collects its peer. Encountering the peer again
         // must skip a second warp, even though both are eligible.
-        let [this, reference, _, peer] = setup_warp_body(e, 7);
+        let WarpBody {
+            this,
+            reference,
+            peer,
+            ..
+        } = setup_warp_body(e, 7);
         let bounds = setup_bound_queries(e);
 
         let groups = alloc_sentinel(e, 0x10);
@@ -1782,7 +1787,14 @@ fn clear_flags_10_clears_only_mask_bits() {
     .assert_same();
 }
 
-fn setup_warp_body(e: &mut Engine, s: u32) -> [u32; 4] {
+struct WarpBody {
+    this: u32,
+    reference: u32,
+    out: u32,
+    peer: u32,
+}
+
+fn setup_warp_body(e: &mut Engine, s: u32) -> WarpBody {
     let log = make_log(e);
     map_bound_constants(e, 0xff7f_ffee, 0x7f7f_ffee, 0x3c23_d70a);
 
@@ -2006,7 +2018,12 @@ fn setup_warp_body(e: &mut Engine, s: u32) -> [u32; 4] {
         e.on_site(SiteSlot::new(Owner::Jip, 0x0062_9006), ans);
     }
 
-    [this, reference, out, other_actor]
+    WarpBody {
+        this,
+        reference,
+        out,
+        peer: other_actor,
+    }
 }
 
 #[test]
@@ -2028,7 +2045,12 @@ fn loaded_area_bound_warp_body_covers_jip_seam_group_and_single_x87_paths() {
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .setup(|e, case| {
         let s = case.word(0);
-        let [this, reference, out, _] = setup_warp_body(e, s);
+        let WarpBody {
+            this,
+            reference,
+            out,
+            ..
+        } = setup_warp_body(e, s);
         vec![this, if s == 0 { 0 } else { reference }, out]
     })
     .run()

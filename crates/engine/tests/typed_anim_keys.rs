@@ -1335,7 +1335,9 @@ fn bd_key_saves() {
     ))
     .common()
     .inputs(&[Input::Of(&[0, 1, 2])])
-    .setup(bd_save_setup(0x14, 0x00a2_9660))
+    .family(&engine_typed::dispatch::DISPATCH)
+    .family(&NIMAIN)
+    .setup(bd_save_setup(0x14, 0))
     .run()
     .assert_same();
     Diff::new(entry!(

@@ -1804,7 +1804,7 @@ pub fn query_call(e: &mut Engine, _this: Ptr, pass: u32) -> u32 {
         super::FAMILY,
         0x00b7_a870,
         super::unplaced_b_g4_a::fn_00b7a870(e, pass & MASK);
-        registers pass & MASK, 0u32
+        words pass & MASK; unused 0u32
     )
     .u32()
 }

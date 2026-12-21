@@ -958,7 +958,7 @@ pub fn script_invoke_with_zero_float(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([value]) = a.parse_into(e, [0]) else {
         return false;
     };
-    engine_core::typed_call!(crate::scene::FAMILY, 0x004e_0330, crate::scene::unplaced_a_004::splatter_add(e, crate::word_as(value), crate::word_as(0.0f32)); words value, 0.0f32, 0u32);
+    engine_core::typed_call!(crate::scene::FAMILY, 0x004e_0330, crate::scene::unplaced_a_004::splatter_add(e, crate::word_as(value), crate::word_as(0.0f32)); words value, 0.0f32; unused 0u32);
     true
 }
 

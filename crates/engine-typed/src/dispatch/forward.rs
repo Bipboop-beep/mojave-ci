@@ -22,7 +22,7 @@ pub fn magic_item_adjust_and_forward_set_flag_wrapper(e: &mut Engine, this: Ptr,
         crate::forms::unplaced_a_001::alchemy_item_set_auto_calc(
             e,
             Ptr::new(adjusted),
-            flag.to_le_bytes()[0]
+            crate::word_as(flag)
         );
         registers adjusted, flag
     )

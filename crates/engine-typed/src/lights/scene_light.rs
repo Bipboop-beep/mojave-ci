@@ -704,7 +704,7 @@ pub fn cull_geometries(e: &mut Engine, this: Ptr<ShadowSceneLight>, culler: u32)
                 typed_call!(
                     crate::dispatch::FAMILY,
                     0x00b7_a870,
-                    crate::dispatch::unplaced_b_g4_a::fn_00b7a870(e, pass); words pass, 0u32
+                    crate::dispatch::unplaced_b_g4_a::fn_00b7a870(e, pass); words pass; unused 0u32
                 );
             }
             for shader in [0x34u32, 0x30] {
