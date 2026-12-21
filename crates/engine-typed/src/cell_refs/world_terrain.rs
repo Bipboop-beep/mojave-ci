@@ -133,109 +133,108 @@ layout! {
     }
 }
 layout! {
-
-
+    /// `TESObjectLAND` (Xbox PDB), 0x2C bytes on the PC: `TESForm` (0x18),
+    /// the `TESChildCell` vtable at +0x18, then the fields below.
     pub struct TESObjectLAND: 0x2c {
-
-
-
-
-
+        /// `Data` (Xbox PDB, `OBJ_LAND`): the land's flags. Bit 0x01: height
+        /// and normal data present; 0x02: vertex colours; 0x04: textures; 0x08: the
+        /// vertex data is loaded;
+        /// 0x10: set by the editor; 0x400: the data is read from the world
+        /// space's land file; 0x800: the Havok MOPP code was built.
         0x1C Data: u32,
-
+        /// `pParentCell` (Xbox PDB): the cell the land belongs to.
         0x20 pParentCell: Ptr,
-
+        /// `spQueuedTextures` (Xbox PDB): `NiPointer<QueuedFile>` slot.
         0x24 spQueuedTextures: Ptr,
-
+        /// `pLoadedData` (Xbox PDB): `LoadedLandData*`.
         0x28 pLoadedData: Ptr,
     }
-
-
+    /// `TESObjectLAND::LoadedLandData` (Xbox PDB), 0xA4 bytes on both builds.
     pub struct LoadedLandData: 0xa4 {
-
+        /// `ppMesh` (Xbox PDB): four `NiNode*`.
         0x00 ppMesh: Ptr,
-
+        /// `ppVertices` (Xbox PDB): four arrays of 0x121 `NiPoint3`.
         0x04 ppVertices: Ptr,
-
+        /// `ppNormals` (Xbox PDB): four arrays of 0x121 `NiPoint3`.
         0x08 ppNormals: Ptr,
-
+        /// `ppColorsA` (Xbox PDB): four arrays of 0x121 `NiColorA`.
         0x0C ppColorsA: Ptr,
-
+        /// `ppNormalsSet` (Xbox PDB).
         0x10 ppNormalsSet: Ptr,
-
+        /// `spBorder` (Xbox PDB): `NiPointer<NiLines>` slot.
         0x14 spBorder: Ptr,
-
+        /// `HeightExtents.x` (Xbox PDB `NiPoint2`): the lowest vertex height.
         0x18 HeightExtentsMin: f32,
-
+        /// `HeightExtents.y` (Xbox PDB): the highest vertex height.
         0x1C HeightExtentsMax: f32,
-
+        /// `pDefQuadTexture` (Xbox PDB): four `TESLandTexture*`.
         0x20 pDefQuadTexture: Ptr,
-
+        /// `pQuadTextureArray` (Xbox PDB): four arrays of layer textures.
         0x30 pQuadTextureArray: Ptr,
-
-
+        /// `ppPercentArrays` (Xbox PDB): four arrays of 0x121-entry opacity
+        /// blocks, one per layer.
         0x40 ppPercentArrays: Ptr,
-
+        /// `pMoppCode` (Xbox PDB): `hkpMoppCode*`.
         0x50 pMoppCode: Ptr,
-
+        /// `pmGrassMap` (Xbox PDB): four `NiTPointerMap`s (0x10 bytes each).
         0x54 pmGrassMap: Ptr,
-
+        /// `spLandRB` (Xbox PDB): `NiPointer<bhkRigidBody>` slot.
         0x94 spLandRB: Ptr,
-
+        /// `iCellX` (Xbox PDB).
         0x98 iCellX: i32,
-
+        /// `iCellY` (Xbox PDB).
         0x9C iCellY: i32,
-
-
+        /// `fBaseHeight` (Xbox PDB): the mid height of the land; vertex
+        /// heights are stored relative to it.
         0xA0 fBaseHeight: f32,
     }
 }
 layout! {
-
-
-
-
-
-
-
+    /// What `GetCoordData` (`0053b550`) works out for a world position
+    /// (0x4E bytes on the PC; the Xbox PDB has no name for it): the
+    /// position relative to the land's cell corner, its quadrant (2048
+    /// units), its 128-unit block, the triangle of the block that holds it
+    /// and the vertex nearest to it. `QuadrantOffset*` and `BlockOffset*`
+    /// are relative to the quadrant and block corners. The vector at +0x30
+    /// is the position of the nearest vertex plus the cell origin.
     pub struct CoordData: 0x50 {
-
+        /// The position minus the cell corner (x).
         0x00 CellOffsetX: f32,
-
+        /// The position minus the cell corner (y).
         0x04 CellOffsetY: f32,
-
+        /// The position minus the quadrant corner (x).
         0x08 QuadrantOffsetX: f32,
-
+        /// The position minus the quadrant corner (y).
         0x0C QuadrantOffsetY: f32,
-
+        /// `trunc(CellOffsetX / 2048)`, less one on an exact boundary.
         0x10 QuadrantColumn: i32,
-
+        /// `trunc(CellOffsetY / 2048)`, less one on an exact boundary.
         0x14 QuadrantRow: i32,
-
+        /// `QuadrantColumn + 2 * QuadrantRow`: the quadrant index.
         0x18 Quadrant: i32,
-
+        /// The position minus the 128-unit block corner (x).
         0x1C BlockOffsetX: f32,
-
+        /// The position minus the 128-unit block corner (y).
         0x20 BlockOffsetY: f32,
-
+        /// The block column inside the quadrant.
         0x24 BlockColumn: i32,
-
+        /// The block row inside the quadrant.
         0x28 BlockRow: i32,
-
+        /// A copy of the quadrant index.
         0x2C QuadrantCopy: i32,
-
+        /// The vector the nearest vertex gives (see the struct doc).
         0x30 VertexPositionX: f32,
         0x34 VertexPositionY: f32,
         0x38 VertexPositionZ: f32,
-
+        /// The index of the nearest vertex of the quadrant.
         0x3C NearestVertex: i32,
-
+        /// The three vertices of the triangle that holds the position.
         0x40 TriangleVertex2: i32,
         0x44 TriangleVertex0: i32,
         0x48 TriangleVertex1: i32,
-
+        /// Set when the block's diagonal runs the other way (odd block).
         0x4C OddBlock: u8,
-
+        /// Set for the second triangle of the block.
         0x4D SecondTriangle: u8,
     }
 }

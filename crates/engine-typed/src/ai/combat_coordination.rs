@@ -18,10 +18,13 @@ fn timer_milliseconds(seconds: f64, thousand: f64) -> u32 {
     let [lo, mid_low, mid_high, hi, ..] = engine_core::x87::fistp_chop64(scaled).to_le_bytes();
     u32::from_le_bytes([lo, mid_low, mid_high, hi])
 }
-layout! {pub struct CombatTimer: 0x8 {
-
+layout! {
+/// `CombatTimer` (Xbox PDB, `LowProcess::fCombatDelayTimer`): the time
+/// the timer was started and its delay.
+pub struct CombatTimer: 0x8 {
+    /// The game time at the start.
     0x00 fStartTime: f32,
-
+    /// The delay.
     0x04 fDelay: f32,
 }}
 layout! {
@@ -235,206 +238,203 @@ layout! {
     }
 }
 layout! {
-
+    /// `CombatState` (Xbox PDB), 0x22c bytes; PC offsets as in the PDB.
     pub struct CombatState: 0x22c {
-
+        /// `bBlocking` (Xbox PDB).
         0x000 bBlocking: bool,
-
+        /// `iLocationUnreachable` (Xbox PDB).
         0x004 iLocationUnreachable: i32,
-
+        /// `fThreatRatio` (Xbox PDB).
         0x008 fThreatRatio: f32,
-
+        /// `pCombatWeapons` (Xbox PDB): six `TESObjectWEAP*`.
         0x00c pCombatWeapons: u32,
-
-
+        /// `EmbeddedWeaponsArray` (Xbox PDB):
+        /// `BSSimpleArray<TESObjectWEAP *, 1024>`.
         0x024 EmbeddedWeaponsArray: Inline<BSSimpleArray>,
-
+        /// `pCurrentEmbeddedWeapon` (Xbox PDB).
         0x034 pCurrentEmbeddedWeapon: u32,
-
+        /// `iHasCombatWeapon` (Xbox PDB): one bit per weapon type.
         0x038 iHasCombatWeapon: u32,
-
+        /// `fCombatWeaponsDPS` (Xbox PDB): seven floats.
         0x03c fCombatWeaponsDPS: f32,
-
+        /// The seventh entry of `fCombatWeaponsDPS` (+0x54).
         0x054 fUnarmedDPS: f32,
-
+        /// `fMaxCombatWeaponDPS` (Xbox PDB).
         0x058 fMaxCombatWeaponDPS: f32,
-
+        /// `fMaxRangedWeaponDPS` (Xbox PDB).
         0x05c fMaxRangedWeaponDPS: f32,
-
+        /// `fMaxModifiedCombatWeaponDPS` (Xbox PDB).
         0x060 fMaxModifiedCombatWeaponDPS: f32,
-
+        /// `fDisarmedDPS` (Xbox PDB).
         0x064 fDisarmedDPS: f32,
-
+        /// `fBetterWeaponOutOfRangeDistance` (Xbox PDB).
         0x068 fBetterWeaponOutOfRangeDistance: f32,
-
+        /// `iTargetDetectionLevel` (Xbox PDB).
         0x06c iTargetDetectionLevel: i32,
-
+        /// `bTargetLineOfSight` (Xbox PDB).
         0x070 bTargetLineOfSight: u8,
-
+        /// `bTarget360LineOfSight` (Xbox PDB).
         0x071 bTarget360LineOfSight: u8,
-
+        /// `bTargetBlocked` (Xbox PDB).
         0x072 bTargetBlocked: u8,
-
+        /// `cTargetFlushed` (Xbox PDB).
         0x073 cTargetFlushed: i8,
-
+        /// `bTargetSpaceDifferent` (Xbox PDB).
         0x074 bTargetSpaceDifferent: u8,
-
+        /// `bHasHandToHandEquip` (Xbox PDB).
         0x075 bHasHandToHandEquip: u8,
-
+        /// `bGrenadeThrowHighArc` (Xbox PDB).
         0x076 bGrenadeThrowHighArc: u8,
-
+        /// `bInventoryDirty` (Xbox PDB).
         0x077 bInventoryDirty: u8,
-
+        /// `pExplosiveProjectileBlocked` (Xbox PDB): `BGSExplosion*`.
         0x078 pExplosiveProjectileBlocked: u32,
-
+        /// `eTargetSegmentInView` (Xbox PDB).
         0x07c eTargetSegmentInView: u32,
-
+        /// `fThreatScore` (Xbox PDB).
         0x080 fThreatScore: f32,
-
+        /// `LastSeenTargetLocation` (Xbox PDB): an `NiPoint3`.
         0x084 LastSeenTargetLocation: Inline<NiPoint3>,
-
+        /// `iCombatPermissions` (Xbox PDB).
         0x090 iCombatPermissions: u32,
-
+        /// `fLastTargetDetectedTimeStamp` (Xbox PDB): a `CombatTimeStamp`.
         0x094 fLastTargetDetectedTimeStamp: u32,
-
+        /// `fLastTarget360LineOfSightTimeStamp` (Xbox PDB).
         0x098 fLastTarget360LineOfSightTimeStamp: u32,
-
+        /// `fLastAttackTimeStamp` (Xbox PDB).
         0x09c fLastAttackTimeStamp: u32,
-
+        /// `fLastDamagedByAttackerTimeStamp` (Xbox PDB).
         0x0a0 fLastDamagedByAttackerTimeStamp: u32,
-
+        /// `fFiringStartedTimeStamp` (Xbox PDB).
         0x0a4 fFiringStartedTimeStamp: u32,
-
+        /// `AttackDialogueTimer` (Xbox PDB): a `CombatTimer`.
         0x0a8 AttackDialogueTimer: Inline<CombatTimer>,
-
+        /// `fThreatsConsideredTimeStamp` (Xbox PDB).
         0x0c0 fThreatsConsideredTimeStamp: u32,
-
+        /// `pLocationTarget` (Xbox PDB): `CombatLocationTarget*`.
         0x0c4 pLocationTarget: u32,
-
+        /// `cStartingConfidence` (Xbox PDB).
         0x0c8 cStartingConfidence: u8,
-
+        /// `cCurrentConfidence` (Xbox PDB).
         0x0c9 cCurrentConfidence: u8,
-
+        /// `fConfidenceModifier` (Xbox PDB).
         0x0cc fConfidenceModifier: f32,
-
+        /// `fCombatStrength` (Xbox PDB).
         0x0d0 fCombatStrength: f32,
-
+        /// `fDamagePerSecond` (Xbox PDB).
         0x0d4 fDamagePerSecond: f32,
-
+        /// `cFleeState` (Xbox PDB).
         0x0d8 cFleeState: u8,
-
+        /// `iLastFleeDoor` (Xbox PDB).
         0x0dc iLastFleeDoor: u32,
-
+        /// `fLastFleeDoorTimeStamp` (Xbox PDB).
         0x0e0 fLastFleeDoorTimeStamp: u32,
-
+        /// `pCoverLocation` (Xbox PDB): `CombatCoverLocation*`.
         0x0e4 pCoverLocation: u32,
-
+        /// `pSecondaryCoverLocation` (Xbox PDB).
         0x0e8 pSecondaryCoverLocation: u32,
-
+        /// `CoverSearchInfo` (Xbox PDB): a `CombatCoverSearchInfo`.
         0x0ec CoverSearchInfo: Inline<CombatCoverSearchInfo>,
-
+        /// `SecondaryCoverSearchInfo` (Xbox PDB).
         0x128 SecondaryCoverSearchInfo: Inline<CombatCoverSearchInfo>,
-
+        /// `UnreachableCoverLocations` (Xbox PDB).
         0x164 UnreachableCoverLocations: Inline<BSSimpleArray>,
-
+        /// `UnreachableLocations` (Xbox PDB).
         0x174 UnreachableLocations: Inline<BSSimpleArray>,
-
+        /// `fLastDodgeSearch` (Xbox PDB).
         0x184 fLastDodgeSearch: u32,
-
+        /// `cLastDodgeDirection` (Xbox PDB).
         0x188 cLastDodgeDirection: u8,
-
+        /// `pCombatLocation` (Xbox PDB): `CombatLocation*`.
         0x18c pCombatLocation: u32,
-
+        /// `pCombatItems` (Xbox PDB): five `CombatItem*`.
         0x190 pCombatItems: u32,
-
+        /// `pUsableCombatItems` (Xbox PDB): two `TESBoundObject*`.
         0x1a4 pUsableCombatItems: u32,
-
+        /// `UsableCombatItemTimers` (Xbox PDB): two `CombatTimer`s.
         0x1ac UsableCombatItemTimers: Inline<CombatTimer>,
-
+        /// `iHasCombatItem` (Xbox PDB).
         0x1bc iHasCombatItem: u32,
-
+        /// `pLastTarget` (Xbox PDB): `Actor*`.
         0x1c0 pLastTarget: u32,
-
+        /// `pCombatController` (Xbox PDB).
         0x1c4 pCombatController: u32,
-
+        /// `bInitializing` (Xbox PDB).
         0x1c8 bInitializing: u8,
-
+        /// `TargetUnreachableTimer` (Xbox PDB).
         0x1cc TargetUnreachableTimer: Inline<CombatTimer>,
-
+        /// `FindBetterWeaponTimer` (Xbox PDB).
         0x1d4 FindBetterWeaponTimer: Inline<CombatTimer>,
-
+        /// `ExplosiveProjectileBlockedTimer` (Xbox PDB).
         0x1dc ExplosiveProjectileBlockedTimer: Inline<CombatTimer>,
-
+        /// `CombatPermissionsTimer5sec` (Xbox PDB).
         0x1e4 CombatPermissionsTimer5sec: Inline<CombatTimer>,
-
+        /// `CombatPermissionsTimer10sec` (Xbox PDB).
         0x1ec CombatPermissionsTimer10sec: Inline<CombatTimer>,
-
+        /// `GuardSneakTimer` (Xbox PDB).
         0x1f4 GuardSneakTimer: Inline<CombatTimer>,
-
+        /// `DynamicCoverLostTimer` (Xbox PDB).
         0x1fc DynamicCoverLostTimer: Inline<CombatTimer>,
-
+        /// `CombatStrengthUpdateTimer` (Xbox PDB).
         0x204 CombatStrengthUpdateTimer: Inline<CombatTimer>,
-
+        /// `ThreatRatioUpdateTimer` (Xbox PDB).
         0x20c ThreatRatioUpdateTimer: Inline<CombatTimer>,
-
+        /// `EmbeddedWeaponUpdateTimer` (Xbox PDB).
         0x214 EmbeddedWeaponUpdateTimer: Inline<CombatTimer>,
-
+        /// `UpdateInventoryTimer` (Xbox PDB).
         0x21c UpdateInventoryTimer: Inline<CombatTimer>,
-
+        /// `spPathCheckQueue` (Xbox PDB): `NiPointer<ActorPathingMessageQueue>`.
         0x224 spPathCheckQueue: u32,
-
+        /// `iQueuedPathCheck` (Xbox PDB).
         0x228 iQueuedPathCheck: i32,
     }
-
-
+    /// `CombatCoverSearchInfo` (Xbox PDB), 0x3c bytes.
     pub struct CombatCoverSearchInfo: 0x3c {
-
+        /// `TargetLocation` (Xbox PDB): an `NiPoint3`.
         0x00 TargetLocation: Inline<NiPoint3>,
-
+        /// `Center` (Xbox PDB): an `NiPoint3`.
         0x0c Center: Inline<NiPoint3>,
-
+        /// `fRadius` (Xbox PDB).
         0x18 fRadius: f32,
-
+        /// `fTimeStamp` (Xbox PDB): a `CombatTimeStamp`.
         0x1c fTimeStamp: u32,
-
-
+        /// `CoverLocations` (Xbox PDB):
+        /// `BSSimpleArray<PathingCoverLocation, 1024>`.
         0x20 CoverLocations: Inline<BSSimpleArray>,
-
+        /// `iPreviousCoverLocationKey` (Xbox PDB).
         0x30 iPreviousCoverLocationKey: u32,
-
+        /// `ePreviousCoverState` (Xbox PDB).
         0x34 ePreviousCoverState: u32,
-
+        /// `bUsedLastSeenLocation` (Xbox PDB).
         0x38 bUsedLastSeenLocation: u8,
     }
-
-
-
+    /// `CombatLocation` (Xbox PDB), 0x20 bytes: a `BGSWorldLocation`
+    /// (point and space) then the reference, type, radius and flags.
     pub struct CombatLocation: 0x20 {
-
+        /// `WorldLoc` (Xbox PDB): a `BGSWorldLocation` (16 bytes).
         0x00 WorldLoc: u32,
-
+        /// `pRef` (Xbox PDB): `TESObjectREFR*`.
         0x10 pRef: u32,
-
+        /// `iLocation` (Xbox PDB).
         0x14 iLocation: i32,
-
+        /// `fRadius` (Xbox PDB).
         0x18 fRadius: f32,
-
+        /// `iFlags` (Xbox PDB).
         0x1c iFlags: u32,
     }
-
-
+    /// `CombatLocationTarget` (Xbox PDB), 0x20 bytes.
     pub struct CombatLocationTarget: 0x20 {
-
+        /// `cType` (Xbox PDB).
         0x00 cType: u8,
-
+        /// `bNearTarget` (Xbox PDB).
         0x01 bNearTarget: u8,
-
+        /// `pRef` (Xbox PDB): `TESObjectREFR*`.
         0x04 pRef: u32,
-
+        /// `WorldLoc` (Xbox PDB): a `BGSWorldLocation` (16 bytes).
         0x08 WorldLoc: u32,
-
+        /// `fMinDistance` (Xbox PDB).
         0x18 fMinDistance: f32,
-
+        /// `fMaxDistance` (Xbox PDB).
         0x1c fMaxDistance: f32,
     }
 }

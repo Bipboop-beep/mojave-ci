@@ -17,11 +17,11 @@
 //! source's; the plane-equation product is the x87 multiply of two floats rounded once to
 //! `f32` ([`x87_mul`], [`x87_store32`]).
 
+use super::bhk_constraint::add_viewer_string;
 use super::bhk_constraint::allocate_havok;
 use super::bhk_constraint::enter_scope;
 use super::bhk_constraint::leave_scope;
 use super::character_point_collector::allocator as array_allocator;
-use super::convex_list_shape::add_viewer_string;
 use super::convex_list_shape::increment_count;
 use super::convex_shape::cinfo_of;
 use super::convex_transform_shape::copy_bytes;

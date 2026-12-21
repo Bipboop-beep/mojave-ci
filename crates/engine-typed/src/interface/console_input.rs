@@ -1,37 +1,10 @@
+use super::menu_console::MenuConsole;
 use crate::interface::menu_console::console_position;
 use crate::interface::menu_selection::delete_object;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-layout! {
-    /// `MenuConsole` (Xbox PDB), 0x914 bytes (same on PC).
-    pub struct MenuConsole: 0x914 {
-        /// `pConsoleCompiler` (Xbox PDB): `ScriptCompiler*`.
-        0x00 pConsoleCompiler: Ptr,
-        /// `iInputsPos` (Xbox PDB): position in the command history.
-        0x1C iInputsPos: i32,
-        /// `iLastString` (Xbox PDB): the index of the last line shown.
-        0x24 iLastString: i32,
-        /// `iConsoleLineSpacing` (Xbox PDB).
-        0x2C iConsoleLineSpacing: i32,
-        /// `iConsoleXPos` (Xbox PDB).
-        0x30 iConsoleXPos: i32,
-        /// `iConsoleYPos` (Xbox PDB).
-        0x34 iConsoleYPos: i32,
-        /// `cVisible` (Xbox PDB): 0 hidden, 1 visible, 2 visible while a
-        /// menu that takes the keyboard is open.
-        0x38 cVisible: i8,
-        /// `bIsActive` (Xbox PDB).
-        0x39 bIsActive: bool,
-        /// `bRecordingBatch` (Xbox PDB).
-        0x3A bRecordingBatch: bool,
-        /// `iRecordingLineCount` (Xbox PDB).
-        0x3C iRecordingLineCount: i32,
-        /// `cRecording` (Xbox PDB): 20 lines of 100 bytes.
-        0x40 cRecording: u8,
-    }
-}
 /// `snprintf(buffer, size, format, ...)` (cdecl).
 const SNPRINTF: u32 = 0x0040_6d00;
 /// `BSStringT::Format(format, ...)` (cdecl, `this` first).

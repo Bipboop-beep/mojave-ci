@@ -10,108 +10,108 @@ layout! {
  }
 }
 layout! {
-
-
-
-
+    /// `DetailedActorPathHandler` (Xbox PDB), 0xE4 bytes on the PC (the
+    /// operator new in `ActorMover` asks for 0xE4); the Xbox build's debug
+    /// fields after +0xE2 (`spAvoidanceDebugGeometry`, ...) are not there.
+    /// Offsets checked against the constructors.
     pub struct DetailedActorPathHandler: 0xE4 {
-
+        /// `pActor` (Xbox PDB, `ActorPathHandler`): `Actor*`.
         0x04 pActor: Ptr,
-
+        /// `pActorMover` (Xbox PDB, `ActorPathHandler`): `ActorMover*`.
         0x08 pActorMover: Ptr,
-
+        /// `spPath` (Xbox PDB): `NiPointer<PathingSolution>`.
         0x0C spPath: Ptr,
-
+        /// `spRequest` (Xbox PDB): `NiPointer<PathingRequest>`.
         0x10 spRequest: Ptr,
-
+        /// `fTetherMinMove` (Xbox PDB).
         0x14 fTetherMinMove: f32,
-
+        /// `fTetherDistFromActor` (Xbox PDB).
         0x18 fTetherDistFromActor: f32,
-
+        /// `MoveDelta` (Xbox PDB).
         0x1C MoveDelta: Inline<NiPoint3>,
-
+        /// `BlockedTargetPoint` (Xbox PDB).
         0x28 BlockedTargetPoint: Inline<NiPoint3>,
-
+        /// `TetherTargetPoint` (Xbox PDB).
         0x34 TetherTargetPoint: Inline<NiPoint3>,
-
+        /// `LastLocation` (Xbox PDB).
         0x40 LastLocation: Inline<NiPoint3>,
-
+        /// `LastTetherPoint` (Xbox PDB).
         0x4C LastTetherPoint: Inline<NiPoint3>,
-
+        /// `ActorAvoidList` (Xbox PDB): `BSSimpleList<Actor *>`.
         0x58 ActorAvoidList: Inline<BSSimpleList>,
-
+        /// `MoveMode` (Xbox PDB).
         0x60 MoveMode: u32,
-
+        /// `iCurrentNodeIndex` (Xbox PDB).
         0x64 iCurrentNodeIndex: u32,
-
+        /// `fRotateGoal` (Xbox PDB).
         0x68 fRotateGoal: f32,
-
+        /// `fPathLength` (Xbox PDB).
         0x6C fPathLength: f32,
-
+        /// `fCurrentSplineT` (Xbox PDB).
         0x70 fCurrentSplineT: f32,
-
+        /// `fActorAvoidanceTimer` (Xbox PDB).
         0x74 fActorAvoidanceTimer: f32,
-
+        /// `fAvoidanceDetectionValue` (Xbox PDB).
         0x78 fAvoidanceDetectionValue: f32,
-
+        /// `iUnblockDirection` (Xbox PDB).
         0x7C iUnblockDirection: i32,
-
+        /// `fAlternateFacingAngle` (Xbox PDB).
         0x80 fAlternateFacingAngle: f32,
-
+        /// `fBlockedStartAngle` (Xbox PDB).
         0x84 fBlockedStartAngle: f32,
-
+        /// `fBlockTime` (Xbox PDB).
         0x88 fBlockTime: f32,
-
+        /// `fTimeInAnim` (Xbox PDB).
         0x8C fTimeInAnim: f32,
-
+        /// `fRunWalkTime` (Xbox PDB).
         0x90 fRunWalkTime: f32,
-
+        /// `fMinRotateTime` (Xbox PDB).
         0x94 fMinRotateTime: f32,
-
+        /// `fWaitTime` (Xbox PDB).
         0x98 fWaitTime: f32,
-
+        /// `fLastFrameMinMoveDelta` (Xbox PDB).
         0x9C fLastFrameMinMoveDelta: f32,
-
+        /// `LastFrameMinMoveDelta` (Xbox PDB).
         0xA0 LastFrameMinMoveDelta: Inline<NiPoint3>,
-
+        /// `fGoalRadiusSqr` (Xbox PDB).
         0xAC fGoalRadiusSqr: f32,
-
+        /// `fFallTime` (Xbox PDB).
         0xB0 fFallTime: f32,
-
+        /// `fDistanceTraveled` (Xbox PDB).
         0xB4 fDistanceTraveled: f32,
-
+        /// `fIgnoreLookAtPointTimer` (Xbox PDB).
         0xB8 fIgnoreLookAtPointTimer: f32,
-
+        /// `fLastRotationApplied` (Xbox PDB).
         0xBC fLastRotationApplied: f32,
-
+        /// `bIgnoreInitialRotation` (Xbox PDB).
         0xC0 bIgnoreInitialRotation: bool,
-
+        /// `bIgnoreInitialRotationKeepActorHeading` (Xbox PDB).
         0xC1 bIgnoreInitialRotationKeepActorHeading: bool,
-
+        /// `fIgnoreInitialRotationTetherParam` (Xbox PDB).
         0xC4 fIgnoreInitialRotationTetherParam: f32,
-
+        /// `eState` (Xbox PDB, `PATH_HANDLER_STATE`).
         0xC8 eState: u32,
-
+        /// `eBlendRunning` (Xbox PDB, `PATH_RUNNING_BLEND`).
         0xCC eBlendRunning: u32,
-
+        /// `eAvoidState` (Xbox PDB, `PATH_AVOID_STATE`).
         0xD0 eAvoidState: u32,
-
+        /// `eDoorState` (Xbox PDB, `PATH_HANDLER_DOOR_STATE`).
         0xD4 eDoorState: u32,
-
+        /// `pCurrentDoor` (Xbox PDB): `TESObjectREFR*`.
         0xD8 pCurrentDoor: Ptr,
-
+        /// `bRotateMode` (Xbox PDB).
         0xDC bRotateMode: bool,
-
+        /// `bRotateCCW` (Xbox PDB).
         0xDD bRotateCCW: bool,
-
+        /// `bMovementBlocked` (Xbox PDB).
         0xDE bMovementBlocked: bool,
-
+        /// `bEndUpdatePath` (Xbox PDB).
         0xDF bEndUpdatePath: bool,
-
+        /// `bWaitingForUpdate` (Xbox PDB).
         0xE0 bWaitingForUpdate: bool,
-
+        /// `bIgnoreLookAtPoint` (Xbox PDB).
         0xE1 bIgnoreLookAtPoint: bool,
-
+        /// `bDeltaComputedThisFrame` (Xbox PDB).
         0xE2 bDeltaComputedThisFrame: bool,
     }
 }

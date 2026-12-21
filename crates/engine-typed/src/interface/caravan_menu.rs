@@ -230,26 +230,44 @@ const CAF_MARKFORCLOSE: u32 = 0x20000;
 const CA_CLOSING_MENU: i32 = 0x17;
 
 layout! {
-    /// `CaravanMenu` (Xbox PDB, 0xe84 bytes; 0xe88 on PC, whose code makes +0xe80 a
-    /// word and adds bytes at +0xe84 to +0xe86).
+    /// `CaravanMenu` (Xbox PDB, 0xe84 bytes; 0xe88 on PC, whose code makes
+    /// +0xe80 a word and adds bytes at +0xe84 to +0xe86).
     pub struct CaravanMenu: 0xe88 {
+        /// `eActiveMenu` (Xbox PDB): 0 ante, 1 deck, 2 game, 3 results.
         0x28 eActiveMenu: i32,
+        /// `eGameState` (Xbox PDB).
         0x2c eGameState: i32,
+        /// `uiPrevIdleTick` (Xbox PDB).
         0xfc uiPrevIdleTick: u32,
+        /// `iPlayerAnte` (Xbox PDB).
         0xadc iPlayerAnte: i32,
+        /// `iNPCAnte` (Xbox PDB).
         0xae0 iNPCAnte: i32,
+        /// `iTotalFunds` (Xbox PDB).
         0xae4 iTotalFunds: i32,
+        /// `iCardsInDeck` (Xbox PDB).
         0xaec iCardsInDeck: u32,
+        /// `iTotalCards` (Xbox PDB).
         0xaf0 iTotalCards: u32,
+        /// `iJumpAmount` (Xbox PDB).
         0xaf4 iJumpAmount: u32,
+        /// `iPrevValue` (Xbox PDB).
         0xaf8 iPrevValue: i32,
+        /// `iNumSteps` (Xbox PDB).
         0xafc iNumSteps: i32,
+        /// `iPrevXLocation` (Xbox PDB).
         0xb00 iPrevXLocation: i32,
+        /// `iSelectedDeckCard` (Xbox PDB).
         0xe2c iSelectedDeckCard: i32,
+        /// `iSelectedTrack` (Xbox PDB).
         0xe30 iSelectedTrack: i32,
+        /// `iSelectedRow` (Xbox PDB).
         0xe34 iSelectedRow: i32,
+        /// `iSelectedColumn` (Xbox PDB).
         0xe38 iSelectedColumn: i32,
+        /// `iFlags` (Xbox PDB).
         0xe74 iFlags: u32,
+        /// `bTutorial` (Xbox PDB).
         0xe78 bTutorial: u8,
     }
 }

@@ -1402,10 +1402,8 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
         let camera_frustum = typed_call!(
             crate::draw::FAMILY,
             0x004a_0d10,
-            crate::draw::packet::camera_frustum(e, crate::word_as(Ptr::<()>::new(camera)))
-        )
-        .into_ret()
-        .ptr();
+            crate::draw::packet::camera_frustum(e, camera)
+        );
         let global_object = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c4b0,
@@ -1419,7 +1417,7 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
             crate::cell_refs::operations::bgsdecalmanager_invoke_text_set_screen_space_camera_data(
                 e,
                 crate::word_as(global_object),
-                crate::word_as(camera_frustum.addr())
+                crate::word_as(camera_frustum)
             )
         );
 
@@ -3944,9 +3942,7 @@ fn emit_decal(
             e,
             crate::word_as(Ptr::<()>::new(placement))
         )
-    )
-    .into_ret()
-    .ptr();
+    );
     copy_words(e, placement, hit_point, 3);
     copy_words(e, placement + 0x0c, normal, 3);
     e.mem.set_f32(placement + 0x38, size);

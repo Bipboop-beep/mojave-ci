@@ -936,11 +936,13 @@ fn collision_sound_body(e: &mut Engine, collision: u32) {
             if typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0040_eb10,
-                engine_core::typed::shared::approx_equal(e, mass, first_limit, second_limit)
-            )
-            .into_ret()
-            .bool()
-            {
+                engine_core::typed::shared::approx_equal(
+                    e,
+                    f32::from_bits(mass),
+                    f32::from_bits(first_limit),
+                    f32::from_bits(second_limit)
+                )
+            ) {
                 sound(e, CASING_PISTOL)
             } else {
                 sound(e, CASING_RIFLE)

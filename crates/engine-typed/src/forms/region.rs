@@ -4523,7 +4523,12 @@ pub fn points_match(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
         if !engine_core::typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0040_eb10,
-            engine_core::typed::shared::approx_equal(e, mine, theirs, tolerance)
+            engine_core::typed::shared::approx_equal(
+                e,
+                f32::from_bits(mine),
+                f32::from_bits(theirs),
+                f32::from_bits(tolerance)
+            )
         ) {
             return false;
         }
@@ -4542,6 +4547,11 @@ pub fn point_and_value_match(e: &mut Engine, this: Ptr, other: Ptr, value: f32) 
     engine_core::typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0040_eb10,
-        engine_core::typed::shared::approx_equal(e, value, own, tolerance)
+        engine_core::typed::shared::approx_equal(
+            e,
+            f32::from_bits(value),
+            f32::from_bits(own),
+            f32::from_bits(tolerance)
+        )
     ) && typed_call!(FAMILY, 0x004f_70b0, points_match(e, other, this))
 }

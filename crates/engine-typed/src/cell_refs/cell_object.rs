@@ -1,3 +1,4 @@
+use super::cell_state::{LoadedCellData, NiTMap, TESObjectCELL};
 use crate::cell_refs::cell_state::loaded_data;
 use crate::cell_refs::cell_state::loaded_part;
 use engine_core::prelude::*;
@@ -40,113 +41,6 @@ layout! {
         0x10 LocationX: f32,
         0x14 LocationY: f32,
         0x18 LocationZ: f32,
-    }
-}
-
-layout! {
-    /// `LOADED_CELL_DATA` (Xbox PDB), 0x64 bytes (the same on the PC).
-    pub struct LoadedCellData: 0x64 {
-        /// `spCell3D` (Xbox PDB): `NiPointer<NiNode>` slot.
-        0x00 spCell3D: Ptr,
-        /// `LargeAnimatedRefs` (Xbox PDB): `BSSimpleList<TESObjectREFR *>`.
-        0x04 LargeAnimatedRefs: Inline<BSSimpleList>,
-        /// `AnimatedRefMap` (Xbox PDB): `NiTMap<TESObjectREFR *, NiNode *>`.
-        0x0C AnimatedRefMap: Inline<NiTMap>,
-        /// `EmittanceSourceRefMap` (Xbox PDB):
-        /// `NiTMap<TESForm *, TESObjectREFR *>`.
-        0x1C EmittanceSourceRefMap: Inline<NiTMap>,
-        /// `EmittanceLightRefMap` (Xbox PDB):
-        /// `NiTMap<TESObjectREFR *, NiNode *>`.
-        0x2C EmittanceLightRefMap: Inline<NiTMap>,
-        /// `MultiboundRefMap` (Xbox PDB):
-        /// `NiTMap<TESObjectREFR *, NiPointer<BSMultiBoundNode>>`.
-        0x3C MultiboundRefMap: Inline<NiTMap>,
-        /// `ScriptedRefs` (Xbox PDB): `BSSimpleList<TESObjectREFR *>`.
-        0x4C ScriptedRefs: Inline<BSSimpleList>,
-        /// `ActivatingRefs` (Xbox PDB): `BSSimpleList<TESObjectREFR *>`.
-        0x54 ActivatingRefs: Inline<BSSimpleList>,
-        /// `WaterRefs` (Xbox PDB): `BSSimpleList<TESObjectREFR *>`.
-        0x5C WaterRefs: Inline<BSSimpleList>,
-    }
-}
-
-layout! {
-    /// `NiTMap<K, V>` (Xbox PDB), 0x10 bytes for every `K` and `V`.
-    pub struct NiTMap: 0x10 {
-        /// `m_uiHashSize` (Xbox PDB).
-        0x04 m_uiHashSize: u32,
-        /// `m_ppkHashTable` (Xbox PDB).
-        0x08 m_ppkHashTable: u32,
-    }
-}
-
-layout! {
-    /// `TESObjectCELL` (Xbox PDB), 0xC0 bytes on the Xbox, 0xE0 on the PC.
-    /// The vtable is at +0x00; `TESFullName` (a second vtable at +0x18,
-    /// `cFullName` at +0x1C) and the `ExtraDataList` at +0x28 are other
-    /// classes.
-    pub struct TESObjectCELL: 0xe0 {
-        /// `iFormFlags` (`TESForm`, Xbox PDB).
-        0x08 iFormFlags: u32,
-        /// `iFormID` (`TESForm`, Xbox PDB).
-        0x0C iFormID: u32,
-        /// `cCellFlags` (Xbox PDB): bit 0 interior, 0x20 and 0x40 set by
-        /// the two setters, 0x80 and 0x01 tested by `Load`.
-        0x24 cCellFlags: u8,
-        /// `cCellGameFlags` (Xbox PDB).
-        0x25 cCellGameFlags: u8,
-        /// `cCellState` (Xbox PDB).
-        0x26 cCellState: u8,
-        /// `pCellData` (Xbox PDB): the exterior or the interior data.
-        0x48 pCellData: Ptr,
-        /// `pCellLand` (Xbox PDB): `TESObjectLAND*`.
-        0x4C pCellLand: Ptr,
-        /// `fWaterHeight` (Xbox PDB).
-        0x50 fWaterHeight: f32,
-        /// `bAutoWaterLoaded` (Xbox PDB).
-        0x54 bAutoWaterLoaded: bool,
-        /// `pNavMeshes` (Xbox PDB): `NavMeshArray*`.
-        0x64 pNavMeshes: Ptr,
-        /// `iCriticalQueuedRefCount` (Xbox PDB).
-        0xA0 iCriticalQueuedRefCount: i32,
-        /// `iQueuedRefCount` (Xbox PDB).
-        0xA4 iQueuedRefCount: i32,
-        /// `sNumRefsWithVisibleDistant` (Xbox PDB).
-        0xA8 sNumRefsWithVisibleDistant: i16,
-        /// `sNumLoadedRefsWithVisibleDistant` (Xbox PDB).
-        0xAA sNumLoadedRefsWithVisibleDistant: i16,
-        /// `spLightMarkerNode` (Xbox PDB): `NiPointer<NiNode>` slot.
-        0xB4 spLightMarkerNode: Ptr,
-        /// `spSoundMarkerNode` (Xbox PDB).
-        0xB8 spSoundMarkerNode: Ptr,
-        /// `spMultiBoundNode` (Xbox PDB).
-        0xBC spMultiBoundNode: Ptr,
-        /// `pWorldSpace` (Xbox PDB, with `iTempDataOffset`).
-        0xC0 pWorldSpace: Ptr,
-        /// `pLoadedData` (Xbox PDB).
-        0xC4 pLoadedData: Ptr,
-        /// `fLodFadeInPercent` (Xbox PDB).
-        0xC8 fLodFadeInPercent: f32,
-        /// `bLODFadingIn` (Xbox PDB).
-        0xCC bLODFadingIn: bool,
-        /// `bFadedIn` (Xbox PDB).
-        0xCD bFadedIn: bool,
-        /// `bFadingToHighDetail` (Xbox PDB).
-        0xCE bFadingToHighDetail: bool,
-        /// `bFadingToLowDetail` (Xbox PDB).
-        0xCF bFadingToLowDetail: bool,
-        /// `bDisplayHighDetail` (Xbox PDB).
-        0xD0 bDisplayHighDetail: bool,
-        /// `bCellDetached` (Xbox PDB).
-        0xD1 bCellDetached: bool,
-        /// `bUpdateTerrain` (Xbox PDB).
-        0xD2 bUpdateTerrain: bool,
-        /// `spPortalGraph` (Xbox PDB): `NiPointer<BSPortalGraph>` slot.
-        0xD4 spPortalGraph: Ptr,
-        /// `pLightingTemplate` (Xbox PDB).
-        0xD8 pLightingTemplate: Ptr,
-        /// `iLightingTemplateInheritanceFlags` (Xbox PDB).
-        0xDC iLightingTemplateInheritanceFlags: u32,
     }
 }
 

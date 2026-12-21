@@ -53,7 +53,7 @@ fn component_add_to_list(e: &mut Engine, container: u32, item: u32) -> u32 {
     const FRAME_BYTES: u32 = 4;
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        let head = super::record_values::component_list_head(e, container);
+        let head = super::actor_inventory::container_list_head(e, container);
         crate::forms::unplaced_a_005::prepend(e, head, slot);
         e.mem.u32(slot.addr())
     })

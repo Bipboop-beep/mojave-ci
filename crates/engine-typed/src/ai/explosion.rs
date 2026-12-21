@@ -2623,8 +2623,7 @@ pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {
                         crate::dispatch::refs::word_cc(e, crate::word_as(this))
                     )
                     .into_ret()
-                    .ptr()
-                    .addr()
+                    .u32()
             {
                 let filter = typed_call!(
                     crate::dispatch::FAMILY,

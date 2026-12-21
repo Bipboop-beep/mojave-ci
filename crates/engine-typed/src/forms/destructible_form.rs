@@ -1,59 +1,11 @@
+use super::impact_records::{
+    BGSDestructibleObjectForm, DestructibleObjectData, DestructibleObjectStage,
+};
 use crate::forms::impact_records::stage_at;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-layout! {
-    /// `DestructibleObjectStage` (Xbox PDB), 0x18 bytes on the PC as well.
-    pub struct DestructibleObjectStage: 0x18 {
-        /// `cModelDamageStage` (Xbox PDB).
-        0x00 cModelDamageStage: u8,
-        /// `cHealthPercentage` (Xbox PDB): the stage applies once the
-        /// object's health has fallen to this percentage.
-        0x01 cHealthPercentage: u8,
-        /// `cFlags` (Xbox PDB): see [`STAGE_FLAG_CAP_DAMAGE`] and the two
-        /// after it.
-        0x02 cFlags: u8,
-        /// `iSelfDamagePerSecond` (Xbox PDB).
-        0x04 iSelfDamagePerSecond: u32,
-        /// `pExplosion` (Xbox PDB): `BGSExplosion*`.
-        0x08 pExplosion: Ptr,
-        /// `pDebris` (Xbox PDB): `BGSDebris*`.
-        0x0C pDebris: Ptr,
-        /// `iDebrisCount` (Xbox PDB).
-        0x10 iDebrisCount: u32,
-        /// `pReplacementModel` (Xbox PDB): `TESModelTextureSwap*`.
-        0x14 pReplacementModel: Ptr,
-    }
-}
-
-layout! {
-    /// `DestructibleObjectData` (Xbox PDB), 0x14 bytes on the PC as well.
-    pub struct DestructibleObjectData: 0x14 {
-        /// `iHealth` (Xbox PDB): the object's total health.
-        0x00 iHealth: u32,
-        /// `cNumStages` (Xbox PDB).
-        0x04 cNumStages: u8,
-        /// `cFlags` (Xbox PDB).
-        0x05 cFlags: u8,
-        /// `pStagesArray` (Xbox PDB): `DestructibleObjectStage**`.
-        0x08 pStagesArray: Ptr,
-        /// `iReplacementModelRefCount` (Xbox PDB).
-        0x0C iReplacementModelRefCount: i32,
-        /// `spPreloadedReplacementModels` (Xbox PDB): `NiPointer<QueuedFile>`.
-        0x10 spPreloadedReplacementModels: Ptr,
-    }
-}
-
-layout! {
-    /// `BGSDestructibleObjectForm` (Xbox PDB), 8 bytes: the component's
-    /// vtable and its data.
-    pub struct BGSDestructibleObjectForm: 0x08 {
-        /// `pData` (Xbox PDB).
-        0x04 pData: Ptr<DestructibleObjectData>,
-    }
-}
 
 /// `double 100.0`.
 pub(crate) const HUNDRED: u32 = 0x0101_7a40;

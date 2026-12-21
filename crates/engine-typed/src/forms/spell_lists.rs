@@ -11,7 +11,7 @@ const PLAYER: u32 = 0x011d_ea3c;
 const SPELL: u32 = 0x0118_3060;
 const LEVELED: u32 = 0x0118_7818;
 fn spells(e: &mut Engine, owner: Ptr) -> u32 {
-    super::record_values::component_list_head(e, owner.addr())
+    super::actor_inventory::container_list_head(e, owner.addr())
 }
 fn leveled(e: &mut Engine, owner: Ptr) -> u32 {
     typed_call!(
