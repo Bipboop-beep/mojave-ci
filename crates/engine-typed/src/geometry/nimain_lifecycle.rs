@@ -112,7 +112,6 @@ pub fn flag_object(e: &mut Engine) -> u32 {
 const NI_MATERIAL_VTABLE: u32 = 0x0109_f73c;
 const NI_REF_OBJECT_VTABLE: u32 = 0x0101_dce4;
 const MATERIAL_MAP: u32 = 0x011f_5e34;
-const MAP_REMOVE: u32 = 0x00aa_0250;
 const OBJECT_COUNT: u32 = 0x011f_4400;
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 /// Import slot of `InterlockedDecrement` (`stdcall`, one word: the address of the count).
@@ -139,7 +138,15 @@ pub fn material_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, NI_MATERIAL_VTABLE);
     let map = e.mem.u32(MATERIAL_MAP);
-    e.call(MAP_REMOVE, &args![map, base + 8]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_0250,
+        crate::dispatch::unplaced_b_g2::ni_t_map_remove_at(
+            e,
+            crate::word_as(map),
+            crate::word_as(base + 8)
+        )
+    );
     let name = e.mem.u32(base + 8);
     release_fixed_string(e, name);
     e.mem.set_u32(base, NI_REF_OBJECT_VTABLE);

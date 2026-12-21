@@ -17,7 +17,6 @@ const NI_SHADER_FACTORY_SIZE: u32 = 0x24;
 
 const CONSTANT_MAP_VTABLE: u32 = 0x010a_2154;
 const CONSTANT_MAP_BASE_VTABLE: u32 = 0x010a_2138;
-const MAP_REMOVE_KEY: u32 = 0x00aa_0250;
 
 const GLOBAL_CONSTANT_ENTRY_VTABLE: u32 = 0x010a_2148;
 const GLOBAL_CONSTANT_ENTRY_SIZE: u32 = 0x18;
@@ -302,9 +301,14 @@ pub fn release_global_shader_constant(e: &mut Engine, name: Ptr) -> bool {
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), kept);
         if e.mem.u32(entry + 4) == 1 {
-            e.call(
-                MAP_REMOVE_KEY,
-                &args![factory.wrapping_add(FACTORY_MAP_OFFSET), local],
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_0250,
+                crate::dispatch::unplaced_b_g2::ni_t_map_remove_at(
+                    e,
+                    crate::word_as(factory.wrapping_add(FACTORY_MAP_OFFSET)),
+                    crate::word_as(local)
+                )
             );
         }
     });

@@ -195,14 +195,15 @@ pub fn destroy_map_68(e: &mut Engine, this: Ptr) {
     typed_call!(FAMILY, 0x0085_3440, destroy_bucket_table_c8(e, this));
 }
 
-/// `008528d0` (`thiscall`): deletes every array of a `BGSCellNumericIDArrayMap` and empties it.
-const CELL_ARRAY_MAP_REMOVE_ALL: u32 = 0x0085_28d0;
-
 // Typed from 00852870
 /// `BGSCellNumericIDArrayMap`'s destructor (`thiscall`).
 pub fn destroy_cell_numeric_id_array_map(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0107_fef4);
-    e.call(CELL_ARRAY_MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0085_28d0,
+        crate::dispatch::unplaced_b_g2::map_delete_values_and_empty(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0085_31b0, destroy_map_28(e, this));
 }
 
@@ -212,7 +213,11 @@ pub fn destroy_cell_numeric_id_array_map(e: &mut Engine, this: Ptr) {
 pub fn clear_references_map(e: &mut Engine, this: Ptr) {
     e.call(MAP_REMOVE_ALL, &args![this]);
     let second = this.addr().wrapping_add(0x10);
-    e.call(CELL_ARRAY_MAP_REMOVE_ALL, &args![second]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0085_28d0,
+        crate::dispatch::unplaced_b_g2::map_delete_values_and_empty(e, crate::word_as(second))
+    );
     let third = this.addr().wrapping_add(0x20);
     e.with_stack(0xc, |e, locals| {
         let value_slot = locals.addr();

@@ -519,7 +519,15 @@ pub fn invoke_offset(e: &mut Engine, this: u32) {
     const FIELD_1B84: u32 = 0x1b84;
     const MEMORY_MANAGER: u32 = 0x011f_6238;
     if (e.mem.u32(this + FIELD_4) & 1) != 0 {
-        e.call(0x00a2_52d0, &args![this, 0u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a2_52d0,
+            crate::dispatch::unplaced_b_g2::controls_set_joysticks_enabled(
+                e,
+                crate::word_as(this),
+                0u8
+            )
+        );
     }
     for device in [FIELD_2C, FIELD_30] {
         if e.mem.u32(this + device) != 0 {
@@ -3366,10 +3374,11 @@ pub fn update_enter_critical_section(e: &mut Engine, this: Ptr, handle: Ptr, len
     let saved = e.mem.u32(context);
     e.mem.set_u32(context, STRING_CONTEXT);
     let string = Ptr::<()>::new(e.mem.u32(handle.addr()));
-    let index = e
-        .inline_helper()
-        .call(0x00a5_b270, &args![string, length])
-        .u32();
+    let index = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a5_b270,
+        crate::dispatch::unplaced_b_g2::global_string_hash(e, string, length); inline
+    );
     let section = this.addr().wrapping_add(CRITICAL_SECTION);
     e.call(0x00fd_f05c, &args![section]);
     let slots = component_bucket(this, index);
@@ -3398,7 +3407,11 @@ pub fn release_global_objects(e: &mut Engine) {
     const PALETTE_ENTRIES: u32 = 0x011f_4464;
     const STEP: u32 = 4;
     const ENTRY_SIZE: u32 = 0xb28;
-    e.inline_helper().call(0x00a6_2030, &[]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a6_2030,
+        crate::dispatch::unplaced_b_g2::texture_palette_clear_all(e); inline
+    );
     let object = e.mem.u32(PALETTE_OBJECT);
     if object != 0 {
         engine_core::typed_call!(
@@ -3508,8 +3521,11 @@ pub fn abstract_heap_update_enter_critical_section(e: &mut Engine, this: Ptr, da
         .wrapping_sub(size.wrapping_add(STEP));
     e.mem.set_u32(heap + HEAP_BLOCK_MEM_ALLOCATED, allocated);
     e.call(0x00aa_9d30, &args![this, block]);
-    e.inline_helper()
-        .call(0x00aa_9bd0, &args![this, Ptr::<()>::new(block)]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_9bd0,
+        crate::dispatch::unplaced_b_g2::abstract_heap_coalesce_block(e, crate::word_as(this), Ptr::<()>::new(block)); inline
+    );
     e.call(0x00fd_f100, &args![heap + HEAP_CRITICAL_SECTION]);
 }
 

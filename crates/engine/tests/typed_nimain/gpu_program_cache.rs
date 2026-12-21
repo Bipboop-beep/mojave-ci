@@ -953,6 +953,7 @@ fn cache_find_construct_and_destruct() {
     .assert_same();
 
     Diff::new(entry!(0x00ee_9a60, gpu_program_cache::destruct(Ptr)))
+        .goes_by_address(&[FREE_STRING_ARRAY])
         .family(&NIMAIN)
         .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE])
         .setup(|e, _| {
@@ -975,6 +976,7 @@ fn cache_find_construct_and_destruct() {
         0x00ee_9ca0,
         gpu_program_cache::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
+    .goes_by_address(&[FREE_STRING_ARRAY])
     .family(&NIMAIN)
     .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE, NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1])])

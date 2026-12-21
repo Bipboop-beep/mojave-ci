@@ -322,7 +322,7 @@ pub fn fn_00a84980(
             e.mem.set_u32(item_list + offset, 0);
         }
         let vertices = u32::from(e.mem.u16(geometry + 8));
-        let lists = fn_00a84810(e, this, vertices, skin);
+        let lists = e.call(0x00a8_4810, &args![this, vertices, skin]).u32();
         if lists == 0 {
             e.call(NI_FREE, &[lists]);
             return false;

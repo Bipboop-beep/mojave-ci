@@ -161,6 +161,7 @@ fn texture_and_persistent_src_renderer_data() {
         0x00e9_1750,
         d3d_xenon_decl::dx9_persistent_src_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
+    .goes_by_address(&[0x00a9_8240])
     .family(&SHADER)
     .goes_by_address(&[NI_DELETE])
     .inputs(&[Input::Flag])

@@ -27,7 +27,6 @@ const RENDERER_DATA_VTABLE: u32 = 0x010f_099c;
 const RENDERER_DATA_RTTI: u32 = 0x0126_f9f8;
 const STREAMABLE_RTTI: u32 = 0x011f_5f04;
 const RENDERER_DATA_SIZE: u32 = 0x94;
-const PERSISTENT_BASE_DESTRUCT: u32 = 0x00a9_8240;
 
 const MEMORY_MANAGER_OBJECT: u32 = 0x011f_6238;
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
@@ -382,7 +381,14 @@ pub fn dx9_persistent_src_get_rtti(_e: &mut Engine) -> Ptr {
 pub fn dx9_persistent_src_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     let base = this.addr();
     e.mem.set_u32(base, RENDERER_DATA_VTABLE);
-    e.call(PERSISTENT_BASE_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a9_8240,
+        crate::dispatch::unplaced_b_g2::persistent_src_renderer_data_destruct(
+            e,
+            crate::word_as(this)
+        )
+    );
     if flags & 1 != 0 {
         ni_sized_delete(e, base, RENDERER_DATA_SIZE);
     }

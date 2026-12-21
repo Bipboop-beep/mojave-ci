@@ -58,6 +58,8 @@ mod tile_menu;
 mod tile_rect;
 #[path = "typed_dispatch/tile_text.rs"]
 mod tile_text;
+#[path = "typed_dispatch/unplaced_b_g2.rs"]
+mod unplaced_b_g2;
 #[path = "typed_dispatch/xui.rs"]
 mod xui;
 /// The word the snapshot steps by.
@@ -68,6 +70,8 @@ mod snapshot;
 #[allow(dead_code)]
 #[path = "speedtree/crt_fixture.rs"]
 mod crt_fixture;
+#[path = "speedtree/printf_fixture.rs"]
+mod printf_fixture;
 #[path = "typed_dispatch/settings.rs"]
 mod settings;
 use engine as _;

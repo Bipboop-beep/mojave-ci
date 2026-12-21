@@ -1831,6 +1831,7 @@ fn particles_skinned_refresh() {
         0x00c1_d170,
         mesh_emitter::skinned_refresh(Ptr<_>, Ptr<_>) -> bool
     ))
+    .goes_by_address(&[0x00a8_4980])
     .emission(other_threads)
     .inputs(&[
         Input::Flag,

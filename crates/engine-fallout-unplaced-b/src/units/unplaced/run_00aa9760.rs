@@ -195,7 +195,7 @@ pub fn fn_00aa9bd0(e: &mut Engine, this: Ptr, block: Ptr) {
             if previous == 0 || !is_free(e, previous) {
                 break;
             }
-            fn_00aa9970(e, this, Ptr::new(previous), Ptr::new(block));
+            e.call(0x00aa_9970, &args![this, previous, block]);
             block = previous;
         }
     }
@@ -208,7 +208,7 @@ pub fn fn_00aa9bd0(e: &mut Engine, this: Ptr, block: Ptr) {
             }
             let size = block_size(e, block);
             let next = block.wrapping_add(size).wrapping_add(8);
-            fn_00aa9970(e, this, Ptr::new(block), Ptr::new(next));
+            e.call(0x00aa_9970, &args![this, block, next]);
         }
     }
     e.inline_helper().call(0x00aa_9a70, &args![this]);

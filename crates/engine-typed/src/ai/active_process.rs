@@ -377,7 +377,6 @@ const ACTOR_BASE_DATA_GLOBAL: u32 = 0x011d_e45c;
 const ACTOR_BASE_FACTION_RANK: u32 = 0x0047_d680;
 const ACTOR_BASE_FLAG_ALWAYS_FALSE: u32 = 0x0047_c850;
 const ACTOR_COULD_BE_FOLLOWING: u32 = 0x008b_c860;
-const ACTOR_COVER_FLAG: u32 = 0x008e_ea60;
 const ACTOR_GET_CURRENT_PACKAGE_TARGET: u32 = 0x0088_1650;
 const ACTOR_MODIFY_MOVE_MODE_FOR_FOLLOW: u32 = 0x0088_58c0;
 const ACTOR_MOVER: u32 = 0x190;
@@ -2842,7 +2841,7 @@ fn ambush_find_cover(
                 engine_core::typed_call!(crate::forms::FAMILY, 0x0051_b840, crate::forms::fallout_shared::set_float_6c(e, crate::word_as(request), crate::word_as(height)));
                 let sneak = engine_core::typed_call!(super::FAMILY, 0x0088_54d0, super::actor_p2_speed::sneak_height(e, crate::word_as(actor), false); words actor, 0u32);
                 e.call(COVER_SET_SNEAK_HEIGHT, &args![request, sneak]);
-                let flag = e.call(ACTOR_COVER_FLAG, &args![actor]).u8();
+                let flag = engine_core::typed_call!(crate::dispatch::FAMILY, 0x008e_ea60, crate::dispatch::unplaced_b_g2::vcall_slot_218(e, crate::word_as(actor))).u8();
                 engine_core::typed_call!(crate::animation::FAMILY, 0x008e_eaa0, crate::animation::bs_group::animation_skip_update(e, crate::word_as(request), crate::word_as(u32::from(flag))); words request, u32::from(flag));
                 e.with_stack(0x10, |e, array| {
                     engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_ae60, crate::pathing::pathfind_cover_arrays::cover_location_array_ctor(e, crate::word_as(array)));

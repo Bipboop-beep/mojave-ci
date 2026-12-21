@@ -2991,7 +2991,14 @@ pub fn startmenu_read_global_8(e: &mut Engine) {
         )
     ) {
         let controls_object = component_controls(e);
-        e.call(0x00a2_2e10, &args![controls_object]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a2_2e10,
+            crate::dispatch::unplaced_b_g2::controls_save_bindings(
+                e,
+                crate::word_as(controls_object)
+            )
+        );
         let menu = Ptr::<()>::new(e.mem.u32(START_MENU_INSTANCE));
         if (!menu.is_null()) && component_get_flag(e, menu, FLAG_RESTART_REQUIRED) {
             let icon = engine_core::typed_call!(

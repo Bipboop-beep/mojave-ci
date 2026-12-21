@@ -156,14 +156,9 @@ const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 const GET_CELL_FROM_WORLD_COORD: u32 = 0x0058_7550;
 /// `MobileObject::GetDesiredProcessLevel` (overridable).
 const GET_DESIRED_PROCESS_LEVEL: u32 = 0x0093_34b0;
-/// The actor's: movement stop, furniture leave, `CanMove`, movement test, speed, `IsVisible`,
-/// slot 0x218 answer, `IsFollowing_ov2`, follow fallback, a float, placement and request byte
-/// setter.
-const ACTOR_SLOT_218: u32 = 0x008e_ea60;
 /// A float's rounding (`004e4450`) and `GetZAngleFromVector`.
 /// The debug print (overridable).
 const PRINT_LINE: u32 = 0x005b_5e40;
-const REQUEST_ATTACH: u32 = 0x009d_9ec0;
 
 // ---- The record and the objects it reads ---------------------------------------------------
 
@@ -2217,7 +2212,14 @@ pub fn compute_move_delta(e: &mut Engine, this: Ptr) {
         {
             flags = (flags & !0x200) | 0x100;
         }
-        if flags & 0x400 != 0 && !e.call(ACTOR_SLOT_218, &args![actor]).bool() {
+        if flags & 0x400 != 0
+            && !engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x008e_ea60,
+                crate::dispatch::unplaced_b_g2::vcall_slot_218(e, crate::word_as(actor))
+            )
+            .bool()
+        {
             flags &= !0x400;
         }
         let cached = field(e, m, CACHED_MODE);
@@ -3262,7 +3264,15 @@ pub fn init_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
                     0x0063_3c90,
                     animation::queued::pointer_init(e, Ptr::new(temporary), Ptr::new(value))
                 );
-                e.call(REQUEST_ATTACH, &args![held, temporary]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x009d_9ec0,
+                    crate::dispatch::unplaced_b_g2::assign_pointer_b0(
+                        e,
+                        crate::word_as(held),
+                        crate::word_as(temporary)
+                    )
+                );
                 typed_call!(
                     crate::dispatch::FAMILY,
                     0x0045_cec0,

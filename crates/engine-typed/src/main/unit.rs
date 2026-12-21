@@ -34,8 +34,6 @@ fn low8(word: u32) -> u8 {
 pub(crate) const FREE_OBJECT: u32 = 0x0040_1030;
 /// Allocates a heap block (cdecl, size).
 pub(crate) const ALLOCATE_OBJECT: u32 = 0x0040_1000;
-/// Called on the helper with one argument (`1`).
-pub(crate) const HELPER_SET_FLAG: u32 = 0x00a2_3c00;
 /// Opens the warning menu: text, two zero words, the result callback, a word, the context, two
 /// floats, three pooled button texts and a word (cdecl, 12 words). Non-zero when it was opened.
 pub(crate) const SHOW_MESSAGE_MENU: u32 = 0x0070_3e80;
@@ -224,7 +222,15 @@ fn show_windows_message_box(e: &mut Engine, text: u32, caption: u32, flags: u32)
                     0x0087_7720,
                     crate::game_update::readers::controls(e, crate::word_as(main_object))
                 );
-                e.call(HELPER_SET_FLAG, &args![helper, 1u32]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a2_3c00,
+                    crate::dispatch::unplaced_b_g2::controls_recreate_mouse(
+                        e,
+                        crate::word_as(helper),
+                        1u8
+                    )
+                );
             }
         }
     }
@@ -2817,7 +2823,11 @@ pub fn main_main(e: &mut Engine, this: Ptr, window: u32, instance: u32) -> Ptr {
             0x007f_df30,
             crate::interface::fields::controls_get_instance(e)
         );
-        e.call(0x00a2_2ef0, &args![object]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a2_2ef0,
+            crate::dispatch::unplaced_b_g2::controls_load_bindings(e, crate::word_as(object))
+        );
         typed_call!(
             crate::scene::FAMILY,
             0x0040_4f70,
@@ -2909,7 +2919,15 @@ pub fn fn_0086c790(e: &mut Engine, argument: u32) {
         );
     }
     let created = allocate_and_construct(e, ALLOCATE_OBJECT, 0x1c04, |e, block| {
-        e.call(0x00a2_2660, &args![block, argument]).u32()
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a2_2660,
+            crate::dispatch::unplaced_b_g2::controls_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(argument)
+            )
+        )
     });
     e.set_global(TASK_OBJECT, created);
 }
@@ -3176,7 +3194,11 @@ pub fn fn_0086c880(e: &mut Engine, this: Ptr) {
         0x007f_df30,
         crate::interface::fields::controls_get_instance(e)
     );
-    e.call(0x00a2_2e10, &args![object]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_2e10,
+        crate::dispatch::unplaced_b_g2::controls_save_bindings(e, crate::word_as(object))
+    );
     e.set_global(LOD_ROOT_NODE, 0u32);
     e.set_global(OBJECT_LOD_ROOT_NODE, 0u32);
     e.set_global(WATER_LOD_NODE, 0u32);

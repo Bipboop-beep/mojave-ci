@@ -3037,6 +3037,7 @@ fn cp_0058a750_compare() {
 #[test]
 fn cp_0058a870_duplicate() {
     Diff::new(entry!(0x0058_a870, bgscamerapath::fn_0058a870(Ptr, u8, u32) -> u32))
+        .goes_by_address(&[CP_ARRAY_SET_SIZE])
         .goes_by_address(&[0x005f_4bb0, 0x0085_3130, 0x00ec_43fb])
         .goes_by_address(&[0x008d_7dc0])
         .inputs(&[Input::Of(&[0, 1])])

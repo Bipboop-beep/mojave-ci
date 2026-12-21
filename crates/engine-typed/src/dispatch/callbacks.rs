@@ -288,7 +288,15 @@ pub fn register_bone_loader(e: &mut Engine) {
 
 // Typed from 00c61450
 pub fn load_integers(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(0x00a9_9a90, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a9_9a90,
+        crate::dispatch::unplaced_b_g2::array_extra_data_load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
 }
 
 // Typed from 00ec16b0

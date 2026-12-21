@@ -613,10 +613,10 @@ fn default_av_object_palette_set_av_object_removes_or_sets() {
         0x00a2_ee40,
         controller_manager::default_av_object_palette_set_av_object(Ptr, Ptr, Ptr)
     ))
+    .family(&engine_typed::dispatch::DISPATCH)
     .family(&ANIMATION)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
-        e.register(0x00aa_0250, |_, _| Ret::default());
         vtable(e, MAP_VTABLE, &[(0x04, NEW_ITEM)]);
         e.register_double(NEW_ITEM, |e, _| e.mem.alloc(12).into_ret());
         e.register(ITEM_SET, |_, _| Ret::default());

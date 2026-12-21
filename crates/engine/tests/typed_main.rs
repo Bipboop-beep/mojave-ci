@@ -27,6 +27,10 @@ impl MainDiff for Diff {
     fn with_main_stubs(self) -> Self {
         self.family(&main_unit::MAIN).goes_by_address(&[
             0x0071_1e00,
+            0x00a2_2660,
+            0x00a2_2e10,
+            0x00a2_2ef0,
+            0x00a2_3c00,
             0x00c5_d4e0,
             0x00c5_d520,
             0x00b0_0900,
@@ -1163,6 +1167,7 @@ fn task_queues() {
         .assert_same();
     // 0086c790: replaces the task object, old one present or not.
     Diff::new(entry!(0x0086c790, unit::fn_0086c790(u32)))
+        .goes_by_address(&[0x00a2_2660])
         .family(&main_unit::MAIN)
         .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Word])
@@ -1210,7 +1215,6 @@ fn message_box() {
             e.mem.set_u32(0x011d_ea0c, main);
             e.mem.set_u32(0x011f_638c, 0x11);
             e.register(0x0087_7720, |_: &mut Engine, _: &[u32]| ret(CONFIG + 0x900));
-            e.register(0x0071_1e00, |_: &mut Engine, _: &[u32]| ret(0));
             e.register(0x0040_3df0, |_: &mut Engine, _: &[u32]| ret(CONFIG + 0x910));
             e.register(0x0070_3e80, |_: &mut Engine, _: &[u32]| ret(1));
             vec![c.word(0), c.word(1), c.word(2)]
@@ -1231,7 +1235,6 @@ fn message_box() {
             e.mem.set_u32(0x011d_ea0c, main);
             e.mem.set_u32(0x011f_638c, 0x11);
             e.register(0x0087_7720, |_: &mut Engine, _: &[u32]| ret(CONFIG + 0x900));
-            e.register(0x0071_1e00, |_: &mut Engine, _: &[u32]| ret(0));
             e.register(0x0040_3df0, |_: &mut Engine, _: &[u32]| ret(CONFIG + 0x910));
             e.register(0x0070_3e80, |_: &mut Engine, _: &[u32]| ret(0));
             vec![c.word(0), c.word(1), c.word(2)]
@@ -1275,10 +1278,71 @@ fn message_box() {
         .assert_same();
 }
 
+/// A worker thread showing a Windows box recreates the mouse only if bit 3 is clear.
+#[test]
+fn message_box_on_worker_thread() {
+    Diff::new(entry!(0x0086_a580, unit::fn_0086a580(u32, u32, u32) -> i32))
+        .family(&main_unit::MAIN)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_typed::interface::INTERFACE)
+        .family(&engine_typed::game_update::GAME_UPDATE)
+        .family(&engine_typed::facegen::FACEGEN)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .family(&engine_typed::bs_core::BS_CORE)
+        .inputs(&[Input::Of(&[0x10, 0x18])])
+        .setup(|e, c| {
+            for &(page, len) in PAGES {
+                e.map(page, len);
+            }
+            let main = e.mem.alloc(0x20);
+            let controls = e.mem.alloc(0x40);
+            let device = e.mem.alloc(4);
+            let interface = e.mem.alloc(4);
+            let table = e.mem.alloc(0x38);
+            e.mem.set_u32(0x011d_ea0c, main);
+            e.mem.set_u32(main + 0x10, 7);
+            e.mem.set_u32(0x011f_35cc, controls);
+            e.mem.set_u32(controls + 4, c.word(0));
+            e.mem.set_u32(controls + 8, interface);
+            e.mem.set_u32(controls + 0x30, device);
+            e.mem.set_u32(interface, table);
+            e.mem.set_u32(device, table);
+            for slot in [8, 0x20, 0x2c] {
+                e.mem.set_u32(table + slot, 0x0330_0700);
+            }
+            e.mem.set_u32(table + 0xc, 0x0330_0704);
+            e.mem.set_u32(table + 0x34, 0x0330_0708);
+            e.register(0x0330_0700, nothing);
+            e.register_double(0x0330_0704, move |e, a| {
+                e.mem.set_u32(a[2], device);
+                ret(0)
+            });
+            let expected = u32::from(c.word(0) & 8 == 0);
+            e.register_double(0x0330_0708, move |e, a| {
+                assert_eq!(a[2], 6);
+                let count = e.mem.u32(controls + 0x34);
+                e.mem.set_u32(controls + 0x34, count + 1);
+                ret(0)
+            });
+            e.register(0x00fd_f060, |_, _| ret(100));
+            e.register(0x00fd_f1d0, |_, _| ret(9));
+            e.register(0x00fd_f2fc, |_, _| ret(0x1234));
+            e.register_double(0x00fd_f2f4, move |e, _| {
+                assert_eq!(e.mem.u32(controls + 4), 0x18);
+                assert_eq!(e.mem.u32(controls + 0x34), expected);
+                ret(6)
+            });
+            vec![0x0100_0004, 0x0100_0008, 0]
+        })
+        .run()
+        .assert_same();
+}
+
 /// The `Main` object's constructor, with one and with several processors.
 #[test]
 fn main_object_constructor() {
     Diff::new(entry!(0x0086c160, unit::main_main(Ptr, u32, u32) -> Ptr))
+        .goes_by_address(&[0x00a2_2660, 0x00a2_2ef0])
         .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -1321,6 +1385,7 @@ fn main_object_constructor() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0086c160, unit::main_main(Ptr, u32, u32) -> Ptr))
+        .goes_by_address(&[0x00a2_2660, 0x00a2_2ef0])
         .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -2413,6 +2478,7 @@ fn main_object_for_teardown(e: &mut Engine, processors: u32) -> u32 {
 fn idle_main_destructor() {
     for processors in [1u32, 2] {
         Diff::new(entry!(0x0086c880, unit::fn_0086c880(Ptr)))
+            .goes_by_address(&[0x00a2_2e10])
             .with_destructor_world()
             .goes_by_address(&[GET_CONTROLS])
             .setup(move |e, _| vec![main_object_for_teardown(e, processors)])

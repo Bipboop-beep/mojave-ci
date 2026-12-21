@@ -2915,7 +2915,12 @@ pub fn combat_controller_calculate_attacker_info(e: &mut Engine, this: Ptr) {
     e.mem
         .set_f32(this.byte_add(F_ATTACKER_SNEAK_HEIGHT).addr(), sneak_height);
     let attacker = Ptr::<()>::new(e.mem.u32(this.byte_add(P_ATTACKER).addr()));
-    let can_sneak = e.call(0x008e_ea60, &args![attacker]).u8();
+    let can_sneak = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x008e_ea60,
+        crate::dispatch::unplaced_b_g2::vcall_slot_218(e, crate::word_as(attacker))
+    )
+    .u8();
     e.mem
         .set_u8(this.byte_add(B_ATTACKER_CAN_SNEAK).addr(), can_sneak);
     let attacker = Ptr::<()>::new(e.mem.u32(this.byte_add(P_ATTACKER).addr()));

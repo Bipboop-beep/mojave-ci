@@ -20,8 +20,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const COLOR_CONSTRUCT: u32 = 0x004a_7800;
 
-const STRIPS_DATA_CONSTRUCT: u32 = 0x00a9_2340;
-
 const ALPHA_PROPERTY_VTABLE: u32 = 0x0101_62dc;
 
 const ALPHA_DEFAULT_FLAGS: u16 = 0xec;
@@ -403,10 +401,12 @@ fn copy_strips(e: &mut Engine, data: u32, limit: u32) -> Copies {
         0
     } else {
         let active = copies.wrapping_mul(vertex_count);
-        e.call(
-            STRIPS_DATA_CONSTRUCT,
-            &args![
-                object,
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a9_2340,
+            crate::dispatch::unplaced_b_g2::tri_strips_dynamic_data_construct(
+                e,
+                crate::word_as(object),
                 active,
                 vertices,
                 normals,
@@ -418,11 +418,11 @@ fn copy_strips(e: &mut Engine, data: u32, limit: u32) -> Copies {
                 1u32,
                 strip_lengths,
                 indices,
-                active,
-                0u32
-            ],
-        )
-        .u32()
+                crate::word_as(active),
+                0u16,
+            ); words object, active, vertices, normals, colors, texture,
+                1u32, 0u32, written.wrapping_sub(2), 1u32, strip_lengths, indices, active, 0u32)
+        .addr()
     };
     Copies {
         data: made,

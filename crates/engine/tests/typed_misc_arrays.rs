@@ -515,6 +515,7 @@ fn misc_arrays_window_procedure() {
         0x0086_a0a0,
         misc_arrays::arrays::fn_0086a0a0(u32, u32, u32, u32) -> u32
     ))
+    .goes_by_address(&[0x0070_ec00, 0x00a2_3c00])
     .family(&misc_arrays::MISC_ARRAYS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x005b_6cb0])

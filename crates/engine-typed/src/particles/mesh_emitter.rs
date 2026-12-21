@@ -71,7 +71,6 @@ const PARTITION: u32 = 0x08;
 const SKIN_PARTITION: u32 = 0x0c;
 const SKIN_DATA: u32 = 0x08;
 const SKIN_BONES: u32 = 0x44;
-const PARTITION_MAKE: u32 = 0x00a8_4980;
 
 /// The word at `at`.
 #[inline(always)]
@@ -898,12 +897,13 @@ pub fn skinned_refresh(e: &mut Engine, this: Ptr, geometry: Ptr) -> bool {
         };
         let skin_data = word(e, skin.wrapping_add(SKIN_DATA));
         let data = word(e, g.wrapping_add(MODEL_DATA));
-        let made = e
-            .call(
-                PARTITION_MAKE,
-                &args![partition, data, skin_data, bones, 4u32, 0u32, 0u32, 0u32, 0u32],
+        let made = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a8_4980,
+            crate::dispatch::unplaced_b_g2::skin_partition_make_partitions(
+                e, partition, data, skin_data, bones, 4u32, 0u32, 0u32, 0u32, 0u32
             )
-            .bool();
+        );
         if !made {
             return false;
         }

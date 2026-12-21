@@ -20,9 +20,6 @@ const NI_MATERIAL_SIZE: u32 = 0xc;
 const MATERIAL_NAME_OFFSET: u32 = 0x8;
 const MATERIAL_NOTIFY_SLOT: u32 = 0x50;
 
-/// Map helper not yet native: `RemoveAt` (`00aa0250`).
-const MAP_REMOVE_KEY: u32 = 0x00aa_0250;
-
 // Typed from 00a8f860
 pub fn get_rtti(_e: &mut Engine) -> Ptr {
     Ptr::new(NI_MATERIAL_RTTI)
@@ -131,7 +128,15 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
     let material = this.addr();
     e.mem.set_u32(material, NI_MATERIAL_VTABLE);
     let map = e.mem.u32(MATERIAL_MAP);
-    e.call(MAP_REMOVE_KEY, &args![map, material + MATERIAL_NAME_OFFSET]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_0250,
+        crate::dispatch::unplaced_b_g2::ni_t_map_remove_at(
+            e,
+            crate::word_as(map),
+            crate::word_as(material + MATERIAL_NAME_OFFSET)
+        )
+    );
     let handle = e.mem.u32(material + MATERIAL_NAME_OFFSET);
     name_release(e, handle);
     e.mem.set_u32(material, NI_REF_OBJECT_VTABLE);

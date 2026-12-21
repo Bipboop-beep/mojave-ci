@@ -571,7 +571,13 @@ fn forward_from_0049ee80() {
         .run()
         .assert_same();
     Diff::new(entry!(0x004b_7220, forward::get_current_tex_language() -> u32))
-        .with_forward(0, 0x00a2_2cb0, false)
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(&[0, 1, 3, 4, 0x8000_0000])])
+        .setup(|e, c| {
+            e.map(0x011a_7ed0, 4);
+            e.mem.set_u32(0x011a_7ed0, c.word(0));
+            vec![]
+        })
         .run()
         .assert_same();
     Diff::new(

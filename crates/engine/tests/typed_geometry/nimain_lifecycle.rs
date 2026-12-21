@@ -17,7 +17,6 @@ const LIBRARY_LIST: u32 = 0x011f_5e44;
 const MATERIAL_MAP: u32 = 0x011f_5e34;
 const OBJECT_COUNT: u32 = 0x011f_4400;
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
-const MAP_REMOVE: u32 = 0x00aa_0250;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const LIST_REALLOC: u32 = 0x00a3_11e0;
 const BASE_COPY_MEMBERS: u32 = 0x00a5_dc80;
@@ -150,12 +149,17 @@ fn held_object_and_flag() {
 #[test]
 fn material_destructor() {
     Diff::new(entry!(0x00a8_f810, lifecycle::material_destruct(Ptr)))
+        .family(&engine_typed::dispatch::DISPATCH)
         .family(&geometry::GEOMETRY)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             globals(e);
-            e.mem.set_u32(MATERIAL_MAP, 0x0500_0000);
-            e.register(MAP_REMOVE, |_, _| Ret::default());
+            let map = e.mem.alloc(0x10);
+            let buckets = e.mem.alloc(16);
+            e.mem.set_u32(map + 4, 4);
+            e.mem.set_u32(map + 8, buckets);
+            e.mem.set_u32(MATERIAL_MAP, map);
+
             e.register_double(INTERLOCKED_DECREMENT, |e, a| {
                 let count = e.mem.u32(a[0]).wrapping_sub(1);
                 e.mem.set_u32(a[0], count);

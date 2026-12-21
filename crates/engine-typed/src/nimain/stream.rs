@@ -64,8 +64,6 @@ const STRSTR: u32 = 0x00ec_7750;
 /// `strcpy_s` as a forwarding function (`00404d80`), used for some error
 /// messages.
 const STRCPY_S_FORWARD: u32 = 0x0040_4d80;
-/// `00a644a0`: frees the storage of the fixed strings array (cdecl).
-const FIXED_STRINGS_FREE_STORAGE: u32 = 0x00a6_44a0;
 const SLOT_LOAD_HEADER: u32 = 0x34;
 const SLOT_SAVE_HEADER: u32 = 0x38;
 const SLOT_REGISTER_OBJECTS: u32 = 0x44;
@@ -135,8 +133,6 @@ const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_DEALLOCATE: u32 = 0x00aa_4060;
 /// `NiFixedString::NiFixedString()` (`007613f0`), the element constructor of the fixed strings.
 const FIXED_STRING_CONSTRUCTOR: u32 = 0x0076_13f0;
-/// The `thiscall(size)` that sizes the object sizes array.
-const SIZES_ARRAY_SET_SIZE: u32 = 0x0086_4280;
 /// The runtime class record of `NiNode`, the class [`fix_old_node_flags`] looks for.
 const NODE_CLASS_RECORD: u32 = 0x011f_4280;
 /// The "Cannot open file." text and the four bytes `SaveFixedString` writes for an empty string
@@ -1582,7 +1578,15 @@ pub fn load_object_size_table(e: &mut Engine, this: Ptr<NiStream>) -> bool {
     let sizes = this.at(NiStream::m_kObjectSizes);
     let objects = this.at(NiStream::m_kObjects);
     let count = e.get(objects, NiTLargeArray::m_uiSize);
-    e.call(SIZES_ARRAY_SET_SIZE, &args![sizes, count]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0086_4280,
+        crate::dispatch::unplaced_b_g2::large_array_set_size(
+            e,
+            crate::word_as(sizes),
+            crate::word_as(count)
+        )
+    );
     let mut index = 0u32;
     while index < e.get(objects, NiTLargeArray::m_uiSize) {
         let size = read_u32(e, this);
@@ -2170,7 +2174,11 @@ pub fn destruct(e: &mut Engine, this: Ptr<NiStream>) {
     e.mem
         .set_u32(strings.addr(), FIXED_STRINGS_ARRAY_BASE_VTABLE);
     let base = e.get(strings, NiTLargeArray::m_pBase);
-    e.call(FIXED_STRINGS_FREE_STORAGE, &args![base]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a6_44a0,
+        crate::dispatch::unplaced_b_g2::fixed_string_array_free(e, crate::word_as(base))
+    );
     let top = this.at(NiStream::m_kTopObjects);
     e.mem.set_u32(top.addr(), OBJECT_ARRAY_BASE_VTABLE);
     let base = e.get(top, NiTLargeArray::m_pBase);
@@ -2795,7 +2803,11 @@ pub fn fixed_strings_array_base_delete(
 ) -> Ptr<NiTLargeArray> {
     e.mem.set_u32(this.addr(), FIXED_STRINGS_ARRAY_BASE_VTABLE);
     let base = e.get(this, NiTLargeArray::m_pBase);
-    e.call(FIXED_STRINGS_FREE_STORAGE, &args![base]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a6_44a0,
+        crate::dispatch::unplaced_b_g2::fixed_string_array_free(e, crate::word_as(base))
+    );
     delete_if_flagged(e, this.addr(), flags);
     this
 }
@@ -3181,9 +3193,14 @@ pub fn save_stream(e: &mut Engine, this: Ptr<NiStream>) -> bool {
     e.vcall(this.addr(), SLOT_REGISTER_OBJECTS, &args![]);
     let objects = this.at(NiStream::m_kObjects);
     let count = e.get(objects, NiTLargeArray::m_uiSize);
-    e.call(
-        SIZES_ARRAY_SET_SIZE,
-        &args![this.at(NiStream::m_kObjectSizes), count],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0086_4280,
+        crate::dispatch::unplaced_b_g2::large_array_set_size(
+            e,
+            crate::word_as(this.at(NiStream::m_kObjectSizes)),
+            crate::word_as(count)
+        )
     );
     e.vcall(this.addr(), SLOT_SAVE_HEADER, &args![]);
     typed_call!(super::FAMILY, 0x00a6_65f0, save_rtti(e, this));

@@ -47,8 +47,6 @@ const CHUNK_SNAM: u32 = 0x4d41_4e53;
 
 /// `004867a0` (`ECX` = form, `RET 8`: a byte, the references map): the form's duplicate.
 const FORM_DUPLICATE: u32 = 0x0048_67a0;
-/// `00864280` (`ECX` = form array, `RET 4`): sizes the array to a count.
-const ARRAY_SET_SIZE: u32 = 0x0086_4280;
 /// The child's virtual slot that duplicates it (`RET 8`: the byte and the map).
 const SLOT_DUPLICATE: u32 = 0x40;
 /// The path's data byte (+0x28) and child array (+0x2C).
@@ -964,7 +962,15 @@ pub fn fn_0058a870(e: &mut Engine, this: Ptr, flag: u8, map: u32) -> u32 {
         let children = e.mem.u32(this.addr() + CHILDREN_OFFSET);
         let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, children));
         let array = typed_call!(FAMILY, 0x0058_b350, fn_0058b350(e, Ptr::new(duplicate)));
-        e.call(ARRAY_SET_SIZE, &args![array, count]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0086_4280,
+            crate::dispatch::unplaced_b_g2::large_array_set_size(
+                e,
+                crate::word_as(array),
+                crate::word_as(count)
+            )
+        );
         let mut index = 0u32;
         while index < count {
             let children = e.mem.u32(this.addr() + CHILDREN_OFFSET);

@@ -150,7 +150,6 @@ const ANIMATING_TEXT_UPDATE: u32 = 0x006f_fea0;
 const ASPECT_LIMIT: u32 = 0x0107_6e60;
 const AVAILABLE_PERKS: u32 = 0xc4;
 const BINDING_MENU_CLASS: u32 = 0x3e9;
-const BIND_CONTROL: u32 = 0x00a2_4fc0;
 const BOTTOM_TEXT: u32 = 0x0106_f88c;
 const BYTE_FLAG_HOLDER: u32 = 0x011d_a034;
 const CALLBACK_OWNER: u32 = 0x011d_e134;
@@ -7903,7 +7902,13 @@ pub fn start_do_gamepad(e: &mut Engine, this: Ptr<StartMenu>, button: i32, _unus
                 0x0087_7720,
                 crate::game_update::readers::controls(e, crate::word_as(main))
             );
-            if e.call(BIND_CONTROL, &args![input, value, 3u32, key]).bool() {
+            if engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a2_4fc0,
+                crate::dispatch::unplaced_b_g2::controls_swap_bind_key(
+                    e, crate::word_as(input), crate::word_as(value), 3, crate::word_as(key)
+                ); words input, value, 3u32, key
+            ) {
                 if engine_core::typed_call!(
                     crate::game_update::FAMILY,
                     0x004b_71d0,

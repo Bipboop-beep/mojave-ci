@@ -39,7 +39,6 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
 const FIXED_STRING_FROM_CHARS: u32 = 0x00a5_b690;
-const MAP_REMOVE_AT: u32 = 0x00aa_0250;
 const SPRINTF: u32 = 0x00ec_623a;
 
 const SLOT_IS_NODE: u32 = 0x0c;
@@ -491,7 +490,15 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
                         Ptr::new(found)
                     )
                 );
-                e.call(MAP_REMOVE_AT, &args![base + FIELD_MAP, key]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00aa_0250,
+                    crate::dispatch::unplaced_b_g2::ni_t_map_remove_at(
+                        e,
+                        crate::word_as(base + FIELD_MAP),
+                        crate::word_as(key)
+                    )
+                );
                 name_release(e, fixed);
             }
             name_release(e, old);

@@ -637,6 +637,7 @@ fn d3d_program_cache_containers_and_io() {
         0x00e8_e290,
         d3d_program_cache::string_set_realloc(Ptr, u32)
     ))
+    .goes_by_address(&[0x00a6_44a0])
     .family(&SHADER)
     .inputs(&[Input::Of(&[0, 2, 4])])
     .setup(|e, c| {
@@ -897,6 +898,7 @@ fn d3d_program_cache_lifecycle_and_generate() {
         0x00e8_e450,
         d3d_program_cache::construct(Ptr, u32, u32, u32, u32, u32, u32, u8, u32, u8) -> Ptr
     ))
+    .goes_by_address(&[0x00a6_44a0])
     .family(&SHADER)
     .goes_by_address(&[
         0x00ee_9bf0,
@@ -1012,6 +1014,7 @@ fn d3d_program_cache_lifecycle_and_generate() {
         0x00e8_eb80,
         d3d_program_cache::generate_program(Ptr, u32, u32, u32) -> u32
     ))
+    .goes_by_address(&[0x00a6_44a0])
     .family(&SHADER)
     .goes_by_address(&[
         0x00aa_1070,

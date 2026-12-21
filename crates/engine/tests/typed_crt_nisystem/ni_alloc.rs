@@ -133,7 +133,9 @@ trait Allocators {
 
 impl Allocators for Diff {
     fn allocators(self) -> Diff {
-        self.family(&CRT).max_calls(4_000)
+        self.family(&CRT)
+            .goes_by_address(&[0x00aa_1250, 0x00aa_35a0, 0x00aa_34b0, 0x00aa_36f0])
+            .max_calls(4_000)
     }
 
     /// The aligned kind and another, a block or null, the adjustment byte.

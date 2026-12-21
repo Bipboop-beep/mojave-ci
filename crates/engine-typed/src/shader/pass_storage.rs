@@ -32,8 +32,6 @@ const BILLBOARD_NODE_RTTI: u32 = 0x011f_4aa0;
 
 const COLOR_CONSTRUCT: u32 = 0x004a_7800;
 
-const STRIPS_DATA_CONSTRUCT: u32 = 0x00a9_2340;
-
 const ALPHA_PROPERTY_VTABLE: u32 = 0x0101_62dc;
 
 const SOURCE_FRAME: u32 = 0x790;
@@ -461,10 +459,12 @@ fn build_strips(e: &mut Engine, geometry: u32, instances: u32) -> Instanced {
     let strips = if block == 0 {
         0
     } else {
-        e.call(
-            STRIPS_DATA_CONSTRUCT,
-            &args![
-                block,
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a9_2340,
+            crate::dispatch::unplaced_b_g2::tri_strips_dynamic_data_construct(
+                e,
+                crate::word_as(block),
                 count,
                 arrays.positions,
                 arrays.normals,
@@ -476,11 +476,11 @@ fn build_strips(e: &mut Engine, geometry: u32, instances: u32) -> Instanced {
                 1u32,
                 total,
                 index_buffer,
-                count,
-                0u32
-            ],
-        )
-        .u32()
+                crate::word_as(count),
+                0u16,
+            ); words block, count, arrays.positions, arrays.normals, arrays.colors, arrays.uvs,
+                1u32, 0u32, written.wrapping_sub(2), 1u32, total, index_buffer, count, 0u32)
+        .addr()
     };
     Instanced {
         data: strips,

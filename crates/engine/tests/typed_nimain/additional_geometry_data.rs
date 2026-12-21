@@ -17,8 +17,6 @@ const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const NI_NEW: u32 = 0x00aa_13e0;
 const CONSTRUCT_ARRAY: u32 = 0x0040_1050;
-const BLOCK_IS_EQUAL: u32 = 0x00a7_2440;
-const STREAM_ELEMENT_SIZES: u32 = 0x00a7_2330;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 const FAKE_BLOCK_DELETE: u32 = 0x00ff_2360;
@@ -462,6 +460,7 @@ fn agd_equality_streaming_and_viewer_strings() {
         0x00a7_27f0,
         additional_geometry_data::is_equal(Ptr, Ptr) -> bool
     ))
+    .family(&engine_typed::dispatch::DISPATCH)
     .family(&NIMAIN)
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
@@ -472,7 +471,6 @@ fn agd_equality_streaming_and_viewer_strings() {
         let rtti_b = make_rtti(e, b"Other", 0);
         e.register_double(FAKE_RTTI_A, move |_, _| rtti_a.into_ret());
         e.register_double(FAKE_RTTI_B, move |_, _| rtti_b.into_ret());
-        e.register_double(BLOCK_IS_EQUAL, move |_, _| u32::from(mode != 7).into_ret());
         let vt_a = e.mem.alloc(0x20);
         let vt_b = e.mem.alloc(0x20);
         e.mem.set_u32(vt_a + 8, FAKE_RTTI_A);
@@ -509,8 +507,15 @@ fn agd_equality_streaming_and_viewer_strings() {
                 attach_blocks(e, b, &[0x6000]);
             }
             7 | 8 => {
-                attach_blocks(e, a, &[0, 0x5000]);
-                attach_blocks(e, b, &[0, 0x6000]);
+                let left = e.mem.alloc(12);
+                let right = e.mem.alloc(12);
+                e.mem.set_u32(left + 8, 0x1020_3040);
+                e.mem
+                    .set_u32(right + 8, if mode == 7 { 0x1120_3040 } else { 0x1020_3040 });
+                let ba = make_block(e, 0, 12, left, 1);
+                let bb = make_block(e, 0, 12, right, 1);
+                attach_blocks(e, a, &[0, ba]);
+                attach_blocks(e, b, &[0, bb]);
             }
             _ => {
                 attach_blocks(e, a, &[0]);
@@ -613,17 +618,12 @@ fn agd_equality_streaming_and_viewer_strings() {
         0x00a7_28d0,
         additional_geometry_data::block_save_binary(Ptr, u32, u32, u32, u32, u16)
     ))
+    .family(&engine_typed::dispatch::DISPATCH)
     .family(&NIMAIN)
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         e.register(FAKE_WRITE, |_, a| a[2].into_ret());
-        e.register(STREAM_ELEMENT_SIZES, |e, a| {
-            let cnt = e.mem.u32(a[2]);
-            e.mem.set_u32(a[1] + 4 * cnt, 4);
-            e.mem.set_u32(a[2], cnt + 1);
-            Ret::default()
-        });
         let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
         let bvt = make_block_vtable(e);
         let data = e.mem.alloc(128);
@@ -694,18 +694,13 @@ fn agd_equality_streaming_and_viewer_strings() {
         0x00a7_3370,
         additional_geometry_data::save_binary(Ptr, u32)
     ))
+    .family(&engine_typed::dispatch::DISPATCH)
     .family(&NIMAIN)
     .family(&SCENE)
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         e.register(FAKE_WRITE, |_, a| a[2].into_ret());
-        e.register(STREAM_ELEMENT_SIZES, |e, a| {
-            let cnt = e.mem.u32(a[2]);
-            e.mem.set_u32(a[1] + 4 * cnt, 4);
-            e.mem.set_u32(a[2], cnt + 1);
-            Ret::default()
-        });
         let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
         let agd = e.mem.alloc(0x2c);
         if c.word(0) != 0 {

@@ -103,7 +103,6 @@ const SEQUENCE_ATTACH_TO_TARGET: u32 = 0x00a3_2c70;
 const SEQUENCE_CONSTRUCT: u32 = 0x00a3_2a10;
 const SEQUENCE_COPY_BLEND_POSE: u32 = 0x00a3_2fa0;
 const MAP_GET_AT: u32 = 0x0085_3130;
-const PALETTE_MAP_REMOVE_AT: u32 = 0x00aa_0250;
 
 /// Virtual slots.
 const SLOT_DELETE_THIS: u32 = 0x04;
@@ -1269,7 +1268,15 @@ pub fn default_av_object_palette_get_av_object(e: &mut Engine, this: Ptr, name: 
 pub fn default_av_object_palette_set_av_object(e: &mut Engine, this: Ptr, name: Ptr, object: Ptr) {
     let map = this.byte_add(PALETTE_MAP);
     if object.is_null() {
-        e.call(PALETTE_MAP_REMOVE_AT, &args![map, name]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_0250,
+            crate::dispatch::unplaced_b_g2::ni_t_map_remove_at(
+                e,
+                crate::word_as(map),
+                crate::word_as(name)
+            )
+        );
     } else {
         typed_call!(
             FAMILY,

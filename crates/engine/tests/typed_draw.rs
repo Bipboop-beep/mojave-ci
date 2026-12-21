@@ -134,7 +134,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x00ba_3aa0, answer_at::<0x620>);
     e.register(0x0053_7d60, answer_at::<0x62c>);
     e.register(0x00e7_a200, answer_at::<0x638>);
-    e.register(0x00a8_55f0, answer_at::<0x63c>);
     e.register(0x00e8_c1e0, answer_at::<0x64c>);
     e.register(0x0043_b300, answer_at::<0x650>);
     e.register(0x00a7_b850, answer_at::<0x654>);
@@ -1862,11 +1861,13 @@ fn build_declaration() {
 /// off here: its `typed_call!` goes by address, and `typed_geometry.rs` runs the typed one.
 #[test]
 fn pack_stream() {
-    Diff::new(entry!(
-        0x00e7_6770,
-        packing::pack_stream(Ptr<_>, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32
-    ))
-    .common()
+    families(
+        Diff::new(entry!(
+            0x00e7_6770,
+            packing::pack_stream(Ptr<_>, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32
+        ))
+        .family_with_doubles(&dispatch::DISPATCH),
+    )
     .goes_by_address(&[0x00e7_a200, 0x00a9_0180])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
@@ -1944,6 +1945,8 @@ fn pack_stream() {
         let group = obj(e, 0x20, group_vt);
         set(e, buffer + 8, group);
         set(e, RETS + 0x18, chip);
+        // This fixture supplies an opaque skin handle and records the packing arguments.
+        e.register(0x00a8_55f0, answer_at::<0x63c>);
         let derived = if c.word(5) != 0 { 0x0de2_0000 } else { 0 };
         vec![
             declaration,

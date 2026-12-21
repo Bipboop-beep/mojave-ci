@@ -11,7 +11,6 @@ const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 const REF_OBJECT_COUNT: u32 = 0x011f_4400;
 const MAP_REMOVE_ALL: u32 = 0x00aa_01f0;
 const MAP_SET_AT: u32 = 0x00a6_e980;
-const MAP_REMOVE_KEY: u32 = 0x00aa_0250;
 const FREE_BLOCK: u32 = 0x00aa_10f0;
 const DEALLOCATE: u32 = 0x00aa_4060;
 const SIZED_DELETE: u32 = 0x00aa_1460;
@@ -127,7 +126,11 @@ fn material_construct_and_destructors() {
             e.map(0x011f_5000, 0x1000);
             e.map(0x0109_b000, 0x1000);
             e.mem.set_u32(REF_OBJECT_COUNT, 4);
-            e.mem.set_u32(MATERIAL_MAP, 0x4444_0000);
+            let map = e.mem.alloc(0x10);
+            let buckets = e.mem.alloc(16);
+            e.mem.set_u32(map + 4, 4);
+            e.mem.set_u32(map + 8, buckets);
+            e.mem.set_u32(MATERIAL_MAP, map);
             let empty_str = e.mem.alloc(0x10) + 8;
             let live_str = e.mem.alloc(0x10) + 8;
             e.mem.set_u32(live_str - 8, 2);
@@ -146,6 +149,7 @@ fn material_construct_and_destructors() {
         0x00a8_f9b0,
         material::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
+    .family(&engine_typed::dispatch::DISPATCH)
     .family(&NIMAIN)
     .goes_by_address(&[SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
@@ -156,12 +160,16 @@ fn material_construct_and_destructors() {
         e.map(0x011f_5000, 0x1000);
         e.map(0x0109_b000, 0x1000);
         e.mem.set_u32(REF_OBJECT_COUNT, 4);
-        e.mem.set_u32(MATERIAL_MAP, 0x4444_0000);
+        let map = e.mem.alloc(0x10);
+        let buckets = e.mem.alloc(16);
+        e.mem.set_u32(map + 4, 4);
+        e.mem.set_u32(map + 8, buckets);
+        e.mem.set_u32(MATERIAL_MAP, map);
         let empty_str = e.mem.alloc(0x10) + 8;
         let live_str = e.mem.alloc(0x10) + 8;
         e.mem.set_u32(live_str - 8, 3);
         e.mem.set_u32(EMPTY_FIXED_STRING, empty_str);
-        e.register(MAP_REMOVE_KEY, |_, _| Ret::default());
+
         e.register(SIZED_DELETE, |_, _| Ret::default());
         let this = e.mem.alloc(0x10);
         e.mem

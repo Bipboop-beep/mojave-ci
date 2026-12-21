@@ -63,9 +63,6 @@ const NI_AGD_DATA_BLOCK_VTABLE: u32 = 0x0109_cf58;
 const BLOCK_ARRAY_VTABLE: u32 = 0x0102_e474;
 const BLOCK_ARRAY_BASE_VTABLE: u32 = 0x0102_e46c;
 
-/// Callees not yet native.
-const BLOCK_IS_EQUAL: u32 = 0x00a7_2440;
-const STREAM_ELEMENT_SIZES: u32 = 0x00a7_2330;
 const STREAM_CONSTRUCT: u32 = 0x0063_9940;
 
 /// Viewer-string labels and class name.
@@ -431,7 +428,15 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
                 if my_block == 0 {
                     return false;
                 }
-                if !e.call(BLOCK_IS_EQUAL, &args![my_block, other_block]).bool() {
+                if !engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a7_2440,
+                    crate::dispatch::unplaced_b_g2::agd_data_block_is_equal(
+                        e,
+                        crate::word_as(my_block),
+                        crate::word_as(other_block)
+                    )
+                ) {
                     return false;
                 }
             }
@@ -555,9 +560,16 @@ pub fn block_save_binary(
             let mut member = first;
             while member < last {
                 let entry = e.mem.u32(slot(sorted, member));
-                e.call(
-                    STREAM_ELEMENT_SIZES,
-                    &args![entry, element_sizes, sizes_word, 0x20u32],
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a7_2330,
+                    crate::dispatch::unplaced_b_g2::agd_stream_component_sizes(
+                        e,
+                        crate::word_as(entry),
+                        crate::word_as(element_sizes),
+                        crate::word_as(sizes_word),
+                        0x20u32
+                    )
                 );
                 member = member.wrapping_add(1);
             }

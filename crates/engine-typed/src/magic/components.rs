@@ -158,9 +158,21 @@ pub fn pack_skinned_positions(
         0x007a_f430,
         engine_core::typed::leaf::word_at_20(e, source)
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x00a8_55f0,
-        &args![this, first, second, u32::from(count), a, b, c, d, f],
+        crate::dispatch::unplaced_b_g2::skin_instance_deform(
+            e,
+            crate::word_as(this),
+            first,
+            second,
+            u32::from(count),
+            a,
+            b,
+            c,
+            d,
+            f
+        )
     );
 }
 

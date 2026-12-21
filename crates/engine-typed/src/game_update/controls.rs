@@ -6,14 +6,13 @@
 //! rules.
 //!
 //! **Native.** One read of each byte the exe reads once; a binding read once per test, as the exe
-//! does; the device queries are typed calls. The joysticks' button test (`00a234c0`) and bound key
-//! (`00a235f0`) and the C runtime's `abs` (`00ec7d40`) stay by address; `_ftol2_sse` is the C
-//! runtime family's typed call. The left stick's dead zone is JIP LN NVSE's when it rewrote it
+//! does. The joystick queries use dispatch and the axis conversion uses the CRT.
+//! The left stick's dead zone is JIP LN NVSE's when it rewrote it
 //! ([`Engine::pad_dead_zone_left`]), as in the translation.
 
 use super::FAMILY;
 use crate::crt;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// The controls' keyboard state and the previous one (256 bytes each, bit 7 down).
 const KEYBOARD_STATE: u32 = 0x18f8;
@@ -46,7 +45,6 @@ const GAMEPAD_BUTTONS_PREVIOUS: u32 = 0x011f_35bc;
 const GAMEPAD_LEFT_TRIGGER_PREVIOUS: u32 = 0x011f_35be;
 const GAMEPAD_RIGHT_TRIGGER_PREVIOUS: u32 = 0x011f_35bf;
 const GAMEPAD_ACTIVE: u32 = 0x011f_35c8;
-const JOYSTICK_BOUND_KEY: u32 = 0x00a2_35f0;
 const HALF: u32 = 0x0101_1588;
 
 /// Whether a gamepad is active.
@@ -206,9 +204,16 @@ pub fn device_state(e: &mut Engine, this: u32, device: i32, key: u8, mode: u32) 
             )
         ))
     } else {
-        let bound = e
-            .call(JOYSTICK_BOUND_KEY, &args![this, joystick, 0u32])
-            .u32();
+        let bound = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a2_35f0,
+            crate::dispatch::unplaced_b_g2::joystick_bound_hat_key(
+                e,
+                crate::word_as(this),
+                joystick,
+                0
+            )
+        ) as u32;
         i32::from(bound == u32::from(key))
     }
 }

@@ -167,7 +167,15 @@ pub fn set_at_grow_query_array_set_at(e: &mut Engine, this: Ptr, index: u32, ele
     const M_UI_GROW_BY: u32 = 0x14;
     if index >= e.mem.u32(this.byte_add(M_UI_MAX_SIZE).addr()) {
         let grow_by = e.mem.u32(this.byte_add(M_UI_GROW_BY).addr());
-        e.call(0x0086_4280, &args![this, index.wrapping_add(grow_by)]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0086_4280,
+            crate::dispatch::unplaced_b_g2::large_array_set_size(
+                e,
+                crate::word_as(this),
+                crate::word_as(index.wrapping_add(grow_by))
+            )
+        );
     }
     e.call(0x0061_bd20, &args![this, index, element]);
     index
@@ -1875,7 +1883,15 @@ pub fn create_thread_query(e: &mut Engine, this: Ptr) -> u32 {
 pub fn test_keyboard_device(e: &mut Engine, this: Ptr, out: Ptr) -> bool {
     const KEYBOARD_DEVICE: u32 = 0x2c;
     ((Ptr::<()>::new(e.mem.u32(this.byte_add(KEYBOARD_DEVICE).addr()))) != (Ptr::<()>::NULL))
-        && (e.call(0x00a2_3820, &args![this, out]).u32() == 1)
+        && (engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a2_3820,
+            crate::dispatch::unplaced_b_g2::controls_read_keyboard_event(
+                e,
+                crate::word_as(this),
+                crate::word_as(out)
+            )
+        ) == 1)
 }
 
 // Typed from 00a25880
@@ -1924,7 +1940,11 @@ pub fn memory_manager_initialize_globals(e: &mut Engine) {
     const MEMORY_MANAGER: u32 = 0x011f_6238;
     let table = e.mem.u32(STRING_TABLE);
     if table != 0 {
-        e.call(0x00a5_b470, &args![Ptr::<()>::new(table)]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a5_b470,
+            crate::dispatch::unplaced_b_g2::global_string_table_destruct(e, Ptr::<()>::new(table))
+        );
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, table]);
     }
     e.mem.set_u32(STRING_TABLE, 0);

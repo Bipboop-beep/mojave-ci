@@ -35,16 +35,10 @@ const STREAM_POSITION: u32 = 4;
 const STREAM_READ: u32 = 8;
 const STREAM_WRITE: u32 = 0xc;
 
-/// The key loaders the array builders and loaders run first (`thiscall`, the stream):
-/// `00a29640` for the rotation keys, `00a26eb0` for the float keys, `00a29580` for the 8-byte
-/// keys.
-const SMALL_KEY_LOAD: u32 = 0x00a2_9580;
-
 const QUATERNION_UNIT_INVERSE: u32 = 0x00a6_dc00;
 const QUATERNION_PRODUCT: u32 = 0x00a2_bcf0;
 const QUATERNION_SCALE: u32 = 0x00a2_bc90;
 const QUATERNION_DIFFERENCE: u32 = 0x00a6_dba0;
-const QUATERNION_EXP: u32 = 0x00a8_8970;
 
 /// The float 0.5 (`.rdata`) the rotation tangents are halved by.
 const HALF_FLOAT: u32 = 0x0101_6248;
@@ -53,7 +47,6 @@ const HALF_DOUBLE: u32 = 0x0101_1588;
 const TWO_DOUBLE: u32 = 0x0101_1590;
 
 const BYTE_KEY_VALUE: u32 = 0x00a2_9470;
-const BYTE_KEY_SAVE: u32 = 0x00a2_95f0;
 const COLOR_KEY_SAVE: u32 = 0x00a2_9660;
 
 /// `InterlockedDecrement` (KERNEL32.DLL import slot) and the empty `NiFixedString`'s data pointer
@@ -773,7 +766,15 @@ pub fn small_keys_create(e: &mut Engine, stream: u32, count: u32) -> u32 {
     let keys = allocate_counted(e, count, 0x8);
     let mut key = keys;
     for _ in 0..count {
-        e.call(SMALL_KEY_LOAD, &args![key, stream]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a2_9580,
+            crate::dispatch::unplaced_b_g2::bool_key_load_binary(
+                e,
+                crate::word_as(key),
+                crate::word_as(stream)
+            )
+        );
         key = key.wrapping_add(0x8);
     }
     keys
@@ -826,7 +827,19 @@ pub fn byte_key_equal(e: &mut Engine, first: u32, second: u32) -> u32 {
 /// The one-byte keys' save function (`cdecl`, (stream, keys, count)): `00a295f0` on each 8-byte
 /// key.
 pub fn byte_keys_save(e: &mut Engine, stream: u32, keys: u32, count: u32) {
-    save_keys(e, BYTE_KEY_SAVE, stream, keys, count, 8);
+    let mut key = keys;
+    for _ in 0..count {
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a2_95f0,
+            crate::dispatch::unplaced_b_g2::bool_key_save_binary(
+                e,
+                crate::word_as(stream),
+                crate::word_as(key)
+            )
+        );
+        key = key.wrapping_add(8);
+    }
 }
 
 // Typed from 00a2cc90
@@ -1318,9 +1331,16 @@ pub fn tcb_rot_key_derive(e: &mut Engine, this: u32, previous: u32, next: u32) {
                 &args![s.wrapping_add(0x3c), half, difference],
             )
             .u32();
-        let exponential = e
-            .call(QUATERNION_EXP, &args![s.wrapping_add(0x2c), halved])
-            .u32();
+        let exponential = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a8_8970,
+            crate::dispatch::unplaced_b_g2::quaternion_exp(
+                e,
+                crate::word_as(s.wrapping_add(0x2c)),
+                crate::word_as(halved)
+            )
+        )
+        .addr();
         let result = e
             .call(
                 QUATERNION_PRODUCT,
@@ -1397,9 +1417,16 @@ pub fn tcb_rot_key_derive(e: &mut Engine, this: u32, previous: u32, next: u32) {
                 &args![s.wrapping_add(0x6c), half, difference],
             )
             .u32();
-        let exponential = e
-            .call(QUATERNION_EXP, &args![s.wrapping_add(0x3c), halved])
-            .u32();
+        let exponential = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a8_8970,
+            crate::dispatch::unplaced_b_g2::quaternion_exp(
+                e,
+                crate::word_as(s.wrapping_add(0x3c)),
+                crate::word_as(halved)
+            )
+        )
+        .addr();
         let result = e
             .call(
                 QUATERNION_PRODUCT,
