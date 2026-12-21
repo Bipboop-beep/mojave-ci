@@ -55,6 +55,7 @@ fn quaternion_intermediate() {
             Ptr<NiQuaternion>,
         ) -> Ptr<NiQuaternion>
     ))
+    .goes_by_address(&[QUATERNION_EXP])
     .family(&NIMAIN)
     .allow_nan_payloads()
     .goes_by_address(&[0x00a2_bcf0, 0x00ec_a0a0, 0x00ec_a1d0])

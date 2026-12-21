@@ -46,8 +46,6 @@ const NC_DEACTIVATED: u32 = 0x011d_eef4;
 /// Whether the window procedure has shown the cursor (`ShowCursor(1)`) over
 /// the non-client area.
 const CURSOR_SHOWN: u32 = 0x011a_3014;
-/// `00a23c00` (`thiscall`, `RET 4`).
-const ACTIVATE_TARGET: u32 = 0x00a2_3c00;
 const HUD_SYSTEM: u32 = 0x011d_eb30;
 /// `00871d10` (`thiscall` on `Main`, `RET 8`): the mouse
 /// position (x, y) of `WM_MOUSEMOVE`; true when it handled it.
@@ -183,7 +181,15 @@ pub fn fn_0086a0a0(e: &mut Engine, window: u32, message: u32, wparam: u32, lpara
                     0x0087_7720,
                     crate::game_update::readers::controls(e, crate::word_as(main))
                 );
-                e.call(ACTIVATE_TARGET, &args![target, 0u32]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a2_3c00,
+                    crate::dispatch::unplaced_b_g2::controls_recreate_mouse(
+                        e,
+                        crate::word_as(target),
+                        0u8
+                    )
+                );
             }
             0
         }

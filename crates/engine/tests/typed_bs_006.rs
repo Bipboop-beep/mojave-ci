@@ -81,6 +81,7 @@ mod abstractheap_cases {
                 0x00aa_8f50,
                 abstractheap::abstract_heap_base_allocate(Ptr<AbstractHeap>, u32) -> u32
             ))
+            .goes_by_address(&[BLOCK_MERGE])
             .family(&BS_CORE)
             .inputs(&[engine_core::typed::diff::Input::Of(&[
                 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,

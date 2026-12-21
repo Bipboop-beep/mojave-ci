@@ -18,8 +18,6 @@ const HOOK_SHUTDOWN_ADDRESS: u32 = 0x00a8_a280;
 const SHARED_POINT: u32 = 0x011f_426c;
 const COPIED_POINT: u32 = 0x011f_4288;
 
-const EARLY_STEPS: [u32; 2] = [0x00a5_b630, 0x00a8_13c0];
-
 /// Startup index tables and ready flags.
 const TABLE_DWORD_14: u32 = 0x011f_5fc4;
 const TABLE_BYTE_14: u32 = 0x011f_5fb4;
@@ -126,9 +124,12 @@ pub fn init(e: &mut Engine) {
         return;
     }
     e.mem.set_u8(INITIALIZED, 1);
-    for address in EARLY_STEPS {
-        e.call(address, &args![]);
-    }
+    e.call(0x00a5_b630, &args![]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a8_13c0,
+        crate::dispatch::unplaced_b_g2::init_sin_cos_tables(e)
+    );
     typed_call!(super::FAMILY, 0x00a9_c2a0, shader_constant_map::sdm_init(e));
     typed_call!(super::FAMILY, 0x00a9_27e0, texture_effect::sdm_init(e));
     typed_call!(

@@ -198,8 +198,8 @@ pub fn large_array_set_size(e: &mut Engine, this: Ptr, new_max: u32) {
 
 /// Forwards directly to vtable slot `+0x218` on `this`, preserving the full register return.
 // Typed from 008eea60
-pub fn vcall_slot_218(e: &mut Engine, words: &[u32]) -> Ret {
-    e.vcall(words[0], 0x218, &[])
+pub fn vcall_slot_218(e: &mut Engine, this: Ptr) -> Ret {
+    e.vcall(this.addr(), 0x218, &[])
 }
 
 fn combat_alloc_object(
@@ -401,7 +401,6 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
         if e.mem.u32(at.wrapping_add(0xc0)) == 0 {
             let actor = e.mem.u32(at.wrapping_add(0xbc));
             let group = e.mem.u32(at.wrapping_add(0x80));
-            // Overridable address: must call by address.
             let target = e.call(GROUP_TARGET_00986C60, &args![group, actor]).u32();
             typed_call!(
                 crate::ai::FAMILY,
@@ -516,7 +515,6 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
                     )
                     .addr()
                 });
-                // Overridable address: must call by address.
                 e.call(SET_ACTION_PROCEDURE, &args![at, procedure]);
             }
             2 => {
@@ -554,7 +552,6 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
                         e.call(PROCEDURE_009D69F0, &args![block, location, value, 0u32])
                             .u32()
                     });
-                    // Overridable address: must call by address.
                     e.call(SET_MOVEMENT_PROCEDURE, &args![at, procedure]);
                 }
             }
@@ -630,7 +627,6 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
                             )
                             .u32()
                         });
-                        // Overridable address: must call by address.
                         e.call(SET_MOVEMENT_PROCEDURE, &args![at, procedure]);
                         state = 3;
                     }
@@ -645,7 +641,6 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
                     )
                     .addr()
                 });
-                // Overridable address: must call by address.
                 e.call(SET_MOVEMENT_PROCEDURE, &args![at, procedure]);
             }
             5 => {
@@ -730,7 +725,6 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
                                     .u32()
                                 })
                             };
-                            // Overridable address: must call by address.
                             e.call(SET_MOVEMENT_PROCEDURE, &args![at, procedure]);
                         }
                     } else {
@@ -839,7 +833,6 @@ pub fn pointer_list_remove_pos(e: &mut Engine, this: Ptr<NiTPointerList>, positi
     }
     let element = e.get(node_ptr, NiTListItem::m_element);
     e.set(node_ptr, NiTListItem::m_element, 0);
-    // Overridable address: must call by address.
     e.call(MEMORY_FREE, &args![MEMORY_MANAGER, node]);
     let count = e.get(this, NiTPointerList::m_uiCount).wrapping_sub(1);
     e.set(this, NiTPointerList::m_uiCount, count);
@@ -861,7 +854,6 @@ pub fn pointer_list_remove_tail(e: &mut Engine, this: Ptr<NiTPointerList>) -> u3
     }
     let element = e.get(tail_ptr, NiTListItem::m_element);
     e.set(tail_ptr, NiTListItem::m_element, 0);
-    // Overridable address: must call by address.
     e.call(MEMORY_FREE, &args![MEMORY_MANAGER, tail]);
     let count = e.get(this, NiTPointerList::m_uiCount).wrapping_sub(1);
     e.set(this, NiTPointerList::m_uiCount, count);
@@ -1066,7 +1058,6 @@ pub fn controls_construct(e: &mut Engine, this: u32, instance: u32) -> u32 {
         );
         e.mem.set_u8(this.wrapping_add(0x1b90), 0);
         e.mem.set_u8(this.wrapping_add(0x1b91), 0);
-        // Overridable address: must call by address.
         let block = e.call(MEMORY_ALLOCATE, &[MEMORY_MANAGER, 0x40]).u32();
         let object = if block != 0 {
             typed_call!(
@@ -1078,7 +1069,6 @@ pub fn controls_construct(e: &mut Engine, this: u32, instance: u32) -> u32 {
             0
         };
         e.mem.set_u32(this.wrapping_add(0x1b80), object);
-        // Overridable address: must call by address.
         let block = e.call(MEMORY_ALLOCATE, &[MEMORY_MANAGER, 0x24]).u32();
         let cleared = if block != 0 {
             typed_call!(
@@ -2053,7 +2043,6 @@ pub fn ni_block_holder_scalar_delete(e: &mut Engine, this: Ptr, flags: u32) -> P
         crate::dispatch::object_callbacks::release(e, Ptr::new(block))
     );
     if flags & 1 != 0 {
-        // Overridable address: must call by address.
         e.call(MEMORY_FREE, &args![MEMORY_MANAGER, this]);
     }
     this
@@ -2078,7 +2067,6 @@ pub fn fixed_string_array_free(e: &mut Engine, elements: Ptr) {
         }
         remaining = remaining.wrapping_sub(1);
     }
-    // Overridable address: must call by address.
     e.call(
         MEMORY_FREE,
         &args![MEMORY_MANAGER, elements.addr().wrapping_sub(4)],
@@ -2197,7 +2185,6 @@ fn free_skin_weight_lists(e: &mut Engine, lists: u32) {
         );
         at = at.wrapping_sub(1);
     }
-    // Overridable address: must call by address.
     e.call(MEMORY_FREE, &[MEMORY_MANAGER, lists.wrapping_sub(4)]);
 }
 
@@ -2207,7 +2194,6 @@ fn free_skin_weight_lists(e: &mut Engine, lists: u32) {
 pub fn skin_build_vertex_weights(e: &mut Engine, _this: u32, count: u32, skin: u32) -> u32 {
     const WEIGHT_LIST_CONSTRUCTOR: u32 = 0x00a8_33a0;
     let size = saturate_counted_size(count, 12);
-    // Overridable address: must call by address.
     let block = e.call(MEMORY_ALLOCATE, &[MEMORY_MANAGER, size]).u32();
     let lists = if block != 0 {
         e.mem.set_u32(block, count);
@@ -2389,7 +2375,6 @@ pub fn skin_partition_make_partitions(
                 }
             }
             let count = e.mem.u32(this.wrapping_add(8));
-            // Overridable address: must call by address.
             let block = e
                 .call(
                     MEMORY_ALLOCATE,
@@ -2455,7 +2440,6 @@ pub fn skin_partition_make_partitions(
                         0x00aa_10f0,
                         crate::dispatch::object_callbacks::release(e, Ptr::new(data))
                     );
-                    // Overridable address: must call by address.
                     e.call(MEMORY_FREE, &[MEMORY_MANAGER, item]);
                 }
                 index = index.wrapping_add(1);
@@ -3581,7 +3565,6 @@ pub fn memory_manager_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0086_6690,
         crate::save::misc_small::fn_00866690(e, this)
     );
-    // Overridable address: must call by address.
     e.call(SCRAP_HEAP_SET_UP, &[]);
     this
 }
@@ -3728,7 +3711,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0085_2740, save_load_copy_done(u32, u32)),
         entry!(0x0085_28d0, map_delete_values_and_empty(Ptr)),
         entry!(0x0086_4280, large_array_set_size(Ptr, u32)),
-        (0x008e_ea60, vcall_slot_218 as AbiFn),
+        entry!(0x008e_ea60, vcall_slot_218(Ptr) -> Ret),
         entry!(0x0097_e4b0, combat_controller_update(Ptr)),
         entry!(0x009a_0260, combat_state_check_movement_point(Ptr, Ptr, u32, u8, u8) -> Ret),
         entry!(0x009d_9ec0, assign_pointer_b0(Ptr, Ptr) -> Ret),

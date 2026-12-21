@@ -52,7 +52,6 @@ const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
 
 /// Unconverted callees remaining on `e.call`.
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
-const FREE_STRING_ARRAY: u32 = 0x00a6_44a0;
 
 const SLOT_DELETE: u32 = 0x00;
 const SLOT_FILE_IS_GOOD: u32 = 0x04;
@@ -889,7 +888,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
         string_set_remove_all(e, Ptr::new(t + FIELD_VALID_TARGETS))
     );
     let strings = e.mem.u32(t + FIELD_VALID_TARGETS);
-    e.call(FREE_STRING_ARRAY, &args![strings]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a6_44a0,
+        crate::dispatch::unplaced_b_g2::fixed_string_array_free(e, crate::word_as(strings))
+    );
     for offset in [
         FIELD_SHADER_PROFILE,
         FIELD_PATH_AND_FILENAME,

@@ -350,6 +350,7 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
         0x00a6_eb60,
         default_av_object_palette::link_object(Ptr, Ptr)
     ))
+    .goes_by_address(&[MAP_REMOVE_AT])
     .family(&NIMAIN)
     .goes_by_address(&[
         BASE_LINK_OBJECT,

@@ -325,6 +325,7 @@ fn persistent_scalar_deleting_destructor() {
             persistent::NiPersistentSrcTextureRendererData,
         >
     ))
+    .goes_by_address(&[0x00a9_8240])
     .family(&NIMAIN)
     .goes_by_address(&[0x00aa_1460])
     .control_words(&[MAIN_THREAD])

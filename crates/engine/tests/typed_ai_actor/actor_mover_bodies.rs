@@ -833,6 +833,8 @@ const IN_PLACE: &[u32] = &[
 
 /// The other families' typed callees, by address in these tests.
 const BY_ADDRESS: &[u32] = &[
+    0x008e_ea60,
+    0x009d_9ec0,
     0x0082_2510,
     0x006d_2c00,
     // The reference's world space and water height (cell references).

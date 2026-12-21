@@ -456,12 +456,6 @@ pub fn build_declaration(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.u32(base.wrapping_add(0x30))
 }
 
-/// What a stream's pack calls: the buffer data's update (`00e8f040`, `thiscall`, one word), the
-/// entry packer (`00e7a200`, `thiscall`, nine words: the geometry family's element pack, a direct
-/// call while that family is on) and the data's own pack of the derived vectors (`00a855f0`,
-/// `thiscall`, eight words).
-const PACK_DERIVED: u32 = 0x00a8_55f0;
-
 /// What an entry of the declaration does in a stream's pack, by its usage: packed always, packed with
 /// a bit of the flags, or a derived vector (packed with its bit unless the geometry data packs those
 /// itself, which then gets its address in a local slot).
@@ -669,10 +663,12 @@ pub fn pack_stream(
             let vertices = e.mem.u32(data.wrapping_add(0x20));
             let normals = e.mem.u32(data.wrapping_add(0x24));
             let vertex_count = u32::from(e.mem.u16(data.wrapping_add(8)));
-            e.call(
-                PACK_DERIVED,
-                &args![
-                    derived,
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a8_55f0,
+                crate::dispatch::unplaced_b_g2::skin_instance_deform(
+                    e,
+                    crate::word_as(derived),
                     vertices,
                     normals,
                     vertex_count,
@@ -681,7 +677,7 @@ pub fn pack_stream(
                     kept[1],
                     kept[0],
                     step
-                ],
+                )
             );
         }
         if unlock {

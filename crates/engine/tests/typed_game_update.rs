@@ -3084,6 +3084,7 @@ const LOVE_TESTER_MENU_RUN: u32 = 0x0079_2760;
 /// The other families' functions the batch's typed calls reach: by address here, standing in (the
 /// leaf family's point and bound and the C runtime's `_ftol2_sse` run their translations).
 const PW_OTHER: &[u32] = &[
+    0x00a2_35f0,
     AMMO_REGEN_RATE,
     LOVE_TESTER_MENU_RUN,
     0x0057_1760,

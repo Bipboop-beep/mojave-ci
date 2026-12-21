@@ -7811,8 +7811,6 @@ const PLAYER_COMBAT_LIST_COUNT: u32 = 0x008a_8230;
 const PROCESS_SLOT_64C: u32 = 0x64c;
 /// Process virtual slot `0x630` (takes the target).
 const PROCESS_SLOT_630: u32 = 0x630;
-/// Combat controller start for the other process levels (`0097e4b0`).
-const CONTROLLER_START_OTHER: u32 = 0x0097_e4b0;
 /// `Actor` virtual slot `0x1d0` (no arguments).
 const ACTOR_SLOT_1D0: u32 = 0x1d0;
 /// `Actor` virtual slot `0xc4` (`MobileObject::SetDelete`, Xbox PDB).
@@ -8688,7 +8686,11 @@ pub fn fn_008a03a0(e: &mut Engine, this: Ptr<Actor>) {
             crate::ai::combat_decisions::update_combat_controller(e, crate::word_as(controller))
         );
     } else {
-        e.call(CONTROLLER_START_OTHER, &args![controller]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0097_e4b0,
+            crate::dispatch::unplaced_b_g2::combat_controller_update(e, crate::word_as(controller))
+        );
     }
     typed_call!(
         dispatch::FAMILY,

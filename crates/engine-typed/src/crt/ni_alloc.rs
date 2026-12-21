@@ -28,12 +28,6 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_FREE: u32 = 0x00aa_4060;
 const MEMORY_REALLOCATE: u32 = 0x00aa_4150;
 const MEMORY_REALLOCATE_TRACKED: u32 = 0x00aa_4200;
-const LARGE_REALLOCATE: u32 = 0x00aa_1250;
-/// `NiFixedAllocator`'s members (thiscall): take a block (`00aa35a0`), find a block's chunk
-/// (`00aa34b0`: the block) and give a block back (`00aa36f0`: the block).
-const FIXED_ALLOCATE: u32 = 0x00aa_35a0;
-const FIXED_FIND_CHUNK: u32 = 0x00aa_34b0;
-const FIXED_DEALLOCATE: u32 = 0x00aa_36f0;
 /// The import slots of `InitializeCriticalSection`, `DeleteCriticalSection`,
 /// `EnterCriticalSection` and `LeaveCriticalSection` (stdcall, one word).
 const IMPORT_INITIALIZE_CRITICAL_SECTION: u32 = 0x00fd_f054;
@@ -571,7 +565,17 @@ pub fn ni_standard_allocator_reallocate(
         if aligned_event(event) || (previous > SMALL_LIMIT && e.mem.u32(size) > SMALL_LIMIT) {
             let align = e.mem.u32(alignment);
             let wanted = e.mem.u32(size);
-            e.call(LARGE_REALLOCATE, &args![block, wanted, align]).u32()
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_1250,
+                crate::dispatch::unplaced_b_g2::ni_realloc_aligned(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(wanted),
+                    crate::word_as(align)
+                )
+            )
+            .addr()
         } else {
             grow(e, size, HEADER_SIZE.wrapping_neg());
             let fresh = e
@@ -840,7 +844,11 @@ fn fixed_allocator(small: u32, size: u32) -> u32 {
 /// `NiFixedAllocator` for that size.
 pub fn small_allocate(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     let fixed = fixed_allocator(this.addr(), size);
-    e.call(FIXED_ALLOCATE, &args![fixed]).ptr()
+    Ptr::new(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_35a0,
+        crate::dispatch::unplaced_b_g2::fixed_allocator_allocate(e, crate::word_as(fixed))
+    ))
 }
 
 // Typed from 00aa3830
@@ -851,10 +859,26 @@ pub fn small_deallocate(e: &mut Engine, this: Ptr, block: Ptr, size: u32) {
     let fixed = fixed_allocator(this.addr(), size);
     let section = fixed.wrapping_add(FIXED_CRITICAL_SECTION);
     e.call(IMPORT_ENTER_CRITICAL_SECTION, &args![section]);
-    let chunk = e.call(FIXED_FIND_CHUNK, &args![fixed, block]).u32();
+    let chunk = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_34b0,
+        crate::dispatch::unplaced_b_g2::fixed_allocator_find_chunk(
+            e,
+            crate::word_as(fixed),
+            crate::word_as(block)
+        )
+    );
     e.mem
         .set_u32(fixed.wrapping_add(FIXED_DEALLOC_CHUNK), chunk);
-    e.call(FIXED_DEALLOCATE, &args![fixed, block]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_36f0,
+        crate::dispatch::unplaced_b_g2::fixed_allocator_deallocate(
+            e,
+            crate::word_as(fixed),
+            crate::word_as(block)
+        )
+    );
     e.call(IMPORT_LEAVE_CRITICAL_SECTION, &args![section]);
 }
 

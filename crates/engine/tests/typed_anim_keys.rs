@@ -124,7 +124,7 @@ trait Common {
 impl Common for Diff {
     fn with_tangents(self) -> Diff {
         self.family(&engine_typed::geometry::GEOMETRY)
-            .goes_by_address(&[QUATERNION_LOG])
+            .goes_by_address(&[QUATERNION_LOG, 0x00a8_8970])
     }
 
     fn inserting_keys(self) -> Diff {
@@ -928,8 +928,13 @@ fn bd_input_stream(e: &mut Engine) -> u32 {
     e.register_double(0x0099_1000, move |e, a| {
         let next = e.mem.u32(counter).wrapping_add(1);
         e.mem.set_u32(counter, next);
-        e.mem.set_u32(a[1], next);
-        4u32.into_ret()
+        if a[2] == 1 {
+            e.mem.set_u8(a[1], u8::from(next & 2 != 0));
+            1u32.into_ret()
+        } else {
+            e.mem.set_u32(a[1], next);
+            4u32.into_ret()
+        }
     });
     stream
 }
@@ -1190,7 +1195,8 @@ fn bd_key_array_create_and_load() {
     ))
     .common()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
-    .setup(bd_read_setup(0x00a2_9580))
+    .family(&engine_typed::dispatch::DISPATCH)
+    .setup(bd_read_setup(0))
     .run()
     .assert_same();
 
@@ -1319,7 +1325,8 @@ fn bd_key_saves() {
     ))
     .common()
     .inputs(&[Input::Of(&[0, 1, 2])])
-    .setup(bd_save_setup(8, 0x00a2_95f0))
+    .family(&engine_typed::dispatch::DISPATCH)
+    .setup(bd_save_setup(8, 0))
     .run()
     .assert_same();
     Diff::new(entry!(

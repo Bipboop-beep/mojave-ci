@@ -322,7 +322,15 @@ pub fn remove_text_item(e: &mut Engine, this: Ptr, slot: Ptr) -> u32 {
         if e.mem.u32(node + 8) == value {
             return e.with_stack(4, |e, position| {
                 e.mem.set_u32(position.addr(), node);
-                e.call(0x00a1_1e10, &args![this, position]).u32()
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a1_1e10,
+                    crate::dispatch::unplaced_b_g2::pointer_list_remove_pos(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(position)
+                    )
+                )
             });
         }
         node = next;

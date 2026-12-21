@@ -18,6 +18,8 @@ use engine_typed::nimain::{stream, NIMAIN};
 // the file, allocation and container callbacks controlled by each fixture.
 fn stream_diff(diff: Diff) -> Diff {
     diff.family(&NIMAIN).goes_by_address(&[
+        SIZES_ARRAY_SET_SIZE,
+        FIXED_STRINGS_FREE_STORAGE,
         0x0040_1050,
         0x0040_4d80,
         0x0040_fbf0,

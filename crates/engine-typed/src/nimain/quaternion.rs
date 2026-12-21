@@ -20,8 +20,6 @@ const SNAP_EPSILON: u32 = 0x0109_afc4;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 /// `"%s: (w=%g,x=%g,y=%g,z=%g)"`.
 const FORMAT_QUATERNION: u32 = 0x0109_c9e8;
-/// `00a88970` (unnamed, `cdecl` (result, quaternion)): the quaternion exponential.
-const QUATERNION_EXP: u32 = 0x00a8_8970;
 
 /// `FLD dword [a]`, in precision `R`.
 pub(super) fn ld<R: Real>(e: &Engine, a: u32) -> R {
@@ -168,7 +166,15 @@ fn intermediate_in<R: Real>(e: &mut Engine, result: u32, first: u32, middle: u32
         }
         let z = R::load(e.mem.u32(sum + 0xc));
         fst::<R>(e, scaled + 0xc, quarter * z);
-        e.call(QUATERNION_EXP, &args![exponential, scaled]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a8_8970,
+            crate::dispatch::unplaced_b_g2::quaternion_exp(
+                e,
+                crate::word_as(exponential),
+                crate::word_as(scaled)
+            )
+        );
         typed_call!(
             crate::anim_keys::FAMILY,
             0x00a2_bcf0,

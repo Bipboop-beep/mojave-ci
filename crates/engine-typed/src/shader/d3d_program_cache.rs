@@ -18,7 +18,6 @@ const PROGRAM_CACHE_SIZE: u32 = 0x48;
 const PROGRAM_DESC_SIZE: u32 = 0x18;
 
 const FIXED_STRING_FROM_TEXT: u32 = 0x00a5_b690;
-const STRING_ARRAY_FREE: u32 = 0x00a6_44a0;
 const FIND_LAST_CHAR: u32 = 0x00ec_6e30;
 const INSERT_VERTEX_SHADER: u32 = 0x00e9_37f0;
 const INSERT_PIXEL_SHADER: u32 = 0x00e9_3820;
@@ -463,7 +462,11 @@ pub fn string_set_realloc(e: &mut Engine, this: Ptr, new_max: u32) {
         0
     };
     let old = e.mem.u32(array);
-    e.call(STRING_ARRAY_FREE, &args![old]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a6_44a0,
+        crate::dispatch::unplaced_b_g2::fixed_string_array_free(e, crate::word_as(old))
+    );
     e.mem.set_u32(array, base);
     e.mem.set_u32(array.wrapping_add(4), new_max);
 }

@@ -95,7 +95,6 @@ const ELEMENT_DESTRUCT: u32 = 0x00c9_05b0;
 
 const FIXED_CONSTRAINT_RTTI: u32 = 0x0126_8628;
 const FIXED_CONSTRAINT_STRENGTH: u32 = 0x0101_7870;
-const FIXED_STRING_EQUALS: u32 = 0x00a3_05e0;
 const FOOT_HEIGHT_LIMIT: u32 = 0x0126_7dd8;
 const FOOT_HEIGHT_SCALE: u32 = 0x0126_7dc0;
 const FOOT_INPUT_FIRST: u32 = 0x0126_7d48;
@@ -106,7 +105,6 @@ const FOOT_INPUT_FLOATS: [(u32, u32); 4] = [
     (0x0126_7d78, 0x74),
 ];
 const FOOT_RECORD_SIZE: u32 = 0x78;
-const FOOT_TIMER: u32 = 0x00aa_12f0;
 const FOOT_TIME_SCALE: u32 = 0x0101_7b70;
 const FOOT_TIME_TOTAL: u32 = 0x0126_7c1c;
 const FORMAT_TEXT: u32 = 0x0040_6d00;
@@ -838,7 +836,11 @@ fn do_foot_ik_foot(
     }
     e.mem.set_u16(base + 0x23a, word_as(counter));
     e.mem.set_u16(base + 0x238, 0);
-    let started = e.call(FOOT_TIMER, &args![]).f32();
+    let started = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_12f0,
+        crate::dispatch::unplaced_b_g2::ni_get_current_time_in_sec(e)
+    );
     let result = e.with_stack(8, |e, output| {
         let output = output.addr();
         let pose = e.mem.u32(base + 0x88);
@@ -857,7 +859,11 @@ fn do_foot_ik_foot(
         );
         e.mem.u32(output)
     });
-    let finished = e.call(FOOT_TIMER, &args![]).f32();
+    let finished = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_12f0,
+        crate::dispatch::unplaced_b_g2::ni_get_current_time_in_sec(e)
+    );
     let records = e.mem.u32(base + 0x22c);
     e.mem.set_u32(
         records.wrapping_add(record).wrapping_add(4),
@@ -3761,10 +3767,7 @@ pub fn copy_pose_to_3d_rec(e: &mut Engine, root: u32, node: u32, transforms: Ptr
         let kept = e.mem.u32(node + 8);
         e.mem.set_u32(name, kept);
         let mut source = node;
-        let equal: u8 = word_as(e
-            .call(FIXED_STRING_EQUALS, &args![name, NAME_NON_ACCUM])
-            .u32());
-        if equal != 0 {
+        if engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a3_05e0, crate::dispatch::unplaced_b_g2::fixed_string_equals_cstr(e, crate::word_as(name), crate::word_as(NAME_NON_ACCUM))) {
             source = e.mem.u32(node + 0x18);
         }
         let found = engine_core::typed_call!(

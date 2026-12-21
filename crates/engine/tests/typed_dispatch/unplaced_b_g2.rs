@@ -234,7 +234,7 @@ fn large_array_set_size() {
 
 #[test]
 fn vcall_slot_218() {
-    Diff::new((0x008e_ea60, unplaced_b_g2::vcall_slot_218 as AbiFn))
+    Diff::new(entry!(0x008e_ea60, unplaced_b_g2::vcall_slot_218(Ptr) -> Ret))
         .family(&DISPATCH)
         .setup(|e, _| {
             let obj = make_vtable_obj(e, 0x20, &[(0x218, 0x0330_0030)]);
@@ -469,7 +469,7 @@ fn assign_pointer_b0() {
             e.mem.set_u32(a[0], count);
             ret(count)
         });
-        e.register(0x00fd_f1c8, |e, a| {
+        e.register(0x00fd_f1c0, |e, a| {
             let count = e.mem.u32(a[0]) + 1;
             e.mem.set_u32(a[0], count);
             ret(count)

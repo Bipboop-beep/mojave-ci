@@ -55,8 +55,6 @@ const PAGE_READWRITE: u32 = 4;
 const FREE_LIST_REMOVE: u32 = 0x00aa_9e50;
 /// `00aa9d30` (thiscall on the heap: a block); called on a block given back to the free lists.
 const FREE_BLOCK_INSERT: u32 = 0x00aa_9d30;
-/// `00aa9bd0` (thiscall on the heap: a block); called on the split-off remainder.
-const BLOCK_MERGE: u32 = 0x00aa_9bd0;
 /// The message handler pointer the commit messages go to (its virtual at +0x14 takes the
 /// message type 2, the text and three zero words).
 const MESSAGE_HANDLER: u32 = 0x011f_6388;
@@ -247,7 +245,15 @@ pub fn abstract_heap_base_allocate(e: &mut Engine, this: Ptr<AbstractHeap>, size
                 let count = e.get(this, AbstractHeap::iNumBlocks);
                 e.set(this, AbstractHeap::iNumBlocks, count.wrapping_add(1));
                 e.call(FREE_BLOCK_INSERT, &args![heap, rest]);
-                e.call(BLOCK_MERGE, &args![heap, rest]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00aa_9bd0,
+                    crate::dispatch::unplaced_b_g2::abstract_heap_coalesce_block(
+                        e,
+                        crate::word_as(heap),
+                        crate::word_as(rest)
+                    )
+                );
             } else if not_committed {
                 let length = size.wrapping_add(8);
                 if !commit(e, block, length) {

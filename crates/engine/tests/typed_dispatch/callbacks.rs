@@ -309,7 +309,25 @@ fn scene() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_1450, callbacks::load_integers(Ptr, Ptr)))
-        .with_forward(2, 0x00a9_9a90, false)
+        .family(&DISPATCH)
+        .goes_by_address(&[0x00a7_b4a0])
+        .setup(|e, _| {
+            let data = e.mem.alloc(0x14);
+            let stream = e.mem.alloc(0x260);
+            let input = e.mem.alloc(0x10);
+            e.mem.set_u32(data + 0x10, 0x6b6b_6b6b);
+            e.mem.set_u32(stream + 0x24c, input);
+            e.mem.set_u32(input + 8, 0x0330_0510);
+            e.register(0x00a7_b4a0, |_, _| Ret::default());
+            e.register(0x0330_0510, |e, a| {
+                e.mem.set_u32(a[1], 0);
+                Ret {
+                    eax: 4,
+                    ..Ret::default()
+                }
+            });
+            vec![data, stream]
+        })
         .run()
         .assert_same();
 }

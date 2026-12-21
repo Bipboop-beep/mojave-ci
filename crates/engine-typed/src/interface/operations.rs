@@ -2802,7 +2802,15 @@ pub fn startmenu_read_global_4(e: &mut Engine) {
         0x0087_7720,
         crate::game_update::readers::controls(e, crate::word_as(main))
     );
-    e.call(0x00a2_4b70, &args![target, device]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_4b70,
+        crate::dispatch::unplaced_b_g2::controls_reset_bindings(
+            e,
+            crate::word_as(target),
+            crate::word_as(device)
+        )
+    );
     let menu = Ptr::<()>::new(e.mem.u32(START_MENU));
     engine_core::typed_call!(crate::interface::FAMILY, 0x0075_f6f0, crate::interface::methods::creditsmenu_set_step(e, crate::word_as(menu), crate::word_as(ARGUMENT), 1u8); words menu, ARGUMENT, 1u32);
     let menu = Ptr::<()>::new(e.mem.u32(START_MENU));
