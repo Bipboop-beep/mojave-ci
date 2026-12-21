@@ -1007,6 +1007,86 @@ fn fill_window() {
 }
 
 #[test]
+fn slide_reloads_previous_table_after_head_stores() {
+    let mut e = Engine::new();
+    init_zlib_env(&mut e);
+    let (stream, state) = init_deflate_stream(&mut e, 6, 9, 1, 0);
+    let region = e.mem.alloc(0x10000 + 1536);
+    let table = (region + 0xffff) & !0xffff;
+    e.mem.set_u32(stream + 4, 0);
+    e.mem.set_u32(state + DS_STRSTART, 770);
+    e.mem.set_u32(state + DS_HASH_SIZE, 1);
+    e.mem.set_u32(state + DS_HEAD, state + DS_PREV);
+    e.mem.set_u32(state + DS_PREV, table + 512);
+    for offset in (0..1536).step_by(2) {
+        e.mem.set_u16(table + offset, 600);
+    }
+    unplaced_b_g3::fill_window(&mut e, state);
+    assert_eq!(e.mem.u32(state + DS_STRSTART), 258);
+    assert_eq!(e.mem.u32(state + DS_PREV), table);
+    assert_eq!(e.mem.u16(table), 88);
+    assert_eq!(e.mem.u16(table + 1022), 88);
+    assert_eq!(e.mem.u16(table + 1024), 600);
+}
+
+#[test]
+fn match_lengths_stop_at_lookahead() {
+    let mut e = Engine::new();
+    init_zlib_env(&mut e);
+    let (_, state) = init_deflate_stream(&mut e, 6, 9, 1, 0);
+    let win = e.mem.u32(state + DS_WINDOW);
+    e.mem.write(win + 160, b"abcdefghijX");
+    e.mem.write(win + 300, b"abcdefghijY");
+    e.mem.set_u32(state + DS_STRSTART, 300);
+    e.mem.set_u32(state + DS_PREV_LENGTH, 2);
+    e.mem.set_u32(state + DS_NICE_MATCH, 8);
+    for (ahead, expected) in [(7, 7), (10, 10), (11, 10)] {
+        e.mem.set_u32(state + DS_LOOKAHEAD, ahead);
+        assert_eq!(unplaced_b_g3::longest_match(&mut e, state, 160), expected);
+        assert_eq!(
+            unplaced_b_g3::longest_match_fast(&mut e, state, 160),
+            expected
+        );
+    }
+}
+
+#[test]
+fn slow_literal_advances_before_checking_output_room() {
+    for capacity in [2, 3] {
+        for room in [0, 1] {
+            let mut e = Engine::new();
+            init_zlib_env(&mut e);
+            let (stream, state) = init_deflate_stream(&mut e, 0, 9, 1, 0);
+            let win = e.mem.u32(state + DS_WINDOW);
+            let output = e.mem.alloc(4);
+            e.mem.set_u32(output, 0x6b6b_6b6b);
+            e.mem.set_u32(stream + 4, 0);
+            e.mem.set_u32(stream + 0xc, output);
+            e.mem.set_u32(stream + 0x10, room);
+            e.mem.set_u32(stream + 0x14, 0);
+            e.mem.set_u32(state + DS_LIT_BUFSIZE, capacity);
+            e.mem.set_u32(state + DS_STRSTART, 1);
+            e.mem.set_u32(state + DS_LOOKAHEAD, 262);
+            e.mem.set_u32(state + 0x60, 1);
+            e.mem.write(win, b"abcd");
+            assert_eq!(unplaced_b_g3::deflate_slow(&mut e, state, 0), 0);
+            assert_eq!(e.mem.u32(state + DS_STRSTART), 2);
+            assert_eq!(e.mem.u32(state + DS_LOOKAHEAD), 261);
+            let flushed = capacity == 2;
+            let written = if flushed { room } else { 0 };
+            assert_eq!(e.mem.u32(state + DS_BLOCK_START), u32::from(flushed));
+            assert_eq!(e.mem.u32(state + DS_LAST_LIT), u32::from(!flushed));
+            assert_eq!(
+                e.mem.u32(state + 0x14),
+                if flushed { 6 - written } else { 0 }
+            );
+            assert_eq!(e.mem.u32(stream + 0x14), written);
+            assert_eq!(e.mem.u8(output), if written == 0 { 0x6b } else { 0 });
+        }
+    }
+}
+
+#[test]
 fn deflate_fast() {
     Diff::new(entry!(
         0x00b4_7d20,

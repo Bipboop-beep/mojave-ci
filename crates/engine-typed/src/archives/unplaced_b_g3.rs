@@ -1292,10 +1292,11 @@ fn tally_literal(e: &mut Engine, state: u32, byte: u8) -> bool {
             .wrapping_add(DS_DYN_LTREE)
             .wrapping_add(4 * u32::from(byte)),
     );
-    e.mem.u32(state.wrapping_add(DS_LAST_LIT))
-        == e.mem
-            .u32(state.wrapping_add(DS_LIT_BUFSIZE))
-            .wrapping_sub(1)
+    let limit = e
+        .mem
+        .u32(state.wrapping_add(DS_LIT_BUFSIZE))
+        .wrapping_sub(1);
+    e.mem.u32(state.wrapping_add(DS_LAST_LIT)) == limit
 }
 
 fn distance_code(e: &Engine, dist: u32) -> u32 {
@@ -1320,22 +1321,30 @@ fn tally_distance(e: &mut Engine, state: u32, dist: u16, len: u8) -> bool {
     let last = e.mem.u32(state.wrapping_add(DS_LAST_LIT)).wrapping_add(1);
     e.mem.set_u32(state.wrapping_add(DS_LAST_LIT), last);
     let dist = dist.wrapping_sub(1);
-    let lcode = u32::from(e.mem.u8(LENGTH_CODE_TABLE.wrapping_add(u32::from(len))));
-    inc_freq(e, state.wrapping_add(DS_LEN_FREQS).wrapping_add(4 * lcode));
+    let frequency_at = |e: &Engine| {
+        let lcode = u32::from(e.mem.u8(LENGTH_CODE_TABLE.wrapping_add(u32::from(len))));
+        state.wrapping_add(DS_LEN_FREQS).wrapping_add(4 * lcode)
+    };
+    let next = e.mem.u16(frequency_at(e)).wrapping_add(1);
+    let at = frequency_at(e);
+    e.mem.set_u16(at, next);
     let dcode = distance_code(e, u32::from(dist));
     inc_freq(e, state.wrapping_add(DS_DYN_DTREE).wrapping_add(4 * dcode));
-    e.mem.u32(state.wrapping_add(DS_LAST_LIT))
-        == e.mem
-            .u32(state.wrapping_add(DS_LIT_BUFSIZE))
-            .wrapping_sub(1)
+    let limit = e
+        .mem
+        .u32(state.wrapping_add(DS_LIT_BUFSIZE))
+        .wrapping_sub(1);
+    e.mem.u32(state.wrapping_add(DS_LAST_LIT)) == limit
 }
 
-fn flush_block(e: &mut Engine, state: u32, last: bool) -> bool {
+fn emit_block(e: &mut Engine, state: u32, last: bool) {
     let start = e.mem.u32(state.wrapping_add(DS_BLOCK_START));
     let block = if (start as i32) < 0 {
         0
     } else {
-        e.mem.u32(state.wrapping_add(DS_WINDOW)).wrapping_add(start)
+        e.mem
+            .u32(state.wrapping_add(DS_WINDOW))
+            .wrapping_add(e.mem.u32(state.wrapping_add(DS_BLOCK_START)))
     };
     let length = e
         .mem
@@ -1354,6 +1363,10 @@ fn flush_block(e: &mut Engine, state: u32, last: bool) -> bool {
         0x00b4_72a0,
         crate::dispatch::components::update_memcpy(e, stream)
     );
+}
+
+fn flush_block(e: &mut Engine, state: u32, last: bool) -> bool {
+    emit_block(e, state, last);
     let stream = e.mem.u32(state.wrapping_add(DS_STREAM));
     e.mem.u32(stream.wrapping_add(STREAM_OUTPUT_LEFT)) != 0
 }
@@ -1996,13 +2009,18 @@ pub fn fill_window(e: &mut Engine, state: u32) {
                 let val = e.mem.u32(state.wrapping_add(off)).wrapping_sub(size);
                 e.mem.set_u32(state.wrapping_add(off), val);
             }
-            for (table, count) in [
-                (
-                    e.mem.u32(state.wrapping_add(DS_HEAD)),
-                    e.mem.u32(state.wrapping_add(DS_HASH_SIZE)),
-                ),
-                (e.mem.u32(state.wrapping_add(DS_PREV)), size),
-            ] {
+            // The head slide can overwrite the previous-chain pointer.
+            for heads in [true, false] {
+                let count = if heads {
+                    e.mem.u32(state.wrapping_add(DS_HASH_SIZE))
+                } else {
+                    size
+                };
+                let table = if heads {
+                    e.mem.u32(state.wrapping_add(DS_HEAD))
+                } else {
+                    e.mem.u32(state.wrapping_add(DS_PREV))
+                };
                 let mut entry = table.wrapping_add(count.wrapping_mul(2));
                 let mut left = count;
                 loop {
@@ -2045,9 +2063,12 @@ pub fn fill_window(e: &mut Engine, state: u32) {
         if e.mem.u32(state.wrapping_add(DS_LOOKAHEAD)) >= 3 {
             restart_hash(e, state);
         }
-        let stream = e.mem.u32(state.wrapping_add(DS_STREAM));
         if e.mem.u32(state.wrapping_add(DS_LOOKAHEAD)) >= MIN_LOOKAHEAD
-            || e.mem.u32(stream.wrapping_add(STREAM_INPUT_LEFT)) == 0
+            || e.mem.u32(
+                e.mem
+                    .u32(state.wrapping_add(DS_STREAM))
+                    .wrapping_add(STREAM_INPUT_LEFT),
+            ) == 0
         {
             return;
         }
@@ -2161,14 +2182,16 @@ pub fn longest_match(e: &mut Engine, state: u32, cur_match: u32) -> u32 {
         .wrapping_add(e.mem.u32(state.wrapping_add(DS_STRSTART)));
     let mut best = e.mem.u32(state.wrapping_add(DS_PREV_LENGTH));
     let mut nice = e.mem.u32(state.wrapping_add(DS_NICE_MATCH));
-    let wmargin = e
-        .mem
-        .u32(state.wrapping_add(DS_WSIZE))
-        .wrapping_sub(MIN_LOOKAHEAD);
-    let limit = if e.mem.u32(state.wrapping_add(DS_STRSTART)) > wmargin {
+    let margin = || {
+        e.mem
+            .u32(state.wrapping_add(DS_WSIZE))
+            .wrapping_sub(MIN_LOOKAHEAD)
+    };
+    let limit = if e.mem.u32(state.wrapping_add(DS_STRSTART)) > margin() {
+        let distance = margin();
         e.mem
             .u32(state.wrapping_add(DS_STRSTART))
-            .wrapping_sub(wmargin)
+            .wrapping_sub(distance)
     } else {
         0
     };
@@ -2234,11 +2257,10 @@ pub fn longest_match(e: &mut Engine, state: u32, cur_match: u32) -> u32 {
             break;
         }
     }
-    let lookahead = e.mem.u32(state.wrapping_add(DS_LOOKAHEAD));
-    if best <= lookahead {
+    if best <= e.mem.u32(state.wrapping_add(DS_LOOKAHEAD)) {
         best
     } else {
-        lookahead
+        e.mem.u32(state.wrapping_add(DS_LOOKAHEAD))
     }
 }
 
@@ -2283,11 +2305,10 @@ pub fn longest_match_fast(e: &mut Engine, state: u32, cur_match: u32) -> u32 {
     }
     e.mem.set_u32(state.wrapping_add(DS_MATCH_START), cur_match);
     let len = len as u32;
-    let lookahead = e.mem.u32(state.wrapping_add(DS_LOOKAHEAD));
-    if len <= lookahead {
+    if len <= e.mem.u32(state.wrapping_add(DS_LOOKAHEAD)) {
         len
     } else {
-        lookahead
+        e.mem.u32(state.wrapping_add(DS_LOOKAHEAD))
     }
 }
 
@@ -2390,11 +2411,11 @@ pub fn deflate_slow(e: &mut Engine, state: u32, flush: u32) -> u32 {
                 return 0;
             }
         } else if e.mem.u32(state.wrapping_add(DS_MATCH_AVAILABLE)) != 0 {
-            let window = e.mem.u32(state.wrapping_add(DS_WINDOW));
             let start = e.mem.u32(state.wrapping_add(DS_STRSTART));
+            let window = e.mem.u32(state.wrapping_add(DS_WINDOW));
             let byte = e.mem.u8(window.wrapping_add(start).wrapping_sub(1));
             if tally_literal(e, state, byte) {
-                flush_block(e, state, false);
+                emit_block(e, state, false);
             }
             let start = e.mem.u32(state.wrapping_add(DS_STRSTART)).wrapping_add(1);
             e.mem.set_u32(state.wrapping_add(DS_STRSTART), start);
@@ -2413,8 +2434,8 @@ pub fn deflate_slow(e: &mut Engine, state: u32, flush: u32) -> u32 {
         }
     }
     if e.mem.u32(state.wrapping_add(DS_MATCH_AVAILABLE)) != 0 {
-        let window = e.mem.u32(state.wrapping_add(DS_WINDOW));
         let start = e.mem.u32(state.wrapping_add(DS_STRSTART));
+        let window = e.mem.u32(state.wrapping_add(DS_WINDOW));
         let byte = e.mem.u8(window.wrapping_add(start).wrapping_sub(1));
         tally_literal(e, state, byte);
         e.mem.set_u32(state.wrapping_add(DS_MATCH_AVAILABLE), 0);
