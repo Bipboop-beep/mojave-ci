@@ -249,7 +249,7 @@ pub fn combat_world_state_array_update(
             weapon_type = 7;
         }
         typed_call!(crate::ai::FAMILY, 0x009a_ad00, crate::ai::components::combatworldstate_set_stride(e, crate::word_as(this), crate::word_as(0xbu32), crate::word_as(weapon_type)));
-        typed_call!(crate::ai::FAMILY, 0x009a_ad20, crate::ai::combatworldstate::fn_009aad20(e, crate::word_as(this), 0xffff_0018_u32 as i32, crate::word_as(weapon_type)));
+        typed_call!(crate::ai::FAMILY, 0x009a_ad20, crate::ai::combatworldstate::fn_009aad20(e, crate::word_as(this), 0xffff_0018u32, crate::word_as(weapon_type)));
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, attacker));
         let value = if e.vcall(process, 0x454, &args![]).bool() {
             weapon_type
@@ -261,7 +261,7 @@ pub fn combat_world_state_array_update(
         typed_call!(crate::ai::FAMILY, 0x009a_ad00, crate::ai::components::combatworldstate_set_stride(e, crate::word_as(this), crate::word_as(0xcu32), crate::word_as(value)));
         for item in 0..5u32 {
             if typed_call!(crate::ai::FAMILY, 0x0097_cfc0, crate::ai::components::combatactions_get_stride_3(e, crate::word_as(state), crate::word_as(item))).into_ret().u32() != 0 {
-                typed_call!(crate::ai::FAMILY, 0x009a_ad20, crate::ai::combatworldstate::fn_009aad20(e, crate::word_as(this), 0xffff_0016_u32 as i32, crate::word_as(item + 0x11)));
+                typed_call!(crate::ai::FAMILY, 0x009a_ad20, crate::ai::combatworldstate::fn_009aad20(e, crate::word_as(this), 0xffff_0016u32, crate::word_as(item + 0x11)));
                 break;
             }
         }
@@ -292,7 +292,7 @@ pub fn combat_world_state_array_update(
                 _ => {}
             }
             if applies {
-                typed_call!(crate::ai::FAMILY, 0x009a_ad20, crate::ai::combatworldstate::fn_009aad20(e, crate::word_as(this), 0xffff_0017_u32 as i32, crate::word_as(item + 0x11)));
+                typed_call!(crate::ai::FAMILY, 0x009a_ad20, crate::ai::combatworldstate::fn_009aad20(e, crate::word_as(this), 0xffff_0017u32, crate::word_as(item + 0x11)));
                 break;
             }
         }

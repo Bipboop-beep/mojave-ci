@@ -1686,7 +1686,7 @@ fn new_text_item(e: &mut Engine, refresh: u32, name: u32, second_name: u32, valu
             0u32
         ],
     )
-    .ptr()
+    .ptr::<()>()
     .addr()
 }
 

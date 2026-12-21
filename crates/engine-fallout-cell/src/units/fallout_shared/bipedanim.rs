@@ -1160,7 +1160,9 @@ pub fn fn_004ab250(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, argument: u3
         let bone_index = e.global::<u32>(SLOT_BONES + 4 * slot);
         if bone_index == 0xffff_ffff || e.get(bone(this, bone_index), BipedBone::cFlags) & 1 != 0 {
             let slot = e.global::<u32>(SKIN_SLOTS + 4 * index);
-            let item = e.call(FORM_SLOT_ITEM, &args![form, argument, slot]).ptr();
+            let item = e
+                .call(FORM_SLOT_ITEM, &args![form, argument, slot])
+                .ptr::<()>();
             e.call(0x004a_bad0, &args![this, form, item, slot]);
         }
     }
@@ -3331,7 +3333,7 @@ pub fn biped_anim_adjust_skin_complexion(
     node: Ptr,
     flag: u8,
 ) {
-    let property = e.call(0x004a_f290, &engine_core::args![node]).ptr();
+    let property = e.call(0x004a_f290, &engine_core::args![node]).ptr::<()>();
     if property.is_null() {
         return;
     }
@@ -3670,7 +3672,7 @@ pub fn fn_004afc80(e: &mut Engine, this: Ptr) {
     if count == 0 {
         e.mem.set_u32(block_at, 0);
     } else {
-        let block = e.call(0x005e_0ba0, &args![count as u32]).ptr();
+        let block = e.call(0x005e_0ba0, &args![count as u32]).ptr::<()>();
         e.mem.set_u32(block_at, block.addr());
         let mut index: u32 = 0;
         while index < e.mem.u16(size_at) as u32 {

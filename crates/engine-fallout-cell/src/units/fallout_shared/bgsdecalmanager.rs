@@ -1923,7 +1923,7 @@ pub fn bgs_decal_manager_add_geometry_decal_recurse(
                             Ptr::<()>::new(offset)
                         ],
                     )
-                    .ptr();
+                    .ptr::<()>();
                 copy_words(e, offset, result.addr(), 3);
                 let size_a = e.mem.f32(p + 0x38);
                 let size_b = e.mem.f32(p + 0x3c);

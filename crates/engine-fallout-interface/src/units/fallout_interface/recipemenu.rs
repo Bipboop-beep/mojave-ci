@@ -2034,7 +2034,7 @@ pub fn fn_00727680(e: &mut Engine, this: Ptr, _unused_1: u32, category: u32) {
                 let name = e.call(STRING_TEXT, &args![recipe + 0x18]).u32();
                 e.call(FORMAT, &args![buffer, 0x100u32, ONE_STRING_FORMAT, name]);
             }
-            let list = Ptr::new(this.addr() + RECIPE_LIST);
+            let list = Ptr::<()>::new(this.addr() + RECIPE_LIST);
             let tile = e
                 .call(0x0072_9ae0, &args![list, recipe, buffer.addr(), 0u32, 0u32])
                 .u32();

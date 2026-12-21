@@ -1131,7 +1131,7 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
     e.call(SET_PERF_OPTIONS, &args![1u32]);
     let caps = e
         .call(0x004d_c120, &args![Ptr::<()>::new(adapter), 1u32])
-        .ptr()
+        .ptr::<()>()
         .addr();
     if caps == 0 {
         e.call(0x004d_c330, &engine_core::args![MESSAGE_DEVICE_CAPS]);
@@ -1906,7 +1906,7 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
         e.call(0x004d_c330, &engine_core::args![MESSAGE_BAD_ADAPTER]);
         return found;
     }
-    let adapter = Ptr::new(adapter);
+    let adapter = Ptr::<()>::new(adapter);
     found = e.call(FULL_SCREEN_MODE, &[]).u8();
     if found == 0 {
         found = e.call(0x004d_cd30, &engine_core::args![adapter, 1u32]).u8();
@@ -2020,7 +2020,7 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
     }
     if found != 0 {
         found = 0;
-        let caps = e.call(0x004d_c120, &args![adapter, 1u32]).ptr().addr();
+        let caps = e.call(0x004d_c120, &args![adapter, 1u32]).u32();
         if caps != 0 && e.call(0x004d_cda0, &[]).u32() as u8 != 0 {
             let flags = e.mem.u32(caps.wrapping_add(CAPS_FLAGS_OFFSET));
             found = u8::from(flags & 0x1_0000 != 0);

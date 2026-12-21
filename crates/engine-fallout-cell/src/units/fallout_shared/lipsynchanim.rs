@@ -233,7 +233,7 @@ pub fn fn_004d5570(e: &mut Engine, data: u32, size: u32) -> u32 {
     let block = e.call(ALLOCATE, &args![0x10u32]).u32();
     anim = if block != 0 {
         e.call(0x004d_4f70, &args![Ptr::<()>::new(block), frames, start])
-            .ptr()
+            .ptr::<()>()
             .addr()
     } else {
         0
