@@ -774,7 +774,7 @@ impl InWorld for Diff {
     fn in_world(self, variants: &'static [u32], extra: &[Input], words: Words) -> Diff {
         let mut inputs = vec![Input::Of(variants)];
         inputs.extend_from_slice(extra);
-        self.family(&AI)
+        self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
             .family(&PROCESS)
             // process::array::find scans one page at a time instead of calling the element accessor.

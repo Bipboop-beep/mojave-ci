@@ -30,7 +30,7 @@ fn context_destructor_adjusts_the_controller_pointer() {
     const DESTROY_CONTROLLER: u32 = 0x00c7_05c0;
     const RELEASE: u32 = 0x0055_3380;
     Diff::new(entry!(0x009c_6a20, run_009c6490::forward_deleting_destructor(Ptr, u32) -> u32))
-        .family(&AI)
+        .family_with_doubles(&AI)
         .goes_by_address(&[DESTROY_CONTROLLER])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -56,7 +56,7 @@ fn vats_object_construct() {
     const MEMBER_CONSTRUCTOR_B: u32 = 0x0066_b0d0;
     const CLEARED_GLOBAL: u32 = 0x011f_21b8;
     Diff::new(entry!(0x009c_6a30, run_009c6490::construct(Ptr) -> Ptr))
-        .family(&AI)
+        .family_with_doubles(&AI)
         .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
         .setup(|e, _| {
             e.map(CLEARED_GLOBAL & !0xfff, 0x1000);
@@ -78,7 +78,7 @@ fn vats_object_destruct() {
     const MEMBER_DESTRUCTOR: u32 = 0x0045_cec0;
     const BASE_DESTRUCTOR: u32 = 0x0046_ffb0;
     Diff::new(entry!(0x009c_6b30, run_009c6490::destruct(Ptr)))
-        .family(&AI)
+        .family_with_doubles(&AI)
         .goes_by_address(&[0x0045_cec0, 0x0046_ffb0])
         .setup(|e, _| {
             stub(e, &[CLEAR_DATA, MEMBER_DESTRUCTOR, BASE_DESTRUCTOR]);
@@ -93,7 +93,7 @@ fn reference_of_collidable() {
     const GET_NI_AV_OBJECT: u32 = 0x00c7_fa90;
     const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
     Diff::new(entry!(0x009c_69e0, run_009c6490::reference_of_collidable(u32) -> u32))
-        .family(&AI)
+        .family_with_doubles(&AI)
         .goes_by_address(&[0x0056_f930, 0x00c7_fa90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {

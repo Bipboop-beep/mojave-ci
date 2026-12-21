@@ -87,7 +87,7 @@ fn cast_ray() {
 #[test]
 fn ray_hit() {
     Diff::new(entry!(0x0063_2c60,cast::ray_hit(Ptr,Ptr)->Ptr))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[
             Input::Of(&[
                 0x3f7f_ffff,
@@ -181,7 +181,7 @@ fn set_pick_mode() {
 fn caster_world() {
     Diff::new(entry!(0x0062_1440,cast::caster_world(Ptr) -> u32))
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let caster = e.mem.alloc(4);
@@ -251,7 +251,7 @@ fn should_ragdoll() {
 #[test]
 fn filtered_hit() {
     Diff::new(entry!(0x0062_a320, cast::filtered_hit(Ptr, Ptr, Ptr)))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_core::typed::leaf::LEAVES)

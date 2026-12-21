@@ -524,7 +524,7 @@ trait Shader {
 
 impl Shader for Diff {
     fn shader(self) -> Diff {
-        self.family(&FORMS)
+        self.family_with_doubles(&FORMS)
             .family(&LEAVES)
             .family(&CRT)
             .family(&DRAW_F)
@@ -535,7 +535,7 @@ impl Shader for Diff {
             .family(&SAVE)
             .family(&PATHING)
             .family(&SCRIPTS)
-            .family(&CELL_REFS)
+            .family_with_doubles(&CELL_REFS)
             .ignore_calls(IN_PLACE)
     }
 }

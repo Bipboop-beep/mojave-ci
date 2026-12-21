@@ -9,7 +9,7 @@ fn allows_power_attack() {
     Diff::new(entry!(0x009c_f420,melee::allows_power_attack(Ptr,u32)->bool))
         .family(&engine_typed::ai::AI)
         .family(&engine_typed::forms::FORMS)
-        .family(&engine_typed::interface::INTERFACE)
+        .family_with_doubles(&engine_typed::interface::INTERFACE)
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::pathing::PATHING)
         .inputs(&[
@@ -592,7 +592,7 @@ fn update_advance() {
         .family(&engine_typed::scene::SCENE)
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family(&engine_typed::crt::CRT)
-        .family(&engine_typed::interface::INTERFACE)
+        .family_with_doubles(&engine_typed::interface::INTERFACE)
         .family(&engine_typed::forms::FORMS)
         .family(&engine_typed::dispatch::DISPATCH)
         .inputs(&[
@@ -805,7 +805,7 @@ fn attempt_power_attack() {
     .family(&engine_core::typed::leaf::LEAVES)
     .family(&engine_typed::scene::SCENE)
     .family(&engine_typed::magic::MAGIC)
-    .family(&engine_typed::interface::INTERFACE)
+    .family_with_doubles(&engine_typed::interface::INTERFACE)
     .family(&engine_typed::game_update::GAME_UPDATE)
     .family(&engine_typed::cell_refs::CELL_REFS)
     .family(&engine_typed::dispatch::DISPATCH)
@@ -904,7 +904,7 @@ fn pick_attack() {
         .family(&engine_typed::facegen::FACEGEN)
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_typed::game_update::GAME_UPDATE)
-        .family(&engine_typed::interface::INTERFACE)
+        .family_with_doubles(&engine_typed::interface::INTERFACE)
         .family(&engine_typed::dispatch::DISPATCH)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
@@ -986,7 +986,7 @@ fn decide_combat() {
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::scene::SCENE)
         .family(&engine_typed::magic::MAGIC)
-        .family(&engine_typed::interface::INTERFACE)
+        .family_with_doubles(&engine_typed::interface::INTERFACE)
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::dispatch::DISPATCH)

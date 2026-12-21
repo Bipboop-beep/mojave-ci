@@ -196,7 +196,7 @@ fn constructor_copy_and_factory() {
         0x0082_9a70,
         sun::sun_construct(Ptr, u32, u32, u32) -> Ptr
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .goes_by_address(&[0x0041_a250])
     .goes_by_address(&[0x0040_3e60])
@@ -216,7 +216,7 @@ fn constructor_copy_and_factory() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0082_a0d0, sun::sun_make(u32, u32, u32) -> u32))
-        .family(&magic::MAGIC)
+        .family_with_doubles(&magic::MAGIC)
         .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
@@ -231,7 +231,7 @@ fn constructor_copy_and_factory() {
 #[test]
 fn copy_carries_the_fields() {
     Diff::new(entry!(0x0082_9ac0, sun::sun_copy(Ptr) -> u32))
-        .family(&magic::MAGIC)
+        .family_with_doubles(&magic::MAGIC)
         .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
         .goes_by_address(&[0x0040_1000, 0x0041_a250])
         .goes_by_address(&[0x0040_3e60])
@@ -261,7 +261,7 @@ fn damage_gets_its_inputs() {
     Diff::new(entry!(0x0082_a1b0, sun::sun_damage(Ptr) -> f64))
         .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x004d_d130, 0x0040_3e20])
-        .family(&magic::MAGIC)
+        .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0044_edb0,
@@ -296,7 +296,7 @@ fn is_causing_damage_only_for_the_player_target() {
     Diff::new(entry!(0x0082_a150, sun::sun_is_causing_damage(Ptr) -> bool))
         .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x004d_d130, 0x0040_3e20])
-        .family(&magic::MAGIC)
+        .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0044_edb0,
@@ -339,7 +339,7 @@ fn update_damages_the_player() {
     Diff::new(entry!(0x0082_9bb0, sun::sun_update(Ptr, f32)))
         .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(&[0x004d_d130])
-        .family(&magic::MAGIC)
+        .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0040_1000,
@@ -391,7 +391,7 @@ fn hit_effect_on_is_skipped_or_deleted() {
     let words: &'static [u32] = &[0, 1, 2, 3];
     Diff::new(entry!(0x0082_9e00, sun::sun_set_hit_effect(Ptr, u8)))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .family(&magic::MAGIC)
+        .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0040_1000,

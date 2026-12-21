@@ -104,7 +104,7 @@ fn tes_object(e: &mut Engine) -> u32 {
 #[test]
 fn fn_00452420_reads_the_loaded_data_flags() {
     Diff::new(entry!(0x0045_2420, engine_typed::game_update::tes_cells::loaded_has_flags(u32, u32) -> bool))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, case| {
             let data = e.mem.alloc(0x20);
@@ -118,7 +118,7 @@ fn fn_00452420_reads_the_loaded_data_flags() {
 #[test]
 fn fn_004523e0_tests_the_reference_loaded_data() {
     Diff::new(entry!(0x0045_23e0, engine_typed::game_update::tes_cells::reference_has_flags(u32, u32) -> bool))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .goes_by_address(&[0x0045_2420])
         .inputs(&[Input::Word])
         .setup(|e, case| {
@@ -142,7 +142,7 @@ fn fn_00452460_tests_a_form_flags_word() {
     Diff::new(
         entry!(0x0045_2460, engine_typed::game_update::tes_cells::form_has_flags(u32, u32) -> bool),
     )
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Word])
     .setup(|e, case| {
         let form = e.mem.alloc(0x50);
@@ -159,7 +159,7 @@ fn fn_00452440_tests_the_no_attach_flag() {
     Diff::new(
         entry!(0x0045_2440, engine_typed::game_update::tes_cells::is_cell_water(u32) -> bool),
     )
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0045_2460])
     .inputs(&[Input::Word])
     .setup(|e, case| {
@@ -174,7 +174,7 @@ fn fn_00452440_tests_the_no_attach_flag() {
 #[test]
 fn fn_00452480_reads_its_global() {
     Diff::new(entry!(0x0045_2480, engine_typed::game_update::tes_cells::tree_update_flag() -> u8))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .inputs(&[])
         .setup(|e, _| {
             map_common(e);
@@ -190,7 +190,7 @@ fn fn_004524f0_reads_the_purge_flag() {
     Diff::new(
         entry!(0x0045_24f0, engine_typed::game_update::tes_cells::allow_unused_purge(u32) -> u8),
     )
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Word])
     .setup(|e, case| {
         map_common(e);
@@ -208,7 +208,7 @@ fn fn_00452510_takes_the_lock() {
         0x0045_2510,
         engine_typed::game_update::tes_cells::lock_cleanup()
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0040_fbf0])
     .inputs(&[])
     .setup(|e, _| {
@@ -226,7 +226,7 @@ fn fn_00452530_releases_the_lock() {
         0x0045_2530,
         engine_typed::game_update::tes_cells::unlock_cleanup()
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0040_fba0])
     .inputs(&[])
     .setup(|e, _| {
@@ -243,7 +243,7 @@ fn fn_00452540_decides_whether_purging_is_allowed() {
     Diff::new(
         entry!(0x0045_2540, engine_typed::game_update::tes_cells::purge_permitted(u32) -> u8),
     )
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x005d_4a40])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -263,7 +263,7 @@ fn tes_clean_up_unused_textures_purges_when_allowed() {
         0x0045_2490,
         engine_typed::game_update::tes_cells::clean_up_unused_textures(u32, u8)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0045_2540])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -312,7 +312,7 @@ fn answer_slot(_: &mut Engine, _: &[u32]) -> Ret {
 #[test]
 fn fn_00452df0_compares_two_float_pairs() {
     Diff::new(entry!(0x0045_2df0, engine_typed::game_update::tes_cells::same_grid_centre(u32, u32) -> bool))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .inputs(&[Input::Of(FLOAT_WORDS), Input::Of(FLOAT_WORDS)])
         .setup(|e, case| {
             let a = e.mem.alloc(8);
@@ -333,7 +333,7 @@ fn fn_00452e40_stores_its_global() {
         0x0045_2e40,
         engine_typed::game_update::tes_cells::set_grid_load_flag(u8)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Word])
     .setup(|e, case| {
         map_common(e);
@@ -349,7 +349,7 @@ fn fn_00452e50_sets_the_grid_string_flag() {
         0x0045_2e50,
         engine_typed::game_update::tes_cells::dirty_grid_string(u32)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[])
     .setup(|e, _| {
         let this = tes_object(e);
@@ -363,7 +363,7 @@ fn fn_00452e50_sets_the_grid_string_flag() {
 #[test]
 fn fn_00452e70_reads_one_of_two_floats() {
     Diff::new(entry!(0x0045_2e70, engine_typed::game_update::tes_cells::wind_value(u8) -> f32))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             map_common(e);
@@ -380,7 +380,7 @@ fn fn_00452e90_tests_the_script_context_flag() {
     Diff::new(
         entry!(0x0045_2e90, engine_typed::game_update::tes_cells::keeps_current_grid(u32) -> bool),
     )
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Word])
     .setup(|e, case| {
         let this = e.mem.alloc(0x250);
@@ -397,7 +397,7 @@ fn tes_cancel_exterior_cell_loads_calls_the_loader() {
         0x0045_2eb0,
         engine_typed::game_update::tes_cells::cancel_exterior_loads(u32)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x006e_bde0])
     .inputs(&[])
     .setup(|e, _| {
@@ -418,7 +418,7 @@ fn tes_cancel_exterior_cell_loads_calls_the_loader() {
 #[test]
 fn fn_004536e0_reads_the_wind_speed() {
     Diff::new(entry!(0x0045_36e0, tes::fn_004536e0(Ptr) -> f32))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .inputs(&[Input::Of(FLOAT_WORDS)])
         .setup(|e, case| {
             let sky = e.mem.alloc(0x100);
@@ -432,7 +432,7 @@ fn fn_004536e0_reads_the_wind_speed() {
 #[test]
 fn fn_00453700_reads_the_wind_angle() {
     Diff::new(entry!(0x0045_3700, tes::fn_00453700(Ptr) -> f32))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .inputs(&[Input::Of(FLOAT_WORDS)])
         .setup(|e, case| {
             let sky = e.mem.alloc(0x100);
@@ -448,7 +448,7 @@ fn fn_00453720_finds_or_makes_the_collision_listener() {
     Diff::new(
         entry!(0x0045_3720, engine_typed::game_update::tes_cells::collision_listener() -> u32),
     )
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0040_1000, 0x0062_3430])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -472,7 +472,7 @@ fn fn_00454380_stores_a_byte() {
         0x0045_4380,
         engine_typed::game_update::tes_helpers::set_world_toggle(u32, u8)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Word])
     .setup(|e, case| {
         let this = e.mem.alloc(0x20);
@@ -487,7 +487,7 @@ fn fn_004543a0_reads_a_location_name() {
     Diff::new(
         entry!(0x0045_43a0, engine_typed::game_update::tes_cells::cell_location_name(u32) -> u32),
     )
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0055_9450])
     .inputs(&[])
     .setup(|e, _| {
@@ -503,7 +503,7 @@ fn fn_00454400_counts_the_reference_list() {
     Diff::new(
         entry!(0x0045_4400, engine_typed::game_update::tes_cells::reference_count(u32) -> u32),
     )
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Word])
     .setup(|e, case| {
         let this = e.mem.alloc(0x100);
@@ -521,7 +521,7 @@ fn fn_00454420_reads_an_interior_buffer_slot() {
     Diff::new(
         entry!(0x0045_4420, engine_typed::game_update::tes_cells::interior_at(u32, i32) -> u32),
     )
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_ffff])])
     .setup(|e, case| {
         let this = tes_object(e);
@@ -542,7 +542,7 @@ fn fn_00454440_stores_its_global() {
         0x0045_4440,
         engine_typed::game_update::tes_cells::set_no_extra_scale(u8)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Word])
     .setup(|e, case| {
         map_common(e);
@@ -555,7 +555,7 @@ fn fn_00454440_stores_its_global() {
 #[test]
 fn fn_00454ae0_reads_the_havok_debug_setting() {
     Diff::new(entry!(0x0045_4ae0, tes::fn_00454ae0() -> u8))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .goes_by_address(&[0x0040_8d60])
         .inputs(&[])
         .setup(|e, _| {
@@ -570,7 +570,7 @@ fn fn_00454ae0_reads_the_havok_debug_setting() {
 #[test]
 fn fn_00454af0_reads_a_setting_byte() {
     Diff::new(entry!(0x0045_4af0, tes::fn_00454af0(u32) -> u8))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .goes_by_address(&[0x0040_8d60])
         .inputs(&[])
         .setup(|e, _| {
@@ -585,7 +585,7 @@ fn fn_00454af0_reads_a_setting_byte() {
 #[test]
 fn fn_00454b10_tests_the_cell_flag() {
     Diff::new(entry!(0x0045_4b10, engine_typed::game_update::tes_cells::shows_sky(u32) -> bool))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .inputs(&[Input::Word])
         .setup(|e, case| {
             let cell = e.mem.alloc(0x40);
@@ -599,7 +599,7 @@ fn fn_00454b10_tests_the_cell_flag() {
 #[test]
 fn fn_00454b48_is_the_int3_padding() {
     Diff::new(entry!(0x0045_4b48, tes::fn_00454b48()))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .inputs(&[])
         .expect_stops(|_| true)
         .run()
@@ -611,7 +611,7 @@ fn fn_00454b50_reads_a_world_space_name() {
     Diff::new(
         entry!(0x0045_4b50, engine_typed::game_update::tes_cells::world_location_name(u32) -> u32),
     )
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0055_9450])
     .inputs(&[])
     .setup(|e, _| {
@@ -627,7 +627,7 @@ fn fn_00454b70_tests_a_word() {
     Diff::new(
         entry!(0x0045_4b70, engine_typed::game_update::tes_cells::has_terrain_root(u32) -> bool),
     )
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Word])
     .setup(|e, case| {
         let this = e.mem.alloc(8);
@@ -683,7 +683,7 @@ fn fill_slots(e: &mut Engine, slots: u32, values: &[u32]) {
 #[test]
 fn fn_00454bd0_finds_a_cell_in_the_interior_buffer() {
     Diff::new(entry!(0x0045_4bd0, engine_typed::game_update::tes_buffers::contains_interior(u32, u32) -> bool))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0043_d4d0])
     .inputs(&[Input::Of(&[0, 0x1000, 0x2000, 0x9999])])
     .setup(|e, case| {
@@ -702,7 +702,7 @@ fn fn_00454c20_moves_or_inserts_in_the_interior_buffer() {
         0x0045_4c20,
         engine_typed::game_update::tes_buffers::add_interior(u32, u32)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0045_4bd0])
     .goes_by_address(&[0x0043_d4d0])
     .inputs(&[Input::Of(&[0x1000, 0x2000, 0x4000])])
@@ -720,7 +720,7 @@ fn fn_00454c20_moves_or_inserts_in_the_interior_buffer() {
 #[test]
 fn fn_00454d50_unloads_unpinned_interior_cells() {
     Diff::new(entry!(0x0045_4d50, engine_typed::game_update::tes_buffers::unload_interiors(u32, u8) -> i32))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x005f_36f0, 0x0046_2290])
     .goes_by_address(&[0x0055_7090])
     .goes_by_address(&[0x0043_d4d0])
@@ -741,7 +741,7 @@ fn fn_00454d50_unloads_unpinned_interior_cells() {
 #[test]
 fn fn_00454e20_finds_a_cell_in_the_exterior_buffer() {
     Diff::new(entry!(0x0045_4e20, engine_typed::game_update::tes_buffers::contains_exterior(u32, u32) -> bool))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0043_d4d0])
     .inputs(&[Input::Of(&[0, 0x1000, 0x2000, 0x9999])])
     .setup(|e, case| {
@@ -760,7 +760,7 @@ fn fn_00454e70_inserts_into_the_exterior_buffer() {
         0x0045_4e70,
         engine_typed::game_update::tes_buffers::add_exterior(u32, u32)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0043_d4d0, 0x0045_0ff0, 0x0045_4fc0])
     .inputs(&[Input::Of(&[0x1000, 0x3000, 0x4000])])
     .setup(|e, case| {
@@ -790,7 +790,7 @@ fn tes_sort_exterior_buffer_moves_near_cells_first() {
         0x0045_4fc0,
         engine_typed::game_update::tes_buffers::sort_exteriors(u32)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0043_d4d0, 0x0054_4c30, 0x0054_4c60, 0x00ec_7230])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -823,7 +823,7 @@ fn fn_00455130_moves_a_cell_to_the_end_of_its_run() {
         0x0045_5130,
         engine_typed::game_update::tes_buffers::move_after_loaded(u32, u32)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0045_0ff0])
     .goes_by_address(&[0x0043_d4d0])
     .inputs(&[Input::Of(&[0, 0x1000, 0x2000, 0x4000])])
@@ -845,7 +845,7 @@ fn fn_00455130_moves_a_cell_to_the_end_of_its_run() {
 #[test]
 fn fn_00455200_unloads_the_exterior_buffer() {
     Diff::new(entry!(0x0045_5200, engine_typed::game_update::tes_buffers::unload_exteriors(u32, u8, u32) -> i32))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x004f_d3e0, 0x0046_2290])
     .goes_by_address(&[0x0055_7090])
     .goes_by_address(&[0x0043_d4d0])
@@ -873,7 +873,7 @@ fn fn_00455330_removes_a_cell_from_the_interior_buffer() {
         0x0045_5330,
         engine_typed::game_update::tes_buffers::remove_interior(u32, u32)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0043_d4d0, 0x0045_2e50, 0x0046_2290])
     .inputs(&[Input::Of(&[0, 0x1000, 0x2000])])
     .setup(|e, case| {
@@ -893,7 +893,7 @@ fn tes_add_to_buffer_chooses_the_buffer() {
         0x0045_4b90,
         engine_typed::game_update::tes_buffers::add_to_buffer(u32, u32)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0042_5fd0, 0x0045_4c20, 0x0045_4e70])
     .goes_by_address(&[0x0043_d4d0])
     .inputs(&[Input::Of(&[0, 0x1000, 0x2000])])
@@ -923,7 +923,7 @@ fn fn_00455400_chooses_the_sky_mode() {
         0x0045_5400,
         engine_typed::game_update::tes_cells::set_sky_mode(u32, u32)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0063_a3f0, 0x008d_8520])
     .goes_by_address(&[0x0042_5fd0, 0x0045_4b10, 0x0047_6c90])
     .inputs(&[Input::Of(&[0, 0x1000, 0x2000])])
@@ -949,7 +949,7 @@ fn fn_00455400_chooses_the_sky_mode() {
 #[test]
 fn fn_00455600_answers_the_list_head() {
     Diff::new(entry!(0x0045_5600, engine_typed::game_update::scripts::quest_list(u32) -> u32))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .inputs(&[Input::Word])
         .setup(|e, case| {
             let this = e.mem.alloc(0x140);
@@ -962,7 +962,7 @@ fn fn_00455600_answers_the_list_head() {
 #[test]
 fn fn_00455620_tests_a_quest_flag() {
     Diff::new(entry!(0x0045_5620, engine_typed::game_update::scripts::quest_running(u32) -> bool))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .goes_by_address(&[0x005a_8080])
         .inputs(&[Input::Word])
         .setup(|e, case| {
@@ -1139,7 +1139,7 @@ fn fn_00452580_follows_the_position_across_the_grid() {
         0x0045_2580,
         tes::tes_update_current_grid_cell(Ptr<tes::TES>, Ptr, u8) -> bool
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(loaded_scene::CALLS)
     .goes_by_address(&[0x0055_9450, 0x00a5_fd70])
     .translation_calls_plainly(&[0x0045_15a0, 0x0045_23c0])
@@ -1186,7 +1186,7 @@ fn fn_00452580_follows_the_position_across_the_grid() {
 #[test]
 fn fn_00452ed0_tests_all_cells_loaded() {
     Diff::new(entry!(0x0045_2ed0, engine_typed::game_update::tes_buffers::all_cells_in_grid_loaded(u32) -> bool))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0085_3130])
     .goes_by_address(&[0x0043_d4d0, 0x0045_4e20, 0x004b_a490, 0x004f_d3e0])
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -1228,7 +1228,7 @@ fn fn_00452ed0_tests_all_cells_loaded() {
 fn fn_00452ff0_loads_the_grid_array() {
     Diff::new(entry!(0x0045_2ff0, tes::tes_grid_array_load(Ptr<tes::TES>)))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .goes_by_address(loaded_scene::CALLS)
         .goes_by_address(&[0x0045_1570, 0x0055_9450])
         .translation_calls_plainly(&[0x0045_34f0, 0x0045_1a50])
@@ -1291,7 +1291,7 @@ fn the_grid_loader_checks_the_game_update_cell_buffer() {
 #[test]
 fn fn_00453550_updates_the_world() {
     Diff::new(entry!(0x0045_3550, tes::fn_00453550(Ptr<tes::TES>, f32)))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .goes_by_address(loaded_scene::CALLS)
         .goes_by_address(&[
             0x0040_3e20,
@@ -1367,7 +1367,7 @@ fn tes_update_cell_main_thread_updates_the_sky_and_temp_nodes() {
         0x0045_37c0,
         tes::tes_update_cell_main_thread(Ptr<tes::TES>)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[
         0x0040_3e20,
         0x0043_d410,
@@ -1432,7 +1432,7 @@ fn tes_get_current_cell_finds_the_centre_cell() {
         0x0045_7070,
         tes::tes_get_current_cell(Ptr<tes::TES>) -> u32
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .translation_calls_plainly(&[0x0045_34f0])
     .goes_by_address(&[0x005f_36f0])
     .goes_by_address(&[0x0043_d4d0, 0x004f_d3e0])
@@ -1459,7 +1459,7 @@ fn fn_004570d0_asks_the_loaded_cells() {
         0x0045_70d0,
         tes::fn_004570d0(Ptr<tes::TES>, Ptr, u32, u32, f32) -> u8
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .family(&engine_core::typed::leaf::LEAVES)
     .goes_by_address(&[0x0043_d4d0, 0x004b_a490, 0x005f_36f0])
     .inputs(&[Input::Of(&[0, CONTROL])])
@@ -1491,7 +1491,7 @@ fn fn_004571c0_picks_and_asks_the_loaded_cells() {
         0x0045_71c0,
         tes::fn_004571c0(Ptr<tes::TES>, Ptr, u32, u32, f32, u8) -> bool
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0043_d4d0, 0x004b_a490, 0x005f_36f0, 0x004b_2780])
     .goes_by_address(&[0x0070_5fc0, 0x0045_6fc0, 0x00e9_8e20])
     .inputs(&[Input::Of(&[0, CONTROL]), Input::Flag])
@@ -1519,7 +1519,7 @@ fn fn_004572e0_reads_the_land_height() {
         0x0045_72e0,
         tes::fn_004572e0(Ptr<tes::TES>, Ptr, Ptr) -> bool
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .translation_calls_plainly(&[0x0045_11e0])
     .goes_by_address(&[0x0040_6d90, 0x00a6_9e00, 0x00a6_aa40])
     .goes_by_address(&[0x0043_d4d0, 0x004f_d3e0])
@@ -1546,7 +1546,7 @@ fn fn_004573f0_reads_a_land_point() {
         0x0045_73f0,
         tes::fn_004573f0(Ptr<tes::TES>, Ptr, Ptr, u32) -> bool
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .translation_calls_plainly(&[0x0045_11e0])
     .goes_by_address(&[0x0040_6d90, 0x00a6_9e00, 0x00a6_aa40])
     .goes_by_address(&[0x0043_d4d0, 0x004f_d3e0])
@@ -1571,7 +1571,7 @@ fn fn_00457520_asks_the_land_with_one_output() {
         0x0045_7520,
         tes::fn_00457520(Ptr<tes::TES>, Ptr, u32) -> u8
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .translation_calls_plainly(&[0x0045_11e0])
     .goes_by_address(&[0x0040_6d90, 0x00a6_9e00, 0x00a6_aa40])
     .goes_by_address(&[0x0043_d4d0, 0x004f_d3e0])
@@ -1597,7 +1597,7 @@ fn fn_00457620_asks_the_land() {
         0x0045_7620,
         tes::fn_00457620(Ptr<tes::TES>, Ptr) -> u32
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .translation_calls_plainly(&[0x0045_11e0])
     .goes_by_address(&[0x0040_6d90, 0x00a6_9e00, 0x00a6_aa40])
     .goes_by_address(&[0x0043_d4d0, 0x004f_d3e0])
@@ -1622,7 +1622,7 @@ fn fn_00457720_caches_the_land_query() {
         0x0045_7720,
         tes::fn_00457720(Ptr<tes::TES>, Ptr) -> u32
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0040_6d90, 0x00a6_9e00, 0x00a6_aa40])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
@@ -1647,7 +1647,7 @@ fn fn_00457880_reads_the_cached_query_byte() {
         0x0045_7880,
         tes::fn_00457880(Ptr<tes::TES>, Ptr) -> u32
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0040_6d90, 0x00a6_9e00, 0x00a6_aa40])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
@@ -1674,7 +1674,7 @@ fn fn_004578c0_subtracts_two_points() {
             Ptr<engine_typed::culling::layout::NiPoint3>,
         ) -> Ptr<engine_typed::culling::layout::NiPoint3>
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Of(FLOAT_WORDS), Input::Of(FLOAT_WORDS)])
     .setup(|e, case| {
         let a = e.mem.alloc(12);
@@ -1696,7 +1696,7 @@ fn ni_point3_unitize_get_length_scales_a_vector() {
         0x0045_7910,
         tes::ni_point3_unitize_get_length(Ptr<engine_typed::culling::layout::NiPoint3>) -> f32
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .family(&engine_typed::pathing::PATHING)
     .translation_calls_plainly(&[0x0040_19d0])
     .goes_by_address(&[0x00ec_6054])
@@ -1724,7 +1724,7 @@ fn fn_004567e0_reads_a_count() {
     Diff::new(
         entry!(0x0045_67e0, engine_typed::game_update::tes_cells::data_face_count(u32) -> u16),
     )
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Word])
     .setup(|e, case| {
         let this = e.mem.alloc(0x50);
@@ -1740,7 +1740,7 @@ fn fn_004567b0_reads_the_geometry_count() {
     Diff::new(
         entry!(0x0045_67b0, engine_typed::game_update::tes_cells::geometry_face_count(u32) -> u16),
     )
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0055_9450])
     .goes_by_address(&[0x0045_67e0])
     .inputs(&[])
@@ -1763,7 +1763,7 @@ fn tes_get_face_count_walks_the_children() {
         0x0045_6670,
         tes::tes_get_face_count(Ptr<tes::TES>, Ptr, u8) -> i32
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0055_9450])
     .goes_by_address(&[0x0043_b480, 0x0043_b4a0, 0x0045_cec0, 0x0063_3c90])
     .inputs(&[Input::Flag])
@@ -1806,7 +1806,7 @@ fn tes_remove_texture_image_removes_a_lone_texture() {
         0x0045_6800,
         tes::tes_remove_texture_image(Ptr<tes::TES>, Ptr, u32) -> bool
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0055_9450, 0x0072_6070])
     .goes_by_address(&[0x0045_cec0, 0x0063_3c90, 0x00a6_1b90, 0x00a6_1f30])
     .inputs(&[Input::Of(&[0, 1, 5])])
@@ -1837,7 +1837,7 @@ fn tes_create_texture_image_makes_or_finds_a_texture() {
         0x0045_68c0,
         tes::tes_create_texture_image(Ptr<tes::TES>, Ptr, Ptr, u8, u8)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0055_9450, 0x00a5_fd70])
     .goes_by_address(&[
         0x0045_6a20,
@@ -1916,7 +1916,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
         0x0045_3dc0,
         tes::fn_00453dc0(Ptr<tes::TES>, Ptr, Ptr)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0070_0960])
     .goes_by_address(loaded_scene::CALLS)
     .goes_by_address(&[0x0055_9450, 0x00a5_fd70, 0x00ec_17c0])
@@ -1984,7 +1984,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
 #[test]
 fn fn_00454450_leaves_the_interior() {
     Diff::new(entry!(0x0045_4450, tes::fn_00454450(Ptr<tes::TES>, Ptr)))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .goes_by_address(&[0x0070_0960])
         .goes_by_address(&[0x0085_3130, 0x00a5_fd70, 0x00a6_9e00, 0x00a6_aa40])
         .goes_by_address(loaded_scene::CALLS)
@@ -2116,7 +2116,7 @@ fn tes_test_all_cells_starts_and_stops_the_run() {
         tes::tes_test_all_cells(Ptr<tes::TES>, i32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0040_19a0, 0x00a5_fd70, 0x00a6_9e00, 0x00a6_aa40])
     .inputs(&[Input::Of(&[0xffff_ffff, 0])])
     .setup(|e, case| {
@@ -2152,7 +2152,7 @@ fn fn_00453490_tests_the_cell_in_the_buffer() {
         0x0045_3490,
         engine_typed::game_update::tes_buffers::contains(u32, u32) -> u8
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0042_5fd0, 0x0045_4bd0, 0x0045_4e20])
     .goes_by_address(&[0x0043_d4d0])
     .inputs(&[Input::Of(&[0, 0x1000]), Input::Flag])
@@ -2178,7 +2178,7 @@ fn fn_00453500_sets_or_clears_the_script_context_bit() {
         0x0045_3500,
         engine_typed::game_update::tes_cells::set_grid_loading(u32, u8)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = e.mem.alloc(0x250);
@@ -2192,7 +2192,7 @@ fn fn_00453500_sets_or_clears_the_script_context_bit() {
 #[test]
 fn fn_00453a80_takes_a_cell_to_unload() {
     Diff::new(entry!(0x0045_3a80, engine_typed::game_update::tes_buffers::unload_one(u32) -> bool))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .goes_by_address(&[0x0084_e3a0, 0x0046_2290])
         .goes_by_address(&[0x0043_d4d0, 0x004f_d3e0, 0x005f_36f0])
         .goes_by_address(&[0x0055_7090])
@@ -2225,7 +2225,7 @@ fn fn_00455490_runs_the_script_pass_once() {
         0x0045_5490,
         engine_typed::game_update::scripts::run_scripts_pass(u32)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0068_15c0, 0x0072_6070])
     .goes_by_address(&[
         0x0040_fba0,

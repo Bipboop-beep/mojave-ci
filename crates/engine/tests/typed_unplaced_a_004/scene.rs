@@ -162,7 +162,7 @@ fn report_user_computer_name() {
     Diff::new(entry!(0x004b_4a30, u4::report_user_computer_name(u32)))
         .family(&SCENE)
         .family(&leaf::LEAVES)
-        .family(&forms::FORMS)
+        .family_with_doubles(&forms::FORMS)
         .family_with_doubles(&crt::CRT)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -774,7 +774,7 @@ fn lookup_text_key_time() {
     .family_with_doubles(&cell_refs::CELL_REFS)
     .family_with_doubles(&interface::INTERFACE)
     .family_with_doubles(&animation::ANIMATION)
-    .family(&forms::FORMS)
+    .family_with_doubles(&forms::FORMS)
     .family(&crt::CRT)
     .family(&pathing::PATHING)
     .control_words(ROUNDING_BY_THREAD)

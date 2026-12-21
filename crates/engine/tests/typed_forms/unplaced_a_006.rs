@@ -148,7 +148,7 @@ fn creature_copy_handles_cast_branches_sounds_and_floats() {
         .family_with_doubles(&CRT)
         .family(&MAGIC)
         .family(&CELL_REFS)
-        .family(&AI)
+        .family_with_doubles(&AI)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(FLOAT_BITS)])
         .setup(|e, case| {
@@ -258,7 +258,7 @@ fn creature_copy_handles_cast_branches_sounds_and_floats() {
 #[test]
 fn creature_byte_130_reads_field() {
     Diff::new(entry!(0x005f_9ad0, unplaced_a_006::creature_byte_130(Ptr) -> u8))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .inputs(&[Input::Of(&[0x00, 0x01, 0x5a, 0xff])])
         .setup(|e, case| {
             let this = alloc_sentinel(e, 0x140);
@@ -275,7 +275,7 @@ fn creature_set_byte_130_writes_only_target_byte() {
         0x005f_9af0,
         unplaced_a_006::creature_set_byte_130(Ptr, u8)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .inputs(&[Input::Of(&[0x00, 0x01, 0x7f, 0xff])])
     .setup(|e, case| {
         let this = alloc_sentinel(e, 0x140);
@@ -291,7 +291,7 @@ fn creature_set_float_138_quiets_snan_and_stores() {
         0x005f_9b10,
         unplaced_a_006::creature_set_float_138(Ptr, f32)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(FLOAT_BITS)])
     .setup(|e, case| {
@@ -305,7 +305,7 @@ fn creature_set_float_138_quiets_snan_and_stores() {
 #[test]
 fn creature_word_14c_reads_field() {
     Diff::new(entry!(0x005f_9b30, unplaced_a_006::creature_word_14c(Ptr) -> u32))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .inputs(&[Input::Of(&[0, 1, 0x1234_5678, 0xffff_ffff])])
         .setup(|e, case| {
             let this = alloc_sentinel(e, 0x160);
@@ -319,7 +319,7 @@ fn creature_word_14c_reads_field() {
 #[test]
 fn creature_member_12c_adds_offset() {
     Diff::new(entry!(0x005f_9b70, unplaced_a_006::creature_member_12c(Ptr) -> Ptr))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .inputs(&[Input::Of(&[0x1000, 0x1234_5000, 0xffff_ff00])])
         .run()
         .assert_same();
@@ -335,7 +335,7 @@ fn creature_compare_checks_every_field_and_float_branch() {
     .family_with_doubles(&CRT)
     .family(&MAGIC)
     .family(&CELL_REFS)
-    .family(&AI)
+    .family_with_doubles(&AI)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
@@ -423,7 +423,7 @@ fn creature_compare_checks_every_field_and_float_branch() {
 #[test]
 fn set_word_14_writes_field() {
     Diff::new(entry!(0x0060_0ab0, unplaced_a_006::set_word_14(Ptr, u32)))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .inputs(&[Input::Of(&[0, 1, 0xdead_beef, 0xffff_ffff])])
         .setup(|e, case| {
             let this = alloc_sentinel(e, 0x20);
@@ -439,7 +439,7 @@ fn idle_array_destruct_sets_vtable_and_frees_base() {
         0x0060_0b90,
         unplaced_a_006::idle_array_destruct(Ptr<NiTArray>)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family_with_doubles(&DISPATCH)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
@@ -625,7 +625,7 @@ fn tesnpc_destruct_body_writes_vtables_and_tears_down_members() {
 #[test]
 fn member_at_1dc_adds_offset() {
     Diff::new(entry!(0x0060_2170, unplaced_a_006::member_at_1dc(Ptr) -> u32))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .inputs(&[Input::Of(&[0x1000, 0x1234_5000, 0xffff_ff00])])
         .run()
         .assert_same();
@@ -634,7 +634,7 @@ fn member_at_1dc_adds_offset() {
 #[test]
 fn topic_info_word_20_reads_u16() {
     Diff::new(entry!(0x0061_9a70, unplaced_a_006::topic_info_word_20(Ptr) -> u16))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .inputs(&[Input::Of(&[0, 1, 0x7fff, 0xbeef])])
         .setup(|e, case| {
             let this = alloc_sentinel(e, 0x30);
@@ -660,7 +660,7 @@ fn topic_reset_quest_infos_clears_matching_entries_only() {
         0x0061_9a90,
         unplaced_a_006::topic_reset_quest_infos(Ptr, u32)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&leaf::LEAVES)
     .family_with_doubles(&MAGIC)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -701,7 +701,7 @@ fn topic_info_flag_bit_2_tests_bit() {
         0x0061_9b20,
         unplaced_a_006::topic_info_flag_bit_2(Ptr) -> bool
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .inputs(&[Input::Of(&[0x00, 0x04, 0xfb, 0xff])])
     .setup(|e, case| {
         let this = alloc_sentinel(e, 0x30);
@@ -718,7 +718,7 @@ fn reset_all_topics_for_quest_walks_data_handler_list() {
         0x0061_9b60,
         unplaced_a_006::reset_all_topics_for_quest(u32)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&leaf::LEAVES)
     .family_with_doubles(&MAGIC)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -765,7 +765,7 @@ fn topic_has_quest_entry_handles_empty_flag_and_match() {
         0x0061_9bc0,
         unplaced_a_006::topic_has_quest_entry(Ptr, u32, u8) -> bool
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1])])
     .setup(|e, case| {
@@ -802,7 +802,7 @@ fn topic_find_entry_for_info_scans_entries_and_arrays() {
         0x0061_9c50,
         unplaced_a_006::topic_find_entry_for_info(Ptr, u32) -> u32
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
@@ -884,7 +884,7 @@ fn topic_flag_bit_0_tests_bit() {
         0x0061_9df0,
         unplaced_a_006::topic_flag_bit_0(Ptr) -> bool
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .inputs(&[Input::Of(&[0x00, 0x01, 0xfe, 0xff])])
     .setup(|e, case| {
         let this = alloc_sentinel(e, 0x30);
@@ -901,7 +901,7 @@ fn topic_quest_infos_matches_quest_and_null_guard() {
         0x0061_9f70,
         unplaced_a_006::topic_quest_infos(Ptr, u32) -> u32
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
@@ -943,7 +943,7 @@ fn topic_quest_infos_matches_quest_and_null_guard() {
 #[test]
 fn topic_index_infos_writes_low_indices_and_skips_nulls() {
     Diff::new(entry!(0x0061_9fe0, unplaced_a_006::topic_index_infos(Ptr)))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| match case.word(0) {
@@ -1089,7 +1089,7 @@ fn create_default_topics_populates_tables_and_honors_jg_seam() {
 #[test]
 fn clear_default_topics_nulls_only_topic_slots_across_eight_kinds() {
     Diff::new(entry!(0x0061_a270, unplaced_a_006::clear_default_topics()))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .setup(|e, _| {
             e.map(TOPIC_COUNTS, 8 * 4);
             e.map(TOPIC_ARRAYS, 8 * 4);
@@ -1121,7 +1121,7 @@ fn time64_wrapper_forwards_to_crt_time64() {
         0x0061_b9d0,
         unplaced_a_006::time64_wrapper(Ptr) -> u64
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family_with_doubles(&CRT)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -1176,7 +1176,7 @@ fn sort_topics_for_quest_filters_and_sorts_list() {
         0x0061_ba10,
         unplaced_a_006::sort_topics_for_quest(u32) -> bool
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&leaf::LEAVES)
     .family(&INTERFACE)
     .family(&SCRIPTS)
@@ -1229,7 +1229,7 @@ fn topic_sort_quest_entries_sorts_descending_with_null_quest() {
         0x0061_ba90,
         unplaced_a_006::topic_sort_quest_entries(Ptr) -> bool
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&leaf::LEAVES)
     .family(&INTERFACE)
     .family(&SCRIPTS)
@@ -1274,7 +1274,7 @@ fn form_kind_is_46_member_tests_byte() {
         0x0061_bbd0,
         unplaced_a_006::form_kind_is_46_member(Ptr, u8) -> bool
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .inputs(&[
         Input::Of(&[0x1000]),
         Input::Of(&[0x00, 0x45, 0x46, 0x47, 0xff]),
@@ -1289,7 +1289,7 @@ fn form_kind_is_46_tests_byte() {
         0x0061_bbf0,
         unplaced_a_006::form_kind_is_46(u8) -> bool
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .inputs(&[Input::Of(&[0x00, 0x45, 0x46, 0x47, 0xff])])
     .run()
     .assert_same();
@@ -1358,7 +1358,7 @@ fn large_array_insert_handles_grow_set_at_grow_and_shift() {
 #[test]
 fn topic_clear_text_runs_noop_and_assigns_empty_string() {
     Diff::new(entry!(0x0061_bcd0, unplaced_a_006::topic_clear_text(Ptr)))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family_with_doubles(&DISPATCH)
         .setup(|e, _| {
             let log = make_log(e);
@@ -1383,7 +1383,7 @@ fn large_array_destruct_restores_vtable_and_frees_base() {
         0x0061_bcf0,
         unplaced_a_006::large_array_destruct(Ptr<NiTLargeArray>)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family_with_doubles(&DISPATCH)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -1411,7 +1411,7 @@ fn large_array_set_at_covers_all_size_and_esize_transitions() {
         0x0061_bd20,
         unplaced_a_006::large_array_set_at(Ptr<NiTLargeArray>, u32, Ptr)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         let arr = build_large_array(e, &[0, 0x1111, 0x2222], 6, 2);
@@ -1468,7 +1468,7 @@ fn info_link_array_destruct_writes_vtable_and_clears() {
         0x0061_bf50,
         unplaced_a_006::info_link_array_destruct(Ptr)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family_with_doubles(&DISPATCH)
     .setup(|e, _| {
         let log = make_log(e);
@@ -1489,7 +1489,7 @@ fn large_array_deleting_destruct_respects_delete_bit() {
         0x0061_c090,
         unplaced_a_006::large_array_deleting_destruct(Ptr, u32) -> Ptr
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family_with_doubles(&DRAW_F)
     .family_with_doubles(&DISPATCH)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -1518,7 +1518,7 @@ fn large_primitive_array_deleting_destruct_respects_delete_bit() {
         0x0061_c0c0,
         unplaced_a_006::large_primitive_array_deleting_destruct(Ptr, u32) -> Ptr
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family_with_doubles(&DISPATCH)
     .family_with_doubles(&DRAW_F)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -1545,7 +1545,7 @@ fn topic_info_mark_said_respects_flag_bit_4() {
         0x0061_f220,
         unplaced_a_006::topic_info_mark_said(Ptr)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .inputs(&[Input::Of(&[0x00, 0x0f, 0x10, 0xff])])
     .setup(|e, case| {
         let log = make_log(e);
@@ -1571,7 +1571,7 @@ fn topic_info_flag_bit_4_tests_bit() {
         0x0061_f260,
         unplaced_a_006::topic_info_flag_bit_4(Ptr) -> bool
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .inputs(&[Input::Of(&[0x00, 0x10, 0xef, 0xff])])
     .setup(|e, case| {
         let this = alloc_sentinel(e, 0x30);
@@ -1588,7 +1588,7 @@ fn topic_info_clear_said_once_zeroes_byte_and_calls_vtable_4c() {
         0x0061_f280,
         unplaced_a_006::topic_info_clear_said_once(Ptr)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .setup(|e, _| {
         let log = make_log(e);
         let vt = alloc_sentinel(e, 0x60);
@@ -1612,7 +1612,7 @@ fn topic_info_difficulty_threshold_reads_all_five_settings_and_default() {
         0x0061_f2b0,
         unplaced_a_006::topic_info_difficulty_threshold(Ptr) -> u32
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&MULTIBOUND)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 0xffff_ffff])])
     .setup(|e, case| {
@@ -1641,7 +1641,7 @@ fn topic_info_set_word_20_writes_u16() {
         0x0061_f340,
         unplaced_a_006::topic_info_set_word_20(Ptr, u16)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .inputs(&[Input::Of(&[0, 1, 0x7fff, 0xbeef])])
     .setup(|e, case| {
         let this = alloc_sentinel(e, 0x30);
@@ -1659,7 +1659,7 @@ fn list_insert_ordered_covers_empty_dup_before_tail_and_guards() {
     ))
     .family(&SCENE)
     .family_with_doubles(&CRT)
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&leaf::LEAVES)
     .family_with_doubles(&AI)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
@@ -1718,7 +1718,7 @@ fn list_insert_ordered_covers_empty_dup_before_tail_and_guards() {
 #[test]
 fn u32_less_compares_unsigned() {
     Diff::new(entry!(0x0061_f420, unplaced_a_006::u32_less(u32, u32) -> bool))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .inputs(&[
             Input::Of(&[0, 1, 0x7fff_ffff, 0x8000_0000, u32::MAX]),
             Input::Of(&[0, 1, 0x7fff_ffff, 0x8000_0000, u32::MAX]),
@@ -1733,7 +1733,7 @@ fn topic_info_clear_responses_forwards_this() {
         0x0061_f440,
         unplaced_a_006::topic_info_clear_responses(Ptr)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .setup(|e, _| {
         let log = make_log(e);
         let this = alloc_sentinel(e, 0x10);
@@ -1753,7 +1753,7 @@ fn matrix3_set_entry_stores_quieted_float_at_row_col() {
         0x0064_2660,
         unplaced_a_006::matrix3_set_entry(Ptr, u32, u32, f32)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2]),

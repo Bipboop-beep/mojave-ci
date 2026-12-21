@@ -1140,7 +1140,7 @@ fn tes_object_refr_load_3d() {
         ])
         .goes_by_address(BATCH_NATIVES)
         .goes_by_address(&[0x0041_8460, 0x0042_2020, 0x0042_0ed0, 0x004f_8960])
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x004f_2640, 0x004f_24e0])
         .goes_by_address(BY_ADDRESS)

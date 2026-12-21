@@ -261,7 +261,7 @@ fn tes_data_handler_get_cell_by_editor_id_paths() {
     Diff::new(
         entry!(0x0046_1ae0, record_values::tes_data_handler_get_cell_by_editor_id(Ptr, Ptr) -> Ptr),
     )
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -357,7 +357,7 @@ fn bgsopencloseform_query_use_task_queue_paths() {
     Diff::new(
         entry!(0x0047_ab40, record_values::bgsopencloseform_query_use_task_queue(u32, u32) -> u8),
     )
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .with_paths(
         &[
             &[Arguments(&[Zero, Bits(1)])],
@@ -590,7 +590,7 @@ fn tes_form_invoke_first_node_paths() {
 
 #[test]
 fn bgs_talking_activator_activate_paths() {
-    Diff::new(entry!(0x004f_eeb0, record_values::bgs_talking_activator_activate(Ptr, Ptr, Ptr, u32, u32, u32) -> bool)).family(&FORMS).with_paths(&[&[Arguments(&[Zero, Bits(1), Zero, Sample(3), Sample(4), Sample(5)]), Region(8,0x10), Set32(Global(0x011d_ea3c),Zero), Set32(Member(8,0xc),Bits(1)), Set32(Global(0x0101_62c0),Sample(11)), Answer(0x005d_43c0, &[Sample(7)]), Answer(0x0042_e110, &[At(8)]), Answer(0x0040_3df0, &[Sample(10)]), Answer(0x0070_52f0, &[Sample(12)])], &[Arguments(&[Zero, At(1), At(2), Sample(3), Sample(4), Sample(5)]), Region(1,4), Region(18,0x10), Region(2,4), Region(19,4), Set32(Global(0x011d_ea3c),Zero), Set32(Member(18,0xc),At(19)), Slot(1,0xfc, &[Zero]), Answer(0x005d_43c0, &[Sample(14), Sample(17)]), Answer(0x0042_e060, &[Sample(15)]), Slot(1,0x48, &[Sample(16)]), Answer(0x0042_e110, &[At(18)]), Slot(2,0x100, &[Bits(1)]), Answer(0x0093_44a0, &[Bits(1), Sample(26)]), Answer(0x0041_ca90, &[Zero]), Slot(19,0x280, &[Sample(30)])], &[Arguments(&[At(0), At(1), At(2), Sample(3), Sample(4), Sample(5)]), Region(1,4), Region(18,0x10), Region(2,4), Region(0,0x94), Set32(Global(0x011d_ea3c),Bits(0x3432_0000)), Set32(Member(18,0xc),Bits(0x3443_0000)), Answer(0x005d_43c0, &[Sample(7), Sample(14), Sample(17)]), Answer(0x0042_e110, &[Zero, At(18)]), Slot(1,0xfc, &[Zero]), Answer(0x0042_e060, &[Sample(15)]), Slot(1,0x48, &[Sample(16)]), Slot(2,0x100, &[Bits(1)]), Answer(0x009c_8950, &[Sample(22)]), Answer(0x0070_9470, &[Sample(24)])], &[Arguments(&[At(0), At(1), At(2), Sample(3), Sample(4), Sample(5)]), Region(1,4), Region(2,4), Region(0,0x94), Set32(Global(0x011d_ea3c),Bits(0x3432_0000)), Answer(0x005d_43c0, &[Sample(7)]), Answer(0x0042_e110, &[Zero]), Slot(1,0xfc, &[Bits(0x80)]), Slot(2,0x100, &[Bits(1)]), Answer(0x009c_8950, &[Sample(22)]), Answer(0x0070_9470, &[Sample(24)])], &[Arguments(&[At(0), At(1), At(2), Sample(3), Sample(4), Sample(5)]), Region(1,4), Region(2,4), Region(0,0x94), Set32(Global(0x011d_ea3c),Bits(0x3432_0000)), Answer(0x005d_43c0, &[Sample(7)]), Answer(0x0042_e110, &[Zero]), Slot(1,0xfc, &[Bits(0x80)]), Slot(2,0x100, &[Zero]), Answer(0x0057_8950, &[Bits(0x3432_0000)]), Answer(0x009c_8950, &[Sample(22)]), Answer(0x0070_9470, &[Sample(24)])], &[Arguments(&[Bits(0x3430_0000), At(1), At(2), Sample(3), Sample(4), Sample(5)]), Region(1,4), Region(18,0x10), Region(2,4), Set32(Global(0x011d_ea3c),Bits(0x3432_0000)), Set32(Member(18,0xc),Zero), Answer(0x005d_43c0, &[Sample(7), Sample(14), Sample(17)]), Answer(0x0042_e110, &[Zero, At(18)]), Slot(1,0xfc, &[Zero]), Answer(0x0042_e060, &[Sample(15)]), Slot(1,0x48, &[Sample(16)]), Slot(2,0x100, &[Zero]), Answer(0x0057_8950, &[Bits(0x3432_0000)])], &[Arguments(&[Bits(0x3430_0000), At(1), At(2), Sample(3), Sample(4), Sample(5)]), Region(1,4), Region(18,0x10), Region(2,4), Region(19,4), Set32(Global(0x011d_ea3c),Bits(0xb432_0000)), Set32(Member(18,0xc),At(19)), Slot(1,0xfc, &[Zero]), Answer(0x005d_43c0, &[Sample(14), Sample(17)]), Answer(0x0042_e060, &[Sample(15)]), Slot(1,0x48, &[Sample(16)]), Answer(0x0042_e110, &[At(18)]), Slot(2,0x100, &[Zero]), Answer(0x0057_8950, &[Bits(0x3432_0000)]), Answer(0x0093_44a0, &[Zero]), Slot(19,0x280, &[Sample(30)])], &[Arguments(&[Bits(0x3430_0000), At(1), At(2), Sample(3), Sample(4), Sample(5)]), Region(1,4), Region(18,0x10), Region(2,4), Region(19,4), Set32(Global(0x011d_ea3c),Bits(0xb432_0000)), Set32(Member(18,0xc),At(19)), Slot(1,0xfc, &[Zero]), Answer(0x005d_43c0, &[Sample(14), Sample(17)]), Answer(0x0042_e060, &[Sample(15)]), Slot(1,0x48, &[Sample(16)]), Answer(0x0042_e110, &[At(18)]), Slot(2,0x100, &[Zero]), Answer(0x0057_8950, &[Bits(0x3432_0000)]), Answer(0x0093_44a0, &[Bits(0x0080_0000), Sample(26), Zero]), Answer(0x0041_ca90, &[Bits(0x1c)]), Slot(19,0x280, &[Sample(30)])], &[Arguments(&[Bits(0x3430_0000), At(1), At(2), Sample(3), Sample(4), Sample(5)]), Region(1,4), Region(18,0x10), Region(2,4), Region(19,4), Set32(Global(0x011d_ea3c),Bits(0xb432_0000)), Set32(Member(18,0xc),At(19)), Slot(1,0xfc, &[Zero]), Answer(0x005d_43c0, &[Sample(14), Sample(17)]), Answer(0x0042_e060, &[Sample(15)]), Slot(1,0x48, &[Sample(16)]), Answer(0x0042_e110, &[At(18)]), Slot(2,0x100, &[Zero]), Answer(0x0057_8950, &[Bits(0x3432_0000)]), Answer(0x0093_44a0, &[Bits(0x0080_0000), Sample(26), Bits(0x4000_0000)]), Answer(0x0041_ca90, &[Bits(0x1c)]), Answer(0x009e_e040, &[Zero]), Slot(19,0x280, &[Sample(30)])], &[Arguments(&[Bits(0x3430_0000), At(1), At(2), Sample(3), Sample(4), Sample(5)]), Region(1,4), Region(18,0x10), Region(2,4), Set32(Global(0x011d_ea3c),Bits(0xb432_0000)), Set32(Member(18,0xc),Bits(0x3443_0000)), Slot(1,0xfc, &[Zero]), Answer(0x005d_43c0, &[Sample(14), Sample(17)]), Answer(0x0042_e060, &[Sample(15)]), Slot(1,0x48, &[Sample(16)]), Answer(0x0042_e110, &[At(18)]), Slot(2,0x100, &[Zero]), Answer(0x0057_8950, &[Zero]), Answer(0x0093_44a0, &[Bits(0x0080_0000), Sample(26), Bits(0x4000_0000)]), Answer(0x0041_ca90, &[Bits(0x1c)]), Answer(0x009e_e040, &[Zero])]], true).run().assert_same();
+    Diff::new(entry!(0x004f_eeb0, record_values::bgs_talking_activator_activate(Ptr, Ptr, Ptr, u32, u32, u32) -> bool)).family_with_doubles(&FORMS).with_paths(&[&[Arguments(&[Zero, Bits(1), Zero, Sample(3), Sample(4), Sample(5)]), Region(8,0x10), Set32(Global(0x011d_ea3c),Zero), Set32(Member(8,0xc),Bits(1)), Set32(Global(0x0101_62c0),Sample(11)), Answer(0x005d_43c0, &[Sample(7)]), Answer(0x0042_e110, &[At(8)]), Answer(0x0040_3df0, &[Sample(10)]), Answer(0x0070_52f0, &[Sample(12)])], &[Arguments(&[Zero, At(1), At(2), Sample(3), Sample(4), Sample(5)]), Region(1,4), Region(18,0x10), Region(2,4), Region(19,4), Set32(Global(0x011d_ea3c),Zero), Set32(Member(18,0xc),At(19)), Slot(1,0xfc, &[Zero]), Answer(0x005d_43c0, &[Sample(14), Sample(17)]), Answer(0x0042_e060, &[Sample(15)]), Slot(1,0x48, &[Sample(16)]), Answer(0x0042_e110, &[At(18)]), Slot(2,0x100, &[Bits(1)]), Answer(0x0093_44a0, &[Bits(1), Sample(26)]), Answer(0x0041_ca90, &[Zero]), Slot(19,0x280, &[Sample(30)])], &[Arguments(&[At(0), At(1), At(2), Sample(3), Sample(4), Sample(5)]), Region(1,4), Region(18,0x10), Region(2,4), Region(0,0x94), Set32(Global(0x011d_ea3c),Bits(0x3432_0000)), Set32(Member(18,0xc),Bits(0x3443_0000)), Answer(0x005d_43c0, &[Sample(7), Sample(14), Sample(17)]), Answer(0x0042_e110, &[Zero, At(18)]), Slot(1,0xfc, &[Zero]), Answer(0x0042_e060, &[Sample(15)]), Slot(1,0x48, &[Sample(16)]), Slot(2,0x100, &[Bits(1)]), Answer(0x009c_8950, &[Sample(22)]), Answer(0x0070_9470, &[Sample(24)])], &[Arguments(&[At(0), At(1), At(2), Sample(3), Sample(4), Sample(5)]), Region(1,4), Region(2,4), Region(0,0x94), Set32(Global(0x011d_ea3c),Bits(0x3432_0000)), Answer(0x005d_43c0, &[Sample(7)]), Answer(0x0042_e110, &[Zero]), Slot(1,0xfc, &[Bits(0x80)]), Slot(2,0x100, &[Bits(1)]), Answer(0x009c_8950, &[Sample(22)]), Answer(0x0070_9470, &[Sample(24)])], &[Arguments(&[At(0), At(1), At(2), Sample(3), Sample(4), Sample(5)]), Region(1,4), Region(2,4), Region(0,0x94), Set32(Global(0x011d_ea3c),Bits(0x3432_0000)), Answer(0x005d_43c0, &[Sample(7)]), Answer(0x0042_e110, &[Zero]), Slot(1,0xfc, &[Bits(0x80)]), Slot(2,0x100, &[Zero]), Answer(0x0057_8950, &[Bits(0x3432_0000)]), Answer(0x009c_8950, &[Sample(22)]), Answer(0x0070_9470, &[Sample(24)])], &[Arguments(&[Bits(0x3430_0000), At(1), At(2), Sample(3), Sample(4), Sample(5)]), Region(1,4), Region(18,0x10), Region(2,4), Set32(Global(0x011d_ea3c),Bits(0x3432_0000)), Set32(Member(18,0xc),Zero), Answer(0x005d_43c0, &[Sample(7), Sample(14), Sample(17)]), Answer(0x0042_e110, &[Zero, At(18)]), Slot(1,0xfc, &[Zero]), Answer(0x0042_e060, &[Sample(15)]), Slot(1,0x48, &[Sample(16)]), Slot(2,0x100, &[Zero]), Answer(0x0057_8950, &[Bits(0x3432_0000)])], &[Arguments(&[Bits(0x3430_0000), At(1), At(2), Sample(3), Sample(4), Sample(5)]), Region(1,4), Region(18,0x10), Region(2,4), Region(19,4), Set32(Global(0x011d_ea3c),Bits(0xb432_0000)), Set32(Member(18,0xc),At(19)), Slot(1,0xfc, &[Zero]), Answer(0x005d_43c0, &[Sample(14), Sample(17)]), Answer(0x0042_e060, &[Sample(15)]), Slot(1,0x48, &[Sample(16)]), Answer(0x0042_e110, &[At(18)]), Slot(2,0x100, &[Zero]), Answer(0x0057_8950, &[Bits(0x3432_0000)]), Answer(0x0093_44a0, &[Zero]), Slot(19,0x280, &[Sample(30)])], &[Arguments(&[Bits(0x3430_0000), At(1), At(2), Sample(3), Sample(4), Sample(5)]), Region(1,4), Region(18,0x10), Region(2,4), Region(19,4), Set32(Global(0x011d_ea3c),Bits(0xb432_0000)), Set32(Member(18,0xc),At(19)), Slot(1,0xfc, &[Zero]), Answer(0x005d_43c0, &[Sample(14), Sample(17)]), Answer(0x0042_e060, &[Sample(15)]), Slot(1,0x48, &[Sample(16)]), Answer(0x0042_e110, &[At(18)]), Slot(2,0x100, &[Zero]), Answer(0x0057_8950, &[Bits(0x3432_0000)]), Answer(0x0093_44a0, &[Bits(0x0080_0000), Sample(26), Zero]), Answer(0x0041_ca90, &[Bits(0x1c)]), Slot(19,0x280, &[Sample(30)])], &[Arguments(&[Bits(0x3430_0000), At(1), At(2), Sample(3), Sample(4), Sample(5)]), Region(1,4), Region(18,0x10), Region(2,4), Region(19,4), Set32(Global(0x011d_ea3c),Bits(0xb432_0000)), Set32(Member(18,0xc),At(19)), Slot(1,0xfc, &[Zero]), Answer(0x005d_43c0, &[Sample(14), Sample(17)]), Answer(0x0042_e060, &[Sample(15)]), Slot(1,0x48, &[Sample(16)]), Answer(0x0042_e110, &[At(18)]), Slot(2,0x100, &[Zero]), Answer(0x0057_8950, &[Bits(0x3432_0000)]), Answer(0x0093_44a0, &[Bits(0x0080_0000), Sample(26), Bits(0x4000_0000)]), Answer(0x0041_ca90, &[Bits(0x1c)]), Answer(0x009e_e040, &[Zero]), Slot(19,0x280, &[Sample(30)])], &[Arguments(&[Bits(0x3430_0000), At(1), At(2), Sample(3), Sample(4), Sample(5)]), Region(1,4), Region(18,0x10), Region(2,4), Set32(Global(0x011d_ea3c),Bits(0xb432_0000)), Set32(Member(18,0xc),Bits(0x3443_0000)), Slot(1,0xfc, &[Zero]), Answer(0x005d_43c0, &[Sample(14), Sample(17)]), Answer(0x0042_e060, &[Sample(15)]), Slot(1,0x48, &[Sample(16)]), Answer(0x0042_e110, &[At(18)]), Slot(2,0x100, &[Zero]), Answer(0x0057_8950, &[Zero]), Answer(0x0093_44a0, &[Bits(0x0080_0000), Sample(26), Bits(0x4000_0000)]), Answer(0x0041_ca90, &[Bits(0x1c)]), Answer(0x009e_e040, &[Zero])]], true).run().assert_same();
 }
 
 #[test]
@@ -1071,7 +1071,7 @@ fn bgsperk_invoke_entry_rank_paths() {
         0x005e_b980,
         record_values::bgsperk_invoke_entry_rank(Ptr, u32, u8, u8)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -1150,7 +1150,7 @@ fn tessaveloadgame_initialize_slot_paths() {
         0x0086_3a60,
         record_values::tessaveloadgame_initialize_slot(Ptr, u8, u32)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .with_paths(
         &[
             &[
@@ -1186,7 +1186,7 @@ fn tessaveloadgame_initialize_slot_paths() {
 #[test]
 fn tessaveloadgame_get_slot_paths() {
     Diff::new(entry!(0x0086_3b40, record_values::tessaveloadgame_get_slot(Ptr, u8, Ptr) -> bool))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .with_paths(
             &[
                 &[
@@ -1441,7 +1441,7 @@ fn tesdatahandler_call_member_array_size_paths() {
         0x0046_2fb0,
         record_values::tesdatahandler_call_member_array_size(Ptr)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -1907,7 +1907,7 @@ fn tescontainer_query_absolute_value_paths() {
 #[test]
 fn tescontainer_test_offset_paths() {
     Diff::new(entry!(0x0048_1eb0, record_values::tescontainer_test_offset(Ptr, u32) -> bool))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&LEAVES)
         .with_paths(
             &[
@@ -1989,7 +1989,7 @@ fn tescontainer_update_paths() {
         0x0048_2040,
         record_values::tescontainer_update(Ptr, i32)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -2030,7 +2030,7 @@ fn tescontainer_update_paths() {
 #[test]
 fn tes_container_get_object_count_paths() {
     Diff::new(entry!(0x0048_2a90, record_values::tes_container_get_object_count(Ptr, u32) -> i32))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&LEAVES)
         .with_paths(
             &[
@@ -2106,7 +2106,7 @@ fn tes_model_list_compare_component_paths() {
     Diff::new(
         entry!(0x0048_9e40, record_values::tes_model_list_compare_component(Ptr, u32) -> bool),
     )
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -2527,7 +2527,7 @@ fn tes_model_texture_swap_get_tex_swap_paths() {
     Diff::new(
         entry!(0x0048_ad70, record_values::tes_model_texture_swap_get_tex_swap(Ptr, i32) -> u32),
     )
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -2733,7 +2733,7 @@ fn tes_reaction_form_compare_component_paths() {
     Diff::new(
         entry!(0x0048_be40, record_values::tes_reaction_form_compare_component(Ptr, u32) -> bool),
     )
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -2854,7 +2854,7 @@ fn tesreactionform_invoke_frame_bytes_paths() {
         0x0048_c9d0,
         record_values::tesreactionform_invoke_frame_bytes(Ptr, Ptr)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -3040,7 +3040,7 @@ fn update_free_node_paths() {
 #[test]
 fn tes_read_global_paths() {
     Diff::new(entry!(0x004a_9050, record_values::tes_read_global() -> i32))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&LEAVES)
         .with_paths(
             &[
@@ -3105,7 +3105,7 @@ fn tes_read_global_paths() {
 #[test]
 fn get_limit_paths() {
     Diff::new(entry!(0x004b_10d0, record_values::get_limit(i32) -> u32))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .with_paths(
             &[
                 &[Arguments(&[Bits(0x4000_0000)])],
@@ -3249,7 +3249,7 @@ fn tes_form_start_form_paths() {
 #[test]
 fn test_first_node_paths() {
     Diff::new(entry!(0x004f_a390, record_values::test_first_node(Ptr, u32) -> bool))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&LEAVES)
         .with_paths(
             &[
@@ -3686,13 +3686,13 @@ fn tes_ammo_build_menu_string_paths() {
 
 #[test]
 fn tes_furniture_get_marker_target_offset_paths() {
-    Diff::new(entry!(0x0050_9920, record_values::tes_furniture_get_marker_target_offset(Ptr, Ptr, u32, f32) -> Ptr)).family(&FORMS).with_paths(&[&[Arguments(&[Sample(0), At(1), Bits(0x2ffe_7500), Sample(3)]), Region(1,0xc), Set32(Global(0x011f_426c),Sample(4)), Set32(Global(0x011f_4270),Sample(5)), Set32(Global(0x011f_4274),Sample(6))], &[Arguments(&[Sample(0), At(1), Zero, Sample(3)]), Region(1,0xc), Set32(Global(0x011f_426c),Sample(4)), Set32(Global(0x011f_4270),Sample(5)), Set32(Global(0x011f_4274),Sample(6))], &[Arguments(&[Sample(0), At(1), Bits(1), Sample(3)]), Region(8,4), Region(11,4), Region(14,4), Region(1,0xc), Set32(Global(0x011f_426c),Sample(4)), Set32(Global(0x011f_4270),Sample(5)), Set32(Global(0x011f_4274),Sample(6)), Set32(Global(0x0118_9fa0),Sample(7)), Set32(Global(0x0118_9fa4),Sample(10)), Set32(Global(0x0118_9fa8),Sample(13)), Set32(Global(0x0101_2070),Sample(16)), Set32(Global(0x0101_2074),Sample(17)), Answer(0x0040_3e20, &[At(8), At(11), At(14)])]], true).run().assert_same();
+    Diff::new(entry!(0x0050_9920, record_values::tes_furniture_get_marker_target_offset(Ptr, Ptr, u32, f32) -> Ptr)).family_with_doubles(&FORMS).with_paths(&[&[Arguments(&[Sample(0), At(1), Bits(0x2ffe_7500), Sample(3)]), Region(1,0xc), Set32(Global(0x011f_426c),Sample(4)), Set32(Global(0x011f_4270),Sample(5)), Set32(Global(0x011f_4274),Sample(6))], &[Arguments(&[Sample(0), At(1), Zero, Sample(3)]), Region(1,0xc), Set32(Global(0x011f_426c),Sample(4)), Set32(Global(0x011f_4270),Sample(5)), Set32(Global(0x011f_4274),Sample(6))], &[Arguments(&[Sample(0), At(1), Bits(1), Sample(3)]), Region(8,4), Region(11,4), Region(14,4), Region(1,0xc), Set32(Global(0x011f_426c),Sample(4)), Set32(Global(0x011f_4270),Sample(5)), Set32(Global(0x011f_4274),Sample(6)), Set32(Global(0x0118_9fa0),Sample(7)), Set32(Global(0x0118_9fa4),Sample(10)), Set32(Global(0x0118_9fa8),Sample(13)), Set32(Global(0x0101_2070),Sample(16)), Set32(Global(0x0101_2074),Sample(17)), Answer(0x0040_3e20, &[At(8), At(11), At(14)])]], true).run().assert_same();
 }
 
 #[test]
 fn query_limit_paths() {
     Diff::new(entry!(0x0050_99c0, record_values::query_limit(Ptr, u32) -> f32))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .with_paths(
             &[
                 &[Arguments(&[Sample(0), Bits(0x0ffe_7480)])],
@@ -3862,7 +3862,7 @@ fn tesweather_invoke_operator_delete_paths() {
         0x0058_1f50,
         record_values::tesweather_invoke_operator_delete(Ptr)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -3901,7 +3901,7 @@ fn tesweatherlist_invoke_operator_delete_paths() {
         0x0058_2780,
         record_values::tesweatherlist_invoke_operator_delete(Ptr)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -4251,7 +4251,7 @@ fn bgslistform_start_form_paths() {
 #[test]
 fn bgs_list_form_get_item_index_paths() {
     Diff::new(entry!(0x0058_ff60, record_values::bgs_list_form_get_item_index(Ptr, u32) -> i32))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&LEAVES)
         .with_paths(
             &[
@@ -4855,7 +4855,7 @@ fn tesloadscreen_invoke_operator_delete_paths() {
         0x005a_6e50,
         record_values::tesloadscreen_invoke_operator_delete(Ptr)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -4924,7 +4924,7 @@ fn tesloadscreen_invoke_operator_delete_paths() {
 #[test]
 fn tessound_query_sound_list_paths() {
     Diff::new(entry!(0x005e_3570, record_values::tessound_query_sound_list(u32) -> u32))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&LEAVES)
         .with_paths(
             &[
@@ -5230,7 +5230,7 @@ fn bgsquestobjective_update_target_list_paths() {
         0x005e_c210,
         record_values::bgsquestobjective_update_target_list(Ptr, u32)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -5420,7 +5420,7 @@ fn tes_condition_update_frame_bytes_paths() {
         0x005e_c500,
         record_values::tes_condition_update_frame_bytes(Ptr, u32)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .family(&LEAVES)
     .with_paths(
         &[
@@ -5478,7 +5478,7 @@ fn tes_condition_update_frame_bytes_paths() {
 #[test]
 fn get_offset_paths() {
     Diff::new(entry!(0x005f_65d0, record_values::get_offset(Ptr, Ptr) -> bool))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .with_paths(
             &[
                 &[
@@ -6248,7 +6248,7 @@ fn tesnpc_initialize_step_paths() {
         0x0060_be50,
         record_values::tesnpc_initialize_step(u32, u32, u32)
     ))
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .with_paths(
         &[
             &[Arguments(&[Bits(0xffff_fb80), Bits(0xffff_fb80), Zero])],
@@ -6267,7 +6267,7 @@ fn tesnpc_initialize_step_paths() {
 #[test]
 fn query_stage_list_paths() {
     Diff::new(entry!(0x0060_db40, record_values::query_stage_list(Ptr, u8) -> u32))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&LEAVES)
         .with_paths(
             &[
@@ -6317,7 +6317,7 @@ fn query_stage_list_paths() {
 #[test]
 fn query_stage_list_2_paths() {
     Diff::new(entry!(0x0060_f1a0, record_values::query_stage_list_2(Ptr, u32) -> u8))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&LEAVES)
         .with_paths(
             &[
@@ -6360,7 +6360,7 @@ fn query_stage_list_2_paths() {
 #[test]
 fn tes_topic_get_topic_paths() {
     Diff::new(entry!(0x0061_a2d0, record_values::tes_topic_get_topic(u32, i32) -> Ptr))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .with_paths(
             &[
                 &[Arguments(&[Zero, Bits(0x8000_0001)])],
@@ -6389,7 +6389,7 @@ fn tes_topic_create_dialogue_item_paths() {
 #[test]
 fn globalfunc_get_language_names_paths() {
     Diff::new(entry!(0x004b_7650, record_values::globalfunc_get_language_names(i32) -> u32))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .with_paths(
             &[&[Arguments(&[Bits(1)]), Set32(Global(0x0118_8f88), Sample(1))]],
             false,
@@ -6401,7 +6401,7 @@ fn globalfunc_get_language_names_paths() {
 #[test]
 fn tesnpc_get_record_paths() {
     Diff::new(entry!(0x0060_5d40, record_values::tesnpc_get_record(u32) -> u32))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .with_paths(
             &[&[Arguments(&[Bits(1)]), Set32(Global(0x0119_9fc8), Sample(1))]],
             false,
@@ -6413,7 +6413,7 @@ fn tesnpc_get_record_paths() {
 #[test]
 fn update_offset_paths() {
     Diff::new(entry!(0x004b_c280, record_values::update_offset(Ptr, Ptr)))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .with_paths(
             &[&[
                 Arguments(&[At(0), At(1)]),
@@ -6447,7 +6447,7 @@ fn collection_fixture(e: &mut Engine, count: u32) -> u32 {
 fn setting_list_add() {
     use engine_core::prelude::*;
     Diff::new(entry!(0x0044_f770, record_values::add_setting(Ptr, u32)))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&LEAVES)
         .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0])
         .local_at(0x005a_e3d0, 1, 4)
@@ -6471,7 +6471,7 @@ fn setting_list_add() {
 #[test]
 fn setting_list_viewer_strings() {
     Diff::new(entry!(0x0044_f890,record_values::setting_viewer_strings(Ptr,u32)->i32))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&LEAVES)
         .goes_by_address(&[0x00c3_3280, 0x0040_4eb0, 0x0040_4ee0])
         .inputs(&[Input::Of(&[1, 2, 4]), Input::Word])

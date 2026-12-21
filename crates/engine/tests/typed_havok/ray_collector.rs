@@ -7,7 +7,7 @@ trait CollectorCases {
 }
 impl CollectorCases for Diff {
     fn collector_cases(self, deleting: bool) -> Self {
-        self.family(&HAVOK)
+        self.family_with_doubles(&HAVOK)
             .goes_by_address(&[
                 0x004a_3b30,
                 0x004a_3d00,
@@ -79,7 +79,7 @@ fn configure_layer() {
         0x0062_a3b0,
         ray_collector::configure_layer(Ptr, i32, Ptr)
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .inputs(&[
         Input::Of(&[u32::MAX, 0x22, 0x23, 0x27]),
         Input::Of(&[0, 31, 32, 63, 64, 0x183]),
@@ -105,7 +105,7 @@ fn store_layer_mask() {
         0x0062_a430,
         ray_collector::store_layer_mask(i32, u32, u32)
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .inputs(&[Input::Of(&[u32::MAX, 0, 0x22, 0x23, 0x27])])
     .setup(|e, c| {
         e.map(0x0126_7000, 8192);
@@ -146,7 +146,7 @@ fn construct_collector() {
 #[test]
 fn construct_query() {
     Diff::new(entry!(0x0062_a190,ray_collector::construct_query(Ptr,u32,u32)->Ptr))
-        .family(&HAVOK)
+        .family_with_doubles(&HAVOK)
         .family(&engine_typed::cell_refs::CELL_REFS)
         .goes_by_address(&[0x008c_71b0, 0x0093_1ed0])
         .family(&engine_core::typed::leaf::LEAVES)

@@ -56,7 +56,7 @@ pub trait InWorld {
 
 impl InWorld for Diff {
     fn in_world(self, at: u32, args: &'static [Arg]) -> Diff {
-        self.family(&engine_typed::ai::AI)
+        self.family_with_doubles(&engine_typed::ai::AI)
             .goes_by_address(GOES_BY_ADDRESS)
             .inputs(&[Input::Of(&SEEDS)])
             .setup(move |e, case| build(e, case.word(0), at, args))

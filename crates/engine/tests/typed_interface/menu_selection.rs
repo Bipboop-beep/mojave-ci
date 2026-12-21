@@ -7396,7 +7396,7 @@ mod option_callbacks {
     #[test]
     fn options_mode_08() {
         Diff::new(entry!(0x007d_0d40, menu_selection::options_mode_08()))
-            .family(&INTERFACE)
+            .family_with_doubles(&INTERFACE)
             .goes_by_address(&[0x0070_0320])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(select)
@@ -7407,7 +7407,7 @@ mod option_callbacks {
     #[test]
     fn options_mode_10() {
         Diff::new(entry!(0x007d_0d70, menu_selection::options_mode_10()))
-            .family(&INTERFACE)
+            .family_with_doubles(&INTERFACE)
             .goes_by_address(&[0x0070_0320])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(select)
@@ -7418,7 +7418,7 @@ mod option_callbacks {
     #[test]
     fn options_mode_20() {
         Diff::new(entry!(0x007d_0dc0, menu_selection::options_mode_20()))
-            .family(&INTERFACE)
+            .family_with_doubles(&INTERFACE)
             .goes_by_address(&[0x0070_0320])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(select)
@@ -7429,7 +7429,7 @@ mod option_callbacks {
     #[test]
     fn options_mode_40() {
         Diff::new(entry!(0x007d_0df0, menu_selection::options_mode_40()))
-            .family(&INTERFACE)
+            .family_with_doubles(&INTERFACE)
             .goes_by_address(&[0x0070_0320])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(select)
@@ -7440,7 +7440,7 @@ mod option_callbacks {
     #[test]
     fn range_7568() {
         Diff::new(entry!(0x007d_20f0, menu_selection::range_7568(Ptr)))
-            .family(&INTERFACE)
+            .family_with_doubles(&INTERFACE)
             .goes_by_address(&[MENU_FLAGS_TEST, FLOAT_SLOT, SLIDER_STEP, FLOAT_TO_INT])
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 3, 8, u32::MAX])])
@@ -7451,7 +7451,7 @@ mod option_callbacks {
     #[test]
     fn range_7740() {
         Diff::new(entry!(0x007d_2250, menu_selection::range_7740(Ptr)))
-            .family(&INTERFACE)
+            .family_with_doubles(&INTERFACE)
             .goes_by_address(&[MENU_FLAGS_TEST, FLOAT_SLOT, SLIDER_STEP, FLOAT_TO_INT])
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 3, 8, u32::MAX])])
@@ -7462,7 +7462,7 @@ mod option_callbacks {
     #[test]
     fn range_7598() {
         Diff::new(entry!(0x007d_23b0, menu_selection::range_7598(Ptr)))
-            .family(&INTERFACE)
+            .family_with_doubles(&INTERFACE)
             .goes_by_address(&[MENU_FLAGS_TEST, FLOAT_SLOT, SLIDER_STEP, FLOAT_TO_INT])
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 3, 8, u32::MAX])])
@@ -7473,7 +7473,7 @@ mod option_callbacks {
     #[test]
     fn volume_6e14() {
         Diff::new(entry!(0x007d_2790, menu_selection::volume_6e14(Ptr)))
-            .family(&INTERFACE)
+            .family_with_doubles(&INTERFACE)
             .goes_by_address(&[
                 MENU_FLAGS_TEST,
                 FLOAT_SLOT,
@@ -7494,7 +7494,7 @@ mod option_callbacks {
     #[test]
     fn volume_6e20() {
         Diff::new(entry!(0x007d_28b0, menu_selection::volume_6e20(Ptr)))
-            .family(&INTERFACE)
+            .family_with_doubles(&INTERFACE)
             .goes_by_address(&[
                 MENU_FLAGS_TEST,
                 FLOAT_SLOT,
@@ -7515,7 +7515,7 @@ mod option_callbacks {
     #[test]
     fn volume_6e44() {
         Diff::new(entry!(0x007d_29d0, menu_selection::volume_6e44(Ptr)))
-            .family(&INTERFACE)
+            .family_with_doubles(&INTERFACE)
             .goes_by_address(&[
                 MENU_FLAGS_TEST,
                 FLOAT_SLOT,
@@ -7536,7 +7536,7 @@ mod option_callbacks {
     #[test]
     fn volume_6e2c() {
         Diff::new(entry!(0x007d_2af0, menu_selection::volume_6e2c(Ptr)))
-            .family(&INTERFACE)
+            .family_with_doubles(&INTERFACE)
             .goes_by_address(&[
                 MENU_FLAGS_TEST,
                 FLOAT_SLOT,
@@ -7557,7 +7557,7 @@ mod option_callbacks {
     #[test]
     fn volume_6e38() {
         Diff::new(entry!(0x007d_2c10, menu_selection::volume_6e38(Ptr)))
-            .family(&INTERFACE)
+            .family_with_doubles(&INTERFACE)
             .goes_by_address(&[
                 MENU_FLAGS_TEST,
                 FLOAT_SLOT,
@@ -7578,7 +7578,7 @@ mod option_callbacks {
     #[test]
     fn radio_volume() {
         Diff::new(entry!(0x007d_2d30, menu_selection::radio_volume(Ptr)))
-            .family(&INTERFACE)
+            .family_with_doubles(&INTERFACE)
             .goes_by_address(&[
                 MENU_FLAGS_TEST,
                 FLOAT_SLOT,

@@ -188,7 +188,7 @@ trait LosDiffExt {
 
 impl LosDiffExt for Diff {
     fn los_families(self) -> Diff {
-        self.family(&AI)
+        self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(EXTERNAL_NATIVES)
     }

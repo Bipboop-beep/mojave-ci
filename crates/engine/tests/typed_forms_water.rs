@@ -464,15 +464,15 @@ trait Water {
 
 impl Water for Diff {
     fn water(self) -> Diff {
-        self.family(&FORMS)
+        self.family_with_doubles(&FORMS)
             .family(&LEAVES)
             .family(&CRT)
             .family(&DRAW_F)
             .family(&SCENE)
-            .family(&DISPATCH)
+            .family_with_doubles(&DISPATCH)
             .family(&EXTRA_DATA)
             .family(&ANIMATION)
-            .family(&AI)
+            .family_with_doubles(&AI)
             .family(&SAVE)
             .ignore_calls(IN_PLACE)
     }

@@ -152,7 +152,7 @@ fn insert_keeps_the_list_in_order() {
         effect::bs_simple_list_active_effect_insert(Ptr, u32, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .goes_by_address(&[0x0040_1000, 0x0047_0440])
     .inputs(&[Input::Of(&[0, 5, 15, 25]), Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -201,7 +201,7 @@ fn copy_makes_a_new_effect_and_copies_its_data() {
         0x0080_3fe0,
         effect::active_effect_copy(Ptr<effect::ActiveEffect>) -> u32
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .goes_by_address(&[0x0040_1000])
     .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0])
     .goes_by_address(&[0x0040_3e60])
@@ -243,7 +243,7 @@ fn copy_data_copies_the_state_and_quiets_float_nans() {
         0x0080_4090,
         effect::active_effect_copy_data(Ptr<effect::ActiveEffect>, Ptr<effect::ActiveEffect>)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .inputs(&[Input::Of(&[0]), Input::Of(&[0])])
     .setup(|e, _| {
         world(e);
@@ -270,7 +270,7 @@ fn finalize_reevaluates_only_when_allowed() {
         0x0080_4160,
         effect::active_effect_finalize(Ptr<effect::ActiveEffect>)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x007d_f210, 0x0080_41a0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -293,7 +293,7 @@ fn dispel_marks_done_and_updates_when_asked() {
         0x0080_4210,
         effect::active_effect_dispel(Ptr<effect::ActiveEffect>, bool)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x007d_f210, 0x0080_41a0])
     .inputs(&[Input::Flag])
@@ -319,7 +319,7 @@ fn find_blocking_effect_checks_the_target_and_the_spells() {
         effect::fn_00804250(Ptr<effect::ActiveEffect>) -> bool
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0083_3c20])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
@@ -372,7 +372,7 @@ fn re_evaluate_needs_a_boundary_unless_forced() {
         effect::fn_008043f0(Ptr<effect::ActiveEffect>, f32, bool)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x007d_f210, 0x0080_41a0])
     .inputs(&[
@@ -429,7 +429,7 @@ fn update_advances_starts_and_finishes_the_effect() {
         effect::fn_00804560(Ptr<effect::ActiveEffect>, f32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x004f_d3e0,
@@ -564,7 +564,7 @@ fn flag_test_reads_the_effect_flags() {
         0x0080_4b60,
         effect::fn_00804b60(Ptr<effect::ActiveEffect>) -> bool
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -583,7 +583,7 @@ fn any_flag_tests_the_mask() {
         0x0080_4b80,
         effect::fn_00804b80(Ptr<effect::ActiveEffect>, u32) -> bool
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .inputs(&[
         Input::Of(&[0, 0x160, 0xffff_ffff]),
         Input::Of(&[0, 1, 0x40, 0x81, 0xffff_ffff]),
@@ -604,7 +604,7 @@ fn clear_flags_clears_the_mask() {
         0x0080_4ba0,
         effect::fn_00804ba0(Ptr<effect::ActiveEffect>, u32)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .inputs(&[
         Input::Of(&[0, 0x160, 0xffff_ffff]),
         Input::Of(&[0, 1, 0x140, 0xffff_ffff]),
@@ -622,7 +622,7 @@ fn clear_flags_clears_the_mask() {
 #[test]
 fn spell_type_1_4_and_10_have_no_duration() {
     Diff::new(entry!(0x0080_4b30, effect::fn_00804b30(i32) -> bool))
-        .family(&magic::MAGIC)
+        .family_with_doubles(&magic::MAGIC)
         .inputs(&[Input::Word])
         .run()
         .assert_same();
@@ -634,7 +634,7 @@ fn set_magnitude_quiets_a_signalling_nan() {
         0x0080_4cb0,
         effect::fn_00804cb0(Ptr<effect::ActiveEffect>, f32)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .inputs(&[Input::Of(&[0]), Input::F32])
     .setup(|e, c| {
         world(e);
@@ -653,7 +653,7 @@ fn adjust_effectiveness_scales_or_clamps_the_magnitude() {
         0x0080_4bc0,
         effect::active_effect_adjust_effectiveness(Ptr<effect::ActiveEffect>, f32)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0049_5460, 0x0069_3d50, 0x007d_f1f0, 0x0082_5c00])
     .goes_by_address(&[SETTING_FLAG])
@@ -700,7 +700,7 @@ fn check_deleted_caster_clears_only_its_own_caster() {
         0x0080_6200,
         effect::active_effect_check_deleted_caster(Ptr<effect::ActiveEffect>, u32) -> bool
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world(e);
@@ -721,7 +721,7 @@ fn set_flags_calls_the_flag_setter_twice() {
         0x0080_5650,
         effect::fn_00805650(Ptr<effect::ActiveEffect>)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         world(e);
@@ -1022,7 +1022,7 @@ fn get_save_size_counts_the_hit_effects() {
         0x0080_4f80,
         effect::active_effect_get_save_size(Ptr<effect::ActiveEffect>, u32) -> u16
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[super::SAVE_VERSION])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
@@ -1064,7 +1064,7 @@ fn save_game_writes_the_effect_and_its_hit_effects() {
         0x0080_50d0,
         effect::active_effect_save_game(Ptr<effect::ActiveEffect>, u32)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0082_5c00, 0x00ec_43fb])
     .goes_by_address(&[super::SAVE_VERSION])
@@ -1099,7 +1099,7 @@ fn load_game_reads_the_effect_and_its_hit_effects() {
         effect::active_effect_load_game(Ptr<effect::ActiveEffect>, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0047_0440, 0x00aa_13e0])
     .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
@@ -1143,7 +1143,7 @@ fn init_load_game_turns_ids_into_objects() {
         0x0080_5670,
         effect::active_effect_init_load_game(Ptr<effect::ActiveEffect>, u32)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0048_39c0])
     .goes_by_address(&[super::SAVE_VERSION])
@@ -1183,7 +1183,7 @@ fn finish_init_load_game_adds_temp_effects_and_restarts_the_sound() {
         0x0080_5760,
         effect::active_effect_finish_init_load_game(Ptr<effect::ActiveEffect>, u32)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x004f_d3e0, 0x007d_f1d0, 0x0097_3fd0])
     .goes_by_address(&[super::SAVE_VERSION])
@@ -1220,7 +1220,7 @@ fn one_effect_size_counts_its_own() {
         0x0080_5810,
         effect::fn_00805810(Ptr<effect::ActiveEffect>, u32) -> u16
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .goes_by_address(&[super::SAVE_VERSION])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0])])
     .setup(|e, c| {
@@ -1242,7 +1242,7 @@ fn save_active_effect_writes_its_size_id_and_index() {
         0x0080_5880,
         effect::active_effect_save_active_effect(Ptr<effect::ActiveEffect>, u32)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[super::SAVE_VERSION])
     .goes_by_address(&[0x0085_79b0])
@@ -1271,7 +1271,7 @@ fn load_active_effect_makes_it_or_skips_it() {
         0x0080_5920,
         effect::active_effect_load_active_effect(u32) -> u32
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[super::SAVE_VERSION])
     .goes_by_address(&[0x0085_7bd0])
@@ -1305,7 +1305,7 @@ fn list_size_counts_the_effects() {
         0x0080_5a00,
         effect::fn_00805a00(u32, u32) -> u16
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0048_39c0, 0x004f_d3e0])
     .goes_by_address(&[super::SAVE_VERSION])
@@ -1331,7 +1331,7 @@ fn list_size_counts_the_effects() {
 #[test]
 fn save_effect_list_writes_a_block_and_a_count() {
     Diff::new(entry!(0x0080_5b40, effect::fn_00805b40(u32, u32)))
-        .family(&magic::MAGIC)
+        .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x004f_d3e0, 0x0082_5c00])
         .goes_by_address(&[super::SAVE_VERSION])
@@ -1354,7 +1354,7 @@ fn save_effect_list_writes_a_block_and_a_count() {
 #[test]
 fn load_effect_list_reverts_then_inserts() {
     Diff::new(entry!(0x0080_5d40, effect::fn_00805d40(u32, u32)))
-        .family(&magic::MAGIC)
+        .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0047_0470, 0x0082_5c00])
         .goes_by_address(&[0x004f_d3c0, super::SAVE_VERSION])
@@ -1390,7 +1390,7 @@ fn load_effect_list_reverts_then_inserts() {
 #[test]
 fn walk_effects_calls_slot_28() {
     Diff::new(entry!(0x0080_60e0, effect::fn_008060e0(u32, u32)))
-        .family(&magic::MAGIC)
+        .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0])])
         .setup(|e, c| {
@@ -1407,7 +1407,7 @@ fn walk_effects_calls_slot_28() {
 #[test]
 fn walk_effects_calls_slot_34() {
     Diff::new(entry!(0x0080_61b0, effect::fn_008061b0(u32, u32)))
-        .family(&magic::MAGIC)
+        .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0])])
         .setup(|e, c| {
@@ -1424,7 +1424,7 @@ fn walk_effects_calls_slot_34() {
 #[test]
 fn actor_list_effects_also_touch_the_actor_object() {
     Diff::new(entry!(0x0080_6130, effect::fn_00806130(u32, u32)))
-        .family(&magic::MAGIC)
+        .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -1451,7 +1451,7 @@ fn save_game_buffer_writes_the_effect_and_hit_effects() {
         0x0080_6230,
         effect::active_effect_save_game_ov2(Ptr<effect::ActiveEffect>, u32)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0086_5db0,
@@ -1484,7 +1484,7 @@ fn load_game_buffer_reads_the_effect_and_hit_effects() {
         effect::active_effect_load_game_ov2(Ptr<effect::ActiveEffect>, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_1000,
@@ -1528,7 +1528,7 @@ fn init_load_game_buffer_turns_ids_into_objects() {
         0x0080_66d0,
         effect::active_effect_init_load_game_ov2(Ptr<effect::ActiveEffect>, u32)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0048_39c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -1566,7 +1566,7 @@ fn finish_load_game_runs_the_hit_effects() {
         0x0080_67b0,
         effect::active_effect_finish_load_game(Ptr<effect::ActiveEffect>, u32)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x007d_f1d0, 0x0097_3fd0])
     .goes_by_address(&[SETTING_FLAG])
@@ -1596,7 +1596,7 @@ fn save_one_effect_of_a_list() {
         0x0080_6840,
         effect::fn_00806840(u32, Ptr<effect::ActiveEffect>)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0082_5c00,
@@ -1641,7 +1641,7 @@ fn load_one_effect_of_a_list() {
         0x0080_6910,
         effect::active_effect_load_active_effect_ov2(u32) -> u32
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0049_bb50, 0x0086_48e0, 0x0086_4980, 0x0086_4a60])
     .goes_by_address(&[0x0048_39c0, 0x00ec_43fb])
@@ -1672,7 +1672,7 @@ fn save_effect_list_buffer_writes_each_effect() {
         0x0080_6a10,
         effect::active_effect_save_active_effect_list(u32, u32)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0082_5c00,
@@ -1707,7 +1707,7 @@ fn load_effect_list_buffer_reverts_then_loads() {
         0x0080_6a90,
         effect::active_effect_load_active_effect_list(u32, u32)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0047_0470,
@@ -1742,7 +1742,7 @@ fn load_effect_list_buffer_reverts_then_loads() {
 #[test]
 fn walk_items_runs_their_slots() {
     Diff::new(entry!(0x0080_6b00, effect::fn_00806b00(u32, u32)))
-        .family(&magic::MAGIC)
+        .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0])])
         .setup(|e, c| {
@@ -1762,7 +1762,7 @@ fn finish_load_list_runs_their_slots() {
         0x0080_6b50,
         effect::active_effect_finish_load_active_effect_list(u32, u32)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0])])
     .setup(|e, c| {
@@ -1782,7 +1782,7 @@ fn revert_list_destroys_the_effects() {
         0x0080_6ba0,
         effect::active_effect_revert_active_effect_list(u32, u32)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0047_0470])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0])])
@@ -1806,7 +1806,7 @@ fn start_sound_plays_through_the_actor_or_the_reference() {
         effect::fn_00804cd0(Ptr<effect::ActiveEffect>)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0041_8900,

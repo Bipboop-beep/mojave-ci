@@ -625,7 +625,7 @@ trait OnWorld {
 
 impl OnWorld for Diff {
     fn on_world(self, seeds: &'static [u32], words: Words) -> Diff {
-        self.family(&AI)
+        self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(BY_ADDRESS)
             .goes_by_address(&[0x0047_02f0])

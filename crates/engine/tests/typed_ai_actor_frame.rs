@@ -892,8 +892,8 @@ trait Common {
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        self.family(&AI)
-            .family(&CELL_REFS)
+        self.family_with_doubles(&AI)
+            .family_with_doubles(&CELL_REFS)
             .family(&leaf::LEAVES)
             .goes_by_address(BY_ADDRESS)
             .max_calls(4000)

@@ -24,7 +24,7 @@ fn delete_attached() {
         attached_arrows::delete_attached(Ptr, bool)
     ))
     .family(&leaf::LEAVES)
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .family(&engine_typed::process::PROCESS)
     .family(&engine_typed::forms::FORMS)
     .family(&engine_typed::dispatch::DISPATCH)

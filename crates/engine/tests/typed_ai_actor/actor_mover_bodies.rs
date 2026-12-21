@@ -957,7 +957,7 @@ type Words = fn(&mut Engine, &World, &Case) -> Vec<u32>;
 
 impl Mover for Diff {
     fn on_world(self, inputs: &[Input], full: bool, words: Words) -> Diff {
-        self.family(&AI)
+        self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(BY_ADDRESS)
             // The heading's sine and cosine (`009e1640`): the sky's angle tables and the string
@@ -1555,7 +1555,7 @@ fn install_move_modes(e: &mut Engine) {
 #[test]
 fn combat_move_request() {
     Diff::new(entry!(0x009d_7d00,engine_typed::ai::move_ai::request_path(Ptr,Ptr)->bool))
-        .family(&AI)
+        .family_with_doubles(&AI)
         .family(&leaf::LEAVES)
         .goes_by_address(BY_ADDRESS)
         .goes_by_address(&[0x0063_9730, 0x0082_5c00])

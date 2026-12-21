@@ -302,7 +302,7 @@ fn globals(e: &mut Engine) {
 #[test]
 fn bounce() {
     Diff::new(entry!(0x009b_8c90, run_009b88e0::bounce(Ptr) -> bool))
-        .family(&AI)
+        .family_with_doubles(&AI)
         .goes_by_address(&[
             0x0040_3e20,
             0x0040_8820,
@@ -745,7 +745,7 @@ const CUT_TYPED: &[u32] = &[
 #[test]
 fn cut_limb_paths() {
     Diff::new(entry!(0x009b_90b0, run_009b88e0::cut_limb(Ptr)))
-        .family(&AI)
+        .family_with_doubles(&AI)
         .family(&engine_core::typed::leaf::LEAVES)
         .goes_by_address(CUT_TYPED)
         .ignore_calls(&[0x0043_0830])
@@ -797,7 +797,7 @@ fn cut_limb_paths() {
 #[test]
 fn cut_limb_cuts() {
     Diff::new(entry!(0x009b_90b0, run_009b88e0::cut_limb(Ptr)))
-        .family(&AI)
+        .family_with_doubles(&AI)
         .family(&engine_core::typed::leaf::LEAVES)
         .goes_by_address(CUT_TYPED)
         .ignore_calls(&[0x0043_0830])
@@ -861,7 +861,7 @@ fn hinge_helpers() {
     .assert_same();
     // The hinge constraint counts itself.
     Diff::new(entry!(0x009b_a410, run_009b88e0::hinge_constraint_construct(Ptr, u32) -> Ptr))
-        .family(&AI)
+        .family_with_doubles(&AI)
         .goes_by_address(&[0x00c8_9dd0])
         .goes_by_address(&[0x004b_5120])
         .setup(|e, _| {

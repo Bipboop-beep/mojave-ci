@@ -27,7 +27,7 @@ fn reservation_input(e: &mut Engine, c: &Case) -> Vec<u32> {
 fn reserve_slots() {
     Diff::new(entry!(0x0098_2e70, cover::reserve_slots(Ptr, u32, u32)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .family(&engine_typed::main_unit::MAIN)
         .family(&engine_typed::pathing::PATHING)
         .family(&engine_typed::animation::ANIMATION)
@@ -47,7 +47,7 @@ fn reserve_slots() {
 fn try_reserve_slots() {
     Diff::new(entry!(0x0098_2f40,cover::try_reserve_slots(Ptr,u32,u32)->bool))
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .family(&engine_typed::main_unit::MAIN)
         .family(&engine_typed::pathing::PATHING)
         .family(&engine_typed::animation::ANIMATION)
@@ -67,7 +67,7 @@ fn try_reserve_slots() {
 fn find_slots() {
     Diff::new(entry!(0x0098_27c0,cover::find_slots(Ptr,u32,u32,f32,u32,u8,u8)->bool))
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .family(&engine_typed::main_unit::MAIN)
         .family(&engine_typed::facegen::FACEGEN)
         .family(&engine_typed::magic::MAGIC)
@@ -130,7 +130,7 @@ fn find_slots() {
 fn destroy_cover_map() {
     Diff::new(entry!(0x0098_3130, cover::destroy_cover_map(Ptr)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .family(&engine_typed::scene::SCENE)
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::pathing::PATHING)
@@ -183,7 +183,7 @@ fn destroy_cover_map() {
 fn release_slots() {
     Diff::new(entry!(0x0098_3520, cover::release_slots(Ptr, u32, u32)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::forms::FORMS)
         .family(&engine_typed::main_unit::MAIN)

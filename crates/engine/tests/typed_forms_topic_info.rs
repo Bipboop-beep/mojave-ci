@@ -698,21 +698,21 @@ fn families(d: Diff, with_scripts: bool, own: &[u32]) -> Diff {
         .filter(|a| !own.contains(a))
         .collect();
     let d = d
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&leaf::LEAVES)
         .family(&CRT)
         .family(&DRAW_F)
         .family(&SCENE)
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .family(&EXTRA_DATA)
         .family(&MULTIBOUND)
-        .family(&AI)
-        .family(&INTERFACE)
+        .family_with_doubles(&AI)
+        .family_with_doubles(&INTERFACE)
         .family(&GAME_UPDATE)
-        .family(&MAGIC)
+        .family_with_doubles(&MAGIC)
         .ignore_calls(&ignored);
     if with_scripts {
-        d.family(&SCRIPTS)
+        d.family_with_doubles(&SCRIPTS)
     } else {
         d.goes_by_address(&[0x0050_0940])
     }

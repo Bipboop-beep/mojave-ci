@@ -748,7 +748,7 @@ fn references_after_load() {
     .goes_by_address(BATCH_NATIVES)
     .goes_by_address(loaded_scene::CALLS)
     .goes_by_address(ATTACH_CALLS)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0047_c850,
@@ -790,7 +790,7 @@ fn references_after_load_with_the_list_in_sight() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .goes_by_address(ATTACH_CALLS)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0047_c850,
@@ -964,7 +964,7 @@ fn the_seeds_reach_every_branch() {
 fn init_action_list() {
     Diff::new(entry!(0x005a_c190, cell_refs::init_action_list(u32, u32)))
         .goes_by_address(BATCH_NATIVES)
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .inputs(&[Input::Of(&[0x0600_0000, 0]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             stand_ins(e);
@@ -998,7 +998,7 @@ fn kind_3d_to_40_or_69() {
         cell_refs::kind_3d_to_40_or_69(u32) -> bool
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Of(KINDS)])
     .setup(|e, case| {
         let r = e.mem.alloc(0x10);
@@ -1275,7 +1275,7 @@ fn model_loader_queue_reference() {
         cell_refs::queue::queue_reference(u32, u32, u32, u8)
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .family(&leaf::LEAVES)
     // The other families' typed calls: the maps' find and add, the current thread, the interlocked
     // increment, the owner's thread word, the reference's cell, the class's false body.
@@ -1425,7 +1425,7 @@ fn task_pointer_assign() {
         cell_refs::queue::task_pointer_assign(u32, u32) -> u32
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0040_b460])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
@@ -1453,7 +1453,7 @@ fn task_pointer_release() {
         cell_refs::queue::task_pointer_release(u32)
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         queue_stand_ins(e);
@@ -1474,7 +1474,7 @@ fn task_pointer_release() {
 fn add_ref() {
     Diff::new(entry!(0x0092_c870, cell_refs::queue::add_ref(u32)))
         .goes_by_address(BATCH_NATIVES)
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .goes_by_address(&[0x0040_b460])
         .inputs(&[Input::Of(&[0, 1, 0xffff_ffff])])
         .setup(|e, case| {
@@ -1490,7 +1490,7 @@ fn add_ref() {
 fn count_queued() {
     Diff::new(entry!(0x0044_4cc0, cell_refs::queue::count_queued(u32)))
         .goes_by_address(BATCH_NATIVES)
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .goes_by_address(&[0x0040_b460])
         .inputs(&[Input::Of(&[0, 5])])
         .setup(|e, case| {
@@ -1508,7 +1508,7 @@ fn count_queued() {
 fn count_critical() {
     Diff::new(entry!(0x0044_4ce0, cell_refs::queue::count_critical(u32)))
         .goes_by_address(BATCH_NATIVES)
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .goes_by_address(&[0x0040_b460])
         .inputs(&[Input::Of(&[0, 5])])
         .setup(|e, case| {
@@ -1531,7 +1531,7 @@ fn is_3d_critical() {
         cell_refs::queue::is_3d_critical(u32) -> bool
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0047_c850])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -1699,7 +1699,7 @@ const ATTACH_BY_ADDRESS: &[u32] = &[0x008d_6f30, 0x0047_c850, 0x0040_19a0, 0x009
 fn queued_reference_attach() {
     Diff::new(entry!(0x0044_0ba0, cell_refs::attach::attach(u32)))
         .goes_by_address(BATCH_NATIVES)
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .family(&leaf::LEAVES)
         .goes_by_address(ATTACH_BY_ADDRESS)
         .ignore_calls(ATTACH_INLINED)
@@ -1719,7 +1719,7 @@ fn character_and_player_attach() {
         cell_refs::attach::character_attach(u32)
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .family(&leaf::LEAVES)
     .goes_by_address(ATTACH_BY_ADDRESS)
     .ignore_calls(ATTACH_INLINED)
@@ -1730,7 +1730,7 @@ fn character_and_player_attach() {
     .assert_same();
     Diff::new(entry!(0x0044_1c30, cell_refs::attach::player_attach(u32)))
         .goes_by_address(BATCH_NATIVES)
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .family(&leaf::LEAVES)
         .goes_by_address(ATTACH_BY_ADDRESS)
         .ignore_calls(ATTACH_INLINED)
@@ -1747,7 +1747,7 @@ fn character_and_player_attach() {
 fn queued_reference_post_process() {
     Diff::new(entry!(0x0043_fdf0, cell_refs::attach::post_process(u32)))
         .goes_by_address(BATCH_NATIVES)
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .family(&leaf::LEAVES)
         .goes_by_address(ATTACH_BY_ADDRESS)
         .ignore_calls(ATTACH_INLINED)
@@ -1873,7 +1873,7 @@ fn tes_is_cell_loaded() {
         cell_refs::attach::is_cell_loaded(u32, u32, u8) -> bool
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 0xff, 0x100]),
         Input::Of(&[0, 1, 2, 3, 0x100]),
@@ -1903,7 +1903,7 @@ fn loader_reference_done() {
         cell_refs::attach::reference_done(u32, u32)
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0090_62e0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -1932,7 +1932,7 @@ trait CountDownCase {
 
 impl CountDownCase for Diff {
     fn count_down_case(self) -> Diff {
-        self.family(&CELL_REFS)
+        self.family_with_doubles(&CELL_REFS)
             .goes_by_address(&[0x0040_19a0])
             .inputs(&[Input::Of(&[0, 1, 5, 0x8000_0000, 0x8000_0001])])
             .setup(|e, case| {
@@ -2390,7 +2390,7 @@ const SCENE_INLINED: &[u32] = &[
 #[test]
 fn loaded_reference_underwater_requires_a_positive_count() {
     Diff::new(entry!(0x0057_b200, cell_refs::scene::loaded_reference_underwater(Ptr) -> bool))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 1, 0x7fff_ffff, 0x8000_0000, u32::MAX]),
@@ -2430,7 +2430,7 @@ fn tes_load_reference() {
     ])
     .goes_by_address(BATCH_NATIVES)
     .goes_by_address(ATTACH_CALLS)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0047_c850, 0x0043_fcd0, 0x0045_0ff0])
     // The walk's node child count and child (the dispatch family's), on JIP's node.
@@ -2464,7 +2464,7 @@ fn tes_load_reference() {
 fn answers_true() {
     Diff::new(entry!(0x008d_0360, cell_refs::answers_true(u32) -> bool))
         .goes_by_address(BATCH_NATIVES)
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .inputs(&[Input::Of(&[0, 0x0700_0000])])
         .run()
         .assert_same();
@@ -2903,7 +2903,7 @@ fn set_reference_id_on_scenegraph() {
         cell_refs::scenegraph::set_reference_id_on_scenegraph(u32, u32)
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .family(&engine_typed::dispatch::DISPATCH)
     .family(&leaf::LEAVES)
     .ignore_calls(WALK_INLINED)
@@ -2927,7 +2927,7 @@ fn get_property() {
         cell_refs::scenegraph::get_property(u32, i32) -> u32
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .ignore_calls(WALK_INLINED)
     .inputs(&[
         Input::Of(PROPERTY_SEEDS),
@@ -3206,7 +3206,7 @@ fn shadow_scene_add_object() {
         cell_refs::lighting::add_object(u32, u32)
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .family(&engine_typed::dispatch::DISPATCH)
     .family(&leaf::LEAVES)
     // The list node pool (the draw F family's), standing in.
@@ -3229,7 +3229,7 @@ fn shadow_scene_update_object_lighting() {
         cell_refs::lighting::update_object_lighting(u32, u32, u8)
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .family(&engine_typed::dispatch::DISPATCH)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0043_a010])
@@ -3251,7 +3251,7 @@ fn counted_list_add_tail() {
         cell_refs::lighting::list_add_tail(u32, u32)
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .goes_by_address(&[0x0043_a010])
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0x108, 0x114])])
     .setup(|e, case| {
@@ -3501,7 +3501,7 @@ fn reference_init_script() {
     Diff::new(entry!(0x0056_5730, cell_refs::script::init_script(u32)))
         .goes_by_address(&[0x004b_f220])
         .goes_by_address(BATCH_NATIVES)
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .family(&leaf::LEAVES)
         // The extra data lookup (the dispatch family's) on its translation.
         .goes_by_address(&[0x0041_0220])
@@ -3523,7 +3523,7 @@ fn the_script_of_a_form() {
         cell_refs::script::form_script(u32) -> u32
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
@@ -3547,7 +3547,7 @@ fn reference_has_container() {
         cell_refs::script::has_container(u32) -> u32
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[
         0, 0x1a, 0x1b, 0x1c, 0x29, 0x2a, 0x2b, 0x2c, 0xff, 0x100,
@@ -3573,7 +3573,7 @@ fn actor_script_form() {
         cell_refs::script::actor_form_148(u32) -> u32
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Of(&[0, 0x0700_0000, u32::MAX])])
     .setup(|e, case| {
         let actor = e.mem.alloc(0x150);
@@ -3927,7 +3927,7 @@ trait ExtraListCase {
 
 impl ExtraListCase for Diff {
     fn extra_list_case(self) -> Diff {
-        self.family(&CELL_REFS)
+        self.family_with_doubles(&CELL_REFS)
             .family(&engine_typed::dispatch::DISPATCH)
             .family(&leaf::LEAVES)
             .family(&engine_typed::crt::CRT)
@@ -3947,7 +3947,7 @@ fn extra_data_new() {
         cell_refs::extra_list::extra_data_new(u32, u8) -> u32
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Of(&[0, 0x43, 0xff, 0x143])])
     .setup(|e, case| vec![junk(e, 0x18), case.word(0)])
     .run()
@@ -3961,7 +3961,7 @@ fn extra_data_drop() {
         cell_refs::extra_list::extra_data_drop(u32)
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .setup(|e, _| vec![junk(e, 0x18)])
     .run()
     .assert_same();
@@ -3974,7 +3974,7 @@ fn extra_data_set_next() {
         cell_refs::extra_list::set_next(u32, u32)
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[Input::Of(&[0, 0x1234_5678])])
     .setup(|e, case| vec![junk(e, 0x18), case.word(0)])
     .run()
@@ -3988,7 +3988,7 @@ trait ExtraConstructor {
 
 impl ExtraConstructor for Diff {
     fn on_junk(self) -> Diff {
-        self.family(&CELL_REFS)
+        self.family_with_doubles(&CELL_REFS)
             .family(&engine_typed::crt::CRT)
             .setup(|e, _| vec![junk(e, 0x20)])
     }
@@ -4161,7 +4161,7 @@ trait ExtraDeleter {
 
 impl ExtraDeleter for Diff {
     fn junk_deleted(self) -> Diff {
-        self.family(&CELL_REFS)
+        self.family_with_doubles(&CELL_REFS)
             .goes_by_address(&REF_LIST_DROPS)
             .inputs(&[Input::Of(FLAGS_WORDS)])
             .setup(|e, case| {
@@ -4240,7 +4240,7 @@ fn extra_weapon_mod_flags_any() {
         cell_refs::extra_list::weapon_mod_flags_any(u32, u8) -> bool
     ))
     .goes_by_address(BATCH_NATIVES)
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .inputs(&[
         Input::Of(&[0, 1, 0x80, 0xff]),
         Input::Of(&[0, 1, 0x80, 0xff, 0x100]),
@@ -15595,7 +15595,7 @@ impl XtShapes for Diff {
 
     /// (list, zone, flag) with the water zone map placed or not.
     fn xt_water_update(self) -> Diff {
-        self.family(&CELL_REFS)
+        self.family_with_doubles(&CELL_REFS)
             .family(&EXTRA_DATA)
             .family(&leaf::LEAVES)
             .family(&engine_typed::crt::CRT)
@@ -21520,7 +21520,7 @@ fn xd_cell_objects_destructor_bodies() {
         extra_data::cell_objects::fn_0040ed30(u32)
     ))
     .extra_data_case()
-    .family(&engine_typed::scene::SCENE)
+    .family_with_doubles(&engine_typed::scene::SCENE)
     .inputs(&[Input::Word])
     .setup(xd_cell_destructor_setup)
     .run()
@@ -21530,7 +21530,7 @@ fn xd_cell_objects_destructor_bodies() {
         extra_data::cell_objects::fn_0040ee70(u32)
     ))
     .extra_data_case()
-    .family(&engine_typed::scene::SCENE)
+    .family_with_doubles(&engine_typed::scene::SCENE)
     .inputs(&[Input::Word])
     .setup(xd_cell_destructor_setup)
     .run()
@@ -21549,7 +21549,7 @@ fn xd_cell_objects_destructor_bodies() {
         extra_data::cell_objects::fn_0040f500(u32)
     ))
     .extra_data_case()
-    .family(&engine_typed::scene::SCENE)
+    .family_with_doubles(&engine_typed::scene::SCENE)
     .inputs(&[Input::Word])
     .setup(xd_cell_destructor_setup)
     .run()
@@ -21581,7 +21581,7 @@ fn xd_cell_objects_scalar_deleting_destructors() {
         extra_data::cell_objects::extra_cell3d_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .extra_data_case()
-    .family(&engine_typed::scene::SCENE)
+    .family_with_doubles(&engine_typed::scene::SCENE)
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(xd_cell_deleter_setup)
@@ -21592,7 +21592,7 @@ fn xd_cell_objects_scalar_deleting_destructors() {
         extra_data::cell_objects::extra_havok_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .extra_data_case()
-    .family(&engine_typed::scene::SCENE)
+    .family_with_doubles(&engine_typed::scene::SCENE)
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(xd_cell_deleter_setup)
@@ -21616,7 +21616,7 @@ fn xd_cell_objects_scalar_deleting_destructors() {
         ) -> u32
     ))
     .extra_data_case()
-    .family(&engine_typed::scene::SCENE)
+    .family_with_doubles(&engine_typed::scene::SCENE)
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(xd_cell_deleter_setup)
@@ -21662,7 +21662,7 @@ fn xd_cell_objects_release_what_they_hold() {
         Diff::new(body)
             .extra_list_case()
             .family(&EXTRA_DATA)
-            .family(&engine_typed::scene::SCENE)
+            .family_with_doubles(&engine_typed::scene::SCENE)
             // The base destructor is done in place.
             .ignore_calls(&[0x0040_ecb0])
             // The references of each held object, 0 for a null pointer.
@@ -22400,7 +22400,7 @@ mod sound_extras {
     fn sound_case(diff: Diff) -> Diff {
         diff.family(&extra_data::EXTRA_DATA)
             .family(&dispatch::DISPATCH)
-            .family(&cell_refs::CELL_REFS)
+            .family_with_doubles(&cell_refs::CELL_REFS)
     }
 
     trait Cases {

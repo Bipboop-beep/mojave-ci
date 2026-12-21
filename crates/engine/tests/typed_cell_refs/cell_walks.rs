@@ -875,7 +875,7 @@ trait WalksCase {
 
 impl WalksCase for Diff {
     fn walks_case(self) -> Diff {
-        self.family(&CELL_REFS)
+        self.family_with_doubles(&CELL_REFS)
             .family(&leaf::LEAVES)
             .translation_calls_plainly(&[0x0053_f1e0])
             .goes_by_address(&[

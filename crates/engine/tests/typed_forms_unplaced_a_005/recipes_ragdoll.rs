@@ -50,7 +50,7 @@ fn recipe_clear() {
         .family(&scene::SCENE)
         .family(&dispatch::DISPATCH)
         .family(&io_tasks::IO_TASKS)
-        .family(&ai::AI)
+        .family_with_doubles(&ai::AI)
         .setup(|e, _| {
             let this = build_recipe(e, &[(2, 0x101)], &[(1, 0x201)]);
             e.mem.set_u32(this + 0x4c, 0);
@@ -77,7 +77,7 @@ fn recipe_load() {
     .family_with_doubles(&extra_data::EXTRA_DATA)
     .family(&save::SAVE)
     .family(&scene::SCENE)
-    .family(&ai::AI)
+    .family_with_doubles(&ai::AI)
     .inputs(&[
         Input::Of(&[0x69, 0x6a]),
         Input::Of(&[0, 1]),
@@ -186,7 +186,7 @@ fn recipe_save() {
         .family(&pathing::PATHING)
         .family_with_doubles(&scripts::SCRIPTS)
         .family_with_doubles(&extra_data::EXTRA_DATA)
-        .family(&ai::AI)
+        .family_with_doubles(&ai::AI)
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Flag])
         .setup(|e, case| {
             let swap = case.word(0);
@@ -232,7 +232,7 @@ fn recipe_copy() {
         .family(&sky::SKY)
         .family(&save::SAVE)
         .family(&scene::SCENE)
-        .family(&ai::AI)
+        .family_with_doubles(&ai::AI)
         .family(&dispatch::DISPATCH)
         .family(&io_tasks::IO_TASKS)
         .inputs(&[Input::Of(&[0, 1])])
@@ -266,7 +266,7 @@ fn recipe_compare() {
     .family(&pathing::PATHING)
     .family_with_doubles(&scripts::SCRIPTS)
     .family_with_doubles(&crt::CRT)
-    .family(&ai::AI)
+    .family_with_doubles(&ai::AI)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, case| {
         let mode = case.word(0);

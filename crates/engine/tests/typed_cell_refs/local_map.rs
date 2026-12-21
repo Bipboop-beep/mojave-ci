@@ -847,7 +847,7 @@ trait PictureCase {
 impl PictureCase for Diff {
     /// The families whose typed calls go direct in every picture test.
     fn picture_families(self) -> Diff {
-        self.family(&CELL_REFS)
+        self.family_with_doubles(&CELL_REFS)
             .family(&leaf::LEAVES)
             .goes_by_address(&[0x0056_51e0])
             // The game update family's cell grid reads the cell's exterior data in place where its
@@ -1227,7 +1227,7 @@ trait SmallCase {
 
 impl SmallCase for Diff {
     fn small_case(self) -> Diff {
-        self.family(&CELL_REFS)
+        self.family_with_doubles(&CELL_REFS)
             .family(&leaf::LEAVES)
             .family(&scene::SCENE)
             .family(&dispatch::DISPATCH)

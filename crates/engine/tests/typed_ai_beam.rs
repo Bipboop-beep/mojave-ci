@@ -126,7 +126,7 @@ fn scale_geometry_particle_system() {
         0x009a_ba90,
         run_009ab9c0::scale_geometry(Ptr, u32, f32)
     ))
-    .family(&AI)
+    .family_with_doubles(&AI)
     .goes_by_address(&[
         0x0043_9180,
         0x0043_b300,
@@ -168,7 +168,7 @@ fn scale_geometry_locked_points() {
         0x009a_ba90,
         run_009ab9c0::scale_geometry(Ptr, u32, f32)
     ))
-    .family(&AI)
+    .family_with_doubles(&AI)
     .goes_by_address(&[
         0x0043_9180,
         0x0043_b300,
@@ -224,7 +224,7 @@ fn scale_geometry_arrays() {
         0x009a_ba90,
         run_009ab9c0::scale_geometry(Ptr, u32, f32)
     ))
-    .family(&AI)
+    .family_with_doubles(&AI)
     .goes_by_address(&[0x007a_f430])
     .goes_by_address(&[
         0x0043_9180,
@@ -301,7 +301,7 @@ fn fit_tree() {
         0x009a_bd00,
         run_009ab9c0::fit_tree(Ptr, u32, f32, f32)
     ))
-    .family(&AI)
+    .family_with_doubles(&AI)
     .goes_by_address(&[
         0x0043_9180,
         0x0043_b300,
@@ -327,7 +327,7 @@ fn fit_tree() {
 fn mark_changed() {
     const RTTI_NI_GEOMETRY: u32 = 0x011f_4acc;
     Diff::new(entry!(0x009a_be40, run_009ab9c0::mark_changed(Ptr, u32)))
-        .family(&AI)
+        .family_with_doubles(&AI)
         .goes_by_address(&[0x0043_b300, 0x0043_b480, 0x0043_b4a0])
         .goes_by_address(&[0x0054_95f0, 0x00a6_7050])
         .setup(|e, _| {

@@ -203,7 +203,7 @@ const FLAGS: &[u32] = &[0, 1, 2, 3, 0xffff_fffe];
 fn destroy_listener() {
     Diff::new(entry!(0x0062_e860, water::destroy_listener(Ptr)))
         .family(&env::ENV)
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::dispatch::DISPATCH)
         .goes_by_address(&[0x0040_1030, 0x004e_e920, 0x0063_1370])
@@ -215,7 +215,7 @@ fn destroy_listener() {
 fn delete_listener() {
     Diff::new(entry!(0x0062_e750, water::delete_listener(Ptr,u32) -> Ptr))
         .family(&env::ENV)
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::dispatch::DISPATCH)
         .goes_by_address(&[0x0040_1030, 0x004e_e920, 0x0063_1370])
@@ -228,7 +228,7 @@ fn delete_listener() {
 fn delete_zone_listener() {
     Diff::new(entry!(0x0063_1840, water::delete_zone_listener(u32,u32) -> u32))
         .family(&env::ENV)
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::dispatch::DISPATCH)
         .goes_by_address(&[0x0040_1030, 0x004e_e920, 0x0063_1370])
@@ -720,7 +720,7 @@ fn listener_enabled() {
 #[test]
 fn water_body() {
     Diff::new(entry!(0x0062_f320,water::water_body(Ptr,Ptr)->u32))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .goes_by_address(&[0x004b_5a80, 0x0065_3270, 0x0051_7630, 0x0043_b4f0])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
@@ -878,7 +878,7 @@ fn allocation_args(e: &mut Engine, width: u32, path: u32) -> Vec<u32> {
 fn construct_listener() {
     Diff::new(entry!(0x0062_e780,water::construct_listener(Ptr)->Ptr))
         .family(&engine_typed::dispatch::DISPATCH)
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .family(&engine_typed::animation::ANIMATION)
         .family(&engine_typed::interface::INTERFACE)
         .family(&engine_typed::forms::FORMS)
@@ -895,7 +895,7 @@ fn water_listener() {
     Diff::new(entry!(0x0062_f3d0,water::water_listener()->u32))
         .family(&env::ENV)
         .family(&engine_typed::dispatch::DISPATCH)
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .family(&engine_typed::animation::ANIMATION)
         .family(&engine_typed::interface::INTERFACE)
         .family(&engine_typed::forms::FORMS)
@@ -1116,7 +1116,7 @@ fn construct_single_cell_listener() {
     Diff::new(entry!(0x0062_e630,water::construct_single_cell_listener(Ptr,f32)->Ptr))
         .family(&env::ENV)
         .family(&engine_typed::dispatch::DISPATCH)
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .family(&engine_typed::animation::ANIMATION)
         .family(&engine_typed::interface::INTERFACE)
         .family(&engine_typed::forms::FORMS)

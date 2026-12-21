@@ -519,7 +519,7 @@ fn velocity_set_only_with_a_proxy() {
 #[test]
 fn destructor_releases_the_sound_and_the_light() {
     Diff::new(entry!(0x0080_fb30, projectile::fn_0080fb30(Ptr)))
-        .family(&magic::MAGIC)
+        .family_with_doubles(&magic::MAGIC)
         .goes_by_address(&[0x0040_1030, 0x0040_3e20, 0x0048_3710])
         .goes_by_address(&[
             0x0041_8f40,
@@ -652,7 +652,7 @@ fn init_3d_places_the_node_and_starts_the_sequence() {
         0x0080_fcf0,
         projectile::magic_ball_projectile_init_3d(Ptr)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0043_0830,
@@ -795,7 +795,7 @@ fn controller_rig(e: &mut Engine, word: u32) -> u32 {
 #[test]
 fn controller_setup_reuses_or_builds_one() {
     Diff::new(entry!(0x0080_feb0, projectile::fn_0080feb0(Ptr)))
-        .family(&magic::MAGIC)
+        .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0045_43c0,
@@ -845,7 +845,7 @@ fn controller_setup_reuses_or_builds_one() {
 #[test]
 fn update_flies_and_stops_beyond_the_distance() {
     Diff::new(entry!(0x0081_06d0, projectile::fn_008106d0(Ptr, f32)))
-        .family(&magic::MAGIC)
+        .family_with_doubles(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0040_3e20,
@@ -1157,7 +1157,7 @@ fn init_load_game_remakes_the_light() {
         projectile::magic_ball_projectile_init_load_game(Ptr, u32, u32)
     ))
     .goes_by_address(&[0x0062_1b20])
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1460, 0x008d_6f30])
     .goes_by_address(&[0x004f_d3c0, 0x004f_d400])
@@ -1281,7 +1281,7 @@ fn finish_init_load_game_sets_the_collision_filter() {
         0x0081_15c0,
         projectile::magic_ball_projectile_finish_init_load_game(Ptr, u32, u32)
     ))
-    .family(&magic::MAGIC)
+    .family_with_doubles(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_3e20,

@@ -106,7 +106,7 @@ fn bhk_entity_listener_construct_sets_vtable_owner_and_flag() {
         0x0061_f4d0,
         unplaced_a_006::bhk_entity_listener_construct(Ptr, u32) -> Ptr
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family_with_doubles(&DISPATCH)
     .inputs(&[Input::Of(&[0, 0x1234_5678, 0xffff_ffff])])
     .setup(|e, case| {
@@ -130,7 +130,7 @@ fn bhk_entity_listener_deleting_destruct_respects_delete_bit() {
         0x0061_f550,
         unplaced_a_006::bhk_entity_listener_deleting_destruct(Ptr, u32) -> Ptr
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family_with_doubles(&CELL_REFS)
     .family_with_doubles(&DRAW_F)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -157,7 +157,7 @@ fn hkp_entity_listener_construct_writes_vtable() {
         0x0061_f580,
         unplaced_a_006::hkp_entity_listener_construct(Ptr) -> Ptr
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .setup(|e, _| vec![alloc_sentinel(e, 0x10)])
     .run()
     .assert_same();
@@ -169,7 +169,7 @@ fn bhk_world_from_hk_world_handles_null_and_nonnull() {
         0x0062_1480,
         unplaced_a_006::bhk_world_from_hk_world(Ptr) -> u32
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family(&AI)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -391,7 +391,7 @@ fn proxy_query_block_set_float_quiets_snan_and_forwards() {
         0x0062_18d0,
         unplaced_a_006::proxy_query_block_set_float(u32, u32)
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .control_words(ROUNDING_BY_THREAD)
     .family_with_doubles(&FORMS)
     .inputs(&[Input::Of(FLOAT_BITS)])
@@ -413,7 +413,7 @@ fn collision_dispatch_table_lookup_indexes_table() {
         0x0062_18f0,
         unplaced_a_006::collision_dispatch_table_lookup(u32, u32, u32) -> u32
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 5, 19])])
     .setup(|e, case| {
         let tbl = alloc_sentinel(e, 0xb00);
@@ -437,7 +437,7 @@ fn proxy_query_block_construct_calls_subconstructors() {
         0x0062_1930,
         unplaced_a_006::proxy_query_block_construct(u32) -> u32
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family(&leaf::LEAVES)
     .setup(|e, _| vec![alloc_sentinel(e, 0x50)])
     .run()
@@ -450,7 +450,7 @@ fn vector_triple_construct_returns_this() {
         0x0062_1990,
         unplaced_a_006::vector_triple_construct(u32) -> u32
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family(&leaf::LEAVES)
     .setup(|e, _| vec![alloc_sentinel(e, 0x30)])
     .run()
@@ -463,7 +463,7 @@ fn proxy_touch_world_slot_handles_null_and_nonnull_slot_result() {
         0x0062_19c0,
         unplaced_a_006::proxy_touch_world_slot(u32)
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family_with_doubles(&DISPATCH)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -525,7 +525,7 @@ fn island_activation_listener_destruct_restores_vtable() {
         0x0062_4210,
         unplaced_a_006::island_activation_listener_destruct(Ptr)
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .setup(|e, _| vec![alloc_sentinel(e, 0x10)])
     .run()
     .assert_same();
@@ -537,7 +537,7 @@ fn fo_island_listener_destruct_restores_both_bases() {
         0x0062_4230,
         unplaced_a_006::fo_island_listener_destruct(Ptr)
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family_with_doubles(&CELL_REFS)
     .setup(|e, _| {
         let log = make_log(e);
@@ -730,7 +730,7 @@ fn increment_active_island_counter_wraps_and_stores() {
         0x0062_4560,
         unplaced_a_006::increment_active_island_counter() -> u32
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .inputs(&[Input::Of(&[0, 41, u32::MAX])])
     .setup(|e, case| {
         e.map(ACTIVE_ISLAND_COUNTER, 4);
@@ -747,7 +747,7 @@ fn fo_island_listener_on_activate_marks_and_wakes_entities() {
         0x0062_4580,
         unplaced_a_006::fo_island_listener_on_activate(Ptr, Ptr)
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family(&leaf::LEAVES)
     .family_with_doubles(&AI)
     .family_with_doubles(&AI_QUERIES)
@@ -850,7 +850,7 @@ fn island_entities_array_adds_0x48() {
         0x0062_4700,
         unplaced_a_006::island_entities_array(Ptr) -> u32
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .inputs(&[Input::Of(&[0x1000, 0x1234_5600, 0xffff_ffd0])])
     .run()
     .assert_same();
@@ -1086,7 +1086,7 @@ fn hk_to_ni_transform_copy_copies_rotation_and_translation() {
         0x0062_4ad0,
         unplaced_a_006::hk_to_ni_transform_copy(Ptr, Ptr) -> Ptr
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family(&leaf::LEAVES)
     .family_with_doubles(&CELL_REFS)
     .family_with_doubles(&DISPATCH)
@@ -1110,7 +1110,7 @@ fn hk_to_ni_rotation_copy_copies_three_columns() {
         0x0062_4b10,
         unplaced_a_006::hk_to_ni_rotation_copy(Ptr, Ptr) -> Ptr
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family(&leaf::LEAVES)
     .family_with_doubles(&CELL_REFS)
     .family_with_doubles(&DISPATCH)
@@ -1135,7 +1135,7 @@ fn collision_object_flag_8_forwards_get_step() {
         0x0062_4bb0,
         unplaced_a_006::collision_object_flag_8(Ptr) -> u32
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family_with_doubles(&FORMS)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -1156,7 +1156,7 @@ fn clear_active_island_counter_zeroes_global() {
         0x0062_4bd0,
         unplaced_a_006::clear_active_island_counter()
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .inputs(&[Input::Of(&[0, 1, 0x1234_5678])])
     .setup(|e, case| {
         e.map(ACTIVE_ISLAND_COUNTER, 4);
@@ -1173,7 +1173,7 @@ fn fo_island_listener_entity_deleting_thunk_adjusts_this_by_minus_4() {
         0x0062_4be0,
         unplaced_a_006::fo_island_listener_entity_deleting_thunk(Ptr, u32) -> u32
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, case| {
         let log = make_log(e);
@@ -1295,7 +1295,7 @@ fn world_phantoms_array_adds_0x110() {
         0x0062_88a0,
         unplaced_a_006::world_phantoms_array(Ptr) -> Ptr
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .inputs(&[Input::Of(&[0x1000, 0x1234_5000, 0xffff_ff00])])
     .run()
     .assert_same();
@@ -1358,7 +1358,7 @@ fn aabb_from_min_max_copies_both_vectors() {
         0x0062_8950,
         unplaced_a_006::aabb_from_min_max(Ptr, Ptr, Ptr) -> Ptr
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family(&DISPATCH)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -1555,7 +1555,7 @@ fn aabb_overlaps_box_tests_intersecting_and_disjoint_boxes() {
         0x0062_8c50,
         unplaced_a_006::aabb_overlaps_box(Ptr, Ptr) -> u32
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family_with_doubles(&CELL_REFS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -1587,7 +1587,7 @@ fn vector_and_lanes_masks_four_lanes_with_aliasing() {
         0x0062_8cc0,
         unplaced_a_006::vector_and_lanes(Ptr, Ptr, Ptr)
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -1623,7 +1623,7 @@ fn aabb_contains_box_tests_contained_and_outside_boxes() {
         0x0062_8d10,
         unplaced_a_006::aabb_contains_box(Ptr, Ptr, Ptr) -> Ptr
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family_with_doubles(&CELL_REFS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -1657,7 +1657,7 @@ fn loaded_area_bound_clear_releases_six_walls_and_list() {
         0x0062_8da0,
         unplaced_a_006::loaded_area_bound_clear(Ptr)
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family_with_doubles(&SCENE)
     .setup(|e, _| {
         let log = make_log(e);
@@ -1756,7 +1756,7 @@ fn set_or_clear_flags_10_sets_and_clears_mask_bits() {
         0x0062_8f30,
         unplaced_a_006::set_or_clear_flags_10(Ptr, u32, u8)
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .inputs(&[
         Input::Of(&[0x0000_0100, 0x00ff_000f, 0xffff_ffff]),
         Input::Of(&[0, 1, 2]),
@@ -1776,7 +1776,7 @@ fn clear_flags_10_clears_only_mask_bits() {
         0x0062_8f70,
         unplaced_a_006::clear_flags_10(Ptr, u32)
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .inputs(&[Input::Of(&[0, 0x0100, 0x0f0f_0f0f, 0xffff_ffff])])
     .setup(|e, case| {
         let this = alloc_sentinel(e, 0x20);
@@ -2063,7 +2063,7 @@ fn aabb_include_point_updates_min_and_max() {
         0x0062_9560,
         unplaced_a_006::aabb_include_point(Ptr, u32)
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family(&leaf::LEAVES)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(FLOAT_BITS)])
@@ -2087,7 +2087,7 @@ fn aabb_include_point_updates_min_and_max() {
 #[test]
 fn aabb_set_empty_splats_quieted_highest_and_lowest_globals() {
     Diff::new(entry!(0x0062_95a0, unplaced_a_006::aabb_set_empty(Ptr)))
-        .family(&HAVOK)
+        .family_with_doubles(&HAVOK)
         .control_words(ROUNDING_BY_THREAD)
         .family_with_doubles(&CELL_REFS)
         .inputs(&[Input::Of(&[0x7f7f_ffee, 0x3fb0_0000, 0x7f80_0001])])
@@ -2250,7 +2250,7 @@ fn water_listener_prune_contacts_covers_dead_matching_keep_and_x87_distance() {
         0x0063_1370,
         unplaced_a_006::water_listener_prune_contacts(Ptr, u32, u8, u8)
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family(&leaf::LEAVES)
     .control_words(ROUNDING_BY_THREAD)
     .family_with_doubles(&CELL_REFS)
@@ -2378,7 +2378,7 @@ fn ni_pointer_list_push_front_covers_null_source_empty_and_existing_head() {
         0x0063_1540,
         unplaced_a_006::ni_pointer_list_push_front(Ptr, Ptr)
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family_with_doubles(&AI)
     .family_with_doubles(&CRT)
     .family_with_doubles(&FORMS)
@@ -2438,7 +2438,7 @@ fn blend_setting_destruct_unregisters_and_destroys_base() {
         0x0063_2f90,
         unplaced_a_006::blend_setting_destruct(Ptr)
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family_with_doubles(&MAGIC)
     .setup(|e, _| {
         let log = make_log(e);
@@ -2470,7 +2470,7 @@ fn blend_setting_construct_initializes_base_vtable_and_registers() {
         0x0063_3000,
         unplaced_a_006::blend_setting_construct(Ptr, u32, u32) -> Ptr
     ))
-    .family(&HAVOK)
+    .family_with_doubles(&HAVOK)
     .family_with_doubles(&MAGIC)
     .inputs(&[
         Input::Of(&[0x1111_2222, 0x3333_4444]),

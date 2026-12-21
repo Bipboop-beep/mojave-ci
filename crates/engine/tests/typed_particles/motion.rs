@@ -222,7 +222,7 @@ fn motion_diff(diff: Diff) -> Diff {
         .family(&pathing::PATHING)
         .family(&dispatch::DISPATCH)
         .family(&leaf::LEAVES)
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .control_words(ROUNDING_BY_THREAD)
 }
 fn data(e: &mut Engine, count: u16) -> u32 {

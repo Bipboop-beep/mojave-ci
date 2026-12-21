@@ -88,7 +88,7 @@ impl Lighting for Diff {
             .family(&draw::DRAW)
             .family(&dispatch::DISPATCH)
             .family(&leaf::LEAVES)
-            .family(&cell_refs::CELL_REFS)
+            .family_with_doubles(&cell_refs::CELL_REFS)
             .family(&render::RENDER)
             .family(&scripts::SCRIPTS)
             .control_words(ROUNDING_BY_THREAD)

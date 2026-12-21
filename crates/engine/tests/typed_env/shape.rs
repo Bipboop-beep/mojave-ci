@@ -56,7 +56,7 @@ fn build_transform() {
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0x3f00_0000, 0x8000_0000, 0x7f80_0123]),
@@ -193,7 +193,7 @@ fn dynamic_mass() {
         .family(&engine_typed::forms::FORMS)
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .inputs(&[Input::Of(&[0, 1, 4, 5]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {

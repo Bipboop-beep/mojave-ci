@@ -443,7 +443,7 @@ fn region_validate() {
 #[test]
 fn region_save_size() {
     Diff::new(entry!(0x004f_12b0, u4::region_save_size() -> u16))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&extra_data::EXTRA_DATA)
         .inputs(&[Input::Of(&[0, 1, 7, 0x2000, 0x3fff])])
         .setup(|e, case| {
@@ -464,7 +464,7 @@ fn region_save_size() {
 fn polygon_add_point() {
     Diff::new(entry!(0x004f_7ca0, u4::polygon_add_point(Ptr, u32, u32) -> bool))
         .family_with_doubles(&crt::CRT)
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&pathing::PATHING)
         .family(&sky::SKY)
         .family(&scene::SCENE)
@@ -512,7 +512,7 @@ fn polygon_add_point() {
 #[test]
 fn polygon_clear() {
     Diff::new(entry!(0x004f_7dd0, u4::polygon_clear(Ptr)))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&sky::SKY)
         .family(&scene::SCENE)
         .family_with_doubles(&draw_f::DRAW_F)
@@ -541,7 +541,7 @@ trait PolygonBoundCases {
 
 impl PolygonBoundCases for Diff {
     fn polygon_bound(self, cache_offset: u32, cached_val: f32) -> Diff {
-        self.family(&FORMS)
+        self.family_with_doubles(&FORMS)
             .family(&pathing::PATHING)
             .family(&leaf::LEAVES)
             .control_words(ROUNDING_BY_THREAD)
@@ -616,7 +616,7 @@ fn polygon_max_y() {
 #[test]
 fn polygon_copy() {
     Diff::new(entry!(0x004f_80c0, u4::polygon_copy(Ptr, u32) -> u32))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&ai::AI)
         .family(&scene::SCENE)
         .family_with_doubles(&crt::CRT)
@@ -652,7 +652,7 @@ fn polygon_copy() {
 #[test]
 fn polygon_is_valid() {
     Diff::new(entry!(0x004f_81e0, u4::polygon_is_valid(Ptr, u8) -> bool))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&pathing::PATHING)
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
@@ -674,7 +674,7 @@ fn polygon_is_valid() {
 #[test]
 fn polygon_has_crossing() {
     Diff::new(entry!(0x004f_8220, u4::polygon_has_crossing(Ptr, u8) -> bool))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&pathing::PATHING)
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
@@ -709,7 +709,7 @@ fn polygon_has_crossing() {
 #[test]
 fn polygon_contains_point() {
     Diff::new(entry!(0x004f_8360, u4::polygon_contains_point(Ptr, u32) -> bool))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&pathing::PATHING)
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
@@ -748,7 +748,7 @@ fn polygon_edge_scale() {
     Diff::new(entry!(0x004f_8560, u4::polygon_edge_scale(Ptr, u32, u32) -> f64))
         // The native square root inlines the translated loader and arithmetic body.
         .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family_with_doubles(&crt::CRT)
         .family_with_doubles(&draw_f::DRAW_F)
         .family(&pathing::PATHING)
@@ -811,7 +811,7 @@ fn polygon_edge_scale() {
 #[test]
 fn polygon_cache_point_construct() {
     Diff::new(entry!(0x004f_87e0, u4::polygon_cache_point_construct(Ptr) -> Ptr))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&leaf::LEAVES)
         .control_words(ROUNDING_BY_THREAD)
         .setup(|e, _| vec![patterned(e, 0x10)])
@@ -822,7 +822,7 @@ fn polygon_cache_point_construct() {
 #[test]
 fn addon_map_lookup_value() {
     Diff::new(entry!(0x004f_8a30, u4::addon_map_lookup_value(Ptr, u32) -> u32))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family_with_doubles(&dispatch::DISPATCH)
         .inputs(&[Input::Of(&[0, 17, 42])])
         .setup(|e, case| {
@@ -843,7 +843,7 @@ fn addon_map_lookup_value() {
 #[test]
 fn addon_map_get_at() {
     Diff::new(entry!(0x004f_8a90, u4::addon_map_get_at(Ptr, u32, u32) -> u8))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family_with_doubles(&dispatch::DISPATCH)
         .inputs(&[Input::Of(&[0, 7, 99])])
         .setup(|e, case| {
@@ -864,7 +864,7 @@ fn addon_map_get_at() {
 #[test]
 fn addon_set_name_buffer() {
     Diff::new(entry!(0x004f_8ac0, u4::addon_set_name_buffer(Ptr, u32)))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&crt::CRT)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -955,7 +955,7 @@ fn addon_node_destruct() {
 #[test]
 fn addon_node_clear_fields() {
     Diff::new(entry!(0x004f_8c50, u4::addon_node_clear_fields(Ptr)))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&crt::CRT)
         .setup(|e, _| vec![patterned(e, 0x64)])
         .run()
@@ -965,7 +965,7 @@ fn addon_node_clear_fields() {
 #[test]
 fn flag_bit_20_at_24() {
     Diff::new(entry!(0x0050_2180, u4::flag_bit_20_at_24(Ptr) -> bool))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .inputs(&[Input::Of(&[0x00, 0x1f, 0x20, 0xdf, 0xff])])
         .setup(|e, case| {
             let obj = patterned(e, 0x28);
@@ -979,7 +979,7 @@ fn flag_bit_20_at_24() {
 #[test]
 fn flag_bit_0_at_8() {
     Diff::new(entry!(0x0050_21a0, u4::flag_bit_0_at_8(Ptr) -> bool))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .inputs(&[Input::Of(&[0x00, 0x01, 0x02, 0xfe, 0xff])])
         .setup(|e, case| {
             let obj = patterned(e, 0x10);
@@ -1084,7 +1084,7 @@ fn ammo_load() {
 #[test]
 fn ammo_swap_data() {
     Diff::new(entry!(0x0050_3210, u4::ammo_swap_data(Ptr)))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&crt::CRT)
         .inputs(&[Input::Of(&[0x1234_5678, 0xdead_beef, 0x0000_0001])])
         .setup(|e, case| {
@@ -1099,7 +1099,7 @@ fn ammo_swap_data() {
 #[test]
 fn ammo_swap_dat2() {
     Diff::new(entry!(0x0050_3240, u4::ammo_swap_dat2(Ptr)))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&crt::CRT)
         .inputs(&[Input::Of(&[0x1234_5678, 0x89ab_cdef])])
         .setup(|e, case| {
@@ -1193,7 +1193,7 @@ fn form_init_debris() {
 #[test]
 fn set_float_b0() {
     Diff::new(entry!(0x0050_7610, u4::set_float_b0(Ptr, f32)))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::F32])
         .setup(|e, case| vec![patterned(e, 0xc0), case.f32(0).to_bits()])
@@ -1204,7 +1204,7 @@ fn set_float_b0() {
 #[test]
 fn set_float_c0() {
     Diff::new(entry!(0x0050_76c0, u4::set_float_c0(Ptr, f32)))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::F32])
         .setup(|e, case| vec![patterned(e, 0xd0), case.f32(0).to_bits()])
@@ -1215,7 +1215,7 @@ fn set_float_c0() {
 #[test]
 fn set_float_fc() {
     Diff::new(entry!(0x0050_7700, u4::set_float_fc(Ptr, f32)))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::F32])
         .setup(|e, case| vec![patterned(e, 0x108), case.f32(0).to_bits()])

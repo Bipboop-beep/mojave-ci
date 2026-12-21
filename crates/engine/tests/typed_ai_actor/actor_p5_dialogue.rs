@@ -558,7 +558,7 @@ enum Floats {
 impl OnWorld for Diff {
     fn on_world(self, seeds: &'static [u32], floats: Floats, words: Words) -> Diff {
         let diff = self
-            .family(&AI)
+            .family_with_doubles(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(BY_ADDRESS)
             .inputs(&[Input::Of(seeds)])

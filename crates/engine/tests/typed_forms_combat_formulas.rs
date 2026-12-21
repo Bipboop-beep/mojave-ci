@@ -303,7 +303,7 @@ const IN_PLACE: &[u32] = &[
 
 /// The families the unit's calls reach.
 fn families(d: Diff) -> Diff {
-    d.family(&FORMS)
+    d.family_with_doubles(&FORMS)
         .family(&LEAVES)
         .family(&CRT)
         .family(&DRAW_F)

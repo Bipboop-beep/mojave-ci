@@ -45,9 +45,9 @@ fn show_activation() {
 fn update_activation() {
     Diff::new(entry!(0x009c_a760, activation::update_activation(Ptr)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .family(&engine_typed::ai_queries::AI_QUERIES)
-        .family(&engine_typed::cell_refs::CELL_REFS)
+        .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::animation::ANIMATION)
         .family(&engine_typed::crt::CRT)
         .inputs(&[

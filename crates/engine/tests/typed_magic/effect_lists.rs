@@ -544,7 +544,7 @@ impl MagicFamilies for Diff {
             .family(&scene::SCENE)
             .goes_by_address(&ITEM_CALLS)
             .goes_by_address(&super::ITEM_COST_CALLS)
-            .family(&engine_typed::ai::AI)
+            .family_with_doubles(&engine_typed::ai::AI)
             .goes_by_address(&[0x0040_1000])
     }
 }

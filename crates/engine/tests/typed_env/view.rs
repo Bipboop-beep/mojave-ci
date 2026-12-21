@@ -197,7 +197,7 @@ fn copy_transform() {
     Diff::new(entry!(0x0063_2b40,view::copy_transform(Ptr,Ptr)->Ptr))
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::cell_refs::CELL_REFS)
+        .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .inputs(&[Input::Of(&[0, 4, 16, 64]), Input::Flag])
         .setup(|e, c| {
             let base = e.mem.alloc(128);

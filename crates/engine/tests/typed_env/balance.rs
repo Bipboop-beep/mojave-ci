@@ -9,7 +9,7 @@ impl ArrowCases for Diff {
         self.family(&env::ENV)
             .family(&engine_core::typed::leaf::LEAVES)
             .family(&engine_typed::dispatch::DISPATCH)
-            .family(&engine_typed::cell_refs::CELL_REFS)
+            .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
             .family(&engine_typed::distant_terrain::DISTANT_TERRAIN)
             .family(&engine_typed::game_update::GAME_UPDATE)
             .translation_calls_plainly(&[0x0065_3290])

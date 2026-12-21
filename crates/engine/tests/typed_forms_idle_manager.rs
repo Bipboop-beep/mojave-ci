@@ -553,16 +553,16 @@ trait InWorld {
 
 impl InWorld for Diff {
     fn in_world(self, args: fn(&World, &Case) -> Vec<u32>) -> Diff {
-        self.family(&FORMS)
+        self.family_with_doubles(&FORMS)
             .family(&leaf::LEAVES)
-            .family(&crt::CRT)
+            .family_with_doubles(&crt::CRT)
             .family(&draw_f::DRAW_F)
-            .family(&dispatch::DISPATCH)
+            .family_with_doubles(&dispatch::DISPATCH)
             .family(&facegen::FACEGEN)
             .family(&scene::SCENE)
             .family(&save::SAVE)
             .family(&pathing::PATHING)
-            .family(&ai::AI)
+            .family_with_doubles(&ai::AI)
             .family(&animation::ANIMATION)
             .family(&process::PROCESS)
             .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 2, 11, 0x8000_0001])])

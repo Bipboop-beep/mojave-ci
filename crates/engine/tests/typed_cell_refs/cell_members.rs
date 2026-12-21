@@ -276,7 +276,7 @@ trait CellCase {
 
 impl CellCase for Diff {
     fn cell_case(self) -> Diff {
-        self.family(&CELL_REFS)
+        self.family_with_doubles(&CELL_REFS)
             .family(&leaf::LEAVES)
             .family(&game_update::GAME_UPDATE)
             // The grid's native reads the exterior data in place, where its translation calls
@@ -728,7 +728,7 @@ fn distance_2d() {
         0x0054_fb20,
         cell_members::distance_2d(f32, f32, f32, f32) -> f32
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .family(&pathing::PATHING)
     .inputs(&[
         Input::Of(X_FLOATS),
@@ -1264,7 +1264,7 @@ mod cell_lighting {
     }
     impl Cases for Diff {
         fn lighting_case(self, rgb: bool) -> Diff {
-            self.family(&CELL_REFS)
+            self.family_with_doubles(&CELL_REFS)
                 .family(&game_update::GAME_UPDATE)
                 .family(&leaf::LEAVES)
                 .family(&ai::AI)
@@ -1304,7 +1304,7 @@ mod cell_lighting {
     #[test]
     fn hides_land() {
         Diff::new(entry!(0x0054_4590,lighting::hides_land(u32,u32)->bool))
-            .family(&CELL_REFS)
+            .family_with_doubles(&CELL_REFS)
             .family(&game_update::GAME_UPDATE)
             // Native cell_exterior_data tests the interior flag inline.
             .ignore_calls(&[0x0042_5fd0])

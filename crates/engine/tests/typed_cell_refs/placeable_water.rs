@@ -552,7 +552,7 @@ trait InitHavokCase {
 
 impl InitHavokCase for Diff {
     fn init_havok_case(self) -> Diff {
-        self.family(&CELL_REFS)
+        self.family_with_doubles(&CELL_REFS)
             .family(&leaf::LEAVES)
             .family(&ai_queries::AI_QUERIES)
             .family(&dispatch::DISPATCH)
@@ -742,7 +742,7 @@ fn local_rotation_quaternion() {
         0x0056_d230,
         placeable_water::local_rotation_quaternion(u32, u32)
     ))
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .family(&collision::COLLISION)
     // The native quaternion takes its square roots with `FSQRT`, not the CRT's `_CIsqrt`.
     .goes_by_address(&[0x00ec_6040])

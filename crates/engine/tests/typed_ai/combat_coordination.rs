@@ -6658,7 +6658,7 @@ impl Package {
 #[test]
 fn coordination_clear_plan_hash() {
     Diff::new(entry!(0x0099_6840, combat_coordination::clear_plan_hash(Ptr, u32) -> u32))
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -6674,7 +6674,7 @@ fn coordination_append_alarm_crime() {
         combat_coordination::append_alarm_crime(Ptr, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6688,7 +6688,7 @@ fn coordination_alarm_package_is_crime_in_list() {
     Diff::new(
         entry!(0x009e_c810, combat_coordination::alarm_package_is_crime_in_list(Ptr, u32) -> bool),
     )
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6707,7 +6707,7 @@ fn coordination_crime_knows_actor() {
         0x009e_b9a0,
         combat_coordination::crime_knows_actor(Ptr<Crime>, u32) -> bool
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6723,7 +6723,7 @@ fn coordination_crime_knows_actor() {
 #[test]
 fn coordination_construct_choice_array() {
     Diff::new(entry!(0x009f_61b0, combat_coordination::construct_choice_array(Ptr) -> Ptr))
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -6735,7 +6735,7 @@ fn coordination_construct_choice_array() {
 #[test]
 fn coordination_node_map_first_entry() {
     Diff::new(entry!(0x0099_6320, combat_coordination::node_map_first_entry(Ptr) -> u32))
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -6751,7 +6751,7 @@ fn coordination_node_map_first_entry() {
 #[test]
 fn coordination_initialize_crime() {
     Diff::new(entry!(0x009e_b620, combat_coordination::initialize_crime(Ptr) -> u32))
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -6766,7 +6766,7 @@ fn coordination_forget_crime_actor() {
         0x009e_ba00,
         combat_coordination::forget_crime_actor(Ptr<Crime>, u32)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6781,7 +6781,7 @@ fn coordination_ai_task_manager_clear_parallel_flag() {
         0x008c_a300,
         combat_coordination::ai_task_manager_clear_parallel_flag(Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6800,7 +6800,7 @@ fn coordination_alarm_package_remove_crime() {
         0x009e_c850,
         combat_coordination::alarm_package_remove_crime(Ptr, u32, u32)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6817,7 +6817,7 @@ fn coordination_alarm_package_remove_crime() {
 fn coordination_create_alarm_package() {
     Diff::new(entry!(0x009e_c670, combat_coordination::create_alarm_package(Ptr, u32) -> Ptr))
         .family_with_doubles(&engine_typed::forms::FORMS)
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -6833,7 +6833,7 @@ fn coordination_set_location_target() {
         combat_coordination::set_location_target(Ptr<CombatState>, u32, u8, f32, f32)
     ))
     .goes_by_address(&[0x0097_ede0])
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -6849,7 +6849,7 @@ fn coordination_forward_attack_distance() {
         0x0098_0090,
         combat_coordination::forward_attack_distance(Ptr<CombatController>, u32) -> f32
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -6869,7 +6869,7 @@ fn coordination_target_location_distances() {
         0x009a_0b30,
         combat_coordination::target_location_distances(Ptr<CombatState>) -> f32
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -6890,7 +6890,7 @@ fn coordination_combat_controller_set_look_at_target() {
             u8,
         )
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6905,7 +6905,7 @@ fn coordination_message_pool_link_nodes() {
         0x008c_a830,
         combat_coordination::message_pool_link_nodes(Ptr, u32, Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6925,7 +6925,7 @@ fn coordination_ensure_enemy_faction_list() {
         combat_coordination::ensure_enemy_faction_list(Ptr<Crime>, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6941,7 +6941,7 @@ fn coordination_ensure_enemy_faction_list() {
 #[test]
 fn coordination_alarm_save_size() {
     Diff::new(entry!(0x009e_c890, combat_coordination::alarm_save_size(Ptr) -> u16))
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -6953,7 +6953,7 @@ fn coordination_alarm_save_size() {
 #[test]
 fn coordination_add_array_choice() {
     Diff::new(entry!(0x009f_6340, combat_coordination::add_array_choice(Ptr, Ptr) -> u32))
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -6968,7 +6968,7 @@ fn coordination_search_location_center() {
         0x0098_b100,
         combat_coordination::search_location_center(Ptr<CombatGroup>)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .translation_calls_plainly(&[0x0098_9010])
     .control_words(ROUNDING_BY_THREAD)
@@ -6984,7 +6984,7 @@ fn coordination_build_action_plan() {
     Diff::new(
         entry!(0x0099_6420, combat_coordination::build_action_plan(Ptr, Ptr, Ptr, bool) -> bool),
     )
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -7005,7 +7005,7 @@ fn coordination_crime_clear_actor_know_list() {
         0x009e_ba30,
         combat_coordination::crime_clear_actor_know_list(Ptr<Crime>)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7017,7 +7017,7 @@ fn coordination_crime_clear_actor_know_list() {
 #[test]
 fn coordination_common_ll_message_queue_try_push() {
     Diff::new(entry!(0x008c_a5a0, combat_coordination::common_ll_message_queue_try_push(Ptr, Ptr) -> bool))
-       .family(&engine_typed::ai::AI)
+       .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
 
 
@@ -7037,7 +7037,7 @@ fn coordination_collect_child_nodes() {
         0x0099_5dd0,
         combat_coordination::collect_child_nodes(Ptr, u32, Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7050,7 +7050,7 @@ fn coordination_collect_child_nodes() {
 fn coordination_ai_task_thread_thread_proc() {
     Diff::new(entry!(0x008c_9c70, combat_coordination::ai_task_thread_thread_proc(Ptr) -> u32))
         .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -7065,7 +7065,7 @@ fn coordination_crime_save_size() {
         0x009e_bb80,
         combat_coordination::crime_save_size(Ptr<Crime>) -> u16
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -7081,7 +7081,7 @@ fn coordination_crime_save_size() {
 #[test]
 fn coordination_activity_has_ended() {
     Diff::new(entry!(0x009f_3c90, combat_coordination::activity_has_ended(Ptr, Ptr) -> bool))
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
@@ -7101,7 +7101,7 @@ fn coordination_movement_task_data_handle_mob_message() {
         0x008c_9220,
         combat_coordination::movement_task_data_handle_mob_message(Ptr<MovementTaskData>, Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -7117,7 +7117,7 @@ fn coordination_movement_task_data_handle_mob_message() {
 #[test]
 fn coordination_count_descendants() {
     Diff::new(entry!(0x0099_5e30, combat_coordination::count_descendants(Ptr, u32) -> u32))
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -7136,7 +7136,7 @@ fn coordination_combat_controller_set_move_mode() {
         0x0098_1570,
         combat_coordination::combat_controller_set_move_mode(Ptr<CombatController>, u32)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[4, 1, 2])])
@@ -7149,7 +7149,7 @@ fn coordination_combat_controller_set_move_mode() {
 #[test]
 fn coordination_is_inside_activity() {
     Diff::new(entry!(0x009f_3d50, combat_coordination::is_inside_activity(Ptr) -> bool))
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
@@ -7162,7 +7162,7 @@ fn coordination_is_inside_activity() {
 #[test]
 fn coordination_ai_task_manager_constructor() {
     Diff::new(entry!(0x008c_9330, combat_coordination::ai_task_manager_constructor(Ptr) -> Ptr))
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(16 * 4096)
@@ -7179,7 +7179,7 @@ fn coordination_combat_group_update_search_area() {
         0x0098_afb0,
         combat_coordination::combat_group_update_search_area(Ptr<CombatGroup>) -> bool
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .translation_calls_plainly(&[0x0098_9010])
     .control_words(ROUNDING_BY_THREAD)
@@ -7196,7 +7196,7 @@ fn coordination_unpack_node_chain() {
     Diff::new(
         entry!(0x0099_6ae0, combat_coordination::unpack_node_chain(Ptr, u32, Ptr, Ptr) -> bool),
     )
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -7215,7 +7215,7 @@ fn coordination_crime_should_crime_be_removed() {
         0x009e_b8a0,
         combat_coordination::crime_should_crime_be_removed(Ptr<Crime>) -> bool
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     // Calendar::GetDay reads this pure getter in place, as its own differential test does.
     .ignore_calls(&[GLOBAL_VALUE_OF])
@@ -7236,7 +7236,7 @@ fn coordination_crime_should_crime_be_removed() {
 #[test]
 fn coordination_attack_hit_time() {
     Diff::new(entry!(0x0097_feb0, combat_coordination::attack_hit_time(Ptr, u32) -> f32))
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -7257,7 +7257,7 @@ fn coordination_flee_package_save_game() {
         0x009f_2380,
         combat_coordination::flee_package_save_game(Ptr, Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7269,7 +7269,7 @@ fn coordination_flee_package_save_game() {
 #[test]
 fn coordination_avoidance_save_size() {
     Diff::new(entry!(0x009f_19f0, combat_coordination::avoidance_save_size(Ptr) -> u16))
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -7281,7 +7281,7 @@ fn coordination_avoidance_save_size() {
 #[test]
 fn coordination_flee_package_get_closest_avoided_ref() {
     Diff::new(entry!(0x009f_1210, combat_coordination::flee_package_get_closest_avoided_ref(Ptr, u32) -> u32))
-       .family(&engine_typed::ai::AI)
+       .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
@@ -7300,7 +7300,7 @@ fn coordination_sand_box_actor_package_data_scan_world() {
         combat_coordination::sand_box_actor_package_data_scan_world(Ptr, Ptr)
     ))
     .goes_by_address(&[0x004c_afe0])
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -7321,7 +7321,7 @@ fn coordination_nearest_other_member() {
         0x0098_cd50,
         combat_coordination::nearest_other_member(Ptr<CombatGroup>, Ptr, Ptr, f32) -> Ptr
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -7337,7 +7337,7 @@ fn coordination_prune_avoidance_spheres() {
         0x009f_1830,
         combat_coordination::prune_avoidance_spheres(Ptr, u32)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -7357,7 +7357,7 @@ fn coordination_drop_invalid_targets() {
         0x0098_d030,
         combat_coordination::drop_invalid_targets(Ptr<CombatGroup>)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -7373,7 +7373,7 @@ fn coordination_save_alarm_package() {
         0x009e_c990,
         combat_coordination::save_alarm_package(Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -7392,7 +7392,7 @@ fn coordination_resolve_avoidance() {
         0x009f_2220,
         combat_coordination::resolve_avoidance(Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7411,7 +7411,7 @@ fn coordination_combat_state_find_los_location() {
             u32,
         ) -> bool
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .translation_calls_plainly(&[0x0099_7400, 0x0099_8980, 0x009a_02a0])
     .control_words(ROUNDING_BY_THREAD)
@@ -7433,7 +7433,7 @@ fn coordination_resolve_sandbox_location() {
         combat_coordination::resolve_sandbox_location(Ptr, Ptr, Ptr)
     ))
     .goes_by_address(&[0x0056_9b80])
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
@@ -7460,7 +7460,7 @@ fn coordination_crime_save_game() {
         0x009e_bfe0,
         combat_coordination::crime_save_game(Ptr<Crime>, u32)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7475,7 +7475,7 @@ fn coordination_save_crime() {
         0x009e_bca0,
         combat_coordination::save_crime(Ptr<Crime>)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7490,7 +7490,7 @@ fn coordination_sand_box_actor_package_data_load_game() {
         0x009f_5ca0,
         combat_coordination::sand_box_actor_package_data_load_game(Ptr, Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7505,7 +7505,7 @@ fn coordination_resolve_crime_references() {
         0x009e_c400,
         combat_coordination::resolve_crime_references(Ptr<Crime>, u32)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -7524,7 +7524,7 @@ fn coordination_scale_attack_movement() {
         0x0097_fd80,
         combat_coordination::scale_attack_movement(Ptr, u32, Ptr<NiPoint3>) -> bool
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -7549,7 +7549,7 @@ fn coordination_combat_group_find_search_location() {
             Ptr,
         ) -> Ptr
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -7566,7 +7566,7 @@ fn coordination_crime_load_game() {
         combat_coordination::crime_load_game(Ptr<Crime>, u32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7581,7 +7581,7 @@ fn coordination_sand_box_actor_package_data_save_game() {
         0x009f_5a60,
         combat_coordination::sand_box_actor_package_data_save_game(Ptr, Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -7600,7 +7600,7 @@ fn coordination_run_group_strategy() {
         0x0098_d1a0,
         combat_coordination::run_group_strategy(Ptr<CombatGroup>)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -7616,7 +7616,7 @@ fn coordination_refresh_cluster_centers() {
         0x0098_dc40,
         combat_coordination::refresh_cluster_centers(Ptr<CombatGroup>)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -7632,7 +7632,7 @@ fn coordination_detection_task_data_handle_mob_message() {
         0x008c_84c0,
         combat_coordination::detection_task_data_handle_mob_message(Ptr<DetectionTaskData>, Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -7648,7 +7648,7 @@ fn coordination_ai_task_manager_process_parallel() {
         0x008c_a070,
         combat_coordination::ai_task_manager_process_parallel(Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -7675,7 +7675,7 @@ fn coordination_package_update_task_data_handle_mob_message() {
         )
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -7692,7 +7692,7 @@ fn coordination_combat_group_find_search_door() {
         combat_coordination::combat_group_find_search_door(Ptr<CombatGroup>, Ptr, f32, u8) -> Ptr
     ))
     .goes_by_address(&[0x0056_8e50])
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -7705,7 +7705,7 @@ fn coordination_combat_group_find_search_door() {
 #[test]
 fn coordination_add_avoidance_sphere() {
     Diff::new(entry!(0x009f_1440, combat_coordination::add_avoidance_sphere(Ptr) -> u32))
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
@@ -7721,7 +7721,7 @@ fn coordination_crime_destructor() {
         0x009e_b660,
         combat_coordination::crime_destructor(Ptr<Crime>)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -7741,7 +7741,7 @@ fn coordination_queue_path_checks() {
         0x009a_1400,
         combat_coordination::queue_path_checks(Ptr<CombatState>, u32) -> bool
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -7757,7 +7757,7 @@ fn coordination_select_next_activity() {
         0x009f_3e80,
         combat_coordination::select_next_activity(Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .goes_by_address(&[ACTIVITY_TIMES])
     .control_words(ROUNDING_BY_THREAD)
@@ -7777,7 +7777,7 @@ fn coordination_select_next_activity() {
 #[test]
 fn coordination_flee_package_flee_package() {
     Diff::new(entry!(0x009f_0e00, combat_coordination::flee_package_flee_package(Ptr, u32, u32, u32) -> Ptr))
-       .family(&engine_typed::ai::AI)
+       .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
@@ -7795,7 +7795,7 @@ _=>unreachable!(),
 #[test]
 fn coordination_search_for_goal() {
     Diff::new(entry!(0x0099_6860, combat_coordination::search_for_goal(Ptr) -> u32))
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -7818,7 +7818,7 @@ fn coordination_flee_package_load_game() {
         combat_coordination::flee_package_load_game(Ptr)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7834,7 +7834,7 @@ fn coordination_begin_group_search() {
         combat_coordination::begin_group_search(Ptr<CombatGroup>)
     ))
     .goes_by_address(&[0x006b_f670, 0x006b_fd40])
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -7852,7 +7852,7 @@ fn coordination_combat_state_update_threat_ratio() {
         combat_coordination::combat_state_update_threat_ratio(Ptr<CombatState>)
     ))
     .goes_by_address(&[0x0043_5e00])
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .translation_calls_plainly(&[0x009a_1280])
     .control_words(ROUNDING_BY_THREAD)
@@ -7874,7 +7874,7 @@ fn coordination_combat_state_update_threat_ratio() {
 #[test]
 fn coordination_sand_box_actor_package_data_should_pick_new_procedure() {
     Diff::new(entry!(0x009f_43c0, combat_coordination::sand_box_actor_package_data_should_pick_new_procedure(Ptr, Ptr) -> bool))
-       .family(&engine_typed::ai::AI)
+       .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10])])
@@ -7901,7 +7901,7 @@ fn coordination_alarm_package_load_game() {
         0x009e_cbe0,
         combat_coordination::alarm_package_load_game(Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -7920,7 +7920,7 @@ fn coordination_display_planner_state() {
         0x0099_5aa0,
         combat_coordination::display_planner_state(Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -7936,7 +7936,7 @@ fn coordination_move_to_sandbox_location() {
         entry!(0x009f_56b0, combat_coordination::move_to_sandbox_location(Ptr, Ptr, f32) -> bool),
     )
     .goes_by_address(&[0x0057_5d70])
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(&[GET_PROCEDURE_DURATION])
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -7964,7 +7964,7 @@ fn coordination_display_search_tree() {
         0x0099_5ef0,
         combat_coordination::display_search_tree(Ptr, u32, Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -7980,7 +7980,7 @@ fn coordination_save_avoidance() {
         0x009f_1b70,
         combat_coordination::save_avoidance(Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7992,7 +7992,7 @@ fn coordination_save_avoidance() {
 #[test]
 fn coordination_scan_activity_reference() {
     Diff::new(entry!(0x009f_5070, combat_coordination::scan_activity_reference(Ptr, Ptr) -> bool))
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
@@ -8036,7 +8036,7 @@ fn coordination_sand_box_actor_package_data_init_load_game() {
         combat_coordination::sand_box_actor_package_data_init_load_game(Ptr, Ptr)
     ))
     .goes_by_address(&[0x0056_8150])
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -8062,7 +8062,7 @@ fn coordination_combat_state_find_best_flee_location() {
             u32,
         ) -> bool
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .translation_calls_plainly(&[0x0099_7400, 0x0099_b8e0, 0x009a_02a0])
     .control_words(ROUNDING_BY_THREAD)
@@ -8079,7 +8079,7 @@ fn coordination_ai_task_manager_process() {
         0x008c_94e0,
         combat_coordination::ai_task_manager_process(Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -8105,7 +8105,7 @@ fn coordination_update_group_search() {
         combat_coordination::update_group_search(Ptr<CombatGroup>)
     ))
     .goes_by_address(&[0x0091_0b10])
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .translation_calls_plainly(&[0x0098_5bb0, 0x0098_9010, 0x0098_b070])
     .control_words(ROUNDING_BY_THREAD)
@@ -8126,7 +8126,7 @@ fn coordination_combat_group_save_game() {
         0x0098_de90,
         combat_coordination::combat_group_save_game(Ptr<CombatGroup>, Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .translation_calls_plainly(&[0x0098_56e0, 0x0098_59c0])
     .inputs(&[Input::Of(&[0])])
@@ -8142,7 +8142,7 @@ fn coordination_record_better_equipment() {
         0x0099_f6d0,
         combat_coordination::record_better_equipment(Ptr<CombatState>) -> bool
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .translation_calls_plainly(&[0x009a_02a0, 0x009a_06c0])
     .control_words(ROUNDING_BY_THREAD)
@@ -8161,7 +8161,7 @@ fn coordination_record_better_equipment() {
 #[test]
 fn coordination_combat_planner_get_node_connections() {
     Diff::new(entry!(0x0099_50c0, combat_coordination::combat_planner_get_node_connections(Ptr, Ptr, Ptr) -> bool))
-       .family(&engine_typed::ai::AI)
+       .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23])])
@@ -8202,7 +8202,7 @@ fn coordination_cluster_group_members() {
         0x0098_d2c0,
         combat_coordination::cluster_group_members(Ptr<CombatGroup>)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .translation_calls_plainly(&[0x0098_9010])
     .control_words(ROUNDING_BY_THREAD)
@@ -8220,7 +8220,7 @@ fn coordination_choose_scored_procedure() {
         combat_coordination::choose_scored_procedure(Ptr, Ptr, Ptr)
     ))
     .goes_by_address(&[0x0056_8150, 0x0057_5d70])
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(&[GET_PROCEDURE_DURATION, ACTIVITY_TIMES])
     .goes_by_address(COORDINATION_CALLS)
     .translation_calls_plainly(&[0x009f_3e20])
@@ -8272,7 +8272,7 @@ fn group_collect_search_doors() {
         0x0098_b8c0,
         engine_typed::ai::group::build_doors(Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
@@ -8312,7 +8312,7 @@ fn group_visits_search_locations() {
         0x0098_bd70,
         engine_typed::ai::group::visit_search_locations(Ptr, Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 2, 99])])
     .setup(|e, c| {
@@ -8344,7 +8344,7 @@ fn group_rebuilds_search_locations() {
         0x0098_c0d0,
         engine_typed::ai::group::rebuild_locations(Ptr)
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {

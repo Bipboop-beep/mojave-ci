@@ -3181,7 +3181,7 @@ fn actor_cases(d: Diff) -> Diff {
     // `00410220`, the dispatch family's) and the template walk's extra data getters (`00418520`,
     // `004121b0`) are doubles here, so their typed calls go by address.
     d.forms()
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .ignore_calls(ABD_IN_PLACE)
         .goes_by_address(&[0x008d_f040])
         .goes_by_address(&[
@@ -13232,7 +13232,7 @@ impl PlCases for Diff {
             .family(&PATHING)
             .translation_calls_plainly(&[0x0040_19d0])
             .ignore_calls(&[0x00ec_6054])
-            .family(&CELL_REFS)
+            .family_with_doubles(&CELL_REFS)
             .ignore_calls(PL_IN_PLACE)
             .goes_by_address(PL_BY_ADDRESS)
             .goes_by_address(&[0x0067_f390])
