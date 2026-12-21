@@ -1116,9 +1116,8 @@ pub fn fn_00b4b9a0(e: &mut Engine, state: u32, tree: u32, index: i32) {
 /// lengths (`fn_00b4bb30`) and codes (`fn_00b4be40`).
 pub fn fn_00b4b600(e: &mut Engine, state: u32, descriptor: u32) {
     let tree = e.mem.u32(descriptor);
-    let statics = e.mem.u32(descriptor + 8);
-    let static_tree = e.mem.u32(statics);
-    let elements = e.mem.i32(statics + 0xc);
+    let static_tree = e.mem.u32(e.mem.u32(descriptor + 8));
+    let elements = e.mem.i32(e.mem.u32(descriptor + 8) + 0xc);
     let mut max_code = -1i32;
     e.mem.set_i32(state + TS_HEAP_LENGTH, 0);
     e.mem.set_i32(state + TS_HEAP_MAX, HEAP_SIZE);
@@ -1128,6 +1127,7 @@ pub fn fn_00b4b600(e: &mut Engine, state: u32, descriptor: u32) {
             max_code = n;
             let length = e.mem.i32(state + TS_HEAP_LENGTH).wrapping_add(1);
             e.mem.set_i32(state + TS_HEAP_LENGTH, length);
+            let length = e.mem.i32(state + TS_HEAP_LENGTH);
             set_heap_at(e, state, length, max_code);
             e.mem.set_u8(state + TS_DEPTH + n as u32, 0);
         } else {
@@ -1148,6 +1148,7 @@ pub fn fn_00b4b600(e: &mut Engine, state: u32, descriptor: u32) {
         };
         let length = e.mem.i32(state + TS_HEAP_LENGTH).wrapping_add(1);
         e.mem.set_i32(state + TS_HEAP_LENGTH, length);
+        let length = e.mem.i32(state + TS_HEAP_LENGTH);
         set_heap_at(e, state, length, node);
         e.mem
             .set_u16(tree.wrapping_add((node as u32).wrapping_mul(4)), 1);
@@ -1186,9 +1187,11 @@ pub fn fn_00b4b600(e: &mut Engine, state: u32, descriptor: u32) {
         let m = heap_at(e, state, 1);
         let top = e.mem.i32(state + TS_HEAP_MAX).wrapping_sub(1);
         e.mem.set_i32(state + TS_HEAP_MAX, top);
+        let top = e.mem.i32(state + TS_HEAP_MAX);
         set_heap_at(e, state, top, n);
         let top = e.mem.i32(state + TS_HEAP_MAX).wrapping_sub(1);
         e.mem.set_i32(state + TS_HEAP_MAX, top);
+        let top = e.mem.i32(state + TS_HEAP_MAX);
         set_heap_at(e, state, top, m);
         let sum = frequency(e, tree, n).wrapping_add(frequency(e, tree, m));
         e.mem
@@ -1216,6 +1219,7 @@ pub fn fn_00b4b600(e: &mut Engine, state: u32, descriptor: u32) {
     }
     let top = e.mem.i32(state + TS_HEAP_MAX).wrapping_sub(1);
     e.mem.set_i32(state + TS_HEAP_MAX, top);
+    let top = e.mem.i32(state + TS_HEAP_MAX);
     let root = heap_at(e, state, 1);
     set_heap_at(e, state, top, root);
     e.call(0x00b4_bb30, &args![state, descriptor]);
@@ -1238,11 +1242,10 @@ pub fn fn_00b4b600(e: &mut Engine, state: u32, descriptor: u32) {
 pub fn fn_00b4bb30(e: &mut Engine, state: u32, descriptor: u32) {
     let tree = e.mem.u32(descriptor);
     let max_code = e.mem.i32(descriptor + 4);
-    let statics = e.mem.u32(descriptor + 8);
-    let static_tree = e.mem.u32(statics);
-    let extra = e.mem.u32(statics + 4);
-    let base = e.mem.i32(statics + 8);
-    let max_length = e.mem.i32(statics + 0x10);
+    let static_tree = e.mem.u32(e.mem.u32(descriptor + 8));
+    let extra = e.mem.u32(e.mem.u32(descriptor + 8) + 4);
+    let base = e.mem.i32(e.mem.u32(descriptor + 8) + 8);
+    let max_length = e.mem.i32(e.mem.u32(descriptor + 8) + 0x10);
     let length_of = |e: &Engine, node: u32| {
         u32::from(
             e.mem
