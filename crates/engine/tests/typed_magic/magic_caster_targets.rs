@@ -410,7 +410,22 @@ fn find_targets_applies_the_spell() {
         e.map(0x011d_e000, 0x1000);
         install_target_hooks(e, case.word(1));
         settings(e, &[(TOUCH_DISTANCE, 1.0)]);
-        let caster_ref = object(e, &[(0x100, 0x0300_0100), (0x380, 0x0300_0380)]);
+        let caster_ref = object(
+            e,
+            &[
+                (0x100, 0x0300_0100),
+                (0x360, 0x0300_0360),
+                (0x380, 0x0300_0380),
+            ],
+        );
+        e.register_double(0x0300_0360, |_, _| ret(0));
+        // With no process the alchemy getters dispatch through CachedValuesOwner.
+        let owner_vt = e.mem.alloc(0x1c);
+        e.mem.set_u32(caster_ref + 0xa8, owner_vt);
+        e.mem.set_u32(owner_vt + 0x14, 0x0300_0a14);
+        e.mem.set_u32(owner_vt + 0x18, 0x0300_0a18);
+        e.register_double(0x0300_0a14, |_, _| st0(1.25));
+        e.register_double(0x0300_0a18, |_, _| st0(0.75));
         e.mem
             .set_u32(PLAYER, if w & 8 != 0 { caster_ref } else { 0 });
         e.register_double(0x0300_0100, move |_, _| ret(u32::from(w & 4 != 0)));
@@ -421,7 +436,7 @@ fn find_targets_applies_the_spell() {
             st0: if w & 0x10 != 0 { 10.0 } else { 0.5 },
             ..Ret::default()
         });
-        let this = object(
+        let caster = object(
             e,
             &[
                 (0x18, 0x0300_0018),
@@ -436,6 +451,9 @@ fn find_targets_applies_the_spell() {
                 (0x48, 0x0300_0048),
             ],
         );
+        // GetCasterAsActor subtracts the offset of the embedded MagicCaster.
+        let this = caster_ref + 0x88;
+        e.mem.set_u32(this, e.mem.u32(caster));
         e.register_double(0x0300_002c, move |_, _| ret(caster_ref));
         e.register_double(0x0300_0018, |_, _| ret(0));
         e.register_double(0x0300_0030, |_, _| ret(0));

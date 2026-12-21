@@ -216,7 +216,6 @@ fn leaves_delete_shapes() {
 #[test]
 fn leaves_construct_shapes() {
     Diff::new(entry!(0x0066_d490, tree_collision::construct_multi_sphere(Ptr, u32) -> Ptr))
-        .family_with_doubles(&engine_typed::forms::FORMS)
         .constructs_a_shape([0x0056_e6c0, MULTI_SPHERE_INIT, 0x0126_83dc])
         .run()
         .assert_same();
@@ -226,7 +225,6 @@ fn leaves_construct_shapes() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_d6a0, tree_collision::construct_capsule(Ptr, u32) -> Ptr))
-        .family_with_doubles(&engine_typed::forms::FORMS)
         .constructs_a_shape([0x0056_e690, CAPSULE_INIT, 0x0126_8324])
         .run()
         .assert_same();

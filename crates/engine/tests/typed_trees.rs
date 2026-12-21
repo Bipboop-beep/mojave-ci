@@ -216,7 +216,7 @@ trait Trees {
 
 impl Trees for Diff {
     fn trees(self) -> Diff {
-        tree_families(self.family(&crt::CRT))
+        tree_families(self.family_with_doubles(&crt::CRT))
     }
 
     fn trees_crt_by_address(self) -> Diff {
@@ -224,7 +224,7 @@ impl Trees for Diff {
     }
 
     fn trees_over_create_tree(self) -> Diff {
-        tree_families_but_havok(self.family(&crt::CRT))
+        tree_families_but_havok(self.family_with_doubles(&crt::CRT))
     }
 
     fn trees_crt_by_address_over_create_tree(self) -> Diff {
@@ -253,7 +253,7 @@ fn tree_families_but_havok(d: Diff) -> Diff {
         .family(&collision::COLLISION)
         .family(&multibound::MULTIBOUND)
         .family(&extra_data::EXTRA_DATA)
-        .family(&forms::FORMS)
+        .family_with_doubles(&forms::FORMS)
         .family(&facegen::FACEGEN)
         .family(&magic::MAGIC)
         .family(&draw_f::DRAW_F)

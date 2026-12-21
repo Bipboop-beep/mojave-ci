@@ -1287,6 +1287,8 @@ fn message_box_on_worker_thread() {
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::interface::INTERFACE)
         .family(&engine_typed::game_update::GAME_UPDATE)
+        // The native controls accessor reads the instance global in place.
+        .ignore_calls(&[GET_CONTROLS])
         .family(&engine_typed::facegen::FACEGEN)
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::bs_core::BS_CORE)

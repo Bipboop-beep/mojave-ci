@@ -1558,7 +1558,7 @@ fn queries_from_0047b4b0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x004a_8030, operations::bgssceneinfo_query_offset(Ptr) -> u32))
-        .family(&FORMS)
+        .family_with_doubles(&FORMS)
         .family(&LEAVES)
         .with_paths(
             &[&[
