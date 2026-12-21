@@ -7831,6 +7831,13 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0046_ce91, "forms"),
         (0x0046_dc77, "forms"),
         (0x0055_8796, "cell_refs"),
+        // The unplaced bodies keep these hooks at the corresponding extension points.
+        (0x0057_515a, "forms"),  // xNVSE dropped item
+        (0x0061_a243, "forms"),  // JohnnyGuitar topic selection
+        (0x0062_4958, "havok"),  // JIP reference query
+        (0x0062_9006, "havok"),  // JIP collidable query
+        (0x0064_570f, "forms"),  // JIP NPC weapon perks
+        (0x00e7_4c3c, "render"), // JIP device reset
     ];
     let e = Engine::new_untyped_for_test();
     let mut members = std::collections::HashMap::new();
