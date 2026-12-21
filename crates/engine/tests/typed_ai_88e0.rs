@@ -521,13 +521,13 @@ fn cut_doubles(e: &mut Engine) {
     e.register(0x0051_7630, |_, _| ret(5));
     e.register(0x0062_c250, |_, a| ret(a[1]));
     e.register(0x0045_bc00, |e, _| ret(e.mem.u32(0x7e1c)));
+    e.register_double(0x0062_aea0, |_, _| Ret::default());
     stub(
         e,
         &[
             0x0063_2b40,
             0x00cb_2fc0,
             0x0055_3fc0,
-            0x0062_aea0,
             0x0052_4c40,
             0x00cb_e240,
             0x004b_5120,
@@ -679,6 +679,7 @@ fn scene(e: &mut Engine) -> Scene {
 const RAY_SET_END: u32 = 0x007f_68a0;
 
 const CUT_TYPED: &[u32] = &[
+    0x0062_aea0,
     0x00c8_ef80,
     0x00c8_dac0,
     RAY_SET_END,

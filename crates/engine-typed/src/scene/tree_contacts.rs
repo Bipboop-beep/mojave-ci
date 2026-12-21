@@ -29,7 +29,6 @@ const RANDOM_FRACTION: u32 = 0x005c_5420;
 const RANDOM_SIGNED: u32 = 0x004d_fea0;
 /// `hkVector4`'s dot product of three lanes (`thiscall(this, out, other)`), squared length and length
 /// (`thiscall(this, out)`), and its copy. Each answers `out` but the copy.
-const VECTOR_DOT: u32 = 0x0062_b0a0;
 const VECTOR_LENGTH_SQUARED: u32 = 0x0063_0100;
 const VECTOR_LENGTH: u32 = 0x0063_0b40;
 const VECTOR_COPY: u32 = 0x004a_3f10;
@@ -550,7 +549,17 @@ pub fn normalize(e: &mut Engine, this: Ptr) {
     e.with_stack(0x40, |e, frame| {
         let dot = frame.addr();
         let [estimate, real, lanes] = [0x10, 0x20, 0x30].map(|offset| dot + offset);
-        let squared = e.call(VECTOR_DOT, &args![this, dot, this]).u32();
+        let squared = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_b0a0,
+            crate::env::vector::dot(
+                e,
+                crate::word_as(this),
+                crate::word_as(dot),
+                crate::word_as(this)
+            )
+        )
+        .addr();
         let mut root = load(e, squared);
         root[0] = rsqrt_estimate(root[0]);
         store(e, estimate, root);

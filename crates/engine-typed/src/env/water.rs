@@ -384,7 +384,16 @@ use engine_core::typed::leaf;
 
 // Typed from 00630100
 pub fn squared_length(e: &mut Engine, vector: u32, out: u32) -> u32 {
-    e.call(0x0062_b0a0, &args![vector, out, vector]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_b0a0,
+        crate::env::vector::dot(
+            e,
+            crate::word_as(vector),
+            crate::word_as(out),
+            crate::word_as(vector)
+        )
+    );
     out
 }
 
@@ -396,7 +405,17 @@ fn vector_address(e: &mut Engine, address: u32) -> u32 {
 pub fn vector_length(e: &mut Engine, vector: u32, out: u32) -> u32 {
     e.with_stack(32, |e, scratch| {
         // This path reads the returned pointer even when it differs from the scratch buffer.
-        let product = e.call(0x0062_b0a0, &args![vector, scratch, vector]).u32();
+        let product = engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_b0a0,
+            crate::env::vector::dot(
+                e,
+                crate::word_as(vector),
+                crate::word_as(scratch),
+                crate::word_as(vector)
+            )
+        )
+        .addr();
         let data = vector_address(e, product);
         let mut lanes = load(e, data);
         lanes[0] = lanes[0].sqrt();
@@ -447,7 +466,7 @@ pub fn rotate_buoyancy(e: &mut Engine, out: u32, rotation: u32, vector: u32) {
         typed_call!(super::FAMILY, 0x0063_0ce0, multiply(e, sum, vector, weight); inline);
         vector_address(e, projection);
         let axis = vector_address(e, rotation);
-        let product = e.call(0x0062_b0a0, &args![axis, scratch, vector]).u32();
+        let product = engine_core::typed_call!(crate::env::FAMILY,0x0062_b0a0,crate::env::vector::dot(e,crate::word_as(axis),crate::word_as(scratch),crate::word_as(vector))).addr();
         let source = vector_address(e, product);
         let target = vector_address(e, projection);
         let lanes = load(e,source);

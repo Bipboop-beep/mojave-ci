@@ -1778,6 +1778,7 @@ fn push_scales_the_speed_and_marks_the_arrow() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0062_aea0])
     .goes_by_address(&[
         0x0040_3e20,
         0x0043_b4d0,
@@ -1845,9 +1846,9 @@ fn push_scales_the_speed_and_marks_the_arrow() {
             st0: if variant == 7 { 5.0 } else { 1.0 },
             ..Ret::default()
         });
+        e.register_double(0x0062_aea0, |_, _| Ret::default());
         for address in [
             0x004a_3e00,
-            0x0062_aea0,
             0x005d_bf20,
             0x0062_7920,
             0x0048_3710,

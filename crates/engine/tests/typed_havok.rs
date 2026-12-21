@@ -25029,7 +25029,7 @@ fn contact_world(e: &mut Engine, event: u32, first_entity: u32, second_entity: u
     e.register(0x0045_0410, |_, _| 2.0f64.into_ret());
     e.register(0x0040_3e20, |_, a| a[0].wrapping_add(4).into_ret());
     e.register(0x0045_8620, |_, _| Ret::default());
-    e.register(0x0062_b150, |_, a| (a[0] & 0xff).into_ret());
+    e.register_double(0x0062_b150, |_, a| (a[0] & 0xff).into_ret());
     e.register(0x0083_7550, |_, _| Ret::default());
     e.register(0x004b_5980, |_, _| 0u32.into_ret());
     e.register(0x004b_59f0, |_, _| 0u32.into_ret());
@@ -25078,7 +25078,7 @@ fn havok_env_contact_point_added() {
     .hk()
     .family(&leaf::LEAVES)
     .ignore_calls(&[0x0043_b4d0])
-    .goes_by_address(&[0x0062_be90])
+    .goes_by_address(&[0x0062_be90, 0x0062_b150])
     .goes_by_address(&[
         0x0040_8820,
         0x0043_b540,

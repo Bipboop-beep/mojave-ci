@@ -173,7 +173,10 @@ pub fn fn_0062af00(e: &mut Engine, this: Ptr, out: u32) -> u32 {
     e.with_stack(0x20, |e, frame| {
         let dot = frame.addr();
         let result = frame.addr().wrapping_add(0x10);
-        let answer = fn_0062b0a0(e, this, dot, this.addr());
+        let answer = e
+            .inline_helper()
+            .call(0x0062_b0a0, &args![this, dot, this])
+            .u32();
         let held = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, answer));
         let square = e.mem.f32(held);
         let estimate = rsqrt_estimate(square);
@@ -197,7 +200,10 @@ pub fn fn_0062aea0(e: &mut Engine, this: Ptr) {
     e.with_stack(0x20, |e, frame| {
         let length = frame.addr();
         let expanded = frame.addr().wrapping_add(0x10);
-        let answer = fn_0062af00(e, this, length);
+        let answer = e
+            .inline_helper()
+            .call(0x0062_af00, &args![this, length])
+            .u32();
         e.call(VECTOR_EXPAND, &args![answer, expanded]);
         let a = load4(e, expanded);
         let b = load4(e, this.addr());
@@ -316,7 +322,7 @@ pub fn fn_0062ab60(e: &mut Engine, source: u32, object: u32) {
         e.call(SET_CENTER_OF_MASS_LOCAL, &args![havok_body, difference]);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, offset));
         e.call(VECTOR_SUB, &args![offset, center, translation]);
-        fn_0062aea0(e, Ptr::new(offset));
+        e.inline_helper().call(0x0062_aea0, &args![offset]);
         let scale = x87_quiet_bits(e.mem.u32(OFFSET_SCALE));
         e.call(VECTOR_SPLAT, &args![offset_scale, scale]);
         e.call(VECTOR_MUL, &args![offset, offset_scale]);
@@ -421,7 +427,7 @@ pub fn fn_0062b310(e: &mut Engine, object: u32) -> f64 {
         let mut key = e.inline_helper().call(0x0062_b480, &args![shape]).u32();
         while key != u32::MAX {
             let material = e.vcall(shape, MATERIAL_SLOT, &args![key]).u32();
-            let value = fn_0062b1e0(e, material);
+            let value = e.inline_helper().call(0x0062_b1e0, &args![material]).f64();
             sum = x87_store32(x87_add(value, x87_m32(sum)));
             count = count.wrapping_add(1);
             key = e
@@ -432,7 +438,7 @@ pub fn fn_0062b310(e: &mut Engine, object: u32) -> f64 {
         x87_store32(x87_div(x87_m32(sum), f64::from(count)))
     } else {
         let bits = e.call(LOW_BITS, &args![havok]).u32();
-        x87_store32(fn_0062b1e0(e, bits))
+        x87_store32(e.inline_helper().call(0x0062_b1e0, &args![bits]).f64())
     };
     let mut factor = 1.0f32.to_bits();
     e.with_stack(4, |e, record| {

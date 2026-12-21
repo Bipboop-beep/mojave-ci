@@ -48,6 +48,7 @@ fn bits(case: &Case, inputs: impl Iterator<Item = usize>) -> Vec<u32> {
 fn contacts_normalize() {
     Diff::new(entry!(0x0066_c930, tree_contacts::normalize(Ptr)))
         .nodes()
+        .family(&engine_typed::env::ENV)
         .locals(VECTOR_LOCALS)
         .ignore_calls(IN_PLACE)
         .inputs(&[Input::F32, Input::F32, Input::F32, Input::F32])

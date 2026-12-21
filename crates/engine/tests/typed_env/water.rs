@@ -648,6 +648,7 @@ fn length_args(e: &mut Engine, bits: u32, mode: u32) -> Vec<u32> {
 #[test]
 fn squared_length() {
     Diff::new(entry!(0x0063_0100,water::squared_length(u32,u32)->u32))
+        .goes_by_address(&[0x0062_b0a0])
         .inputs(&[Input::Of(FLOATS), Input::Of(&[0, 1, 2])])
         .setup(|e, c| length_args(e, c.word(0), c.word(1)))
         .run()
@@ -659,6 +660,7 @@ fn vector_length() {
     Diff::new(entry!(0x0063_0b40,water::vector_length(u32,u32)->u32))
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::dispatch::DISPATCH)
+        .goes_by_address(&[0x0062_b0a0])
         .inputs(&[Input::Of(FLOATS), Input::Of(&[0, 1, 2])])
         .setup(|e, c| length_args(e, c.word(0), c.word(1)))
         .run()
@@ -669,7 +671,7 @@ fn vector_length() {
 fn rotate_buoyancy() {
     Diff::new(entry!(0x0063_0bb0, water::rotate_buoyancy(u32, u32, u32)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&env::ENV)
+        .family_with_doubles(&env::ENV)
         .family(&engine_typed::cell_refs::CELL_REFS)
         .inputs(&[Input::Of(FLOATS), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {

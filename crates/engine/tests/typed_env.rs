@@ -2660,3 +2660,9 @@ mod arrows_tests;
 
 #[path = "typed_env/view.rs"]
 mod view_tests;
+
+#[path = "typed_env/material.rs"]
+mod material_tests;
+
+#[path = "typed_env/vector.rs"]
+mod vector_tests;

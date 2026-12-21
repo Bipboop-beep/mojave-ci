@@ -712,10 +712,18 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
             e.mem
                 .set_u32(sound.wrapping_add(0x10), x87_quiet_bits(level));
             let first_entity = e.mem.u32(event);
-            let first_material = e.call(0x0062_b150, &args![first_entity, sound]).u8();
+            let first_material = engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_b150,
+                crate::env::material::contact_material(e, Ptr::new(first_entity), Ptr::new(sound))
+            ) as u8;
             e.mem.set_u8(sound.wrapping_add(0x14), first_material);
             let second_entity = e.mem.u32(event.wrapping_add(4));
-            let second_material = e.call(0x0062_b150, &args![second_entity, sound]).u8();
+            let second_material = engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_b150,
+                crate::env::material::contact_material(e, Ptr::new(second_entity), Ptr::new(sound))
+            ) as u8;
             e.mem.set_u8(sound.wrapping_add(0x15), second_material);
             e.mem.set_u32(sound.wrapping_add(0x1c), 0);
             e.mem.set_u32(sound.wrapping_add(0x20), 0);

@@ -17201,7 +17201,6 @@ const OBJECT_CONSTRUCT_4A3C20: u32 = 0x004a_3c20;
 const PICK_SLOT_C8: u32 = 0xc8;
 /// `bhkPickData::GethkRigidBody` (Xbox PDB).
 /// `0062aea0`: thiscall, constructs a structure.
-const OBJECT_CONSTRUCT_62AEA0: u32 = 0x0062_aea0;
 /// `GetTickCount` (the import slot).
 const IMPORT_GET_TICK_COUNT: u32 = 0x00fd_f060;
 /// Deadline (a tick count) before which the combat dialogue is not started
@@ -19451,7 +19450,11 @@ fn hit_me_ragdoll_impulse(e: &mut Engine, s: &mut HitMe, ready: bool) {
     if found != 0 && e.vcall(found, REFERENCE_SLOT_224, &args![]).bool() {
         return;
     }
-    e.call(OBJECT_CONSTRUCT_62AEA0, &args![direction]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_aea0,
+        crate::env::vector::normalize(e, crate::word_as(direction))
+    );
     let mut impulse = typed_call!(FAMILY, 0x0089_d6b0, fn_0089d6b0(e, Ptr::new(ragdoll)))
         .into_ret()
         .u32();

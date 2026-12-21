@@ -378,7 +378,6 @@ const TRANSFORM_FROM: u32 = 0x0063_2b40;
 
 /// `00553fc0` (unnamed): `cdecl` (vector, point); `0062aea0` (unnamed): `thiscall`,
 /// normalizes the vector.
-const VECTOR_NORMALIZE: u32 = 0x0062_aea0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const DEBUG_TIME_SETTING: u32 = 0x011f_210c;
 const TES: u32 = 0x011d_ea10;
@@ -1406,7 +1405,11 @@ fn hinge_and_test(
             crate::word_as(column)
         )
     );
-    e.call(VECTOR_NORMALIZE, &args![axis]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_aea0,
+        crate::env::vector::normalize(e, crate::word_as(axis))
+    );
     let node_transform = at(0x724);
     let own_node = e.vcall(p, 0x1d0, &[]).u32();
     let transform = typed_call!(

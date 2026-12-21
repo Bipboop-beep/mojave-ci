@@ -10035,7 +10035,11 @@ pub fn fn_009c2e80(
             crate::cell_refs::tes_p2::fn_004586d0(e, crate::word_as(squared))
         )) > 0.0
         {
-            e.call(0x0062_aea0, &args![push]);
+            engine_core::typed_call!(
+                crate::env::FAMILY,
+                0x0062_aea0,
+                crate::env::vector::normalize(e, crate::word_as(push))
+            );
         }
         typed_call!(
             crate::scripts::FAMILY,

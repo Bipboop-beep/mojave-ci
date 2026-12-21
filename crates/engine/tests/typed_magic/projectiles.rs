@@ -411,6 +411,7 @@ fn apply_impulse() {
     ))
     .family(&leaf::LEAVES)
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0062_aea0])
     .goes_by_address(&[
         0x0040_3e20,
         0x0043_b4d0,

@@ -23,8 +23,10 @@ pub mod cast;
 pub mod havokstream;
 pub mod impact;
 pub mod loadedareabound;
+pub mod material;
 pub mod shape;
 pub mod trap;
+pub mod vector;
 pub mod velocity;
 pub mod view;
 pub mod water;
@@ -51,8 +53,10 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         .chain(cast::funcs())
         .chain(impact::funcs())
         .chain(loadedareabound::funcs())
+        .chain(material::funcs())
         .chain(shape::funcs())
         .chain(trap::funcs())
+        .chain(vector::funcs())
         .chain(velocity::funcs())
         .chain(view::funcs())
         .chain(water::funcs())
