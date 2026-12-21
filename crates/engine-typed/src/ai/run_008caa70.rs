@@ -585,7 +585,6 @@ const FLOAT_TWO: u32 = 0x0101_62c0;
 /// `mobileObject_RemoveHavokFromWorld`-style helpers the handler calls: `0062bc10` on the node,
 /// `00450b80(0)` (the shadow scene node), `00b5b1c0` and `00b5eeb0` (attach and detach),
 /// `00573ed0` (wake a collision object).
-const REMOVE_FROM_WORLD: u32 = 0x0062_bc10;
 /// `005b5e40`: prints the message whose address it gets.
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The messages at `01085c5c`, `01085c90` and `01085cf0`.
@@ -701,7 +700,11 @@ pub fn hit_actor(e: &mut Engine, this: Ptr, _body: Ptr) -> bool {
             crate::word_as(0u32)
         )
     );
-    e.call(REMOVE_FROM_WORLD, &args![node]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_bc10,
+        crate::env::collision::remove_havok(e, crate::word_as(node))
+    );
     let point = e.mem.u32(at + COLLISION) + COLLISION_POINT;
     typed_call!(
         crate::animation::FAMILY,

@@ -335,13 +335,13 @@ pub fn tes_havok_utilities_remove_havok_from_scene_graph(e: &mut Engine, node: P
         return;
     }
     if e.call(0x0068_38b0, &args![node]).u32() != 0 {
-        ni_av_object_set_collision_object(e, node, Ptr::new(0));
+        e.inline_helper().call(0x0062_bc90, &args![node, 0u32]);
     }
     if e.vcall(node.addr(), 0xc, &[]).u32() != 0 {
         let mut index = 0;
         while index < child_count(e, node.addr()) {
             let child = child_at(e, node.addr(), index);
-            tes_havok_utilities_remove_havok_from_scene_graph(e, child);
+            e.inline_helper().call(0x0062_bc10, &args![child]);
             index += 1;
         }
     }
@@ -408,7 +408,8 @@ pub fn tes_havok_utilities_inspect_havok_objects(
         let mut index = 0;
         while index < child_count(e, node.addr()) {
             let child = child_at(e, node.addr(), index);
-            tes_havok_utilities_inspect_havok_objects(e, child, first, second);
+            e.inline_helper()
+                .call(0x0062_bd00, &args![child, first, second]);
             index += 1;
         }
     }

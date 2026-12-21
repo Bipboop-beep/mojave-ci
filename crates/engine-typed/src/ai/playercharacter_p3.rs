@@ -176,8 +176,6 @@ const SHOW_MESSAGE: u32 = 0x0070_52f0;
 
 const PERK_RANK_CHANGED: u32 = 0x005e_b6a0;
 
-const NODE_SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
-
 // Typed from 009627f0
 pub fn fn_009627f0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     e.set(this, PlayerCharacter::bInsufficientChargeMessageShown, 0);
@@ -525,7 +523,11 @@ fn attach_blend_collision_object(e: &mut Engine, wobble: u32, copy_from: u32) {
             )
         );
     }
-    e.call(NODE_SET_COLLISION_OBJECT, &args![wobble, object]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_bc90,
+        crate::env::collision::set_collision(e, crate::word_as(wobble), crate::word_as(object))
+    );
 }
 
 // Typed from 00962de0

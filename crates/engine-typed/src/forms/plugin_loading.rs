@@ -1073,7 +1073,6 @@ const IMAGE_SPACE_MODIFIER_STEP: u32 = 0x0053_30a0;
 const INFLATE: u32 = 0x00b4_4000;
 const INFLATE_INIT: u32 = 0x00b4_3fe0;
 const INFLATE_STATE_SIZE: u32 = 7084;
-const INSPECT_HAVOK_OBJECTS: u32 = 0x0062_bd00;
 const INVALID_FORMS_MESSAGE: u32 = 0x0101_88b0;
 const INVALID_HANDLE: u32 = 0xffff_ffff;
 const INVENTORY_CHANGES_CONSTRUCT: u32 = 0x004b_efb0;
@@ -4685,7 +4684,16 @@ fn print_collision_info(e: &mut Engine, check: &ModelCheck, model: u32, referenc
     let scene = e
         .vcall(reference, REFERENCE_VTABLE_SLOT_1D0, &args![])
         .u32();
-    e.call(INSPECT_HAVOK_OBJECTS, &args![scene, convex, triangles]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_bd00,
+        crate::env::collision::inspect_havok(
+            e,
+            crate::word_as(scene),
+            crate::word_as(convex),
+            crate::word_as(triangles)
+        )
+    );
     let size = e
         .call(BOUND_OBJECT_GET_BOUND_SIZE, &args![check.bound])
         .f32();

@@ -5328,6 +5328,7 @@ fn effects_bstempeffectsimpledecal_create_debug_box() {
         0x0068_dea0,
         effect_updates::bstempeffectsimpledecal_create_debug_box(Ptr<Decal>, Ptr, bool)
     ))
+    .goes_by_address(&[0x0062_bc10])
     .goes_by_address(&[0x00c3_a8a0, 0x00b5_7e30])
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -5382,6 +5383,7 @@ fn effects_bstempeffectsimpledecal_finalize_geometry() {
         0x0068_be90,
         effect_updates::bstempeffectsimpledecal_finalize_geometry(Ptr<Decal>) -> bool
     ))
+    .goes_by_address(&[0x0062_bc10])
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])

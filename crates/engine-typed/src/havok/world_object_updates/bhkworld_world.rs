@@ -27,8 +27,6 @@ const GLOBAL_IDENTITY_TRANSLATION: u32 = 0x011f_426c;
 
 const REQUEST_CALLBACK_TABLE: u32 = 0x011a_fe88;
 
-const SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
-
 fn body_for_move(e: &mut Engine, collision: u32, body: u32) -> u32 {
     if engine_core::typed_call!(
         crate::draw_f::FAMILY,
@@ -164,8 +162,20 @@ fn move_body_to_other(e: &mut Engine, node: Ptr, other: Ptr, collision: u32, bod
         write_vector(e, body + 0x30, result);
         let product_bytes = e.mem.bytes(product, 16);
         e.mem.write(body + 0x20, &product_bytes);
-        e.call(SET_COLLISION_OBJECT, &args![other, collision]);
-        e.call(SET_COLLISION_OBJECT, &args![node, 0u32]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_bc90,
+            crate::env::collision::set_collision(
+                e,
+                crate::word_as(other),
+                crate::word_as(collision)
+            )
+        );
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_bc90,
+            crate::env::collision::set_collision(e, crate::word_as(node), crate::word_as(0u32))
+        );
         let flags = e.mem.u32(node.addr() + 0x30);
         e.mem.set_u32(node.addr() + 0x30, (flags & !0x10) | 6);
     });
@@ -345,8 +355,24 @@ pub fn bhk_world_add_objects_and_move_controller(
                         if target != 0 {
                             move_body_to_other(e, node, other, collision, target);
                         } else {
-                            e.call(SET_COLLISION_OBJECT, &args![other, collision]);
-                            e.call(SET_COLLISION_OBJECT, &args![node, 0u32]);
+                            engine_core::typed_call!(
+                                crate::env::FAMILY,
+                                0x0062_bc90,
+                                crate::env::collision::set_collision(
+                                    e,
+                                    crate::word_as(other),
+                                    crate::word_as(collision)
+                                )
+                            );
+                            engine_core::typed_call!(
+                                crate::env::FAMILY,
+                                0x0062_bc90,
+                                crate::env::collision::set_collision(
+                                    e,
+                                    crate::word_as(node),
+                                    crate::word_as(0u32)
+                                )
+                            );
                             let identity = e.mem.bytes(GLOBAL_IDENTITY_MATRIX, 36);
                             e.mem.write(node.addr() + 0x34, &identity);
                             for offset in [0u32, 4, 8] {

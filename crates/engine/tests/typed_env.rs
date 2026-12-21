@@ -2666,3 +2666,6 @@ mod material_tests;
 
 #[path = "typed_env/vector.rs"]
 mod vector_tests;
+
+#[path = "typed_env/collision.rs"]
+mod collision_tests;

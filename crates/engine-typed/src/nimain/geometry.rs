@@ -89,7 +89,6 @@ const SLOT_PURGE_SKIN_PARTITIONS: u32 = 0x100;
 const SLOT_PURGE_SKIN_INSTANCE: u32 = 0x104;
 
 /// Callees not yet native and viewer-string labels.
-const AV_OBJECT_SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
 const TEXT_GEOM_DATA: u32 = 0x0109_e154;
 const TEXT_SHADER: u32 = 0x0109_e14c;
 const TEXT_SKIN_PARTITIONS: u32 = 0x0109_e13c;
@@ -368,7 +367,11 @@ pub fn av_object_copy_members(e: &mut Engine, this: Ptr, copy: Ptr, cloning: Ptr
     let collision = e.mem.u32(base + FIELD_COLLISION);
     if collision != 0 {
         let clone = e.vcall(collision, SLOT_CREATE_CLONE, &args![cloning]).u32();
-        e.call(AV_OBJECT_SET_COLLISION_OBJECT, &args![copy, clone]);
+        engine_core::typed_call!(
+            crate::env::FAMILY,
+            0x0062_bc90,
+            crate::env::collision::set_collision(e, crate::word_as(copy), crate::word_as(clone))
+        );
     }
 }
 

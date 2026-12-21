@@ -182,7 +182,7 @@ fn initialize() {
         .assert_same();
 }
 
-fn reference_counts(e: &mut Engine) {
+pub(super) fn reference_counts(e: &mut Engine) {
     for (address, delta) in [(0x00fd_f1c0, 1), (0x00fd_f1c4, u32::MAX)] {
         e.register_double(address, move |e, a| {
             let count = e.mem.u32(a[0]).wrapping_add(delta);

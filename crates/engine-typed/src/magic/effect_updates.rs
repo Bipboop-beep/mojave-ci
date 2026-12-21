@@ -327,7 +327,6 @@ const PRINT: u32 = 0x005b_5e40;
 const PRINT_LINE: u32 = 0x005b_5e40;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const RADIATION: u32 = 0x36;
-const REMOVE_HAVOK: u32 = 0x0062_bc10;
 const BOUND_OBJECT_RTTI: u32 = 0x0118_3108;
 const WEAPON_FORM_RTTI: u32 = 0x0118_3998;
 const REFERENCE_RTTI: u32 = 0x0118_41cc;
@@ -4057,7 +4056,11 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
     let shape = ni_pointer_get(e, t + Decal::sp3D.off);
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(shape), crate::word_as(name)); registers shape, name);
     let shape = ni_pointer_get(e, t + Decal::sp3D.off);
-    e.call(REMOVE_HAVOK, &args![shape]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_bc10,
+        crate::env::collision::remove_havok(e, crate::word_as(shape))
+    );
     let shape = ni_pointer_get(e, t + Decal::sp3D.off);
     engine_core::typed_call!(
         crate::shader::FAMILY,
@@ -4830,7 +4833,11 @@ pub fn bstempeffectsimpledecal_create_debug_box(
         0x0043_81b0,
         crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(name))
     );
-    e.call(REMOVE_HAVOK, &args![root]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_bc10,
+        crate::env::collision::remove_havok(e, crate::word_as(root))
+    );
     let vertices = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0049_ec60,

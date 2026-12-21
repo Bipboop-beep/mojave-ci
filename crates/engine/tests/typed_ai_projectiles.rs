@@ -333,6 +333,7 @@ fn refresh_model() {
     const GAME_TIME: u32 = 0x011c_3c08;
     const TIME_STEP: u32 = 0x0109_0008;
     Diff::new(entry!(0x009b_af50, run_009baee0::refresh_model(Ptr, u32)))
+        .goes_by_address(&[0x0062_bc10])
         .family(&leaf::LEAVES)
         .goes_by_address(&[FLAG_TEST, 0x009b_aee0, 0x0044_7080])
         .goes_by_address(&[
@@ -367,10 +368,10 @@ fn refresh_model() {
                 e.mem.set_u32(a[0], a[1]);
                 Ret::default()
             });
+            e.register_double(REMOVE_HAVOK, |_, _| Ret::default());
             stub(
                 e,
                 &[
-                    REMOVE_HAVOK,
                     POSITION_3D,
                     AFTER_POSITION,
                     START_ANIMATIONS,

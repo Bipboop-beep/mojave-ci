@@ -20,6 +20,7 @@ use engine_core::AbiFn;
 pub mod arrows;
 pub mod blend;
 pub mod cast;
+pub mod collision;
 pub mod havokstream;
 pub mod impact;
 pub mod loadedareabound;
@@ -51,6 +52,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         .chain(arrows::funcs())
         .chain(blend::funcs())
         .chain(cast::funcs())
+        .chain(collision::funcs())
         .chain(impact::funcs())
         .chain(loadedareabound::funcs())
         .chain(material::funcs())

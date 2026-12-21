@@ -22,7 +22,6 @@ use engine_core::{args, typed_call, Engine};
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 /// `00a5d680` (`thiscall`, no stack word; engine map `NiObject::Clone_ov2`).
 /// `0062bc10` (`cdecl`, one word; engine map `TESHavokUtilities::RemoveHavokFromSceneGraph`).
-const REMOVE_HAVOK: u32 = 0x0062_bc10;
 /// `00a6d2d0` (`cdecl`, one word; engine map `NiTimeController::StartAnimations`).
 /// The game time `float` (`011c3c08`) and the `double` subtracted from it (`01090008`).
 const GAME_TIME: u32 = 0x011c_3c08;
@@ -105,7 +104,11 @@ pub fn refresh_model(e: &mut Engine, this: Ptr, placement: u32) {
         return;
     }
     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
-    e.call(REMOVE_HAVOK, &args![node]);
+    engine_core::typed_call!(
+        crate::env::FAMILY,
+        0x0062_bc10,
+        crate::env::collision::remove_havok(e, crate::word_as(node))
+    );
     typed_call!(
         super::FAMILY,
         0x009b_b240,

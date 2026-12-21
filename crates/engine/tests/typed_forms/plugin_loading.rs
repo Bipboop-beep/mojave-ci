@@ -6088,6 +6088,7 @@ fn record_check_models() {
         0x0046_ddb0,
         plugin_loading::check_models(Ptr<TESDataHandler>, u8)
     ))
+    .goes_by_address(&[INSPECT_HAVOK_OBJECTS])
     .goes_by_address(RECORD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])

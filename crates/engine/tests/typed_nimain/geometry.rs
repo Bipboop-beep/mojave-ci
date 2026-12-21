@@ -342,6 +342,7 @@ fn geometry_copy_properties_model_data_selective_consistency_and_purge() {
         0x00a5_ac90,
         geometry::av_object_copy_members(Ptr, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0062_bc90])
     .family(&NIMAIN)
     .goes_by_address(&[LOCK_TAKE, PROPERTY_LIST_ADD_HEAD, 0x00b5_7ea0])
     .control_words(&[MAIN_THREAD])
@@ -350,7 +351,7 @@ fn geometry_copy_properties_model_data_selective_consistency_and_purge() {
         object_world(e);
         register_property_lock(e);
         let vt = make_stub_vtable(e);
-        e.register(AV_SET_COLLISION, |_, _| Ret::default());
+        e.register_double(AV_SET_COLLISION, |_, _| Ret::default());
         e.register(PROPERTY_LIST_ADD_HEAD, |_, _| Ret::default());
         let this = e.mem.alloc(0xc4);
         let copy = e.mem.alloc(0xc4);

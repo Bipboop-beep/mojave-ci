@@ -301,6 +301,7 @@ mod bhkworld_world {
                 Ptr,
             ) -> bool
         ))
+        .goes_by_address(&[0x0062_bc90])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)

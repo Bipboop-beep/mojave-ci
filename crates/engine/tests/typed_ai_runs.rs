@@ -2458,6 +2458,7 @@ const BONE_SLOTS: u32 = 0x7500_0000;
 #[test]
 fn hit_actor_attaches_the_arrow_to_the_bone() {
     Diff::new(entry!(0x008c_d390, run_008caa70::hit_actor(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0062_bc10])
         .family(&AI)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -2496,7 +2497,7 @@ fn hit_actor_attaches_the_arrow_to_the_bone() {
                 e.mem.set_u32(record + RECORD_CLOSEST, bone);
             }
             e.register(0x00c6_9ee0, |_, _| Ret::default());
-            e.register(0x0062_bc10, |_, _| Ret::default());
+            e.register_double(0x0062_bc10, |_, _| Ret::default());
             e.register(0x0044_0460, |_, _| Ret::default());
             e.register(0x0043_fa80, |_, _| Ret::default());
             e.register(0x0044_0490, |_, _| Ret::default());
