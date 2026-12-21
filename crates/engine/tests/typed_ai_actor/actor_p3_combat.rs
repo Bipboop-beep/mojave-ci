@@ -471,6 +471,7 @@ fn actor_p3_life_state() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(GOES_BY_ADDRESS)
+    .goes_by_address(&[0x0057_4900])
     .setup(|e, _| {
         quiet(e, 0x008a_20d0);
         let [lip_sync, animation, node, per_unit] = SPARE;

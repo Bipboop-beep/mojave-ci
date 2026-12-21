@@ -257,7 +257,6 @@ fn unplaced_b_g5_static_floats_and_simd() {
             e.set_global::<u64>(0x010a_2f48, pi);
             vec![]
         })
-        .goes_by_address(&[0x00ed_5ae4, 0x00ed_5abb])
         .run()
         .assert_same();
 

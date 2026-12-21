@@ -6450,6 +6450,7 @@ const SB_IN_PLACE: &[u32] = &[
 /// The other families' functions the block tests reach (the event list's walk, the action flags,
 /// the menu mode tests): by address here, standing in.
 const SB_OTHER: &[u32] = &[
+    0x005a_e3d0,
     0x0096_a2d0,
     0x005a_90b0,
     0x0041_b3a0,
@@ -6855,17 +6856,14 @@ fn game_update_script_block_tests() {
         .assert_same();
     Diff::new(entry!(0x005c_a200, script_blocks::on_add(script_blocks::Command) -> bool))
         .pass(any_reference)
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x005c_a2d0, script_blocks::on_equip(script_blocks::Command) -> bool))
         .pass(any_reference)
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x005c_a330, script_blocks::on_unequip(script_blocks::Command) -> bool))
         .pass(any_reference)
-        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x005c_a390, script_blocks::on_drop(script_blocks::Command) -> bool))
@@ -7012,7 +7010,6 @@ fn game_update_script_block_bodies() {
         let w = sb_world(e, case.word(0), false);
         vec![case.word(1), w[2], case.word(2), w[5], SB_RESULT]
     })
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -7029,7 +7026,6 @@ fn game_update_script_block_bodies() {
         sb_world(e, case.word(0), false);
         vec![SB_EVENTS, case.word(1), case.word(2)]
     })
-    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
     Diff::new(entry!(

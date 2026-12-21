@@ -1220,8 +1220,7 @@ fn modifiers() {
         middle_low_process::temp_mod_actor_value_float(Ptr, u32, u32, f32)
     ))
     .in_world(&MANY, |w| w.modifier_call(true))
-    .goes_by_address(&[0x004f_5d90, 0x0066_e920])
-    .goes_by_address(&[0x005a_e3d0])
+    .goes_by_address(&[0x004f_5d90, 0x0066_e920, 0x005a_e3d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1229,8 +1228,7 @@ fn modifiers() {
         middle_low_process::temp_mod_actor_value(Ptr, u32, u32, i32)
     ))
     .in_world(&MANY, |w| w.modifier_call(false))
-    .goes_by_address(&[0x004f_5d90, 0x0066_e920])
-    .goes_by_address(&[0x005a_e3d0])
+    .goes_by_address(&[0x004f_5d90, 0x0066_e920, 0x005a_e3d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1238,8 +1236,7 @@ fn modifiers() {
         middle_low_process::damage_mod_actor_value_ov2(Ptr, u32, u32, f32)
     ))
     .in_world(&MOST, |w| w.modifier_call(true))
-    .goes_by_address(&[0x004f_5d90, 0x0066_e920])
-    .goes_by_address(&[0x005a_e3d0])
+    .goes_by_address(&[0x004f_5d90, 0x0066_e920, 0x005a_e3d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1247,7 +1244,7 @@ fn modifiers() {
         middle_low_process::damage_mod_actor_value(Ptr, u32, u32, i32)
     ))
     .in_world(&MOST, |w| w.modifier_call(false))
-    .goes_by_address(&[0x004f_5d90, 0x0066_e920])
+    .goes_by_address(&[0x004f_5d90, 0x0066_e920, 0x005a_e3d0])
     .run()
     .assert_same();
 }

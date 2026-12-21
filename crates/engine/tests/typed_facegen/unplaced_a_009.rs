@@ -632,6 +632,7 @@ fn model_map_budget_total_cleanup_trim_and_evict() {
         0x0065_0cb0,
         unplaced_a_009::model_map_evict_oldest(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x0044_dee0, 0x0044_ac20, 0x005c_a4f0, 0x0043_b1d0])
     .family(&FACEGEN)
     .family(&leaf::LEAVES)
     .family_with_doubles(&ANIMATION)
@@ -2331,6 +2332,7 @@ fn std_vector_constructors_and_iterators() {
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(clear_setup(0x58))
+        .goes_by_address(&[0x0043_b1d0])
         .run()
         .assert_same();
 }
