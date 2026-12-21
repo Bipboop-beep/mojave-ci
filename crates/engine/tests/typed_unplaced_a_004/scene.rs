@@ -140,16 +140,19 @@ fn transform_points_dispatch() {
         u4::transform_points_dispatch(u16, u32, u32, u32) -> u32
     ))
     .family(&SCENE)
-    .inputs(&[Input::Of(&[0, 3, 0xffff])])
+    .inputs(&[Input::Of(&[0, 3, 0xffff, 0x7654_ffff])])
     .setup(|e, case| {
         map_page(e, TRANSFORM_POINTS_FN);
         e.set_global::<u32>(TRANSFORM_POINTS_FN, TARGET_FN);
-        e.register(TARGET_FN, |_, a| {
+        let count = case.word(0);
+        let expected = [count & 0xffff, 0x1001, 0x2002, 0x3003];
+        e.register_double(TARGET_FN, move |_, a| {
+            assert_eq!(a, expected);
             a[0].wrapping_mul(17)
                 .wrapping_add(a[1] ^ a[2] ^ a[3])
                 .into_ret()
         });
-        vec![case.word(0), 0x1001, 0x2002, 0x3003]
+        vec![count, 0x1001, 0x2002, 0x3003]
     })
     .run()
     .assert_same();
@@ -203,14 +206,21 @@ fn copy_four_floats_quiet() {
     Diff::new(entry!(0x004b_4d10, u4::copy_four_floats_quiet(Ptr, Ptr) -> Ptr))
         .family(&SCENE)
         .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(X_BITS)])
+        .inputs(&[Input::Of(X_BITS), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
-            let src = patterned(e, 0x10);
+            // A partial overlap must not overwrite an unread lane.
+            let buf = patterned(e, 0x14);
+            let (src, dst) = match case.word(1) {
+                0 => (buf, patterned(e, 0x10)),
+                1 => (buf, buf),
+                2 => (buf, buf + 4),
+                _ => (buf + 4, buf),
+            };
             e.mem.set_u32(src, case.word(0));
             e.mem.set_u32(src + 4, (-2.3333333f32).to_bits());
             e.mem.set_u32(src + 8, 0x7f80_0007);
             e.mem.set_u32(src + 12, 4.125f32.to_bits());
-            vec![src, patterned(e, 0x10)]
+            vec![src, dst]
         })
         .run()
         .assert_same();
@@ -278,15 +288,21 @@ fn scale_vec3_zero_w() {
     Diff::new(entry!(0x004b_4e50, u4::scale_vec3_zero_w(Ptr, Ptr) -> Ptr))
         .family(&SCENE)
         .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(SCALES), Input::Of(XS)])
+        .inputs(&[Input::Of(SCALES), Input::Of(XS), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_page(e, COMPONENT_SCALE_ADDR);
             e.mem.set_u32(COMPONENT_SCALE_ADDR, case.word(0));
-            let src = patterned(e, 0x10);
+            let src = patterned(e, 0x14);
+            // Each lane reads its component and scale after the previous store.
+            let dst = match case.word(2) {
+                0 => patterned(e, 0x10),
+                1 => src + 4,
+                _ => COMPONENT_SCALE_ADDR,
+            };
             e.mem.set_u32(src, case.word(1));
             e.mem.set_f32(src + 4, -2.142857);
             e.mem.set_f32(src + 8, 9.777778);
-            vec![patterned(e, 0x10), src]
+            vec![dst, src]
         })
         .run()
         .assert_same();
