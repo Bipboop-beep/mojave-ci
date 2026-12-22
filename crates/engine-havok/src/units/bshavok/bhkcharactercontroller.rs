@@ -3931,8 +3931,8 @@ fn foot_capsules(e: &mut Engine, ctl: Ptr<Ctl>, f: u32) -> bool {
 }
 
 /// A `DamageImpactData` for a contact with the body whose `+0xC` is `reference`: the
-/// body's velocity (`reference + 8`'s `+0x1B0`, copied by `00458620`) less its part along
-/// the proxy's own velocity (when that part is positive); when the rest is not zero, a
+/// body's velocity (`reference + 8`'s `+0x1B0`, copied by `00458620`) less the part of the
+/// proxy's own velocity that lies along it (when that part is positive); when the rest is not zero, a
 /// 0x28-byte item (`00c6d9f0`) holds the reference, the contact point and normal and that
 /// velocity and is appended to `DamageImpacts` (`00cbc7b0`).
 fn record_impact(e: &mut Engine, ctl: Ptr<Ctl>, f: u32, point: u32, reference: u32) {

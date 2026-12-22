@@ -50,7 +50,7 @@ pub fn fn_006a8b60(
     e.with_stack(0x48, |e, frame| {
         let frame = frame.addr();
         let node_point = frame;
-        let avoid_center = frame + 0xc;
+        let origin_point = frame + 0xc;
         let location = frame + 0x18;
         let offset = frame + 0x2c;
         let cost = frame + 0x38;
@@ -68,7 +68,7 @@ pub fn fn_006a8b60(
             crate::scripts::quest_commands::copy_position_words(
                 e,
                 crate::word_as(object),
-                crate::word_as(avoid_center)
+                crate::word_as(origin_point)
             )
         );
         for i in 0..3 {
@@ -100,7 +100,7 @@ pub fn fn_006a8b60(
                 crate::pathing::weighted_point::fn_006dc9f0(
                     e,
                     crate::word_as(object),
-                    crate::word_as(avoid_center),
+                    crate::word_as(origin_point),
                     crate::word_as(base + 0x208c)
                 )
             )

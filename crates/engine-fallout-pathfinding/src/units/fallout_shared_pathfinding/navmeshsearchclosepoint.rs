@@ -188,8 +188,8 @@ pub fn nav_mesh_search_close_point_set_node_data(
         let value = e.mem.f32(center + delta);
         e.set(node, field, quiet(value));
     }
-    let goal = this.addr().wrapping_add(AVOID_NODE_CENTER);
-    e.call(VECTOR_SUBTRACT, &args![center, offset, goal]);
+    let avoid_center = this.addr().wrapping_add(AVOID_NODE_CENTER);
+    e.call(VECTOR_SUBTRACT, &args![center, offset, avoid_center]);
     let length = e.call(VECTOR_LENGTH, &args![offset]).f64();
     let upper_bound = e.get(this, NavMeshSearchClosePoint::fDistanceUpperBound);
     let value = x87_store32(x87_sub(x87_m32(upper_bound.to_bits()), length));

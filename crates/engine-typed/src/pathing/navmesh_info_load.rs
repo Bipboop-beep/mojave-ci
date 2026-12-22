@@ -63,7 +63,7 @@ pub fn fn_006b5d80(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         let (it, key, value) = (f + 8, f + 0xc, f + 0x10);
         let found = f + 0x14;
         let id = f + 0x18;
-        let name = f + 0x20;
+        let mesh_pointer = f + 0x20;
         let (first, second, third) = (f + 0x30, f + 0x40, f + 0x50);
         typed_call!(
             crate::scene::FAMILY,
@@ -318,15 +318,18 @@ pub fn fn_006b5d80(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         typed_call!(
                             crate::extra_data::FAMILY,
                             0x0042_fb00,
-                            crate::extra_data::arrays::navmesh_ptr_null(e, crate::word_as(name))
+                            crate::extra_data::arrays::navmesh_ptr_null(
+                                e,
+                                crate::word_as(mesh_pointer)
+                            )
                         );
-                        let rename = typed_call!(
+                        let held = typed_call!(
                             crate::pathing::FAMILY,
                             0x0069_0860,
                             crate::pathing::navmesh_records::info_get_mesh(
                                 e,
                                 crate::word_as(existing),
-                                crate::word_as(name)
+                                crate::word_as(mesh_pointer)
                             )
                         )
                         .into_ret()
@@ -385,16 +388,19 @@ pub fn fn_006b5d80(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                                 crate::word_as(existing)
                             )
                         );
-                        if rename != 0 {
-                            let characters =
-                                typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, name));
+                        if held != 0 {
+                            let mesh = typed_call!(
+                                leaf::FAMILY,
+                                0x0055_9450,
+                                leaf::word_at_0(e, mesh_pointer)
+                            );
                             typed_call!(
                                 crate::io_tasks::FAMILY,
                                 0x005a_8040,
                                 crate::io_tasks::fn_005a8040(
                                     e,
                                     crate::word_as(existing),
-                                    crate::word_as(characters)
+                                    crate::word_as(mesh)
                                 )
                             );
                         }
@@ -457,7 +463,10 @@ pub fn fn_006b5d80(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         typed_call!(
                             crate::extra_data::FAMILY,
                             0x0042_fa40,
-                            crate::extra_data::arrays::navmesh_ptr_drop(e, crate::word_as(name))
+                            crate::extra_data::arrays::navmesh_ptr_drop(
+                                e,
+                                crate::word_as(mesh_pointer)
+                            )
                         );
                     } else {
                         let info_key =

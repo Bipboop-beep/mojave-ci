@@ -104,7 +104,7 @@ pub fn nav_mesh_search_close_point_set_node_data(
         let value = e.mem.f32(center + delta);
         e.set(node, field, quiet(value));
     }
-    let goal = this.addr().wrapping_add(AVOID_NODE_CENTER);
+    let avoid_center = this.addr().wrapping_add(AVOID_NODE_CENTER);
     typed_call!(
         crate::pathing::FAMILY,
         0x0043_9ef0,
@@ -112,7 +112,7 @@ pub fn nav_mesh_search_close_point_set_node_data(
             e,
             crate::word_as(center),
             crate::word_as(offset),
-            crate::word_as(goal)
+            crate::word_as(avoid_center)
         )
     );
     let length = typed_call!(
