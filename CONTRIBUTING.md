@@ -230,8 +230,9 @@ The translation runs every function of the game through `engine-core`'s model of
 program: its memory, its calls by address, its x87 floating point. That is exact but slow. A
 native rewrite is plain Rust registered at the function's address, so every caller that calls that
 address gets it, and it is checked against the translation before it is turned on. The goal is the
-whole game native. About 48,000 functions are translated, and about 11,500 of them have a native
-rewrite so far (the translation stays, as the reference the native code is tested against).
+whole game native. About 48,000 functions are translated, and
+[NATIVE-BATCHES.md](NATIVE-BATCHES.md) counts the ones with a native rewrite (the translation stays, as
+the reference the native code is tested against).
 
 ### Where to help
 
@@ -512,6 +513,22 @@ Follow everything above. These rules matter most:
     [NATIVE-BATCHES.md](NATIVE-BATCHES.md): claim one with an issue titled `Native: <batch ID>`,
     convert the whole batch in one pull request, one open pull request at a time. Don't open a pull
     request per function, per small group or per small file; add to the open one instead.
+
+### Rules and what enforces them
+
+These mistakes came back more than once. `cargo test -p nvinspect` runs the checks, here and in CI,
+and each failure names what to use instead. When a mistake comes back, add its rule here together
+with a check; when it can no longer happen, delete its row.
+
+| Rule | Enforced by |
+| --- | --- |
+| Every x87 step rounds on its own: `x87_step(..)`, then `.single()` or `.value()` | `every_x87_step_rounds` |
+| A merge loses no registration and no test of a native function | `typed_functions_are_registered_and_have_a_differential_test` |
+| A helper that exists is imported, not copied | `no_helper_is_copied_again` (only more copies fail) |
+| A translation calls by address where the exe does | `translations_make_no_new_plain_calls` (only more fail) |
+| A crate's lints pass before its pull request; narrowing goes through a named helper (`to_float`, `low_byte`, ..) | clippy in CI's workspace job, with `clippy::cast_possible_truncation` denied in engine-typed |
+| Counts of native functions stand only in NATIVE-BATCHES.md | `native_counts_are_only_in_the_batch_list` |
+| A comparison's inputs reach every branch, with asymmetric values | nothing yet: the reviewer checks it |
 
 ## Licence
 

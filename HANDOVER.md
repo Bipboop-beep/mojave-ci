@@ -8,8 +8,9 @@ part of the work stands and what comes next, so that anyone can pick up an area.
 ## 1. Where the project stands
 
 The whole game runs on its translated code: all 47,770 functions of `FalloutNV.exe` 1.4.0.525 are
-translated into Rust, and 47,513 of them also have a native Rust rewrite (257 left; 521 of the
-628 batches are finished; `cargo run -p nvinspect --bin native-batches -- summary`).
+translated into Rust, and nearly all of them also have a native Rust rewrite
+([NATIVE-BATCHES.md](NATIVE-BATCHES.md) has the counts, and
+`cargo run -p nvinspect --bin native-batches -- summary` counts them now).
 Releases for Windows, Linux and macOS are on the
 [Releases page](https://github.com/slaterain/nv-rs/releases). Bug fixes are on by
 default (the "fixes" preset); the "vanilla" preset is the original. The game draws with wgpu
@@ -38,7 +39,7 @@ What those pages don't say yet:
 
 ## 3. Native code
 
-47,513 of the 47,770 functions are native; `native-batches -- summary` counts what is left and
+Nearly all of the 47,770 functions are native; `native-batches -- summary` counts what is left and
 [NATIVE-BATCHES.md](NATIVE-BATCHES.md) names the batches that hold it. The rest is spread over
 nearly every crate, most of it in pathfinding, the misc and forms crates and the scripts. The
 conversion goes on in the fork [phase-1ne/nv-rs](https://github.com/phase-1ne/nv-rs); its open

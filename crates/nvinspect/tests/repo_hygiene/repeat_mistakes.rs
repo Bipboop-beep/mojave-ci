@@ -1,9 +1,11 @@
-//! Checks for mistakes that kept coming back, each with the past case that proves it.
+//! Checks for mistakes that kept coming back, each with the past case that proves it. The table in
+//! CONTRIBUTING.md ("Rules and what enforces them") pairs every rule with its check.
 //!
 //! There is no exception list: a finding is fixed. The two patterns that were already common
 //! (copied helpers, plain calls in translations) fail only when a change adds more.
 
 use super::*;
+use nvinspect::native_batches;
 
 /// Functions that narrow their last argument to an `f32`.
 const NARROWING: [&str; 6] = [
@@ -242,6 +244,35 @@ fn kept_unrounded(text: &str) -> Vec<(usize, String)> {
     found
 }
 
+/// Counts of native functions written by hand. [`native_batches::DOC`] has the counted ones.
+fn native_counts(text: &str) -> Vec<(usize, String)> {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut found = Vec::new();
+    for (i, line) in lines.iter().enumerate() {
+        let near = lines[i.saturating_sub(1)..(i + 2).min(lines.len())].join(" ");
+        if !near.contains("native") && !near.contains("Native") {
+            continue;
+        }
+        for word in line.split(|c: char| !c.is_ascii_digit() && c != ',') {
+            let word = word.trim_matches(',');
+            let grouped = word.split(',').count() == 2
+                && word.rsplit(',').next().is_some_and(|g| g.len() == 3);
+            // How many functions the game has does not change.
+            if grouped && !["47,770", "48,000"].contains(&word) {
+                found.push((
+                    i + 1,
+                    format!(
+                        "`{word}` beside \"native\": a count written by hand goes stale, so link to \
+                         {} instead (`native-batches -- write` counts there)",
+                        native_batches::DOC
+                    ),
+                ));
+            }
+        }
+    }
+    found
+}
+
 /// The helpers of typed code (functions with no address of their own), without comments and spacing,
 /// and where each is.
 fn helpers(files: &[(String, String)]) -> BTreeMap<String, Vec<(String, usize, String)>> {
@@ -335,6 +366,18 @@ fn every_x87_step_rounds() {
         .flat_map(|(rel, text)| {
             (rounded_once(text).into_iter().chain(kept_unrounded(text)))
                 .map(move |(line, m)| format!("{rel}:{line}: {m}"))
+        })
+        .collect();
+    assert!(found.is_empty(), "{}", listed(&found));
+}
+
+#[test]
+fn native_counts_are_only_in_the_batch_list() {
+    let docs = ["README.md", "HANDOVER.md", "CONTRIBUTING.md"];
+    let files = read(&repo_root(), |rel| docs.contains(&rel));
+    let found: Vec<String> = (files.iter())
+        .flat_map(|(rel, text)| {
+            (native_counts(text).into_iter()).map(move |(line, m)| format!("{rel}:{line}: {m}"))
         })
         .collect();
     assert!(found.is_empty(), "{}", listed(&found));
@@ -452,6 +495,20 @@ mod past_mistakes {
         ] {
             assert_eq!(rounding(text), [0usize; 0], "{text}");
         }
+    }
+
+    /// What README.md and CONTRIBUTING.md said while 47,513 were native.
+    #[test]
+    fn a_hand_written_count_is_found() {
+        let readme = "native Rust versions of 35,145 of the game's 47,770 functions (74%).";
+        assert_eq!(native_counts(readme).len(), 1);
+        let guide = "About 48,000 functions are translated, and about 11,500 of them have a\nnative rewrite.";
+        assert_eq!(native_counts(guide).len(), 1);
+        assert!(
+            native_counts("all 47,770 functions; see NATIVE-BATCHES.md for the native ones")
+                .is_empty()
+        );
+        assert!(native_counts("a texture of 65,536 bytes").is_empty());
     }
 
     /// `store_float`, asked to be merged in the review of #69 and copied thirty times by then.

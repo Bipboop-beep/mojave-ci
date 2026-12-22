@@ -65,7 +65,7 @@ and how to pick it up.
 | ✅ | **Launcher** | Play, mods, saves, settings and crash reports in one window. |
 | ✅ | **Windows, Linux, macOS** | Released for all three. |
 | 🔨 | **Mods** | `.esp`/`.esm` mods and mod installers work; xNVSE, JIP LN NVSE and UI Organizer are built in. A player reports Tale of Two Wastelands working. Other `.dll` plugins don't load yet. |
-| 🔨 | **Native code** | This fork has native Rust versions of 35,145 of the game's 47,770 functions (74%). See the [batch inventory](NATIVE-BATCHES.md) for counts by subsystem. |
+| 🔨 | **Native code** | This fork has native Rust versions of nearly all of the game's 47,770 functions. The [batch inventory](NATIVE-BATCHES.md) counts them by subsystem. |
 | 🔨 | **Graphics** | Vulkan by default (Metal on macOS). Optional new lighting: ambient occlusion and sun shadows (Shift+F11 in the game). |
 | ⬜ | **Co-op, VR** | Planned; co-op has no design yet. |
 
