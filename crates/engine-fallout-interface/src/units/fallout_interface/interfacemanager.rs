@@ -13473,7 +13473,7 @@ mod tests {
         assert_eq!(e.get(m, InterfaceManager::bMouseInMotion), 0);
         // With nothing found the focus is cleared and the cursor is left
         // alone.
-        let mut e2 = world();
+        let mut e2 = world_with(&[SCAN_FOR_MAX_FOCUS, SET_CURRENT_FOCUS_TARGET]);
         let m2 = manager(&mut e2);
         e2.set(m2, InterfaceManager::bMouseInMotion, 1);
         returns(&mut e2, GET_FRONTMOST_MENU, 0);

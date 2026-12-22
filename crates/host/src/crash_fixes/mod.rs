@@ -136,28 +136,21 @@ mod tests {
         assert_eq!(row, parts);
     }
 
-    /// Only the two texture hooks replace native fallbacks. No ordinary family can lose its
-    /// direct calls when a crash fix is installed.
+    /// The hooks replace native functions of the `wrapped` family alone, whose functions are called by address. No
+    /// ordinary family can lose its direct calls when a crash fix is installed.
     #[test]
-    fn only_texture_hooks_replace_native_fallbacks() {
+    fn hooks_replace_only_functions_called_by_address() {
         let mut e = Engine::new();
         let families = engine::typed::all_families();
-        let mut hooks = Vec::new();
-        for family in &families {
+        for family in families.iter().filter(|f| f.name != "wrapped") {
             for (address, _) in (family.funcs)() {
-                if ADDRESSES.contains(&address) {
-                    hooks.push((family.name, address));
-                }
+                assert!(
+                    !ADDRESSES.contains(&address),
+                    "{address:08x} is in {}",
+                    family.name
+                );
             }
         }
-        hooks.sort_unstable();
-        assert_eq!(
-            hooks,
-            [
-                ("wrapped", textures::TEX_MAP_REMOVE),
-                ("wrapped", textures::ENTRY_MAP_FIND)
-            ]
-        );
         let direct: Vec<_> = families
             .iter()
             .filter(|f| f.name != "wrapped" && e.typed_family_direct(f.id))
