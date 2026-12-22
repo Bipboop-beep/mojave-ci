@@ -4138,7 +4138,7 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
             }
             index += 1;
         }
-        let blocked = (fraction as f64 * length as f64 - start_offset as f64) as f32;
+        let blocked = (x87_step(fraction as f64) * length as f64 - start_offset as f64).single();
         length = e.call(FUNCTION_00404010, &args![0.0f32, blocked]).f32();
         if e.get(this, PlayerCharacter::eGrabType) == 3 {
             e.set(this, PlayerCharacter::fGrabDistance, length);
@@ -4293,8 +4293,9 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
         if near < separation {
             let scale_a = setting_float(e, SETTING_011D0808);
             let near_again = setting_float(e, SETTING_011D1308);
-            let excess = (((separation as f64 - near_again as f64) * scale_a as f64)
-                / separation as f64) as f32;
+            let excess = ((x87_step(separation as f64) - near_again as f64) * scale_a as f64
+                / separation as f64)
+                .single();
             let low = setting_float(e, SETTING_011D04D8);
             let high = setting_float(e, SETTING_011D037C);
             let weight = e.call(FUNCTION_0062C300, &args![node]).f32();
@@ -4304,7 +4305,7 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
                 .call(FUNCTION_004B3AB0, &args![0.0f32, 1.0f32, high, low, value])
                 .f32();
             let factor: f64 = e.global(DOUBLE_MINUS_ONE);
-            let strength = ((excess as f64 * factor) * mapped as f64) as f32;
+            let strength = (x87_step(excess as f64) * factor * mapped as f64).single();
             let velocity = f.at(0xffff_f990);
             e.call(FUNCTION_005DBF20, &args![velocity, strength]);
             e.call(FUNCTION_00627920, &args![transform_a, velocity]);

@@ -83,7 +83,7 @@ pub fn calc_breaking_info(
                 ),
             ));
             let weight = f64::from(e.mem.f32(parameters + 4));
-            let negated = -((info * radius) * (weight * inverse)) as f32;
+            let negated = -(x87_step(info) * radius * (x87_step(weight) * inverse)).single();
             let torque = (radius * f64::from(x87_quiet(negated))) as f32;
             let maximum = (f64::from(e.mem.f32(properties)) * f64::from(pedal)) as f32;
             let torque = x87_quiet(torque);

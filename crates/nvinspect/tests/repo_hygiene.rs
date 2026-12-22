@@ -64,6 +64,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::rc::Rc;
 
+#[path = "repo_hygiene/repeat_mistakes.rs"]
+mod repeat_mistakes;
+
 /// What a typed marker is: the comment line above a typed function that names the address it was
 /// typed from. A line that talks about a typed marker but is not a well-formed one is a finding in
 /// engine code.

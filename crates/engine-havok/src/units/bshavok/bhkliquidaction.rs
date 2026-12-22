@@ -659,11 +659,13 @@ fn update_holder_in_frame(
             f64::from(to_stick[1]),
             f64::from(to_stick[2]),
         );
-        let squared = ((tx * tx + ty * ty) + tz * tz) as f32;
+        let squared = (x87_step(tx) * tx + x87_step(ty) * ty + x87_step(tz) * tz).single();
         let length = e.call(X87_SQRT, &args![f64::from(squared)]).f64() as f32;
         if length > e.global::<f32>(ZERO_FLOAT) {
             let normal = [fld(e, me + 0x30), fld(e, me + 0x34), fld(e, me + 0x38)];
-            let along = ((normal[1] * ty + normal[0] * tx) + normal[2] * tz) as f32;
+            let along =
+                (x87_step(normal[1]) * ty + x87_step(normal[0]) * tx + x87_step(normal[2]) * tz)
+                    .single();
             for lane in 0..3 {
                 let part = (normal[lane] * f64::from(along)) as f32;
                 force[lane] = (f64::from(force[lane]) + f64::from(part)) as f32;
@@ -846,8 +848,9 @@ fn update_stick_force(e: &mut Engine, this: Ptr<BhkLiquidAction>, force: &mut [f
     let mut rotated = [0f32; 3];
     for (row, value) in rotated.iter_mut().enumerate() {
         let row = row as u32;
-        let first = matrix(e, row, 0) * scaled[0] + matrix(e, row, 1) * scaled[1];
-        *value = (first + matrix(e, row, 2) * scaled[2]) as f32;
+        let first =
+            x87_step(matrix(e, row, 0)) * scaled[0] + x87_step(matrix(e, row, 1)) * scaled[1];
+        *value = (first + x87_step(matrix(e, row, 2)) * scaled[2]).single();
     }
     let decayed = (x87_step(fld(e, me + 0x1c)) * e.global::<f64>(STICK_DECAY_DOUBLE)).single();
     e.mem.set_f32(me + 0x1c, decayed);

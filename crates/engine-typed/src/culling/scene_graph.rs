@@ -214,14 +214,15 @@ fn extents<R: Real>(e: &mut Engine, camera: u32) -> (u32, u32) {
             0x004d_ee70,
             crate::scene::frame::renderer_height(e, Ptr::new(renderer))
         );
-        let vertical = R::narrow(f64::from(rows) * (ld(e, PORT_TOP) - ld(e, PORT_BOTTOM)).wide());
+        let height = (ld(e, PORT_TOP) - ld(e, PORT_BOTTOM)).wide();
+        let vertical = R::narrow(f64::from(rows) * height);
         let columns = typed_call!(
             crate::scene::FAMILY,
             0x004d_ee10,
             crate::scene::frame::renderer_width(e, Ptr::new(renderer))
         );
-        let horizontal =
-            R::narrow(f64::from(columns) * (ld(e, PORT_RIGHT) - ld(e, PORT_LEFT)).wide());
+        let width = (ld(e, PORT_RIGHT) - ld(e, PORT_LEFT)).wide();
+        let horizontal = R::narrow(f64::from(columns) * width);
         (vertical.store(), horizontal.store())
     } else {
         (

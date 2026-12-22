@@ -1179,7 +1179,7 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
         let requested_height = setting_int(e, I_SIZE_H) as f64;
         let two: f64 = e.global(TWO);
         let height_again = e.global::<u32>(RENDER_HEIGHT) as f64;
-        let fraction = (((full_height - requested_height) / height_again) / two) as f32;
+        let fraction = ((x87_step(full_height) - requested_height) / height_again / two).single();
         let remainder = (1.0 - fraction as f64) as f32;
         let rect = e.with_stack(16, |e, out| {
             let result = e.call(

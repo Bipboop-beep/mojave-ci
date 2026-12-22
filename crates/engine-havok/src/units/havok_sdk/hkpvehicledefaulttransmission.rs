@@ -225,7 +225,7 @@ pub fn calc_transmission_rpm(
                     .wrapping_add(0xc0),
             ),
         ));
-        let rotation = x87_quiet(((value * 60.0) * scale) as f32);
+        let rotation = x87_quiet((x87_step(value) * 60.0 * scale).single());
         let ratio = f64::from(e.mem.f32(ratios.wrapping_add(wheel.wrapping_mul(4))));
         acc = (x87_step(f64::from(rotation)) * ratio + f64::from(acc)).single();
     }

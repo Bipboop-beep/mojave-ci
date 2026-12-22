@@ -526,11 +526,15 @@ pub fn bs_scene_graph_set_camera_fov(
         let t = tangent(e, half_angle);
         e.mem.set_f32(frustum + FRUSTUM_RIGHT, (t * scale) as f32);
         let t = tangent(e, half_angle);
-        e.mem
-            .set_f32(frustum + FRUSTUM_BOTTOM, (-t * ratio * scale) as f32);
+        e.mem.set_f32(
+            frustum + FRUSTUM_BOTTOM,
+            (x87_step(-t) * ratio * scale).single(),
+        );
         let t = tangent(e, half_angle);
-        e.mem
-            .set_f32(frustum + FRUSTUM_TOP, (t * ratio * scale) as f32);
+        e.mem.set_f32(
+            frustum + FRUSTUM_TOP,
+            (x87_step(t) * ratio * scale).single(),
+        );
         e.call(NI_CAMERA_SET_VIEW_FRUSTUM, &args![target, frustum]);
     });
     update_with_zero_time(e, target.addr());
@@ -917,8 +921,8 @@ mod tests {
         [
             (-t * scale) as f32,
             (t * scale) as f32,
-            (t * ratio * scale) as f32,
-            (-t * ratio * scale) as f32,
+            (x87_step(t) * ratio * scale).single(),
+            (x87_step(-t) * ratio * scale).single(),
         ]
     }
 

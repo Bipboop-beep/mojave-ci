@@ -1960,7 +1960,9 @@ fn choose_target(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr, frame: Ptr)
                 let distance = e.call(0x0040_ebd0, &args![cap, distance]).f32();
                 let divisor: f64 = e.global(0x0108_d658);
                 let weight: f32 = e.global(0x011a_4d60);
-                score = ((1.0 - distance as f64 / divisor) * weight as f64 + score as f64) as f32;
+                score = ((x87_step(1.0) - x87_step(distance as f64) / divisor) * weight as f64
+                    + score as f64)
+                    .single();
                 let current_attackers = is_current as u16;
                 if e.get(entry, CombatTarget::sAttackerCount) > current_attackers {
                     score += e.global::<f32>(0x011f_18b0);

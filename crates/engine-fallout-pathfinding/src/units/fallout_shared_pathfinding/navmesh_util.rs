@@ -1706,7 +1706,9 @@ pub fn nav_mesh_compute_triangle_z_for_location(
     let p = read_point(e, point.addr());
     let sub = |x: f32, y: f32| (x87_step(x as f64) - y as f64).value();
     let determinant =
-        ((sub(b[0], a[0]) * sub(c[1], a[1])) - (sub(c[0], a[0]) * sub(b[1], a[1]))) as f32;
+        (x87_step(sub(b[0], a[0])) * sub(c[1], a[1])
+            - x87_step(sub(c[0], a[0])) * sub(b[1], a[1]))
+        .single();
     let zero: f64 = e.global(ZERO);
     if determinant as f64 == zero {
         return false;

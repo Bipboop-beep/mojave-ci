@@ -308,7 +308,7 @@ pub fn fader_manager_add_root(
         }
         let wide_width: f64 = e.global(WIDE_WIDTH);
         if width as f64 != wide_width {
-            scale = (wide_width / width as f64 * scale as f64) as f32;
+            scale = (x87_step(wide_width) / width as f64 * scale as f64).single();
         }
         if e.call(FORCES_UNIT_SCALE, &args![]).bool() {
             scale = 1.0;

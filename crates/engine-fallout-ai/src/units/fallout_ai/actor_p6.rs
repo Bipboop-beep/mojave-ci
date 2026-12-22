@@ -3778,7 +3778,7 @@ pub fn actor_get_vats_target_visible(
             }
             if !blocked {
                 let step_length = setting_float(e, VATS_STEP_LENGTH_SETTING);
-                visible = (step_length as f64 * (step + 1) as f64) as f32;
+                visible = (x87_step(step_length as f64) * (step + 1) as f64).single();
             }
             e.call(COLLECTOR_DESTRUCTOR, &args![frame.collector]);
             step += 1;

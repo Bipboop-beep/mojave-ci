@@ -1125,6 +1125,8 @@ fn light_from_sky(e: &Engine, sky: u32, disc: &[u32; 3], brightness: u32) -> Opt
 
 /// The maths of [`LightFromSky`] (world axes: +x east, +y north, +z up).
 pub mod sky_light {
+    use engine_core::x87::x87_step;
+
     /// The lowest the light comes from: 10 degrees above the horizon. The discs touch the horizon
     /// at sunrise and sunset (and the moon at its rise and set); a light from there would stretch
     /// shadows without end and light the ground from its side. The game's own light goes down to
@@ -1165,10 +1167,10 @@ pub mod sky_light {
             return 0.0;
         }
         if !(s < pos || s.is_nan() || pos.is_nan()) && n <= pos {
-            return ((pos - n) / (s - n)) as f32;
+            return ((x87_step(pos) - n) / (x87_step(s) - n)).single();
         }
         if rise_end <= pos && !(set_end < pos || set_end.is_nan() || pos.is_nan()) {
-            return ((set_end - pos) / (set_end - rise_end)) as f32;
+            return ((x87_step(set_end) - pos) / (x87_step(set_end) - rise_end)).single();
         }
         if s < pos && rise_end > pos {
             return 1.0;

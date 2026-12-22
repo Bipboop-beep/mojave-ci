@@ -1434,13 +1434,14 @@ pub fn fn_00cedcb0(
                 f64::from((load(e, slot + 4 * lane) - f64::from(centre[lane as usize])) as f32)
             };
             let (dx, dy, dz) = (delta(e, 0), delta(e, 1), delta(e, 2));
-            let (dx2, dy2, dz2) = (dx * dx, dy * dy, dz * dz);
-            accumulate(e, out + 0x20, (dy2 + dz2) * weight);
-            accumulate(e, out + 0x34, (dz2 + dx2) * weight);
-            accumulate(e, out + 0x48, (dy2 + dx2) * weight);
-            let xy = (dy * dx) * weight;
-            let xz = (dx * dz) * weight;
-            let yz = (dz * dy) * weight;
+            let square = |d: f64| (x87_step(d) * d).value();
+            let (dx2, dy2, dz2) = (square(dx), square(dy), square(dz));
+            accumulate(e, out + 0x20, ((x87_step(dy2) + dz2) * weight).value());
+            accumulate(e, out + 0x34, ((x87_step(dz2) + dx2) * weight).value());
+            accumulate(e, out + 0x48, ((x87_step(dy2) + dx2) * weight).value());
+            let xy = (x87_step(dy) * dx * weight).value();
+            let xz = (x87_step(dx) * dz * weight).value();
+            let yz = (x87_step(dz) * dy * weight).value();
             for (offset, product) in [
                 (0x30, xy),
                 (0x24, xy),
@@ -1736,15 +1737,15 @@ pub fn hkp_inertia_tensor_computer_compute_triangle_surface_mass_properties(
             let xy = ((x87_step(at(va, 0)) * at(va, 1) + x87_step(g64[1]) * c9x)
                 + x87_step(at(vb, 0)) * at(vb, 1))
             .value();
-            let xy = xy + at(vc, 1) * at(vc, 0);
+            let xy = (x87_step(xy) + x87_step(at(vc, 1)) * at(vc, 0)).value();
             let xz = ((x87_step(at(va, 0)) * at(va, 2) + x87_step(c9x) * g64[2])
                 + x87_step(at(vb, 0)) * at(vb, 2))
             .value();
-            let xz = xz + at(vc, 2) * at(vc, 0);
+            let xz = (x87_step(xz) + x87_step(at(vc, 2)) * at(vc, 0)).value();
             let yz = ((x87_step(at(va, 2)) * at(va, 1) + x87_step(g64[2]) * c9y)
                 + x87_step(at(vb, 2)) * at(vb, 1))
             .value();
-            let yz = yz + at(vc, 2) * at(vc, 1);
+            let yz = (x87_step(yz) + x87_step(at(vc, 2)) * at(vc, 1)).value();
             let xy = -f64::from((x87_step(xy) * f).single());
             let xz = -f64::from((x87_step(xz) * f).single());
             let yz = -f64::from((x87_step(yz) * f).single());
@@ -1761,14 +1762,14 @@ pub fn hkp_inertia_tensor_computer_compute_triangle_surface_mass_properties(
             finish_surface(e, out, mass, thickness, length, g, rows);
         } else if limit > length {
             let g64 = [0, 1, 2].map(|lane| f64::from(centre[lane]));
-            let [gx2, gy2, gz2] = g64.map(|value| value * value);
-            let xx = (gy2 + gz2) * m;
-            let yy = (gz2 + gx2) * m;
-            let zz = (gy2 + gx2) * m;
+            let [gx2, gy2, gz2] = g64.map(|value| (x87_step(value) * value).value());
+            let xx = ((x87_step(gy2) + gz2) * m).value();
+            let yy = ((x87_step(gz2) + gx2) * m).value();
+            let zz = ((x87_step(gy2) + gx2) * m).value();
             let negative = f64::from((-m) as f32);
-            let xy = (g64[1] * g64[0]) * negative;
-            let xz = (g64[0] * g64[2]) * negative;
-            let yz = (g64[2] * g64[1]) * negative;
+            let xy = (x87_step(g64[1]) * g64[0] * negative).value();
+            let xz = (x87_step(g64[0]) * g64[2] * negative).value();
+            let yz = (x87_step(g64[2]) * g64[1] * negative).value();
             let round = |value: f64| f64::from(value as f32);
             write_symmetric(
                 e,

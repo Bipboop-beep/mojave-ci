@@ -15,6 +15,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `TESGlobal` value getter (`float TESGlobal::fValue`, returned in ST0).
 const TES_GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
@@ -132,7 +133,7 @@ pub fn fn_00867a40(e: &mut Engine, this: Ptr<Calendar>, seconds: f32) {
     let time_scale_global = e.get(this, Calendar::pTimeScale);
     let time_scale = global_value(e, time_scale_global);
     let seconds_per_hour: f64 = e.global(SECONDS_PER_HOUR);
-    let elapsed_hours = ((time_scale as f64 * seconds as f64) / seconds_per_hour) as f32;
+    let elapsed_hours = (x87_step(time_scale as f64) * seconds as f64 / seconds_per_hour).single();
 
     let hour_global = e.get(this, Calendar::pGameHour);
     let hour = global_value(e, hour_global);
@@ -152,7 +153,8 @@ pub fn fn_00867a40(e: &mut Engine, this: Ptr<Calendar>, seconds: f32) {
         let days_passed_global = e.get(this, Calendar::pGameDaysPassed);
         let whole_days_value = global_value(e, days_passed_global);
         let whole_days = float_to_int(e, whole_days_value);
-        let days_passed = (whole_days as f64 + new_hour as f64 / hours_per_day) as f32;
+        let days_passed =
+            (x87_step(whole_days as f64) + x87_step(new_hour as f64) / hours_per_day).single();
         set_global_value(e, days_passed_global, days_passed);
         e.set(this, Calendar::bDaysPassedStale, false);
     }
@@ -192,7 +194,8 @@ pub fn fn_00867a40(e: &mut Engine, this: Ptr<Calendar>, seconds: f32) {
 
     let days_passed_global = e.get(this, Calendar::pGameDaysPassed);
     let days_passed = global_value(e, days_passed_global);
-    let days_passed = (days_passed as f64 + elapsed_hours as f64 / hours_per_day) as f32;
+    let days_passed =
+        (x87_step(days_passed as f64) + x87_step(elapsed_hours as f64) / hours_per_day).single();
     set_global_value(e, days_passed_global, days_passed);
 
     e.set_global(LAST_HOUR, new_hour);

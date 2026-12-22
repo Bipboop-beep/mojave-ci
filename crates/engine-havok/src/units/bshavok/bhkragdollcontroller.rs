@@ -5522,7 +5522,7 @@ pub fn bhk_ragdoll_controller_do_pose_matching(
     let dy = (f64::from(e.mem.f32(base + 0x274)) - f64::from(e.mem.f32(world + 0x90))) as f32;
     let dz = (f64::from(e.mem.f32(base + 0x278)) - f64::from(e.mem.f32(world + 0x94))) as f32;
     let (dx, dy, dz) = (f64::from(dx), f64::from(dy), f64::from(dz));
-    let sum = ((dy * dy + dx * dx) + dz * dz) as f32;
+    let sum = (x87_step(dy) * dy + x87_step(dx) * dx + x87_step(dz) * dz).single();
     let distance = x87_quiet(e.call(X87_SQRT, &args![f64::from(sum)]).f32());
     let now = e.call(GET_TIMER, &args![]);
     let elapsed = (u64::from(now.edx) << 32 | u64::from(now.eax))

@@ -1,0 +1,338 @@
+//! Checks for mistakes that kept coming back, each with the past case that proves it.
+//!
+//! There is no exception list: a finding is fixed.
+
+use super::*;
+
+/// Functions that narrow their last argument to an `f32`.
+const NARROWING: [&str; 6] = [
+    "narrow(",
+    "to_float(",
+    "store_float(",
+    "store(",
+    "stored(",
+    "x87_store32(",
+];
+
+/// Where the steps themselves are made.
+const X87: &str = "crates/engine-core/src/x87";
+
+/// The bracket that closes the one at `open`.
+fn closing(code: &str, open: usize) -> Option<usize> {
+    let mut depth = 0usize;
+    for (i, c) in code.bytes().enumerate().skip(open) {
+        match c {
+            b'(' | b'[' | b'{' => depth += 1,
+            b')' | b']' | b'}' => {
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    return Some(i);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The bracket that opens the one closed at `close`.
+fn opening(code: &str, close: usize) -> Option<usize> {
+    let mut depth = 0usize;
+    for i in (0..=close).rev() {
+        match code.as_bytes()[i] {
+            b')' | b']' | b'}' => depth += 1,
+            b'(' | b'[' | b'{' => {
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    return Some(i);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Whether what ends at `before` is called or indexed by a bracket after it, rather than grouped.
+fn called(before: &str) -> bool {
+    (before.bytes().last()).is_some_and(|c| is_ident(c) || matches!(c, b')' | b']' | b'>' | b'!'))
+}
+
+/// The arithmetic on the value itself: how many operators, and the text outside the arguments of
+/// calls and indexes (`e.mem.f32(at + 4 * i)` has none).
+fn value_arithmetic(expr: &str) -> (usize, String) {
+    let bytes = expr.as_bytes();
+    let (mut steps, mut own, mut nested) = (0, String::new(), Vec::new());
+    for (i, c) in expr.char_indices() {
+        let inside = nested.last().copied().unwrap_or(false);
+        match c {
+            '(' | '[' | '{' => nested.push(inside || c != '(' || called(&expr[..i])),
+            ')' | ']' | '}' => {
+                nested.pop();
+            }
+            _ if inside => {}
+            _ => {
+                let spaced = i > 0
+                    && bytes[i - 1].is_ascii_whitespace()
+                    && bytes.get(i + 1).is_some_and(u8::is_ascii_whitespace);
+                if matches!(c, '+' | '-' | '*' | '/') && spaced {
+                    steps += 1;
+                }
+                own.push(c);
+            }
+        }
+    }
+    (steps, own)
+}
+
+fn has_float_literal(code: &str) -> bool {
+    (code.as_bytes().windows(3))
+        .any(|w| w[0].is_ascii_digit() && w[1] == b'.' && w[2].is_ascii_digit())
+}
+
+/// Float arithmetic of two or more steps that rounds once, at the end. The x87 unit rounds every
+/// step at the thread's precision, so the result differs in play.
+fn rounded_once(text: &str) -> Vec<(usize, String)> {
+    let code = code_only(text);
+    let lines: Vec<&str> = code.lines().collect();
+    let tests = test_module_lines(&lines);
+    let mut ends: Vec<(usize, usize)> = Vec::new();
+    for (at, _) in code.match_indices(") as f32") {
+        if code.as_bytes().get(at + 8).copied().is_some_and(is_ident) {
+            continue;
+        }
+        if let Some(open) = opening(&code, at).filter(|open| !called(&code[..*open])) {
+            ends.push((open + 1, at));
+        }
+    }
+    for name in NARROWING {
+        for (at, _) in code.match_indices(name) {
+            if code[..at].bytes().last().is_some_and(is_ident) || code[..at].ends_with("fn ") {
+                continue;
+            }
+            let open = at + name.len() - 1;
+            if let Some(close) = closing(&code, open) {
+                // The value is the last argument.
+                let list = &code[open + 1..close];
+                let last = arguments(list).last().copied().unwrap_or(list);
+                let from = open + 1 + (last.as_ptr() as usize - list.as_ptr() as usize);
+                ends.push((from, from + last.len()));
+            }
+        }
+    }
+    ends.sort_unstable();
+    ends.dedup();
+    let mut found = Vec::new();
+    for (from, to) in ends {
+        let line = code[..from].matches('\n').count();
+        let expr = &code[from..to];
+        let rounds = ["x87_", ".single()", ".value()", "R::", "<R>"];
+        if tests.get(line).copied().unwrap_or(false) || rounds.iter().any(|r| expr.contains(r)) {
+            continue;
+        }
+        let (steps, own) = value_arithmetic(expr);
+        if steps < 2 {
+            continue;
+        }
+        let start = (0..=line).rev().find(|k| starts_fn(lines[*k])).unwrap_or(0);
+        let signature = lines[start..=line].join(" ");
+        let signature = signature.split('{').next().unwrap_or("");
+        // `R: Real` rounds every step by its type; only a double beside it does not.
+        if signature.contains("Real>") || signature.contains("Real,") {
+            if !expr.contains("f64") && !expr.contains(".wide()") {
+                continue;
+            }
+        }
+        let floats = || {
+            let names = float_names(&lines[start..=line]);
+            (own.split(|c: char| !c.is_ascii_alphanumeric() && c != '_')).any(|w| names.contains(w))
+        };
+        if expr.contains("f64") || has_float_literal(&own) || floats() {
+            let expr = expr.split_whitespace().collect::<Vec<_>>().join(" ");
+            found.push((
+                line + 1,
+                format!(
+                    "`{expr}` rounds once where the x87 unit rounds every step: start each sum and \
+                     product with `engine_core::x87::x87_step(..)` and end with `.single()`"
+                ),
+            ));
+        }
+    }
+    found
+}
+
+/// Names `lines` give a double: a parameter or `let` of that type, or a `let` of a conversion.
+fn double_names(lines: &[&str]) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    for line in lines {
+        for (at, _) in line.match_indices(": f64") {
+            names.insert(ident_before(line, at).1.to_string());
+        }
+        let rest = line.trim_start().strip_prefix("let ").unwrap_or("");
+        let rest = rest.strip_prefix("mut ").unwrap_or(rest);
+        // A `let` of the same names, the pattern's own line included, makes them something else.
+        let (pattern, value) = rest.split_once(" =").unwrap_or((rest, ""));
+        if !pattern.contains(": f64") {
+            for name in pattern.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
+                names.remove(name);
+            }
+        }
+        let double = ["f64::from(", ".f64()", " as f64", ".value()"];
+        if pattern.bytes().all(is_ident) && double.iter().any(|d| value.contains(d)) {
+            names.insert(pattern.to_string());
+        }
+    }
+    names.remove("");
+    names
+}
+
+/// The same in a double kept in a variable: `let xy = (dy * dx) * weight;`. Only in functions of the
+/// executable, which are the ones that have x87 steps to keep.
+fn kept_unrounded(text: &str) -> Vec<(usize, String)> {
+    let code = code_only(text);
+    let lines: Vec<&str> = code.lines().collect();
+    let tests = test_module_lines(&lines);
+    let mut found = Vec::new();
+    for (i, raw) in text.lines().enumerate() {
+        let raw = raw.trim_start();
+        if !raw.starts_with(typed_marker::PREFIX) && !raw.starts_with("// Translated from ") {
+            continue;
+        }
+        let Some(start) = marked_fn_line(&lines, i).filter(|s| !tests[*s]) else {
+            continue;
+        };
+        let end = block_end(&lines, start);
+        for at in start + 1..=end {
+            let Some(rest) = lines[at].trim_start().strip_prefix("let ") else {
+                continue;
+            };
+            let mut statement = rest.to_string();
+            for more in &lines[at + 1..=end] {
+                if statement.contains(';') {
+                    break;
+                }
+                statement.push(' ');
+                statement.push_str(more.trim());
+            }
+            let Some((name, value)) = statement.split_once(" = ") else {
+                continue;
+            };
+            let value = value.split(';').next().unwrap_or(value);
+            let rounds = ["x87", ".single()", ".value()", "R::", "as f32", "{", "|"];
+            if name.starts_with('(') || rounds.iter().any(|r| value.contains(r)) {
+                continue;
+            }
+            let (steps, own) = value_arithmetic(value);
+            let doubles = double_names(&lines[start..at]);
+            let mut words = own.split(|c: char| !c.is_ascii_alphanumeric() && c != '_');
+            let double = name.ends_with(": f64") || value.contains("f64");
+            if steps >= 2 && (double || words.any(|w| doubles.contains(w))) {
+                found.push((
+                    at + 1,
+                    format!(
+                        "`{name}` keeps `{value}` unrounded where the x87 unit rounds every step: \
+                         start each sum and product with `engine_core::x87::x87_step(..)` and end with \
+                         `.value()`"
+                    ),
+                ));
+            }
+        }
+    }
+    found
+}
+
+fn listed(found: &[String]) -> String {
+    format!("{} problem(s):\n{}", found.len(), found.join("\n"))
+}
+
+fn read(root: &Path, keep: impl Fn(&str) -> bool) -> Vec<(String, String)> {
+    (list_files(root).files.into_iter())
+        .filter(|f| keep(&f.rel))
+        .map(|f| {
+            let text = fs::read(&f.path).map(|b| String::from_utf8_lossy(&b).into_owned());
+            (f.rel, text.unwrap_or_default())
+        })
+        .collect()
+}
+
+#[test]
+fn every_x87_step_rounds() {
+    let files = read(&repo_root(), |rel| {
+        rel.starts_with("crates/engine") && is_engine_source(rel) && !rel.starts_with(X87)
+    });
+    assert!(files.len() > 1000, "only {} engine sources", files.len());
+    let found: Vec<String> = (files.iter())
+        .flat_map(|(rel, text)| {
+            (rounded_once(text).into_iter().chain(kept_unrounded(text)))
+                .map(move |(line, m)| format!("{rel}:{line}: {m}"))
+        })
+        .collect();
+    assert!(found.is_empty(), "{}", listed(&found));
+}
+
+mod past_mistakes {
+    use super::*;
+
+    fn rounding(text: &str) -> Vec<usize> {
+        rounded_once(text).into_iter().map(|(l, _)| l).collect()
+    }
+
+    /// The capsule determinant sent back twice in review (#38) and the HUD positions no review saw.
+    #[test]
+    fn arithmetic_that_rounds_once_is_found() {
+        let capsule = "fn f(vv_d: f64, ur_d: f64, uv_d: f64, vr_d: f64) -> f32 {\n    \
+                       stored(vv_d * ur_d - uv_d * vr_d)\n}\n";
+        assert_eq!(rounding(capsule), [2]);
+        let hud = "fn f(e: &Engine, d: D) {\n    let width = get(e, 0x138);\n    let half: f64 = \
+                   e.global(0x0101_1590);\n    let x = (f64::from(d.width / 2) - width / half) as f32;\n}\n";
+        assert_eq!(rounding(hud), [4]);
+        let literal = "fn f(v: f64) {\n    let y = (top(v) - height(v) - 50.0) as f32;\n}\n";
+        assert_eq!(rounding(literal), [2]);
+        // The value is the last argument.
+        let stored = "fn f(e: &mut Engine, a: f64, b: f64) {\n    store(e, 4, a * b + 1.0);\n}\n";
+        assert_eq!(rounding(stored), [2]);
+    }
+
+    /// The inertia tensor (`00cedcb0`): the translation and the native made the same mistake, so no
+    /// comparison of the two could show it.
+    #[test]
+    fn a_double_kept_unrounded_is_found() {
+        let body = "pub fn f(e: &mut Engine) {\n    let weight = f64::from(per_point);\n    let xy = (dy * \
+                    dx) * weight;\n}\n";
+        let kept = |text: &str| -> Vec<usize> {
+            kept_unrounded(text).into_iter().map(|(l, _)| l).collect()
+        };
+        assert_eq!(
+            kept(&format!("{}00cedcb0\n{body}", typed_marker::PREFIX)),
+            [4]
+        );
+        assert_eq!(kept(&format!("// Translated from 00cedcb0\n{body}")), [4]);
+        // Our own code has no steps to keep, and floats of the SSE unit round by their type.
+        assert!(kept(body).is_empty());
+        let sse = "// Translated from 00cedcb0\nfn f(x: f32, y: f32) {\n    let len = x * x + y * y;\n}\n";
+        assert!(kept(sse).is_empty());
+        // The names of a later `let` are no doubles any more (`00e2d6c0`'s unit vector).
+        let again = "// Translated from 00e2d6c0\nfn f(x: f64) {\n    let [x, y] =\n        lanes(e);\n    let len = \
+                     x * x + y * y;\n}\n";
+        assert!(kept(again).is_empty());
+        let steps =
+            "// Translated from 00cedcb0\nfn f(w: f64) {\n    let xy = (x87_step(dy) * dx * \
+                     w).value();\n}\n";
+        assert!(kept(steps).is_empty());
+    }
+
+    #[test]
+    fn arithmetic_that_rounds_every_step_and_addresses_pass() {
+        for text in [
+            "fn f(a: f64, b: f64) -> f32 {\n    (x87_step(a) * b + 1.0).single()\n}\n",
+            "fn f(a: f64, b: f64) -> f32 {\n    (a * b) as f32\n}\n",
+            "fn f(e: &Engine, r: f64) -> f32 {\n    (e.mem.f32(p + 4 * i) as f64 * r) as f32\n}\n",
+            "fn f(e: &mut Engine) {\n    store(e, t + 0x64 + 4 * slot, 0.0);\n}\n",
+            "fn f<R: Real>(a: f32) -> f32 {\n    let two = R::narrow(2.0f64);\n    stored((w(a) + w(a)) * two)\n}\n",
+            "fn f(n: i32) -> f32 {\n    (n + n * 2) as f32\n}\n",
+            "#[cfg(test)]\nmod tests {\n    fn f(a: f64) -> f32 {\n        (a * a + a) as f32\n    }\n}\n",
+        ] {
+            assert_eq!(rounding(text), [0usize; 0], "{text}");
+        }
+    }
+}

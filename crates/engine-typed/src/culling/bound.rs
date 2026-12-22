@@ -67,7 +67,7 @@ pub fn merge(e: &mut Engine, this: Ptr<NiBound>, other: Ptr<NiBound>) {
     let dy = e.get(center, NiPoint3::y) - e.get(other_center, NiPoint3::y);
     let dz = e.get(center, NiPoint3::z) - e.get(other_center, NiPoint3::z);
     let (x, y, z) = (f64::from(dx), f64::from(dy), f64::from(dz));
-    let dist2 = narrow((x * x + y * y) + z * z);
+    let dist2 = (x87_step(x) * x + x87_step(y) * y + x87_step(z) * z).single();
     let dr = e.get(other, NiBound::m_fRadius) - e.get(this, NiBound::m_fRadius);
     let dr2 = dr * dr;
     // FLDZ; FCOMPP (0 against dr); TEST AH,0x41; JP: taken when dr < 0 or unordered.

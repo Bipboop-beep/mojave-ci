@@ -414,8 +414,8 @@ pub fn fn_00a6fa30(
     };
     let x = unsigned(pixel_x) / unsigned(width);
     e.mem.set_f32(out_x.addr(), x as f32);
-    let y = 1.0 - unsigned(pixel_y) / unsigned(height);
-    e.mem.set_f32(out_y.addr(), y as f32);
+    let y = x87_step(1.0) - x87_step(unsigned(pixel_y)) / unsigned(height);
+    e.mem.set_f32(out_y.addr(), y.single());
     true
 }
 
