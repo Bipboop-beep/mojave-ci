@@ -2508,9 +2508,10 @@ fn mark_duplicate(
     if limit > distance {
         let removals = ebp - 0x1c;
         let key = e.call(PAIR_004B0680, &args![first_key, i, l]).u32();
-        if fn_006a1aa0(e, Ptr::<()>::new(removals), key, 0, 0x006a_1b00) == 0xffff_ffff {
+        let found = e.call(0x006a_1aa0, &args![removals, key, 0u32, 0x006a_1b00u32]);
+        if found.u32() == 0xffff_ffff {
             let key = e.call(PAIR_004B0680, &args![second_key, i, l]).u32();
-            fn_006a1a50(e, Ptr::<()>::new(removals), Ptr::<()>::new(key));
+            e.call(0x006a_1a50, &args![removals, key]);
         }
     }
 }
