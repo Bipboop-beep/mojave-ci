@@ -175,6 +175,7 @@ mod tests {
     //! topic's entries start at a node at +0x2c, the data handler's topics at a node at +0x108.
 
     use super::*;
+    use crate::Ptr;
     use engine_core::typed::diff::{Diff, Input};
 
     /// The ids the searches look for: one held twice, one once, one nowhere.

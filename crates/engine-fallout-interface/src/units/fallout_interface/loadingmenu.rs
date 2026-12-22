@@ -6815,7 +6815,13 @@ mod tests {
     }
 
     fn rect(r: &mut Rig, menu: Ptr<LoadingMenu>) -> (i32, i32, i32, i32) {
-        face_rect(&mut r.e, menu)
+        let e = &r.e;
+        (
+            face_left(e, menu),
+            face_top(e, menu),
+            face_right(e, menu),
+            face_bottom(e, menu),
+        )
     }
 
     #[test]
