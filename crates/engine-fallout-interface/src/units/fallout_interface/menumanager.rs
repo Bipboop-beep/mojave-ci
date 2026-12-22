@@ -1818,7 +1818,7 @@ pub fn fn_00720550(e: &mut Engine, this: Ptr) -> Ptr {
         VECTOR_CONSTRUCT,
         &args![base + 0x84, 0x20u32, 9u32, 0x0072_07a0u32, 0x0072_0800u32],
     );
-    fn_007207a0(e, Ptr::new(base + 0x1a4));
+    e.call(0x0072_07a0, &args![base + 0x1a4]);
     construct_pointer_array(e, this, 0x1c4, 0xb);
     construct_pointer_array(e, this, 0x1f0, 4);
     for offset in [0x200, 0x208, 0x210, 0x218, 0x220, 0x228] {
