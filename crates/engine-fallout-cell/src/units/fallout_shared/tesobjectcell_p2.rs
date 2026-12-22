@@ -2285,10 +2285,16 @@ pub fn fn_005497a0(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr {
 
 /// `attach_or_queue`: attaches `node` under the node `target` returns (as its
 /// child, replacing), or, while attaches are queued, hands the target to the
-/// queue instead.
-fn attach_or_queue(e: &mut Engine, reference: Ptr, node: u32, target: impl Fn(&mut Engine) -> u32) {
+/// queue instead. `node` is asked for after the target, and only to attach it.
+fn attach_or_queue(
+    e: &mut Engine,
+    reference: Ptr,
+    node: impl Fn(&mut Engine) -> u32,
+    target: impl Fn(&mut Engine) -> u32,
+) {
     if !e.call(ATTACHES_ARE_QUEUED, &args![]).bool() {
         let target = target(e);
+        let node = node(e);
         e.vcall(target, NODE_SLOT_ATTACH_CHILD, &args![node, 1u32]);
     } else {
         let target = target(e);
@@ -2323,7 +2329,7 @@ fn attach_under_child(
     node: u32,
     index: u32,
 ) {
-    attach_or_queue(e, reference, node, |e| child_node(e, this, index));
+    attach_or_queue(e, reference, |_| node, |e| child_node(e, this, index));
 }
 
 /// Adds `node` to the portal graph (the graph's other add, `00c5b370`).
@@ -2530,9 +2536,12 @@ fn multi_bound_attach(
             let parent = e.call(NODE_PARENT, &args![node_3d]).u32();
             if parent != e.call(ITEM_SLOT_GET, &args![best]).u32() {
                 add_to_portal_graph(e, this, node);
-                attach_or_queue(e, reference, node, |e| {
-                    e.call(ITEM_SLOT_GET, &args![best]).u32()
-                });
+                attach_or_queue(
+                    e,
+                    reference,
+                    |_| node,
+                    |e| e.call(ITEM_SLOT_GET, &args![best]).u32(),
+                );
             }
         }
     }
@@ -2540,7 +2549,7 @@ fn multi_bound_attach(
         let parent = e.call(NODE_PARENT, &args![node]).u32();
         if parent != slot_get(e, room_slot) {
             add_to_portal_graph(e, this, node);
-            attach_or_queue(e, reference, node, |e| slot_get(e, room_slot));
+            attach_or_queue(e, reference, |_| node, |e| slot_get(e, room_slot));
         }
     }
     e.mem.set_u8(found_out.addr(), 1);
@@ -2725,37 +2734,35 @@ fn place_loaded_3d(
                 }
             }
         }
-        if !placed {
-            placed = walk_room_map(
-                e,
-                this,
-                reference,
-                RoomWalk {
-                    update_all,
-                    needs,
-                    check_bounds,
-                    node_slot,
-                    scrap_map,
-                    found_out,
-                    scratch,
-                },
-            );
-        }
+        placed = walk_room_map(
+            e,
+            this,
+            reference,
+            RoomWalk {
+                update_all,
+                needs,
+                check_bounds,
+                node_slot,
+                scrap_map,
+                found_out,
+                scratch,
+            },
+            placed,
+        );
         if !placed && e.mem.u8(found_out.addr()) == 0 {
             placed = search_portal_graph(e, this, reference);
         }
         if !placed && e.mem.u8(found_out.addr()) == 0 {
-            if is_actor(e, reference) {
-                let node_3d = e
-                    .vcall(reference.addr(), REFERENCE_SLOT_GET_3D, &args![])
-                    .u32();
-                attach_under_child(e, this, reference, node_3d, 0);
-            } else {
-                let node_3d = e
-                    .vcall(reference.addr(), REFERENCE_SLOT_GET_3D, &args![])
-                    .u32();
-                attach_under_child(e, this, reference, node_3d, 3);
-            }
+            let index = if is_actor(e, reference) { 0 } else { 3 };
+            attach_or_queue(
+                e,
+                reference,
+                |e| {
+                    e.vcall(reference.addr(), REFERENCE_SLOT_GET_3D, &args![])
+                        .u32()
+                },
+                |e| child_node(e, this, index),
+            );
         }
         e.call(SCRAP_MAP_RELEASE, &args![scrap_map]);
         e.call(SLOT_RELEASE, &args![node_slot]);
@@ -2774,22 +2781,32 @@ struct RoomWalk {
 }
 
 /// Walks the loaded data's room map (`+0x3C`, room key to room node) until a
-/// room takes the reference's 3D. Returns whether one did.
-fn walk_room_map(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr, w: RoomWalk) -> bool {
-    let loaded = e.get(this, TESObjectCELL::pLoadedData);
-    let map = loaded.byte_add(LOADED_DATA_ROOM_MAP);
-    let mut placed = false;
+/// room takes the reference's 3D, or not at all when it is `placed` already. Returns whether it is.
+fn walk_room_map(
+    e: &mut Engine,
+    this: Ptr<TESObjectCELL>,
+    reference: Ptr,
+    w: RoomWalk,
+    mut placed: bool,
+) -> bool {
+    // Every use reads the cell's loaded data again.
+    let map = |e: &Engine| {
+        e.get(this, TESObjectCELL::pLoadedData)
+            .byte_add(LOADED_DATA_ROOM_MAP)
+    };
     // The map position (+0) and the key (+4) the iteration fills.
     e.with_stack(8, |e, position| {
         let key_ptr = position.byte_add(4);
-        let first = e.call(MAP_FIRST_POSITION, &args![map]).u32();
+        let map_at = map(e);
+        let first = e.call(MAP_FIRST_POSITION, &args![map_at]).u32();
         e.mem.set_u32(position.addr(), first);
         while e.mem.u32(position.addr()) != 0 && !placed {
             // The entry's room goes to a local smart pointer slot.
             e.with_stack(4, |e, slot| {
                 e.call(SLOT_CONSTRUCT, &args![slot, 0u32]);
                 e.mem.set_u32(key_ptr.addr(), 0);
-                e.call(MAP_GET_NEXT, &args![map, position, key_ptr, slot]);
+                let map_at = map(e);
+                e.call(MAP_GET_NEXT, &args![map_at, position, key_ptr, slot]);
                 let key = e.mem.u32(key_ptr.addr());
                 walk_room_entry(e, this, reference, &w, key, slot, &mut placed);
                 e.call(SLOT_RELEASE, &args![slot]);
@@ -2930,9 +2947,12 @@ fn search_portal_graph(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr)
         e.with_stack(4, |e, slot| {
             e.call(SLOT_CONSTRUCT, &args![slot, 0u32]);
             e.call(PORTAL_GRAPH_ADD_NODE, &args![graph, node_3d]);
-            attach_or_queue(e, reference, node_3d, |e| {
-                e.call(ITEM_SLOT_GET, &args![best]).u32()
-            });
+            attach_or_queue(
+                e,
+                reference,
+                |_| node_3d,
+                |e| e.call(ITEM_SLOT_GET, &args![best]).u32(),
+            );
             e.call(SLOT_RELEASE, &args![slot]);
         });
         return true;

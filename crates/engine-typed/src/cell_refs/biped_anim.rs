@@ -3608,7 +3608,14 @@ pub fn biped_anim_attach_helmet(
         }
         if !result.is_null() {
             let form = e.get(object(this, slot), BipedObject::pParent);
-            name_part_node(e, result, form, slot);
+            // The name's text lives until the part is stored (004aed93).
+            let text = stack_alloc(e, 8);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37b0,
+                crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
+            );
+            name_part_node_with(e, result, form, slot, text);
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_f240,
@@ -3651,6 +3658,12 @@ pub fn biped_anim_attach_helmet(
                 }
             }
             e.set(object(this, slot), BipedObject::pPartClone, result);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37d0,
+                crate::magic::lifecycle::destruct(e, crate::word_as(text))
+            );
+            stack_free(e, text);
         }
     }
     if !requester.is_null() {

@@ -897,22 +897,22 @@ fn segment_against_rect(
     let (m, b) = (slope as f64, intercept as f64);
     let mut hits = 0;
     // Left edge.
-    let y_left = (x_min_f * m + b) as f32 as f64;
+    let y_left = f64::from((x87_step(x_min_f) * m + b).single());
     if hits < 2 && y_left <= y_max_f && y_left >= y_min_f {
         record_hit(e, rest, slots, &mut hits, x_min as f32, y_left as f32);
     }
     // Top edge.
-    let x_top = ((y_max_f - b) / m) as f32 as f64;
+    let x_top = f64::from(((x87_step(y_max_f) - b) / m).single());
     if hits < 2 && x_top <= x_max_f && x_top >= x_min_f {
         record_hit(e, rest, slots, &mut hits, x_top as f32, y_max as f32);
     }
     // Right edge.
-    let y_right = (x_max_f * m + b) as f32 as f64;
+    let y_right = f64::from((x87_step(x_max_f) * m + b).single());
     if hits < 2 && y_right <= y_max_f && y_right >= y_min_f {
         record_hit(e, rest, slots, &mut hits, x_max as f32, y_right as f32);
     }
     // Bottom edge.
-    let x_bottom = ((y_min_f - b) / m) as f32 as f64;
+    let x_bottom = f64::from(((x87_step(y_min_f) - b) / m).single());
     if hits < 2 && x_bottom <= x_max_f && x_bottom >= x_min_f {
         record_hit(e, rest, slots, &mut hits, x_bottom as f32, y_min as f32);
     }

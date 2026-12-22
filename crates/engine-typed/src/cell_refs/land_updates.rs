@@ -150,20 +150,10 @@ fn blend_quadrant(
     let block = element(e, normals, neighbour_quadrant as u32);
     let at = block.wrapping_add((neighbour_vertex as u32).wrapping_mul(12));
     copy_words(e, at, blend.candidate.addr(), 3);
-    if typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0053_e260,
-        crate::cell_refs::components::tesland_get_p_loaded_data(
-            e,
-            crate::word_as(this),
-            crate::word_as(neighbour_quadrant),
-            crate::word_as(neighbour_vertex)
-        )
-    )
-    .into_ret()
-    .u8()
-        != 0
-    {
+    let data = loaded_data(e, this);
+    let set = e.get(data, LoadedLandData::ppNormalsSet);
+    let block = element(e, set, neighbour_quadrant as u32);
+    if e.mem.u8(block.wrapping_add(neighbour_vertex as u32)) != 0 {
         copy_words(e, blend.candidate.addr(), out.addr(), 3);
         mark_normal_set(e, this, quadrant, vertex);
         return true;

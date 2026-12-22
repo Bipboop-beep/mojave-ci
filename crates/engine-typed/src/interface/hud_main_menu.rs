@@ -4100,7 +4100,7 @@ pub fn fn_007721c0(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         let ratio = typed_call!(
             crate::draw_f::FAMILY,
             0x0040_ebd0,
-            crate::draw_f::helpers::float_min(e, crate::word_as(ratio), crate::word_as(1.0_f32))
+            crate::draw_f::helpers::float_min(e, crate::word_as(1.0_f32), crate::word_as(ratio))
         )
         .into_ret()
         .f32();

@@ -1323,14 +1323,8 @@ fn fire_locate(e: &mut Engine, shot: &mut Fire) {
     };
     e.mem.set_f32(frame + FIRE_ANGLE_Z, angle_z);
 
-    let weapon_type = typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0044_6390,
-        crate::cell_refs::methods::modelloader_get_current_weapon(e, crate::word_as(shot.this))
-    )
-    .into_ret()
-    .u32();
-    if shot.process != 0 && (10..=13).contains(&weapon_type) {
+    // Each kind is compared with the weapon type read anew.
+    if shot.process != 0 && (10..=13).any(|kind| fire_weapon_type(e, shot) == kind) {
         fire_locate_held_weapon(e, shot);
         return;
     }
@@ -1367,6 +1361,17 @@ fn fire_locate(e: &mut Engine, shot: &mut Fire) {
     if shot.node != 0 {
         fire_from_node(e, shot);
     }
+}
+
+/// The fired weapon's type.
+fn fire_weapon_type(e: &mut Engine, shot: &Fire) -> u32 {
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_6390,
+        crate::cell_refs::methods::modelloader_get_current_weapon(e, crate::word_as(shot.this))
+    )
+    .into_ret()
+    .u32()
 }
 
 /// A hand-held weapon (types 10 to 13): the node comes from the actor's
@@ -2967,14 +2972,8 @@ fn fire_after_shots(e: &mut Engine, shot: &mut Fire, fired: i32) {
     let hand_held = if shot.process == 0 && hand_held_block_skipped(e) {
         false
     } else {
-        let weapon_type = typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0044_6390,
-            crate::cell_refs::methods::modelloader_get_current_weapon(e, crate::word_as(shot.this))
-        )
-        .into_ret()
-        .u32();
-        (shot.process != 0 && weapon_type == 10) || (11..=13).contains(&weapon_type)
+        (shot.process != 0 && fire_weapon_type(e, shot) == 10)
+            || (11..=13).any(|kind| fire_weapon_type(e, shot) == kind)
     };
     if hand_held {
         let mut ammo_left = false;

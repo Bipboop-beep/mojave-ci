@@ -177,8 +177,13 @@ fn reference_extra_list(e: &mut Engine, reference: Ptr) -> u32 {
 
 /// `attach_or_queue`: attaches `node` under the node `target` returns (as its
 /// child, replacing), or, while attaches are queued, hands the target to the
-/// queue instead.
-fn attach_or_queue(e: &mut Engine, reference: Ptr, node: u32, target: impl Fn(&mut Engine) -> u32) {
+/// queue instead. `node` is asked for after the target, and only to attach it.
+fn attach_or_queue(
+    e: &mut Engine,
+    reference: Ptr,
+    node: impl Fn(&mut Engine) -> u32,
+    target: impl Fn(&mut Engine) -> u32,
+) {
     if !typed_call!(
         crate::ai::FAMILY,
         0x008c_7aa0,
@@ -188,6 +193,7 @@ fn attach_or_queue(e: &mut Engine, reference: Ptr, node: u32, target: impl Fn(&m
     .bool()
     {
         let target = target(e);
+        let node = node(e);
         e.vcall(target, NODE_SLOT_ATTACH_CHILD, &args![node, 1u32]);
     } else {
         let target = target(e);
@@ -253,7 +259,7 @@ fn attach_under_child(
     node: u32,
     index: u32,
 ) {
-    attach_or_queue(e, reference, node, |e| child_node(e, this, index));
+    attach_or_queue(e, reference, |_| node, |e| child_node(e, this, index));
 }
 
 /// Adds `node` to the portal graph (the graph's other add, `00c5b370`).
@@ -614,15 +620,20 @@ fn multi_bound_attach(
                 .u32()
             {
                 add_to_portal_graph(e, this, node);
-                attach_or_queue(e, reference, node, |e| {
-                    typed_call!(
-                        crate::cell_refs::FAMILY,
-                        0x0045_c4c0,
-                        crate::cell_refs::tes_p2::fn_0045c4c0(e, crate::word_as(best))
-                    )
-                    .into_ret()
-                    .u32()
-                });
+                attach_or_queue(
+                    e,
+                    reference,
+                    |_| node,
+                    |e| {
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0045_c4c0,
+                            crate::cell_refs::tes_p2::fn_0045c4c0(e, crate::word_as(best))
+                        )
+                        .into_ret()
+                        .u32()
+                    },
+                );
             }
         }
     }
@@ -636,7 +647,7 @@ fn multi_bound_attach(
         .u32();
         if parent != slot_get(e, room_slot) {
             add_to_portal_graph(e, this, node);
-            attach_or_queue(e, reference, node, |e| slot_get(e, room_slot));
+            attach_or_queue(e, reference, |_| node, |e| slot_get(e, room_slot));
         }
     }
     e.mem.set_u8(found_out.addr(), 1);
@@ -832,8 +843,7 @@ fn place_loaded_3d(
                 }
             }
         }
-        if !placed {
-            placed = walk_room_map(
+        placed = walk_room_map(
                 e,
                 this,
                 reference,
@@ -846,23 +856,22 @@ fn place_loaded_3d(
                     found_out,
                     scratch,
                 },
-            );
-        }
+                placed,
+        );
         if !placed && e.mem.u8(found_out.addr()) == 0 {
             placed = search_portal_graph(e, this, reference);
         }
         if !placed && e.mem.u8(found_out.addr()) == 0 {
-            if is_actor(e, reference) {
-                let node_3d = e
-                    .vcall(reference.addr(), REFERENCE_SLOT_GET_3D, &args![])
-                    .u32();
-                attach_under_child(e, this, reference, node_3d, 0);
-            } else {
-                let node_3d = e
-                    .vcall(reference.addr(), REFERENCE_SLOT_GET_3D, &args![])
-                    .u32();
-                attach_under_child(e, this, reference, node_3d, 3);
-            }
+            let index = if is_actor(e, reference) { 0 } else { 3 };
+            attach_or_queue(
+                e,
+                reference,
+                |e| {
+                    e.vcall(reference.addr(), REFERENCE_SLOT_GET_3D, &args![])
+                        .u32()
+                },
+                |e| child_node(e, this, index),
+            );
         }
         typed_call!(crate::cell_refs::FAMILY, 0x0055_96e0, crate::cell_refs::operations::scrap_heap_destruct(e, crate::word_as(scrap_map)));
         typed_call!(crate::dispatch::FAMILY, 0x0045_cec0, crate::dispatch::refs::release_held(e, crate::word_as(node_slot)));
@@ -881,18 +890,27 @@ struct RoomWalk {
 }
 
 /// Walks the loaded data's room map (`+0x3C`, room key to room node) until a
-/// room takes the reference's 3D. Returns whether one did.
-fn walk_room_map(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr, w: RoomWalk) -> bool {
-    let loaded = e.get(this, TESObjectCELL::pLoadedData);
-    let map = loaded.byte_add(LOADED_DATA_ROOM_MAP);
-    let mut placed = false;
+/// room takes the reference's 3D, or not at all when it is `placed` already. Returns whether it is.
+fn walk_room_map(
+    e: &mut Engine,
+    this: Ptr<TESObjectCELL>,
+    reference: Ptr,
+    w: RoomWalk,
+    mut placed: bool,
+) -> bool {
+    // Every use reads the cell's loaded data again.
+    let map = |e: &Engine| {
+        e.get(this, TESObjectCELL::pLoadedData)
+            .byte_add(LOADED_DATA_ROOM_MAP)
+    };
     // The map position (+0) and the key (+4) the iteration fills.
     e.with_stack(8, |e, position| {
         let key_ptr = position.byte_add(4);
+        let map_at = map(e);
         let first = typed_call!(
             crate::scene::FAMILY,
             0x004b_9ba0,
-            crate::scene::maths::map_first(e, crate::word_as(map))
+            crate::scene::maths::map_first(e, crate::word_as(map_at))
         )
         .into_ret()
         .u32();
@@ -910,12 +928,13 @@ fn walk_room_map(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr, w: Ro
                     )
                 );
                 e.mem.set_u32(key_ptr.addr(), 0);
+                let map_at = map(e);
                 typed_call!(
                     crate::pathing::FAMILY,
                     0x0055_9120,
                     crate::pathing::obstacle_containers::reference_map_get_next(
                         e,
-                        crate::word_as(map),
+                        crate::word_as(map_at),
                         crate::word_as(position),
                         crate::word_as(key_ptr),
                         crate::word_as(slot)
@@ -1211,15 +1230,20 @@ fn search_portal_graph(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr)
                     crate::word_as(node_3d)
                 )
             );
-            attach_or_queue(e, reference, node_3d, |e| {
-                typed_call!(
-                    crate::cell_refs::FAMILY,
-                    0x0045_c4c0,
-                    crate::cell_refs::tes_p2::fn_0045c4c0(e, crate::word_as(best))
-                )
-                .into_ret()
-                .u32()
-            });
+            attach_or_queue(
+                e,
+                reference,
+                |_| node_3d,
+                |e| {
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0045_c4c0,
+                        crate::cell_refs::tes_p2::fn_0045c4c0(e, crate::word_as(best))
+                    )
+                    .into_ret()
+                    .u32()
+                },
+            );
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x0045_cec0,

@@ -4577,7 +4577,7 @@ pub fn fn_007721c0(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         let maximum = e.call(0x004b_cf00, &args![weapon, has_mod]).i32() as f32;
         let ratio = (f64::from(health) / f64::from(maximum)) as f32;
         let ratio = e.call(0x0040_4010, &args![0.0_f32, ratio]).f32();
-        let ratio = e.call(0x0040_ebd0, &args![ratio, 1.0_f32]).f32();
+        let ratio = e.call(0x0040_ebd0, &args![1.0_f32, ratio]).f32();
         let offset = if e.mem.u8(0x011d_96b8) != 0 { -50 } else { 0 };
         let health_tile = e.mem.u32(this.addr() + 0x50);
         e.call(

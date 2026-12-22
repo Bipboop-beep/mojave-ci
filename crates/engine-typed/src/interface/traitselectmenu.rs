@@ -2,6 +2,8 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
+/// The menu's tiles.
+const TILES: u32 = 0x28;
 const TRAIT_SELECT_MENU_CLASS: u32 = 0x434;
 const SELECTED: u32 = 0x78;
 const CHECKED: u32 = 0x7c;

@@ -6112,10 +6112,10 @@ fn set_viewport_from_rect(e: &mut Engine) {
         .map(|i| e.global::<f32>(VIEWPORT_RECT + 4 * i) as f64)
         .collect();
     let truncate = |value: f64| value.trunc() as i64 as i32;
-    let x = truncate(width as f64 * rect[0]);
-    let across = truncate((rect[1] - rect[0]) * width as f64);
-    let y = truncate(height as f64 * rect[3]);
-    let down = truncate((rect[2] - rect[3]) * height as f64);
+    let x = truncate((x87_step(width as f64) * rect[0]).value());
+    let across = truncate(((x87_step(rect[1]) - rect[0]) * width as f64).value());
+    let y = truncate((x87_step(height as f64) * rect[3]).value());
+    let down = truncate(((x87_step(rect[2]) - rect[3]) * height as f64).value());
     e.with_stack(0x18, |e, viewport| {
         let at = viewport.addr();
         e.mem.set_i32(at, x);

@@ -7497,6 +7497,8 @@ fn build_acquire_list(e: &mut Engine, p: u32, actor: u32, package: u32, data: u3
                                 crate::word_as(object_type)
                             )
                         );
+                        // 0091b1dd reads the type again: the call may have cleared it.
+                        let object_type = word(e, p, 0x8c);
                         e.mem.set_u32(p + 0x108, object_type);
                         search = false;
                     }

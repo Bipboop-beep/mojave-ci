@@ -477,6 +477,12 @@ fn object_controller_manager(e: &mut Engine, this: Ptr<MagicModelHitEffect>) -> 
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder)) == 0 {
         return 0;
     }
+    held_controller_manager(e, this)
+}
+
+/// [`object_controller_manager`] of the object `spObject` is known to hold.
+fn held_controller_manager(e: &mut Engine, this: Ptr<MagicModelHitEffect>) -> u32 {
+    let holder = this.addr().wrapping_add(OBJECT);
     let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
     let root = e.call(MODEL_ROOT_0043B230, &args![object]).u32();
     e.call(
@@ -630,7 +636,7 @@ pub fn magic_model_hit_effect_update(
     ) != 0
     {
         e.vcall(base, 0xcc, &[]);
-        let manager = object_controller_manager(e, this);
+        let manager = held_controller_manager(e, this);
         if manager != 0 {
             let sequence = hit_effect_sequence(e, manager);
             if sequence != 0 {

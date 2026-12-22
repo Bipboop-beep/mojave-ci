@@ -2530,11 +2530,10 @@ pub fn player_character_reward_karma(e: &mut Engine, this: Ptr<PlayerCharacter>,
         e.call(RELEASE_HANDLE, &args![handle]);
     });
 
-    let upper = setting_int(e, KARMA_UPPER_LIMIT_SETTING);
-    let upper_ok = delta <= 0 || karma < upper;
-    let lower = setting_int(e, KARMA_LOWER_LIMIT_SETTING);
-    let lower_ok = delta >= 0 || karma > lower;
-    if upper_ok && lower_ok {
+    // Only the limit the change goes towards is asked for.
+    if (delta <= 0 || karma < setting_int(e, KARMA_UPPER_LIMIT_SETTING))
+        && (delta >= 0 || karma > setting_int(e, KARMA_LOWER_LIMIT_SETTING))
+    {
         e.vcall(player, 0x3a8, &args![0x17u32, delta, 0u32]);
     }
 }
