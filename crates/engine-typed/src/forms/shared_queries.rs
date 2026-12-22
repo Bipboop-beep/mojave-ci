@@ -649,7 +649,7 @@ fn add_faction_item(e: &mut Engine, form: Ptr, value: u32, reaction: bool) {
         typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(e, Ptr::new(list), item)
+            crate::ai::actor_state::list_append(e, Ptr::new(list), item)
         );
     });
 }

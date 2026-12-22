@@ -2206,7 +2206,7 @@ pub fn script_is_current_furniture_obj_condition_function(
                     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::forms::FAMILY,
                         0x005f_65d0,
-                        crate::forms::record_values::get_offset(
+                        crate::forms::record_values::list_contains(
                             e,
                             crate::word_as(list),
                             crate::word_as(local)
@@ -3741,7 +3741,7 @@ pub fn script_is_in_list_condition_function(
                 engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x005f_65d0,
-                    crate::forms::record_values::get_offset(
+                    crate::forms::record_values::list_contains(
                         e,
                         crate::word_as(list),
                         crate::word_as(local)
@@ -3828,7 +3828,7 @@ pub fn script_get_is_used_item_condition_function(
                 engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x005f_65d0,
-                    crate::forms::record_values::get_offset(
+                    crate::forms::record_values::list_contains(
                         e,
                         crate::word_as(list),
                         crate::word_as(local)
@@ -4423,7 +4423,7 @@ pub fn script_is_weapon_in_list_condition_function(
                 engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x005f_65d0,
-                    crate::forms::record_values::get_offset(
+                    crate::forms::record_values::list_contains(
                         e,
                         crate::word_as(list),
                         crate::word_as(local)

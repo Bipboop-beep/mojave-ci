@@ -1700,7 +1700,7 @@ pub fn fn_00756980(e: &mut Engine, this: Ptr<CompanionWheelMenu>) {
         && (typed_call!(
             crate::ai::FAMILY,
             0x0056_6950,
-            crate::ai::movement::force_next_update(e, crate::word_as(companion))
+            crate::ai::movement::is_player_teammate(e, crate::word_as(companion))
         ) != 0)
     {
         queue_dialogue(e, companion, 0);
@@ -1866,7 +1866,7 @@ fn talk_to(
             ) && !(typed_call!(
                 crate::ai::FAMILY,
                 0x0056_6950,
-                crate::ai::movement::force_next_update(e, crate::word_as(companion))
+                crate::ai::movement::is_player_teammate(e, crate::word_as(companion))
             ) != 0)
         };
         if needs_check

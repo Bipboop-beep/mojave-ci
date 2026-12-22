@@ -269,7 +269,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                    crate::ai::fields::write_u32_at_4(
                         e,
                         crate::word_as(base + IMAGE_SPACE_FORM),
                         crate::word_as(id)

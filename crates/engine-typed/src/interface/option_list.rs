@@ -90,7 +90,7 @@ fn delete_option(e: &mut Engine, item: u32) {
         typed_call!(
             FAMILY,
             0x007b_3fa0,
-            super::methods::racesexmenu_destruct_2(e, item, 1)
+            super::methods::trivial_deleting_destructor(e, item, 1)
         );
     }
 }

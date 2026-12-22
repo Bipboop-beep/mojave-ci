@@ -3351,7 +3351,7 @@ pub fn copy_decal_parameters(
     let angle = e.mem.f32(info_address + info::ANGLE_DEGREES);
     let degrees_to_radians: f64 = e.global(DEGREES_TO_RADIANS);
     let radians = (x87_step(angle as f64) * degrees_to_radians).single();
-    let limit = crate::native::to_float(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(radians)); registers radians).f64());
+    let limit = crate::native::to_float(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::cos_f32(e, crate::word_as(radians)); registers radians).f64());
     e.set_global(CLIP_ANGLE_LIMIT, limit);
     let floor: f64 = e.global(CLIP_ANGLE_FLOOR);
     let limit = crate::native::to_float(
@@ -3524,7 +3524,11 @@ pub fn bstempeffectsimpledecal_clean_up_memory(e: &mut Engine, this: Ptr<Decal>)
             engine_core::typed_call!(
                 crate::interface::FAMILY,
                 0x007b_3fa0,
-                crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(vertex), 1u32)
+                crate::interface::methods::trivial_deleting_destructor(
+                    e,
+                    crate::word_as(vertex),
+                    1u32
+                )
             );
         }
         let slot = typed_call!(leaf::FAMILY, 0x0087_7a30, leaf::array_element(e, map, i));

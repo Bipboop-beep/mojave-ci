@@ -185,7 +185,7 @@ pub fn dialogue_item_constructor(
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(this),
                     crate::word_as(item)
@@ -521,7 +521,7 @@ pub fn dialogue_item_load_game(e: &mut Engine, this: Ptr<DialogueItem>) {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(this),
                     crate::word_as(response_at)
@@ -656,7 +656,7 @@ pub fn dialogue_item_load_game_ov2(e: &mut Engine, this: Ptr<DialogueItem>, buff
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(this),
                     crate::word_as(response_at)

@@ -2399,7 +2399,7 @@ mod support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_
 
     #[test]
     fn without_nodes_the_attempt_flag_is_raised_and_given_up_after_five() {
-        Diff::new(entry!(0x00ca_2ad0, support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(u32, u32, u32) -> bool)).allow_nan_payloads()
+        Diff::new(entry!(0x00ca_2ad0, support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::rebuild_systems_for_node(u32, u32, u32) -> bool)).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {

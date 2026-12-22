@@ -1066,11 +1066,7 @@ fn load_referenced_object(e: &mut Engine, file: u32, script: u32, field: u32) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(list),
-                crate::word_as(object_at)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(object_at))
         );
     });
 }
@@ -1127,7 +1123,7 @@ pub fn activate_choice_load(e: &mut Engine, this: u32, file: u32) -> bool {
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(list),
                         crate::word_as(CURRENT_VARIABLE)

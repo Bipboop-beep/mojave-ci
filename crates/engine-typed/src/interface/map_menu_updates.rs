@@ -450,7 +450,7 @@ pub fn map_menu_do_click(e: &mut Engine, this: Ptr<MapMenu>, id: i32, tile: u32)
             let interface = typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             )
             .into_ret()
             .u32();
@@ -483,7 +483,7 @@ pub fn map_menu_do_click(e: &mut Engine, this: Ptr<MapMenu>, id: i32, tile: u32)
                 let interface = typed_call!(
                     crate::game_update::FAMILY,
                     0x004b_7210,
-                    crate::game_update::readers::platform_swap_word(e)
+                    crate::game_update::readers::interface_manager_singleton(e)
                 )
                 .into_ret()
                 .u32();
@@ -531,7 +531,7 @@ pub fn map_menu_do_click(e: &mut Engine, this: Ptr<MapMenu>, id: i32, tile: u32)
             let interface = typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             )
             .into_ret()
             .u32();
@@ -865,7 +865,7 @@ fn set_player_marker(e: &mut Engine, this: Ptr<MapMenu>) {
         let interface = typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         )
         .into_ret()
         .u32();
@@ -881,7 +881,7 @@ fn set_player_marker(e: &mut Engine, this: Ptr<MapMenu>) {
         let interface = typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         )
         .into_ret()
         .u32();

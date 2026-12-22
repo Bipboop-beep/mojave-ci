@@ -421,11 +421,7 @@ pub fn retire_node(e: &mut Engine, this: Ptr, node: u32) {
     typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-            e,
-            crate::word_as(node),
-            crate::word_as(previous)
-        )
+        crate::ai::fields::write_u32_at_4(e, crate::word_as(node), crate::word_as(previous))
     );
     e.mem.set_u32(this.addr() + P_DELETE_HEAD, node);
     let count = e.mem.u32(this.addr() + I_DELETE_COUNT).wrapping_add(1);

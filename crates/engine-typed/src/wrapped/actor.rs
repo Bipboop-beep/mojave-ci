@@ -415,7 +415,7 @@ pub fn fn_00881d30(e: &mut Engine, this: Ptr<Actor>) -> bool {
                 if typed_call!(
                     crate::ai::FAMILY,
                     0x0056_6950,
-                    crate::ai::movement::force_next_update(e, crate::word_as(this))
+                    crate::ai::movement::is_player_teammate(e, crate::word_as(this))
                 )
                 .into_ret()
                 .bool()
@@ -658,7 +658,7 @@ pub fn fn_00881d30(e: &mut Engine, this: Ptr<Actor>) -> bool {
         if typed_call!(
             crate::ai::FAMILY,
             0x0056_6950,
-            crate::ai::movement::force_next_update(e, crate::word_as(this))
+            crate::ai::movement::is_player_teammate(e, crate::word_as(this))
         )
         .into_ret()
         .bool()
@@ -920,7 +920,7 @@ fn wake_from_death_pose(e: &mut Engine, this: Ptr<Actor>, node: u32) {
         e.with_stack(0x20, |e, scratch| {
             let object = typed_call!(crate::ai::FAMILY, 0x0093_1ed0, crate::ai::movement::controller_word(e, crate::word_as(this), crate::word_as(scratch))).into_ret().u32();
             let value = typed_call!(crate::cell_refs::FAMILY, 0x004a_3a20, crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(object))).into_ret().u32();
-            typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(e, crate::word_as(penetration), crate::word_as(node), crate::word_as(value)));
+            typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::rebuild_systems_for_node(e, crate::word_as(penetration), crate::word_as(node), crate::word_as(value)));
         });
     }
     if animation != 0

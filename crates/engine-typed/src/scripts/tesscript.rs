@@ -392,7 +392,7 @@ pub fn fn_005a8f40(e: &mut Engine, this: Ptr<ScriptLocals>, source: u32) {
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(destination),
                         crate::word_as(slot)
@@ -1512,7 +1512,7 @@ fn is_pending_in(e: &mut Engine, list: u32, reference: u32) -> bool {
                 if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x005f_65d0,
-                    crate::forms::record_values::get_offset(
+                    crate::forms::record_values::list_contains(
                         e,
                         crate::word_as(list),
                         crate::word_as(slot)
@@ -1851,11 +1851,7 @@ fn list_add_tail(e: &mut Engine, list: u32, item: u32) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(list),
-                crate::word_as(slot)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(slot))
         );
     });
 }

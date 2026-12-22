@@ -678,7 +678,7 @@ pub fn container_menu_do_wheel_move(e: &mut Engine, this: Ptr, id: i32, _unused_
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let direction = engine_core::typed_call!(
         super::FAMILY,
@@ -1635,7 +1635,7 @@ pub fn racesexmenu_destruct(e: &mut Engine, this: Ptr) {
 // Typed from 007b3fa0
 /// Frees `this` with bit 0 of `flags`: the deleting destructor of the classes that have nothing to
 /// destroy.
-pub fn racesexmenu_destruct_2(e: &mut Engine, this: u32, flags: u32) -> u32 {
+pub fn trivial_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0048_3710,
@@ -1664,7 +1664,7 @@ pub fn menu_option_list_focus(e: &mut Engine, this: Ptr, focus: bool) -> u8 {
         let interface = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -1681,7 +1681,7 @@ pub fn menu_option_list_focus(e: &mut Engine, this: Ptr, focus: bool) -> u8 {
         let interface = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -3007,7 +3007,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x007b_3970, menu_option_set_enabled(Ptr, u8)),
         entry!(0x007b_39e0, menu_option_list_menu_option_list(Ptr, u32, u32) -> Ptr),
         entry!(0x007b_3af0, racesexmenu_destruct(Ptr)),
-        entry!(0x007b_3fa0, racesexmenu_destruct_2(u32, u32) -> u32),
+        entry!(0x007b_3fa0, trivial_deleting_destructor(u32, u32) -> u32),
         entry!(0x007b_3fd0, menu_option_list_focus(Ptr, bool) -> u8),
         entry!(0x007b_fb30, sleep_wait_menu_sleep_wait_menu(Ptr) -> Ptr),
         entry!(0x007b_fc00, sleep_wait_menu_destruct(Ptr)),

@@ -1899,10 +1899,10 @@ pub fn write_solution(e: &mut Engine, this: Ptr, retry_failed: u8) {
         }
         let reach = e.call(LENGTH_2D, &args![l.at(0xd8)]).f64() as f32;
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, l.at(0xec)));
-        let cos = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(x87_quiet(heading))); registers x87_quiet(heading)).f64();
+        let cos = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::cos_f32(e, crate::word_as(x87_quiet(heading))); registers x87_quiet(heading)).f64();
         e.mem
             .set_f32(l.at(0xec), (x87_step(cos) * f64::from(reach)).single());
-        let sin = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(x87_quiet(heading))); registers x87_quiet(heading)).f64();
+        let sin = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::sin_f32(e, crate::word_as(x87_quiet(heading))); registers x87_quiet(heading)).f64();
         e.mem
             .set_f32(l.at(0xe8), (x87_step(sin) * f64::from(reach)).single());
         e.mem.set_f32(l.at(0xe4), 0.0);

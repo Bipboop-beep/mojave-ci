@@ -388,17 +388,13 @@ pub fn add_object(e: &mut Engine, this: u32, level: u16, count: u16, form: u32, 
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
-                    e,
-                    crate::word_as(last),
-                    crate::word_as(slot)
-                )
+                crate::ai::actor_state::list_append(e, crate::word_as(last), crate::word_as(slot))
             );
         } else {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(at(this, LEVELED_LIST)),
                     crate::word_as(slot)

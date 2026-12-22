@@ -458,7 +458,7 @@ pub fn queue_actor_menu(e: &mut Engine, a: ScriptArgs) -> bool {
         if typed_call!(
             crate::ai::FAMILY,
             0x0056_6950,
-            crate::ai::movement::force_next_update(e, actor)
+            crate::ai::movement::is_player_teammate(e, actor)
         ) != 0
             || flag != 0
         {

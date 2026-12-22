@@ -1886,7 +1886,7 @@ pub fn start_use_weapon_package(
         typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(target), 1u32)
+            crate::interface::methods::trivial_deleting_destructor(e, crate::word_as(target), 1u32)
         );
     }
     e.with_stack(0x10, |e, attack| {

@@ -254,7 +254,7 @@ fn strip_location(e: &mut Engine, game: Ptr, change: Ptr, header: Ptr, flags: u3
     typed_call!(
         ai::FAMILY,
         0x006e_cd40,
-        ai::fields::combatprocedureattackmelee_write_u32_at_4(e, change, buffer.addr())
+        ai::fields::write_u32_at_4(e, change, buffer.addr())
     );
     typed_call!(
         save::FAMILY,

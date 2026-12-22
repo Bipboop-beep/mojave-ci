@@ -428,7 +428,7 @@ pub(crate) fn component_gamepad_in_use(e: &mut Engine) -> bool {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -636,7 +636,7 @@ pub fn interfacemanager_update_get_manager(e: &mut Engine, this: Ptr, width: i32
         engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let screen_width = f64::from(e.inline_helper().call(0x0071_5d40, &[]).f32());
         let limit = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -687,7 +687,7 @@ pub fn interface_manager_set_cursor_alpha(e: &mut Engine, alpha: i32) {
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let object = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -3417,7 +3417,7 @@ pub fn start_menu_do_enter(e: &mut Engine, this: Ptr, _unused_1: u32, tile: Ptr)
             let manager = engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             );
             let rows = engine_core::typed_call!(crate::interface::FAMILY,0x0073_b020,crate::interface::book::cursor_y(e,crate::word_as(manager)); registers manager).i32();
             let list_tile = e.mem.u32(this.addr() + FIELD_40);
@@ -4377,7 +4377,7 @@ pub fn fopipboymanager_invoke_check(e: &mut Engine, _this: Ptr) {
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if e.mem.u32(interface.wrapping_add(STEP)) != LIMIT {
         return;
@@ -4385,7 +4385,7 @@ pub fn fopipboymanager_invoke_check(e: &mut Engine, _this: Ptr) {
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if i8::from_ne_bytes([engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_4940, crate::extra_data::classes::byte_at_c(e, crate::word_as(interface)); registers interface).u32().to_le_bytes()[0]]) == LIMIT_2
     {
@@ -4663,7 +4663,7 @@ pub fn fo_rendered_menu_do_effect(
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     for (offset, global) in [
         (FIELD_40, EFFECT_BLUR_RADIUS),
@@ -5102,7 +5102,7 @@ pub fn fo_rendered_terminal_on_idle(e: &mut Engine, this: Ptr) -> bool {
             let manager = engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             );
             engine_core::typed_call!(
                 crate::interface::FAMILY,

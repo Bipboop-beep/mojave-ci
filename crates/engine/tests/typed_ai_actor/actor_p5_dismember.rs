@@ -579,14 +579,14 @@ fn actor_p5_dismember_part_getters() {
         vec![part]
     };
     let inputs = [Input::Of(&PART_FLAGS), Input::Of(&PART_BYTES)];
-    Diff::new(entry!(0x008b_4360, actor_dismember::part_flag_08(Ptr) -> bool))
+    Diff::new(entry!(0x008b_4360, actor_dismember::part_explodable(Ptr) -> bool))
         .family_with_doubles(&AI)
         .control_words(&[OTHER_THREADS])
         .inputs(&inputs)
         .setup(part)
         .run()
         .assert_same();
-    Diff::new(entry!(0x008b_4380, actor_dismember::part_byte_66(Ptr) -> u8))
+    Diff::new(entry!(0x008b_4380, actor_dismember::part_explosion_debris_count(Ptr) -> u8))
         .family_with_doubles(&AI)
         .control_words(&[OTHER_THREADS])
         .inputs(&inputs)
@@ -600,14 +600,14 @@ fn actor_p5_dismember_part_getters() {
         .setup(part)
         .run()
         .assert_same();
-    Diff::new(entry!(0x008b_4cf0, actor_dismember::part_byte_65(Ptr) -> u8))
+    Diff::new(entry!(0x008b_4cf0, actor_dismember::part_explosion_chance(Ptr) -> u8))
         .family_with_doubles(&AI)
         .control_words(&[OTHER_THREADS])
         .inputs(&inputs)
         .setup(part)
         .run()
         .assert_same();
-    Diff::new(entry!(0x008b_5190, actor_dismember::part_flag_01(Ptr) -> bool))
+    Diff::new(entry!(0x008b_5190, actor_dismember::part_severable(Ptr) -> bool))
         .family_with_doubles(&AI)
         .control_words(&[OTHER_THREADS])
         .inputs(&inputs)

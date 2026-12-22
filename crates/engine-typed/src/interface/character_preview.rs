@@ -72,7 +72,7 @@ pub fn click(e: &mut Engine, menu: Ptr, flag: u8, u: u32, v: u32) -> u8 {
     let interface = Ptr::new(typed_call!(
         game_update::FAMILY,
         0x004b_7210,
-        game_update::readers::platform_swap_word(e)
+        game_update::readers::interface_manager_singleton(e)
     ));
     if flag != 0 && pick_button(e, menu, interface) {
         return 1;
@@ -148,12 +148,12 @@ fn draw_player(e: &mut Engine, menu: Ptr, culler: Ptr, held: Ptr) {
     typed_call!(
         cell_refs::FAMILY,
         0x004a_0eb0,
-        cell_refs::lifecycle::ni_pointer_construct(e, culler, 0u32)
+        cell_refs::lifecycle::culling_process_construct(e, culler, 0u32)
     );
     let interface = typed_call!(
         game_update::FAMILY,
         0x004b_7210,
-        game_update::readers::platform_swap_word(e)
+        game_update::readers::interface_manager_singleton(e)
     );
     let accumulator = typed_call!(
         FAMILY,

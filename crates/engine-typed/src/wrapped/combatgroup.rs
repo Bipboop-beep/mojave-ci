@@ -293,7 +293,7 @@ fn choose_target(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr, frame: Ptr)
         if typed_call!(
             crate::ai::FAMILY,
             0x0056_6950,
-            crate::ai::movement::force_next_update(e, crate::word_as(actor))
+            crate::ai::movement::is_player_teammate(e, crate::word_as(actor))
         )
         .into_ret()
         .bool()

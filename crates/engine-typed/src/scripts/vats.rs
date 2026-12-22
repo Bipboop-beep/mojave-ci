@@ -37,7 +37,11 @@ fn form_list_contains(e: &mut Engine, form: u32, item: u32) -> bool {
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
+            crate::forms::record_values::list_contains(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
         ))
         .bool()
     })

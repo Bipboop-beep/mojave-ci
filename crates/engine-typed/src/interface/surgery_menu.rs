@@ -112,7 +112,7 @@ pub fn surgery_menu_close(e: &mut Engine) {
             let manager = typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             )
             .into_ret()
             .u32();

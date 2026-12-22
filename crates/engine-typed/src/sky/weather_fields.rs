@@ -4,7 +4,7 @@ use engine_core::prelude::*;
 
 // Typed from 0063c460
 /// The global byte that makes the fog update skip its last, camera-distance step.
-pub fn water_flag(e: &mut Engine) -> u8 {
+pub fn fog_distance_step_skipped(e: &mut Engine) -> u8 {
     e.global(0x0119_f188)
 }
 
@@ -168,7 +168,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0063_c420,fog_parameter(u32,i32)->f32),
         entry!(0x0063_cfa0,climate_entry(u32,i32)->Ptr),
         entry!(0x0063_e8f0, set_fast_travel(u32, bool)),
-        entry!(0x0063_c460, water_flag() -> u8),
+        entry!(0x0063_c460, fog_distance_step_skipped() -> u8),
         entry!(0x0063_c470, water_volume() -> u32),
         entry!(0x0063_c480, water_surface() -> f32),
         entry!(0x0063_c640, store_wind_words(u32, u32)),

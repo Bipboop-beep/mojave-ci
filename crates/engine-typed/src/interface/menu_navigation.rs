@@ -25,7 +25,7 @@ fn component_pause_sound_and_voice(e: &mut Engine) {
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let sound = e.mem.u8(manager + FIELD_20).wrapping_add(1);
     e.mem.set_u8(manager + FIELD_20, sound);
@@ -45,7 +45,7 @@ fn component_pause_sound_and_voice(e: &mut Engine) {
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let voice = e.mem.u8(manager + FIELD_21).wrapping_add(1);
     e.mem.set_u8(manager + FIELD_21, voice);
@@ -67,13 +67,13 @@ fn component_unpause_voice_and_sound(e: &mut Engine) {
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if e.mem.u8(manager + FIELD_21) != 0 {
         let manager = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let voice = e.mem.u8(manager + FIELD_21).wrapping_sub(1);
         e.mem.set_u8(manager + FIELD_21, voice);
@@ -91,13 +91,13 @@ fn component_unpause_voice_and_sound(e: &mut Engine) {
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if e.mem.u8(manager + FIELD_20) != 0 {
         let manager = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let sound = e.mem.u8(manager + FIELD_20).wrapping_sub(1);
         e.mem.set_u8(manager + FIELD_20, sound);
@@ -782,7 +782,7 @@ fn component_color_option_callback(e: &mut Engine, option: Ptr, id: u32) {
         let manager = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         let root = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -1000,7 +1000,7 @@ fn component_rendered_menu(e: &mut Engine) -> u32 {
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -1347,7 +1347,7 @@ pub fn char_gen_menu_init_attribute_list(e: &mut Engine, this: Ptr) {
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -1509,7 +1509,7 @@ pub fn list_box_actor_value_add_item(
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(this.addr() + FIELD_4),
                     crate::word_as(slot)
@@ -1687,7 +1687,7 @@ let block = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt
 let item = if block != 0 { engine_core::typed_call!(crate::interface::FAMILY, 0x007a_62e0, crate::interface::map_menu::fn_007a62e0(e, crate::word_as(block), crate::word_as(tile), crate::word_as(object_slot))).addr() } else { 0u32 };
 e.with_stack(FRAME_BYTES, |e, item_slot| {
 e.mem.set_u32(item_slot.addr(), item);
-engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(list), crate::word_as(item_slot)));
+engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(item_slot)));
 });
 if engine_core::typed_call!(crate::interface::FAMILY, 0x0072_42c0, crate::interface::menu_manager_p2::fn_007242c0(e, crate::word_as(this), 0u32)) {
 engine_core::typed_call!(crate::interface::FAMILY, 0x007269d0, crate::interface::menu_selection::list_box_init_tile_position(e, crate::word_as(this), crate::word_as(tile)); registers this, tile);
@@ -3249,7 +3249,7 @@ pub fn loadingmenu_update_suspend_background_thread(e: &mut Engine, this: Ptr, l
     let player = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let player_tile = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -3308,7 +3308,7 @@ pub fn loading_menu_create(
     let player = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let root = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -4202,7 +4202,7 @@ pub fn race_sex_menu_destructor(e: &mut Engine, this: Ptr) {
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -5437,7 +5437,7 @@ pub fn test_tile_get_menu_by_class(
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let depth = engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -5758,7 +5758,7 @@ pub fn trait_select_menu_create(e: &mut Engine) -> u32 {
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let class = engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -6688,7 +6688,7 @@ pub fn forenderedmenu_test_set_app_culled(
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if (engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -6714,7 +6714,7 @@ let camera = if engine_core::typed_call!(crate::ai::FAMILY, 0x008b_6200, crate::
 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_8b30, crate::cell_refs::tes_p2::fn_00458b30(e, crate::word_as(pick), 1u8); words pick, 1u32);
 let geometry = engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0055_9450, engine_core::typed::leaf::word_at_0(e, base + FIELD_4));
 engine_core::typed_call!(crate::interface::FAMILY, 0x0070_5fc0, crate::interface::interface_ranges::fn_00705fc0(e, crate::word_as(pick), crate::word_as(geometry)));
-engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(pick), 0u32));
+engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::write_u32_at_4(e, crate::word_as(pick), 0u32));
 engine_core::typed_call!(crate::interface::FAMILY, 0x0079_2780, crate::interface::fields::lovetestermenu_write_u8_at_30(e, crate::word_as(pick), 1u8); words pick, 1u32);
 let first = engine_core::typed_call!(crate::interface::FAMILY, 0x0079_2760, crate::interface::control::lovetestermenu_run(e, crate::word_as(interface)));
 let first = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, first))).u32();

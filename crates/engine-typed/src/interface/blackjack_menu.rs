@@ -3006,11 +3006,7 @@ fn hit_hand(e: &mut Engine, this: Ptr, hand: u32, result: u32, bust: u32, double
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0090_5820,
-        crate::ai::actor_state::highprocess_update_operator_new(
-            e,
-            crate::word_as(list),
-            crate::word_as(local)
-        )
+        crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(local))
     );
     let list = e.mem.u32(base + hand);
     let value = typed_call!(super::FAMILY, 0x00738ff0, fn_00738ff0(e, this, list));
@@ -3122,7 +3118,7 @@ pub fn black_jack_menu_do_click(e: &mut Engine, this: Ptr, id: i32, _unused_2: u
                         engine_core::typed_call!(
                             crate::ai::FAMILY,
                             0x0090_5820,
-                            crate::ai::actor_state::highprocess_update_operator_new(
+                            crate::ai::actor_state::list_append(
                                 e,
                                 crate::word_as(list),
                                 crate::word_as(holder)
@@ -3357,11 +3353,7 @@ fn split_hand(e: &mut Engine, this: Ptr, ebp: u32) {
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0090_5820,
-        crate::ai::actor_state::highprocess_update_operator_new(
-            e,
-            crate::word_as(list),
-            crate::word_as(holder)
-        )
+        crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(holder))
     );
     // Both values are of the player's hand (+0xd94), as the code reads them.
     let list = e.mem.u32(base + 0xd94);
@@ -4303,11 +4295,7 @@ fn idle_dealer_turn(e: &mut Engine, this: Ptr, ebp: u32) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(list),
-                crate::word_as(holder)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(holder))
         );
         e.mem.set_u32(base + 0x28, 9);
     } else {

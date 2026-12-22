@@ -133,7 +133,7 @@ pub fn tutorial_menu_create(e: &mut Engine, mut start_message: u32, with_buttons
     let singleton = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();
@@ -456,7 +456,7 @@ fn finish_create(e: &mut Engine, root: u32, start_message: &mut u32, with_button
     let hud = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();

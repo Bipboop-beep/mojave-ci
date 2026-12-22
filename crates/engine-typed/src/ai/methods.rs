@@ -4283,7 +4283,7 @@ pub fn combat_state_is_cover_location_valid(e: &mut Engine, this: Ptr, cover: u3
 
 // Typed from 009a3830
 /// Whether the words at `left` and `right` are equal.
-pub fn combatstate_get_2(e: &mut Engine, left: Ptr, right: Ptr) -> bool {
+pub fn words_equal(e: &mut Engine, left: Ptr, right: Ptr) -> bool {
     e.mem.u32(left.addr()) == e.mem.u32(right.addr())
 }
 
@@ -6127,7 +6127,7 @@ pub fn trespass_package_construct(
         engine_core::typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(target), 1u32)
+            crate::interface::methods::trivial_deleting_destructor(e, crate::word_as(target), 1u32)
         );
     }
     engine_core::typed_call!(
@@ -6530,7 +6530,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0099_b540, combatstate_clear_i_flags(Ptr, u32, u8)),
         entry!(0x0099_b580, combatstate_get(Ptr) -> u32),
         entry!(0x009a_0600, combat_state_is_cover_location_valid(Ptr, u32) -> bool),
-        entry!(0x009a_3830, combatstate_get_2(Ptr, Ptr) -> bool),
+        entry!(0x009a_3830, words_equal(Ptr, Ptr) -> bool),
         entry!(0x009a_3d00, update_construct_items(Ptr, u32, u32)),
         entry!(0x009a_3db0, combat_target_data_destruct(Ptr)),
         entry!(

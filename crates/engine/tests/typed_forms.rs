@@ -7984,7 +7984,7 @@ fn ob_model_path_slot() {
 
 #[test]
 fn ob_register_model() {
-    Diff::new(entry!(0x0050_f600, object::register_model(u32, u32) -> bool))
+    Diff::new(entry!(0x0050_f600, object::release_model(u32, u32) -> bool))
         .ob()
         .inputs(&[Input::Of(WORDS), Input::Of(&[0, 0x0101_2345])])
         .setup(|e, case| {
@@ -8305,7 +8305,7 @@ fn ob_zero() {
 
 #[test]
 fn ob_register_form_model() {
-    Diff::new(entry!(0x0050_fbf0, object::register_form_model(u32, u32)))
+    Diff::new(entry!(0x0050_fbf0, object::release_form_model(u32, u32)))
         .ob()
         .inputs(&[
             // The form: one of the special forms; of type 0x2a; another.

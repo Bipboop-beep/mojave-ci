@@ -683,7 +683,7 @@ fn sort_and_accumulate(e: &mut Engine, this: u32, target: u32, root_child: u32) 
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_0eb0,
-            crate::cell_refs::lifecycle::ni_pointer_construct(e, crate::word_as(culler), 0u32)
+            crate::cell_refs::lifecycle::culling_process_construct(e, crate::word_as(culler), 0u32)
         );
         e.mem.set_u32(culler.wrapping_add(0xc), root_child);
         let accumulator = held(e, this.wrapping_add(MAIN_WORLD_ACCUM));

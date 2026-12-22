@@ -59,7 +59,11 @@ pub fn clear(e: &mut Engine, this: u32) {
             typed_call!(
                 crate::interface::FAMILY,
                 0x007b_3fa0,
-                crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(item), 1u32)
+                crate::interface::methods::trivial_deleting_destructor(
+                    e,
+                    crate::word_as(item),
+                    1u32
+                )
             );
         }
         typed_call!(

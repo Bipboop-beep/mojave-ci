@@ -1213,7 +1213,7 @@ pub fn head_part_compare(e: &mut Engine, this: Ptr, form: u32) -> bool {
             engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x005f_65d0,
-                crate::forms::record_values::get_offset(
+                crate::forms::record_values::list_contains(
                     e,
                     crate::word_as(list),
                     crate::word_as(local)
@@ -1557,7 +1557,7 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                    crate::ai::fields::write_u32_at_4(
                         e,
                         crate::word_as(base.wrapping_add(0x60)),
                         crate::word_as(sound)
@@ -3076,7 +3076,7 @@ pub fn creature_sounds_add(
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(previous),
                     crate::word_as(argument)

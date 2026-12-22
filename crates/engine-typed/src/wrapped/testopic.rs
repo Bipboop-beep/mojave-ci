@@ -275,7 +275,7 @@ pub fn fn_0061a380(e: &mut Engine, topic: u32, list: u32, by_priority: u8) {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(node),
                         crate::word_as(topic_at)

@@ -367,7 +367,7 @@ pub fn interface_manager_is_current_rendered_menu_topmost(e: &mut Engine) -> boo
     let manager_now = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let top = engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -418,7 +418,7 @@ pub fn interface_manager_clear_menu_button(e: &mut Engine, button: i32) {
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if e.mem.u8(manager + FIELD_7D) != 0 {
         return;
@@ -783,7 +783,7 @@ pub fn interfacemanager_invoke_set_renderer_flag(e: &mut Engine, _unused_0: Ptr,
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -1947,7 +1947,7 @@ pub fn inventorymenu_invoke_interface_singleton(e: &mut Engine, flag: u8) {
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let pipboy = engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -3304,7 +3304,7 @@ pub fn trait_select_menu_do_wheel_move(e: &mut Engine, this: Ptr, _unused_1: u32
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if engine_core::typed_call!(
         super::FAMILY,
@@ -3326,7 +3326,7 @@ pub fn trait_select_menu_do_wheel_move(e: &mut Engine, this: Ptr, _unused_1: u32
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     if engine_core::typed_call!(
         super::FAMILY,
@@ -3418,7 +3418,7 @@ pub fn tutorial_menu_do_gamepad_up_event(
         engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         );
         engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -3619,7 +3619,7 @@ pub fn forenderedterminal_invoke_menu_object(e: &mut Engine, this: Ptr) {
     let manager = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     engine_core::typed_call!(
         crate::interface::FAMILY,

@@ -475,11 +475,7 @@ fn load_referenced_object(
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0090_5820,
-        crate::ai::actor_state::highprocess_update_operator_new(
-            e,
-            crate::word_as(list),
-            crate::word_as(object_at)
-        )
+        crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(object_at))
     );
 }
 
@@ -566,7 +562,7 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
                         engine_core::typed_call!(
                             crate::ai::FAMILY,
                             0x0090_5820,
-                            crate::ai::actor_state::highprocess_update_operator_new(
+                            crate::ai::actor_state::list_append(
                                 e,
                                 crate::word_as(list),
                                 crate::word_as(CURRENT_VARIABLE)
@@ -701,7 +697,7 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
                     engine_core::typed_call!(
                         crate::ai::FAMILY,
                         0x006e_cd40,
-                        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                        crate::ai::fields::write_u32_at_4(
                             e,
                             crate::word_as(this.wrapping_add(SCRIPT)),
                             crate::word_as(script)
@@ -1365,11 +1361,7 @@ pub fn add_item(e: &mut Engine, this: u32, item: u32) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(list),
-                crate::word_as(item_at)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(item_at))
         );
     });
 }

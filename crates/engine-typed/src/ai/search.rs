@@ -1265,7 +1265,7 @@ impl Search {
                             let kind = i8::from_ne_bytes([typed_call!(
                                 crate::pathing::FAMILY,
                                 0x006d_8910,
-                                crate::pathing::pathfind_cover_objects::open_edge_count(
+                                crate::pathing::pathfind_cover_objects::linked_edge_count(
                                     e,
                                     crate::word_as(navmesh),
                                     crate::word_as(triangle)

@@ -3632,7 +3632,7 @@ fn idle_tutorial(e: &mut Engine, this: Ptr<CaravanMenu>, index: u32, editor_id: 
     let interface = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();
@@ -3682,7 +3682,7 @@ fn idle_tutorial(e: &mut Engine, this: Ptr<CaravanMenu>, index: u32, editor_id: 
     let interface = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();
@@ -3705,7 +3705,7 @@ fn idle_reset_interface_tile(e: &mut Engine) {
     let interface = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();
@@ -4075,7 +4075,7 @@ fn do_idle_frame(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
         let interface = typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         )
         .into_ret()
         .u32();
@@ -4147,7 +4147,7 @@ fn do_idle_frame(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     );
     let pad = typed_call!(
         crate::game_update::FAMILY,

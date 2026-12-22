@@ -267,7 +267,7 @@ pub fn high_process_add_avoid_pathing_area(
         typed_call!(
             crate::ai::FAMILY,
             0x008f_db90,
-            crate::ai::lifecycle::highprocess_construct(e, crate::word_as(block))
+            crate::ai::lifecycle::avoid_area_construct(e, crate::word_as(block))
         )
         .into_ret()
         .ptr()

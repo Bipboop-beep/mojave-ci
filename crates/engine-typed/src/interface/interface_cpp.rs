@@ -404,7 +404,7 @@ pub(super) fn current_manager(e: &mut Engine) -> u32 {
     typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
 }
 
@@ -765,7 +765,7 @@ pub fn fn_00702990(e: &mut Engine, tile: u32, flag_a: u8, flag_b: u8, flag_c: u8
                         engine_core::typed_call!(
                             crate::ai::FAMILY,
                             0x0090_5820,
-                            crate::ai::actor_state::highprocess_update_operator_new(
+                            crate::ai::actor_state::list_append(
                                 e,
                                 crate::word_as(manager.wrapping_add(MANAGER_SUBOBJECT)),
                                 crate::word_as(slot)

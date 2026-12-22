@@ -1343,7 +1343,7 @@ fn move_sleeping_force_next_update_and_faction() {
     .assert_same();
     Diff::new(entry!(
         0x0056_6950,
-        movement::force_next_update(Ptr<_>) -> u8
+        movement::is_player_teammate(Ptr<_>) -> u8
     ))
     .common()
     .inputs(&[Input::Of(&[0, 1, 0xff])])

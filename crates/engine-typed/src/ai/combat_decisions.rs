@@ -3128,7 +3128,7 @@ pub fn combat_controller_update_package_data(
                 let force = (engine_core::typed_call!(
                     super::FAMILY,
                     0x0056_6950,
-                    super::movement::force_next_update(e, crate::word_as(attacker))
+                    super::movement::is_player_teammate(e, crate::word_as(attacker))
                 ) != 0);
                 let scale = setting_float(e, if force { 0x011c_ed7c } else { 0x011c_eafc });
                 let minimum = setting_float(e, if force { 0x011c_e6a8 } else { 0x011c_efcc });
@@ -3163,7 +3163,7 @@ pub fn combat_controller_update_package_data(
                 let has_location = engine_core::typed_call!(
                     super::FAMILY,
                     0x0090_1c50,
-                    super::fields::highprocess_test_bit_2_at_24(e, crate::word_as(package))
+                    super::fields::package_bit_2_at_24_clear(e, crate::word_as(package))
                 ) && engine_core::typed_call!(
                     crate::ai_queries::FAMILY,
                     0x0055_b980,

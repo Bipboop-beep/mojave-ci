@@ -747,7 +747,7 @@ pub fn fn_00850760(
                 let manager = typed_call!(
                     crate::game_update::FAMILY,
                     0x004b_7210,
-                    crate::game_update::readers::platform_swap_word(e)
+                    crate::game_update::readers::interface_manager_singleton(e)
                 );
                 typed_call!(
                     crate::interface::FAMILY,

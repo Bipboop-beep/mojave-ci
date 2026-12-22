@@ -1376,11 +1376,7 @@ fn attach_effect(e: &mut Engine, this: Ptr, holder: u32) {
     typed_call!(
         FAMILY,
         0x006e_cd40,
-        super::fields::combatprocedureattackmelee_write_u32_at_4(
-            e,
-            crate::word_as(holder),
-            crate::word_as(light)
-        )
+        super::fields::write_u32_at_4(e, crate::word_as(holder), crate::word_as(light))
     );
 }
 

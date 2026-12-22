@@ -2013,7 +2013,7 @@ fn high_process_set_sound_handle_paths() {
 
 #[test]
 fn highprocess_construct_paths() {
-    Diff::new(entry!(0x008e_5100, process_tasks::highprocess_construct(Ptr, Ptr) -> Ptr))
+    Diff::new(entry!(0x008e_5100, process_tasks::bhk_box_shape_construct(Ptr, Ptr) -> Ptr))
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family_with_doubles(&AI)
         .family(&LEAVES)

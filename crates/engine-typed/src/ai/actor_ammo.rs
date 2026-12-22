@@ -915,11 +915,7 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
         typed_call!(
             FAMILY,
             0x006e_cd40,
-            super::fields::combatprocedureattackmelee_write_u32_at_4(
-                e,
-                crate::word_as(ammo_change),
-                crate::word_as(count)
-            )
+            super::fields::write_u32_at_4(e, crate::word_as(ammo_change), crate::word_as(count))
         );
         if mode == 1 {
             let mut group_id = engine_core::abi::RetVal::into_ret(typed_call!(
@@ -1122,11 +1118,7 @@ pub fn use_ammo(e: &mut Engine, this: Ptr, amount: u32) -> u32 {
     typed_call!(
         FAMILY,
         0x006e_cd40,
-        super::fields::combatprocedureattackmelee_write_u32_at_4(
-            e,
-            crate::word_as(ammo_change),
-            crate::word_as(left)
-        )
+        super::fields::write_u32_at_4(e, crate::word_as(ammo_change), crate::word_as(left))
     );
     if e.call(SHOULD_USE_AMMO, &args![actor, weapon]).bool() {
         let ammo_change = slot(e, 0x14c);
@@ -1246,7 +1238,7 @@ pub fn use_ammo(e: &mut Engine, this: Ptr, amount: u32) -> u32 {
                 )
             );
         }
-        if typed_call!(FAMILY, 0x0056_6950, movement::force_next_update(e, this)) != 0 {
+        if typed_call!(FAMILY, 0x0056_6950, movement::is_player_teammate(e, this)) != 0 {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x008d_5cb0,

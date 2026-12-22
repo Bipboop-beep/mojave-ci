@@ -7,6 +7,7 @@ use engine_core::{args, typed_call, Engine};
 
 use super::obstacle_manager::queue_operation;
 use super::FAMILY;
+use crate::forms::record_values::list_contains_value;
 use crate::{ai, distant_terrain};
 
 /// Callees.
@@ -123,19 +124,6 @@ fn rigid_body_of(e: &mut Engine, slot: u32) -> u32 {
 fn obstacle_is_active(e: &mut Engine, slot: u32) -> bool {
     let obstacle = pointer_get(e, slot);
     e.mem.u8(obstacle + B_ACTIVE) != 0
-}
-
-/// `list.Contains(value)` for a word value (the game passes its address).
-fn list_contains(e: &mut Engine, list: u32, value: u32) -> bool {
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), value);
-        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-            crate::forms::FAMILY,
-            0x005f_65d0,
-            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
-        ))
-        .bool()
-    })
 }
 
 /// A list or queue operation that takes the address of a word value.
@@ -273,7 +261,7 @@ pub fn door_opened(e: &mut Engine, this: Ptr, reference: u32) {
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference));
         let in_closed = map_get(e, base + CLOSED_DOOR_MAP, form_id, array);
         let doors_to_add = base + QUEUED_DOORS_TO_ADD;
-        if !in_closed && list_contains(e, doors_to_add, reference) {
+        if !in_closed && list_contains_value(e, doors_to_add, reference) {
             list_operation(e, LIST_REMOVE, doors_to_add, reference);
         }
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference));
@@ -281,7 +269,7 @@ pub fn door_opened(e: &mut Engine, this: Ptr, reference: u32) {
         if !in_open {
             let queued = base + QUEUED_DOORS_TO_REMOVE;
             let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference));
-            if !list_contains(e, queued, form_id) {
+            if !list_contains_value(e, queued, form_id) {
                 let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference));
                 list_operation(e, LIST_ADD_HEAD, queued, form_id);
             }
@@ -309,12 +297,12 @@ pub fn door_gone(e: &mut Engine, this: Ptr, reference: u32) {
     }
     list_operation(e, LIST_REMOVE, base + QUEUED_REFS_TO_ADD, reference);
     let doors_to_add = base + QUEUED_DOORS_TO_ADD;
-    if list_contains(e, doors_to_add, reference) {
+    if list_contains_value(e, doors_to_add, reference) {
         list_operation(e, LIST_REMOVE, doors_to_add, reference);
     } else {
         let queued = base + QUEUED_DOORS_TO_REMOVE;
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference));
-        if !list_contains(e, queued, form_id) {
+        if !list_contains_value(e, queued, form_id) {
             let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference));
             list_operation(e, LIST_ADD_HEAD, queued, form_id);
         }
@@ -551,7 +539,7 @@ pub fn add_obstacle_for_reference(e: &mut Engine, this: Ptr, reference: u32) {
         return;
     }
     let queue = this.addr() + QUEUED_REFS_TO_ADD;
-    if !list_contains(e, queue, reference) {
+    if !list_contains_value(e, queue, reference) {
         list_operation(e, LIST_ADD_HEAD, queue, reference);
     }
 }
@@ -570,7 +558,7 @@ pub fn remove_obstacle_for_reference(e: &mut Engine, this: Ptr, reference: u32) 
     list_operation(e, LIST_REMOVE, base + QUEUED_REFS_TO_ADD, reference);
     let queued_to_remove = base + QUEUED_REFS_TO_REMOVE;
     let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference));
-    if list_contains(e, queued_to_remove, form_id) {
+    if list_contains_value(e, queued_to_remove, form_id) {
         return;
     }
     e.with_stack(4, |e, array| {
@@ -624,7 +612,7 @@ pub fn on_door_close(e: &mut Engine, this: Ptr, reference: u32) {
         if !in_open {
             let queued = base + QUEUED_DOORS_TO_REMOVE;
             let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference));
-            if list_contains(e, queued, form_id) {
+            if list_contains_value(e, queued, form_id) {
                 let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference));
                 list_operation(e, LIST_REMOVE, queued, form_id);
             }
@@ -633,7 +621,7 @@ pub fn on_door_close(e: &mut Engine, this: Ptr, reference: u32) {
         let in_closed = map_get(e, base + CLOSED_DOOR_MAP, form_id, array);
         if !in_closed {
             let queued = base + QUEUED_DOORS_TO_ADD;
-            if !list_contains(e, queued, reference) {
+            if !list_contains_value(e, queued, reference) {
                 list_operation(e, LIST_ADD_HEAD, queued, reference);
             }
         }

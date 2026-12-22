@@ -14,7 +14,7 @@
 //! data getters and setters and the game loader's flag (the extra data family's), the scene
 //! graph's controller, children, cast, 3D and `NiPointer` store (the dispatch and scene families'),
 //! the update data, manager and flag setters, the action test and the player's animation (the game
-//! update family's), the actor's weapon, animation, force-update byte, current object and thread
+//! update family's), the actor's weapon, animation, teammate byte, current object and thread
 //! test (the AI family's), the sex of an actor base, `strnicmp`, and the family's own functions.
 //! The reference's slots 0x100 and 0x1d0 are [`super::is_actor`] and [`super::slot_3d`]; every
 //! other virtual call stays virtual. The log line (`005b5e40`) is overridable: called by address.
@@ -1046,13 +1046,13 @@ fn low_process(e: &mut Engine, actor: u32) -> u32 {
     }
 }
 
-/// The force-update byte of the actor's process (`00566950`, called on the actor).
+/// Whether the actor is the player's teammate (`00566950`).
 #[inline]
-fn force_next_update(e: &mut Engine, actor: u32) -> bool {
+fn is_player_teammate(e: &mut Engine, actor: u32) -> bool {
     typed_call!(
         ai::FAMILY,
         0x0056_6950,
-        ai::movement::force_next_update(e, Ptr::new(actor))
+        ai::movement::is_player_teammate(e, Ptr::new(actor))
     ) != 0
 }
 
@@ -1109,7 +1109,7 @@ fn actor_state(e: &mut Engine, this: u32, actor: u32, biped: u32, animation: u32
             &args![worn_again, node_3d, 0u32],
         );
         let named = if is_actor(e, this) { this } else { 0 };
-        let lily = if is_actor(e, this) && force_next_update(e, named) {
+        let lily = if is_actor(e, this) && is_player_teammate(e, named) {
             let text = engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0055_d520,
@@ -1219,7 +1219,7 @@ fn actor_state(e: &mut Engine, this: u32, actor: u32, biped: u32, animation: u32
             }
         }
     }
-    if e.vcall(this, SLOT_21C, &args![]).bool() && force_next_update(e, actor) && loading(e) {
+    if e.vcall(this, SLOT_21C, &args![]).bool() && is_player_teammate(e, actor) && loading(e) {
         drawn_state(e, actor, biped);
     }
     let controller = typed_call!(

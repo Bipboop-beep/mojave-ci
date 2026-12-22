@@ -116,7 +116,7 @@ fn set_target_and_release(e: &mut Engine, package: u32, target: u32) {
         typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(target), 1u32)
+            crate::interface::methods::trivial_deleting_destructor(e, crate::word_as(target), 1u32)
         );
     }
 }
@@ -624,12 +624,12 @@ pub fn start_scripted_conversation(
     typed_call!(
         FAMILY,
         0x008b_2860,
-        set_byte_be(e, Ptr::new(package), u8::from(continue_moving))
+        set_continue_moving(e, Ptr::new(package), u8::from(continue_moving))
     );
     typed_call!(
         FAMILY,
         0x008b_2880,
-        set_byte_bf(e, Ptr::new(package), u8::from(target_continue_moving))
+        set_target_continue_moving(e, Ptr::new(package), u8::from(target_continue_moving))
     );
     typed_call!(
         forms::FAMILY,
@@ -648,7 +648,7 @@ pub fn start_scripted_conversation(
     typed_call!(
         FAMILY,
         0x008b_28a0,
-        set_byte_c0(e, Ptr::new(package), u8::from(target_move_toward_starter))
+        set_target_move_toward_starter(e, Ptr::new(package), u8::from(target_move_toward_starter))
     );
     e.with_stack(0xc4, |e, frame| {
         let (first, second) = (frame.addr() + 0x90, frame.addr() + 0x9c);
@@ -846,20 +846,20 @@ fn scripted_package_run(
 
 // Typed from 008b2860
 /// The dialogue package's byte +0xbe (the actor keeps moving) set (`thiscall`, `RET 4`).
-pub fn set_byte_be(e: &mut Engine, this: Ptr, value: u8) {
+pub fn set_continue_moving(e: &mut Engine, this: Ptr, value: u8) {
     e.mem.set_u8(this.addr().wrapping_add(0xbe), value);
 }
 
 // Typed from 008b2880
 /// The dialogue package's byte +0xbf (the target keeps moving) set (`thiscall`, `RET 4`).
-pub fn set_byte_bf(e: &mut Engine, this: Ptr, value: u8) {
+pub fn set_target_continue_moving(e: &mut Engine, this: Ptr, value: u8) {
     e.mem.set_u8(this.addr().wrapping_add(0xbf), value);
 }
 
 // Typed from 008b28a0
 /// The dialogue package's byte +0xc0 (the target moves toward the starter) set (`thiscall`,
 /// `RET 4`).
-pub fn set_byte_c0(e: &mut Engine, this: Ptr, value: u8) {
+pub fn set_target_move_toward_starter(e: &mut Engine, this: Ptr, value: u8) {
     e.mem.set_u8(this.addr().wrapping_add(0xc0), value);
 }
 

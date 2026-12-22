@@ -117,7 +117,7 @@ fn teammate(e: &mut Engine, actor: u32) -> bool {
     typed_call!(
         ai::FAMILY,
         0x0056_6950,
-        ai::movement::force_next_update(e, Ptr::new(actor))
+        ai::movement::is_player_teammate(e, Ptr::new(actor))
     ) != 0
 }
 

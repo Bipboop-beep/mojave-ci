@@ -107,6 +107,6 @@ pub fn register_reference_model(e: &mut Engine, this: Ptr, reference: u32) {
     typed_call!(
         FAMILY,
         0x0050_fbf0,
-        super::object::register_form_model(e, this.addr(), reference)
+        super::object::release_form_model(e, this.addr(), reference)
     );
 }

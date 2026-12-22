@@ -593,7 +593,7 @@ pub fn fn_0095d160(e: &mut Engine, this: Ptr<PlayerCharacter>) -> i32 {
                     typed_call!(
                         crate::forms::FAMILY,
                         0x005f_65d0,
-                        crate::forms::record_values::get_offset(
+                        crate::forms::record_values::list_contains(
                             e,
                             crate::word_as(list),
                             crate::word_as(cell)
@@ -789,11 +789,7 @@ pub fn fn_0095d450(
         typed_call!(
             crate::ai::FAMILY,
             0x006e_cd40,
-            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                e,
-                crate::word_as(installed),
-                crate::word_as(0u32)
-            )
+            crate::ai::fields::write_u32_at_4(e, crate::word_as(installed), crate::word_as(0u32))
         );
         equipped_change = change;
     }
@@ -1037,11 +1033,7 @@ fn install_item_change(e: &mut Engine, this: Ptr<PlayerCharacter>, object: u32, 
     typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-            e,
-            crate::word_as(installed),
-            crate::word_as(0u32)
-        )
+        crate::ai::fields::write_u32_at_4(e, crate::word_as(installed), crate::word_as(0u32))
     );
     change
 }

@@ -659,7 +659,7 @@ fn outcome_body_part(e: &mut Engine, this: Ptr<HitData>) -> Option<(u32, u8)> {
         || !typed_call!(
             crate::ai::FAMILY,
             0x008b_4360,
-            crate::ai::actor_dismember::part_flag_08(e, crate::word_as(part))
+            crate::ai::actor_dismember::part_explodable(e, crate::word_as(part))
         )
         .into_ret()
         .bool()
@@ -670,7 +670,7 @@ fn outcome_body_part(e: &mut Engine, this: Ptr<HitData>) -> Option<(u32, u8)> {
         typed_call!(
             crate::ai::FAMILY,
             0x008b_4cf0,
-            crate::ai::actor_dismember::part_byte_65(e, crate::word_as(part))
+            crate::ai::actor_dismember::part_explosion_chance(e, crate::word_as(part))
         )
         .into_ret()
         .u8(),
@@ -833,7 +833,7 @@ pub fn hit_data_initialize_hit_data_ov3(
         if typed_call!(
             crate::ai::FAMILY,
             0x0056_6950,
-            crate::ai::movement::force_next_update(e, crate::word_as(aggressor))
+            crate::ai::movement::is_player_teammate(e, crate::word_as(aggressor))
         )
         .into_ret()
         .bool()

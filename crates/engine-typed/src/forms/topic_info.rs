@@ -1162,11 +1162,7 @@ fn load_conversation_link(e: &mut Engine, this: u32, file: u32, link: Link) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(target),
-                crate::word_as(copy)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(target), crate::word_as(copy))
         );
     });
 }
@@ -1269,7 +1265,7 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
                         engine_core::typed_call!(
                             crate::ai::FAMILY,
                             0x0090_5820,
-                            crate::ai::actor_state::highprocess_update_operator_new(
+                            crate::ai::actor_state::list_append(
                                 e,
                                 crate::word_as(list),
                                 crate::word_as(copy)
@@ -1559,11 +1555,7 @@ fn result_referenced_object(e: &mut Engine, script: u32, file: u32, offset: u32)
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(list),
-                crate::word_as(slots)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(slots))
         );
     });
 }
@@ -1701,7 +1693,7 @@ fn read_result_scripts(e: &mut Engine, this: u32) {
                     engine_core::typed_call!(
                         crate::ai::FAMILY,
                         0x0090_5820,
-                        crate::ai::actor_state::highprocess_update_operator_new(
+                        crate::ai::actor_state::list_append(
                             e,
                             crate::word_as(list),
                             crate::word_as(RESULT_VARIABLE)
@@ -1915,11 +1907,7 @@ fn append_items(e: &mut Engine, mut node: u32, list_of: impl Fn(&mut Engine) -> 
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(list),
-                crate::word_as(slot)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(list), crate::word_as(slot))
         );
     }
 }
@@ -1958,7 +1946,7 @@ pub fn conversation_copy(e: &mut Engine, this: u32, _info: u32, other: u32) {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(list),
                     crate::word_as(second)

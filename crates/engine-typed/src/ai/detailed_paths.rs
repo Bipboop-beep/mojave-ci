@@ -4459,7 +4459,7 @@ pub fn actor_in_the_way(
             let avoid = e.get(handler, H::eAvoidState);
             if avoid == 4 || avoid == 3 {
                 e.mem.set_u32(key.addr(), other.addr());
-                if typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::get_offset(e, Ptr::new(handler.addr() + H::ActorAvoidList.off), key))
+                if typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::list_contains(e, Ptr::new(handler.addr() + H::ActorAvoidList.off), key))
                 {
                     return false;
                 }
@@ -5180,7 +5180,7 @@ pub fn handle_deleted_reference(e: &mut Engine, this: Ptr<H>, reference: Ptr) {
         typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(e, Ptr::new(list), item)
+            crate::forms::record_values::list_contains(e, Ptr::new(list), item)
         )
     });
     if !listed {

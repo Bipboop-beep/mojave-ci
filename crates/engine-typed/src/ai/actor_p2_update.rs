@@ -274,7 +274,7 @@ pub(super) fn is_teammate(e: &mut Engine, actor: u32) -> bool {
     typed_call!(
         FAMILY,
         0x0056_6950,
-        movement::force_next_update(e, Ptr::new(actor))
+        movement::is_player_teammate(e, Ptr::new(actor))
     ) != 0
 }
 

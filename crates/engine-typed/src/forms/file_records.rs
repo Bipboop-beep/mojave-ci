@@ -724,7 +724,7 @@ pub fn test_form_list(e: &mut Engine, this: Ptr, form: u32) -> bool {
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(
+            crate::forms::record_values::list_contains(
                 e,
                 crate::word_as(member),
                 crate::word_as(slot)
@@ -994,7 +994,7 @@ pub fn tes_model_list_add_nif_file(e: &mut Engine, this: Ptr, name: u32) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
+            crate::ai::actor_state::list_append(
                 e,
                 crate::word_as(this.addr() + FIELD_4),
                 crate::word_as(slot)
@@ -3773,7 +3773,7 @@ pub fn test_member(e: &mut Engine, this: Ptr, form: u32) -> bool {
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(
+            crate::forms::record_values::list_contains(
                 e,
                 crate::word_as(this.byte_add(FIELD_88)),
                 crate::word_as(slot)

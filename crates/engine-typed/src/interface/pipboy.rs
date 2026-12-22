@@ -244,7 +244,7 @@ impl CursorPick {
         typed_call!(
             ai::FAMILY,
             0x006e_cd40,
-            ai::fields::combatprocedureattackmelee_write_u32_at_4(e, self.pick, 0u32)
+            ai::fields::write_u32_at_4(e, self.pick, 0u32)
         );
         typed_call!(
             super::FAMILY,
@@ -377,7 +377,7 @@ pub fn pick_screen(
     let interface = Ptr::new(typed_call!(
         game_update::FAMILY,
         0x004b_7210,
-        game_update::readers::platform_swap_word(e)
+        game_update::readers::interface_manager_singleton(e)
     ));
     if screen(e, manager) == 0
         || (0..3).any(|i| pointer(e, manager.addr() + 0xe8 + 4 * i) == 0)
@@ -923,7 +923,7 @@ fn bind_screens(e: &mut Engine, manager: Ptr) {
     let interface = typed_call!(
         game_update::FAMILY,
         0x004b_7210,
-        game_update::readers::platform_swap_word(e)
+        game_update::readers::interface_manager_singleton(e)
     );
     let object = screen(e, Ptr::new(interface));
     typed_call!(

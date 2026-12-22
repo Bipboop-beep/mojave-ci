@@ -1124,7 +1124,7 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_0eb0,
-            crate::cell_refs::lifecycle::ni_pointer_construct(
+            crate::cell_refs::lifecycle::culling_process_construct(
                 e,
                 crate::word_as(Ptr::<()>::new(culling)),
                 crate::word_as(0u32)

@@ -291,7 +291,7 @@ pub fn update_door_followers(e: &mut Engine) {
         typed_call!(
             ai::FAMILY,
             0x0090_5820,
-            ai::actor_state::highprocess_update_operator_new(e, Ptr::new(snapshot), Ptr::new(at))
+            ai::actor_state::list_append(e, Ptr::new(snapshot), Ptr::new(at))
         );
     });
     visit_actors(e, snapshot, |e, at| {

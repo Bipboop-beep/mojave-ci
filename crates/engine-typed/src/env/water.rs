@@ -837,7 +837,7 @@ pub fn add_water_target(e: &mut Engine, zone: Ptr, key: u32, collidable: u32, da
     typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, link, next)
+        crate::ai::fields::write_u32_at_4(e, link, next)
     );
     e.mem.set_u32(zone.addr() + 0x14, target);
     target

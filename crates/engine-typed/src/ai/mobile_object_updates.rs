@@ -214,7 +214,7 @@ pub fn mobile_object_init_havok(e: &mut Engine, this: Ptr<MobileObject>) {
                     typed_call!(
                         crate::ai::FAMILY,
                         0x009a_3830,
-                        crate::ai::methods::combatstate_get_2(
+                        crate::ai::methods::words_equal(
                             e,
                             crate::word_as(candidate),
                             crate::word_as(name_slot)
@@ -375,7 +375,7 @@ pub fn mobile_object_init_havok(e: &mut Engine, this: Ptr<MobileObject>) {
             let setting = typed_call!(crate::cell_refs::FAMILY, 0x004a_3a20, crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(value))).into_ret().u32();
             let slot = e.vcall(this.addr(), 0x1d0, &args![]).u32();
             let ragdoll_state = e.mem.u32(this.addr() + 0xb0);
-            typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(e, crate::word_as(ragdoll_state), crate::word_as(slot), crate::word_as(setting)));
+            typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::rebuild_systems_for_node(e, crate::word_as(ragdoll_state), crate::word_as(slot), crate::word_as(setting)));
         });
     }
     let previous_geometry = typed_call!(

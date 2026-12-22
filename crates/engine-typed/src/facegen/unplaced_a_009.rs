@@ -2704,7 +2704,7 @@ fn update_head_body(e: &mut Engine, frame: &Frame, node: u32, data: u32, kind: &
                 typed_call!(
                     ai::FAMILY,
                     0x009a_3830,
-                    ai::methods::combatstate_get_2(e, Ptr::new(holder), Ptr::new(name))
+                    ai::methods::words_equal(e, Ptr::new(holder), Ptr::new(name))
                 )
             };
             if is_named(e, eye_left) || is_named(e, eye_right) {

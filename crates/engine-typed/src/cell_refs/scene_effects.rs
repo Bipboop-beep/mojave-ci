@@ -9,6 +9,7 @@ use super::refr_animation::process_of;
 use super::{node_next, node_next as cell_node_next};
 use crate::anim_keys::narrow;
 use crate::cell_refs::reference_queries::component_reference_extra_list as reference_extra_list;
+use crate::forms::record_values::list_contains_value;
 use crate::geometry::low_half;
 use crate::shader::lighting::idx;
 use engine_core::prelude::*;
@@ -1495,11 +1496,7 @@ fn copy_to_destination(e: &mut Engine, reference: Ptr, base: Ptr, destination: P
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-            e,
-            crate::word_as(change),
-            crate::word_as(count)
-        )
+        crate::ai::fields::write_u32_at_4(e, crate::word_as(change), crate::word_as(count))
     );
     engine_core::typed_call!(crate::forms::FAMILY, 0x004c_3380, crate::forms::actor_inventory::merge_changes(e, crate::word_as(destination), crate::word_as(change), crate::word_as(1u32)); registers destination, change, 1u32);
 }
@@ -2000,18 +1997,6 @@ fn list_and_sound(e: &mut Engine, form: Ptr, instance: Ptr) -> Ptr {
         play_sound(e, GET_FIELD_1C, form);
     }
     instance
-}
-
-fn list_contains(e: &mut Engine, list: u32, value: u32) -> bool {
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), value);
-        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-            crate::forms::FAMILY,
-            0x005f_65d0,
-            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
-        ))
-        .bool()
-    })
 }
 
 fn list_head(e: &mut Engine) -> u32 {
@@ -4540,7 +4525,11 @@ pub fn destroy_swim_breadcrumbs(e: &mut Engine, this: Ptr<ExtraFollowerSwimBread
             engine_core::typed_call!(
                 crate::interface::FAMILY,
                 0x007b_3fa0,
-                crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(crumb), 1u32)
+                crate::interface::methods::trivial_deleting_destructor(
+                    e,
+                    crate::word_as(crumb),
+                    1u32
+                )
             );
         }
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -4610,7 +4599,7 @@ pub fn append_swim_breadcrumb(
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(this.addr() + 0x20),
                     crate::word_as(slot)
@@ -6245,7 +6234,7 @@ pub fn tes_object_cell_add_reference(
                 e,
                 crate::word_as(reference.cast::<()>())
             )
-        ) && !list_contains(e, KIND_LIST_A, reference.addr())
+        ) && !list_contains_value(e, KIND_LIST_A, reference.addr())
         {
             push_front_value(e, KIND_LIST_A, reference.addr());
         }
@@ -6253,7 +6242,7 @@ pub fn tes_object_cell_add_reference(
             crate::ai::FAMILY,
             0x0088_5a30,
             crate::ai::actor_p2_speed::form_flag_20000000(e, crate::word_as(reference))
-        ) && !list_contains(e, KIND_LIST_B, reference.addr())
+        ) && !list_contains_value(e, KIND_LIST_B, reference.addr())
         {
             push_front_value(e, KIND_LIST_B, reference.addr());
         }
@@ -8655,11 +8644,7 @@ pub fn find_or_create_sound_record(e: &mut Engine, this: Ptr) -> u32 {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x006e_cd40,
-            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                e,
-                crate::word_as(receiver),
-                crate::word_as(me)
-            )
+            crate::ai::fields::write_u32_at_4(e, crate::word_as(receiver), crate::word_as(me))
         );
         let memory = engine_core::typed_call!(
             crate::crt::FAMILY,

@@ -239,7 +239,7 @@ pub fn load_land(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
                     typed_call!(
                         ai::FAMILY,
                         0x0090_5820,
-                        ai::actor_state::highprocess_update_operator_new(e, Ptr::new(list), copy)
+                        ai::actor_state::list_append(e, Ptr::new(list), copy)
                     );
                 }
             }

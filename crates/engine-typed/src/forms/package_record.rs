@@ -505,7 +505,11 @@ fn load_chunk(e: &mut Engine, this: u32, file: u32, chunk: u32) {
                 typed_call!(
                     crate::interface::FAMILY,
                     0x007b_3fa0,
-                    crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(old), 1u32)
+                    crate::interface::methods::trivial_deleting_destructor(
+                        e,
+                        crate::word_as(old),
+                        1u32
+                    )
                 );
             }
             let block = e.call(OPERATOR_NEW, &args![TARGET_SIZE]).u32();

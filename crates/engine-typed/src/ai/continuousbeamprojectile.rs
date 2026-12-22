@@ -529,7 +529,7 @@ fn spread(e: &mut Engine, this: Ptr, shooter: u32, angle_x: u32, angle_z: u32, e
     let cosine = typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_44b0,
-        crate::cell_refs::operations::teswater_query_3(e, crate::word_as(direction))
+        crate::cell_refs::operations::sin_f32(e, crate::word_as(direction))
     )
     .into_ret()
     .f64();
@@ -541,7 +541,7 @@ fn spread(e: &mut Engine, this: Ptr, shooter: u32, angle_x: u32, angle_z: u32, e
     let sine = typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_4470,
-        crate::cell_refs::operations::teswater_query_2(e, crate::word_as(direction))
+        crate::cell_refs::operations::cos_f32(e, crate::word_as(direction))
     )
     .into_ret()
     .f64();

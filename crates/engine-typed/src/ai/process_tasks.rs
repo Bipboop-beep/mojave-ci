@@ -1100,7 +1100,8 @@ pub fn highprocess_test_reference_flag_4000(e: &mut Engine, reference: Ptr) -> b
 }
 
 // Typed from 008e5100
-pub fn highprocess_construct(e: &mut Engine, this: Ptr, half_extents: Ptr) -> Ptr {
+/// Constructs a `bhkBoxShape` with the half extents and counts it.
+pub fn bhk_box_shape_construct(e: &mut Engine, this: Ptr, half_extents: Ptr) -> Ptr {
     const RECORD: u32 = 0x0103_093c;
     const BOX_SHAPE_COUNT: u32 = 0x0126_825c;
     const FRAME_BYTES: u32 = 0x18;
@@ -1788,7 +1789,7 @@ pub fn high_process_process_sand_box_dialogue(
         && engine_core::typed_call!(
             super::FAMILY,
             0x0090_1c50,
-            super::fields::highprocess_test_bit_2_at_24(e, crate::word_as(Ptr::<()>::new(form)))
+            super::fields::package_bit_2_at_24_clear(e, crate::word_as(Ptr::<()>::new(form)))
         )
     {
         flag = 1;
@@ -2952,7 +2953,7 @@ pub fn middlehighprocess_test_reference_call(e: &mut Engine, reference: u32, act
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(
+            crate::forms::record_values::list_contains(
                 e,
                 crate::word_as(FOUND_FURNITURE_LIST),
                 crate::word_as(slot.addr())
@@ -4725,7 +4726,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         ),
         entry!(0x008d_a1a0, highprocess_clear(Ptr, Ptr)),
         entry!(0x008e_3ea0, highprocess_test_reference_flag_4000(Ptr) -> bool),
-        entry!(0x008e_5100, highprocess_construct(Ptr, Ptr) -> Ptr),
+        entry!(0x008e_5100, bhk_box_shape_construct(Ptr, Ptr) -> Ptr),
         entry!(0x008e_5620, ni_point3_initialize(Ptr, Ptr) -> Ptr),
         entry!(0x008e_d400, high_process_add_talkedto_actor(Ptr, Ptr)),
         entry!(

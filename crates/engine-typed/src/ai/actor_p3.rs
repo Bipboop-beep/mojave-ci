@@ -957,7 +957,7 @@ pub fn fn_00892520(e: &mut Engine, this: Ptr<Actor>, item: Ptr, extra: Ptr, arg_
                     && typed_call!(
                         FAMILY,
                         0x0056_6950,
-                        super::movement::force_next_update(e, word_as(this))
+                        super::movement::is_player_teammate(e, word_as(this))
                     )
                     .into_ret()
                     .bool()
@@ -3219,7 +3219,7 @@ pub fn fn_00897bd0(e: &mut Engine, this: Ptr<Actor>, _unused_1: u32) {
         engine_core::typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(target), 1u32)
+            crate::interface::methods::trivial_deleting_destructor(e, crate::word_as(target), 1u32)
         );
     }
     let acquire = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this))
@@ -3282,7 +3282,7 @@ pub fn actor_initiate_avoid_package(e: &mut Engine, this: Ptr<Actor>, target: Pt
         engine_core::typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(
+            crate::interface::methods::trivial_deleting_destructor(
                 e,
                 crate::word_as(package_target),
                 1u32
@@ -7364,7 +7364,7 @@ pub fn fn_00898650(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>, damag
     if typed_call!(
         FAMILY,
         0x0056_6950,
-        super::movement::force_next_update(e, word_as(this))
+        super::movement::is_player_teammate(e, word_as(this))
     )
     .into_ret()
     .bool()
@@ -11394,7 +11394,7 @@ fn update_kill_counts(
             && typed_call!(
                 FAMILY,
                 0x0056_6950,
-                super::movement::force_next_update(e, word_as(attacker))
+                super::movement::is_player_teammate(e, word_as(attacker))
             )
             .into_ret()
             .bool())
@@ -11457,7 +11457,7 @@ fn award_experience(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>, play
     if typed_call!(
         FAMILY,
         0x0056_6950,
-        super::movement::force_next_update(e, word_as(this))
+        super::movement::is_player_teammate(e, word_as(this))
     )
     .into_ret()
     .bool()
@@ -12300,7 +12300,7 @@ fn kill(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>, damage: f32) {
                 crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(object))
             );
             let collision = e.vcall(this.addr(), ACTOR_SLOT_1D0, &args![]).u32();
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(e,crate::word_as(penetration),crate::word_as(collision),crate::word_as(value)));
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::rebuild_systems_for_node(e,crate::word_as(penetration),crate::word_as(collision),crate::word_as(value)));
         }
         let report = typed_call!(
             game_update::FAMILY,
@@ -12697,7 +12697,7 @@ fn kill_challenge_teammate(e: &mut Engine, this: Ptr<Actor>) -> bool {
     typed_call!(
         FAMILY,
         0x0056_6950,
-        super::movement::force_next_update(e, word_as(this))
+        super::movement::is_player_teammate(e, word_as(this))
     )
     .into_ret()
     .bool()
@@ -13031,7 +13031,7 @@ pub fn fn_008a0cd0(e: &mut Engine, owner: u32) -> f64 {
     let flag = typed_call!(
         game_update::FAMILY,
         0x004d_1360,
-        game_update::readers::weight_mode_one(e, player_addr)
+        game_update::readers::is_hardcore(e, player_addr)
     )
     .into_ret()
     .u8();
@@ -13121,7 +13121,7 @@ fn detection_teammate(e: &mut Engine, site: u32, actor: Ptr<Actor>) -> bool {
     typed_call!(
         FAMILY,
         0x0056_6950,
-        super::movement::force_next_update(e, word_as(actor))
+        super::movement::is_player_teammate(e, word_as(actor))
     )
     .into_ret()
     .bool()
@@ -17699,7 +17699,7 @@ fn hit_me_start(e: &mut Engine, s: &mut HitMe) -> bool {
         && !typed_call!(
             FAMILY,
             0x0056_6950,
-            super::movement::force_next_update(e, word_as(this))
+            super::movement::is_player_teammate(e, word_as(this))
         )
         .into_ret()
         .bool()
@@ -18151,7 +18151,7 @@ fn hit_me_player_statistics(e: &mut Engine, s: &mut HitMe) {
         || typed_call!(
             FAMILY,
             0x0056_6950,
-            super::movement::force_next_update(e, word_as(this))
+            super::movement::is_player_teammate(e, word_as(this))
         )
         .into_ret()
         .bool()
@@ -18381,7 +18381,7 @@ fn hit_me_critical_effect(e: &mut Engine, s: &mut HitMe) {
                 if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x005f_65d0,
-                    crate::forms::record_values::get_offset(
+                    crate::forms::record_values::list_contains(
                         e,
                         crate::word_as(list),
                         crate::word_as(holder)
@@ -19042,7 +19042,7 @@ fn hit_me_death(e: &mut Engine, s: &mut HitMe) {
                 && !typed_call!(
                     FAMILY,
                     0x0056_6950,
-                    super::movement::force_next_update(e, word_as(this))
+                    super::movement::is_player_teammate(e, word_as(this))
                 )
                 .into_ret()
                 .bool()
@@ -19998,7 +19998,7 @@ fn hit_me_finish(e: &mut Engine, s: &mut HitMe) {
         if typed_call!(
             FAMILY,
             0x0056_6950,
-            super::movement::force_next_update(e, word_as(this))
+            super::movement::is_player_teammate(e, word_as(this))
         )
         .into_ret()
         .bool()
@@ -20063,7 +20063,7 @@ fn hit_me_finish(e: &mut Engine, s: &mut HitMe) {
             && !typed_call!(
                 FAMILY,
                 0x0056_6950,
-                super::movement::force_next_update(e, word_as(this))
+                super::movement::is_player_teammate(e, word_as(this))
             )
             .into_ret()
             .bool()
@@ -20108,7 +20108,7 @@ fn hit_me_finish(e: &mut Engine, s: &mut HitMe) {
         && typed_call!(
             FAMILY,
             0x0056_6950,
-            super::movement::force_next_update(e, word_as(this))
+            super::movement::is_player_teammate(e, word_as(this))
         )
         .into_ret()
         .bool()

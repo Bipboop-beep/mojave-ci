@@ -196,7 +196,6 @@ e36529187965e53f	2	ld
 2773edfb1ba2333a	2	ld
 44da16de74e37942	18	ld
 e178320e1920bd7d	2	length_of
-d4a053857cd33bc5	2	list_contains
 2783d74533735e82	2	list_empty
 2abd0de6ca33ea6b	2	list_holds
 276bc9c30305be2e	3	list_is_empty

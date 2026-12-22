@@ -33,13 +33,14 @@ const WORLD_FLAG: u32 = 0x011c_3c0d;
 /// `GetTickCount`.
 const GET_TICK_COUNT: u32 = 0x00fd_f060;
 /// The player's control flags (+0x680), its third-person byte (+0x64a), its first-person and
-/// third-person temporary bytes (+0x64f, +0x64d), the byte at +0x658, the weight mode (+0x7bc).
+/// third-person temporary bytes (+0x64f, +0x64d), the byte at +0x658, the hardcore setting
+/// (+0x7bc).
 const CONTROL_FLAGS: u32 = 0x680;
 const THIRD_PERSON: u32 = 0x64a;
 const TEMP_FIRST_PERSON: u32 = 0x64f;
 const TEMP_THIRD_PERSON: u32 = 0x64d;
 const BYTE_658: u32 = 0x658;
-const WEIGHT_MODE: u32 = 0x7bc;
+const HARDCORE_SETTING: u32 = 0x7bc;
 /// An animation's speed (+0x114).
 const ANIMATION_SPEED: u32 = 0x114;
 /// A weapon's type (+0xf4) and its ammunition per shot (the data at +0xf4, +0xe).
@@ -150,8 +151,8 @@ pub fn temporary_view(e: &mut Engine, player: u32) -> bool {
 
 // Typed from 004d1360
 /// Whether hardcore mode is on: the player's +0x7bc is 1.
-pub fn weight_mode_one(e: &mut Engine, player: u32) -> bool {
-    e.mem.u32(player.wrapping_add(WEIGHT_MODE)) == 1
+pub fn is_hardcore(e: &mut Engine, player: u32) -> bool {
+    e.mem.u32(player.wrapping_add(HARDCORE_SETTING)) == 1
 }
 
 // Typed from 004938e0
@@ -204,7 +205,7 @@ pub fn platform_swap(e: &mut Engine) -> bool {
 
 // Typed from 004b7210
 /// `InterfaceManager::GetSingleton`: the word at `011d8a80`.
-pub fn platform_swap_word(e: &mut Engine) -> u32 {
+pub fn interface_manager_singleton(e: &mut Engine) -> u32 {
     e.mem.u32(INTERFACE_MANAGER)
 }
 

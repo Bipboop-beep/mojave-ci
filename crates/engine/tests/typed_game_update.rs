@@ -4810,7 +4810,7 @@ fn game_update_readers() {
         .pass(singleton_pass)
         .run()
         .assert_same();
-    Diff::new(entry!(0x004b_7210, readers::platform_swap_word() -> u32))
+    Diff::new(entry!(0x004b_7210, readers::interface_manager_singleton() -> u32))
         .players_of(0x004b_7210)
         .pass(singleton_pass)
         .run()
@@ -4845,7 +4845,7 @@ fn game_update_readers() {
         .pass(object_pass)
         .run()
         .assert_same();
-    Diff::new(entry!(0x004d_1360, readers::weight_mode_one(u32) -> bool))
+    Diff::new(entry!(0x004d_1360, readers::is_hardcore(u32) -> bool))
         .players_of(0x004d_1360)
         .pass(object_pass)
         .run()
@@ -5496,7 +5496,7 @@ fn game_update_steps_actions() {
 
 #[test]
 fn game_update_steps_controller_bodies() {
-    Diff::new(entry!(0x0096_7950, player_steps::standing_reference(u32) -> u32))
+    Diff::new(entry!(0x0096_7950, player_steps::bumped_body_reference(u32) -> u32))
         .player_steps()
         .inputs(&[Input::Of(PW_SEEDS)])
         .setup(|e, case| vec![steps_world(e, case.word(0))])

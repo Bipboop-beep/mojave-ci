@@ -1393,7 +1393,7 @@ fn acquire_evaluate_entry(
             || (engine_core::typed_call!(
                 super::FAMILY,
                 0x0056_6950,
-                super::movement::force_next_update(e, crate::word_as(actor))
+                super::movement::is_player_teammate(e, crate::word_as(actor))
             ) != 0);
         if stop {
             *keep = false;
@@ -1458,7 +1458,7 @@ fn acquire_evaluate_entry(
             || (engine_core::typed_call!(
                 super::FAMILY,
                 0x0056_6950,
-                super::movement::force_next_update(e, crate::word_as(actor))
+                super::movement::is_player_teammate(e, crate::word_as(actor))
             ) != 0)
         {
             *keep = false;
@@ -1475,7 +1475,7 @@ fn acquire_forced(e: &mut Engine, reference_actor: u32) -> bool {
         && (engine_core::typed_call!(
             super::FAMILY,
             0x0056_6950,
-            super::movement::force_next_update(e, crate::word_as(reference_actor))
+            super::movement::is_player_teammate(e, crate::word_as(reference_actor))
         ) != 0)
 }
 
@@ -2200,7 +2200,7 @@ fn activate_drop_acquire_object(e: &mut Engine, process: u32) {
         engine_core::typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(entry), 1u32)
+            crate::interface::methods::trivial_deleting_destructor(e, crate::word_as(entry), 1u32)
         );
     }
     e.mem.set_u32(process + LOW_ACQUIRE_OBJECT, 0);
@@ -2267,7 +2267,11 @@ fn activate_one_hour_use_item(e: &mut Engine, process: u32, actor: Ptr, target: 
         engine_core::typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(acquire), 1u32)
+            crate::interface::methods::trivial_deleting_destructor(
+                e,
+                crate::word_as(acquire),
+                1u32
+            )
         );
     }
     e.mem.set_u32(process + LOW_ACQUIRE_OBJECT, 0);
@@ -2663,7 +2667,7 @@ fn activate_walk_to_target(
         || ((engine_core::typed_call!(
             super::FAMILY,
             0x0056_6950,
-            super::movement::force_next_update(e, crate::word_as(actor))
+            super::movement::is_player_teammate(e, crate::word_as(actor))
         ) != 0)
             && engine_core::typed_call!(
                 crate::game_update::FAMILY,
@@ -5111,7 +5115,7 @@ fn eat_with_inventory_food(
         if (engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -5938,7 +5942,7 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                             engine_core::typed_call!(
                                 crate::interface::FAMILY,
                                 0x007b_3fa0,
-                                crate::interface::methods::racesexmenu_destruct_2(
+                                crate::interface::methods::trivial_deleting_destructor(
                                     e,
                                     crate::word_as(entry),
                                     1u32
@@ -6694,7 +6698,11 @@ fn finish_package_procedure(e: &mut Engine, this: Ptr, package: u32, actor: u32)
         engine_core::typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(acquire), 1u32)
+            crate::interface::methods::trivial_deleting_destructor(
+                e,
+                crate::word_as(acquire),
+                1u32
+            )
         );
     }
     e.mem.set_u32(base + 0x64, 0);
@@ -6706,7 +6714,11 @@ fn finish_package_procedure(e: &mut Engine, this: Ptr, package: u32, actor: u32)
             engine_core::typed_call!(
                 crate::interface::FAMILY,
                 0x007b_3fa0,
-                crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(item), 1u32)
+                crate::interface::methods::trivial_deleting_destructor(
+                    e,
+                    crate::word_as(item),
+                    1u32
+                )
             );
         }
         e.with_stack(4, |e, slot| {
@@ -7046,7 +7058,7 @@ fn flee_stages(
     let flee_byte_a8 = (engine_core::typed_call!(
         super::FAMILY,
         0x008b_6240,
-        super::actor_limbs::part_byte_a8(e, crate::word_as(flee))
+        super::actor_limbs::part_sever_decal_count(e, crate::word_as(flee))
     ) != 0);
     let mut escape_ready = false;
     let move_mode = 0x201u32;
@@ -9437,7 +9449,7 @@ fn pick_conversation_target(
         typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(e, Ptr::new(spoke_to), slot)
+            crate::forms::record_values::list_contains(e, Ptr::new(spoke_to), slot)
         )
     });
     if listed {
@@ -9518,7 +9530,7 @@ fn process_back_up_from(
         || (engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -9530,7 +9542,7 @@ fn process_back_up_from(
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -9571,7 +9583,7 @@ fn process_back_up_from(
         if !(engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -9603,7 +9615,7 @@ fn process_back_up_from(
         && !(engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -9661,7 +9673,7 @@ fn process_back_up_from(
     if (engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0091_5ef0,
-        crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+        crate::dispatch::forward::middlehighprocess_is_pathing_failed(
             e,
             crate::word_as(this),
             crate::word_as(actor)
@@ -10744,7 +10756,7 @@ fn update_case_0_travel(e: &mut Engine, this: Ptr, package: u32, actor: u32) {
         && !(engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -11176,7 +11188,7 @@ fn update_case_script_package(
                 engine_core::typed_call!(
                     crate::interface::FAMILY,
                     0x007b_3fa0,
-                    crate::interface::methods::racesexmenu_destruct_2(
+                    crate::interface::methods::trivial_deleting_destructor(
                         e,
                         crate::word_as(entry),
                         1u32
@@ -11258,7 +11270,7 @@ fn update_case_target_package(
             engine_core::typed_call!(
                 super::FAMILY,
                 0x0087_eed0,
-                super::actor_core::package_byte_be(e, crate::word_as(package))
+                super::actor_core::continue_moving(e, crate::word_as(package))
             )
         } else {
             engine_core::typed_call!(
@@ -12281,7 +12293,7 @@ fn update_turn_to_location(e: &mut Engine, this: Ptr<HighProcess>, mobile: u32, 
         || (engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(mobile)
@@ -12552,7 +12564,7 @@ fn use_furniture(e: &mut Engine, this: Ptr, package: u32, actor: u32, saved_targ
     if (engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0091_5ef0,
-        crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+        crate::dispatch::forward::middlehighprocess_is_pathing_failed(
             e,
             crate::word_as(this),
             crate::word_as(actor)
@@ -12611,7 +12623,7 @@ fn use_item_case_1(
         && !(engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -13765,7 +13777,7 @@ pub fn clear_acquire_list(e: &mut Engine, this: Ptr<HighProcess>) {
                 engine_core::typed_call!(
                     crate::interface::FAMILY,
                     0x007b_3fa0,
-                    crate::interface::methods::racesexmenu_destruct_2(
+                    crate::interface::methods::trivial_deleting_destructor(
                         e,
                         crate::word_as(item),
                         1u32
@@ -13989,7 +14001,7 @@ pub fn process_create_follow(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr)
         typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(e, Ptr::new(escort_data + 0x10), holder)
+            crate::forms::record_values::list_contains(e, Ptr::new(escort_data + 0x10), holder)
         )
     });
     let mut wanted = if target_is_reference {
@@ -15002,7 +15014,7 @@ pub fn process_sleep(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         if (engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -15089,7 +15101,7 @@ pub fn evaluate_order_acquire_list(e: &mut Engine, this: Ptr<HighProcess>, actor
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(process + LOW_OBJECT_LIST),
                         crate::word_as(slot)
@@ -15100,7 +15112,11 @@ pub fn evaluate_order_acquire_list(e: &mut Engine, this: Ptr<HighProcess>, actor
             engine_core::typed_call!(
                 crate::interface::FAMILY,
                 0x007b_3fa0,
-                crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(entry), 1u32)
+                crate::interface::methods::trivial_deleting_destructor(
+                    e,
+                    crate::word_as(entry),
+                    1u32
+                )
             );
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -15445,7 +15461,7 @@ pub fn attach_shape_phantom(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) 
                 engine_core::typed_call!(
                     super::FAMILY,
                     0x008e_5100,
-                    super::process_tasks::highprocess_construct(
+                    super::process_tasks::bhk_box_shape_construct(
                         e,
                         Ptr::<()>::new(memory),
                         half_extents
@@ -15852,7 +15868,7 @@ pub fn process_buy_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         && !(engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -15950,7 +15966,7 @@ pub fn process_buy_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
     if !(engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0091_5ef0,
-        crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+        crate::dispatch::forward::middlehighprocess_is_pathing_failed(
             e,
             crate::word_as(this),
             crate::word_as(actor)
@@ -16075,7 +16091,7 @@ pub fn process_buy_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         engine_core::typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(entry), 1u32)
+            crate::interface::methods::trivial_deleting_destructor(e, crate::word_as(entry), 1u32)
         );
     }
     e.mem.set_u32(process + LOW_ACQUIRE_OBJECT, 0);
@@ -16695,7 +16711,7 @@ pub fn process_travel(
         || (engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -16781,7 +16797,7 @@ pub fn process_travel(
             let pathing_failed = (engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x0091_5ef0,
-                crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+                crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                     e,
                     crate::word_as(this),
                     crate::word_as(actor)
@@ -16817,7 +16833,7 @@ pub fn process_travel(
                     && !(engine_core::typed_call!(
                         crate::dispatch::FAMILY,
                         0x0091_5ef0,
-                        crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+                        crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                             e,
                             crate::word_as(this),
                             crate::word_as(actor)
@@ -16920,7 +16936,7 @@ pub fn process_travel(
         if !((engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -16955,7 +16971,7 @@ pub fn process_travel(
             && !(engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x0091_5ef0,
-                crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+                crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                     e,
                     crate::word_as(this),
                     crate::word_as(actor)
@@ -17214,7 +17230,7 @@ pub fn process_travel(
     if (engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0091_5ef0,
-        crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+        crate::dispatch::forward::middlehighprocess_is_pathing_failed(
             e,
             crate::word_as(this),
             crate::word_as(actor)
@@ -17934,7 +17950,7 @@ pub fn process_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, flag
     let pathing_failed = (engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0091_5ef0,
-        crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+        crate::dispatch::forward::middlehighprocess_is_pathing_failed(
             e,
             crate::word_as(this),
             crate::word_as(actor)
@@ -17957,7 +17973,7 @@ pub fn process_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, flag
             && !(engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x0091_5ef0,
-                crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+                crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                     e,
                     crate::word_as(this),
                     crate::word_as(actor)
@@ -20799,7 +20815,7 @@ pub fn escort_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
                             engine_core::typed_call!(
                                 crate::interface::FAMILY,
                                 0x007b_3fa0,
-                                crate::interface::methods::racesexmenu_destruct_2(
+                                crate::interface::methods::trivial_deleting_destructor(
                                     e,
                                     crate::word_as(entry),
                                     1u32
@@ -21464,7 +21480,7 @@ pub fn process_activate_one_hour(
         && !(engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(this),
                 crate::word_as(actor)
@@ -21578,7 +21594,7 @@ pub fn process_activate_one_hour(
     if (engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0091_5ef0,
-        crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+        crate::dispatch::forward::middlehighprocess_is_pathing_failed(
             e,
             crate::word_as(this),
             crate::word_as(actor)
@@ -21906,7 +21922,7 @@ pub fn update_process(e: &mut Engine, this: Ptr, actor: Ptr, delta: f32) {
                                         )
                                     );
                                     if engine_core::typed_call!(crate::forms::FAMILY, 0x0067_8ca0, crate::forms::records::package_location_get_loc_type(e, crate::word_as(location_object))) == 3
-                                        && !(engine_core::typed_call!(crate::dispatch::FAMILY, 0x0091_5ef0, crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(e, crate::word_as(this), crate::word_as(actor_local))) != 0)
+                                        && !(engine_core::typed_call!(crate::dispatch::FAMILY, 0x0091_5ef0, crate::dispatch::forward::middlehighprocess_is_pathing_failed(e, crate::word_as(this), crate::word_as(actor_local))) != 0)
                                     {
                                         set_height = true;
                                     }
@@ -22764,7 +22780,7 @@ pub fn create_followno_escort(e: &mut Engine, this: Ptr, actor: Ptr, long_range:
         engine_core::typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(target), 1u32)
+            crate::interface::methods::trivial_deleting_destructor(e, crate::word_as(target), 1u32)
         );
     }
     let package_target = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, created));
@@ -23013,7 +23029,7 @@ pub fn process_use_weapon(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
             engine_core::typed_call!(
                 super::FAMILY,
                 0x006e_cd40,
-                super::fields::combatprocedureattackmelee_write_u32_at_4(
+                super::fields::write_u32_at_4(
                     e,
                     crate::word_as(instance_data),
                     crate::word_as(aim_target)
@@ -24725,7 +24741,7 @@ pub fn load_process_game(e: &mut Engine, this: Ptr, buffer: u32) {
             engine_core::typed_call!(
                 super::FAMILY,
                 0x008f_db90,
-                super::lifecycle::highprocess_construct(e, crate::word_as(block))
+                super::lifecycle::avoid_area_construct(e, crate::word_as(block))
             )
             .addr()
         };
@@ -25507,11 +25523,7 @@ pub fn update_followers(e: &mut Engine, _this: Ptr, actor: u32, hours: f32) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(work),
-                crate::word_as(slot)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(work), crate::word_as(slot))
         );
         node = list_next(e, node);
     }
@@ -25804,7 +25816,7 @@ pub fn process_use_idle_marker(e: &mut Engine, this: Ptr, actor: u32, marker: u3
     if (engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0091_5ef0,
-        crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+        crate::dispatch::forward::middlehighprocess_is_pathing_failed(
             e,
             crate::word_as(base),
             crate::word_as(actor)
@@ -25876,7 +25888,7 @@ pub fn process_use_idle_marker(e: &mut Engine, this: Ptr, actor: u32, marker: u3
         && !(engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0091_5ef0,
-            crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
+            crate::dispatch::forward::middlehighprocess_is_pathing_failed(
                 e,
                 crate::word_as(base),
                 crate::word_as(actor)
@@ -25922,7 +25934,7 @@ pub fn process_use_idle_marker(e: &mut Engine, this: Ptr, actor: u32, marker: u3
         engine_core::typed_call!(
             super::FAMILY,
             0x0090_58e0,
-            super::lifecycle::highprocess_destruct_2(e, crate::word_as(idles), 10u32)
+            super::lifecycle::idle_form_array_construct(e, crate::word_as(idles), 10u32)
         );
         let target = e.mem.u32(base + TARGET);
         let count = e
@@ -26071,11 +26083,7 @@ pub fn process_guard(e: &mut Engine, this: Ptr, actor: u32) {
             engine_core::typed_call!(
                 super::FAMILY,
                 0x006e_cd40,
-                super::fields::combatprocedureattackmelee_write_u32_at_4(
-                    e,
-                    crate::word_as(state),
-                    0u32
-                )
+                super::fields::write_u32_at_4(e, crate::word_as(state), 0u32)
             );
             e.vcall(actor, 0x418, &args![]);
             return;
@@ -26333,11 +26341,7 @@ pub fn guard_find_intruder(e: &mut Engine, this: Ptr, actor: u32, state: u32, in
         engine_core::typed_call!(
             super::FAMILY,
             0x006e_cd40,
-            super::fields::combatprocedureattackmelee_write_u32_at_4(
-                e,
-                crate::word_as(state),
-                2u32
-            )
+            super::fields::write_u32_at_4(e, crate::word_as(state), 2u32)
         );
         return;
     }
@@ -26462,11 +26466,7 @@ pub fn process_guard_wait_to_attack(e: &mut Engine, this: Ptr, actor: u32, state
         engine_core::typed_call!(
             super::FAMILY,
             0x006e_cd40,
-            super::fields::combatprocedureattackmelee_write_u32_at_4(
-                e,
-                crate::word_as(state),
-                0u32
-            )
+            super::fields::write_u32_at_4(e, crate::word_as(state), 0u32)
         );
         engine_core::typed_call!(
             super::FAMILY,
@@ -26497,11 +26497,7 @@ pub fn process_guard_wait_to_attack(e: &mut Engine, this: Ptr, actor: u32, state
         engine_core::typed_call!(
             super::FAMILY,
             0x006e_cd40,
-            super::fields::combatprocedureattackmelee_write_u32_at_4(
-                e,
-                crate::word_as(state),
-                0u32
-            )
+            super::fields::write_u32_at_4(e, crate::word_as(state), 0u32)
         );
         engine_core::typed_call!(
             super::FAMILY,
@@ -26576,11 +26572,7 @@ pub fn process_guard_wait_to_attack(e: &mut Engine, this: Ptr, actor: u32, state
         engine_core::typed_call!(
             super::FAMILY,
             0x006e_cd40,
-            super::fields::combatprocedureattackmelee_write_u32_at_4(
-                e,
-                crate::word_as(state),
-                1u32
-            )
+            super::fields::write_u32_at_4(e, crate::word_as(state), 1u32)
         );
         engine_core::typed_call!(
             super::FAMILY,
@@ -26712,11 +26704,7 @@ pub fn process_guard_wait_to_attack(e: &mut Engine, this: Ptr, actor: u32, state
             engine_core::typed_call!(
                 super::FAMILY,
                 0x006e_cd40,
-                super::fields::combatprocedureattackmelee_write_u32_at_4(
-                    e,
-                    crate::word_as(state),
-                    0u32
-                )
+                super::fields::write_u32_at_4(e, crate::word_as(state), 0u32)
             );
         }
     } else if warn {
@@ -27392,7 +27380,7 @@ pub fn check_if_there_someone_talk_with(
             allowed = engine_core::typed_call!(
                 super::FAMILY,
                 0x0090_1c50,
-                super::fields::highprocess_test_bit_2_at_24(e, crate::word_as(package))
+                super::fields::package_bit_2_at_24_clear(e, crate::word_as(package))
             )
         }
         _ => {}
@@ -27441,7 +27429,7 @@ pub fn check_if_there_someone_talk_with(
                         && !engine_core::typed_call!(
                             super::FAMILY,
                             0x0090_1c50,
-                            super::fields::highprocess_test_bit_2_at_24(
+                            super::fields::package_bit_2_at_24_clear(
                                 e,
                                 crate::word_as(target_package)
                             )
@@ -27515,7 +27503,7 @@ pub fn compute_allow_sandbox_conversation(
         && !engine_core::typed_call!(
             super::FAMILY,
             0x0090_1c50,
-            super::fields::highprocess_test_bit_2_at_24(e, crate::word_as(target_package))
+            super::fields::package_bit_2_at_24_clear(e, crate::word_as(target_package))
         )
     {
         return false;
@@ -27535,7 +27523,7 @@ pub fn compute_allow_sandbox_conversation(
         typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(e, Ptr::new(spoke_to), slot)
+            crate::forms::record_values::list_contains(e, Ptr::new(spoke_to), slot)
         )
     });
     !listed

@@ -598,7 +598,7 @@ pub fn actor_value_modified(e: &mut Engine, this: Ptr, index: u32) -> f32 {
         || ((typed_call!(
             FAMILY,
             0x0056_6950,
-            movement::force_next_update(e, Ptr::new(actor))
+            movement::is_player_teammate(e, Ptr::new(actor))
         ) != 0)
             && index == 0x10);
     if !combine {

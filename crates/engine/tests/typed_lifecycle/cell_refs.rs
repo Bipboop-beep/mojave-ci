@@ -683,7 +683,7 @@ fn construction_from_00439260() {
         .with_method(&[Object(4)], &[], &[0x00a5_ecb0], false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x004a_0eb0, lifecycle::ni_pointer_construct(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x004a_0eb0, lifecycle::culling_process_construct(Ptr, u32) -> Ptr))
         .family(&CELL_REFS)
         .with_method(
             &[Object(0xc8), Word],
@@ -693,7 +693,7 @@ fn construction_from_00439260() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x004a_fb20, lifecycle::bipedanim_destruct(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x004a_fb20, lifecycle::clone_map_construct(Ptr, u32) -> Ptr))
         .with_method(&[Object(4), Word], &[], &[0x004a_ff30], false)
         .run()
         .assert_same();

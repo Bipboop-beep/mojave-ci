@@ -2501,7 +2501,7 @@ fn scroll_and_render_noise(
     ];
     for (field, direction, trig, coefficient) in rows {
         let angle = (x87_step(direction as f64) * to_radians).single();
-        let trig_value = crate::call_one_of!(e, trig, (angle); (crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2), (crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3)).f32() as f64;
+        let trig_value = crate::call_one_of!(e, trig, (angle); (crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::cos_f32), (crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::sin_f32)).f32() as f64;
         let speed_value = coefficient(e, water_form) as f64;
         let old = e.get(water_form, field);
         let new = ((x87_step(speed_value) * time_step as f64) * trig_value + old as f64).single();
@@ -7312,7 +7312,7 @@ pub fn fn_004e9550(e: &mut Engine, this: Ptr<TESWaterSystem>) {
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_0eb0,
-            crate::cell_refs::lifecycle::ni_pointer_construct(
+            crate::cell_refs::lifecycle::culling_process_construct(
                 e,
                 crate::word_as(culling),
                 crate::word_as(0u32)
@@ -10220,7 +10220,7 @@ pub fn fn_004ecb60(
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_0eb0,
-            crate::cell_refs::lifecycle::ni_pointer_construct(
+            crate::cell_refs::lifecycle::culling_process_construct(
                 e,
                 crate::word_as(culling),
                 crate::word_as(0u32)

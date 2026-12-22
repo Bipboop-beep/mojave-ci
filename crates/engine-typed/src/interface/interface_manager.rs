@@ -743,7 +743,7 @@ pub fn interface_manager_construct(
         let first = typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_44b0,
-            crate::cell_refs::operations::teswater_query_3(e, crate::word_as(angle))
+            crate::cell_refs::operations::sin_f32(e, crate::word_as(angle))
         )
         .into_ret()
         .f64();
@@ -751,7 +751,7 @@ pub fn interface_manager_construct(
         let second = typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_4470,
-            crate::cell_refs::operations::teswater_query_2(e, crate::word_as(angle))
+            crate::cell_refs::operations::cos_f32(e, crate::word_as(angle))
         )
         .into_ret()
         .f64();
@@ -2070,7 +2070,7 @@ fn idle_hud_mode(e: &mut Engine, this: Ptr<InterfaceManager>) {
             let manager = typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             )
             .into_ret()
             .u32();
@@ -2080,7 +2080,7 @@ fn idle_hud_mode(e: &mut Engine, this: Ptr<InterfaceManager>) {
             let manager = typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             )
             .into_ret()
             .u32();
@@ -2103,7 +2103,7 @@ fn idle_hud_mode(e: &mut Engine, this: Ptr<InterfaceManager>) {
             let manager = typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             )
             .into_ret()
             .u32();
@@ -2113,7 +2113,7 @@ fn idle_hud_mode(e: &mut Engine, this: Ptr<InterfaceManager>) {
             let manager = typed_call!(
                 crate::game_update::FAMILY,
                 0x004b_7210,
-                crate::game_update::readers::platform_swap_word(e)
+                crate::game_update::readers::interface_manager_singleton(e)
             )
             .into_ret()
             .u32();
@@ -4816,7 +4816,7 @@ pub fn interface_manager_update_pipboy(e: &mut Engine, this: Ptr<InterfaceManage
                     let manager = typed_call!(
                         crate::game_update::FAMILY,
                         0x004b_7210,
-                        crate::game_update::readers::platform_swap_word(e)
+                        crate::game_update::readers::interface_manager_singleton(e)
                     )
                     .into_ret()
                     .u32();
@@ -4826,7 +4826,7 @@ pub fn interface_manager_update_pipboy(e: &mut Engine, this: Ptr<InterfaceManage
                     let manager = typed_call!(
                         crate::game_update::FAMILY,
                         0x004b_7210,
-                        crate::game_update::readers::platform_swap_word(e)
+                        crate::game_update::readers::interface_manager_singleton(e)
                     )
                     .into_ret()
                     .u32();
@@ -5022,7 +5022,7 @@ fn pipboy_raise(e: &mut Engine, this: Ptr<InterfaceManager>, player: u32) {
     let manager = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();
@@ -5276,7 +5276,7 @@ fn pipboy_pose_reached(
     let manager = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();
@@ -5295,7 +5295,7 @@ fn pipboy_pose_reached(
     let manager = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();
@@ -5309,7 +5309,7 @@ fn pipboy_pose_reached(
     let manager = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();
@@ -5890,7 +5890,7 @@ fn gamepad_direction_event(
                 || typed_call!(
                     crate::forms::FAMILY,
                     0x005f_65d0,
-                    crate::forms::record_values::get_offset(
+                    crate::forms::record_values::list_contains(
                         e,
                         crate::word_as(visited),
                         crate::word_as(candidate_cell)
@@ -5949,7 +5949,7 @@ fn gamepad_direction_event(
             && typed_call!(
                 crate::forms::FAMILY,
                 0x005f_65d0,
-                crate::forms::record_values::get_offset(
+                crate::forms::record_values::list_contains(
                     e,
                     crate::word_as(visited),
                     crate::word_as(candidate_cell)
@@ -6861,7 +6861,7 @@ pub fn fn_00710880(e: &mut Engine, this: Ptr<InterfaceManager>) {
                     typed_call!(
                         crate::ai::FAMILY,
                         0x006e_cd40,
-                        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                        crate::ai::fields::write_u32_at_4(
                             e,
                             crate::word_as(pick),
                             crate::word_as(0u32)
@@ -7006,7 +7006,7 @@ pub fn fn_00710880(e: &mut Engine, this: Ptr<InterfaceManager>) {
                                 let seen = typed_call!(
                                     crate::forms::FAMILY,
                                     0x005f_65d0,
-                                    crate::forms::record_values::get_offset(
+                                    crate::forms::record_values::list_contains(
                                         e,
                                         crate::word_as(list),
                                         crate::word_as(slot)
@@ -7018,7 +7018,7 @@ pub fn fn_00710880(e: &mut Engine, this: Ptr<InterfaceManager>) {
                                     typed_call!(
                                         crate::ai::FAMILY,
                                         0x0090_5820,
-                                        crate::ai::actor_state::highprocess_update_operator_new(
+                                        crate::ai::actor_state::list_append(
                                             e,
                                             crate::word_as(list),
                                             crate::word_as(slot)
@@ -7068,7 +7068,7 @@ pub fn fn_00710880(e: &mut Engine, this: Ptr<InterfaceManager>) {
                             typed_call!(
                                 crate::ai::FAMILY,
                                 0x0090_5820,
-                                crate::ai::actor_state::highprocess_update_operator_new(
+                                crate::ai::actor_state::list_append(
                                     e,
                                     crate::word_as(base + 0x70),
                                     crate::word_as(item)
@@ -8944,7 +8944,7 @@ fn pick_tile_results(
                             let manager = typed_call!(
                                 crate::game_update::FAMILY,
                                 0x004b_7210,
-                                crate::game_update::readers::platform_swap_word(e)
+                                crate::game_update::readers::interface_manager_singleton(e)
                             )
                             .into_ret()
                             .u32();
@@ -10360,7 +10360,7 @@ fn render_menus_in(e: &mut Engine, this: Ptr<InterfaceManager>) {
         .addr();
         let word = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, source));
         e.with_stack(0xc8, |e, culling| {
-            typed_call!(crate::cell_refs::FAMILY, 0x004a_0eb0, crate::cell_refs::lifecycle::ni_pointer_construct(e, crate::word_as(culling), crate::word_as(word)));
+            typed_call!(crate::cell_refs::FAMILY, 0x004a_0eb0, crate::cell_refs::lifecycle::culling_process_construct(e, crate::word_as(culling), crate::word_as(word)));
             e.with_stack(4, |e, holder| {
                 let node = typed_call!(crate::scene::FAMILY, 0x0055_85e0, crate::scene::frame::held_at_8(e, crate::word_as(renderer))).into_ret().u32();
                 typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(holder), crate::word_as(node)));
@@ -11725,7 +11725,7 @@ pub fn interface_manager_update_all_timers(e: &mut Engine, this: Ptr<InterfaceMa
                 let manager = typed_call!(
                     crate::game_update::FAMILY,
                     0x004b_7210,
-                    crate::game_update::readers::platform_swap_word(e)
+                    crate::game_update::readers::interface_manager_singleton(e)
                 )
                 .into_ret()
                 .u32();
@@ -11773,7 +11773,7 @@ pub fn interface_manager_new_timer(e: &mut Engine, index: u32, end: f32) {
         let manager = typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         )
         .into_ret()
         .u32();
@@ -11783,7 +11783,7 @@ pub fn interface_manager_new_timer(e: &mut Engine, index: u32, end: f32) {
         let manager = typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         )
         .into_ret()
         .u32();
@@ -11793,7 +11793,7 @@ pub fn interface_manager_new_timer(e: &mut Engine, index: u32, end: f32) {
         let manager = typed_call!(
             crate::game_update::FAMILY,
             0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
+            crate::game_update::readers::interface_manager_singleton(e)
         )
         .into_ret()
         .u32();

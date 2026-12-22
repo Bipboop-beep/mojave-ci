@@ -2138,7 +2138,7 @@ fn rate_weapons(e: &mut Engine, this: Ptr<CombatState>, frame: Ptr, context: Wea
                     typed_call!(
                         crate::ai::FAMILY,
                         0x006e_cd40,
-                        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                        crate::ai::fields::write_u32_at_4(
                             e,
                             crate::word_as(object),
                             crate::word_as(0u32)

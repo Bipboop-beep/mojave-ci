@@ -132,7 +132,11 @@ pub fn stage_item_destructor(e: &mut Engine, this: Ptr) {
         typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(log_date), 1u32)
+            crate::interface::methods::trivial_deleting_destructor(
+                e,
+                crate::word_as(log_date),
+                1u32
+            )
         );
     }
     e.call(SCRIPT_DESTRUCT, &args![this.addr() + RESULT_SCRIPT]);

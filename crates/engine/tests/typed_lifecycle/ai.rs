@@ -1590,7 +1590,7 @@ fn construction_from_00844560() {
         .with_method(&[Object(0x18)], &[], &[0x0090_5580, 0x0049_68b0], false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x008f_db90, lifecycle::highprocess_construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x008f_db90, lifecycle::avoid_area_construct(Ptr) -> Ptr))
         .family(&AI)
         .with_method(&[Object(0x34)], &[0x0101_6970], &[0x0069_2710], true)
         .run()
@@ -1599,7 +1599,7 @@ fn construction_from_00844560() {
         .with_method(&[Object(4)], &[], &[0x0090_5670], false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x0090_58e0, lifecycle::highprocess_destruct_2(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x0090_58e0, lifecycle::idle_form_array_construct(Ptr, u32) -> Ptr))
         .family(&AI)
         .with_method(&[Object(4), Word], &[], &[0x006b_3eb0], false)
         .run()

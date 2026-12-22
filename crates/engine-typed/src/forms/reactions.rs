@@ -30,7 +30,7 @@ fn insert(e: &mut Engine, owner: Ptr, slot: Ptr) {
     typed_call!(
         ai::FAMILY,
         0x0090_5820,
-        ai::actor_state::highprocess_update_operator_new(e, head, slot)
+        ai::actor_state::list_append(e, head, slot)
     );
 }
 fn remove(e: &mut Engine, head: Ptr, slot: Ptr) {

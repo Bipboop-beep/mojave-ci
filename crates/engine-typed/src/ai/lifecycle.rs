@@ -1157,7 +1157,8 @@ pub fn highprocess_test_2(e: &mut Engine, this: Ptr, actor: u32, _unused_0: u32)
 }
 
 // Typed from 008fdb90
-pub fn highprocess_construct(e: &mut Engine, this: Ptr) -> Ptr {
+/// Constructs an avoid area: the base, the start distance from its setting, the rest cleared.
+pub fn avoid_area_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const AVOID_AREA_START_DISTANCE: u32 = 0x0101_6970;
     const OFFSET_24: u32 = 0x24;
     const OFFSET_28: u32 = 0x28;
@@ -1206,7 +1207,7 @@ pub fn highprocess_destruct(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 009058e0
 /// Constructs the idle form array with `size` entries.
-pub fn highprocess_destruct_2(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
+pub fn idle_form_array_construct(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     const IDLE_FORM_ARRAY_VTABLE: u32 = 0x0108_8450;
     e.mem.set_u32(this.addr(), IDLE_FORM_ARRAY_VTABLE);
     engine_core::typed_call!(
@@ -4294,7 +4295,7 @@ pub fn combatplanner_construct(
     engine_core::typed_call!(
         super::FAMILY,
         0x0099_5760,
-        super::fields::combatplanner_install_vtable(e, crate::word_as(this.byte_add(FIELD_C)))
+        super::fields::combatplanner_set_minus_one(e, crate::word_as(this.byte_add(FIELD_C)))
     );
     this
 }
@@ -6695,11 +6696,11 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x008d_f9b0, ni_ref_object_destruct(Ptr)),
         entry!(0x008f_3fe0, highprocess_test(Ptr, u32, u32) -> bool),
         entry!(0x008f_4000, highprocess_test_2(Ptr, u32, u32) -> bool),
-        entry!(0x008f_db90, highprocess_construct(Ptr) -> Ptr),
+        entry!(0x008f_db90, avoid_area_construct(Ptr) -> Ptr),
         entry!(0x0090_2680, highprocess_clear_field_10(Ptr)),
         entry!(0x0090_2c60, highprocess_set_field_c(Ptr)),
         entry!(0x0090_5650, highprocess_destruct(Ptr) -> Ptr),
-        entry!(0x0090_58e0, highprocess_destruct_2(Ptr, u32) -> Ptr),
+        entry!(0x0090_58e0, idle_form_array_construct(Ptr, u32) -> Ptr),
         entry!(0x0090_5910, highprocess_destruct_3(Ptr)),
         entry!(0x0090_5990, highprocess_construct_2(Ptr) -> Ptr),
         entry!(0x0090_5ba0, lip_task_construct(Ptr, u32, u32, u32) -> Ptr),

@@ -1843,7 +1843,7 @@ pub fn release_package_members(e: &mut Engine, package: Ptr) {
         engine_core::typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, target, 1u32)
+            crate::interface::methods::trivial_deleting_destructor(e, target, 1u32)
         );
     }
     let data = e.mem.u32(base + 0x34);

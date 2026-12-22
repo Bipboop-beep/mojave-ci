@@ -775,7 +775,7 @@ pub fn fn_006d12a0(
         } else {
             copy_words(e, push, position, 3);
             let angle = typed_call!(FAMILY, 0x006d_1600, super::pathfind::random_angle(e));
-            let first_scale = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(angle)); registers angle).f64();
+            let first_scale = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::sin_f32(e, crate::word_as(angle)); registers angle).f64();
             let distance = f64::from(typed_call!(
                 FAMILY,
                 0x006d_2c20,
@@ -794,7 +794,7 @@ pub fn fn_006d12a0(
                 )
             )
             .addr();
-            let second_scale = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(angle)); registers angle).f64();
+            let second_scale = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::cos_f32(e, crate::word_as(angle)); registers angle).f64();
             let distance = f64::from(typed_call!(
                 FAMILY,
                 0x006d_2c20,

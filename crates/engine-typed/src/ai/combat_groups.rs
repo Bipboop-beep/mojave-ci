@@ -1868,11 +1868,7 @@ pub fn update_operator_new(e: &mut Engine, this: Ptr, a: u32, b: u32) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(this),
-                crate::word_as(slot)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(this), crate::word_as(slot))
         );
     });
 }
@@ -2521,11 +2517,7 @@ pub fn vats_update_list_append(e: &mut Engine, this: Ptr, command: u32) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
-                e,
-                crate::word_as(this),
-                crate::word_as(slot)
-            )
+            crate::ai::actor_state::list_append(e, crate::word_as(this), crate::word_as(slot))
         );
     });
 }
@@ -4026,7 +4018,11 @@ pub fn alarmpackage_update_list_contains(e: &mut Engine, this: Ptr, actor: u32) 
         if !engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
+            crate::forms::record_values::list_contains(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
         ) {
             crate::forms::unplaced_a_005::prepend(e, list, slot);
             let count = e.mem.u32(this.addr()).wrapping_add(1);
@@ -4102,7 +4098,11 @@ pub fn escortpackage_update_list_contains(e: &mut Engine, this: Ptr, actor: Ptr)
         if !engine_core::typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(word))
+            crate::forms::record_values::list_contains(
+                e,
+                crate::word_as(list),
+                crate::word_as(word)
+            )
         ) {
             crate::forms::unplaced_a_005::prepend(e, list, word);
         }

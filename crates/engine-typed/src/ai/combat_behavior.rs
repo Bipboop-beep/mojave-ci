@@ -179,7 +179,7 @@ fn component_copy_list_items(e: &mut Engine, source_list: u32, target_list: u32)
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(
+            crate::ai::actor_state::list_append(
                 e,
                 crate::word_as(target_list),
                 crate::word_as(slot)
@@ -525,7 +525,7 @@ fn component_melee_style(e: &mut Engine, controller: u32) -> bool {
     if !(engine_core::typed_call!(
         super::FAMILY,
         0x0056_6950,
-        super::movement::force_next_update(e, crate::word_as(object))
+        super::movement::is_player_teammate(e, crate::word_as(object))
     ) != 0)
     {
         return false;
@@ -3184,7 +3184,7 @@ pub fn playercharacter_update_setting_float_pointer(e: &mut Engine, this: Ptr) {
         if engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x004d_1360,
-            crate::game_update::readers::weight_mode_one(e, crate::word_as(player))
+            crate::game_update::readers::is_hardcore(e, crate::word_as(player))
         ) {
             let global_player = e.mem.u32(PLAYER_POINTER);
             if (engine_core::typed_call!(
@@ -3244,7 +3244,7 @@ pub fn playercharacter_update_setting_float_pointer(e: &mut Engine, this: Ptr) {
             && (!engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x004d_1360,
-                crate::game_update::readers::weight_mode_one(e, crate::word_as(player))
+                crate::game_update::readers::is_hardcore(e, crate::word_as(player))
             ))
         {
             engine_core::typed_call!(
@@ -5189,7 +5189,7 @@ pub fn combat_manager_split_player_combat_group(e: &mut Engine, this: Ptr, targe
             if (engine_core::typed_call!(
                 super::FAMILY,
                 0x0056_6950,
-                super::movement::force_next_update(e, crate::word_as(member))
+                super::movement::is_player_teammate(e, crate::word_as(member))
             ) != 0)
             {
                 if engine_core::typed_call!(
@@ -5339,7 +5339,7 @@ e.mem.set_u32(f + FIELD_8, group);
 let index = e.mem.u32(f);
 engine_core::typed_call!(crate::save::FAMILY, 0x0053_7e90, crate::save::unloaded_form_buffer::bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(e, crate::word_as(group), crate::word_as(index)));
 let second = e.mem.u32(f + FIELD_4);
-engine_core::typed_call!(super::FAMILY, 0x006e_cd40, super::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(group), crate::word_as(second)));
+engine_core::typed_call!(super::FAMILY, 0x006e_cd40, super::fields::write_u32_at_4(e, crate::word_as(group), crate::word_as(second)));
 engine_core::typed_call!(super::FAMILY, 0x0098_e3d0, super::group::load(e, Ptr::new(group), buffer));
 let index = e.mem.u32(f);
 engine_core::typed_call!(crate::dispatch::FAMILY, 0x0047_0000, crate::dispatch::misc_018::ni_t_array_set_at_grow(e, crate::word_as(this), crate::word_as(index), crate::word_as(f + FIELD_8)));

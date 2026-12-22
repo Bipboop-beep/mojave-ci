@@ -477,7 +477,7 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                    crate::ai::fields::write_u32_at_4(
                         e,
                         crate::word_as(base + 0x18),
                         crate::word_as(script)
@@ -550,7 +550,7 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(list),
                         crate::word_as(objective_cell)
@@ -609,7 +609,7 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     engine_core::typed_call!(
                         crate::ai::FAMILY,
                         0x0090_5820,
-                        crate::ai::actor_state::highprocess_update_operator_new(
+                        crate::ai::actor_state::list_append(
                             e,
                             crate::word_as(list),
                             crate::word_as(objective_cell)
@@ -635,7 +635,7 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(targets),
                         crate::word_as(target_cell)
@@ -676,7 +676,7 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(list),
                         crate::word_as(stage_cell)
@@ -730,7 +730,7 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     engine_core::typed_call!(
                         crate::ai::FAMILY,
                         0x0090_5820,
-                        crate::ai::actor_state::highprocess_update_operator_new(
+                        crate::ai::actor_state::list_append(
                             e,
                             crate::word_as(items),
                             crate::word_as(item_cell)

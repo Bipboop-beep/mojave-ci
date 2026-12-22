@@ -1230,7 +1230,7 @@ pub fn fn_0094cae0(e: &mut Engine, this: Ptr<PlayerCharacter>, cell: Ptr) {
                 }
                 if typed_call!(crate::forms::FAMILY, 0x004f_8360, crate::forms::unplaced_a_004::polygon_contains_point(e, crate::word_as(entry), crate::word_as(player_point))).into_ret().bool() {
                     typed_call!(crate::forms::FAMILY, 0x004f_6600, crate::forms::region::add_region(e, crate::word_as(player + 0x764), crate::word_as(item)));
-                    if typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::get_offset(e, crate::word_as(list_local), crate::word_as(item_variable))).into_ret().bool()
+                    if typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::list_contains(e, crate::word_as(list_local), crate::word_as(item_variable))).into_ret().bool()
                     {
                         typed_call!(crate::ai::FAMILY, 0x0090_5330, crate::ai::combat_behavior::remove_list_item_by_pointer(e, crate::word_as(list_local), crate::word_as(item_variable)));
                     }
@@ -3524,7 +3524,7 @@ fn clone_inventory_3d_create(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool
                         typed_call!(
                             crate::ai::FAMILY,
                             0x0090_5820,
-                            crate::ai::actor_state::highprocess_update_operator_new(
+                            crate::ai::actor_state::list_append(
                                 e,
                                 crate::word_as(files),
                                 crate::word_as(word)
@@ -5995,7 +5995,7 @@ pub fn fn_00953ff0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32, count:
                     typed_call!(
                         crate::ai::FAMILY,
                         0x006e_cd40,
-                        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                        crate::ai::fields::write_u32_at_4(
                             e,
                             crate::word_as(entry),
                             crate::word_as(total)
@@ -6010,7 +6010,7 @@ pub fn fn_00953ff0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32, count:
                     typed_call!(
                         crate::ai::FAMILY,
                         0x006e_cd40,
-                        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                        crate::ai::fields::write_u32_at_4(
                             e,
                             crate::word_as(entry),
                             crate::word_as(total)
@@ -6246,11 +6246,7 @@ pub fn fn_00954610(
             typed_call!(
                 crate::ai::FAMILY,
                 0x006e_cd40,
-                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                    e,
-                    crate::word_as(entry),
-                    crate::word_as(0u32)
-                )
+                crate::ai::fields::write_u32_at_4(e, crate::word_as(entry), crate::word_as(0u32))
             );
             for person in [0u32, 0u32] {
                 let biped = typed_call!(
@@ -8288,7 +8284,7 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
                 typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(list),
                         crate::word_as(slot)
@@ -8335,7 +8331,7 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
                     typed_call!(
                         crate::ai::FAMILY,
                         0x0090_5820,
-                        crate::ai::actor_state::highprocess_update_operator_new(
+                        crate::ai::actor_state::list_append(
                             e,
                             crate::word_as(list),
                             crate::word_as(slot)
@@ -8618,7 +8614,7 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
                         typed_call!(
                             crate::ai::FAMILY,
                             0x0090_5820,
-                            crate::ai::actor_state::highprocess_update_operator_new(
+                            crate::ai::actor_state::list_append(
                                 e,
                                 crate::word_as(player + 0x6b0),
                                 crate::word_as(slot)
@@ -8658,7 +8654,7 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
                     typed_call!(
                         crate::ai::FAMILY,
                         0x0090_5820,
-                        crate::ai::actor_state::highprocess_update_operator_new(
+                        crate::ai::actor_state::list_append(
                             e,
                             crate::word_as(player + 0x6bc),
                             crate::word_as(slot)
@@ -9480,7 +9476,7 @@ pub fn fn_009590f0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     let second_byte = typed_call!(
         crate::game_update::FAMILY,
         0x004d_1360,
-        crate::game_update::readers::weight_mode_one(e, crate::word_as(this))
+        crate::game_update::readers::is_hardcore(e, crate::word_as(this))
     )
     .into_ret()
     .u8();

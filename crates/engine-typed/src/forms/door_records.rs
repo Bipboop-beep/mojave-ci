@@ -329,7 +329,7 @@ pub fn copy_door(e: &mut Engine, form: Ptr, other: u32) {
         typed_call!(
             ai::FAMILY,
             0x0090_5820,
-            ai::actor_state::highprocess_update_operator_new(e, Ptr::new(tail), Ptr::new(entry))
+            ai::actor_state::list_append(e, Ptr::new(tail), Ptr::new(entry))
         );
         if node_next(e, tail) != 0 {
             tail = node_next(e, tail);
@@ -393,7 +393,7 @@ pub fn door_differs(e: &mut Engine, form: Ptr, other: u32) -> bool {
         if !typed_call!(
             FAMILY,
             0x005f_65d0,
-            super::record_values::get_offset(e, Ptr::new(list), Ptr::new(entry))
+            super::record_values::list_contains(e, Ptr::new(list), Ptr::new(entry))
         ) {
             return true;
         }

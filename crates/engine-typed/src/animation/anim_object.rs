@@ -2847,7 +2847,7 @@ pub fn queue_kf_model(e: &mut Engine, this: Ptr, kf: u32) {
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(this.addr() + Animation::kf_model_list.off),
                         crate::word_as(cell)
@@ -4413,7 +4413,7 @@ fn add_animation_body(
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(a + 0x104),
                     crate::word_as(cell)

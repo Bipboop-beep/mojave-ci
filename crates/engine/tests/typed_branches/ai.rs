@@ -630,7 +630,7 @@ fn queries_from_009931a0() {
         .with_paths(&[&[Arguments(&[At(0)]), Region(0, 0x10)]], false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x009a_3830, methods::combatstate_get_2(Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x009a_3830, methods::words_equal(Ptr, Ptr) -> bool))
         .family(&AI)
         .with_paths(
             &[&[Arguments(&[At(0), At(1)]), Region(0, 4), Region(1, 4)]],

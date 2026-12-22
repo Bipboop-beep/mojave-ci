@@ -144,7 +144,7 @@ pub fn extradataobjects_update_crumb_delete(e: &mut Engine, this: Ptr) {
         engine_core::typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(crumb), 1u32)
+            crate::interface::methods::trivial_deleting_destructor(e, crate::word_as(crumb), 1u32)
         );
     }
     e.with_stack(FRAME_BYTES, |e, zero| {

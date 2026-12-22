@@ -1405,7 +1405,11 @@ fn update_finish_package(e: &mut Engine, process: u32, actor: u32, package: &mut
         typed_call!(
             crate::interface::FAMILY,
             0x007b_3fa0,
-            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(created), 1u32)
+            crate::interface::methods::trivial_deleting_destructor(
+                e,
+                crate::word_as(created),
+                1u32
+            )
         );
     }
     e.mem.set_u32(process.wrapping_add(CREATED_OBJECT), 0);
@@ -1418,7 +1422,7 @@ fn update_finish_package(e: &mut Engine, process: u32, actor: u32, package: &mut
                 typed_call!(
                     crate::interface::FAMILY,
                     0x007b_3fa0,
-                    crate::interface::methods::racesexmenu_destruct_2(
+                    crate::interface::methods::trivial_deleting_destructor(
                         e,
                         crate::word_as(item),
                         1u32

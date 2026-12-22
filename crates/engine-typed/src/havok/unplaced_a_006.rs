@@ -1873,7 +1873,7 @@ pub fn loaded_area_bound_warp_body(e: &mut Engine, this: Ptr, reference: u32, ou
                 typed_call!(
                     FAMILY,
                     0x00ca_2ad0,
-                    triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(
+                    triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::rebuild_systems_for_node(
                         e,
                         target,
                         answer,

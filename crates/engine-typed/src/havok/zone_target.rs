@@ -137,7 +137,7 @@ fn zone_entry_add_target_with(
         typed_call!(
             crate::ai::FAMILY,
             0x006e_cd40,
-            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+            crate::ai::fields::write_u32_at_4(
                 e,
                 crate::word_as(entry.wrapping_add(0x10)),
                 crate::word_as(previous)
@@ -336,7 +336,7 @@ pub fn ensure_target_entry(e: &mut Engine, listener: Ptr, source: u32, key: u32)
     typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, member, previous)
+        crate::ai::fields::write_u32_at_4(e, member, previous)
     );
     e.mem.set_u32(slot, entry);
     entry
@@ -392,11 +392,7 @@ pub fn unlink_target(e: &mut Engine, link: Ptr, head: u32) -> u32 {
             typed_call!(
                 crate::ai::FAMILY,
                 0x006e_cd40,
-                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                    e,
-                    Ptr::new(previous),
-                    successor
-                )
+                crate::ai::fields::write_u32_at_4(e, Ptr::new(previous), successor)
             );
             break;
         }

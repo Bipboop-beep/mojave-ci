@@ -493,7 +493,7 @@ fn global_from_00fda000() {
         .with_global(0x011a_e5d8)
         .run()
         .assert_same();
-    Diff::new(entry!(0x00fd_d640, static_exit::destroy_three()))
+    Diff::new(entry!(0x00fd_d640, static_exit::destroy_slot_array()))
         .with_global(0x0120_2e20)
         .run()
         .assert_same();

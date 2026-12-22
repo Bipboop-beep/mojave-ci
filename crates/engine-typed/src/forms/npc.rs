@@ -342,7 +342,7 @@ pub fn tesnpc_compare(e: &mut Engine, this: Ptr<TESNPC>, other: Ptr) -> bool {
         if !typed_call!(
             crate::forms::FAMILY,
             0x005f_65d0,
-            crate::forms::record_values::get_offset(
+            crate::forms::record_values::list_contains(
                 e,
                 crate::word_as(other_parts),
                 crate::word_as(item)
@@ -763,7 +763,7 @@ pub fn tesnpc_load(e: &mut Engine, this: Ptr<TESNPC>, file: Ptr) -> bool {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                    crate::ai::fields::write_u32_at_4(
                         e,
                         crate::word_as(base + COMPONENT_SCRIPTABLE),
                         crate::word_as(script)
@@ -788,7 +788,7 @@ pub fn tesnpc_load(e: &mut Engine, this: Ptr<TESNPC>, file: Ptr) -> bool {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                    crate::ai::fields::write_u32_at_4(
                         e,
                         crate::word_as(base + COMPONENT_TOUCH_SPELL),
                         crate::word_as(spell)
@@ -927,7 +927,7 @@ pub fn tesnpc_load(e: &mut Engine, this: Ptr<TESNPC>, file: Ptr) -> bool {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                    crate::ai::fields::write_u32_at_4(
                         e,
                         crate::word_as(base + COMPONENT_RACE),
                         crate::word_as(race)

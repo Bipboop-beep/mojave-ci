@@ -626,11 +626,11 @@ pub fn prune_work_list(e: &mut Engine, this: Ptr) {
                 index += 1;
             }
             if found {
-                engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(node), crate::word_as(kept)));
+                engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::write_u32_at_4(e, crate::word_as(node), crate::word_as(kept)));
                 kept = node;
                 kept_count = kept_count.wrapping_add(1);
             } else {
-                engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(node), 0u32));
+                engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::write_u32_at_4(e, crate::word_as(node), 0u32));
                 engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_1030, crate::draw_f::memory::operator_delete(e, crate::word_as(node)));
             }
         }
@@ -1116,7 +1116,7 @@ pub fn submit_task(e: &mut Engine, this: Ptr, source_a: u32, source_b: u32) -> b
         };
         e.mem.set_u32(data_ref, data);
         engine_core::typed_call!(crate::pathing::FAMILY, 0x006c_5e40, crate::pathing::tasklet::new(e, crate::word_as(guard)));
-        engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(guard), crate::word_as(data)));
+        engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::write_u32_at_4(e, crate::word_as(guard), crate::word_as(data)));
         let key = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, request_slot));
         let map = this.addr() + TASK_INDEX;
         e.vcall(map, 0x10, &args![key, data_ref, 1u32]);
@@ -1203,7 +1203,7 @@ pub fn update_requests(e: &mut Engine, this: Ptr) {
                     if engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_a490, crate::pathing::search::all_paths_ready(e, crate::word_as(task_data))) {
                         engine_core::typed_call!(crate::scripts::FAMILY, 0x0060_d4b0, crate::scripts::quest_state::stage_item_set_index(e, crate::word_as(task_data), 0u8); words task_data, 0u32);
                         engine_core::typed_call!(crate::pathing::FAMILY, 0x006c_5e40, crate::pathing::tasklet::new(e, crate::word_as(point)));
-                        engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(point), crate::word_as(task_data)));
+                        engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::write_u32_at_4(e, crate::word_as(point), crate::word_as(task_data)));
                         engine_core::typed_call!(crate::pathing::FAMILY, 0x006c_5ec0, crate::pathing::tasklet::group_add(e, crate::word_as(this), crate::word_as(point), 0u8); words this, point, 0u32);
                         engine_core::typed_call!(crate::pathing::FAMILY, 0x006c_5e70, crate::pathing::tasklet::dtor(e, crate::word_as(point)));
                     }

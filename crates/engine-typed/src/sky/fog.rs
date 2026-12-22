@@ -329,7 +329,12 @@ pub fn update(e: &mut Engine, sky: u32) {
     } else {
         inside(e, sky, mode);
     }
-    if typed_call!(FAMILY, 0x0063_c460, weather_fields::water_flag(e)) == 0 {
+    if typed_call!(
+        FAMILY,
+        0x0063_c460,
+        weather_fields::fog_distance_step_skipped(e)
+    ) == 0
+    {
         fit_camera(e, sky);
     }
 }

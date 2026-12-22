@@ -131,7 +131,6 @@ const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
 
 /// The functions called by address.
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
 const NODE_DETACH: u32 = 0x0045_0f90;
 const IS_AIM_GROUP: u32 = 0x005f_2630;
 const ANIMATION_GROUP: u32 = 0x0089_7910;
@@ -319,7 +318,7 @@ pub fn age_actions(e: &mut Engine, this: u32) {
 // Typed from 00967950
 /// The reference of the body the player's character controller bumped (`00c6fd40`), when it
 /// is not the support body (`00c6fd20`) and its owner has a reference word; else 0.
-pub fn standing_reference(e: &mut Engine, this: u32) -> u32 {
+pub fn bumped_body_reference(e: &mut Engine, this: u32) -> u32 {
     let controller = char_controller(e, this);
     if controller == 0 {
         return 0;
@@ -331,7 +330,11 @@ pub fn standing_reference(e: &mut Engine, this: u32) -> u32 {
     }
     match body_reference_word(e, bumped) {
         0 => 0,
-        word => e.call(FIND_REFERENCE_FOR_3D, &args![word]).u32(),
+        word => typed_call!(
+            crate::scene::FAMILY,
+            0x0056_f930,
+            crate::scene::helpers::reference_for_3d(e, word)
+        ),
     }
 }
 
@@ -353,7 +356,11 @@ pub fn bumped_reference(e: &mut Engine, this: u32) -> u32 {
     } else {
         0
     };
-    let reference = e.call(FIND_REFERENCE_FOR_3D, &args![node]).u32();
+    let reference = typed_call!(
+        crate::scene::FAMILY,
+        0x0056_f930,
+        crate::scene::helpers::reference_for_3d(e, node)
+    );
     if reference != 0 && e.vcall(reference, 0x100, &args![]).bool() {
         reference
     } else {
@@ -371,7 +378,11 @@ pub fn standing_on_furniture(e: &mut Engine, this: u32) -> bool {
     }
     let body = controller_body(e, controller, C_SUPPORT, 0xc);
     let word = body_reference_word(e, body);
-    let reference = e.call(FIND_REFERENCE_FOR_3D, &args![word]).u32();
+    let reference = typed_call!(
+        crate::scene::FAMILY,
+        0x0056_f930,
+        crate::scene::helpers::reference_for_3d(e, word)
+    );
     reference != 0
         && typed_call!(
             crate::cell_refs::FAMILY,

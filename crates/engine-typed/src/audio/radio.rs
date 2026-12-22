@@ -735,7 +735,7 @@ pub fn fallout_radio_clear_inactive_receivers(e: &mut Engine, force: u8) {
                     while engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::forms::FAMILY,
                         0x005f_65d0,
-                        crate::forms::record_values::get_offset(
+                        crate::forms::record_values::list_contains(
                             e,
                             crate::word_as(station + STATION_USERS),
                             crate::word_as(slot)
@@ -1959,7 +1959,7 @@ fn report_new_stations(e: &mut Engine, references: u32, ranges: u32) {
             if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x005f_65d0,
-                crate::forms::record_values::get_offset(
+                crate::forms::record_values::list_contains(
                     e,
                     crate::word_as(DISCOVERED_LIST),
                     crate::word_as(slot)

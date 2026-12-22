@@ -721,7 +721,7 @@ pub fn quest_entry(e: &mut Engine, topic: Ptr, quest: u32, _unused: u32) -> u32 
         typed_call!(
             crate::ai::FAMILY,
             0x0090_5820,
-            crate::ai::actor_state::highprocess_update_operator_new(e, list, slot)
+            crate::ai::actor_state::list_append(e, list, slot)
         );
     });
     entry

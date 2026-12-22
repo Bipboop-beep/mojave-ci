@@ -28,8 +28,6 @@ const MEMORY_FREE: u32 = 0x0040_1030;
 const TRIANGLES: u32 = 0x38;
 /// Element `index` of a triangle array (`00558dd0`).
 const TRIANGLE_RECORD_ARRAY_ELEMENT: u32 = 0x0055_8dd0;
-/// Whether a triangle edge has a neighbour (`0068f200`).
-const TRIANGLE_HAS_NEIGHBOUR: u32 = 0x0068_f200;
 /// The triangle reference assignment (`0069a690`).
 const TRIANGLE_REFERENCE_ASSIGN: u32 = 0x0069_a690;
 /// Whether the first words of two holders differ (`00631820`).
@@ -143,7 +141,7 @@ pub fn cover_location_new_at(
 // Typed from 006d8910
 /// How many of the three edges of triangle `triangle` of a navmesh have a neighbouring triangle
 /// (`u16` neighbour other than `0xffff`).
-pub fn open_edge_count(e: &mut Engine, this: Ptr, triangle: u16) -> u8 {
+pub fn linked_edge_count(e: &mut Engine, this: Ptr, triangle: u16) -> u8 {
     let mut count = 0u8;
     for edge in 0..3u32 {
         let record = e
@@ -152,7 +150,11 @@ pub fn open_edge_count(e: &mut Engine, this: Ptr, triangle: u16) -> u8 {
                 &args![this.addr() + TRIANGLES, triangle as u32],
             )
             .u32();
-        if e.call(TRIANGLE_HAS_NEIGHBOUR, &args![record, edge]).bool() {
+        if typed_call!(
+            FAMILY,
+            0x0068_f200,
+            super::navmesh::has_link(e, Ptr::new(record), edge as i32)
+        ) {
             count += 1;
         }
     }

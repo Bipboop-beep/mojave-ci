@@ -956,14 +956,14 @@ pub fn fn_009c3f90(
             let turn = x87_div(f64::from(index), f64::from(count));
             let turn = x87_mul(turn, e.global::<f64>(0x0101_ff48));
             let angle = x87_store32(x87_add(turn, x87_m32(phase)));
-            let cosine = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(x87_quiet_bits(angle))); registers x87_quiet_bits(angle)).f64();
+            let cosine = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::sin_f32(e, crate::word_as(x87_quiet_bits(angle))); registers x87_quiet_bits(angle)).f64();
             let p = x87_store32(x87_add(x87_mul(cosine, x87_m32(radius)), x87_m32(b)));
-            let sine = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(x87_quiet_bits(angle))); registers x87_quiet_bits(angle)).f64();
+            let sine = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::cos_f32(e, crate::word_as(x87_quiet_bits(angle))); registers x87_quiet_bits(angle)).f64();
             let q = x87_store32(x87_add(x87_mul(sine, x87_m32(radius)), x87_m32(a)));
-            let sin_p = x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(x87_quiet_bits(p))); registers x87_quiet_bits(p)).f64());
-            let cos_p = x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(x87_quiet_bits(p))); registers x87_quiet_bits(p)).f64());
-            let sin_q = x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(x87_quiet_bits(q))); registers x87_quiet_bits(q)).f64());
-            let cos_q = x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(x87_quiet_bits(q))); registers x87_quiet_bits(q)).f64());
+            let sin_p = x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::cos_f32(e, crate::word_as(x87_quiet_bits(p))); registers x87_quiet_bits(p)).f64());
+            let cos_p = x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::sin_f32(e, crate::word_as(x87_quiet_bits(p))); registers x87_quiet_bits(p)).f64());
+            let sin_q = x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::cos_f32(e, crate::word_as(x87_quiet_bits(q))); registers x87_quiet_bits(q)).f64());
+            let cos_q = x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::sin_f32(e, crate::word_as(x87_quiet_bits(q))); registers x87_quiet_bits(q)).f64());
             let z = x87_store32(-x87_load32(cos_p));
             let y = x87_store32(x87_mul(x87_load32(sin_q), x87_m32(sin_p)));
             let x = x87_store32(x87_mul(x87_load32(cos_q), x87_m32(sin_p)));
@@ -1805,7 +1805,7 @@ pub fn projectile_load_game(e: &mut Engine, this: Ptr<Projectile>, buffer: Ptr) 
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0090_5820,
-                    crate::ai::actor_state::highprocess_update_operator_new(
+                    crate::ai::actor_state::list_append(
                         e,
                         crate::word_as(base + IMPACT_LIST),
                         crate::word_as(slot)
@@ -3266,7 +3266,7 @@ pub fn fn_009bbef0(
                     let flag = u8::from(typed_call!(
                         crate::game_update::FAMILY,
                         0x004d_1360,
-                        crate::game_update::readers::weight_mode_one(e, crate::word_as(player))
+                        crate::game_update::readers::is_hardcore(e, crate::word_as(player))
                     ));
                     let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
                     let weight = to_float(engine_core::typed_call!(

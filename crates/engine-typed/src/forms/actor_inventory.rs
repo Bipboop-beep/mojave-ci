@@ -3434,7 +3434,7 @@ pub fn equip_item(
             if extra != 0 {
                 let head = e.mem.u32(entry);
                 let held = with_item_slot(e, extra, |e, slot| {
-                    engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::get_offset(e, crate::word_as(head), crate::word_as(slot)); registers head, slot).bool()
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::list_contains(e, crate::word_as(head), crate::word_as(slot)); registers head, slot).bool()
                 });
                 if !held {
                     let mut cursor = e.mem.u32(entry);
@@ -3533,7 +3533,7 @@ pub fn equip_item(
             ensure_extra_list(e, entry);
             let head = e.mem.u32(entry);
             let held = with_item_slot(e, extra, |e, slot| {
-                engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::get_offset(e, crate::word_as(head), crate::word_as(slot)); registers head, slot).bool()
+                engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::list_contains(e, crate::word_as(head), crate::word_as(slot)); registers head, slot).bool()
             });
             if !held {
                 list_call_with_item(e, LIST_ADD, head, extra);
@@ -3549,7 +3549,7 @@ pub fn equip_item(
             ensure_extra_list(e, entry);
             let head = e.mem.u32(entry);
             let held = with_item_slot(e, used, |e, slot| {
-                engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::get_offset(e, crate::word_as(head), crate::word_as(slot)); registers head, slot).bool()
+                engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::list_contains(e, crate::word_as(head), crate::word_as(slot)); registers head, slot).bool()
             });
             if !held {
                 list_call_with_item(e, LIST_ADD, head, used);
@@ -3934,7 +3934,7 @@ pub fn add_counted_item(
             if extra != 0 {
                 let head = e.mem.u32(entry);
                 let held = with_item_slot(e, extra, |e, slot| {
-                    engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::get_offset(e, crate::word_as(head), crate::word_as(slot)); registers head, slot).bool()
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::list_contains(e, crate::word_as(head), crate::word_as(slot)); registers head, slot).bool()
                 });
                 if !held {
                     let mut cursor = e.mem.u32(entry);
@@ -4029,7 +4029,7 @@ pub fn add_counted_item(
             ensure_extra_list(e, entry);
             let head = e.mem.u32(entry);
             let held = with_item_slot(e, extra, |e, slot| {
-                engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::get_offset(e, crate::word_as(head), crate::word_as(slot)); registers head, slot).bool()
+                engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::list_contains(e, crate::word_as(head), crate::word_as(slot)); registers head, slot).bool()
             });
             if !held {
                 list_call_with_item(e, LIST_ADD, head, extra);
@@ -4037,7 +4037,7 @@ pub fn add_counted_item(
             if extra_out != 0 {
                 let out_head = e.mem.u32(extra_out);
                 let held = with_item_slot(e, extra, |e, slot| {
-                    engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::get_offset(e, crate::word_as(out_head), crate::word_as(slot)); registers out_head, slot).bool()
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::list_contains(e, crate::word_as(out_head), crate::word_as(slot)); registers out_head, slot).bool()
                 });
                 if !held {
                     list_call_with_item(e, LIST_ADD, out_head, extra);
@@ -4052,7 +4052,7 @@ pub fn add_counted_item(
             ensure_extra_list(e, entry);
             let head = e.mem.u32(entry);
             let held = with_item_slot(e, created, |e, slot| {
-                engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::get_offset(e, crate::word_as(head), crate::word_as(slot)); registers head, slot).bool()
+                engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::list_contains(e, crate::word_as(head), crate::word_as(slot)); registers head, slot).bool()
             });
             if !held {
                 list_call_with_item(e, LIST_ADD, head, created);
@@ -4061,7 +4061,7 @@ pub fn add_counted_item(
                 ensure_extra_list(e, extra_out);
                 let out_head = e.mem.u32(extra_out);
                 let held = with_item_slot(e, created, |e, slot| {
-                    engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::get_offset(e, crate::word_as(out_head), crate::word_as(slot)); registers out_head, slot).bool()
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::list_contains(e, crate::word_as(out_head), crate::word_as(slot)); registers out_head, slot).bool()
                 });
                 if !held {
                     list_call_with_item(e, LIST_ADD, out_head, created);
@@ -4523,7 +4523,7 @@ pub fn add_object(e: &mut Engine, this: Ptr<InventoryChanges>, form: u32, extra:
                         engine_core::typed_call!(
                             crate::ai::FAMILY,
                             0x006e_cd40,
-                            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                            crate::ai::fields::write_u32_at_4(
                                 e,
                                 crate::word_as(kept),
                                 crate::word_as(number)
@@ -4538,7 +4538,7 @@ pub fn add_object(e: &mut Engine, this: Ptr<InventoryChanges>, form: u32, extra:
                         engine_core::typed_call!(
                             crate::ai::FAMILY,
                             0x006e_cd40,
-                            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                            crate::ai::fields::write_u32_at_4(
                                 e,
                                 crate::word_as(kept),
                                 crate::word_as(number)
@@ -4735,7 +4735,7 @@ pub fn add_object(e: &mut Engine, this: Ptr<InventoryChanges>, form: u32, extra:
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                    crate::ai::fields::write_u32_at_4(
                         e,
                         crate::word_as(entry),
                         crate::word_as(count)
@@ -4746,7 +4746,7 @@ pub fn add_object(e: &mut Engine, this: Ptr<InventoryChanges>, form: u32, extra:
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                    crate::ai::fields::write_u32_at_4(
                         e,
                         crate::word_as(entry),
                         crate::word_as(number + count)
@@ -4834,7 +4834,7 @@ pub fn merge_changes(e: &mut Engine, this: Ptr<InventoryChanges>, source: u32, d
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x006e_cd40,
-            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+            crate::ai::fields::write_u32_at_4(
                 e,
                 crate::word_as(destination),
                 crate::word_as(total)
@@ -5395,7 +5395,7 @@ pub fn remove_items(
                             engine_core::typed_call!(
                                 crate::ai::FAMILY,
                                 0x006e_cd40,
-                                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                                crate::ai::fields::write_u32_at_4(
                                     e,
                                     crate::word_as(temp),
                                     crate::word_as(temp_number + item_count)
@@ -6038,7 +6038,7 @@ pub fn remove_items(
                                 engine_core::typed_call!(
                                     crate::ai::FAMILY,
                                     0x006e_cd40,
-                                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                                    crate::ai::fields::write_u32_at_4(
                                         e,
                                         crate::word_as(temp),
                                         crate::word_as(temp_number + taken)
@@ -6560,7 +6560,7 @@ pub fn best_ammunition(
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                    crate::ai::fields::write_u32_at_4(
                         e,
                         crate::word_as(result),
                         crate::word_as(number)
@@ -6579,11 +6579,7 @@ pub fn best_ammunition(
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x006e_cd40,
-                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
-                    e,
-                    crate::word_as(result),
-                    crate::word_as(count)
-                )
+                crate::ai::fields::write_u32_at_4(e, crate::word_as(result), crate::word_as(count))
             );
         }
         result
@@ -6914,7 +6910,7 @@ pub fn best_weapon(
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                    crate::ai::fields::write_u32_at_4(
                         e,
                         crate::word_as(result),
                         crate::word_as(count)
@@ -8593,7 +8589,7 @@ pub fn copy_container_objects(
                             engine_core::typed_call!(
                                 crate::ai::FAMILY,
                                 0x006e_cd40,
-                                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                                crate::ai::fields::write_u32_at_4(
                                     e,
                                     crate::word_as(item),
                                     crate::word_as(held)
@@ -8750,7 +8746,7 @@ pub fn copy_container_objects(
                         engine_core::typed_call!(
                             crate::ai::FAMILY,
                             0x006e_cd40,
-                            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                            crate::ai::fields::write_u32_at_4(
                                 e,
                                 crate::word_as(item),
                                 crate::word_as(number)
@@ -8762,7 +8758,7 @@ pub fn copy_container_objects(
                             engine_core::typed_call!(
                                 crate::ai::FAMILY,
                                 0x006e_cd40,
-                                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                                crate::ai::fields::write_u32_at_4(
                                     e,
                                     crate::word_as(item),
                                     crate::word_as(number)
@@ -8789,7 +8785,7 @@ pub fn copy_container_objects(
                         engine_core::typed_call!(
                             crate::ai::FAMILY,
                             0x006e_cd40,
-                            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                            crate::ai::fields::write_u32_at_4(
                                 e,
                                 crate::word_as(item),
                                 crate::word_as(number)
@@ -8843,7 +8839,7 @@ pub fn copy_container_objects(
                             engine_core::typed_call!(
                                 crate::ai::FAMILY,
                                 0x006e_cd40,
-                                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                                crate::ai::fields::write_u32_at_4(
                                     e,
                                     crate::word_as(entry),
                                     1u32
@@ -8886,7 +8882,7 @@ pub fn copy_container_objects(
                     engine_core::typed_call!(
                         crate::ai::FAMILY,
                         0x006e_cd40,
-                        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                        crate::ai::fields::write_u32_at_4(
                             e,
                             crate::word_as(item),
                             crate::word_as(number)
@@ -9586,7 +9582,7 @@ pub fn copy_template(e: &mut Engine, this: Ptr, template: Ptr) {
             let first = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_a950, crate::cell_refs::fields::sky_member_address_at_60(e, crate::word_as(handler)));
             let first = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, first));
             let race = e.mem.u32(first);
-            engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(source + COMPONENT_RACE), crate::word_as(race)));
+            engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::write_u32_at_4(e, crate::word_as(source + COMPONENT_RACE), crate::word_as(race)));
             let second = engine_core::typed_call!(crate::forms::FAMILY, 0x0061_30e0, crate::forms::fields::tesrace_member_address_at_80(e, crate::word_as(handler))).addr();
             let second = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, second));
             let class = e.mem.u32(second);
@@ -9642,7 +9638,7 @@ pub fn copy_template(e: &mut Engine, this: Ptr, template: Ptr) {
                 0x0072_6070,
                 leaf::word_at_4(e, source + COMPONENT_RACE)
             );
-            engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(component + 0xdc), crate::word_as(race)));
+            engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::write_u32_at_4(e, crate::word_as(component + 0xdc), crate::word_as(race)));
             let height = engine_core::typed_call!(crate::ai::FAMILY, 0x0094_4300, crate::ai::records::get_player_character_f_time_since_last_ammo_regen_tick(e, crate::word_as(source)));
             engine_core::typed_call!(crate::ai::FAMILY, 0x0094_42e0, crate::ai::methods::playercharacter_set_f_time_since_last_ammo_regen_tick(e, crate::word_as(npc), crate::word_as(height)));
             let weight = {let parameters=args![Ptr::<()>::new(source)]; e.inline_helper().call(0x0060_4250,&parameters).f32()};
@@ -10799,7 +10795,7 @@ pub fn load_npc(e: &mut Engine, this: Ptr<TESNPC>, buffer: Ptr) {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x006e_cd40,
-                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                crate::ai::fields::write_u32_at_4(
                     e,
                     crate::word_as(base + COMPONENT_RACE),
                     crate::word_as(race)
@@ -10876,7 +10872,7 @@ pub fn revert_npc(e: &mut Engine, this: Ptr<TESNPC>, buffer: Ptr) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x006e_cd40,
-            crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+            crate::ai::fields::write_u32_at_4(
                 e,
                 crate::word_as(base + COMPONENT_RACE),
                 crate::word_as(original)
@@ -11245,7 +11241,7 @@ pub fn load_legacy_face_data(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+        crate::ai::fields::write_u32_at_4(
             e,
             crate::word_as(base + COMPONENT_RACE),
             crate::word_as(race)
@@ -11994,7 +11990,7 @@ impl Activation {
                 (engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0056_6950,
-                    crate::ai::movement::force_next_update(e, crate::word_as(t))
+                    crate::ai::movement::is_player_teammate(e, crate::word_as(t))
                 ) != 0)
             }
         };
@@ -12079,7 +12075,7 @@ impl Activation {
             && (engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0056_6950,
-                crate::ai::movement::force_next_update(e, crate::word_as(t))
+                crate::ai::movement::is_player_teammate(e, crate::word_as(t))
             ) != 0)
         {
             engine_core::typed_call!(
@@ -12247,7 +12243,7 @@ impl Activation {
             if (engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0056_6950,
-                crate::ai::movement::force_next_update(e, crate::word_as(t))
+                crate::ai::movement::is_player_teammate(e, crate::word_as(t))
             ) != 0)
             {
                 return self.find_topic(e);

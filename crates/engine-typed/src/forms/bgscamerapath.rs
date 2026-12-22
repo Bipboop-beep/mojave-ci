@@ -493,7 +493,7 @@ pub fn bgs_camera_path_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     engine_core::typed_call!(
                         crate::ai::FAMILY,
                         0x0090_5820,
-                        crate::ai::actor_state::highprocess_update_operator_new(
+                        crate::ai::actor_state::list_append(
                             e,
                             crate::word_as(base + 0x20),
                             crate::word_as(words.addr() + 4)
@@ -841,7 +841,7 @@ pub fn fn_0058a680(e: &mut Engine, this: Ptr, other: Ptr) {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0090_5820,
-                crate::ai::actor_state::highprocess_update_operator_new(
+                crate::ai::actor_state::list_append(
                     e,
                     crate::word_as(shots),
                     crate::word_as(local)

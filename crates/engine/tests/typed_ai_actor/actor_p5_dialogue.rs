@@ -552,18 +552,27 @@ fn actor_p5_dialogue_scripted_conversation() {
     })
     .run()
     .assert_same();
-    Diff::new(entry!(0x008b_2860, actor_dialogue::set_byte_be(Ptr, u8)))
-        .on_world(FEW, Floats::Moved, |w, _| vec![w.source, w.seed % 3])
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x008b_2880, actor_dialogue::set_byte_bf(Ptr, u8)))
-        .on_world(FEW, Floats::Moved, |w, _| vec![w.source, w.seed % 3])
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x008b_28a0, actor_dialogue::set_byte_c0(Ptr, u8)))
-        .on_world(FEW, Floats::Moved, |w, _| vec![w.source, w.seed % 3])
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x008b_2860,
+        actor_dialogue::set_continue_moving(Ptr, u8)
+    ))
+    .on_world(FEW, Floats::Moved, |w, _| vec![w.source, w.seed % 3])
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x008b_2880,
+        actor_dialogue::set_target_continue_moving(Ptr, u8)
+    ))
+    .on_world(FEW, Floats::Moved, |w, _| vec![w.source, w.seed % 3])
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x008b_28a0,
+        actor_dialogue::set_target_move_toward_starter(Ptr, u8)
+    ))
+    .on_world(FEW, Floats::Moved, |w, _| vec![w.source, w.seed % 3])
+    .run()
+    .assert_same();
 }
 
 #[test]

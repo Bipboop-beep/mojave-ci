@@ -32,7 +32,7 @@ pub fn on_idle(e: &mut Engine, menu: Ptr<RenderedMenu>) -> bool {
     let interface = typed_call!(
         game_update::FAMILY,
         0x004b_7210,
-        game_update::readers::platform_swap_word(e)
+        game_update::readers::interface_manager_singleton(e)
     );
     let open = typed_call!(
         super::FAMILY,

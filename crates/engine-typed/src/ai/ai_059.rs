@@ -17,7 +17,7 @@
 //! - Already converted (typed_call! with family::module::func): see each function body.
 //! - NOT converted (e.call): 00ec43fb (__RTDynamicCast), 0094c950 (player notify).
 //! - X87 signature mismatches kept as e.call: 00567400 (scale: typed returns f32, original reads
-//!   f64 from ST0), 004e4470 (teswater_query_2: typed takes f32, original passes u32 bits and
+//!   f64 from ST0), 004e4470 (cos_f32: typed takes f32, original passes u32 bits and
 //!   reads f64), 00408840 (abs: same mismatch). Using the typed forms would change behaviour
 //!   between direct and address mode.
 //! - Same-batch self-recursion (typed_call!(FAMILY, own_addr, ...)): 009f2ea0.
@@ -579,7 +579,7 @@ fn sideways_part(e: &mut Engine, half_pi: f64, angle: f32, forward: f32) -> f64 
     let sine = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_4470,
-        crate::cell_refs::operations::teswater_query_2(e, crate::word_as(complement.to_bits()))
+        crate::cell_refs::operations::cos_f32(e, crate::word_as(complement.to_bits()))
     ))
     .f64();
     let product = to_float(x87_mul(sine, x87_m32(forward.to_bits())));
@@ -824,10 +824,7 @@ pub fn player_mover_update(e: &mut Engine, this: Ptr, seconds: f32) {
                     let cosine = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::cell_refs::FAMILY,
                         0x004e_4470,
-                        crate::cell_refs::operations::teswater_query_2(
-                            e,
-                            crate::word_as(angle.to_bits())
-                        )
+                        crate::cell_refs::operations::cos_f32(e, crate::word_as(angle.to_bits()))
                     ))
                     .f64();
                     let forward = e.mem.f32(vector + NI_POINT3_Y);

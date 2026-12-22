@@ -113,7 +113,7 @@ pub fn sleep_wait_menu_update_sleeping(e: &mut Engine, this: Ptr) -> bool {
     if typed_call!(
         crate::game_update::FAMILY,
         0x004d_1360,
-        crate::game_update::readers::weight_mode_one(e, crate::word_as(player))
+        crate::game_update::readers::is_hardcore(e, crate::word_as(player))
     )
     .into_ret()
     .bool()
@@ -231,7 +231,7 @@ pub fn sleep_wait_menu_create(e: &mut Engine, sleeping: u8) -> u32 {
     let manager = typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,
-        crate::game_update::readers::platform_swap_word(e)
+        crate::game_update::readers::interface_manager_singleton(e)
     )
     .into_ret()
     .u32();

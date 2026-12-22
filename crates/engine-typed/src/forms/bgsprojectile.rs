@@ -458,7 +458,7 @@ pub fn bgs_projectile_clone3d(
                 typed_call!(
                     crate::forms::FAMILY,
                     0x0050_fbf0,
-                    crate::forms::object::register_form_model(
+                    crate::forms::object::release_form_model(
                         e,
                         crate::word_as(this),
                         crate::word_as(reference)
