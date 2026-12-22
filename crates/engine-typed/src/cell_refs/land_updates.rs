@@ -1,7 +1,6 @@
 use super::world_terrain::{CoordData, LoadedLandData, TESObjectLAND};
 use crate::cell_refs::tesland::copy_words;
 use crate::cell_refs::tesland::ni_point3;
-use crate::cell_refs::tesland::read_words;
 use crate::cell_refs::tesland::write_words;
 use crate::cell_refs::world_terrain::element;
 use crate::cell_refs::world_terrain::loaded_data;
