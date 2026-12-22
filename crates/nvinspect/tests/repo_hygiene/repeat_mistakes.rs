@@ -1,7 +1,7 @@
 //! Checks for mistakes that kept coming back, each with the past case that proves it.
 //!
-//! There is no exception list: a finding is fixed. What was already common (copied helpers) fails only
-//! when a change adds more.
+//! There is no exception list: a finding is fixed. The two patterns that were already common
+//! (copied helpers, plain calls in translations) fail only when a change adds more.
 
 use super::*;
 
@@ -307,6 +307,10 @@ fn copied_helpers(table: &str, files: &[(String, String)]) -> Vec<String> {
     found
 }
 
+/// Tests that excuse a translation's plain Rust call where the exe calls by address. Lower it when
+/// one goes; never raise it.
+const PLAIN_CALL_LISTS: usize = 695;
+
 fn listed(found: &[String]) -> String {
     format!("{} problem(s):\n{}", found.len(), found.join("\n"))
 }
@@ -366,6 +370,22 @@ fn print_copied_helpers() {
             );
         }
     }
+}
+
+#[test]
+fn translations_make_no_new_plain_calls() {
+    let files = read(&repo_root(), |rel| {
+        rel.starts_with("crates/engine/tests/") && rel.ends_with(".rs")
+    });
+    let count: usize = (files.iter())
+        .map(|(_, t)| code_only(t).matches(".translation_calls_plainly(").count())
+        .sum();
+    assert!(
+        count <= PLAIN_CALL_LISTS,
+        "{count} tests list `translation_calls_plainly`, {PLAIN_CALL_LISTS} allowed: where the exe calls \
+         a function, the translation calls it by address too (`e.call(0x.., &args![..])`), and the \
+         test needs no list"
+    );
 }
 
 mod past_mistakes {
