@@ -40,7 +40,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::BSSimpleList;
-use engine_core::x87::x87_step;
+use engine_core::x87::{x87_quiet, x87_step};
 
 layout! {
     /// `Actor` (Xbox PDB), `0x1b4` bytes on PC (the PDB's `0x1c4` minus the `0x10`
@@ -2821,6 +2821,7 @@ fn double_at(e: &Engine, addr: u32) -> f64 {
 fn swap_process(e: &mut Engine, this: Ptr<Actor>, new_process: u32) {
     let old = process_of(e, this);
     e.vcall(new_process, 4, &args![old]);
+    let old = process_of(e, this);
     if old != 0 {
         e.vcall(old, 0, &args![1u32]);
     }
@@ -3232,7 +3233,9 @@ fn request_process_update(e: &mut Engine, this: Ptr<Actor>, package: Option<u32>
         wanted = match package {
             Some(package) => package != 0 && e.call(PACKAGE_TEST_0067A460, &args![package]).bool(),
             None => {
+                let process = process_of(e, this);
                 e.vcall(process, 0x22c, &args![]).u32() != 0 && {
+                    let process = process_of(e, this);
                     let package = e.vcall(process, 0x22c, &args![]).u32();
                     e.call(PACKAGE_TEST_0067A460, &args![package]).bool()
                 }
@@ -3553,7 +3556,7 @@ fn knock_down(e: &mut Engine, this: Ptr<Actor>, node: u32, from_reference_float:
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
         let angle = if from_reference_float {
             let pointer = e.call(REFERENCE_FLOAT_POINTER, &args![this]).u32();
-            e.mem.f32(pointer + 8)
+            x87_quiet(e.mem.f32(pointer + 8))
         } else {
             e.vcall(this.addr(), 0x2bc, &args![0u32]).f32()
         };
@@ -3640,13 +3643,10 @@ fn reset_dead_state(e: &mut Engine, this: Ptr<Actor>, restore_health: bool, call
 /// alarmed.
 fn end_interrupt_unless_flagged(e: &mut Engine, this: Ptr<Actor>, animation_flag: bool) {
     let process = process_of(e, this);
-    if process == 0 {
+    if e.vcall(process, 0x22c, &args![]).u32() == 0 {
         return;
     }
-    let package = e.vcall(process, 0x22c, &args![]).u32();
-    if package == 0 {
-        return;
-    }
+    let process = process_of(e, this);
     let package = e.vcall(process, 0x22c, &args![]).u32();
     if e.call(IS_INTERRUPT_PACKAGE, &args![package]).bool()
         && !animation_flag
@@ -3688,7 +3688,7 @@ fn schedule_in_process_lists(
         }
         if due {
             let hour = calendar_hour(e);
-            let time = (hour - leave_hours) as f32;
+            let time = (x87_step(hour) - leave_hours).single();
             let process = process_of(e, this);
             e.call(PROCESS_SET_TIME, &args![process, time]);
             e.call(
@@ -3735,8 +3735,10 @@ pub fn fn_00882b90(e: &mut Engine, this: Ptr<Actor>) -> bool {
     reset_dead_state(e, this, true, true);
     let process = process_of(e, this);
     if process != 0 && e.vcall(process, 0x22c, &args![]).u32() != 0 {
+        let process = process_of(e, this);
         let package = e.vcall(process, 0x22c, &args![]).u32();
         if package_type(e, package) == 0x1c {
+            let process = process_of(e, this);
             let target = e.vcall(process, 0x128, &args![]).u32();
             if target != e.global::<u32>(PLAYER_POINTER) {
                 e.call(0x0088_1680, &args![this, false]);
@@ -3778,6 +3780,7 @@ pub fn fn_00882b90(e: &mut Engine, this: Ptr<Actor>) -> bool {
     let new_process = construct_process(e, 0xb4, LOW_PROCESS_CONSTRUCTOR);
     let process = process_of(e, this);
     if e.vcall(process, 0x4c8, &args![]).u32() != 0 {
+        let process = process_of(e, this);
         e.vcall(process, 0x540, &args![0u32, 0u32, 0u32]);
     }
     swap_process(e, this, new_process);
@@ -3846,8 +3849,10 @@ pub fn fn_00883240(e: &mut Engine, this: Ptr<Actor>) -> bool {
         }
         let process = process_of(e, this);
         if process != 0 && e.vcall(process, 0x22c, &args![]).u32() != 0 {
+            let process = process_of(e, this);
             let package = e.vcall(process, 0x22c, &args![]).u32();
             if package_type(e, package) == 5 {
+                let process = process_of(e, this);
                 e.vcall(process, 0x284, &args![0u32]);
             }
         }
@@ -3856,7 +3861,9 @@ pub fn fn_00883240(e: &mut Engine, this: Ptr<Actor>) -> bool {
     let continuing = e.call(IS_CONTINUING_PACKAGE_FOR_PC, &args![this]).bool();
     let new_process = construct_process(e, 0xc8, MIDDLE_LOW_PROCESS_CONSTRUCTOR);
     let animation_flag = e.call(ANIMATION_FLAG_TEST, &args![this]).bool();
-    end_interrupt_unless_flagged(e, this, animation_flag);
+    if process_of(e, this) != 0 {
+        end_interrupt_unless_flagged(e, this, animation_flag);
+    }
     swap_process(e, this, new_process);
     e.call(
         PROCESS_LISTS_ADD_REFERENCE,
@@ -4049,7 +4056,7 @@ pub fn fn_00883800(e: &mut Engine, this: Ptr<Actor>) -> bool {
                 }
             }
             if due {
-                let time = (calendar_hour(e) - double_at(e, HALF_DOUBLE)) as f32;
+                let time = (x87_step(calendar_hour(e)) - double_at(e, HALF_DOUBLE)).single();
                 let process = process_of(e, this);
                 e.call(PROCESS_SET_TIME, &args![process, time]);
                 e.call(

@@ -1854,8 +1854,8 @@ fn choose_target(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr, frame: Ptr)
         index += 1;
         let target = e.get(entry, CombatTarget::pActor);
 
-        if view_angle as f64 > e.global::<f64>(ZERO_DOUBLE) {
-            let radians = (view_angle as f64 * e.global::<f64>(0x0102_3128)) as f32;
+        if f64::from(view_angle) > e.global::<f64>(ZERO_DOUBLE) {
+            let radians = (x87_step(f64::from(view_angle)) * e.global::<f64>(0x0102_3128)).single();
             let full_circle: f32 = e.global(0x0101_ff50);
             let position = e.vcall(target.addr(), 0x1f4, &args![]).u32();
             if !e
@@ -1912,26 +1912,32 @@ fn choose_target(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr, frame: Ptr)
             if count > 1 {
                 let is_current = target.addr() == current_target;
                 if e.mem.u8(second_flag.addr()) != 0 {
-                    score += e.global::<f32>(0x011a_4d78);
+                    score = (x87_step(f64::from(score)) + f64::from(e.global::<f32>(0x011a_4d78)))
+                        .single();
                 }
                 if e.mem.u8(first_flag.addr()) != 0 {
-                    score += e.global::<f32>(0x011a_4d74);
+                    score = (x87_step(f64::from(score)) + f64::from(e.global::<f32>(0x011a_4d74)))
+                        .single();
                 }
                 if is_current {
-                    score += e.global::<f32>(0x011a_4d70);
+                    score = (x87_step(f64::from(score)) + f64::from(e.global::<f32>(0x011a_4d70)))
+                        .single();
                     if e.mem.u8(second_flag.addr()) == 0 {
                         let part = e.call(0x0058_6150, &args![process]).u32();
                         let stamp = e.call(0x0097_fb00, &args![part, age_buffer]).u32();
                         let age = e.call(TIME_STAMP_AGE, &args![stamp]).f32();
                         let window: f32 = e.global(0x011a_4d6c);
                         if age < window {
-                            score += e.global::<f32>(0x011a_4d78);
+                            score = (x87_step(f64::from(score))
+                                + f64::from(e.global::<f32>(0x011a_4d78)))
+                            .single();
                         }
                     }
                 }
                 let target_uses_melee = e.call(0x009a_9630, &args![target]).u8();
                 if uses_melee == target_uses_melee {
-                    score += e.global::<f32>(0x011a_4d68);
+                    score = (x87_step(f64::from(score)) + f64::from(e.global::<f32>(0x011a_4d68)))
+                        .single();
                 }
                 e.call(GET_WORLD_LOCATION, &args![target, target_location]);
                 let target_space = typed_call!(
@@ -1950,7 +1956,7 @@ fn choose_target(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr, frame: Ptr)
                         0.0
                     } else {
                         let far: f32 = e.global(0x011a_4d64);
-                        far * far
+                        (x87_step(f64::from(far)) * f64::from(far)).single()
                     }
                 } else {
                     e.call(DISTANCE_SQUARED, &args![actor_location, target_location])
@@ -1960,29 +1966,38 @@ fn choose_target(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr, frame: Ptr)
                 let distance = e.call(0x0040_ebd0, &args![cap, distance]).f32();
                 let divisor: f64 = e.global(0x0108_d658);
                 let weight: f32 = e.global(0x011a_4d60);
-                score = ((1.0 - distance as f64 / divisor) * weight as f64 + score as f64) as f32;
+                score = ((x87_step(1.0) - x87_step(f64::from(distance)) / divisor)
+                    * f64::from(weight)
+                    + f64::from(score))
+                .single();
                 let current_attackers = is_current as u16;
                 if e.get(entry, CombatTarget::sAttackerCount) > current_attackers {
-                    score += e.global::<f32>(0x011f_18b0);
+                    score = (x87_step(f64::from(score)) + f64::from(e.global::<f32>(0x011f_18b0)))
+                        .single();
                 }
                 if e.call(0x0098_71e0, &args![process_part]).bool() || other_space {
                     let reach: f32 = e.global(0x0103_2adc);
                     if e.call(0x009a_0f40, &args![process_part, target_location, reach])
                         .bool()
                     {
-                        score -= e.global::<f32>(0x011a_4d5c);
+                        score = (x87_step(f64::from(score))
+                            - f64::from(e.global::<f32>(0x011a_4d5c)))
+                        .single();
                     }
                 }
                 if other_space && !e.call(0x009a_96f0, &args![actor, target_location]).bool() {
-                    score -= e.global::<f32>(0x011a_4d58);
+                    score = (x87_step(f64::from(score)) - f64::from(e.global::<f32>(0x011a_4d58)))
+                        .single();
                 }
                 if e.vcall(target.addr(), 0x22c, &args![0u32]).bool()
                     || e.vcall(target.addr(), 0x230, &args![]).bool()
                 {
-                    score -= e.global::<f32>(0x011a_4d54);
+                    score = (x87_step(f64::from(score)) - f64::from(e.global::<f32>(0x011a_4d54)))
+                        .single();
                 }
                 if e.call(ACTOR_IS_FLEEING, &args![target, 0u32]).bool() {
-                    score -= e.global::<f32>(0x011a_4d50);
+                    score = (x87_step(f64::from(score)) - f64::from(e.global::<f32>(0x011a_4d50)))
+                        .single();
                 }
             }
             if best_score < score {
@@ -1991,7 +2006,7 @@ fn choose_target(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr, frame: Ptr)
             }
         } else {
             let noticed = time_stamp(e, entry.byte_add(CombatTarget::fLastNoticedTimeStamp.off));
-            let past = (noticed as f64 - e.global::<f64>(0x0101_db88)) as f32;
+            let past = (x87_step(f64::from(noticed)) - e.global::<f64>(0x0101_db88)).single();
             let current = time_stamp(e, detected_stamp);
             let newer = e.call(0x0040_4010, &args![past, current]).f32();
             e.call(TIME_STAMP_SET, &args![stamp_temporary, newer]);

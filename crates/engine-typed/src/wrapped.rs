@@ -4,6 +4,29 @@
 //! The host can redirect file reads, xNVSE can observe cell state and diagnostics,
 //! and JIP can intercept the muzzle-flash lookup. Callers dispatch by address so
 //! installing one of these hooks leaves the other families' direct calls intact.
+//!
+//! The submodules hold the functions of `overridable.tsv` (a fix of the host or a built-in extender
+//! may register over each), one module per unit. No `typed_call!` names a member: each is called by
+//! address, so whatever is registered there runs.
+
+mod actor;
+mod actor_magic;
+mod actor_p4;
+mod actor_p6;
+mod bipedanim;
+mod calendar;
+mod combatcontroller;
+mod combatformulas;
+mod combatgroup;
+mod combatprocedureswitchweapon;
+mod explosion;
+mod highprocess_p5;
+mod hitdata;
+mod mobileobject;
+mod playercharacter_p3;
+mod run_008d4cc0;
+mod tesanimgroup;
+mod tesobjectweap;
 
 use crate::crt::{misc5, misc6, ni_file};
 use crate::interface::{control, menu_navigation};
@@ -75,7 +98,7 @@ pub fn recalloc_crt(e: &mut Engine, block: u32, count: u32, size: u32) -> u32 {
 }
 
 fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
+    let mut funcs = vec![
         entry!(0x00ec_89e9, misc5::isalnum(u32) -> u32),
         entry!(0x00ed_0d70, realloc_crt(u32, u32) -> u32),
         entry!(0x00ed_0dbe, recalloc_crt(u32, u32, u32) -> u32),
@@ -103,5 +126,24 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         ),
         entry!(0x005b_5e40, debug_print() -> u32),
         entry!(0x008d_9300, high_process_get_current_muzzle_flash(Ptr) -> Ptr),
-    ]
+    ];
+    funcs.extend(actor::funcs());
+    funcs.extend(actor_magic::funcs());
+    funcs.extend(actor_p4::funcs());
+    funcs.extend(actor_p6::funcs());
+    funcs.extend(bipedanim::funcs());
+    funcs.extend(calendar::funcs());
+    funcs.extend(combatcontroller::funcs());
+    funcs.extend(combatformulas::funcs());
+    funcs.extend(combatgroup::funcs());
+    funcs.extend(combatprocedureswitchweapon::funcs());
+    funcs.extend(explosion::funcs());
+    funcs.extend(highprocess_p5::funcs());
+    funcs.extend(hitdata::funcs());
+    funcs.extend(mobileobject::funcs());
+    funcs.extend(playercharacter_p3::funcs());
+    funcs.extend(run_008d4cc0::funcs());
+    funcs.extend(tesanimgroup::funcs());
+    funcs.extend(tesobjectweap::funcs());
+    funcs
 }

@@ -15,6 +15,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `TESGlobal` value getter (`float TESGlobal::fValue`, returned in ST0).
 const TES_GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
@@ -132,11 +133,12 @@ pub fn fn_00867a40(e: &mut Engine, this: Ptr<Calendar>, seconds: f32) {
     let time_scale_global = e.get(this, Calendar::pTimeScale);
     let time_scale = global_value(e, time_scale_global);
     let seconds_per_hour: f64 = e.global(SECONDS_PER_HOUR);
-    let elapsed_hours = ((time_scale as f64 * seconds as f64) / seconds_per_hour) as f32;
+    let elapsed_hours =
+        (x87_step(f64::from(time_scale)) * f64::from(seconds) / seconds_per_hour).single();
 
     let hour_global = e.get(this, Calendar::pGameHour);
     let hour = global_value(e, hour_global);
-    let mut new_hour = (hour as f64 + elapsed_hours as f64) as f32;
+    let mut new_hour = (x87_step(f64::from(hour)) + f64::from(elapsed_hours)).single();
 
     // `Calendar::Update`'s `static float` (initialized on the first call).
     if e.global::<u32>(LAST_HOUR_INITIALIZED) & 1 == 0 {
@@ -148,16 +150,21 @@ pub fn fn_00867a40(e: &mut Engine, this: Ptr<Calendar>, seconds: f32) {
     let one: f64 = e.global(ONE);
     let hours_per_day: f64 = e.global(HOURS_PER_DAY);
     let last_hour: f32 = e.global(LAST_HOUR);
-    if e.get(this, Calendar::bDaysPassedStale) || last_hour as f64 + one < new_hour as f64 {
+    if e.get(this, Calendar::bDaysPassedStale)
+        || (x87_step(f64::from(last_hour)) + one).value() < f64::from(new_hour)
+    {
         let days_passed_global = e.get(this, Calendar::pGameDaysPassed);
         let whole_days_value = global_value(e, days_passed_global);
         let whole_days = float_to_int(e, whole_days_value);
-        let days_passed = (whole_days as f64 + new_hour as f64 / hours_per_day) as f32;
+        let days_passed = (x87_step(f64::from(whole_days))
+            + x87_step(f64::from(new_hour)) / hours_per_day)
+            .single();
+        let days_passed_global = e.get(this, Calendar::pGameDaysPassed);
         set_global_value(e, days_passed_global, days_passed);
         e.set(this, Calendar::bDaysPassedStale, false);
     }
 
-    if new_hour as f64 > hours_per_day {
+    if f64::from(new_hour) > hours_per_day {
         let day_global = e.get(this, Calendar::pGameDay);
         let mut day = global_value(e, day_global);
         let month_global = e.get(this, Calendar::pGameMonth);
@@ -168,22 +175,25 @@ pub fn fn_00867a40(e: &mut Engine, this: Ptr<Calendar>, seconds: f32) {
         let month_index = float_to_int(e, month) as i8;
         let days_in_month = e.call(DAYS_IN_MONTH, &args![month_index as i32]).u16();
 
-        while new_hour as f64 > hours_per_day {
-            new_hour = (new_hour as f64 - hours_per_day) as f32;
-            day = (day as f64 + one) as f32;
+        while f64::from(new_hour) > hours_per_day {
+            new_hour = (x87_step(f64::from(new_hour)) - hours_per_day).single();
+            day = (x87_step(f64::from(day)) + one).single();
         }
 
-        if day as f64 > days_in_month as f64 {
-            day = (day as f64 - days_in_month as f64) as f32;
-            month = (month as f64 + one) as f32;
+        if f64::from(day) > f64::from(days_in_month) {
+            day = (x87_step(f64::from(day)) - f64::from(days_in_month)).single();
+            month = (x87_step(f64::from(month)) + one).single();
             let months_per_year: f64 = e.global(MONTHS_PER_YEAR);
-            if month as f64 >= months_per_year {
-                month = (month as f64 - months_per_year) as f32;
-                year = (year as f64 + one) as f32;
+            if f64::from(month) >= months_per_year {
+                month = (x87_step(f64::from(month)) - months_per_year).single();
+                year = (x87_step(f64::from(year)) + one).single();
+                let year_global = e.get(this, Calendar::pGameYear);
                 set_global_value(e, year_global, year);
             }
+            let month_global = e.get(this, Calendar::pGameMonth);
             set_global_value(e, month_global, month);
         }
+        let day_global = e.get(this, Calendar::pGameDay);
         set_global_value(e, day_global, day);
 
         let midnights = e.get(this, Calendar::iMidnightsPassed);
@@ -192,7 +202,10 @@ pub fn fn_00867a40(e: &mut Engine, this: Ptr<Calendar>, seconds: f32) {
 
     let days_passed_global = e.get(this, Calendar::pGameDaysPassed);
     let days_passed = global_value(e, days_passed_global);
-    let days_passed = (days_passed as f64 + elapsed_hours as f64 / hours_per_day) as f32;
+    let days_passed = (x87_step(f64::from(days_passed))
+        + x87_step(f64::from(elapsed_hours)) / hours_per_day)
+        .single();
+    let days_passed_global = e.get(this, Calendar::pGameDaysPassed);
     set_global_value(e, days_passed_global, days_passed);
 
     e.set_global(LAST_HOUR, new_hour);
