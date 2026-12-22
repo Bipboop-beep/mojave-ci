@@ -31,8 +31,9 @@ pub fn closest_pair(e: &mut Engine, a: u32, b: u32, out: u32, first: u32, second
             let (w, score) = if u > eps && v > eps {
                 // The larger of the two starts; a tie or a NaN takes the second.
                 let second = !(v < u);
-                let (near, ratio) = if second { (y, u / v) } else { (x, v / u) };
-                let ratio = f64::from(ratio);
+                let (near, short, long) = if second { (y, u, v) } else { (x, v, u) };
+                let ratio = x87_step(f64::from(short)) / f64::from(long);
+                let ratio = f64::from(stored(ratio.value()));
                 let den = (x87_step(cos) * ratio + 1.).value();
                 let big = stored((x87_step(1.) / den).value());
                 let small = stored((x87_step(ratio) * f64::from(big)).value());
