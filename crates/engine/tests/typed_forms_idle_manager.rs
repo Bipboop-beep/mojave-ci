@@ -22,7 +22,7 @@ use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
-use engine_typed::forms::{idle_manager, FORMS};
+use engine_typed::forms::{fields, idle_manager, FORMS};
 use engine_typed::{ai, animation, crt, dispatch, draw_f, facegen, pathing, process, save, scene};
 
 /// Where the stand-ins keep their state: the file lists' choice and seed.
@@ -738,9 +738,12 @@ fn used_item_getters_read_their_statics() {
     e.mem.set_u32(USED_ITEM, 0x1234_5678);
     e.mem.set_u32(USED_ITEM_LEVEL, 0x0bad_cafe);
     e.mem.set_u8(USED_ITEM + 4, 0x5a);
-    assert_eq!(idle_manager::used_item(&mut e), 0x1234_5678);
-    assert_eq!(idle_manager::used_item_level(&mut e), 0x0bad_cafe);
-    assert_eq!(idle_manager::used_item_activate(&mut e), 0x5a);
+    assert_eq!(fields::tes_idle_manager_get_used_item(&mut e), 0x1234_5678);
+    assert_eq!(
+        fields::tesidlemanager_read_used_item_level(&mut e),
+        0x0bad_cafe
+    );
+    assert_eq!(fields::tesidlemanager_read_used_item_activate(&mut e), 0x5a);
 }
 
 #[test]
