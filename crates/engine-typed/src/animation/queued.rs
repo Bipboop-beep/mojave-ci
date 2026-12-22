@@ -25,7 +25,7 @@ const SETTING_SCENE_GRAPH_LIMIT: u32 = 0x011c_3ea4;
 const SCENE_GRAPH_ALWAYS_UPDATE: u32 = 0x011e_07a8;
 const FLAG_OBJECT_GLOBAL: u32 = 0x011d_df38;
 
-fn pointer_get(e: &mut Engine, slot: u32) -> u32 {
+pub(crate) fn pointer_get(e: &mut Engine, slot: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
 }
 

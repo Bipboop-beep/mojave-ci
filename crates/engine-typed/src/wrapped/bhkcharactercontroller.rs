@@ -1,3 +1,8 @@
+use crate::havok::character_controller::copy_words;
+use crate::havok::character_controller::load4;
+use crate::havok::character_controller::store4;
+use crate::havok::character_controller::sum_of_squares3;
+use crate::havok::character_controller_steps::copy_zero;
 use engine_core::prelude::*;
 
 #[allow(unused_imports)]
@@ -172,40 +177,9 @@ const BEST_SUPPORT_BODY: u32 = 0x0126_7bb4;
 
 type Ctl = BhkCharacterController;
 
-/// Four floats at `a`, bit for bit.
-fn load4(e: &Engine, a: u32) -> [f32; 4] {
-    [0, 4, 8, 12].map(|o| e.mem.f32(a.wrapping_add(o)))
-}
-
-fn store4(e: &mut Engine, a: u32, v: [f32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(a.wrapping_add(4 * crate::crt::small(lane)), value);
-    }
-}
-
-/// `n` words from `src` to `dst`.
-fn copy_words(e: &mut Engine, dst: u32, src: u32, n: u32) {
-    for i in 0..n {
-        let w = e.mem.u32(src.wrapping_add(4 * i));
-        e.mem.set_u32(dst.wrapping_add(4 * i), w);
-    }
-}
-
 /// `0 < v` (false for NaN).
 fn is_positive(v: f32) -> bool {
     0.0 < v
-}
-
-/// `x2*x2 + (x1*x1 + x0*x0)` in single precision, the `MULPS`/`SHUFPS`/`ADDSS` sum.
-fn sum_of_squares3(v: [f32; 4]) -> f32 {
-    v[2] * v[2] + (v[1] * v[1] + v[0] * v[0])
-}
-
-fn copy_zero(e: &mut Engine, dst: u32, words: u32) {
-    for i in 0..words {
-        e.mem.set_u32(dst + 4 * i, 0);
-    }
 }
 
 /// `hkReferencedObject::removeReference`.

@@ -43,23 +43,23 @@ fn tile(this: Ptr<HUDMainMenu>, id: u32) -> u32 {
     this.addr() + 0x28 + id * 4
 }
 
-fn current_hud(e: &Engine) -> u32 {
+pub(crate) fn current_hud(e: &Engine) -> u32 {
     e.mem.u32(0x011d_96c0)
 }
 
-fn current_player(e: &Engine) -> u32 {
+pub(crate) fn current_player(e: &Engine) -> u32 {
     e.mem.u32(0x011d_ea3c)
 }
 
-fn hud_field(e: &Engine, offset: u32) -> u32 {
+pub(crate) fn hud_field(e: &Engine, offset: u32) -> u32 {
     e.mem.u32(current_hud(e) + offset)
 }
 
-fn hud_tile(e: &Engine, id: u32) -> u32 {
+pub(crate) fn hud_tile(e: &Engine, id: u32) -> u32 {
     e.mem.u32(e.mem.u32(0x011d_96c0) + 0x28 + id * 4)
 }
 
-fn hud_trait(e: &mut Engine, hud_tile: u32, trait_id: u32, value: u32) {
+pub(crate) fn hud_trait(e: &mut Engine, hud_tile: u32, trait_id: u32, value: u32) {
     typed_call!(
         crate::dispatch::FAMILY,
         0x0070_0320,
@@ -82,7 +82,7 @@ fn hud_float(e: &mut Engine, hud_tile: u32, trait_id: u32) -> f32 {
     .f32()
 }
 
-fn hud_set_float(e: &mut Engine, hud_tile: u32, trait_id: u32, value: f32) {
+pub(crate) fn hud_set_float(e: &mut Engine, hud_tile: u32, trait_id: u32, value: f32) {
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_12d0,
@@ -96,7 +96,7 @@ fn hud_set_float(e: &mut Engine, hud_tile: u32, trait_id: u32, value: f32) {
     );
 }
 
-fn hud_set_text(e: &mut Engine, hud_tile: u32, text: u32) {
+pub(crate) fn hud_set_text(e: &mut Engine, hud_tile: u32, text: u32) {
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_1350,

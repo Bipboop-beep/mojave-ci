@@ -1,3 +1,4 @@
+use crate::interface::companion_wheel_menu::values_of;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -41,15 +42,6 @@ const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 /// The `float` the use-stimpak path restores each value by (`01013974`).
 const RESTORE_AMOUNT: u32 = 0x0101_3974;
-
-/// The companion's actor-value owner (`companion + 0xa4`, 0 for no companion).
-fn values_of(companion: u32) -> u32 {
-    if companion == 0 {
-        0
-    } else {
-        companion.wrapping_add(0xa4)
-    }
-}
 
 /// The player's stimpak entry: the default object 0 (`GetDefaultObject(0)` cast from
 /// `TESForm` to `TESBoundObject`) and the player's inventory entry for it

@@ -2275,12 +2275,12 @@ pub fn fn_0095ed80(e: &mut Engine, this: Ptr<PlayerCharacter>) {
 /// heap block: [`Frame::at`] is the address of the game's `[EBP + offset]`,
 /// offsets written as the code has them (negative ones as 32-bit values).
 #[derive(Clone, Copy)]
-struct Frame {
-    ebp: u32,
+pub(crate) struct Frame {
+    pub(crate) ebp: u32,
 }
 
 /// `-value` as the 32-bit offset the disassembly shows for `[EBP - value]`.
-fn neg(value: u32) -> u32 {
+pub(crate) fn neg(value: u32) -> u32 {
     0u32.wrapping_sub(value)
 }
 
@@ -4251,7 +4251,7 @@ const VIEWPORT: u32 = 0x011a_d840;
 const UP_VECTOR: u32 = 0x011a_9484;
 
 impl Frame {
-    fn at(self, offset: u32) -> u32 {
+    pub(crate) fn at(self, offset: u32) -> u32 {
         self.ebp.wrapping_add(offset)
     }
 }

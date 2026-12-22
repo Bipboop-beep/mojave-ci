@@ -127,7 +127,7 @@ fn me(e: &Engine) -> u32 {
     e.global::<u32>(ITEM_MOD_MENU)
 }
 
-fn mod_item(e: &Engine) -> u32 {
+pub(crate) fn mod_item(e: &Engine) -> u32 {
     e.global::<u32>(MOD_ITEM)
 }
 

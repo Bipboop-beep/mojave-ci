@@ -1,3 +1,5 @@
+use crate::game_sound::sound::com;
+use crate::game_sound::sound::field;
 use engine_core::prelude::*;
 
 #[allow(unused_imports)]
@@ -13,16 +15,6 @@ const MOD_SAMPLES_PER_SECOND: u32 = 0x15a;
 const DIRECT_SOUND: u32 = 0x198;
 /// The sound's `IDirectSoundBuffer8`.
 const BUFFER: u32 = 0x19c;
-
-fn field(e: &Engine, this: Ptr, offset: u32) -> u32 {
-    e.mem.u32(this.addr().wrapping_add(offset))
-}
-
-/// A COM call through the `IDirectSoundBuffer`-style object at `this + offset`.
-fn com(e: &mut Engine, this: Ptr, offset: u32, slot: u32, words: &[u32]) -> u32 {
-    let object = field(e, this, offset);
-    e.vcall(object, slot, words).u32()
-}
 
 // Typed from 00af01e0
 /// Vtable slot `0x64` (`SetFrequency`, `RET 4`): `iModSamplesPerSecond * ratio` truncated (a

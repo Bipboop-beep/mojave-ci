@@ -1,3 +1,4 @@
+use crate::magic::geometry_decal::copy_point;
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleList;
 use engine_core::x87::{x87_quiet, x87_step};
@@ -171,14 +172,6 @@ pub(crate) fn extra_data_list(e: &mut Engine, this: Ptr<Actor>) -> Ptr {
 }
 /// Offset of the actor-value owner sub-object inside an `Actor`.
 const ACTOR_VALUE_OWNER: u32 = 0xa4;
-
-/// Copies three words (a `NiPoint3`).
-fn copy_point(e: &mut Engine, from: u32, to: u32) {
-    for i in 0..3 {
-        let word = e.mem.u32(from + 4 * i);
-        e.mem.set_u32(to + 4 * i, word);
-    }
-}
 
 /// The actor's process (`008d8520`).
 fn actor_process(e: &mut Engine, this: Ptr<Actor>) -> Ptr {

@@ -1,3 +1,4 @@
+use crate::ai::active_process::player_pointer;
 use engine_core::prelude::*;
 
 use engine_core::types::BSSimpleList;
@@ -139,11 +140,6 @@ layout! {
 
 /// The player character pointer global.
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-
-/// Reads the player pointer global.
-fn player_pointer(e: &Engine) -> u32 {
-    e.global::<u32>(PLAYER_POINTER)
-}
 
 // Typed from 008bca90
 /// `Actor::SetPlayerTeammate`: stores the flag and tells the player about a follower who joins or leaves.

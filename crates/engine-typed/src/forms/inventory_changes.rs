@@ -48,7 +48,11 @@ pub(crate) const START_FAST_ITERATION: u32 = 0x004c_a200;
 
 /// Runs `body` between the scope guard `00404eb0(guard, 0x36, 1, file,
 /// line)` and `00404ee0(guard)` (the guard is a 4-byte local of the game).
-fn with_scope_guard<R>(e: &mut Engine, line: u32, body: impl FnOnce(&mut Engine) -> R) -> R {
+pub(crate) fn with_scope_guard<R>(
+    e: &mut Engine,
+    line: u32,
+    body: impl FnOnce(&mut Engine) -> R,
+) -> R {
     e.with_stack(4, |e, guard| {
         typed_call!(
             crate::scene::FAMILY,

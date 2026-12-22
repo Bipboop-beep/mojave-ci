@@ -137,7 +137,7 @@ fn first_person_animation(e: &mut Engine) -> u32 {
 }
 
 /// The value a setting holds (`00403e20` gives its address).
-pub(super) fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
+pub(crate) fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
     let at = typed_call!(
         game_update::FAMILY,
         0x0040_3e20,

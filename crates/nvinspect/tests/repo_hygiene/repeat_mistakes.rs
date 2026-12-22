@@ -273,15 +273,36 @@ fn native_counts(text: &str) -> Vec<(usize, String)> {
     found
 }
 
+/// The constants of a file without comments: name and value.
+fn constants(code: &str) -> BTreeMap<&str, String> {
+    let mut out = BTreeMap::new();
+    for (at, _) in code.match_indices("const ") {
+        let rest = &code[at + "const ".len()..];
+        let Some((head, value)) = rest.split_once(" = ") else {
+            continue;
+        };
+        if let (Some((name, _)), Some(end)) = (head.split_once(':'), value.find(';')) {
+            if name.bytes().all(is_ident) {
+                let value = value[..end].split_whitespace().collect();
+                out.insert(name, value);
+            }
+        }
+    }
+    out
+}
+
 /// The helpers of typed code (functions with no address of their own), without comments and spacing,
-/// and where each is.
+/// and where each is. Where two name a constant that their files give different values, they are two
+/// helpers: the first of each kind after the first kind is left out.
 fn helpers(files: &[(String, String)]) -> BTreeMap<String, Vec<(String, usize, String)>> {
     let mut out: BTreeMap<String, Vec<_>> = BTreeMap::new();
+    let mut kinds = BTreeMap::new();
     for (rel, text) in files {
         let code = code_only(text);
         let lines: Vec<&str> = code.lines().collect();
         let raw: Vec<&str> = text.lines().collect();
         let tests = test_module_lines(&lines);
+        let constants = constants(&code);
         let marked: BTreeSet<usize> = (raw.iter().enumerate())
             .filter(|(_, l)| l.trim_start().starts_with(typed_marker::PREFIX))
             .filter_map(|(i, _)| marked_fn_line(&lines, i))
@@ -298,6 +319,24 @@ fn helpers(files: &[(String, String)]) -> BTreeMap<String, Vec<(String, usize, S
             }
             let name = body[3..].split(['(', '<']).next().unwrap_or("").to_string();
             let place = (rel.clone(), i + 1, name);
+            let named: BTreeMap<String, String> = body
+                .split(|c: char| !c.is_ascii() || !is_ident(c as u8))
+                .filter_map(|w| constants.get_key_value(w))
+                .map(|(name, value)| (name.to_string(), value.clone()))
+                .collect();
+            let kinds: &mut Vec<BTreeMap<String, String>> =
+                kinds.entry(body.to_string()).or_default();
+            let same = |kind: &&mut BTreeMap<String, String>| {
+                (named.iter()).all(|(name, value)| kind.get(name).is_none_or(|v| v == value))
+            };
+            if let Some(kind) = kinds.iter_mut().find(same) {
+                kind.extend(named);
+            } else {
+                kinds.push(named);
+                if kinds.len() > 1 {
+                    continue;
+                }
+            }
             out.entry(body.to_string()).or_default().push(place);
         }
     }
@@ -654,6 +693,20 @@ mod past_mistakes {
         assert!(copied_helpers(&table, &two).is_empty());
         let three = [two[0].clone(), two[1].clone(), file("c", helper)];
         assert_eq!(copied_helpers(&table, &three).len(), 1);
+        // The same words over a constant of another value are another helper, not over an imported one.
+        let page = "fn page(e: &Engine, at: u32) -> u32 {\n    e.mem.u32(PAGE + at * 4) + e.mem.u32(PAGE)\n}\n";
+        let over = |value: &str| format!("const PAGE: u32 = {value};\n{page}");
+        let (one, other) = (
+            file("a", &over("0x011d_9ea8")),
+            file("b", &over("0x011d_93fc")),
+        );
+        assert!(copied_helpers("", &[one.clone(), other.clone()]).is_empty());
+        let imported = file("c", &format!("use super::PAGE;\n{page}"));
+        assert_eq!(copied_helpers("", &[one.clone(), imported]).len(), 1);
+        assert_eq!(
+            copied_helpers("", &[one.clone(), other, file("d", &over("0x011d_9ea8"))]).len(),
+            1
+        );
         // A native function is no helper.
         let native = format!("{}00cc5f10\n{helper}", typed_marker::PREFIX);
         assert!(copied_helpers("", &[file("a", &native), file("b", &native)]).is_empty());

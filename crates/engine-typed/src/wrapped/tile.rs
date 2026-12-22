@@ -1,3 +1,5 @@
+use crate::dispatch::tile::deallocate;
+use crate::dispatch::tile_graph::allocate;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, BSStringT, NiTPointerList};
 use engine_core::units::platform::MEMORY_MANAGER;
@@ -53,16 +55,6 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 /// `Tile::Value::CalculateValue(bool)` (Xbox PDB).
 const VALUE_CALCULATE_VALUE: u32 = 0x00a0_9410;
-
-/// `new`: a block from the memory manager singleton.
-fn allocate(e: &mut Engine, size: u32) -> Ptr {
-    e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).ptr()
-}
-
-/// `delete`: gives a block back to the memory manager singleton.
-fn deallocate(e: &mut Engine, block: u32) {
-    e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, block]);
-}
 
 // Typed from 00a0a270
 /// `Tile::Value::SetFloat`: makes the value a number and has the tile update when it changed.

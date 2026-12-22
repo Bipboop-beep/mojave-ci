@@ -1,19 +1,11 @@
+use crate::ai::actor_update::list_next;
+use crate::forms::actor_inventory::list_head;
+use crate::forms::inventory_changes::with_scope_guard;
+use crate::forms::tesform::list_item;
 use engine_core::prelude::*;
 
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-/// The item of a `BSSimpleList` node (`006815c0` returns the node's own
-/// address, the item is the word there).
-pub(crate) fn list_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(slot)
-}
-
-/// The next node of a `BSSimpleList` node (`00726070`).
-pub(crate) fn list_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
-}
 
 layout! {
     /// `ItemChange` (Xbox PDB), 0xC bytes: one stack of an item in an
@@ -48,37 +40,6 @@ pub(crate) const WEAPON_MOD_OBJECT: u32 = 0x350;
 
 /// The source path string the game's logging passes.
 pub(crate) const SOURCE_FILE_NAME: u32 = 0x0102_0778;
-
-/// Runs `body` between the scope guard `00404eb0(guard, 0x36, 1, file,
-/// line)` and `00404ee0(guard)` (the guard is a 4-byte local of the game).
-fn with_scope_guard<R>(e: &mut Engine, line: u32, body: impl FnOnce(&mut Engine) -> R) -> R {
-    e.with_stack(4, |e, guard| {
-        typed_call!(
-            crate::scene::FAMILY,
-            0x0040_4eb0,
-            crate::scene::helpers::scope_enter(
-                e,
-                crate::word_as(guard),
-                crate::word_as(0x36u32),
-                crate::word_as(1u32),
-                crate::word_as(SOURCE_FILE_NAME),
-                crate::word_as(line)
-            )
-        );
-        let result = body(e);
-        typed_call!(
-            crate::scene::FAMILY,
-            0x0040_4ee0,
-            crate::scene::helpers::scope_leave(e, crate::word_as(guard))
-        );
-        result
-    })
-}
-
-/// The head node of the extra list list of `this`.
-fn list_head(e: &mut Engine, this: Ptr<ItemChange>) -> u32 {
-    e.get(this, ItemChange::pExtraObjectList).addr()
-}
 
 /// The item's form (`pContainerObj`).
 fn container_object(e: &mut Engine, this: Ptr<ItemChange>) -> u32 {

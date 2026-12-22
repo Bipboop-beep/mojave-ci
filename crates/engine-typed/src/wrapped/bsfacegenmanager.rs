@@ -1,3 +1,4 @@
+use crate::animation::queued::pointer_get;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -22,10 +23,6 @@ fn with_pointer<R>(e: &mut Engine, body: impl FnOnce(&mut Engine, u32) -> R) -> 
     })
 }
 
-/// The object an `NiPointer` at `slot` holds (`00559450`).
-pub(crate) fn pointer_get(e: &mut Engine, slot: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
-}
 const SOURCE_FILE_NAME: u32 = 0x0106_5720;
 
 /// Runs `body` inside the memory-context scope (`00404eb0` with `context`, 1, the source file

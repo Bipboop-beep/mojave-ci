@@ -53,7 +53,7 @@ fn load(e: &Engine, addr: u32) -> f64 {
 /// The threshold test the update repeats for each fade distance (two `FCOM`
 /// pairs on `limit` against the new and the previous camera distance, every
 /// compare ordered): true when the distance crossed the limit either way.
-fn crossed(new: f64, old: f64, limit: f64) -> bool {
+pub(crate) fn crossed(new: f64, old: f64, limit: f64) -> bool {
     (limit > new && limit <= old) || (new >= limit && limit > old)
 }
 /// The light refresh of `00bb4740` for an unchanged pass state: each pass
@@ -150,7 +150,7 @@ fn refresh_lights(e: &mut Engine, this: u32, frame: u32, word: u32, count_word: 
 /// The accumulation hint the main and shadow passes get from flags 0x1A,
 /// 0x1B and 0x35: `Some(1 or 4)` with 0x1A, `Some(1 or 5)` with 0x1B (1 when
 /// 0x35 is set), `None` with neither (the flags read in the exe's order).
-fn blend_hint(e: &mut Engine, this: u32) -> Option<u8> {
+pub(crate) fn blend_hint(e: &mut Engine, this: u32) -> Option<u8> {
     if flag(e, this, 0x1a) {
         Some(if flag(e, this, 0x35) { 1 } else { 4 })
     } else if flag(e, this, 0x1b) {
@@ -164,7 +164,7 @@ fn blend_hint(e: &mut Engine, this: u32) -> Option<u8> {
 /// 0 it was added with). The arguments are the flags the exe tests, in the
 /// order of its decision tree.
 #[allow(clippy::too_many_arguments)]
-fn main_pass_enum(
+pub(crate) fn main_pass_enum(
     flag_12: bool,
     specular: bool,
     flag_1: bool,

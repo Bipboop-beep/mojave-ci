@@ -198,7 +198,7 @@ const BAD_MELEE_ATTACK_FORMAT: u32 = 0x0109_06b0;
 /// The high byte of the x87 status word (`FNSTSW AX`, then `AH`) after `FCOM st0, operand`: C0
 /// (`0x01`) when `st0 < operand`, C3 (`0x40`) when equal, nothing when `st0 > operand`, and
 /// C0 | C2 | C3 (`0x45`) when either is a NaN.
-fn x87_compare(st0: f64, operand: f64) -> u8 {
+pub(crate) fn x87_compare(st0: f64, operand: f64) -> u8 {
     if st0.is_nan() || operand.is_nan() {
         0x45
     } else if st0 > operand {

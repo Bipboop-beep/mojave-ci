@@ -1,4 +1,6 @@
 use super::inventorychanges::{list_item, list_next};
+use crate::interface::loading_menu::flag;
+use crate::interface::loading_menu::overlay_active;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleList, BSStringT, NiColorA, NiTPointerList};
 
@@ -78,28 +80,6 @@ const OVERLAY_OWNER: u32 = 0x011d_ea0c;
 /// Word: pointer to the object that holds the list of all load screens at
 /// `+0x128`.
 const LOAD_SCREEN_OWNER: u32 = 0x011c_3f2c;
-
-/// Whether bit `bit` of the state word is set (`00458110`).
-fn flag(e: &mut Engine, this: Ptr<LoadingMenu>, bit: u32) -> bool {
-    typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0045_8110,
-        crate::cell_refs::tes_p2::fn_00458110(e, crate::word_as(this), crate::word_as(bit))
-    )
-    .into_ret()
-    .bool()
-}
-
-fn overlay_active(e: &mut Engine) -> bool {
-    let owner = e.mem.u32(OVERLAY_OWNER);
-    typed_call!(
-        crate::forms::FAMILY,
-        0x0067_8ce0,
-        crate::forms::schedule::date(e, crate::word_as(owner))
-    )
-    .into_ret()
-    .bool()
-}
 
 // Typed from 0078ac60
 /// `LoadingMenu::BuildCandidateList`: the load screens that suit the place being loaded.

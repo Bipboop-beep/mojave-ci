@@ -71,7 +71,7 @@ fn on(word: u32) -> bool {
 }
 
 /// The last pass of the main list.
-fn last_pass(e: &Engine, this: Ptr) -> u32 {
+pub(crate) fn last_pass(e: &Engine, this: Ptr) -> u32 {
     let list = e.mem.u32(this.addr() + PASSES);
     let size = e.mem.u32(list + 0x10);
     let items = e.mem.u32(list + 4);

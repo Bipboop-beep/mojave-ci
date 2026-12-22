@@ -254,7 +254,7 @@ const SET_MAX_DISTANCE: u32 = 0x40;
 const SET_MIN_DISTANCE: u32 = 0x44;
 const UNLOCK: u32 = 0x4c;
 
-fn field(e: &Engine, this: Ptr, offset: u32) -> u32 {
+pub(crate) fn field(e: &Engine, this: Ptr, offset: u32) -> u32 {
     e.mem.u32(this.addr().wrapping_add(offset))
 }
 
@@ -276,7 +276,7 @@ fn is_streaming(e: &Engine, this: Ptr) -> bool {
 }
 
 /// A COM call on the object whose pointer is at `this + offset`.
-fn com(e: &mut Engine, this: Ptr, offset: u32, slot: u32, words: &[u32]) -> u32 {
+pub(crate) fn com(e: &mut Engine, this: Ptr, offset: u32, slot: u32, words: &[u32]) -> u32 {
     let object = field(e, this, offset);
     e.vcall(object, slot, words).u32()
 }

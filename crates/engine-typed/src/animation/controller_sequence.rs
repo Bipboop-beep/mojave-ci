@@ -278,7 +278,7 @@ fn quiet_word(e: &Engine, source: u32) -> u32 {
 }
 
 /// `FLD dword [source]`: the value the x87 stack holds after loading the float at `source`.
-fn load_float(e: &Engine, source: u32) -> f64 {
+pub(crate) fn load_float(e: &Engine, source: u32) -> f64 {
     x87_load32(e.mem.u32(source))
 }
 

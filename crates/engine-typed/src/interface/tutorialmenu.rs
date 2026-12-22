@@ -74,7 +74,7 @@ fn tile_at(e: &Engine, this: Ptr<TutorialMenu>, offset: u32) -> u32 {
     e.mem.u32(this.addr() + offset)
 }
 
-fn set_trait_from_int(e: &mut Engine, tile: u32, trait_id: i32, value: i32) {
+pub(crate) fn set_trait_from_int(e: &mut Engine, tile: u32, trait_id: i32, value: i32) {
     typed_call!(
         crate::dispatch::FAMILY,
         0x0070_0320,
@@ -87,7 +87,7 @@ fn set_trait_from_int(e: &mut Engine, tile: u32, trait_id: i32, value: i32) {
     );
 }
 
-fn set_string(e: &mut Engine, tile: u32, trait_id: i32, text: u32) {
+pub(crate) fn set_string(e: &mut Engine, tile: u32, trait_id: i32, text: u32) {
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_1350,

@@ -1,3 +1,15 @@
+use crate::ai::hitdata::above_zero;
+use crate::ai::hitdata::at_most_zero;
+use crate::ai::hitdata::double_at;
+use crate::ai::hitdata::field;
+use crate::ai::hitdata::fpu_compare;
+use crate::ai::hitdata::parity_even;
+use crate::ai::hitdata::player_factor;
+use crate::ai::hitdata::set_field;
+use crate::ai::hitdata::set_flag;
+use crate::ai::hitdata::setting_bits;
+use crate::ai::hitdata::target_actor_value;
+use crate::ai::hitdata::weapon_or_default;
 use engine_core::prelude::*;
 
 #[allow(unused_imports)]
@@ -64,82 +76,6 @@ const HUNDRED_FLOAT: u32 = 0x0101_6410;
 /// `0.05` (`double`, the `float` 0.05 widened).
 const FIVE_HUNDREDTHS: u32 = 0x0103_c7c8;
 
-/// The x87 condition bits a compare leaves in the status word's high byte for `st0` compared with
-/// `st1`: C0 (0x01) for less, C3 (0x40) for equal, C3|C2|C0 (0x45) unordered, none for greater.
-fn fpu_compare(st0: f64, st1: f64) -> u8 {
-    if st0.is_nan() || st1.is_nan() {
-        0x45
-    } else if st0 < st1 {
-        0x01
-    } else if st0 == st1 {
-        0x40
-    } else {
-        0
-    }
-}
-
-/// The parity of the masked condition bits: set when the masked byte has an even number of bits.
-fn parity_even(value: u8) -> bool {
-    value.count_ones() % 2 == 0
-}
-
-/// A compare with 0: the branch is skipped unless `value > 0`.
-fn above_zero(e: &Engine, value: f64) -> bool {
-    fpu_compare(value, double_at(e, ZERO)) & 0x41 == 0
-}
-
-/// A compare with 0: taken (not skipped) when `value <= 0`.
-fn at_most_zero(e: &Engine, value: f64) -> bool {
-    !parity_even(fpu_compare(value, double_at(e, ZERO)) & 0x41)
-}
-
-fn double_at(e: &Engine, address: u32) -> f64 {
-    f64::from_bits(e.mem.u64(address))
-}
-
-/// The `float` value of the game setting `setting` (through `00403e20`), as its bits.
-fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
-    let value = typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    )
-    .into_ret()
-    .u32();
-    e.mem.u32(value)
-}
-
-fn field(e: &Engine, this: Ptr<HitData>, offset: u32) -> u32 {
-    e.mem.u32(this.addr().wrapping_add(offset))
-}
-
-fn set_field(e: &mut Engine, this: Ptr<HitData>, offset: u32, value: u32) {
-    e.mem.set_u32(this.addr().wrapping_add(offset), value);
-}
-
-fn set_flag(e: &mut Engine, this: Ptr<HitData>, mask: u32, value: u32) {
-    typed_call!(
-        crate::magic::FAMILY,
-        0x0040_7e00,
-        crate::magic::effect_setting::set_flags(
-            e,
-            crate::word_as(this),
-            crate::word_as(mask),
-            crate::word_as(value)
-        )
-    );
-}
-
-/// The weapon, or the default weapon (`011ca278`) when the hit has none.
-fn weapon_or_default(e: &Engine, this: Ptr<HitData>) -> u32 {
-    let weapon = e.get(this, HitData::pWeapon);
-    if weapon != 0 {
-        weapon
-    } else {
-        e.mem.u32(DEFAULT_WEAPON)
-    }
-}
-
 /// The weapon's current ammunition's effect list for the aggressor
 /// (`TESObjectWEAP::GetCurrentAmmo(weapon, aggressor)`, `00525980`, then `00923000` on it), or
 /// 0 without ammunition.
@@ -178,33 +114,6 @@ fn apply_ammo_effects(e: &mut Engine, kind: u32, effects: u32, value: u32) -> u3
         .into_ret()
         .f64(),
     )
-}
-
-/// The `1 + 0.05 * GetClampedActorFloatValue(player, 8)` factor of `ReduceDamage` (the player's
-/// `ActorValueOwner` at `+0xa4`), both steps stored as `float`s.
-fn player_factor(e: &mut Engine) -> u32 {
-    let player = e.mem.u32(PLAYER);
-    let value = x87_store32(
-        typed_call!(
-            crate::forms::FAMILY,
-            0x0066_ef50,
-            crate::forms::actorvalue::actor_value_owner_get_clamped_actor_float_value(
-                e,
-                crate::word_as(player.wrapping_add(0xa4)),
-                crate::word_as(8u32)
-            )
-        )
-        .into_ret()
-        .f64(),
-    );
-    let scaled = x87_mul(x87_load32(value), double_at(e, FIVE_HUNDREDTHS));
-    x87_store32(x87_add(scaled, 1.0))
-}
-
-/// The target's actor value `index` through its `ActorValueOwner` (`+0xa4`) vtable slot `0xc`
-/// (`ST0`).
-fn target_actor_value(e: &mut Engine, target: u32, index: u32) -> f64 {
-    e.vcall(target.wrapping_add(0xa4), 0xc, &args![index]).f64()
 }
 
 /// The minimum damage store in [`hit_data_reduce_damage`] (`0x9B6335`). JIP LN NVSE's G77 (JIP's own:

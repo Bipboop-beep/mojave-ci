@@ -1,3 +1,4 @@
+use crate::animation::controller_sequence::load_float;
 use engine_core::prelude::*;
 
 #[allow(unused_imports)]
@@ -81,11 +82,6 @@ const INTERP_ITEM_SIZE: u32 = 0x10;
 /// The `float` the exe copies through the x87 stack from the word at `source`: its bits, a signalling NaN quieted.
 fn quiet_word(e: &Engine, source: u32) -> u32 {
     x87_quiet_bits(e.mem.u32(source))
-}
-
-/// The value the x87 stack holds after loading the float at `source`.
-fn load_float(e: &Engine, source: u32) -> f64 {
-    x87_load32(e.mem.u32(source))
 }
 
 // Typed from 00a30900

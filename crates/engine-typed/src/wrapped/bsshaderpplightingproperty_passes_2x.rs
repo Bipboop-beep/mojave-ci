@@ -1,3 +1,4 @@
+use crate::shader::passes_2x::last_pass;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -38,15 +39,6 @@ fn add_pass(e: &mut Engine, this: Ptr, words: [u32; 8]) {
 /// The byte argument as the exe tests it.
 fn on(word: u32) -> bool {
     crate::crt::low_byte(word) != 0
-}
-
-/// The last pass of the main list.
-fn last_pass(e: &Engine, this: Ptr) -> u32 {
-    let list = e.mem.u32(this.addr() + PASSES);
-    let size = e.mem.u32(list + 0x10);
-    let items = e.mem.u32(list + 4);
-    e.mem
-        .u32(items.wrapping_add(size.wrapping_mul(4)).wrapping_sub(4))
 }
 
 /// Whether a light's colour (+0xF8 object, +0xD4) is the black at

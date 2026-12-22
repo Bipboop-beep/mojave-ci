@@ -1,3 +1,5 @@
+use crate::ai::high_process_state::setting_float;
+use crate::ai::player_character_p3::{neg, Frame};
 use engine_core::prelude::*;
 use engine_core::x87::{x87_quiet, x87_step};
 
@@ -435,19 +437,6 @@ pub fn fn_0095d3f0(
     e.vcall(this.addr(), 0x3e8, &args![item, mode, flag]).u8()
 }
 
-/// Value of a float setting object: the game reads the `float` the setting's
-/// value pointer (`00403e20`) returns.
-fn setting_float(e: &mut Engine, setting: u32) -> f32 {
-    let value = typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    )
-    .into_ret()
-    .u32();
-    e.mem.f32(value)
-}
-
 // Typed from 0095f6c0
 /// Picks up, holds or lets go of the object the player grabs, by the state of the grab key.
 pub fn fn_0095f6c0(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
@@ -654,19 +643,6 @@ pub fn fn_0095f6c0(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
             crate::word_as(0x7cu32)
         )
     );
-}
-
-/// The locals of a function whose stack frame a translation emulates in one
-/// heap block: [`Frame::at`] is the address `offset` from the game's frame pointer,
-/// offsets written as the code has them (negative ones as 32-bit values).
-#[derive(Clone, Copy)]
-struct Frame {
-    ebp: u32,
-}
-
-/// `-value` as the 32-bit offset that lies `value` below the frame pointer.
-fn neg(value: u32) -> u32 {
-    0u32.wrapping_sub(value)
 }
 
 // Typed from 009613c0
@@ -1760,12 +1736,6 @@ const HELPER_SCALE: u32 = 0x011d_0808;
 const GRAB_WEIGHT_WALKING: u32 = 0x011d_1230;
 /// `fZKeyComplexHelperMinDistance`.
 const HELPER_MIN_DISTANCE: u32 = 0x011d_1308;
-
-impl Frame {
-    fn at(self, offset: u32) -> u32 {
-        self.ebp.wrapping_add(offset)
-    }
-}
 
 /// This module's functions by address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {

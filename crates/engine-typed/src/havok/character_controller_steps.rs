@@ -261,7 +261,7 @@ fn controller_of(listener: Ptr) -> Ptr<Ctl> {
     Ptr::new(listener.addr().wrapping_sub(LISTENER))
 }
 
-fn copy_zero(e: &mut Engine, dst: u32, words: u32) {
+pub(crate) fn copy_zero(e: &mut Engine, dst: u32, words: u32) {
     for i in 0..words {
         e.mem.set_u32(dst + 4 * i, 0);
     }

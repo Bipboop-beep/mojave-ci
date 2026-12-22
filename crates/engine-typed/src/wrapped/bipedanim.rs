@@ -1,3 +1,5 @@
+use crate::cell_refs::biped_anim::object;
+use crate::cell_refs::biped_anim::player_biped;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -36,13 +38,6 @@ pub(crate) const OBJECTS_OFFSET: u32 = 0x2c;
 /// The slot of the weapon.
 pub(crate) const WEAPON_SLOT: u32 = 5;
 
-/// Slot `slot` of `this` (`BipedAnim::object[slot]`).
-pub(crate) fn object(this: Ptr<BipedAnim>, slot: u32) -> Ptr<BipedObject> {
-    Ptr::new(
-        this.addr()
-            .wrapping_add(OBJECTS_OFFSET.wrapping_add(slot.wrapping_mul(0x10))),
-    )
-}
 /// The global holding the player character (`011dea3c`).
 pub(crate) const PLAYER: u32 = 0x011d_ea3c;
 
@@ -52,22 +47,6 @@ pub(crate) const PLAYER: u32 = 0x011d_ea3c;
 const FORM_TYPE_WEAPON: u32 = 0x28;
 /// The form id `004ab400` treats specially when choosing the weapon model.
 const FORM_ID_SPECIAL_WEAPON: u32 = 0x0017_35d4;
-
-/// `PlayerCharacter::GetBiped(first)`.
-fn player_biped(e: &mut Engine, first: u8) -> u32 {
-    let player = e.global::<u32>(PLAYER);
-    typed_call!(
-        crate::ai::FAMILY,
-        0x0095_0b00,
-        crate::ai::methods::player_character_get_biped(
-            e,
-            crate::word_as(player),
-            crate::word_as(first)
-        )
-    )
-    .into_ret()
-    .u32()
-}
 
 // Typed from 004ab400
 /// Puts a weapon and its model into the weapon slot. The player's own bipeds take the model from the equipped item.

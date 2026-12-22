@@ -1739,7 +1739,7 @@ pub fn bhk_character_controller_move_immobile(
 }
 
 /// `x2*x2 + (x1*x1 + x0*x0)` in single precision, the `MULPS`/`SHUFPS`/`ADDSS` sum.
-fn sum_of_squares3(v: [f32; 4]) -> f32 {
+pub(crate) fn sum_of_squares3(v: [f32; 4]) -> f32 {
     v[2] * v[2] + (v[1] * v[1] + v[0] * v[0])
 }
 

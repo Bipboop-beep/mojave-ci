@@ -1,3 +1,4 @@
+use crate::save::game::change_flags;
 use engine_core::prelude::*;
 
 #[allow(unused_imports)]
@@ -72,19 +73,6 @@ const FORM_SLOT_IS_ACTOR: u32 = 0x100;
 /// Reference slot `0x244` (not confirmed: the Xbox PDB lists
 /// `MovetoMiddleLow` on the player here), called without arguments.
 const REFERENCE_SLOT_RELEASE: u32 = 0x244;
-
-/// A temporary `BGSChangeFlags` holding `value`, as the game builds one on
-/// its stack to pass it by value: `008c71b0(temp, value)`. Returns the word.
-pub(crate) fn change_flags(e: &mut Engine, value: u32) -> u32 {
-    e.with_stack(4, |e, temp| {
-        typed_call!(
-            crate::dispatch::FAMILY,
-            0x008c_71b0,
-            crate::dispatch::refs::store_word(e, crate::word_as(temp), crate::word_as(value))
-        );
-        e.mem.u32(temp.addr())
-    })
-}
 
 // Typed from 008492b0
 /// Ends a load: finishes each loaded form, unloads the references marked for it and empties the buffers.

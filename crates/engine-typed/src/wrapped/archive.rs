@@ -1,3 +1,4 @@
+use crate::archives::opening::allocate;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -66,11 +67,6 @@ const SEARCH_PATHS_DISABLED: u32 = 0x011a_cdf9;
 /// A `char[0x104]` path `00af43a0` fills.
 const ARCHIVE_PATH: u32 = 0x011f_8050;
 const TEXT_DATA_CAPITAL: u32 = 0x010a_4588;
-
-fn allocate(e: &mut Engine, size: u32) -> u32 {
-    e.call(MEMORY_MANAGER_ALLOCATE, &args![MEMORY_MANAGER, size])
-        .u32()
-}
 
 /// `00afb2a0`, `00afb190`, `00afa550`, `00afa750` and `00afad00` (this file; `00afac20` is
 /// `ARCHIVE_PER_FILE`), called by their addresses: the direct file access row (`crates/host`)

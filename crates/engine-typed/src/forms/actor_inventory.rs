@@ -1838,7 +1838,7 @@ fn is_special_weapon(e: &mut Engine, form: u32) -> bool {
         )
 }
 
-fn list_head(e: &mut Engine, this: Ptr<ItemChange>) -> u32 {
+pub(crate) fn list_head(e: &mut Engine, this: Ptr<ItemChange>) -> u32 {
     e.get(this, ItemChange::pExtraObjectList).addr()
 }
 

@@ -9467,7 +9467,7 @@ fn player(e: &Engine) -> u32 {
     e.mem.u32(STATE_PLAYER_POINTER)
 }
 
-fn player_pointer(e: &Engine) -> u32 {
+pub(crate) fn player_pointer(e: &Engine) -> u32 {
     e.global::<u32>(PLAYER_POINTER)
 }
 

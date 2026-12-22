@@ -1,3 +1,5 @@
+use crate::ai::combat_decisions::action_vcall;
+use crate::ai::combat_decisions::movement_vcall;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, NiPoint3};
 
@@ -107,23 +109,6 @@ layout! {
         0x148 fLowMovementDelta: f32,
         /// `FailedCombatProcedures` (Xbox PDB): 0x3c bytes.
         0x14c FailedCombatProcedures: u32,
-    }
-}
-
-/// Calls vtable slot `slot` with `words` on the action procedure, when set.
-fn action_vcall(e: &mut Engine, this: Ptr<CombatController>, slot: u32, words: &[u32]) {
-    if !e.get(this, CombatController::pActionProcedure).is_null() {
-        let procedure = e.get(this, CombatController::pActionProcedure);
-        e.vcall(procedure.addr(), slot, words);
-    }
-}
-
-/// Calls vtable slot `slot` with `words` on the movement procedure, when
-/// set.
-fn movement_vcall(e: &mut Engine, this: Ptr<CombatController>, slot: u32, words: &[u32]) {
-    if !e.get(this, CombatController::pMovementProcedure).is_null() {
-        let procedure = e.get(this, CombatController::pMovementProcedure);
-        e.vcall(procedure.addr(), slot, words);
     }
 }
 

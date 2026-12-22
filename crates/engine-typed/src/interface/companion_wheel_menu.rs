@@ -294,7 +294,7 @@ fn follower_command(e: &mut Engine, this: Ptr<CompanionWheelMenu>, name: u32) {
 
 /// The companion's actor-value owner (`companion + 0xa4`, 0 for no companion).
 #[inline]
-fn values_of(companion: u32) -> u32 {
+pub(crate) fn values_of(companion: u32) -> u32 {
     if companion == 0 {
         0
     } else {

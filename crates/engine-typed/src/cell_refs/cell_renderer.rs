@@ -66,7 +66,7 @@ const WINDOW_OBJECT: u32 = 0x011d_ea0c;
 const MOVIE_PLAYER: u32 = 0x0126_fac4;
 
 /// The `int` value getter (`004503f0`).
-fn setting_value(e: &mut Engine, setting: u32) -> i32 {
+pub(crate) fn setting_value(e: &mut Engine, setting: u32) -> i32 {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_03f0,

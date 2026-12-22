@@ -1,3 +1,7 @@
+use crate::forms::combat_formulas::load;
+use crate::render::decal::blend_hint;
+use crate::render::decal::crossed;
+use crate::render::decal::main_pass_enum;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -114,11 +118,6 @@ fn last_pass(e: &Engine, this: u32) -> Ptr<RenderPass> {
     )
 }
 
-/// A float as the x87 loads it.
-fn load(e: &Engine, addr: u32) -> f64 {
-    x87_load32(e.mem.u32(addr))
-}
-
 /// The first pass of `list` gets the renderer's light in its first light slot when it has
 /// lights.
 fn refresh_first_light(e: &mut Engine, list: u32) {
@@ -128,129 +127,6 @@ fn refresh_first_light(e: &mut Engine, list: u32) {
         let lights = e.get(pass, RenderPass::ppSceneLights);
         e.mem.set_u32(lights, light);
     }
-}
-
-/// The exe's fade-distance crossing test (two pairs, every compare ordered): the
-/// limit is above the new distance and at most the old one, or at most the new one and
-/// above the old one.
-fn crossed(new: f64, old: f64, limit: f64) -> bool {
-    (limit > new && limit <= old) || (new >= limit && limit > old)
-}
-
-/// The accumulation hint from flags 0x1a and 0x1b (1 with 0x35, else 4 or 5), or `None`.
-fn blend_hint(e: &mut Engine, this: u32) -> Option<u8> {
-    if flag(e, this, 0x1a) {
-        Some(if flag(e, this, 0x35) { 1 } else { 4 })
-    } else if flag(e, this, 0x1b) {
-        Some(if flag(e, this, 0x35) { 1 } else { 5 })
-    } else {
-        None
-    }
-}
-
-/// The main pass enum of the rebuild (`None`: it keeps the 0 it was added with), by the
-/// flags the exe tests in its decision tree's order.
-#[allow(clippy::too_many_arguments)]
-fn main_pass_enum(
-    flag_12: bool,
-    specular: bool,
-    flag_1: bool,
-    flag_0b: bool,
-    flag_1c: bool,
-    flag_0a: bool,
-    has_b4: bool,
-    colours: bool,
-    shadowed: bool,
-) -> Option<u16> {
-    let pick = |yes: u16, no: u16| if shadowed { yes } else { no };
-    if flag_12 {
-        return Some(if specular {
-            pick(0x1ae, 0x190)
-        } else {
-            pick(0x19f, 0x181)
-        });
-    }
-    let value = match (specular, flag_1) {
-        (true, false) => {
-            if flag_0b {
-                match (colours, flag_1c) {
-                    (true, true) => pick(0x1b8, 0x19a),
-                    (true, false) => pick(0x1b7, 0x199),
-                    (false, true) => pick(0x1b0, 0x192),
-                    (false, false) => pick(0x1af, 0x191),
-                }
-            } else if flag_0a {
-                pick(0x1b1, 0x193)
-            } else if has_b4 {
-                if colours {
-                    pick(0x1b9, 0x19b)
-                } else {
-                    pick(0x1b3, 0x195)
-                }
-            } else if colours {
-                pick(0x1b5, 0x197)
-            } else {
-                pick(0x1ac, 0x18e)
-            }
-        }
-        (true, true) => {
-            if flag_0b {
-                return None;
-            } else if flag_0a {
-                pick(0x1b2, 0x194)
-            } else if has_b4 {
-                if colours {
-                    pick(0x1ba, 0x19c)
-                } else {
-                    pick(0x1b4, 0x196)
-                }
-            } else if colours {
-                pick(0x1b6, 0x198)
-            } else {
-                pick(0x1ad, 0x18f)
-            }
-        }
-        (false, false) => {
-            if flag_0b {
-                match (colours, flag_1c) {
-                    (true, true) => pick(0x1a9, 0x18b),
-                    (true, false) => pick(0x1a8, 0x18a),
-                    (false, true) => pick(0x1a1, 0x183),
-                    (false, false) => pick(0x1a0, 0x182),
-                }
-            } else if flag_0a {
-                pick(0x1a2, 0x184)
-            } else if has_b4 {
-                if colours {
-                    pick(0x1aa, 0x18c)
-                } else {
-                    pick(0x1a4, 0x186)
-                }
-            } else if colours {
-                pick(0x1a6, 0x188)
-            } else {
-                pick(0x19d, 0x17f)
-            }
-        }
-        (false, true) => {
-            if flag_0b {
-                return None;
-            } else if flag_0a {
-                pick(0x1a3, 0x185)
-            } else if has_b4 {
-                if colours {
-                    pick(0x1ab, 0x18d)
-                } else {
-                    pick(0x1a5, 0x187)
-                }
-            } else if colours {
-                pick(0x1a7, 0x189)
-            } else {
-                pick(0x19e, 0x180)
-            }
-        }
-    };
-    Some(value)
 }
 
 /// The light refresh for an unchanged pass state (the exe's three light iterators at

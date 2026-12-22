@@ -1,3 +1,7 @@
+use crate::interface::inventory_dialog::current_item;
+use crate::interface::inventory_dialog::me;
+use crate::interface::inventory_dialog::menu;
+use crate::interface::tutorialmenu::set_string;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -48,34 +52,8 @@ const TRAIT_STRING: i32 = 0xfc4;
 const ITEMS: u32 = 0x98;
 const CONTAINER: u32 = 0xc8;
 
-fn me(e: &Engine) -> u32 {
-    e.global::<u32>(CONTAINER_MENU)
-}
-
-fn menu(e: &Engine) -> Ptr<ContainerMenu> {
-    Ptr::new(me(e))
-}
-
-fn current_item(e: &Engine) -> u32 {
-    e.global::<u32>(CURRENT_ITEM)
-}
-
 fn tile_at(e: &Engine, object: u32, offset: u32) -> u32 {
     e.mem.u32(object.wrapping_add(offset))
-}
-
-fn set_string(e: &mut Engine, tile: u32, trait_id: i32, text: u32) {
-    typed_call!(
-        crate::dispatch::FAMILY,
-        0x00a0_1350,
-        crate::dispatch::tile::set_string(
-            e,
-            crate::word_as(tile),
-            crate::word_as(trait_id),
-            crate::word_as(text),
-            crate::word_as(true)
-        )
-    );
 }
 
 /// The type byte of the object of an item.

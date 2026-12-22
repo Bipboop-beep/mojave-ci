@@ -1,13 +1,9 @@
+use crate::interface::caravan_menu::word_at;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 const ISALNUM: u32 = 0x00ec_89e9;
 const TEXT_LINE_TOO_LONG: u32 = 0x0103_7620;
-
-/// Reads a word of a structure the exe addresses as `base + offset`.
-fn word_at(e: &Engine, base: u32, offset: u32) -> u32 {
-    e.mem.u32(base.wrapping_add(offset))
-}
 
 // Typed from 005af3f0
 /// `ScriptCompiler::GetNextLine`: the next line of a script without its comment and outer blanks. Gives the bytes it

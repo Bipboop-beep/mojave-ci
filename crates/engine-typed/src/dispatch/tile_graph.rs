@@ -752,7 +752,7 @@ fn leave_critical_section(e: &mut Engine, section: u32) {
     e.call(LEAVE_CRITICAL_SECTION, &args![section]);
 }
 
-fn allocate(e: &mut Engine, size: u32) -> Ptr {
+pub(crate) fn allocate(e: &mut Engine, size: u32) -> Ptr {
     e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).ptr()
 }
 

@@ -1037,7 +1037,7 @@ fn container_actor(e: &mut Engine) -> u32 {
     }
 }
 
-fn current_item(e: &Engine) -> u32 {
+pub(crate) fn current_item(e: &Engine) -> u32 {
     e.global::<u32>(CURRENT_ITEM)
 }
 
@@ -2020,11 +2020,11 @@ pub(super) fn mark_tile(e: &mut Engine, tile: u32, flag: u32) {
     );
 }
 
-fn me(e: &Engine) -> u32 {
+pub(crate) fn me(e: &Engine) -> u32 {
     e.global::<u32>(CONTAINER_MENU)
 }
 
-fn menu(e: &Engine) -> Ptr<ContainerMenu> {
+pub(crate) fn menu(e: &Engine) -> Ptr<ContainerMenu> {
     Ptr::new(me(e))
 }
 

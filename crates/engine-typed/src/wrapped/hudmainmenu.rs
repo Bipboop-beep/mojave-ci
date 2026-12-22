@@ -1,3 +1,11 @@
+use crate::interface::hud_main_menu::current_hud;
+use crate::interface::hud_main_menu::current_player;
+use crate::interface::hud_main_menu::hud_field;
+use crate::interface::hud_main_menu::hud_set_float;
+use crate::interface::hud_main_menu::hud_set_text;
+use crate::interface::hud_main_menu::hud_tile;
+use crate::interface::hud_main_menu::hud_trait;
+use crate::interface::hud_main_menu::x87_to_int;
 use engine_core::prelude::*;
 use engine_core::x87::{x87_quiet, x87_step, X87Step};
 
@@ -36,18 +44,6 @@ layout! {
         0x261 bObjectiveNameShowing: bool,
         0x274 fShake: f32,
     }
-}
-
-fn current_hud(e: &Engine) -> u32 {
-    e.mem.u32(0x011d_96c0)
-}
-
-fn current_player(e: &Engine) -> u32 {
-    e.mem.u32(0x011d_ea3c)
-}
-
-fn hud_field(e: &Engine, offset: u32) -> u32 {
-    e.mem.u32(current_hud(e) + offset)
 }
 
 fn set_hud_field(e: &mut Engine, offset: u32, value: u32) {
@@ -1564,61 +1560,6 @@ fn create_maximum_depth(e: &mut Engine, xml: u32, maximum_depth: f32) {
     if kind == first || second_match {
         hud_set_float(e, xml, 0xfad, x87_quiet(maximum_depth));
     }
-}
-
-fn hud_tile(e: &Engine, id: u32) -> u32 {
-    e.mem.u32(e.mem.u32(0x011d_96c0) + 0x28 + id * 4)
-}
-
-fn hud_trait(e: &mut Engine, hud_tile: u32, trait_id: u32, value: u32) {
-    typed_call!(
-        crate::dispatch::FAMILY,
-        0x0070_0320,
-        crate::dispatch::tile::set_int(
-            e,
-            crate::word_as(hud_tile),
-            crate::word_as(trait_id),
-            crate::word_as(value)
-        )
-    );
-}
-
-fn hud_set_float(e: &mut Engine, hud_tile: u32, trait_id: u32, value: f32) {
-    typed_call!(
-        crate::dispatch::FAMILY,
-        0x00a0_12d0,
-        crate::dispatch::tile::set_float(
-            e,
-            crate::word_as(hud_tile),
-            crate::word_as(trait_id),
-            crate::word_as(value),
-            crate::word_as(1_u32)
-        )
-    );
-}
-
-fn hud_set_text(e: &mut Engine, hud_tile: u32, text: u32) {
-    typed_call!(
-        crate::dispatch::FAMILY,
-        0x00a0_1350,
-        crate::dispatch::tile::set_string(
-            e,
-            crate::word_as(hud_tile),
-            crate::word_as(0xfc4_u32),
-            crate::word_as(text),
-            crate::word_as(1_u32)
-        )
-    );
-}
-
-fn x87_to_int(e: &mut Engine, value: f64) -> i32 {
-    typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_62c0,
-        crate::crt::math::ftol2_sse(e, value)
-    )
-    .into_ret()
-    .i32()
 }
 
 // Typed from 00772d10

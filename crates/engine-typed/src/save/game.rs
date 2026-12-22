@@ -183,7 +183,7 @@ fn new_and_construct(e: &mut Engine, size: u32, constructor: u32, extra: &[u32])
 }
 
 /// A temporary `BGSChangeFlags` holding `value`: `008c71b0(temp, value)`. Returns the word.
-fn change_flags(e: &mut Engine, value: u32) -> u32 {
+pub(crate) fn change_flags(e: &mut Engine, value: u32) -> u32 {
     e.with_stack(4, |e, temp| {
         typed_call!(
             crate::dispatch::FAMILY,

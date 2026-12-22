@@ -70,7 +70,7 @@ const FIVE_HUNDREDTHS: u32 = 0x0103_c7c8;
 
 /// The x87 condition bits `FCOM` leaves in `AH` (after `FNSTSW AX`) for `st0` compared with
 /// `st1`: C0 (0x01) for less, C3 (0x40) for equal, C3|C2|C0 (0x45) unordered, none for greater.
-fn fpu_compare(st0: f64, st1: f64) -> u8 {
+pub(crate) fn fpu_compare(st0: f64, st1: f64) -> u8 {
     if st0.is_nan() || st1.is_nan() {
         0x45
     } else if st0 < st1 {
@@ -83,26 +83,26 @@ fn fpu_compare(st0: f64, st1: f64) -> u8 {
 }
 
 /// The parity flag of `TEST AH,mask`: set when the masked byte has an even number of bits.
-fn parity_even(value: u8) -> bool {
+pub(crate) fn parity_even(value: u8) -> bool {
     value.count_ones() % 2 == 0
 }
 
 /// `FCOMP` against 0 then `TEST AH,0x41` / `JNZ`: the branch is skipped unless `value > 0`.
-fn above_zero(e: &Engine, value: f64) -> bool {
+pub(crate) fn above_zero(e: &Engine, value: f64) -> bool {
     fpu_compare(value, double_at(e, ZERO)) & 0x41 == 0
 }
 
 /// `FCOMP` against 0 then `TEST AH,0x41` / `JP`: taken (not skipped) when `value <= 0`.
-fn at_most_zero(e: &Engine, value: f64) -> bool {
+pub(crate) fn at_most_zero(e: &Engine, value: f64) -> bool {
     !parity_even(fpu_compare(value, double_at(e, ZERO)) & 0x41)
 }
 
-fn double_at(e: &Engine, address: u32) -> f64 {
+pub(crate) fn double_at(e: &Engine, address: u32) -> f64 {
     f64::from_bits(e.mem.u64(address))
 }
 
 /// The `float` value of the game setting `setting` (through `00403e20`), as its bits.
-fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
+pub(crate) fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
     let value = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
@@ -113,15 +113,15 @@ fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
     e.mem.u32(value)
 }
 
-fn field(e: &Engine, this: Ptr<HitData>, offset: u32) -> u32 {
+pub(crate) fn field(e: &Engine, this: Ptr<HitData>, offset: u32) -> u32 {
     e.mem.u32(this.addr().wrapping_add(offset))
 }
 
-fn set_field(e: &mut Engine, this: Ptr<HitData>, offset: u32, value: u32) {
+pub(crate) fn set_field(e: &mut Engine, this: Ptr<HitData>, offset: u32, value: u32) {
     e.mem.set_u32(this.addr().wrapping_add(offset), value);
 }
 
-fn set_flag(e: &mut Engine, this: Ptr<HitData>, mask: u32, value: u32) {
+pub(crate) fn set_flag(e: &mut Engine, this: Ptr<HitData>, mask: u32, value: u32) {
     typed_call!(
         crate::magic::FAMILY,
         0x0040_7e00,
@@ -135,7 +135,7 @@ fn set_flag(e: &mut Engine, this: Ptr<HitData>, mask: u32, value: u32) {
 }
 
 /// The weapon, or the default weapon (`011ca278`) when the hit has none.
-fn weapon_or_default(e: &Engine, this: Ptr<HitData>) -> u32 {
+pub(crate) fn weapon_or_default(e: &Engine, this: Ptr<HitData>) -> u32 {
     let weapon = e.get(this, HitData::pWeapon);
     if weapon != 0 {
         weapon
@@ -146,7 +146,7 @@ fn weapon_or_default(e: &Engine, this: Ptr<HitData>) -> u32 {
 
 /// The `1 + 0.05 * GetClampedActorFloatValue(player, 8)` factor of `ReduceDamage` (the player's
 /// `ActorValueOwner` at `+0xa4`), both steps stored as `float`s.
-fn player_factor(e: &mut Engine) -> u32 {
+pub(crate) fn player_factor(e: &mut Engine) -> u32 {
     let player = e.mem.u32(PLAYER);
     let value = x87_store32(
         typed_call!(
@@ -167,7 +167,7 @@ fn player_factor(e: &mut Engine) -> u32 {
 
 /// The target's actor value `index` through its `ActorValueOwner` (`+0xa4`) vtable slot `0xc`
 /// (`ST0`).
-fn target_actor_value(e: &mut Engine, target: u32, index: u32) -> f64 {
+pub(crate) fn target_actor_value(e: &mut Engine, target: u32, index: u32) -> f64 {
     e.vcall(target.wrapping_add(0xa4), 0xc, &args![index]).f64()
 }
 

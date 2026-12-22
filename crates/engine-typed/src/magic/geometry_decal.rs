@@ -1142,7 +1142,7 @@ fn reduce_body_part(mut part: u16) -> u16 {
 }
 
 /// The three words of a 12-byte point.
-fn copy_point(e: &mut Engine, from: u32, to: u32) {
+pub(crate) fn copy_point(e: &mut Engine, from: u32, to: u32) {
     for i in 0..3 {
         let word = e.mem.u32(from + 4 * i);
         e.mem.set_u32(to + 4 * i, word);

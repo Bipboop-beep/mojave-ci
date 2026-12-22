@@ -1,4 +1,5 @@
 use super::inventorychanges::list_item;
+use crate::interface::item_mod_menu::mod_item;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -26,10 +27,6 @@ fn first_extra_list(e: &mut Engine, item: u32) -> u32 {
     }
     let list = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
     list_item(e, list)
-}
-
-fn mod_item(e: &Engine) -> u32 {
-    e.global::<u32>(MOD_ITEM)
 }
 
 // Typed from 007838a0

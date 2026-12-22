@@ -323,7 +323,7 @@ const WAITING_FOR_LIP_FILE: u32 = 0x98;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 
-fn action_vcall(e: &mut Engine, this: Ptr<CombatController>, slot: u32, words: &[u32]) {
+pub(crate) fn action_vcall(e: &mut Engine, this: Ptr<CombatController>, slot: u32, words: &[u32]) {
     if !e.get(this, CombatController::pActionProcedure).is_null() {
         let procedure = e.get(this, CombatController::pActionProcedure);
         e.vcall(procedure.addr(), slot, words);
@@ -1184,7 +1184,12 @@ fn logging(e: &mut Engine) -> bool {
     e.mem.u8(value) != 0
 }
 
-fn movement_vcall(e: &mut Engine, this: Ptr<CombatController>, slot: u32, words: &[u32]) {
+pub(crate) fn movement_vcall(
+    e: &mut Engine,
+    this: Ptr<CombatController>,
+    slot: u32,
+    words: &[u32],
+) {
     if !e.get(this, CombatController::pMovementProcedure).is_null() {
         let procedure = e.get(this, CombatController::pMovementProcedure);
         e.vcall(procedure.addr(), slot, words);

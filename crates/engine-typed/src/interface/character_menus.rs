@@ -2512,7 +2512,7 @@ pub(crate) fn node_item(e: &mut Engine, node: u32) -> u32 {
     e.mem.u32(slot)
 }
 
-fn option_list(e: &Engine, base: u32, index: u32) -> u32 {
+pub(crate) fn option_list(e: &Engine, base: u32, index: u32) -> u32 {
     e.mem
         .u32(base.wrapping_add(0x28).wrapping_add(index.wrapping_mul(4)))
 }

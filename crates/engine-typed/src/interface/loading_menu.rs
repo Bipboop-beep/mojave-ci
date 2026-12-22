@@ -317,7 +317,7 @@ fn now(e: &mut Engine) -> u32 {
 }
 
 /// Whether bit `bit` of the state word is set (`00458110`).
-fn flag(e: &mut Engine, this: Ptr<LoadingMenu>, bit: u32) -> bool {
+pub(crate) fn flag(e: &mut Engine, this: Ptr<LoadingMenu>, bit: u32) -> bool {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_8110,
@@ -460,7 +460,7 @@ fn xui_is_up(e: &mut Engine) -> bool {
     .bool()
 }
 
-fn overlay_active(e: &mut Engine) -> bool {
+pub(crate) fn overlay_active(e: &mut Engine) -> bool {
     let owner = e.mem.u32(OVERLAY_OWNER);
     typed_call!(
         crate::forms::FAMILY,

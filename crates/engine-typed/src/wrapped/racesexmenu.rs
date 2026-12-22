@@ -1,3 +1,5 @@
+use crate::interface::character_menus::option_list;
+use crate::interface::character_menus::word_at_four;
 use engine_core::prelude::*;
 use engine_core::x87::{x87_quiet, x87_step};
 
@@ -228,19 +230,6 @@ const LIST_CAPTION_SETTINGS: [u32; 16] = [
 /// The float at `address`, copied through the x87 stack.
 fn x87_copy_f32(e: &Engine, address: u32) -> f32 {
     x87_quiet(f32::from_bits(e.global::<u32>(address)))
-}
-
-/// The word at `+4` of `object` (`00726070`: the id of an option, the next
-/// node of a list node).
-fn word_at_four(e: &mut Engine, object: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, object))
-}
-
-/// `pOptionListsA[index]` of the menu at `base` (the index comes from the
-/// game, so the address arithmetic wraps).
-fn option_list(e: &Engine, base: u32, index: u32) -> u32 {
-    e.mem
-        .u32(base.wrapping_add(0x28).wrapping_add(index.wrapping_mul(4)))
 }
 
 /// Adds the list at `sub_slot` as a sub list of the list at `list_slot`

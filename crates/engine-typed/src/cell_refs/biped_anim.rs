@@ -328,7 +328,7 @@ fn requester_npc(e: &mut Engine, requester: Ptr) -> Ptr {
 }
 
 /// `PlayerCharacter::GetBiped(first)`.
-fn player_biped(e: &mut Engine, first: u8) -> u32 {
+pub(crate) fn player_biped(e: &mut Engine, first: u8) -> u32 {
     let player = e.global::<u32>(PLAYER);
     typed_call!(
         crate::ai::FAMILY,

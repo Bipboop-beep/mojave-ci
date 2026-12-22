@@ -8,6 +8,7 @@ use super::{
     unplaced_members::{self, item},
     FAMILY,
 };
+use crate::ai::actor_dialogue::setting_bits;
 use crate::{ai, ai_queries, cell_refs, dispatch, game_update, save};
 use engine_core::prelude::*;
 use engine_core::typed::leaf;
@@ -464,14 +465,6 @@ fn place_link(e: &mut Engine, data: u32, target: u32, door: u32, placement: &Pla
         );
         set_rotation(e, data, set);
     });
-}
-fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
-    let at = typed_call!(
-        game_update::FAMILY,
-        0x0040_3e20,
-        game_update::readers::setting_float(e, setting)
-    );
-    e.mem.u32(at)
 }
 // Typed from 00519810
 pub fn link_doors(e: &mut Engine, first: u32, second: u32) {

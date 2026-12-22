@@ -1,3 +1,5 @@
+use crate::forms::impact_records::weapon_data;
+use crate::forms::weapon::current_ammo;
 use engine_core::prelude::*;
 use engine_core::x87::{fistp_chop, x87_step};
 
@@ -139,10 +141,6 @@ layout! {
 
 pub(crate) const AMMO_FORM: u32 = 0xA4;
 
-/// The `OBJ_WEAP` DATA block of a weapon.
-pub(crate) fn weapon_data(this: Ptr<TesObjectWeap>) -> Ptr<ObjWeap> {
-    this.at(TesObjectWeap::data)
-}
 /// `TypeDescriptor`s of `TESBoundObject` and `TESAmmo`.
 const TYPE_TES_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_TES_AMMO: u32 = 0x0118_40c4;
@@ -194,13 +192,6 @@ pub fn tes_object_weap_get_current_ammo(
     )
     .into_ret()
     .u32()
-}
-
-/// [`tes_object_weap_get_current_ammo`] through its address, as the exe's `CALL 0x525980`, so a
-/// wrap of the function sees this file's calls too (JIP LN NVSE's InitRockItLauncher jumps from
-/// its entry).
-fn current_ammo(e: &mut Engine, this: Ptr<TesObjectWeap>, actor: Ptr) -> u32 {
-    e.call(0x0052_5980, &args![this, actor]).u32()
 }
 
 // Typed from 00525b20

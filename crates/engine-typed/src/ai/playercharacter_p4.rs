@@ -154,7 +154,7 @@ image! {
 // Helpers
 
 /// The count of a `BSSimpleArray`.
-fn array_count(e: &mut Engine, array: u32) -> u32 {
+pub(crate) fn array_count(e: &mut Engine, array: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array))
 }
 

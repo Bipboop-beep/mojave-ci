@@ -1,4 +1,5 @@
 use super::bsfacegenmanager::pointer_get;
+use crate::ai::playercharacter_p4::array_count;
 use engine_core::prelude::*;
 use engine_core::types::NiPoint3;
 
@@ -67,10 +68,6 @@ fn set_word(e: &mut Engine, this: Ptr<PathingLocation>, offset: u32, value: u32)
 /// The address of the position inside the location.
 fn position(this: Ptr<PathingLocation>) -> u32 {
     this.addr() + LOCATION
-}
-
-fn array_count(e: &mut Engine, array: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array))
 }
 
 /// The pointer stored at `index` of the array of navmesh infos at `array`.

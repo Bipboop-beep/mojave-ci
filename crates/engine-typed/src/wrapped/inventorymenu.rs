@@ -1,4 +1,5 @@
 use super::inventorychanges::list_item;
+use crate::interface::tutorialmenu::set_trait_from_int;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -15,7 +16,7 @@ layout! {
 /// `InventoryMenu::pMe` (Xbox PDB static): the menu singleton.
 const INVENTORY_MENU: u32 = 0x011d_9ea4;
 /// `InventoryMenu::pCurrItem` (Xbox PDB static): the selected item.
-const CURRENT_ITEM: u32 = 0x011d_9ea8;
+const CURRENT_INVENTORY_ITEM: u32 = 0x011d_9ea8;
 /// The trait id of `_KeyringOpen`.
 const KEYRING_OPEN_TRAIT: u32 = 0x011d_9eb8;
 /// The trait id of `_EquippableItem`.
@@ -43,24 +44,11 @@ fn me(e: &Engine) -> u32 {
 }
 
 fn current_item(e: &Engine) -> u32 {
-    e.global::<u32>(CURRENT_ITEM)
+    e.global::<u32>(CURRENT_INVENTORY_ITEM)
 }
 
 fn tile_at(e: &Engine, menu: u32, offset: u32) -> u32 {
     e.mem.u32(menu.wrapping_add(offset))
-}
-
-fn set_trait_from_int(e: &mut Engine, tile: u32, trait_id: i32, value: i32) {
-    typed_call!(
-        crate::dispatch::FAMILY,
-        0x0070_0320,
-        crate::dispatch::tile::set_int(
-            e,
-            crate::word_as(tile),
-            crate::word_as(trait_id),
-            crate::word_as(value)
-        )
-    );
 }
 
 /// The type byte of the selected item's object.

@@ -107,7 +107,7 @@ fn at(base: u32, offset: u32) -> u32 {
 }
 
 /// `FLD dword`: a float in memory as the x87 loads it (a signalling NaN quieted).
-fn load(e: &Engine, addr: u32) -> f64 {
+pub(crate) fn load(e: &Engine, addr: u32) -> f64 {
     x87_load32(e.mem.u32(addr))
 }
 
