@@ -98,6 +98,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, Once, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
+mod vary;
+pub use vary::Change;
+
 /// The words tried for an integer or pointer-sized argument, the plainest first.
 pub const WORD_VALUES: &[u32] = &[
     1,
@@ -436,6 +439,8 @@ pub struct Diff {
     float_sweep: usize,
     float_ulps: Option<u32>,
     float_abs: Option<f32>,
+    /// [`Diff::varied`].
+    varied: Option<usize>,
 }
 
 impl Diff {
@@ -463,6 +468,7 @@ impl Diff {
             float_sweep: 0,
             float_ulps: None,
             float_abs: None,
+            varied: None,
         }
     }
 
@@ -756,6 +762,10 @@ impl Diff {
                 self.run_case(&case, word, &watched, &applied, &mut report);
             }
         }
+        let varied = self.varied.unwrap_or_else(vary::by_default);
+        if varied > 0 && report.found == 0 {
+            self.vary(varied, &watched, &applied, &mut report);
+        }
         report
     }
 
@@ -794,8 +804,14 @@ impl Diff {
         applied: &OnceCell<Applied>,
         report: &mut Report,
     ) {
-        let translation = self.side(case, word, watched, applied, Branch::Translation);
-        let typed = self.side(case, word, watched, applied, Branch::ByAddress);
+        let changes = report.changes.clone();
+        let side = |branch| self.side(case, word, watched, applied, branch, &changes);
+        let translation = side(Branch::Translation);
+        if !changes.is_empty() && translation.stop.is_some() {
+            // Another control word can take a varied world's run to memory the world does not have.
+            return;
+        }
+        let typed = side(Branch::ByAddress);
         assert_eq!(
             translation.words, typed.words,
             "the setup gave the two engines different call words: it must do the same on both"
@@ -864,7 +880,7 @@ impl Diff {
                 report.direct_skipped += 1;
                 return;
             }
-            let direct = self.side(case, word, watched, applied, Branch::Direct);
+            let direct = side(Branch::Direct);
             same_registered(watched, &translation, &direct);
             report.direct_calls += direct.calls.iter().filter(|c| c.direct).count();
             for addr in direct.engine.typed.unnamed.take() {
@@ -976,6 +992,7 @@ impl Diff {
         watched: &Watched,
         applied: &OnceCell<Applied>,
         branch: Branch,
+        changes: &[Change],
     ) -> Side {
         let watch = RunWatch::start(format!(
             "test {}: Diff of {:08x}, {branch:?} run of case {case:?} under control word {word:04x} \
@@ -1005,10 +1022,13 @@ impl Diff {
             );
             before
         });
-        let words = match &self.setup {
+        let mut words = match &self.setup {
             Some(setup) => setup(&mut e, case),
             None => case.words(),
         };
+        for change in changes {
+            change.make(&mut e, &mut words);
+        }
         // A setup that put another engine in `e`'s place left no log: every watched address is
         // looked at again.
         let changed = e.typed.registered_log.take();
@@ -1089,6 +1109,9 @@ impl Diff {
                 harness_panicked: false,
             })
         });
+        if !changes.is_empty() || vary::searching() {
+            e.mem.limit_work(vary::work(branch));
+        }
         x87::set_control_word(word);
         let result = catch_unwind(AssertUnwindSafe(|| e.call(self.addr, &words)));
         let control_word = x87::control_word();
@@ -2559,6 +2582,8 @@ pub struct Difference {
     pub case: Case,
     pub control_word: u16,
     pub branch: Branch,
+    /// What of the test's world was changed ([`Diff::varied`]).
+    pub changes: Vec<Change>,
     pub what: Found,
 }
 
@@ -2566,8 +2591,9 @@ impl fmt::Display for Difference {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "case {:?}, control word {:04x}{}: ",
+            "case {:?}{}, control word {:04x}{}: ",
             self.case.0,
+            vary::shown(&self.changes),
             self.control_word,
             if self.branch == Branch::Direct {
                 ", direct branch against by address"
@@ -2695,6 +2721,10 @@ pub struct Report {
     pub abs_tolerated: usize,
     /// The largest distance in value among those.
     pub largest_abs: f64,
+    /// The worlds [`Diff::varied`] compared beside the test's own.
+    pub varied: usize,
+    /// What the run being compared changed.
+    changes: Vec<Change>,
 }
 
 impl Report {
@@ -2705,6 +2735,7 @@ impl Report {
                 case: case.clone(),
                 control_word: word,
                 branch,
+                changes: self.changes.clone(),
                 what,
             });
         }

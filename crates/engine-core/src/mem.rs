@@ -797,6 +797,31 @@ impl StoreLog {
     }
 }
 
+/// One load or store of a run under [`Mem::limit_work`].
+#[cfg(any(test, feature = "test-support"))]
+#[derive(Clone, Copy, Debug)]
+pub struct Access {
+    pub at: u32,
+    pub bytes: u8,
+    pub store: bool,
+    /// What a load read, 0 for a store.
+    pub value: u64,
+}
+
+#[cfg(any(test, feature = "test-support"))]
+thread_local! {
+    static ACCESSES: std::cell::RefCell<Option<Vec<Access>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Runs `run` and answers with what this thread loaded and stored under [`Mem::limit_work`] meanwhile.
+#[cfg(any(test, feature = "test-support"))]
+pub fn accesses_of<T>(run: impl FnOnce() -> T) -> (T, Vec<Access>) {
+    ACCESSES.with(|log| *log.borrow_mut() = Some(Vec::new()));
+    let done = run();
+    let log = ACCESSES.with(|log| log.borrow_mut().take());
+    (done, log.unwrap_or_default())
+}
+
 pub struct Mem {
     /// The guest space: one block of host address space, guest address `a` at host address
     /// `base + a`, and just below `base`, in the same block, the table of mapped pages ([`Space`],
@@ -3006,7 +3031,7 @@ impl Mem {
         debug_assert!(N <= 8);
         #[cfg(any(test, feature = "test-support"))]
         if self.work_left.is_some() {
-            self.count_work();
+            self.count_work(a, N, false);
         }
         let p = self.host_at(a);
         if self.fast_at(a) {
@@ -3026,11 +3051,29 @@ impl Mem {
 
     #[cfg(any(test, feature = "test-support"))]
     #[cold]
-    fn count_work(&self) {
+    fn count_work(&self, at: u32, bytes: usize, store: bool) {
         let Some(left) = &self.work_left else { return };
         let before = left.load(std::sync::atomic::Ordering::Relaxed);
         assert!(before > 0, "work limit reached");
         left.store(before - 1, std::sync::atomic::Ordering::Relaxed);
+        ACCESSES.with(|log| {
+            let Some(log) = &mut *log.borrow_mut() else {
+                return;
+            };
+            let mut value = 0;
+            if !store && self.in_one_mapped_page(at, bytes) {
+                for k in (0..bytes).rev() {
+                    // SAFETY: one of `bytes` mapped bytes of one page.
+                    value = value << 8 | u64::from(unsafe { *self.host_at(at).add(k) });
+                }
+            }
+            log.push(Access {
+                at,
+                bytes: bytes as u8,
+                store,
+                value,
+            });
+        });
     }
 
     /// The word at `a` when [`Mem::u32`] reads it without [`Mem::read`] (its page and the next
@@ -3087,7 +3130,7 @@ impl Mem {
     fn store<const N: usize>(&self, a: u32, b: [u8; N]) {
         #[cfg(any(test, feature = "test-support"))]
         if self.work_left.is_some() {
-            self.count_work();
+            self.count_work(a, N, true);
         }
         // One test for both diagnostics (the write watch, the block check's store mode), so a
         // normal run pays a single predictable branch per store.
