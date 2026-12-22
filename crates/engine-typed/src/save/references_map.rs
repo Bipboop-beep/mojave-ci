@@ -138,6 +138,7 @@ pub fn new_references_map(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 /// `NiTMapBase::RemoveAll` (`00438af0`, `thiscall`, one body for every map).
+
 /// The body of the three base destructors. The table is read after the map is emptied, as the exe
 /// reads it.
 fn destroy_bucket_table(e: &mut Engine, this: Ptr, vtable: u32) {

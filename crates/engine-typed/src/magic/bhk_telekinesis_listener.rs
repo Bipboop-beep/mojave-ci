@@ -37,6 +37,7 @@ const HKP_ENTITY_ACTIVATION_LISTENER_TYPE: u32 = 0x0119_d900;
 /// `bhkTelekinesisListener`'s RTTI type descriptor (`.?AVbhkTelekinesisListener@@`).
 const BHK_TELEKINESIS_LISTENER_TYPE: u32 = 0x011a_0eac;
 /// `00626cb0` (thiscall on the body: the filter word; unnamed).
+
 // Typed from 00807a10
 pub fn bhk_telekinesis_listener_finish(
     e: &mut Engine,

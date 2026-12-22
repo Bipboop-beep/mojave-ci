@@ -28,6 +28,7 @@ const FLOAT_VECTOR_TIDY: u32 = 0x0065_f240;
 /// The float vector's own helpers used by its copy constructor: the proxy construction
 /// (`0065dc90`, `thiscall`, `RET 4`), the reserve (`0044a240`, `RET 4`) and the copy of words
 /// (`00b24960`: two iterators as proxy and address, the destination, the allocator).
+
 /// The capacity, in elements, of the `std::vector` at `vector` whose elements are `size` bytes:
 /// zero without storage, else `(end - first) / size` as the compiler's signed `IDIV`.
 fn vector_capacity(e: &Engine, vector: u32, size: i32) -> u32 {
