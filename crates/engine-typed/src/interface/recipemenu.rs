@@ -820,7 +820,8 @@ fn me(e: &Engine) -> u32 {
 
 /// `pTiles[index]` of the open menu, read the way the code reads it.
 fn me_tile(e: &Engine, offset: u32) -> u32 {
-    e.mem.u32(me(e).wrapping_add(offset))
+    let menu = e.global::<u32>(RECIPE_MENU);
+    e.mem.u32(menu.wrapping_add(offset))
 }
 
 /// The open menu's crafter when it is one the code accepts (vtable +0x100 true), else 0.

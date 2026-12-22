@@ -3,7 +3,7 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// The menu's tiles.
-const TILES: u32 = 0x28;
+const MENU_TILES: u32 = 0x28;
 const TRAIT_SELECT_MENU_CLASS: u32 = 0x434;
 const SELECTED: u32 = 0x78;
 const CHECKED: u32 = 0x7c;
@@ -24,7 +24,7 @@ const CHECKMARK_64: u32 = 0x0101_e6ec;
 fn tile_at(e: &Engine, this: Ptr, index: u32) -> u32 {
     e.mem.u32(
         this.addr()
-            .wrapping_add(TILES)
+            .wrapping_add(MENU_TILES)
             .wrapping_add(index.wrapping_mul(4)),
     )
 }

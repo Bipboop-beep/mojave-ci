@@ -300,8 +300,6 @@ struct World {
     list: u32,
     root: u32,
     vt: u32,
-    /// A map its derived destructors emptied, under `NiTMapBase`'s vtable, for that class's own
-    /// destructor (its item slots are `_purecall`).
 }
 
 fn globals(e: &mut Engine) {
@@ -754,4 +752,3 @@ fn string_template_map_destruct() {
 fn string_map(w: &World, _: &Case) -> Vec<u32> {
     vec![w.manager]
 }
-
