@@ -402,7 +402,8 @@ fn fclose() {
     Diff::new(entry!(0x00ec_9907, wrapped_crt::fclose(Ptr) -> i32))
         .io()
         .inputs(&[
-            Input::Of(&[0x0a, 0x1, 0x80, 0, 0x40, 0x4a, 0xc001, 0x4000]),
+            // 0xc040: a string's stream whose flags have bits in the second byte, which are cleared too.
+            Input::Of(&[0x0a, 0x1, 0x80, 0, 0x40, 0x4a, 0xc040, 0xc001, 0x4000]),
             Input::Of(&[0, 0xffff_ffff, 1]),
             Input::Of(&[STREAM, IOB_MIDDLE, 0]),
         ])
