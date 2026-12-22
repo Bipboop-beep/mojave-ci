@@ -2,6 +2,7 @@ use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 
 const LAST_LANE: u32 = 0x0101_1d78;
 

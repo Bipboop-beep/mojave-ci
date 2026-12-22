@@ -256,7 +256,7 @@ pub fn to_rotation(e: &mut Engine, this: Ptr, matrix: Ptr) {
     let two = f64::from_bits(e.global::<u64>(TWO));
     let load = |e: &Engine, at: u32| f32::from_bits(e.mem.u32(at));
     let (w, x, y, z) = (load(e, q), load(e, q + 4), load(e, q + 8), load(e, q + 0xc));
-    let double = |v: f32| to_float(f64::from(v) * two);
+    let double = |v: f32| (x87_step(f64::from(v)) * two).single();
     let (x2, y2, z2) = (double(x), double(y), double(z));
     let product = |a: f32, b: f32| to_float(f64::from(a) * f64::from(b));
     let (wx, wy, wz) = (product(x2, w), product(y2, w), product(z2, w));

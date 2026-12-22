@@ -739,8 +739,9 @@ pub fn movement_pass(e: &mut Engine, _this: Ptr, time: f32, flag: u8, level: u32
                         0x0082_5c00,
                         crate::scene::frame::word_at_14(e, crate::word_as(FRAME_TIMER))
                     );
-                    let now = f64::from(milliseconds)
-                        / f64::from_bits(e.mem.u64(MILLISECONDS_PER_SECOND));
+                    let now = (x87_step(f64::from(milliseconds))
+                        / f64::from_bits(e.mem.u64(MILLISECONDS_PER_SECOND)))
+                    .value();
                     // `008d8520` in place here and below: the actor's word at +0x68.
                     let process = e.mem.u32(object.wrapping_add(0x68));
                     let last = typed_call!(
@@ -748,7 +749,7 @@ pub fn movement_pass(e: &mut Engine, _this: Ptr, time: f32, flag: u8, level: u32
                         0x007d_f1f0,
                         process::levels::hour_last_processed(e, Ptr::new(process))
                     );
-                    time = stored(now - f64::from(last));
+                    time = stored((x87_step(now) - f64::from(last)).value());
                 }
                 // `FLD`/`FSTP` of the time onto the stack (0096dc11): a signalling NaN quieted.
                 // The actors' own step (`00886cb0`) as a typed call when the slot holds it.
@@ -2212,7 +2213,7 @@ fn advance_actor_for_fast_travel(e: &mut Engine, actor: u32) {
     let mut elapsed = stored((x87_step(f64::from(hour)) - f64::from(last)).value());
     if last > hour {
         let day = f64::from_bits(e.mem.u64(HOURS_PER_DAY));
-        elapsed = stored((f64::from(hour) + day) - f64::from(last));
+        elapsed = stored(((x87_step(f64::from(hour)) + day) - f64::from(last)).value());
     }
     let small = f64::from_bits(e.mem.u64(SMALL_TIME));
     let mut has_follow_package = false;

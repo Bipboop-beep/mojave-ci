@@ -1947,7 +1947,11 @@ pub fn bhk_character_controller_apply_pitch_and_roll(
             let c = x87_quiet(x87_quiet(e.call(X87_FIRST_TRIG, &args![angle]).f32()));
             let s = x87_quiet(x87_quiet(e.call(X87_SECOND_TRIG, &args![angle]).f32()));
             store4(e, at(0x20), [one, zero, zero, zero]);
-            store4(e, at(0x30), [zero, c, negative_zero - s, zero]);
+            store4(
+                e,
+                at(0x30),
+                [zero, c, (x87_step(negative_zero) - s).value(), zero],
+            );
             store4(e, at(0x40), [zero, s, c, zero]);
             e.call(MATRIX3_MUL, &args![at(0x50), at(0x20)]);
         }
@@ -1958,7 +1962,11 @@ pub fn bhk_character_controller_apply_pitch_and_roll(
             let s = x87_quiet(x87_quiet(e.call(X87_SECOND_TRIG, &args![angle]).f32()));
             store4(e, at(0x20), [c, zero, s, zero]);
             store4(e, at(0x30), [zero, one, zero, zero]);
-            store4(e, at(0x40), [negative_zero - s, zero, c, zero]);
+            store4(
+                e,
+                at(0x40),
+                [(x87_step(negative_zero) - s).value(), zero, c, zero],
+            );
             e.call(MATRIX3_MUL, &args![at(0x50), at(0x20)]);
         }
         if phantom != 0 {
@@ -2548,7 +2556,11 @@ pub fn bhk_character_controller_object_interaction_callback(
                     let three: f32 = e.global(FLOAT_THREE);
                     let half: f32 = e.global(FLOAT_HALF);
                     let inverse = inverse_length(sum_of_squares3(velocity), zero, half, three);
-                    store4(e, impulse, velocity.map(|v| inverse * v * force));
+                    store4(
+                        e,
+                        impulse,
+                        velocity.map(|v| (x87_step(inverse) * v * force).value()),
+                    );
                 }
             });
         }
@@ -2674,7 +2686,7 @@ pub fn bhk_character_controller_character_interaction_callback(
         let unit = forward.map(|v| inverse * v);
         let products = [0, 1, 2, 3].map(|lane| unit[lane] * offset[lane]);
         let along = x87_quiet(products[2] + (products[1] + products[0]));
-        let projection = unit.map(|v| along * v);
+        let projection = unit.map(|v| (x87_step(along) * v).value());
         let distance = sum_of_squares3(projection).sqrt();
         let half_double: f64 = e.global(HALF);
         let decay: f64 = e.global(ROT_MOD_DECAY);

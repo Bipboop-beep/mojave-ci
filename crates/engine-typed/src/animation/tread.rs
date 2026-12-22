@@ -2,6 +2,7 @@
 
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
+use engine_core::x87::x87_step;
 use engine_core::{args, Engine};
 
 const VTABLE: u32 = 0x0109_7904;
@@ -100,9 +101,9 @@ pub fn store_single(e: &mut Engine, this: Ptr, time: f32, target: Ptr, value: Pt
     if sum > 1.0 || sum < 0.0 {
         let unit = f64::from_bits(e.mem.u64(0x0101_2070));
         let wrapped = if sum > 1.0 {
-            f64::from(sum) - unit
+            (x87_step(f64::from(sum)) - unit).value()
         } else {
-            f64::from(sum) + unit
+            (x87_step(f64::from(sum)) + unit).value()
         };
         e.mem.set_f32(position, crate::native::to_float(wrapped));
     }

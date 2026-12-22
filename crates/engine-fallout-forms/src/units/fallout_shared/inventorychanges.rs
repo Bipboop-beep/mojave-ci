@@ -1471,7 +1471,7 @@ pub fn fn_004bd510(e: &mut Engine, value: f32, step: f32) -> f32 {
     let half: f64 = e.global(HALF_DOUBLE);
     // `fcomp`; the carry is only left out when the fraction is below 0.5.
     let carry = if fraction < half { 0 } else { 1 };
-    let rounded = float_to_int(e, quotient as f64) + carry;
+    let rounded = (x87_step(float_to_int(e, quotient as f64)) + carry).value();
     (rounded as f64 * step as f64) as f32
 }
 

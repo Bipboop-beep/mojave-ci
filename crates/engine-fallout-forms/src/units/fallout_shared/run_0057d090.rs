@@ -964,8 +964,8 @@ fn interpolate_chance(e: &mut Engine, ebp: u32, row: i32, col: i32, u: f32, v: f
         };
     }
     let (u, v) = (u as f64, v as f64);
-    let top = (1.0 - u) * h00 as f64 + h10 as f64 * u;
-    let bottom = (1.0 - u) * h01 as f64 + h11 as f64 * u;
+    let top = ((x87_step(1.0) - u) * h00 as f64 + x87_step(h10 as f64) * u).value();
+    let bottom = ((x87_step(1.0) - u) * h01 as f64 + x87_step(h11 as f64) * u).value();
     (top * (1.0 - v) + bottom * v) as f32
 }
 

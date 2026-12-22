@@ -5,6 +5,7 @@ use crate::havok::caching_shape_phantom::profile_record;
 use crate::havok::capsule_shape::inverse_length;
 use crate::havok::hkp_capsule_shape::interpolate;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 const PROFILE_BEGIN_CYLINDER: u32 = 0x010d_0f70;
 
 const PROFILE_END: u32 = 0x010c_41f8;

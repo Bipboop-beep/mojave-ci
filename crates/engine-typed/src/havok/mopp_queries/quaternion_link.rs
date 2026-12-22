@@ -113,7 +113,9 @@ pub fn pack_32_writes_the_sign_bits_alone_when_xyz_are_zero(e: &mut Engine, quat
     let half_double = e.mem.f64(HALF_DOUBLE);
     let radius_steps = e.mem.f64(POLAR_RADIUS_STEPS_DOUBLE);
     let doubled = rounded(angle + angle);
-    let radius = rounded(rounded(rounded(doubled / angle_unit) * radius_steps) + half_double);
+    let radius = rounded(
+        rounded(rounded((x87_step(doubled) / angle_unit).value()) * radius_steps) + half_double,
+    );
     let first = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,radius); registers radius).i32();
     let y = x87_quiet(normalized[1]);
     let x = x87_quiet(normalized[0]);
@@ -206,8 +208,8 @@ pub fn unpack_32_builds_the_polar_form_and_applies_the_signs(
     let k = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,root); registers root).i32();
     let k_float = f64::from(k as f32);
     let t = rounded((x87_step(k_float) / e.mem.f64(POLAR_RADIUS_STEPS_DOUBLE)).value());
-    let half_t = rounded(t * e.mem.f64(HALF_DOUBLE));
-    let half_t_pi = rounded(half_t * e.mem.f64(ANGLE_UNIT_DOUBLE));
+    let half_t = rounded((x87_step(t) * e.mem.f64(HALF_DOUBLE)).value());
+    let half_t_pi = rounded((x87_step(half_t) * e.mem.f64(ANGLE_UNIT_DOUBLE)).value());
     let a_bits = store_float(half_t_pi);
     let two_k_bits = store_float(rounded((x87_step(k_float) + k_float).value()));
     let two_k = x87_load32(two_k_bits);
@@ -219,8 +221,10 @@ pub fn unpack_32_builds_the_polar_form_and_applies_the_signs(
                 .to_ne_bytes(),
         );
         let ratio = rounded((x87_step(f64::from(difference)) / two_k).value());
-        let half_ratio = rounded(e.mem.f64(HALF_DOUBLE) * ratio);
-        store_float(rounded(e.mem.f64(ANGLE_UNIT_DOUBLE) * half_ratio))
+        let half_ratio = rounded((x87_step(e.mem.f64(HALF_DOUBLE)) * ratio).value());
+        store_float(rounded(
+            (x87_step(e.mem.f64(ANGLE_UNIT_DOUBLE)) * half_ratio).value(),
+        ))
     };
     let w = x87_load32(w_bits);
     let remainder = float_round_trip(rounded(1.0 - rounded((x87_step(w) * w).value())));

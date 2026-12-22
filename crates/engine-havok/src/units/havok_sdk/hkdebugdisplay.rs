@@ -1126,7 +1126,7 @@ pub fn fn_00c998b0(
                 QUATERNION_SET_MUL,
                 &args![rotation_at, root + 0x10, bone + 0x10],
             );
-            let length = x87_quiet(length * scale);
+            let length = x87_quiet((x87_step(length) * scale).value());
             let rotation = load_vec(e, rotation_at);
             for (axis, axis_colour) in BONE_AXIS_COLOURS.into_iter().enumerate() {
                 let mut direction = [zero; 4];

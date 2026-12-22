@@ -1749,7 +1749,7 @@ pub fn player_character_get_permanent_actor_float_value(
         let modifier = e.with_stack(FRAME_BYTES, |e, flag| {
             e.vcall(player, SLOT, &args![actor_value, flag]).f64()
         });
-        let sum = modifier + skill;
+        let sum = (x87_step(modifier) + skill).value();
         let base = e.vcall(this.addr(), SLOT_2, &args![actor_value]).f64();
         (x87_step(base) + sum).single()
     } else {

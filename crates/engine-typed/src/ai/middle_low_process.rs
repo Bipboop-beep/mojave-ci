@@ -504,7 +504,7 @@ pub fn process_combat_one_hour(e: &mut Engine, this: Ptr, actor: u32, _unused: u
         if float_precision() {
             f64::from(f32::narrow(value) * f32::narrow(factor))
         } else {
-            value * factor
+            (x87_step(value) * factor).value()
         }
     });
     let mut target = 0u32;
@@ -1275,7 +1275,7 @@ fn update_reach_object(e: &mut Engine, process: u32, actor: u32, package: u32) {
     let half = if float_precision() {
         f64::from(f32::load(reach) / f32::narrow(two))
     } else {
-        f64::load(reach) / two
+        (x87_step(f64::load(reach)) / two).value()
     };
     if distance <= half {
         procedure_done(e, process, actor);

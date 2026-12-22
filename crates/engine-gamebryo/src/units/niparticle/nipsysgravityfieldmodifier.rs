@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // Translated from 00c2a9c0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `NiPSysGravityFieldModifier::_scalar_deleting_destructor_` (Xbox PDB): runs the destructor body at `00c31750`,
@@ -366,7 +367,7 @@ pub fn ni_p_sys_gravity_field_modifier_update(
         return;
     }
     e.with_stack(0x108, |e, frame| {
-        let at = |x: u32| frame.addr() + x;
+        let at = |x: u32| (x87_step(frame.addr()) + x).value();
         let system = e.get(modifier, NiPSysModifier::m_pkTarget);
         for i in 0..13 {
             let word = e.mem.u32(object.wrapping_add(WORLD_TRANSFORM + 4 * i));

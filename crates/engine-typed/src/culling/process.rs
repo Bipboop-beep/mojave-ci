@@ -13,6 +13,7 @@ use crate::anim_keys::narrow;
 use crate::scene;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// `NiAVObject::OnVisible` (Xbox PDB), virtual slot 0xd4: `thiscall(object, process)`.
@@ -644,9 +645,10 @@ pub fn within_frustum(
             .enumerate()
             .filter(|(corner, _)| !flat || corner & 1 != 0)
             .all(|(_, p)| {
-                let dot =
-                    (n[0] * f64::from(p[0]) + n[1] * f64::from(p[1])) + n[2] * f64::from(p[2]);
-                f64::from(narrow(dot - constant)) < zero
+                let dot = ((x87_step(n[0]) * f64::from(p[0]) + x87_step(n[1]) * f64::from(p[1]))
+                    + x87_step(n[2]) * f64::from(p[2]))
+                .value();
+                f64::from(narrow((x87_step(dot) - constant).value())) < zero
             });
         if all_behind {
             return false;

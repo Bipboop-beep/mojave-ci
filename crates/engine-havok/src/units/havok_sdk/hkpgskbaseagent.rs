@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `TlsGetValue` import slot and the TLS index of Havok's monitor (timer) stream.
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
@@ -719,7 +720,8 @@ pub fn hkp_gsk_base_agent_get_closest_point(
         if f64::from(e.mem.f32(input.addr() + 8)) > f64::from(gap) {
             let radius_a = x87_quiet(e.mem.f32(shape_a + 0x10));
             let point = lanes(e, out + 0x10);
-            let pulled = [0usize, 1, 2, 3].map(|i| point[i] - radius_a * normal[i]);
+            let pulled = [0usize, 1, 2, 3]
+                .map(|i| (x87_step(point[i]) - x87_step(radius_a) * normal[i]).value());
             set_lanes(e, out + 0x10, pulled);
             let negative_gap = -gap;
             let offset = lanes(e, transform + 0x30);

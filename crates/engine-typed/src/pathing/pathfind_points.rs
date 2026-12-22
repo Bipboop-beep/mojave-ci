@@ -292,7 +292,7 @@ fn reference_radius(e: &mut Engine, reference: u32, ebp: u32) -> f32 {
     if float_precision() {
         to_float(x87_mul(f64::from(size), double_global(e, HALF)))
     } else {
-        to_float(f64::from(size) * double_global(e, HALF))
+        (x87_step(f64::from(size)) * double_global(e, HALF)).single()
     }
 }
 

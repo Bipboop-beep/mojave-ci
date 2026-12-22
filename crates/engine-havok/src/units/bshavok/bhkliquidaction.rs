@@ -679,7 +679,7 @@ fn update_holder_in_frame(
     let decay = x87_quiet(decay);
     let mut lanes = [0f32; 4];
     for (lane, value) in lanes.iter_mut().enumerate() {
-        *value = e.mem.f32(velocity + 4 * lane as u32) * decay;
+        *value = (x87_step(e.mem.f32(velocity + 4 * lane as u32)) * decay).value();
     }
     if gravity_flag != 0 {
         let zero_bits = e.mem.u32(ZERO_FLOAT);

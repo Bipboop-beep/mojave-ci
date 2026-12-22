@@ -66,6 +66,7 @@ use crate::culling::layout::NiNode;
 use crate::{animation, collision, culling, dispatch, scene, slot_target};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -259,7 +260,8 @@ fn nanos(since: std::time::Instant) -> u64 {
 /// Every [`SUMMARY_EVERY`] parallel frames: one line with the counts and the times since the last.
 #[cold]
 fn summary() {
-    let ms = |a: &AtomicU64| a.swap(0, Relaxed) as f64 / 1e6 / SUMMARY_EVERY as f64;
+    let ms =
+        |a: &AtomicU64| (x87_step(a.swap(0, Relaxed) as f64) / 1e6 / SUMMARY_EVERY as f64).value();
     let (pass, walk, replay, serial) = (ms(&PASS_NS), ms(&WALK_NS), ms(&REPLAY_NS), ms(&SERIAL_NS));
     let list = ms(&LIST_NS);
     let (c, reasons) = take_counts();

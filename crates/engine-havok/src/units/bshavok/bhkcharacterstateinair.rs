@@ -152,7 +152,7 @@ pub fn bhk_character_state_in_air_update(e: &mut Engine, this: Ptr, controller: 
     let gravity = x87_quiet(e.mem.f32(c + 0x54c));
     let step = x87_quiet(e.mem.f32(c + 0x4e8));
     let out = lanes(e, c + 0x4f0);
-    let moved = [0, 1, 2, 3].map(|i| (gravity * vector[i]) * step + out[i]);
+    let moved = [0, 1, 2, 3].map(|i| ((x87_step(gravity) * vector[i]) * step + out[i]).value());
     set_lanes(e, c + 0x4f0, moved);
     e.call(ADD_FALL_TIME, &args![controller]);
 }

@@ -548,8 +548,11 @@ pub fn fn_00df9fe0(e: &mut Engine, this: Ptr, out: Ptr, status: Ptr) -> bool {
                     let a0 = load_vec(e, first_points);
                     let a1 = load_vec(e, first_points + 0x10);
                     let a2 = load_vec(e, first_points + 0x20);
-                    let closest: Vec4 =
-                        std::array::from_fn(|lane| (w1 * a1[lane] + w0 * a0[lane]) + w2 * a2[lane]);
+                    let closest: Vec4 = std::array::from_fn(|lane| {
+                        ((x87_step(w1) * a1[lane] + x87_step(w0) * a0[lane])
+                            + x87_step(w2) * a2[lane])
+                            .value()
+                    });
                     store_vec(e, out.addr() + 0x10, closest);
                     e.mem.set_u32(status.addr(), 0);
                     return true;

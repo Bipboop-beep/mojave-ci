@@ -2400,7 +2400,7 @@ pub fn fn_006997e0(e: &mut Engine, this: Ptr<NavMesh>, door: Ptr, bounds: Ptr) -
         let smaller = absolute(e, candidate);
         let z = absolute(e, 2);
         let axis = if z > smaller { candidate } else { 2 };
-        let value = -absolute(e, axis) * e.mem.f64(0x0106_b168);
+        let value = (-x87_step(absolute(e, axis)) * e.mem.f64(0x0106_b168)).value();
         e.mem.set_f32(adjustment.addr() + axis * 4, value as f32);
         e.call(0x0069_17d0, &args![triangles]);
         e.call(0x0063_3c90, &args![reference, bounds]);

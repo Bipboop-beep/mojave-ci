@@ -93,12 +93,12 @@ pub fn fn_00697010(
     // `FLD point.z; FSUB/FADD m64; FSTP`: one operation against one of the exe's doubles, so the
     // result taken as a double and rounded once is the exe's float on every thread.
     let (mut low, mut high) = (
-        to_float(f64::from(point_z) - double_global(e, SIXTY_FOUR)),
-        to_float(f64::from(point_z) + double_global(e, ONE_EIGHTY)),
+        (x87_step(f64::from(point_z)) - double_global(e, SIXTY_FOUR)).single(),
+        (x87_step(f64::from(point_z)) + double_global(e, ONE_EIGHTY)).single(),
     );
     if flip {
-        low = to_float(f64::from(point_z) - double_global(e, ONE_EIGHTY));
-        high = to_float(f64::from(point_z) + double_global(e, SIXTY_FOUR));
+        low = (x87_step(f64::from(point_z)) - double_global(e, ONE_EIGHTY)).single();
+        high = (x87_step(f64::from(point_z)) + double_global(e, SIXTY_FOUR)).single();
     }
     let half = float_global(e, HALF);
     let count = array_size(e, this.at(NavMesh::triangles).cast());

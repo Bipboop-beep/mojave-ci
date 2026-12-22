@@ -1872,7 +1872,7 @@ pub fn add_char(
     };
     let corner = |e: &Engine, right: bool, low: bool| -> [f32; 3] {
         let x = if right {
-            crate::native::to_float(width(e) + f64::from(e.mem.f32(pos)))
+            (x87_step(width(e)) + f64::from(e.mem.f32(pos))).single()
         } else {
             x87_quiet(e.mem.f32(pos))
         };

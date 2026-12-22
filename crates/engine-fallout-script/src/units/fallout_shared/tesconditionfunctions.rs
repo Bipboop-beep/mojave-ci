@@ -2015,7 +2015,7 @@ pub fn script_get_item_count_condition_function(
                         .call(INVENTORY_GET_OBJECT_COUNT, &args![inventory, entry])
                         .u32();
                     let count = e.call(ITEM_COUNT_FILTER, &args![count]).i32();
-                    let total = count as f64 + e.mem.f64(result.addr());
+                    let total = (x87_step(count as f64) + e.mem.f64(result.addr())).value();
                     set_result(e, result, total);
                 }
             }
@@ -2149,7 +2149,7 @@ pub fn script_get_menu_mode_condition_function(
 pub(crate) fn add_ones_to_result(e: &mut Engine, result: Ptr, times: u32) {
     for _ in 0..times {
         let one = e.global::<f64>(DOUBLE_ONE);
-        let sum = e.mem.f64(result.addr()) + one;
+        let sum = (x87_step(e.mem.f64(result.addr())) + one).value();
         set_result(e, result, sum);
     }
 }
@@ -2605,7 +2605,7 @@ pub(crate) fn sky_weather_flag_share(
     } else {
         0.0
     };
-    let total = e.mem.f64(result.addr()) + last_share;
+    let total = (x87_step(e.mem.f64(result.addr())) + last_share).value();
     set_result(e, result, total);
     if trace_enabled(e) {
         trace_result(e, format, result);

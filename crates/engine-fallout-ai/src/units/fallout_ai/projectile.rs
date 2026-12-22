@@ -3137,7 +3137,7 @@ pub fn fn_009bca60(
         if item != 0 && e.call(0x004b_da70, &args![item, 9u32]).bool() {
             let speed = e.call(0x0045_3700, &args![projectile]).f64();
             let value = e.call(0x004b_cf60, &args![weapon, 9u32, 0u32]).f64();
-            set_speed(e, projectile, value * speed);
+            set_speed(e, projectile, (x87_step(value) * speed).value());
         }
         if e.call(0x0044_6390, &args![weapon]).u32() == 0xD {
             let required = e.call(0x0066_3b60, &args![weapon]).i32();

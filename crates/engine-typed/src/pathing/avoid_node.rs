@@ -82,14 +82,14 @@ fn cost_at(
             let total = typed_call!(FAMILY, 0x004a_7290, super::point::length_squared(e, offset));
             let along = f64::from(along);
             let projected = round(round((x87_step(along) * along).value()) / f64::from(squared));
-            to_float(round(f64::from(total) - projected))
+            to_float(round((x87_step(f64::from(total)) - projected).value()))
         }
         _ => max_distance,
     });
     if radius_squared > distance {
         let ratio = round((x87_step(f64::from(distance)) / f64::from(radius_squared)).value());
         to_float(round(
-            round(1.0 - ratio) * f64::from(e.get(node, PathingAvoidNode::cost)),
+            (x87_step(round(1.0 - ratio)) * f64::from(e.get(node, PathingAvoidNode::cost))).value(),
         ))
     } else {
         0.0

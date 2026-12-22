@@ -5,6 +5,7 @@ use crate::havok::ragdoll::inverse_length;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 
 const HALF_F32: u32 = 0x0101_6248;
 

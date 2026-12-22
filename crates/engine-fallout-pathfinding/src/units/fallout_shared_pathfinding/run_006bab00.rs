@@ -9,6 +9,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `0.0` and `1.0` (`double`).
 const ZERO: u32 = 0x0101_2060;
@@ -592,7 +593,7 @@ const POINT_TEST_006A0660: u32 = 0x006a_0660;
 pub fn fn_006bb8b0(e: &mut Engine, first: Ptr, other: Ptr, second: Ptr) -> bool {
     let (first, other, second) = (first.addr(), other.addr(), second.addr());
     e.with_stack(0x50, |e, frame| {
-        let l = |x: u32| frame.addr() + 0x50 - x;
+        let l = |x: u32| (x87_step(frame.addr()) + 0x50 - x).value();
         let zero: f64 = e.global(ZERO);
         // `TEST AH,0x44; JP`: on unless exactly equal.
         if ld(e, first + 0xc) == zero {

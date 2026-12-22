@@ -11,6 +11,7 @@ use super::FAMILY;
 use crate::native::{float_precision, Real};
 use crate::{crt, dispatch, extra_data, forms, pathing};
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::x87::{fistp_chop, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
 
@@ -317,7 +318,7 @@ pub fn set_note_priority(e: &mut Engine, this: Ptr, index: u32, value: f32) {
     let product = if float_precision() {
         f64::from(f32::load(value.to_bits()) * f32::narrow(scale))
     } else {
-        f64::from(value) * scale
+        (x87_step(f64::from(value)) * scale).value()
     };
     let byte = fistp_chop(product).to_le_bytes()[0];
     let n = note(e, this, index);

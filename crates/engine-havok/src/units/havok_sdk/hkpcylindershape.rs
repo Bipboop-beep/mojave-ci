@@ -16,6 +16,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 
 /// `+0x10`: the `hkpConvexShape` radius (Xbox PDB `m_radius`).
 const CONVEX_RADIUS: u32 = 0x10;
@@ -442,7 +443,7 @@ pub fn hkp_cylinder_shape_get_collision_spheres_impl(e: &mut Engine, this: Ptr, 
     store_vec(
         e,
         out.addr() + 0x110,
-        zip_with(cross, b, |p, q| negated * p + q),
+        zip_with(cross, b, |p, q| (x87_step(negated) * p + q).value()),
     );
     e.mem.set_f32(out.addr() + 0x10c, radius_sum);
     e.mem.set_f32(out.addr() + 0x11c, radius_sum);
@@ -658,7 +659,9 @@ fn cast_ray_against_cylinder(
     let product = zip_with(ray_direction, axis, |p, q| p * q);
     let along_axis = sum3(product);
     let minus_along = x87_quiet(-along_axis);
-    let perpendicular = zip_with(axis, ray_direction, |u, d| minus_along * u + d);
+    let perpendicular = zip_with(axis, ray_direction, |u, d| {
+        (x87_step(minus_along) * u + d).value()
+    });
     let perpendicular_squared = sum3(zip_with(perpendicular, perpendicular, |p, q| p * q));
     let entry = if perpendicular_squared == 0.0 {
         x87_quiet(e.global::<f32>(MINUS_ONE))

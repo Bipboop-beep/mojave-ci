@@ -756,7 +756,7 @@ pub fn triangle_for(
         }
         // The water's height plus the double 50, stored: one operation, so the sum taken as a double
         // and rounded once is the exe's float on every thread.
-        let limit = to_float(f64::from(local_float(e, water)) + double_global(e, ABOVE_WATER));
+        let limit = (x87_step(f64::from(local_float(e, water))) + double_global(e, ABOVE_WATER)).single();
         // FLD limit; FLD point.z; FCOMPP: set when z is below the limit.
         let under = e.get(point, NiPoint3::z) < limit;
         let mut i = 0u32;

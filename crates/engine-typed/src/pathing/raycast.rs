@@ -236,7 +236,7 @@ fn build_no_mesh_path(
     );
     let half_double = double_global(e, HALF_DOUBLE);
     let extent = e.mem.f32(l(0x24));
-    let half_extent = to_float(f64::from(extent) * half_double);
+    let half_extent = (x87_step(f64::from(extent)) * half_double).single();
     let offset = typed_call!(
         leaf::FAMILY,
         0x0041_6870,

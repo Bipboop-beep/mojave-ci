@@ -5,7 +5,6 @@ use super::hkpcollidecapsuleutil_callback::store;
 use crate::havok::keyframe::sub;
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
-use engine_core::x87::x87_step;
 const EPSILON: f32 = 1.192_092_9e-7;
 
 const FIFTH: f64 = 0.200_000_002_980_232_24;
@@ -91,7 +90,7 @@ fn manifold<R: crate::native::Real>(
 
     let mut status: u32;
     let mut s: f32;
-    if (x87_step(num_d) * den_d).value() >= (x87_step(den_d) * den_d).value() {
+    if num_d * den_d >= den_d * den_d {
         s = 1.0;
         status = 1;
     } else if num <= 0.0 {
@@ -101,7 +100,7 @@ fn manifold<R: crate::native::Real>(
         let magnitude = x87_quiet(stored(uuvv).abs());
         let threshold = stored((uv_d * uv_d + wide(magnitude)) * R::narrow(TWO_POW_MINUS_20));
         if threshold < den {
-            s = stored((x87_step(num_d) / den_d).value());
+            s = stored(num_d / den_d);
             status = 0;
         } else {
             s = 1.0;
@@ -136,7 +135,7 @@ fn manifold<R: crate::native::Real>(
         }
     }
 
-    let radius_sum = stored((x87_step(wide(radius_a)) + wide(radius_b)).value());
+    let radius_sum = stored(wide(radius_a) + wide(radius_b));
     let on_a = scaled_add(s, u, start);
     let on_b = scaled_add(t, v, b_start);
     let difference = sub(on_a, on_b);
@@ -149,7 +148,7 @@ fn manifold<R: crate::native::Real>(
     let distance = x87_quiet(dot3(difference, difference).sqrt());
     store(e, out + 0x10, difference);
     let inverse = stored(R::ONE / wide(distance));
-    let gap = stored((x87_step(wide(distance)) - wide(radius_sum)).value());
+    let gap = stored(wide(distance) - wide(radius_sum));
 
     if !(min_gap)
         .partial_cmp(&(gap))
@@ -182,7 +181,7 @@ fn manifold<R: crate::native::Real>(
         let scaled = difference.map(|lane| inverse * lane);
         store(e, out + 0x10, scaled);
     }
-    let depth = x87_quiet(stored((x87_step(wide(radius_b)) - wide(distance)).value()));
+    let depth = x87_quiet(stored(wide(radius_b) - wide(distance)));
     let normal = load(e, out + 0x10);
     e.mem.set_f32(out + 0x1c, gap);
     store(e, out, scaled_add(depth, normal, on_a));
@@ -216,7 +215,7 @@ fn manifold<R: crate::native::Real>(
                         s_side = ur_d * ur_d * wide(f3) < nvr_d * nvr_d * wide(f2);
                     }
                     if !s_side {
-                        let step = stored((x87_step(wide(nvr)) * wide(f2)).value());
+                        let step = stored(wide(nvr) * wide(f2));
                         b_point = scaled_add(step, v, b_point);
                     }
                 } else if ur_loop > 0.0 {
@@ -226,15 +225,15 @@ fn manifold<R: crate::native::Real>(
                     s_side = true;
                 }
                 if s_side {
-                    let step = stored((x87_step(wide(ur_loop)) * wide(f3)).value());
+                    let step = stored(wide(ur_loop) * wide(f3));
                     s_point = scaled_add(step, u, s_point);
                 }
 
                 let offset = sub(s_point, b_point);
                 let squared = dot3(offset, offset);
                 let slot_gap = x87_quiet(e.mem.f32(slot + 0x1c));
-                let limit = stored((x87_step(wide(slot_gap)) + wide(radius_sum)).value());
-                let limit_squared = stored((x87_step(wide(limit)) * wide(limit)).value());
+                let limit = stored(wide(slot_gap) + wide(radius_sum));
+                let limit_squared = stored(wide(limit) * wide(limit));
                 if !(limit_squared)
                     .partial_cmp(&(squared))
                     .is_some_and(|order| order.is_gt())
@@ -249,8 +248,8 @@ fn manifold<R: crate::native::Real>(
                     load(e, out + 0x10)
                 };
                 store(e, slot + 0x10, normal);
-                let depth = stored((x87_step(wide(radius_b)) - wide(root)).value());
-                let contact_gap = stored((x87_step(wide(root)) - wide(radius_sum)).value());
+                let depth = stored(wide(radius_b) - wide(root));
+                let contact_gap = stored(wide(root) - wide(radius_sum));
                 e.mem.set_f32(slot + 0x1c, contact_gap);
                 store(e, slot, scaled_add(depth, normal, s_point));
             }

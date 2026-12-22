@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The vtable of the `BSSimpleArray` instance with RTTI name `.?AV?$BSSimpleArray@V?$BSStringT@D@@$0EAA@@` (read at the word before the vtable: its complete object locator, then the type descriptor).
 const ARRAY_VTABLE_01075530: u32 = 0x0107_5530;
@@ -5600,7 +5601,7 @@ pub fn map_menu_update_playing_sounds(e: &mut Engine, this: Ptr<MapMenu>) {
                 .u32();
             let tenths = (remaining % 1000) / 100;
             let seconds = (remaining % 60000) / 1000;
-            let minutes = remaining / 60000;
+            let minutes = (x87_step(remaining) / 60000).value();
             set_play_time_text(
                 e,
                 this,

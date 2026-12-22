@@ -170,7 +170,7 @@ fn float_setting(e: &mut Engine, at: u32) -> f32 {
 /// The HUD opacity times 255 (`FLD; FMUL double; FSTP float`).
 fn opacity_alpha(e: &mut Engine) -> f32 {
     let opacity = float_setting(e, HUD_OPACITY);
-    narrow(f64::from(opacity) * global_f64(e, TWO_FIFTY_FIVE))
+    narrow((x87_step(f64::from(opacity)) * global_f64(e, TWO_FIFTY_FIVE)).value())
 }
 
 /// `_ftol2` of a double the exe has on the x87 stack (an `ST0` answer of a settings getter).
@@ -359,7 +359,7 @@ fn geometry(e: &mut Engine, this: u32) {
     // 007706c7..007706d0: FSUBR float, FADD double, FSTP float (each at 24 bits).
     let left = f64::from(right.wrapping_sub(compass.wrapping_mul(2)));
     let moved = narrow((x87_step(left) - f64::from(current_x)).value());
-    let x = narrow(f64::from(moved) + global_f64(e, BAR_ADJUSTMENT));
+    let x = narrow((x87_step(f64::from(moved)) + global_f64(e, BAR_ADJUSTMENT)).value());
     let upper = hud_tile(e, 0x114);
     set_float(e, upper, X, x);
     let upper = hud_tile(e, 0x114);
@@ -531,7 +531,7 @@ fn target(e: &mut Engine, this: u32) {
     }
     let me = player(e);
     let heading = e.vcall(me, 0x2bc, &args![0u32]).f64();
-    let heading = narrow(heading * global_f64(e, DEGREES_PER_RADIAN));
+    let heading = narrow((x87_step(heading) * global_f64(e, DEGREES_PER_RADIAN)).value());
     let mut target_heading = 0.0f32;
     let enemy = e.mem.u32(this + 0x21c);
     if enemy != 0 {

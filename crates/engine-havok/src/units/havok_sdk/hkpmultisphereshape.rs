@@ -179,7 +179,9 @@ pub fn fn_00d2a610(
     let from = load_vec(e, input.addr() + RAY_FROM);
     let to = load_vec(e, input.addr() + RAY_TO);
     let point: Vec4 = std::array::from_fn(|lane| {
-        (from[lane] - centre[lane]) * (ones[lane] - best) + (to[lane] - centre[lane]) * best
+        ((x87_step(from[lane]) - centre[lane]) * (x87_step(ones[lane]) - best)
+            + (x87_step(to[lane]) - centre[lane]) * best)
+            .value()
     });
     // `FLD1; FDIVRP`: 1.0 / radius in double, rounded to a float.
     let inverse = (1.0f64 / centre[3] as f64) as f32;

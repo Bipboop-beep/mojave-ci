@@ -2922,7 +2922,10 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     pathing::point::abs(e, stick_x)
                 ))
             };
-            e.mem.set_f32(LOOK_SPEED, narrow(look_axis * look_scale));
+            e.mem.set_f32(
+                LOOK_SPEED,
+                narrow((x87_step(look_axis) * look_scale).value()),
+            );
             let speed = f64::from(typed_call!(
                 crate::ai::FAMILY,
                 0x008a_0b10,

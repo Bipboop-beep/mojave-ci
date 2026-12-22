@@ -86,7 +86,7 @@ pub fn calc_aerodynamic_drag(
     );
     let product = rounded(rounded(rounded((x87_step(density) * MINUS_HALF).value()) * drag) * area);
     let result = crate::native::to_float(rounded(
-        f64::from(x) * rounded(f64::from(magnitude) * product),
+        f64::from(x) * rounded((x87_step(f64::from(magnitude)) * product).value()),
     ));
     x87_quiet(result)
 }

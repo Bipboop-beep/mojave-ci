@@ -8,6 +8,7 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 const DIRECTION_U: u32 = 0x40;
 
 const DIRECTION_V: u32 = 0x50;

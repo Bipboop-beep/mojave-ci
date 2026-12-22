@@ -65,6 +65,7 @@ use crate::{
 };
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
 };
@@ -1009,7 +1010,7 @@ pub fn lock_door(e: &mut Engine, door: Ptr, actor: Ptr) -> bool {
 pub fn process_movement_blocked(e: &mut Engine, this: Ptr, actor: u32) {
     let process = this.addr();
     let start = loaded(e.mem.u32(process.wrapping_add(4 + 0x10)));
-    let elapsed = to_float(f64::from(f32::from_bits(calendar_hour(e))) - start);
+    let elapsed = (x87_step(f64::from(f32::from_bits(calendar_hour(e)))) - start).single();
     let elapsed = typed_call!(
         pathing::FAMILY,
         0x0040_8840,
@@ -1622,13 +1623,13 @@ pub fn process_patrol_at_ref(e: &mut Engine, this: Ptr, actor: Ptr, data: Ptr, t
         ));
     }
     let waited_at = data_word.wrapping_add(8);
-    let remaining = to_float(f64::from(wait) - loaded(e.mem.u32(waited_at)));
+    let remaining = (x87_step(f64::from(wait)) - loaded(e.mem.u32(waited_at))).single();
     let wait = typed_call!(
         draw_f::FAMILY,
         0x0040_4010,
         draw_f::helpers::float_max(e, 0.0, remaining)
     );
-    let mut left = to_float(loaded(time.to_bits()) - f64::from(wait));
+    let mut left = (x87_step(loaded(time.to_bits())) - f64::from(wait)).single();
     if f64::from(left) > e.mem.f64(ZERO_DOUBLE) {
         if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::ai::FAMILY,

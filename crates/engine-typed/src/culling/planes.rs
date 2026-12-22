@@ -80,7 +80,9 @@ fn set_plane(
         e.set(at, *component, value);
     }
     let product = |i: usize| step((x87_step(f64::from(normal[i])) * f64::from(point[i])).value());
-    let constant = narrow(step(step(product(1) + product(0)) + product(2)));
+    let constant = narrow(step(
+        (x87_step(step(product(1) + product(0))) + product(2)).value(),
+    ));
     e.set(plane, NiPlane::m_fConstant, constant);
 }
 

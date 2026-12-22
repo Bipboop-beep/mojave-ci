@@ -1488,7 +1488,7 @@ fn update_holder_in_frame(
                 + x87_step(normal[2]) * tz)
                 .single();
             for lane in 0..3 {
-                let part = to_float(normal[lane] * f64::from(along));
+                let part = (x87_step(normal[lane]) * f64::from(along)).single();
                 force[lane] = to_float(f64::from(force[lane]) + f64::from(part));
             }
         }
@@ -1646,7 +1646,7 @@ fn update_neighbours(
                     + x87_step(normal[2]) * f64::from(pushed[2]))
                 .single();
                 for lane in 0..3 {
-                    let part = to_float(normal[lane] * f64::from(along));
+                    let part = (x87_step(normal[lane]) * f64::from(along)).single();
                     pushed[lane] = to_float(f64::from(pushed[lane]) - f64::from(part));
                 }
             }
@@ -1675,7 +1675,7 @@ fn update_stick_force(e: &mut Engine, this: Ptr<BhkLiquidAction>, force: &mut [f
     ];
     let mut scaled = [0f64; 3];
     for lane in 0..3 {
-        scaled[lane] = f64::from(to_float(f64::from(negated) * direction[lane]));
+        scaled[lane] = f64::from((x87_step(f64::from(negated)) * direction[lane]).single());
     }
     let matrix = |e: &Engine, row: u32, column: u32| fld(e, target + 0x68 + row * 12 + column * 4);
     let mut rotated = [0f32; 3];

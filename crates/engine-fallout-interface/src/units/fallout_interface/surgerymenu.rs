@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // `SurgeryMenu` (Xbox PDB; the PC offsets are the code's): the animation state (+0x28),
 // the tiles (`pTiles`, +0x2c), the tool location (+0x74), the burning flag (+0x90), the
@@ -2732,7 +2733,7 @@ pub fn surgery_menu_do_click(e: &mut Engine, this: Ptr, tile: u32, _unused: u32)
             });
             let me = e.global::<u32>(SURGERY_MENU_ME);
             let wound = e.call(0x007e_5720, &args![Ptr::<()>::new(me)]).u32();
-            e.mem.set_u8(wound + 0xc, 1);
+            e.mem.set_u8((x87_step(wound) + 0xc).value(), 1);
         }
         4 => {
             let me = e.global::<u32>(SURGERY_MENU_ME);

@@ -1161,7 +1161,7 @@ fn start_menu_create_inner_body(
         (0x3c, SETTING_LABEL_D),
     ] {
         let text = e.call(SETTING_STRING, &args![setting]).u32();
-        let tile = e.mem.u32(this.addr() + offset);
+        let tile = e.mem.u32((x87_step(this.addr()) + offset).value());
         e.call(TILE_SET_STRING, &args![tile, TRAIT_STRING, text, 1u32]);
     }
     let tile = e.mem.u32(this.addr() + 0x7c);

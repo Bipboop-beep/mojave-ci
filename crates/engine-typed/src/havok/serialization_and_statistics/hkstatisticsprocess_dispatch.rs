@@ -100,7 +100,7 @@ pub fn hk_statistics_process_hk_statistics_process(e: &mut Engine, this: Ptr, so
         let top_part = (u64::from(high & 0x8000_0000) << 32) as i64;
         let total = rounded((x87_step(low_part as f64) + -(top_part as f64)).value());
         let numerator = e.mem.f64(THOUSAND);
-        let per_tick = store_float(rounded(numerator / total));
+        let per_tick = store_float(rounded((x87_step(numerator) / total).value()));
         init_array(e, array);
         e.mem.set_u32(frame_info + 0x10, per_tick);
         e.mem.set_u32(frame_info + 0x14, 0x3f80_0000);

@@ -46,9 +46,7 @@ pub fn calc_accelerator_input(
     }
     // `black_box` keeps the multiply (00e4358f `FMUL`): LLVM folds `x * -1.0` into a negation
     // in release builds, which would flip a NaN's sign.
-    x87_quiet(crate::native::to_float(
-        f64::from(value) * std::hint::black_box(-1.0),
-    ))
+    x87_quiet((x87_step(f64::from(value)) * std::hint::black_box(-1.0)).single())
 }
 
 // Typed from 00e435f0

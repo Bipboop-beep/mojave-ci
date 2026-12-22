@@ -112,7 +112,7 @@ fn pair_terms(k: f64, virt_mass: f64, loaded_first: f64, loaded_second: f64) -> 
     let k_squared = rounded((x87_step(k) * k).value());
     let product = rounded((x87_step(loaded_first) * loaded_second).value());
     let det = rounded(product - k_squared);
-    let inverse = round_trip(rounded(virt_mass / det));
+    let inverse = round_trip(rounded((x87_step(virt_mass) / det).value()));
     (
         rounded((x87_step(loaded_first) * inverse).value()),
         rounded((x87_step(loaded_second) * inverse).value()),
@@ -318,7 +318,7 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
             allowed
         };
         let mut lower = round_trip(rounded(internal + clamp));
-        let mut rest = round_trip(rounded(gap - clamp));
+        let mut rest = round_trip(rounded((x87_step(gap) - clamp).value()));
         let reach = rounded(allowed + rounded(clamp + clamp));
         if !parity_even(fcom_status(reach, target)) {
             lower = round_trip(rounded((x87_step(lower) - target).value()));
@@ -374,7 +374,9 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
             );
             let terms = addps(terms, linear);
             let k = x87_load32(sum3(terms)[0].to_bits());
-            let k = round_trip(rounded(k * f64::from_bits(e.mem.u64(COUPLING_SCALE))));
+            let k = round_trip(rounded(
+                (x87_step(k) * f64::from_bits(e.mem.u64(COUPLING_SCALE))).value(),
+            ));
             let (previous_term, current_term, coupling) =
                 pair_terms(k, fld(e, query + 0x24), current_mass, previous_mass);
             let row = schema;

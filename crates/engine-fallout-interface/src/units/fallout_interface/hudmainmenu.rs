@@ -6746,7 +6746,12 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
             hud_trait(e, marker_tile, 0xfb9, 7);
             hud_trait(e, marker_tile, 0xfa3, 1);
             hud_trait(e, marker_tile, 0xfa9, 0);
-            hud_trait(e, marker_tile, 0xfba, (screen_width / 3) as u32);
+            hud_trait(
+                e,
+                marker_tile,
+                0xfba,
+                ((x87_step(screen_width) / 3).value()) as u32,
+            );
             e.with_stack(0x104, |e, name| {
                 e.call(0x0040_6d00, &args![name, 0x104_u32, 0x0107_3744_u32, 0_u32]);
                 e.call(0x0070_7e10, &args![marker_tile, name]);

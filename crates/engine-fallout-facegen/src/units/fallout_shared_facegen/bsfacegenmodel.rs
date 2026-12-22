@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // Translated from 00659b20 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `BSFaceGenModel` scalar deleting destructor (Xbox PDB name from the engine map; identical-code folding can share this body): runs the
@@ -2005,7 +2006,7 @@ pub mod face_check {
         let mean = if before.is_empty() {
             0.0
         } else {
-            total / before.len() as f64
+            (x87_step(total) / before.len() as f64).value()
         };
         line(format_args!(
             "morph done '{}': moved max {most:.3} (vertex {at}) mean {mean:.3}",

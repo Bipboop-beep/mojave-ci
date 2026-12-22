@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // Translated from 00688f90 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `BSTempEffectParticle` scalar deleting destructor (Xbox PDB name from the engine map; identical-code folding can share this body): runs the
@@ -430,11 +431,11 @@ pub fn bs_temp_effect_particle_init(
             e.mem
                 .set_u32(transform + 0x30, x87_quiet_bits(scale.to_bits()));
             for i in 0..9 {
-                let word = e.mem.u32(rotation + 4 * i);
+                let word = e.mem.u32((x87_step(rotation) + x87_step(4) * i).value());
                 e.mem.set_u32(transform + 4 * i, word);
             }
             for i in 0..3 {
-                let word = e.mem.u32(position + 4 * i);
+                let word = e.mem.u32((x87_step(position) + x87_step(4) * i).value());
                 e.mem.set_u32(transform + 0x24 + 4 * i, word);
             }
             let follow = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x20));

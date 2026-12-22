@@ -123,8 +123,8 @@ pub fn hkp_inertia_tensor_computer_compute_sphere_volume_mass_properties(
     }
     let out = out.addr();
     let (r, m) = (f64::from(radius), f64::from(mass));
-    let moment = ((r * m) * r) * e.mem.f64(SPHERE_MOMENT_FACTOR);
-    let volume = ((r * e.mem.f64(SPHERE_VOLUME_FACTOR)) * r) * r;
+    let moment = (((x87_step(r) * m) * r) * e.mem.f64(SPHERE_MOMENT_FACTOR)).value();
+    let volume = (((x87_step(r) * e.mem.f64(SPHERE_VOLUME_FACTOR)) * r) * r).value();
     for row in 0..3 {
         zero_vector(e, out + INERTIA + 0x10 * row);
     }
@@ -347,44 +347,56 @@ pub fn internal_inertia_tensor_computer_comp_projection_integrals(
         let da = rounded(a1 - a0);
         let db = rounded(b1 - b0);
         let a_sq = rounded(a0 * a0);
-        let a_cu = rounded(a_sq * a0);
+        let a_cu = rounded((x87_step(a_sq) * a0).value());
         let b_sq = rounded(b0 * b0);
-        let b_cu = rounded(b_sq * b0);
+        let b_cu = rounded((x87_step(b_sq) * b0).value());
         let a1_sq = rounded((x87_step(a1) * a1).value());
         let b1_sq = rounded((x87_step(b1) * b1).value());
         let b1_cu = rounded((x87_step(b1_sq) * b1).value());
         let sum_a = rounded(a1 + a0);
         let ca = rounded((x87_step(sum_a) * a1 + a_sq).value());
         let ka = rounded((x87_step(ca) * a1 + a_cu).value());
-        let cb = rounded((b1 + b0) * b1 + b_sq);
+        let cb = rounded(((x87_step(b1) + b0) * b1 + b_sq).value());
         let kb = rounded((x87_step(cb) * b1 + b_cu).value());
         let two = (a1 + a1) * a0;
-        let pa = rounded((two + a1_sq * three) + a_sq);
-        let pb = rounded(three * a_sq + (a1_sq + two));
+        let pa = rounded(((x87_step(two) + x87_step(a1_sq) * three) + a_sq).value());
+        let pb = rounded((x87_step(three) * a_sq + (x87_step(a1_sq) + two)).value());
         accumulate(e, t + 0xc, (x87_step(sum_a) * db).value());
         accumulate(e, t + 0x10, (x87_step(ca) * db).value());
         accumulate(e, t + 0x18, (x87_step(ka) * db).value());
-        let a_4 = rounded(a_cu * a0);
+        let a_4 = rounded((x87_step(a_cu) * a0).value());
         let la = rounded((x87_step(ka) * a1 + a_4).value());
         accumulate(e, t + 0x24, (x87_step(la) * db).value());
         accumulate(e, t + 0x14, (x87_step(cb) * da).value());
         accumulate(e, t + 0x20, (x87_step(kb) * da).value());
-        let b_4 = rounded(b_cu * b0);
+        let b_4 = rounded((x87_step(b_cu) * b0).value());
         let lb = rounded((x87_step(kb) * b1 + b_4).value());
         accumulate(e, t + 0x30, (x87_step(lb) * da).value());
-        accumulate(e, t + 0x1c, db * (pa * b1 + pb * b0));
+        accumulate(
+            e,
+            t + 0x1c,
+            (x87_step(db) * (x87_step(pa) * b1 + x87_step(pb) * b0)).value(),
+        );
         let a1_cu = rounded((x87_step(a1_sq) * a1).value());
-        let qa = rounded(four * a1_cu + pa * a0);
+        let qa = rounded((x87_step(four) * a1_cu + x87_step(pa) * a0).value());
         let qb = rounded((x87_step(pb) * a1 + x87_step(a_cu) * four).value());
-        accumulate(e, t + 0x28, (qa * b1 + qb * b0) * db);
-        let x = (b1_sq * three) * b0;
-        let s = four * b1_cu + x;
-        let s2 = s + (b1 + b1) * b_sq;
-        let sb = rounded(s2 + b_cu);
-        let w = (b1_sq + b1_sq) * b0 + b1_cu;
-        let z = ((three * b1) * b_sq + w) + b_cu * four;
+        accumulate(
+            e,
+            t + 0x28,
+            ((x87_step(qa) * b1 + x87_step(qb) * b0) * db).value(),
+        );
+        let x = ((x87_step(b1_sq) * three) * b0).value();
+        let s = (x87_step(four) * b1_cu + x).value();
+        let s2 = (x87_step(s) + (x87_step(b1) + b1) * b_sq).value();
+        let sb = rounded((x87_step(s2) + b_cu).value());
+        let w = ((x87_step(b1_sq) + b1_sq) * b0 + b1_cu).value();
+        let z = (((x87_step(three) * b1) * b_sq + w) + x87_step(b_cu) * four).value();
         let tb = rounded(z);
-        accumulate(e, t + 0x2c, (a1 * sb + a0 * tb) * da);
+        accumulate(
+            e,
+            t + 0x2c,
+            ((x87_step(a1) * sb + x87_step(a0) * tb) * da).value(),
+        );
         at_a = at_a.wrapping_add(0x10);
         at_b = at_b.wrapping_add(0x10);
     }
@@ -435,38 +447,55 @@ pub fn internal_inertia_tensor_computer_comp_face_integrals(
         [0xc, 0x10, 0x14, 0x18, 0x1c, 0x20, 0x24, 0x28, 0x2c, 0x30].map(|o| load(e, t + o));
     let c2 = e.mem.f64(TWO_D);
     let c3 = e.mem.f64(THREE_D);
-    store(e, t + 0x34, pa * k);
-    store(e, t + 0x38, pb * k);
-    let p1w = w * p1;
+    store(e, t + 0x34, (x87_step(pa) * k).value());
+    store(e, t + 0x38, (x87_step(pb) * k).value());
+    let p1w = (x87_step(w) * p1).value();
     let negative_k2 = -k2;
-    store(e, t + 0x3c, ((n_b * pb + n_a * pa) + p1w) * negative_k2);
-    store(e, t + 0x40, paa * k);
-    store(e, t + 0x44, pbb * k);
+    store(
+        e,
+        t + 0x3c,
+        (((x87_step(n_b) * pb + x87_step(n_a) * pa) + p1w) * negative_k2).value(),
+    );
+    store(e, t + 0x40, (x87_step(paa) * k).value());
+    store(e, t + 0x44, (x87_step(pbb) * k).value());
     let a_sq = rounded(n_a * n_a);
     let b_sq = rounded(n_b * n_b);
-    let quadratic = (((n_a * c2) * n_b) * pab + a_sq * paa) + b_sq * pbb;
+    let quadratic = ((((x87_step(n_a) * c2) * n_b) * pab + x87_step(a_sq) * paa)
+        + x87_step(b_sq) * pbb)
+        .value();
     let linear = n_b * pb + n_a * pa;
-    store(e, t + 0x48, (quadratic + ((linear * c2 + p1w) * w)) * k3);
-    store(e, t + 0x4c, k * paaa);
-    store(e, t + 0x50, k * pbbb);
+    store(
+        e,
+        t + 0x48,
+        ((x87_step(quadratic) + ((x87_step(linear) * c2 + p1w) * w)) * k3).value(),
+    );
+    store(e, t + 0x4c, (x87_step(k) * paaa).value());
+    store(e, t + 0x50, (x87_step(k) * pbbb).value());
     let a_cu = rounded((n_a * n_a) * n_a);
     let b_cu = rounded((n_b * n_b) * n_b);
-    let mut cubic = ((a_sq * c3) * n_b) * paab + a_cu * paaa;
-    cubic += ((n_a * c3) * b_sq) * pabb;
-    cubic += b_cu * pbbb;
-    cubic += (((((n_a * c2) * n_b) * pab) + a_sq * paa) + b_sq * pbb) * (w * c3);
-    cubic += (p1w + linear * c3) * (w * w);
+    let mut cubic = (((x87_step(a_sq) * c3) * n_b) * paab + x87_step(a_cu) * paaa).value();
+    cubic += (((x87_step(n_a) * c3) * b_sq) * pabb).value();
+    cubic += (x87_step(b_cu) * pbbb).value();
+    cubic += ((((((x87_step(n_a) * c2) * n_b) * pab) + x87_step(a_sq) * paa)
+        + x87_step(b_sq) * pbb)
+        * (x87_step(w) * c3))
+        .value();
+    cubic += ((x87_step(p1w) + x87_step(linear) * c3) * (x87_step(w) * w)).value();
     let k4 = rounded((x87_step(k3) * k).value());
-    store(e, t + 0x54, cubic * -k4);
-    store(e, t + 0x58, k * paab);
+    store(e, t + 0x54, (x87_step(cubic) * -k4).value());
+    store(e, t + 0x58, (x87_step(k) * paab).value());
     store(
         e,
         t + 0x5c,
-        ((n_b * pbbb + n_a * pabb) + pbb * w) * negative_k2,
+        (((x87_step(n_b) * pbbb + x87_step(n_a) * pabb) + x87_step(pbb) * w) * negative_k2).value(),
     );
-    let mixed = (a_sq * paaa + ((n_a * c2) * n_b) * paab) + b_sq * pabb;
-    let mixed = mixed + (((n_a * paa + pab * n_b) * c2 + pa * w) * w);
-    store(e, t + 0x60, k3 * mixed);
+    let mixed = ((x87_step(a_sq) * paaa + ((x87_step(n_a) * c2) * n_b) * paab)
+        + x87_step(b_sq) * pabb)
+        .value();
+    let mixed = (x87_step(mixed)
+        + (((x87_step(n_a) * paa + x87_step(pab) * n_b) * c2 + x87_step(pa) * w) * w))
+        .value();
+    store(e, t + 0x60, (x87_step(k3) * mixed).value());
 }
 
 // Translated from 00cec6b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1694,20 +1723,27 @@ pub fn hkp_inertia_tensor_computer_compute_triangle_surface_mass_properties(
             let at = |corner: Vec4, lane: usize| f64::from(corner[lane]);
             let g64 = [0, 1, 2].map(|lane| at(centre, lane));
             let diagonal = |lane: usize| {
-                let c9 = g64[lane] * nine;
-                let sum = at(va, lane) * at(va, lane) + g64[lane] * c9;
-                let sum = sum + at(vb, lane) * at(vb, lane);
-                let sum = sum + at(vc, lane) * at(vc, lane);
-                f64::from((sum * f) as f32)
+                let c9 = (x87_step(g64[lane]) * nine).value();
+                let sum =
+                    (x87_step(at(va, lane)) * at(va, lane) + x87_step(g64[lane]) * c9).value();
+                let sum = (x87_step(sum) + x87_step(at(vb, lane)) * at(vb, lane)).value();
+                let sum = (x87_step(sum) + x87_step(at(vc, lane)) * at(vc, lane)).value();
+                f64::from((x87_step(sum) * f).single())
             };
             let (ixx, iyy, izz) = (diagonal(0), diagonal(1), diagonal(2));
-            let c9x = g64[0] * nine;
-            let c9y = g64[1] * nine;
-            let xy = (at(va, 0) * at(va, 1) + g64[1] * c9x) + at(vb, 0) * at(vb, 1);
+            let c9x = (x87_step(g64[0]) * nine).value();
+            let c9y = (x87_step(g64[1]) * nine).value();
+            let xy = ((x87_step(at(va, 0)) * at(va, 1) + x87_step(g64[1]) * c9x)
+                + x87_step(at(vb, 0)) * at(vb, 1))
+            .value();
             let xy = xy + at(vc, 1) * at(vc, 0);
-            let xz = (at(va, 0) * at(va, 2) + c9x * g64[2]) + at(vb, 0) * at(vb, 2);
+            let xz = ((x87_step(at(va, 0)) * at(va, 2) + x87_step(c9x) * g64[2])
+                + x87_step(at(vb, 0)) * at(vb, 2))
+            .value();
             let xz = xz + at(vc, 2) * at(vc, 0);
-            let yz = (at(va, 2) * at(va, 1) + g64[2] * c9y) + at(vb, 2) * at(vb, 1);
+            let yz = ((x87_step(at(va, 2)) * at(va, 1) + x87_step(g64[2]) * c9y)
+                + x87_step(at(vb, 2)) * at(vb, 1))
+            .value();
             let yz = yz + at(vc, 2) * at(vc, 1);
             let xy = -f64::from((x87_step(xy) * f).single());
             let xz = -f64::from((x87_step(xz) * f).single());
@@ -2019,7 +2055,7 @@ pub fn hkp_inertia_tensor_computer_compute_capsule_volume_mass_properties(
         // The two hemispheres.
         let half_mass = (x87_step(f64::from(sphere_mass)) * e.mem.f64(HALF_D)).single();
         let half_volume = (x87_step(f64::from(sphere_volume)) * e.mem.f64(HALF_D)).single();
-        let half_length = l * e.mem.f64(HALF_D);
+        let half_length = (x87_step(l) * e.mem.f64(HALF_D)).value();
         // The signed half length along the axis and the double giving the centre of mass.
         let hemispheres = [
             (half_length as f32, THREE_EIGHTHS_D),

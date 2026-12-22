@@ -21,8 +21,10 @@ pub fn hk_swept_transform_util_freeze_motion_state(e: &mut Engine, time: f32, st
     } else {
         load_float(store_float(start))
     };
-    let elapsed = rounded(time_value - load_float(e.mem.u32(state + 0x4c)));
-    let factor_bits = store_float(rounded(elapsed * load_float(e.mem.u32(state + 0x5c))));
+    let elapsed = rounded((x87_step(time_value) - load_float(e.mem.u32(state + 0x4c))).value());
+    let factor_bits = store_float(rounded(
+        (x87_step(elapsed) * load_float(e.mem.u32(state + 0x5c))).value(),
+    ));
 
     // The two rotations added, and the squared length of the sum.
     let old_rotation = load_vec(e, state + 0x70);
@@ -46,8 +48,10 @@ pub fn hk_swept_transform_util_freeze_motion_state(e: &mut Engine, time: f32, st
     ));
     let half_length = rounded((x87_step(length_loaded) * constant_c).value());
     let guess = load_float(guess_bits);
-    let cubed = rounded(rounded(half_length * guess) * guess);
-    let scale_bits = store_float(rounded(rounded(constant_d - cubed) * guess));
+    let cubed = rounded(rounded((x87_step(half_length) * guess).value()) * guess);
+    let scale_bits = store_float(rounded(
+        rounded((x87_step(constant_d) - cubed).value()) * guess,
+    ));
     let scale = f32::from_bits(scale_bits);
     let scaled: Vec4 = std::array::from_fn(|lane| scale * sum[lane]);
 
@@ -64,7 +68,7 @@ pub fn hk_swept_transform_util_freeze_motion_state(e: &mut Engine, time: f32, st
         })
     } else {
         let one: f64 = e.global(0x0101_2070);
-        let weight = f32::from_bits(store_float(rounded(doubled - one)));
+        let weight = f32::from_bits(store_float(rounded((x87_step(doubled) - one).value())));
         std::array::from_fn(|lane| {
             (ones[lane] - weight) * scaled[lane] + weight * old_rotation[lane]
         })

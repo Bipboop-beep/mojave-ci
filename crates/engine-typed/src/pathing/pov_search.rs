@@ -1829,7 +1829,8 @@ fn draw_pov(e: &mut Engine, ebp: u32, lists: u32, list: u32, index: u32) {
     let rest = if float_precision() {
         float(f32::ONE - div_unstored::<f32>(f64::from(list), f64::from(count))).to_bits()
     } else {
-        float(f64::ONE - div_unstored::<f64>(f64::from(list), f64::from(count))).to_bits()
+        float((x87_step(f64::ONE) - div_unstored::<f64>(f64::from(list), f64::from(count))).value())
+            .to_bits()
     };
     let colour = ebp - 0x34;
     e.call(
@@ -2602,7 +2603,7 @@ fn connect_pov(e: &mut Engine, this: Ptr, c: &Connection) -> bool {
             * f32::from_bits(to_float(scale).to_bits());
         real::<f32>(squared) > limit
     } else {
-        let limit = (real::<f64>(h) * scale) * scale;
+        let limit = ((x87_step(real::<f64>(h)) * scale) * scale).value();
         real::<f64>(squared) > limit
     };
     if over {

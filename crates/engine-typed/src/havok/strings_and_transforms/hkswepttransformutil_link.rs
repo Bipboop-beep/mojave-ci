@@ -27,7 +27,7 @@ pub(in crate::havok) fn interpolate(e: &mut Engine, swept: u32, t_bits: u32, out
         lanes_add(first, second)
     } else {
         let one: f64 = e.global(ONE_F64);
-        let u = f32::from_bits(store_float(rounded(doubled - one)));
+        let u = f32::from_bits(store_float(rounded((x87_step(doubled) - one).value())));
         let first = lanes_mul(lanes_sub(ones, splat(u)), scaled);
         let second = lanes_mul(splat(u), rotation1);
         lanes_add(first, second)
@@ -81,7 +81,9 @@ pub(in crate::havok) fn refinement(e: &Engine, length_squared: f32) -> f32 {
     ));
     let a = x87_load32(a_bits);
     let m = rounded(rounded(rounded((x87_step(l) * half).value()) * a) * a);
-    f32::from_bits(store_float(rounded(rounded(three_halves - m) * a)))
+    f32::from_bits(store_float(rounded(
+        rounded((x87_step(three_halves) - m).value()) * a,
+    )))
 }
 
 fn splat(value: f32) -> Lanes {
@@ -153,7 +155,7 @@ pub fn hk_swept_transform_util_back_step_motion_state(
         lanes_add(first, second)
     } else {
         let one: f64 = e.global(ONE_F64);
-        let u = f32::from_bits(store_float(rounded(doubled - one)));
+        let u = f32::from_bits(store_float(rounded((x87_step(doubled) - one).value())));
         let first = lanes_mul(lanes_sub(ones, splat(u)), scaled);
         let second = lanes_mul(splat(u), rotation1);
         lanes_add(first, second)

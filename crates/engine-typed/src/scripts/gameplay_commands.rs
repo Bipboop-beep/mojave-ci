@@ -3,6 +3,7 @@ use super::{
     conditions,
 };
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const ACTOR_BASE_DATA: u32 = 0x30;
@@ -1123,7 +1124,7 @@ pub fn script_set_rumble(e: &mut Engine, a: ScriptArgs) -> bool {
         let milliseconds = if crate::native::float_precision() {
             (Main24::load(seconds) * Main24::narrow(thousand)).wide()
         } else {
-            f64::load(seconds) * thousand
+            (x87_step(f64::load(seconds)) * thousand).value()
         };
         let duration = engine_core::abi::RetVal::into_ret(typed_call!(
             crate::crt::FAMILY,

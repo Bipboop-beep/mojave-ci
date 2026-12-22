@@ -92,7 +92,7 @@ pub fn hk_simple_constraint_util_init_info(
         store_vec(e, info + 0x130 + 0x10 * row, [0.0; 4]);
     }
     for diagonal in [0x130, 0x144, 0x158] {
-        e.mem.set_f32(info + diagonal, sum);
+        e.mem.set_f32((x87_step(info) + diagonal).value(), sum);
     }
     for row in 0..3 {
         copy_vec(e, rotation + 0x10 * row, info + 0x100 + 0x10 * row);

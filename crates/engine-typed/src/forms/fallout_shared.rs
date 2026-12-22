@@ -4316,9 +4316,9 @@ fn interpolate_chance(e: &mut Engine, ebp: u32, row: i32, col: i32, u: f32, v: f
         };
     }
     let (u, v) = (f64::from(u), f64::from(v));
-    let top = (1.0 - u) * f64::from(h00) + f64::from(h10) * u;
-    let bottom = (1.0 - u) * f64::from(h01) + f64::from(h11) * u;
-    narrow(top * (1.0 - v) + bottom * v)
+    let top = ((x87_step(1.0) - u) * f64::from(h00) + x87_step(f64::from(h10)) * u).value();
+    let bottom = ((x87_step(1.0) - u) * f64::from(h01) + x87_step(f64::from(h11)) * u).value();
+    narrow((x87_step(top) * (x87_step(1.0) - v) + x87_step(bottom) * v).value())
 }
 
 /// The `kind` test of `0057de00` on the height `h` against `water` (`EBP + 0x48`) and the depth

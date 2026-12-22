@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The CRT helpers `00ec9f70` and `00eca0a0` (value in and out in `ST0`; the other
 /// translations use them as cosine and sine, not confirmed here), the unit's helper `00ce0c40`
@@ -56,7 +57,7 @@ pub fn fn_00ce0110(e: &mut Engine, vector: Ptr) {
 pub fn fn_00ce01c0(e: &mut Engine, vector: Ptr) {
     let at = vector.addr();
     let [x, y, z] = [0, 4, 8].map(|offset| e.mem.f32(at + offset));
-    let squared_sum = z * z + (y * y + x * x);
+    let squared_sum = (x87_step(z) * z + (x87_step(y) * y + x87_step(x) * x)).value();
     let length = x87_quiet(squared_sum.sqrt());
     let limit = e.mem.f64(MINIMUM_LENGTH);
     let below_limit = matches!(

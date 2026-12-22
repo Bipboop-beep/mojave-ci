@@ -7,6 +7,7 @@ use super::shared::store_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const RANGE_DIVISOR: u32 = 0x0102_17d0;
 
 const RANGE_MAXIMUM_START: u32 = 0x0104_e148;
@@ -147,7 +148,7 @@ pub fn heights_are_quantised_to_16_bits_by_truncation(
     e.mem
         .set_u32(this.wrapping_add(0x70), store_float(minimum_value));
     let range = rounded(x87_m32(maximum) - minimum_value);
-    let scale = rounded(range / e.mem.f64(RANGE_DIVISOR));
+    let scale = rounded((x87_step(range) / e.mem.f64(RANGE_DIVISOR)).value());
     e.mem.set_u32(this.wrapping_add(0x74), store_float(scale));
     let mut row = 0i32;
     if e.mem.i32(this.wrapping_add(0x14)) > 0 {

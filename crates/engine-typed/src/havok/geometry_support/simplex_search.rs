@@ -4,6 +4,7 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 type V = [f32; 4];
 
 fn sub(a: V, b: V) -> V {
@@ -342,7 +343,7 @@ pub fn search(e: &mut Engine, this: Ptr, output: Ptr) -> u32 {
             e.mem.set_u32(t + 108, 0);
             let random = typed_call!(FAMILY, 0x00e6_2ac0, super::random_sample::advance_sample(e, count)).st0;
             let nudge = f32::from_bits(engine_core::x87::x87_store32(
-                (random - e.mem.f64(0x0103_2980)) * e.mem.f64(0x010d_bb40),
+                ((x87_step(random) - e.mem.f64(0x0103_2980)) * e.mem.f64(0x010d_bb40)).value(),
             ));
             let mut v = get(e, t + 48);
             for item in &mut v[..3] {

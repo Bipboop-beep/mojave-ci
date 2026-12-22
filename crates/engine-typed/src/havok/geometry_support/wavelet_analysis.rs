@@ -2,6 +2,7 @@ use super::shared::fcom_status;
 use super::shared::mulps;
 use super::shared::rounded;
 use super::shared::store_float;
+use engine_core::x87::x87_step;
 
 use super::shared::heap_allocator;
 use super::shared::load_vec;
@@ -297,7 +298,7 @@ pub fn column_ranges_set_flags_and_write_midpoints(
                 let low_slot = e.mem.u32(minimums).wrapping_add(4 * column);
                 let high_slot = e.mem.u32(maximums).wrapping_add(4 * column);
                 let sum = rounded(x87_load32(e.mem.u32(low_slot)) + x87_m32(e.mem.u32(high_slot)));
-                let midpoint_bits = store_float(rounded(sum * midpoint_factor));
+                let midpoint_bits = store_float(rounded((x87_step(sum) * midpoint_factor).value()));
                 let difference =
                     rounded(x87_load32(e.mem.u32(high_slot)) - x87_m32(e.mem.u32(low_slot)));
                 let magnitude = x87_load32(x87_quiet_bits(store_float(difference)) & 0x7fff_ffff);
@@ -602,7 +603,7 @@ pub fn small_values_are_zeroed_level_by_level(
             e.mem.set_u32(buffer.wrapping_add(4 * index), magnitude);
         }
         let scaled = rounded(x87_load32(float_count) * x87_m32(threshold.to_bits()));
-        let adjusted = rounded(scaled - e.mem.f64(CUTOFF_OFFSET));
+        let adjusted = rounded((x87_step(scaled) - e.mem.f64(CUTOFF_OFFSET)).value());
         let position = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,adjusted); registers adjusted).i32();
         let mut position = position.wrapping_sub(1);
         if position >= count as i32 {

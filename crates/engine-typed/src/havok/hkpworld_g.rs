@@ -351,7 +351,7 @@ fn query_tolerance(e: &Engine, world: u32, query: u32) -> f32 {
         let wanted = R::load(wanted.to_bits());
         let margin = R::load(margin.to_bits());
         let half = R::narrow(half);
-        ((x87_step(wanted) - x87_step(margin) * half).value()).store()
+        (wanted - margin * half).store()
     });
     f32::from_bits(bits)
 }

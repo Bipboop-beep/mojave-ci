@@ -2670,8 +2670,8 @@ pub fn hkp_inertia_tensor_computer_compute_sphere_volume_mass_properties(
     }
     let out = out.addr();
     let (r, m) = (f64::from(radius), f64::from(mass));
-    let moment = ((r * m) * r) * e.mem.f64(SPHERE_MOMENT_FACTOR);
-    let volume = ((r * e.mem.f64(SPHERE_VOLUME_FACTOR)) * r) * r;
+    let moment = (((x87_step(r) * m) * r) * e.mem.f64(SPHERE_MOMENT_FACTOR)).value();
+    let volume = (((x87_step(r) * e.mem.f64(SPHERE_VOLUME_FACTOR)) * r) * r).value();
     for row in 0..COUNT {
         component_zero_vector(e, (out + INERTIA) + VALUE * row);
     }

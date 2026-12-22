@@ -1153,7 +1153,8 @@ fn ctor_deactivation_levels(e: &mut Engine, world: u32, cinfo: u32, gravity: f64
         let twice_bits = store_float(rounded(twice * twice));
         e.mem
             .set_u16(row + 0x18, u16::try_from(twice_bits >> 16).unwrap());
-        let eight = rounded(distance * f64::from_bits(e.global::<u64>(CTOR_EIGHT)));
+        let eight =
+            rounded((x87_step(distance) * f64::from_bits(e.global::<u64>(CTOR_EIGHT))).value());
         let eight_bits = store_float(rounded(eight * eight));
         e.mem
             .set_u16(row + 0x1a, u16::try_from(eight_bits >> 16).unwrap());

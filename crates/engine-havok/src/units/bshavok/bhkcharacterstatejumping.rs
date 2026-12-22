@@ -99,7 +99,7 @@ pub fn bhk_character_state_jumping_update(e: &mut Engine, _unused_0: Ptr, contro
     let (zero, three, half) = (e.mem.f32(ZERO), e.mem.f32(THREE), e.mem.f32(HALF));
     let gravity = x87_quiet(e.mem.f32(c + 0x54c));
     let height = f32::from_bits(x87_quiet_bits(e.mem.f32(c + 0x540).to_bits()) & 0x7fff_ffff);
-    let scaled = direction.map(|lane| gravity * lane);
+    let scaled = direction.map(|lane| (x87_step(gravity) * lane).value());
     let sum = sum_of_squares(scaled);
     let scale = inverse_length(sum, zero, half, three);
     let length = sum * scale;
@@ -107,7 +107,7 @@ pub fn bhk_character_state_jumping_update(e: &mut Engine, _unused_0: Ptr, contro
         (x87_step(f64::from(height)) * (x87_step(f64::from(length)) + f64::from(length))).single();
     let root = x87_quiet(e.call(X87_SQRT, &args![f64::from(product)]).f32());
     let speed = -root;
-    let launch = scaled.map(|lane| speed * (scale * lane));
+    let launch = scaled.map(|lane| (x87_step(speed) * (x87_step(scale) * lane)).value());
     let proxy = e.mem.u32(c + 8);
     let mut velocity_at = ZERO_VECTOR;
     if proxy != 0 {

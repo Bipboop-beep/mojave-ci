@@ -10,7 +10,7 @@ const TABLES_READY: u32 = 0x0126_ef84;
 
 fn expand_value(e: &Engine, header: u32, scale: f64, half: f64, raw: i32) -> u32 {
     let widened = rounded((x87_step(f64::from(raw)) + half).value());
-    let scaled = rounded(widened * scale);
+    let scaled = rounded((x87_step(widened) * scale).value());
 
     let offset = e.mem.u32(header + 8);
     store_float(rounded(super::combine(scaled, offset, |a, b| a + b)))
