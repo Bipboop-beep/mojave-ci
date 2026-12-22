@@ -5435,13 +5435,15 @@ mod tests {
             path_builder_build_path_to_valid_nav_mesh_triangle(e, w.this, location, out, true, 0),
             2
         );
-        // The by-value copy is made from the location and destroyed by
-        // fn_006cdb40; the closest location is destroyed last.
-        let copy = &calls(e, LOCATION_COPY_CONSTRUCT)[0];
-        assert_eq!(copy[1], location);
+        // The by-value copy is made from the location. `fn_006cdb40` gets its
+        // words and destroys the copy it holds; the closest location is
+        // destroyed last.
+        assert_eq!(calls(e, LOCATION_COPY_CONSTRUCT)[0][1], location);
+        let closest = calls(e, LOCATION_CONSTRUCT)[0][0];
         let destroyed = calls(e, LOCATION_DESTRUCT);
         assert_eq!(destroyed.len(), 2);
-        assert_eq!(destroyed[0][0], copy[0]);
+        assert_ne!(destroyed[0][0], closest);
+        assert_eq!(destroyed[1][0], closest);
     }
 
     // -- 006cb3a0 .. 006cb4c0 ---------------------------------------------

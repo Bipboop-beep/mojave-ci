@@ -13212,6 +13212,15 @@ mod tests {
             fn_00561580(e, Ptr::new(a[0]), a[1] as u8);
             Ret::default()
         });
+        // The real setters, where `rich_body` records what they are given.
+        e.register(BODY_SET_FIRST_VECTOR, |e, a| {
+            fn_005615d0(e, Ptr::new(a[0]), Ptr::new(a[1]));
+            Ret::default()
+        });
+        e.register(BODY_SET_SECOND_VECTOR, |e, a| {
+            fn_00561630(e, Ptr::new(a[0]), Ptr::new(a[1]));
+            Ret::default()
+        });
         vector_doubles(e);
         e.register(NI_TO_VECTOR, |e, a| {
             let bytes = e.mem.bytes(a[1], 12);

@@ -14920,7 +14920,8 @@ mod tests {
         assert_eq!(log[0].0, HK_ARRAY_ALLOCATOR);
         assert_eq!(log[0].1[1], array);
         assert_eq!(log[1].0, 0x0054_0860);
-        assert_eq!(log[2].0, HK_ARRAY_CAPACITY);
+        assert_eq!(log[2].0, 0x0054_0bc0);
+        assert_eq!(log[3].0, HK_ARRAY_CAPACITY);
         assert_eq!(e.mem.i32(array + 4), 5);
         // Release: the allocator, then `00540b70(array, allocator)`.
         start_log(&mut e);

@@ -1178,6 +1178,7 @@ mod tests {
                 0x0052_8cb0,
                 0x0090_6570,
                 0x0055_9450,
+                0x0052_89b0,
                 0x0055_9450,
                 0x0052_87e0,
                 0x0055_9450,
@@ -1187,8 +1188,9 @@ mod tests {
                 0x0052_8800,
             ]
         );
-        assert_eq!(log[6].1, vec![task]);
-        assert_eq!(log[8].1, vec![task]);
+        assert_eq!(log[5].1, vec![manager, task]);
+        assert_eq!(log[7].1, vec![task]);
+        assert_eq!(log[9].1, vec![task]);
     }
 
     /// [`one_task_walk`] with the task in `state`, the real state test (`005287e0`), a count of the
@@ -1596,6 +1598,7 @@ mod tests {
                 0x0052_8cb0,
                 0x0090_6570,
                 0x0055_9450,
+                0x0052_8870,
                 0x0044_cbf0,
                 0x006e_bde0,
                 0x0052_8800,
