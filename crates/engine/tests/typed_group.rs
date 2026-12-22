@@ -10,7 +10,7 @@ fn destroy() {
     Diff::new(entry!(0x0098_5f90, group::destroy(Ptr)))
         .family(&LEAVES)
         .family(&engine_typed::ai::AI)
-        .family(&engine_typed::pathing::PATHING)
+        .family_with_doubles(&engine_typed::pathing::PATHING)
         .family(&engine_typed::scripts::SCRIPTS)
         .family(&engine_typed::draw_f::DRAW_F)
         .family(&engine_typed::dispatch::DISPATCH)

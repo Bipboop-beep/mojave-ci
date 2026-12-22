@@ -229,7 +229,7 @@ fn display_melee_state() {
 fn path_to_melee_point() {
     Diff::new(entry!(0x009c_e5b0, melee::path_to_melee_point(Ptr, u32)))
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::pathing::PATHING)
+        .family_with_doubles(&engine_typed::pathing::PATHING)
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::ai_queries::AI_QUERIES)
         .family(&engine_typed::magic::MAGIC)
@@ -1022,7 +1022,7 @@ fn probe_movement() {
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family(&engine_typed::forms::FORMS)
         .family(&engine_typed::draw_f::DRAW_F)
-        .family(&engine_typed::pathing::PATHING)
+        .family_with_doubles(&engine_typed::pathing::PATHING)
         .translation_calls_plainly(&[0x0040_19d0])
         .family(&engine_typed::dispatch::DISPATCH)
         .inputs(&[
