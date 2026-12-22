@@ -1,4 +1,4 @@
-# New Vegas Engine
+# New Vegas Conservation Initiative (NVCI)
 
 *Preserve the game. Modernize the engine. Empower the community.*
 
@@ -12,7 +12,7 @@ different direction.
 
 This repository contains the project foundations. There is no playable build
 or installer here yet. Future builds will use your own PC installation.
-Verified packages and installation instructions belong in [Releases](https://github.com/phase-1ne/nv-engine/releases).
+Verified packages and installation instructions belong in [Releases](https://github.com/phase-1ne/nvci/releases).
 See [Contributing](CONTRIBUTING.md) to report a problem or propose a change.
 
 ## What stays vanilla

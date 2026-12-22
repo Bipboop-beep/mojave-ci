@@ -6,7 +6,7 @@ GitHub. A Linear account is optional.
 
 ## Start with the problem
 
-Use [GitHub Issues](https://github.com/phase-1ne/nv-engine/issues) for reports and proposals. Include a short
+Use [GitHub Issues](https://github.com/phase-1ne/nvci/issues) for reports and proposals. Include a short
 reproduction, expected and actual behavior, the build, platform and relevant
 mods. Remove personal data. Keep game files, private saves and credentials
 out of reports, tests and commits.
