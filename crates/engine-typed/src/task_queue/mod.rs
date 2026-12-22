@@ -22,6 +22,7 @@ use engine_core::AbiFn;
 pub mod arrays;
 pub mod interface;
 pub mod parallel;
+pub mod unpack;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(52);
@@ -42,5 +43,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = interface::funcs();
     all.extend(arrays::funcs());
     all.extend(parallel::funcs());
+    all.extend(unpack::funcs());
     all
 }

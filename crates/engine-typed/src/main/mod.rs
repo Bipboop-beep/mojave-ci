@@ -22,7 +22,10 @@
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::AbiFn;
 
+pub mod activate_pick;
+pub mod app_memory;
 pub mod components;
+pub mod debug_text_texture;
 pub mod destroy;
 pub mod fields;
 pub mod lifecycle;
@@ -31,8 +34,12 @@ pub mod messages;
 pub mod methods;
 pub mod misc_018;
 pub mod operations;
+pub mod reconstruct_maps;
 pub mod records;
 pub mod resource_management;
+pub mod script_profiler;
+pub mod script_task;
+pub mod task_pump;
 pub mod unit;
 pub mod unplaced_a_012;
 
@@ -64,5 +71,12 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(records::funcs());
     funcs.extend(resource_management::funcs());
     funcs.extend(unplaced_a_012::funcs());
+    funcs.extend(activate_pick::funcs());
+    funcs.extend(app_memory::funcs());
+    funcs.extend(debug_text_texture::funcs());
+    funcs.extend(reconstruct_maps::funcs());
+    funcs.extend(script_profiler::funcs());
+    funcs.extend(script_task::funcs());
+    funcs.extend(task_pump::funcs());
     funcs
 }

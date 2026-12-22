@@ -325,6 +325,7 @@ pub fn garbage_collector_add(e: &mut Engine, object: Ptr) {
                 if !object.is_null() {
                     e.vcall(this, 0x10, &args![1u32]);
                 }
+                let model_loader = loader(e);
                 e.call(0x004a_af10, &args![model_loader]);
             } else {
                 add_pointer(e, OBJECT_GARBAGE_FLAG_CLEAR, ARRAY_ADD_POINTER, this);
@@ -478,6 +479,7 @@ pub fn garbage_collector_add_ov4(e: &mut Engine, biped: Ptr) {
             if !biped.is_null() {
                 e.call(0x00418e00, &args![biped, 1]).ptr::<()>();
             }
+            let model_loader = loader(e);
             e.call(0x004a_af10, &args![model_loader]);
         } else {
             add_pointer(e, BIPED_GARBAGE_FLAG_CLEAR, ARRAY_ADD_POINTER, biped.addr());

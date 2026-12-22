@@ -136,7 +136,6 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
         let eye_handle = f + 0x218;
         let hit_point = f + 0x220;
         let pick_end = f + 0x230;
-        let player = e.global::<u32>(PLAYER_SINGLETON);
 
         let mut menu = e.call(0x00a0_9030, &args![0x3ecu32]).u32();
         if menu == 0 {
@@ -150,32 +149,45 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
 
         if e.global::<u32>(USE_CAMERA_POSITION) != 0 {
             let camera = e
-                .call(0x0070_c3f0, &engine_core::args![Ptr::<()>::new(player)])
+                .call(
+                    0x0070_c3f0,
+                    &engine_core::args![Ptr::<()>::new(e.global(PLAYER_SINGLETON))],
+                )
                 .u32();
             copy_words(e, camera, position, 3);
         } else {
+            let player = e.global::<u32>(PLAYER_SINGLETON);
             let eye = e.vcall(player, 0x1f4, &args![]).u32();
             copy_words(e, eye, position, 3);
             let eye_height = e
-                .call(0x0070_c3b0, &engine_core::args![Ptr::<()>::new(player)])
+                .call(
+                    0x0070_c3b0,
+                    &engine_core::args![Ptr::<()>::new(e.global(PLAYER_SINGLETON))],
+                )
                 .f32() as f64;
+            let player = e.global::<u32>(PLAYER_SINGLETON);
             let scale = e.call(0x0056_7400, &args![player]).f64();
-            let z = e.mem.f32(position + 8) as f64;
-            e.mem.set_f32(position + 8, (scale * eye_height + z) as f32);
+            let z = x87_m32(e.mem.u32(position + 8));
+            let raised = x87_store32(x87_add(x87_mul(scale, eye_height), z));
+            e.mem.set_u32(position + 8, raised);
         }
+        let player = e.global::<u32>(PLAYER_SINGLETON);
         if e.call(0x0052_4d10, &args![player]).bool() {
+            let player = e.global::<u32>(PLAYER_SINGLETON);
             let offset = fn_0070c410(e, Ptr::new(player), Ptr::new(shoulder));
             e.call(0x0063_c8a0, &args![position, offset]);
         }
+        let player = e.global::<u32>(PLAYER_SINGLETON);
         let angle = e.vcall(player, 0x2bc, &args![0u32]).f32();
         e.call(0x004a_0c90, &args![rotation, angle]);
+        let player = e.global::<u32>(PLAYER_SINGLETON);
         let looking = e.call(0x0093_1d70, &args![player]).f32();
         e.call(0x0052_4ac0, &args![pitch, looking]);
         let turned = e.call(0x0043_f8d0, &args![rotation, product, pitch]).u32();
         copy_words(e, turned, rotation, 9);
         e.call(0x0043_9f50, &args![rotation, 1u32, direction]);
         let pick_distance = e.get(this, InterfaceManager::iPickDistance);
-        let max_distance = pick_distance as f32;
+        let max_distance = f32::from_bits(x87_store32(f64::from(pick_distance)));
         if menu == 0 {
             return;
         }
@@ -191,9 +203,9 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
                 break;
             }
         }
-        let tes = e.global::<u32>(TES_SINGLETON);
         if any_setting {
             e.call(NI_PICK_CONSTRUCT, &args![pick, 0u32, 8u32]);
+            let player = e.global::<u32>(PLAYER_SINGLETON);
             e.call(0x0093_1ed0, &args![player, player_handle]);
             e.call(0x008c_71b0, &args![ignore_handle, 0u32]);
             e.call(0x004a_39f0, &args![ignore_handle, 0x24u32]);
@@ -202,7 +214,14 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
             if menu != 0
                 && e.call(
                     TES_PICK_FLAGS,
-                    &args![tes, pick, position, direction, max_distance, 0x1fu32],
+                    &args![
+                        e.global::<u32>(TES_SINGLETON),
+                        pick,
+                        position,
+                        direction,
+                        max_distance,
+                        0x1fu32
+                    ],
                 )
                 .bool()
             {
@@ -217,7 +236,7 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
                     let item = e.call(PICK_RESULT_AT, &args![results, index]).u32();
                     let object = e.call(PICK_RESULT_OBJECT, &args![item]).u32();
                     reference = e.call(FIND_REFERENCE_FOR_3D, &args![object]).u32();
-                    if reference != player {
+                    if reference != e.global::<u32>(PLAYER_SINGLETON) {
                         let results = e.call(PICK_RESULTS, &args![pick]).u32();
                         let item = e.call(PICK_RESULT_AT, &args![results, index]).u32();
                         distance = e.call(0x0047_c860, &args![item]).f32();
@@ -230,8 +249,15 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
             e.call(NI_PICK_DESTRUCT, &args![pick]);
         } else {
             e.set_global(STAGE, 2u32);
-            let view_caster = e.get(this, InterfaceManager::pViewCaster);
-            if !e.call(0x004f_1540, &args![view_caster]).bool() && player != 0 {
+            if !e
+                .call(
+                    0x004f_1540,
+                    &args![e.get(this, InterfaceManager::pViewCaster)],
+                )
+                .bool()
+                && e.global::<u32>(PLAYER_SINGLETON) != 0
+            {
+                let player = e.global::<u32>(PLAYER_SINGLETON);
                 let controller = e.call(0x0093_06d0, &args![player]).u32();
                 if controller != 0 {
                     fn_0070c440(e, Ptr::new(controller), Ptr::new(eye_handle));
@@ -239,32 +265,57 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
                     let setting = e
                         .call(SETTING_FLOAT_ADDRESS, &args![VIEW_CASTER_SETTING])
                         .u32();
-                    let value = e.mem.f32(setting);
-                    e.call(0x0063_1ab0, &args![view_caster, value, pointer]);
+                    let value = x87_quiet(e.mem.f32(setting));
+                    e.call(
+                        0x0063_1ab0,
+                        &args![e.get(this, InterfaceManager::pViewCaster), value, pointer],
+                    );
                 }
             }
             e.set_global(STAGE, 3u32);
-            let view_caster = e.get(this, InterfaceManager::pViewCaster);
-            if e.call(0x004f_1540, &args![view_caster]).bool() {
+            if e.call(
+                0x004f_1540,
+                &args![e.get(this, InterfaceManager::pViewCaster)],
+            )
+            .bool()
+            {
                 e.set_global(STAGE, 0x21u32);
+                let player = e.global::<u32>(PLAYER_SINGLETON);
                 let world_owner = e.call(0x008d_6f30, &args![player]).u32();
                 if world_owner != 0 {
-                    let current = e.call(0x0062_1440, &args![view_caster]).u32();
+                    let current = e
+                        .call(
+                            0x0062_1440,
+                            &args![e.get(this, InterfaceManager::pViewCaster)],
+                        )
+                        .u32();
+                    let player = e.global::<u32>(PLAYER_SINGLETON);
                     let owner = e.call(0x008d_6f30, &args![player]).u32();
                     let wanted = e.call(0x0045_43c0, &args![owner]).u32();
                     if current != wanted {
+                        let player = e.global::<u32>(PLAYER_SINGLETON);
                         let owner = e.call(0x008d_6f30, &args![player]).u32();
                         let wanted = e.call(0x0045_43c0, &args![owner]).u32();
-                        e.call(0x0063_1ca0, &args![view_caster, wanted]);
+                        e.call(
+                            0x0063_1ca0,
+                            &args![e.get(this, InterfaceManager::pViewCaster), wanted],
+                        );
                     }
                 }
                 e.set_global(STAGE, 0x22u32);
+                let player = e.global::<u32>(PLAYER_SINGLETON);
                 let handle = e.call(0x0093_1ed0, &args![player, eye_handle]).u32();
                 let pointer = e.call(0x004a_3a20, &args![handle]).u32();
-                let current =
-                    typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, view_caster));
+                let current = typed_call!(
+                    leaf::FAMILY,
+                    0x0044_ddc0,
+                    leaf::word_at_8(e, e.get(this, InterfaceManager::pViewCaster))
+                );
                 if current != pointer {
-                    e.call(0x0063_1c50, &args![view_caster, pointer]);
+                    e.call(
+                        0x0063_1c50,
+                        &args![e.get(this, InterfaceManager::pViewCaster), pointer],
+                    );
                 }
                 e.set_global(STAGE, 0x23u32);
                 e.mem.set_f32(pick_end, 0.0);
@@ -272,7 +323,7 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
                     .call(
                         0x0063_1d60,
                         &args![
-                            view_caster,
+                            e.get(this, InterfaceManager::pViewCaster),
                             position,
                             direction,
                             max_distance,
@@ -299,10 +350,18 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
                 }
                 if accept {
                     e.call(NI_PICK_CONSTRUCT, &args![second_pick, 0u32, 8u32]);
-                    let nearest = e.call(FLOAT_MIN, &args![max_distance, distance]).f32();
+                    let nearest = e
+                        .call(FLOAT_MIN, &args![max_distance, x87_quiet(distance)])
+                        .f32();
                     if e.call(
                         TES_PICK,
-                        &args![tes, second_pick, position, direction, nearest],
+                        &args![
+                            e.global::<u32>(TES_SINGLETON),
+                            second_pick,
+                            position,
+                            direction,
+                            nearest
+                        ],
                     )
                     .bool()
                     {
@@ -324,12 +383,15 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
             activate_ref = 0;
             telekinesis_ref = 0;
         } else if e
-            .call(0x0070_c3d0, &engine_core::args![Ptr::<()>::new(player)])
+            .call(
+                0x0070_c3d0,
+                &engine_core::args![Ptr::<()>::new(e.global(PLAYER_SINGLETON))],
+            )
             .u8()
             != 0
         {
             telekinesis_ref = reference;
-            if distance as f64 <= pick_distance as f64 {
+            if f64::from(distance) <= f64::from(e.get(this, InterfaceManager::iPickDistance)) {
                 activate_ref = reference;
             }
         } else {
@@ -339,7 +401,7 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
         e.set(this, InterfaceManager::pActivateRef, activate_ref);
         let scratch = f + 0x240;
         let point = e
-            .call(0x0045_bb20, &args![direction, scratch, distance])
+            .call(0x0045_bb20, &args![direction, scratch, x87_quiet(distance)])
             .u32();
         let location = e
             .call(0x0043_9e90, &args![position, hit_point, point])

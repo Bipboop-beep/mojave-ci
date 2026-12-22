@@ -5,6 +5,7 @@
 //! that queue objects, guarded by its spin lock. The functions move values, they compute no
 //! floats. The family says [`Threads::Both`](engine_core::typed::Threads).
 
+pub mod collect;
 pub mod collector;
 pub mod deferred;
 
@@ -24,5 +25,6 @@ pub static GARBAGE: engine_core::typed::Family = engine_core::typed::Family {
 fn funcs() -> Vec<(u32, engine_core::AbiFn)> {
     let mut entries = collector::funcs();
     entries.extend(deferred::funcs());
+    entries.extend(collect::funcs());
     entries
 }

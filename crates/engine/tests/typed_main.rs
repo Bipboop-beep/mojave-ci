@@ -7,8 +7,12 @@
 //! unit reads, the import slots and stand-ins for the callees, which answer from memory the
 //! set-up fills, so a case reaches a branch by writing its answer.
 
+#[path = "support/answers.rs"]
+mod answers;
 #[path = "typed_main/messages.rs"]
 mod messages;
+#[path = "typed_main/pick_memory_maps_and_tasks.rs"]
+mod pick_memory_maps_and_tasks;
 
 use engine as _;
 use engine_core::prelude::*;
@@ -25,64 +29,65 @@ trait MainDiff {
 }
 impl MainDiff for Diff {
     fn with_main_stubs(self) -> Self {
-        self.family(&main_unit::MAIN).goes_by_address(&[
-            0x0071_1e00,
-            0x00a2_2660,
-            0x00a2_2e10,
-            0x00a2_2ef0,
-            0x00a2_3c00,
-            0x00c5_d4e0,
-            0x00c5_d520,
-            0x00b0_0900,
-            0x00b0_0950,
-            0x00b6_31d0,
-            0x0044_6e10,
-            0x004a_0e90,
-            0x004b_c3f0,
-            0x004d_c310,
-            0x004e_9510,
-            0x0052_4c90,
-            0x005b_9b00,
-            0x005e_0830,
-            0x0064_26a0,
-            0x0064_2890,
-            0x0065_0a30,
-            0x0071_48c0,
-            0x007f_ae70,
-            0x00b4_f510,
-            0x0044_fb00,
-            0x0061_cc40,
-            0x008d_7dc0,
-            0x0049_ed90,
-            0x0054_67c0,
-            0x0041_fd00,
-            0x0043_c490,
-            0x0043_c4b0,
-            0x0044_6ef0,
-            0x004a_0ea0,
-            0x004a_1020,
-            0x004a_1040,
-            0x004b_c3d0,
-            0x004d_c020,
-            0x004d_c110,
-            0x004d_c1e0,
-            0x004d_c1f0,
-            0x004d_c200,
-            0x004e_9530,
-            0x004e_a970,
-            0x0052_5420,
-            0x0052_9ea0,
-            0x0054_68d0,
-            0x0055_2ba0,
-            0x0056_21d0,
-            0x005c_5a60,
-            0x005d_c960,
-            0x0068_3a60,
-            0x006e_cd40,
-            0x007c_fd00,
-            GET_CONTROLS,
-            0x0095_0090,
-        ])
+        self.family_with_doubles(&main_unit::MAIN)
+            .goes_by_address(&[
+                0x0071_1e00,
+                0x00a2_2660,
+                0x00a2_2e10,
+                0x00a2_2ef0,
+                0x00a2_3c00,
+                0x00c5_d4e0,
+                0x00c5_d520,
+                0x00b0_0900,
+                0x00b0_0950,
+                0x00b6_31d0,
+                0x0044_6e10,
+                0x004a_0e90,
+                0x004b_c3f0,
+                0x004d_c310,
+                0x004e_9510,
+                0x0052_4c90,
+                0x005b_9b00,
+                0x005e_0830,
+                0x0064_26a0,
+                0x0064_2890,
+                0x0065_0a30,
+                0x0071_48c0,
+                0x007f_ae70,
+                0x00b4_f510,
+                0x0044_fb00,
+                0x0061_cc40,
+                0x008d_7dc0,
+                0x0049_ed90,
+                0x0054_67c0,
+                0x0041_fd00,
+                0x0043_c490,
+                0x0043_c4b0,
+                0x0044_6ef0,
+                0x004a_0ea0,
+                0x004a_1020,
+                0x004a_1040,
+                0x004b_c3d0,
+                0x004d_c020,
+                0x004d_c110,
+                0x004d_c1e0,
+                0x004d_c1f0,
+                0x004d_c200,
+                0x004e_9530,
+                0x004e_a970,
+                0x0052_5420,
+                0x0052_9ea0,
+                0x0054_68d0,
+                0x0055_2ba0,
+                0x0056_21d0,
+                0x005c_5a60,
+                0x005d_c960,
+                0x0068_3a60,
+                0x006e_cd40,
+                0x007c_fd00,
+                GET_CONTROLS,
+                0x0095_0090,
+            ])
     }
 }
 
@@ -3183,7 +3188,7 @@ fn idle_ai_tasks() {
             0x0086f6a0,
             unit::main_update_non_render_safe_ai_tasks(Ptr)
         ))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .goes_by_address(&[
             0x0043_d4d0,
             0x0070_3490,
@@ -3768,7 +3773,7 @@ fn p2_world(e: &mut Engine) {
 #[test]
 fn main_p2_simple() {
     Diff::new(entry!(0x0087_05c0, main_p2::fn_008705c0() -> u8))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .setup(|e, _| {
             p2_world(e);
@@ -3778,7 +3783,7 @@ fn main_p2_simple() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_09f0, main_p2::fn_008709f0() -> u8))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .setup(|e, _| {
             p2_world(e);
@@ -3788,7 +3793,7 @@ fn main_p2_simple() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_1a10, main_p2::fn_00871a10() -> u8))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_8d60])
         .setup(|e, _| {
@@ -3799,7 +3804,7 @@ fn main_p2_simple() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_2930, main_p2::fn_00872930(u8)))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 0x5a])])
         .setup(|e, c| {
@@ -3809,7 +3814,7 @@ fn main_p2_simple() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_2ef0, main_p2::bs_fade_node_culler_get_rtti(Ptr) -> u32))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word])
         .setup(|e, _| {
@@ -3819,7 +3824,7 @@ fn main_p2_simple() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_31a0, main_p2::fn_008731a0(f64, f32) -> f64))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::F64, Input::F32])
         .max_cases(1024)
@@ -3831,7 +3836,7 @@ fn main_p2_simple() {
 #[test]
 fn main_p2_memory() {
     Diff::new(entry!(0x0087_0770, main_p2::fn_00870770(Ptr) -> u8))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word])
         .setup(|e, _| {
@@ -3846,7 +3851,7 @@ fn main_p2_memory() {
         0x0087_0790,
         main_p2::fn_00870790(Ptr, u32, u32, u32)
     ))
-    .family(&main_unit::MAIN)
+    .family_with_doubles(&main_unit::MAIN)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Word])
     .max_cases(64)
@@ -3858,7 +3863,7 @@ fn main_p2_memory() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_1a30, main_p2::fn_00871a30(Ptr) -> Ptr))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word])
         .setup(|e, _| {
@@ -3868,7 +3873,7 @@ fn main_p2_memory() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_27b0, main_p2::fn_008727b0(Ptr) -> u8))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word])
         .setup(|e, c| {
@@ -3883,7 +3888,7 @@ fn main_p2_memory() {
         0x0087_50e0,
         main_p2::fn_008750e0(Ptr, u32, u32, u32)
     ))
-    .family(&main_unit::MAIN)
+    .family_with_doubles(&main_unit::MAIN)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Word])
     .max_cases(64)
@@ -3895,7 +3900,7 @@ fn main_p2_memory() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_76e0, main_p2::fn_008776e0(Ptr)))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word])
         .setup(|e, _| {
@@ -3908,7 +3913,7 @@ fn main_p2_memory() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7d30, main_p2::fn_00877d30(Ptr)))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word])
         .setup(|e, _| {
@@ -3923,7 +3928,7 @@ fn main_p2_memory() {
 #[test]
 fn main_p2_pointers() {
     Diff::new(entry!(0x0087_2370, main_p2::fn_00872370(Ptr, u32) -> u32))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -3937,7 +3942,7 @@ fn main_p2_pointers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_23d0, main_p2::fn_008723d0(Ptr, u32) -> u32))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -3951,7 +3956,7 @@ fn main_p2_pointers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_5bd0, main_p2::fn_00875bd0(Ptr, u32) -> u32))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -3964,7 +3969,7 @@ fn main_p2_pointers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_31d0, main_p2::fn_008731d0(Ptr)))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x006e_5cc0])
         .inputs(&[Input::Word])
@@ -3982,7 +3987,7 @@ fn main_p2_pointers() {
         0x0087_1a50,
         main_p2::main_update_offscreen_interface(Ptr)
     ))
-    .family(&main_unit::MAIN)
+    .family_with_doubles(&main_unit::MAIN)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0070_2360])
     .inputs(&[Input::Word])
@@ -3998,7 +4003,7 @@ fn main_p2_pointers() {
 #[test]
 fn main_p2_constructors() {
     Diff::new(entry!(0x0087_2ea0, main_p2::fn_00872ea0(Ptr, u32) -> Ptr))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x00a6_9400])
         .inputs(&[Input::Word, Input::Word])
@@ -4013,7 +4018,7 @@ fn main_p2_constructors() {
         0x0087_2ed0,
         main_p2::ni_culling_process_append_virtual(Ptr, u32)
     ))
-    .family(&main_unit::MAIN)
+    .family_with_doubles(&main_unit::MAIN)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Word, Input::Word])
     .max_cases(64)
@@ -4024,7 +4029,7 @@ fn main_p2_constructors() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_2f30, main_p2::fn_00872f30(Ptr)))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x00a6_93e0])
         .inputs(&[Input::Word])
@@ -4035,7 +4040,7 @@ fn main_p2_constructors() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_79f0, main_p2::fn_008779f0(Ptr) -> Ptr))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0044_f700])
         .inputs(&[Input::Word])
@@ -4046,7 +4051,7 @@ fn main_p2_constructors() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7a10, main_p2::fn_00877a10(Ptr) -> u32))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0044_f650])
         .goes_by_address(&[0x0044_f650])
@@ -4058,7 +4063,7 @@ fn main_p2_constructors() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7b60, main_p2::fn_00877b60(Ptr)))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word])
         .setup(|e, _| {
@@ -4068,7 +4073,7 @@ fn main_p2_constructors() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7db0, main_p2::fn_00877db0(Ptr) -> Ptr))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word])
         .setup(|e, _| {
@@ -4078,7 +4083,7 @@ fn main_p2_constructors() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7df0, main_p2::fn_00877df0(Ptr) -> Ptr))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word])
         .setup(|e, _| {
@@ -4096,7 +4101,7 @@ fn main_p2_arrays() {
         0x0087_7a50,
         main_p2::fn_00877a50(Ptr<NiTArray>, u32) -> u32
     ))
-    .family(&main_unit::MAIN)
+    .family_with_doubles(&main_unit::MAIN)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Word, Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -4113,7 +4118,7 @@ fn main_p2_arrays() {
         0x0087_7e10,
         main_p2::fn_00877e10(Ptr<NiTArray>, u32, u32) -> u32
     ))
-    .family(&main_unit::MAIN)
+    .family_with_doubles(&main_unit::MAIN)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 4]), Input::Word])
     .max_cases(64)
@@ -4131,7 +4136,7 @@ fn main_p2_arrays() {
         0x0087_7e50,
         main_p2::fn_00877e50(Ptr<NiTArray>, u32, u32)
     ))
-    .family(&main_unit::MAIN)
+    .family_with_doubles(&main_unit::MAIN)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2]), Input::Of(&[0, 1])])
     .max_cases(64)
@@ -4447,7 +4452,7 @@ fn main_p2_teardown() {
 #[test]
 fn main_p2_queues() {
     Diff::new(entry!(0x0087_7a80, main_p2::fn_00877a80(Ptr, u32) -> Ptr))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word, Input::Word])
         .max_cases(64)
@@ -4458,7 +4463,7 @@ fn main_p2_queues() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7ac0, main_p2::fn_00877ac0(Ptr)))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word])
         .setup(|e, _| {
@@ -4469,7 +4474,7 @@ fn main_p2_queues() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7b40, main_p2::fn_00877b40(Ptr)))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word])
         .setup(|e, _| {
@@ -4479,7 +4484,7 @@ fn main_p2_queues() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7b80, main_p2::fn_00877b80(Ptr, u32) -> Ptr))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -4489,7 +4494,7 @@ fn main_p2_queues() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7bb0, main_p2::fn_00877bb0(Ptr, u32) -> Ptr))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -4499,7 +4504,7 @@ fn main_p2_queues() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7be0, main_p2::fn_00877be0(Ptr, u32) -> bool))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x006e_6da0])
         .inputs(&[Input::Word, Input::Word])
@@ -4521,7 +4526,7 @@ fn main_p2_queues() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7cc0, main_p2::fn_00877cc0(Ptr, u32) -> bool))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x007b_3fa0])
         .inputs(&[Input::Word, Input::Word])
@@ -4540,7 +4545,7 @@ fn main_p2_queues() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7d50, main_p2::fn_00877d50(Ptr, u32) -> Ptr))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -4551,7 +4556,7 @@ fn main_p2_queues() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7d80, main_p2::fn_00877d80(Ptr) -> Ptr))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word])
         .setup(|e, _| {
@@ -4561,7 +4566,7 @@ fn main_p2_queues() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7f10, main_p2::fn_00877f10(Ptr, u32, u32) -> Ptr))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_4920])
         .inputs(&[Input::Word, Input::Word, Input::Word])
@@ -4575,7 +4580,7 @@ fn main_p2_queues() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7f90, main_p2::fn_00877f90(Ptr, u32) -> Ptr))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -4841,7 +4846,7 @@ fn main_p2_menu_background() {
         0x0087_1dc0,
         main_p2::main_render_menu_background(Ptr)
     ))
-    .family(&main_unit::MAIN)
+    .family_with_doubles(&main_unit::MAIN)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0, 0x008d_6f30])
     .inputs(&[Input::Word])
@@ -5271,7 +5276,7 @@ fn main_p2_setup() {
 #[test]
 fn main_p2_start_cell() {
     Diff::new(entry!(0x0087_6dd0, main_p2::main_init_start_cell(u32, u32)))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0040_3df0,
@@ -5297,7 +5302,7 @@ fn main_p2_start_cell() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7260, main_p2::fn_00877260(u32, u32, u32)))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0040_4eb0,
@@ -5335,7 +5340,7 @@ fn main_p2_start_cell() {
 #[test]
 fn main_p2_node_flag() {
     Diff::new(entry!(0x0087_6810, main_p2::fn_00876810(Ptr) -> u8))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word])
         .setup(|e, c| {
@@ -5352,7 +5357,7 @@ fn main_p2_node_flag() {
 #[test]
 fn main_p2_support_menus() {
     Diff::new(entry!(0x0087_0680, main_p2::fn_00870680(Ptr)))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0070_6320])
         .inputs(&[Input::Word])
@@ -5365,7 +5370,7 @@ fn main_p2_support_menus() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7700, main_p2::fn_00877700(Ptr)))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word])
         .setup(|e, _| {
@@ -5432,7 +5437,7 @@ fn misc_018_memory_level_manager() {
         0x0087_8030,
         misc_018::memory_level_manager_construct(Ptr<_>) -> Ptr<_>
     ))
-    .family(&main_unit::MAIN)
+    .family_with_doubles(&main_unit::MAIN)
     .goes_by_address(&[0x0044_fae0])
     .inputs(&[Input::Word])
     .setup(|e, _| {
@@ -5444,7 +5449,7 @@ fn misc_018_memory_level_manager() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_8110, misc_018::fn_00878110(Ptr) -> u32))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .inputs(&[Input::Word])
         .setup(|e, c| {
             let this = e.mem.alloc(0x140);
@@ -5454,7 +5459,7 @@ fn misc_018_memory_level_manager() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_8130, misc_018::fn_00878130(Ptr) -> u32))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .inputs(&[Input::Word])
         .setup(|e, c| {
             let this = e.mem.alloc(0x140);
@@ -5464,7 +5469,7 @@ fn misc_018_memory_level_manager() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_8080, misc_018::fn_00878080(Ptr<_>, u32)))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .goes_by_address(&[0x0040_1020])
         .goes_by_address(&[0x0044_b130])
         .inputs(&[Input::Word])
@@ -5487,7 +5492,7 @@ fn misc_018_memory_level_manager() {
         .assert_same();
     // The lock taken: nothing else runs.
     Diff::new(entry!(0x0087_8080, misc_018::fn_00878080(Ptr<_>, u32)))
-        .family(&main_unit::MAIN)
+        .family_with_doubles(&main_unit::MAIN)
         .goes_by_address(&[0x0044_b130])
         .inputs(&[Input::Word])
         .setup(|e, _| {
