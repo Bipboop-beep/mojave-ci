@@ -1,4 +1,5 @@
 use crate::cell_refs::object_refr_p2::set_velocity;
+use crate::native::to_float;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -247,13 +248,15 @@ fn scale_text_rounded(e: &mut Engine, value: f32) -> (u32, f32) {
         FORMAT_TO_BUFFER,
         &args![text, 0x200u32, FORMAT_TWO_DECIMALS, f64::from(value)],
     );
-    let mut value = typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_a573,
-        crate::crt::str2::atof(e, crate::word_as(text))
-    )
-    .into_ret()
-    .f64() as f32;
+    let mut value = to_float(
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_a573,
+            crate::crt::str2::atof(e, crate::word_as(text))
+        )
+        .into_ret()
+        .f64(),
+    );
     let low: f64 = e.global(SCALE_MIN_DOUBLE);
     if f64::from(value) < low {
         value = e.global(SCALE_MIN_FLOAT);

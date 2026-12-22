@@ -1,4 +1,6 @@
+use crate::crt::{low_byte, low_half};
 use crate::interface::caravan_menu_play::float_trait as tile_get_float;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -653,7 +655,8 @@ pub fn interface_manager_construct(
             [e.mem.u32(at), e.mem.u32(at + 4), e.mem.u32(at + 8)]
         });
         for (i, word) in origin.iter().enumerate() {
-            e.mem.set_u32(base + 0x104 + 4 * i as u32, *word);
+            e.mem
+                .set_u32(base + 0x104 + 4 * crate::crt::low_word(i as u64), *word);
         }
         e.set(this, InterfaceManager::bFuzzyActivatePick, 0);
         e.set(this, InterfaceManager::pActivateRef, 0);
@@ -2699,7 +2702,7 @@ fn accumulate_held_time(e: &mut Engine, this: Ptr<InterfaceManager>, held: u32) 
         .f64();
         let total =
             (x87_step(frame_time) + e.get(this, InterfaceManager::fMouseHeldTime) as f64).value();
-        e.set(this, InterfaceManager::fMouseHeldTime, total as f32);
+        e.set(this, InterfaceManager::fMouseHeldTime, to_float(total));
     }
 }
 
@@ -3418,13 +3421,13 @@ fn idle_start_drag(e: &mut Engine, this: Ptr<InterfaceManager>, tile: u32) {
         e,
         e.get(this, InterfaceManager::pDragTarget),
         0xfec,
-        (x as f64 - tile_x as f64) as f32,
+        to_float(x as f64 - tile_x as f64),
     );
     tile_set_float(
         e,
         e.get(this, InterfaceManager::pDragTarget),
         0xfed,
-        (y as f64 - tile_y as f64) as f32,
+        to_float(y as f64 - tile_y as f64),
     );
     e.set(this, InterfaceManager::fDragOffsetLastX, 0.0);
     e.set(this, InterfaceManager::fDragOffsetLastY, 0.0);
@@ -3458,7 +3461,7 @@ fn idle_button_and_wheel(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mu
             .into_ret()
             .i32();
             let last_x = e.get(this, InterfaceManager::fDragOffsetLastX);
-            tile_set_float(e, drag, 0xfee, (offset_x as f64 - last_x as f64) as f32);
+            tile_set_float(e, drag, 0xfee, to_float(offset_x as f64 - last_x as f64));
             let offset_y = typed_call!(
                 crate::multibound::FAMILY,
                 0x0070_ec90,
@@ -3468,7 +3471,7 @@ fn idle_button_and_wheel(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mu
             .i32();
             let last_y = e.get(this, InterfaceManager::fDragOffsetLastY);
             let drag = e.get(this, InterfaceManager::pDragTarget);
-            tile_set_float(e, drag, 0xfef, (offset_y as f64 - last_y as f64) as f32);
+            tile_set_float(e, drag, 0xfef, to_float(offset_y as f64 - last_y as f64));
             let offset_x = typed_call!(
                 crate::forms::FAMILY,
                 0x005f_5f80,
@@ -5188,7 +5191,7 @@ fn pipboy_pose_reached(
     )
     .into_ret()
     .f64();
-    let mut time = (-end_time) as f32;
+    let mut time = to_float(-end_time);
     let sequence = typed_call!(
         crate::animation::FAMILY,
         0x0049_1040,
@@ -7597,7 +7600,7 @@ fn pick_furniture_lines(e: &mut Engine, text: Ptr, pick: u32, y: &mut i32, line_
                         )
                     );
                     for (i, d) in delta.iter_mut().enumerate() {
-                        *d = e.mem.f32(out.addr() + 4 * i as u32);
+                        *d = e.mem.f32(out.addr() + 4 * crate::crt::low_word(i as u64));
                     }
                 });
                 let used = if typed_call!(
@@ -8035,7 +8038,7 @@ pub fn fn_007118d0(e: &mut Engine, this: Ptr<InterfaceManager>) {
                 .u8() as i8 as i32;
                 let twenty: f64 = e.global(MOUSE_LEVEL_DIVISOR);
                 // 711a95..711aa4.
-                speed = x87_add(x87_mul(x87_div(level as f64, twenty), step), base) as f32;
+                speed = to_float(x87_add(x87_mul(x87_div(level as f64, twenty), step), base));
             }
             if typed_call!(
                 crate::interface::FAMILY,
@@ -8086,7 +8089,7 @@ pub fn fn_007118d0(e: &mut Engine, this: Ptr<InterfaceManager>) {
                 .f64();
                 // 711ae6..711afd.
                 let sum = x87_add(x87_div(total as f64, divisor), bias);
-                speed = x87_mul(sum, x87_m32(speed.to_bits())) as f32;
+                speed = to_float(x87_mul(sum, x87_m32(speed.to_bits())));
             }
         }
         let cursor = e.get(this, InterfaceManager::pCursor);
@@ -8121,7 +8124,7 @@ pub fn fn_007118d0(e: &mut Engine, this: Ptr<InterfaceManager>) {
             x87_div(x87_mul(width, mouse_x as f64), horizontal),
             x87_m32(speed.to_bits()),
         );
-        let moved_x = x87_add(moved, x87_m32(old[0].to_bits())) as f32;
+        let moved_x = to_float(x87_add(moved, x87_m32(old[0].to_bits())));
         let half_width = clamp_edge(e, moved_x, EDGE_RIGHT, EDGE_LEFT);
         let tilt = tile_get_float(e, e.get(this, InterfaceManager::pCursor), 0xfad);
         let moved_y_part = (x87_step(tilt) * e.global::<f64>(CURSOR_TILT_SCALE)).value();
@@ -8138,9 +8141,9 @@ pub fn fn_007118d0(e: &mut Engine, this: Ptr<InterfaceManager>) {
             x87_div(x87_mul(height, mouse_y as f64), vertical),
             x87_m32(speed.to_bits()),
         );
-        let moved_z = x87_sub(x87_m32(old[2].to_bits()), moved) as f32;
+        let moved_z = to_float(x87_sub(x87_m32(old[2].to_bits()), moved));
         let z = clamp_edge(e, moved_z, EDGE_TOP, EDGE_BOTTOM);
-        let position = [half_width, moved_y_part as f32, z];
+        let position = [half_width, to_float(moved_y_part), z];
         let cursor = e.get(this, InterfaceManager::pCursor);
         let node = typed_call!(
             crate::scene::FAMILY,
@@ -8151,7 +8154,8 @@ pub fn fn_007118d0(e: &mut Engine, this: Ptr<InterfaceManager>) {
         .u32();
         e.with_stack(12, |e, vector| {
             for (i, v) in position.iter().enumerate() {
-                e.mem.set_f32(vector.addr() + 4 * i as u32, *v);
+                e.mem
+                    .set_f32(vector.addr() + 4 * crate::crt::low_word(i as u64), *v);
             }
             typed_call!(
                 crate::animation::FAMILY,
@@ -8167,7 +8171,8 @@ pub fn fn_007118d0(e: &mut Engine, this: Ptr<InterfaceManager>) {
             || e.mem.f32(this.addr() + 0x34) != position[2]
         {
             for (i, v) in position.iter().enumerate() {
-                e.mem.set_f32(this.addr() + 0x2c + 4 * i as u32, *v);
+                e.mem
+                    .set_f32(this.addr() + 0x2c + 4 * crate::crt::low_word(i as u64), *v);
             }
             e.set(this, InterfaceManager::bMouseInMotion, 1);
             let desktop_width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -8193,7 +8198,7 @@ pub fn fn_007118d0(e: &mut Engine, this: Ptr<InterfaceManager>) {
             let two: f64 = e.global(TWO);
             // 711c97..711cbd.
             let product = x87_mul(x87_div(desktop_width, width), cursor_x);
-            let real_x = x87_add(x87_div(desktop_width_again, two), product) as f32;
+            let real_x = to_float(x87_add(x87_div(desktop_width_again, two), product));
             e.mem.set_f32(this.addr() + 0x38, real_x);
             let cursor = e.get(this, InterfaceManager::pCursor);
             let tilt = tile_get_float(e, cursor, 0xfad);
@@ -8225,7 +8230,7 @@ pub fn fn_007118d0(e: &mut Engine, this: Ptr<InterfaceManager>) {
             .f64();
             let cursor_z = x87_m32(e.mem.u32(this.addr() + 0x34));
             let product = x87_mul(x87_div(desktop_height_again, screen_height), cursor_z);
-            let real_z = x87_sub(half_height, product) as f32;
+            let real_z = to_float(x87_sub(half_height, product));
             e.mem.set_f32(this.addr() + 0x40, real_z);
         }
         e.with_stack(12, |e, update_data| {
@@ -8378,7 +8383,7 @@ pub fn interface_manager_recursive_fade(
             .into_ret()
             .f64();
             let faded = if not_below(magnitude, e.global::<f64>(FADE_MINIMUM)) {
-                let product = (fade as f64 * alpha as f64) as f32;
+                let product = to_float(fade as f64 * alpha as f64);
                 let least = typed_call!(
                     crate::draw_f::FAMILY,
                     0x0040_ebd0,
@@ -8947,7 +8952,7 @@ fn pick_tile_results(
                             .into_ret()
                             .u32();
                             let factor = e.mem.f32(manager + 0x4d0);
-                            across = (across as f64 * factor as f64) as f32;
+                            across = to_float(across as f64 * factor as f64);
                         }
                         let (across, down) = (across as f64, y as f64);
                         if across < bounds[0] as f64
@@ -9012,13 +9017,15 @@ fn pick_tile_results(
         // Virtual slot `0xc` is the tile type; `0x387` is the text tile.
         let kind = e.vcall(chosen, 0xc, &args![]).u32();
         if kind == 0x387 {
-            let word = typed_call!(
-                crate::forms::FAMILY,
-                0x0047_d3d0,
-                crate::forms::actor_base_data::base_disposition(e, crate::word_as(entry))
-            )
-            .into_ret()
-            .u32() as u16;
+            let word = low_half(
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_d3d0,
+                    crate::forms::actor_base_data::base_disposition(e, crate::word_as(entry))
+                )
+                .into_ret()
+                .u32(),
+            );
             e.set(this, InterfaceManager::iCharHit, word / 2);
         } else {
             e.set(this, InterfaceManager::iCharHit, 0xffff);
@@ -9134,7 +9141,7 @@ pub fn interface_manager_create_scene_graph(
         )
         .into_ret()
         .u32();
-        let ratio = (width as f64 / height as f64) as f32;
+        let ratio = to_float(width as f64 / height as f64);
         let aspect = (x87_step(ratio as f64) / e.global::<f64>(ASPECT_DIVISOR)).single();
         e.set(this, InterfaceManager::field_4d0, aspect);
         let (right, top) = e.with_stack(0x1c, |e, frustum| {
@@ -9931,8 +9938,11 @@ fn set_viewport_from_rect(e: &mut Engine) {
     let rect: Vec<f64> = (0..4)
         .map(|i| e.global::<f32>(VIEWPORT_RECT + 4 * i) as f64)
         .collect();
-    let truncate =
-        |value: f64| crate::pathing::low_word(engine_core::x87::fistp_chop64(value)).cast_signed();
+    let truncate = |value: f64| {
+        crate::crt::signed(crate::pathing::low_word(engine_core::x87::fistp_chop64(
+            value,
+        )))
+    };
     let x = truncate((x87_step(width as f64) * rect[0]).value());
     let across = truncate(((x87_step(rect[1]) - rect[0]) * width as f64).value());
     let y = truncate((x87_step(height as f64) * rect[3]).value());
@@ -9999,7 +10009,8 @@ fn clear_menu_strips(e: &mut Engine) {
             );
             let top: f32 = e.global(CLEAR_RECT_ONE_TOP);
             for (i, v) in [0.0f32, top, 1.0, 0.0].iter().enumerate() {
-                e.mem.set_f32(strip.addr() + 4 * i as u32, *v);
+                e.mem
+                    .set_f32(strip.addr() + 4 * crate::crt::low_word(i as u64), *v);
             }
             let renderer = typed_call!(
                 crate::cell_refs::FAMILY,
@@ -10020,7 +10031,8 @@ fn clear_menu_strips(e: &mut Engine) {
             );
             let left: f32 = e.global(CLEAR_RECT_TWO_LEFT);
             for (i, v) in [left, 1.0f32, 1.0, 0.0].iter().enumerate() {
-                e.mem.set_f32(strip.addr() + 4 * i as u32, *v);
+                e.mem
+                    .set_f32(strip.addr() + 4 * crate::crt::low_word(i as u64), *v);
             }
             let renderer = typed_call!(
                 crate::cell_refs::FAMILY,
@@ -11689,7 +11701,7 @@ pub fn interface_manager_update_all_timers(e: &mut Engine, this: Ptr<InterfaceMa
         } else {
             (x87_step(frame_time(e)) + elapsed).value()
         };
-        e.mem.set_f32(timer + 4, elapsed as f32);
+        e.mem.set_f32(timer + 4, to_float(elapsed));
         let ratio = (x87_step(e.mem.f32(timer + 4) as f64) / e.mem.f32(timer + 8) as f64).single();
         let least = typed_call!(
             crate::draw_f::FAMILY,
@@ -11796,6 +11808,7 @@ pub fn interface_manager_new_timer(e: &mut Engine, index: u32, end: f32) {
 // Typed from 00716730
 /// The key repeat: returns the key code to repeat now, or 0. Nothing repeats while the first delay
 /// is negative.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn fn_00716730(e: &mut Engine, this: Ptr<InterfaceManager>, rate: f32) -> u32 {
     let now = typed_call!(
         crate::scene::FAMILY,
@@ -12044,7 +12057,7 @@ pub fn fn_00716b00(e: &mut Engine, this: Ptr<TextEntry>, code: u32) {
             e.mem.set_u8(buffer + at as u32, previous);
             at -= 1;
         }
-        e.mem.set_u8(buffer + at as u32, code as u8);
+        e.mem.set_u8(buffer + at as u32, low_byte(code));
         e.mem.set_u8(buffer + length as u32 + 1, 0);
         if e.get(this, TextEntry::max_width) == -1
             || typed_call!(

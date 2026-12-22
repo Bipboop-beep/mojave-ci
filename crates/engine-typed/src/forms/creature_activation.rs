@@ -1,6 +1,7 @@
 //! Creature activation, companion-wheel replacements and dialogue state.
 use super::actor_inventory::process_of;
 use super::{package, record_values, FAMILY};
+use crate::crt::low_byte;
 use crate::{
     ai, ai_queries, audio, cell_refs, crt, dispatch, extra_data, game_update, interface, magic,
     scripts,
@@ -102,11 +103,11 @@ fn hand_off_package(e: &mut Engine, who: u32, actor: u32) {
     let process = process_of(e, actor);
     e.vcall(process, 0x5a0, &args![who, extra]);
     if typed_call!(FAMILY, 0x0067_0f90, package::once_per_day(e, extra)) {
-        let day = typed_call!(
+        let day = low_byte(typed_call!(
             ai::FAMILY,
             0x0086_7d60,
             ai::middle_low_process::calendar_day(e, Ptr::new(0x011d_e7b8))
-        ) as u8;
+        ));
         e.vcall(who, 0x28c, &args![extra, day]);
     }
     e.vcall(actor, 0x48, &args![0x8000_0000u32]);
@@ -139,7 +140,7 @@ fn essential(e: &mut Engine, actor: u32) -> bool {
 fn open_wheel(e: &mut Engine, pair: &Encounter, answer: Option<u32>) -> bool {
     // JIP G54 replaces only the teammate test at each call site.
     let companion = match answer {
-        Some(answer) => answer as u8 != 0,
+        Some(answer) => low_byte(answer) != 0,
         None => teammate(e, pair.actor),
     };
     if !companion || pair.activator != player(e) {
@@ -361,12 +362,11 @@ fn speak(e: &mut Engine, actor: u32, target: u32) -> bool {
 
 fn player_talk(e: &mut Engine, pair: &Encounter) {
     let actor = pair.actor;
-    if typed_call!(
+    if low_byte(typed_call!(
         ai::FAMILY,
         0x008b_3bb0,
         ai::actor_pathing::is_pathing_complete(e, Ptr::new(actor))
-    ) as u8
-        == 0
+    )) == 0
     {
         let process = process_of(e, actor);
         e.vcall(process, 0x294, &args![actor]);

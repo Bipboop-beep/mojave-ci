@@ -1,3 +1,4 @@
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -583,7 +584,7 @@ pub fn bg_auto_water_gather_line_segments(e: &mut Engine, cell: Ptr) {
                 }
                 if adjust_height {
                     for vertex in vertices {
-                        let z = (e.mem.f32(vertex.addr() + 8) as f64 + land_height as f64) as f32;
+                        let z = to_float(e.mem.f32(vertex.addr() + 8) as f64 + land_height as f64);
                         e.mem.set_f32(vertex.addr() + 8, z);
                     }
                 }
@@ -857,9 +858,9 @@ pub fn bg_auto_water_generate_placeable_water(e: &mut Engine, cell: Ptr) {
                             half_extents[2]
                         )
                     );
-                    let center_z = (maximum[2] as f64 - e.mem.f32(extent.addr() + 8) as f64) as f32;
-                    let center_y = (maximum[1] as f64 - e.mem.f32(extent.addr() + 4) as f64) as f32;
-                    let center_x = (maximum[0] as f64 - e.mem.f32(extent.addr()) as f64) as f32;
+                    let center_z = to_float(maximum[2] as f64 - e.mem.f32(extent.addr() + 8) as f64);
+                    let center_y = to_float(maximum[1] as f64 - e.mem.f32(extent.addr() + 4) as f64);
+                    let center_x = to_float(maximum[0] as f64 - e.mem.f32(extent.addr()) as f64);
                     typed_call!(
                         leaf::FAMILY,
                         0x0041_6870,

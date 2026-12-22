@@ -1,3 +1,4 @@
+use crate::crt::{low_half, low_word};
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -35,7 +36,7 @@ const DAYS_PER_YEAR: u32 = 0x0118_8efc;
 pub fn fn_004b1070(e: &mut Engine, this: Ptr) -> u32 {
     let day_of_year = u32::from(e.mem.u16(this.addr()));
     let split = typed_call!(crate::forms::FAMILY, 0x004b_1190, crate::forms::run_004b0cf0::fn_004b1190(e, crate::word_as(day_of_year)))/*?u64*/;
-    let month = split as u32;
+    let month = low_word(split);
     let day = (split >> 32) as u32;
     (month & 0xffff_0000) | (day & 0xffff)
 }
@@ -44,7 +45,11 @@ pub fn fn_004b1070(e: &mut Engine, this: Ptr) -> u32 {
 /// The month of the date: the `EAX` of `004b1190` of its day of the year.
 pub fn fn_004b10a0(e: &mut Engine, this: Ptr) -> u32 {
     let day_of_year = u32::from(e.mem.u16(this.addr()));
-    typed_call!(crate::forms::FAMILY, 0x004b_1190, crate::forms::run_004b0cf0::fn_004b1190(e, crate::word_as(day_of_year)))/*?u64*/ as u32
+    low_word(typed_call!(
+        crate::forms::FAMILY,
+        0x004b_1190,
+        crate::forms::run_004b0cf0::fn_004b1190(e, crate::word_as(day_of_year))
+    ) /*?u64*/)
 }
 
 // Typed from 004b1190
@@ -52,7 +57,7 @@ pub fn fn_004b10a0(e: &mut Engine, this: Ptr) -> u32 {
 pub fn fn_004b1190(e: &mut Engine, day_of_year: u32) -> u64 {
     let start = |e: &Engine, month: u16| e.mem.u16(MONTH_STARTS.wrapping_add(u32::from(month) * 2));
     let days_per_year = e.mem.u16(DAYS_PER_YEAR);
-    let mut day = day_of_year as u16;
+    let mut day = low_half(day_of_year);
     if day > days_per_year {
         day = days_per_year.wrapping_sub(1);
     }

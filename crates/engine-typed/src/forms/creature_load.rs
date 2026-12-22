@@ -6,6 +6,7 @@ use super::record_loaders::{
 use super::{
     actor_base_data, ai_form, components, fields, lifecycle, methods, operations, tesform, FAMILY,
 };
+use crate::crt::low_byte;
 use crate::{ai, crt, magic};
 use engine_core::prelude::*;
 use engine_core::typed::leaf;
@@ -362,7 +363,7 @@ fn load_value(e: &mut Engine, form: Ptr, file: Ptr, tag: &[u8; 4]) {
         b"RNAM" => {
             if chunk_size(e, file) == 4 {
                 let reach = word(e, file);
-                e.mem.set_u8(base + 0x130, reach as u8);
+                e.mem.set_u8(base + 0x130, low_byte(reach));
             } else {
                 read_data(e, file, form.byte_add(0x130), 1);
             }
@@ -385,12 +386,11 @@ fn load_value(e: &mut Engine, form: Ptr, file: Ptr, tag: &[u8; 4]) {
 
 // Typed from 005f7ec0
 pub fn load(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
-    if typed_call!(
+    if low_byte(typed_call!(
         FAMILY,
         0x0047_2660,
         operations::tes_file_get_tes_form(e, file)
-    ) as u8
-        != 0x2b
+    )) != 0x2b
     {
         return false;
     }

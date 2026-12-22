@@ -5,6 +5,7 @@ use super::{
     save_writer::{stats_ptr, write_bytes},
     FAMILY,
 };
+use crate::crt::low_half;
 use engine_core::{prelude::*, typed::leaf};
 const WORLD_IDS: u32 = 0x7c;
 fn array_at(e: &Engine, game: Ptr, offset: u32) -> u32 {
@@ -25,17 +26,17 @@ pub fn world_index(e: &mut Engine, game: Ptr, id: u32) -> u16 {
     let count = location_id(e, array);
     for index in 0..count {
         if id_at(e, game, WORLD_IDS, index) == id {
-            return index as u16;
+            return low_half(index);
         }
     }
     let array = Ptr::new(array_at(e, game, WORLD_IDS));
     temporary(e, 4, |e, cell| {
         e.mem.set_u32(cell.addr(), id);
-        typed_call!(
+        low_half(typed_call!(
             FAMILY,
             0x0086_3d90,
             super::lifecycle::tessaveloadgame_query_array_add_at(e, array, cell.addr())
-        ) as u16
+        ))
     })
 }
 pub(super) fn write_word(e: &mut Engine, game: Ptr, file: Ptr, value: u32) {

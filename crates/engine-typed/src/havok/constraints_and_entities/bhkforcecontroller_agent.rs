@@ -54,11 +54,11 @@ fn force_vector(
     if holder == 0 {
         return input;
     }
-    let magnitude = x87_quiet(engine_core::typed_call!(
+    let magnitude = x87_quiet(crate::native::to_float(engine_core::typed_call!(
         crate::env::FAMILY,
         0x0062_ab20,
         crate::env::shape::dynamic_mass(e, crate::word_as(holder))
-    ) as f32);
+    )));
     let factor = x87_quiet(e.mem.f32(MAGNITUDE_FACTOR));
     let source = e.mem.u32(holder + 8);
     let scaled = crate::native::to_float(f64::from(factor) * f64::from(magnitude));

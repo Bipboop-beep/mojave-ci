@@ -8,6 +8,7 @@ use super::{
     save_writer::{stats_ptr, write_bytes},
     FAMILY,
 };
+use crate::crt::low_half;
 use crate::{dispatch, save};
 use engine_core::{prelude::*, typed::leaf};
 struct CreatedForms {
@@ -49,7 +50,7 @@ impl CreatedForms {
                 e.mem.set_u8(header.addr() + 4, kind);
                 let id = list_id.unwrap_or_else(|| location_id(e, form));
                 e.mem.set_u32(header.addr(), id);
-                e.mem.set_u16(header.addr() + 10, size as u16);
+                e.mem.set_u16(header.addr() + 10, low_half(size));
                 e.mem.set_u32(header.addr() + 5, 0);
                 typed_call!(FAMILY, 0x0085_5a20, add_header(e, stats, header));
             });

@@ -1,3 +1,4 @@
+use crate::crt::low_half;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -181,7 +182,7 @@ pub fn fn_009ed700(e: &mut Engine, this: Ptr) {
             if current > kept.wrapping_add(0xffff) {
                 e.call(REPORT, &args![SAVE_BLOCK_OVERFLOW, SOURCE_FILE, 0x106u32]);
             }
-            e.mem.set_u16(position, current.wrapping_sub(kept) as u16);
+            e.mem.set_u16(position, low_half(current.wrapping_sub(kept)));
         }
     });
 }

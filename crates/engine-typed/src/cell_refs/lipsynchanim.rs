@@ -1,3 +1,4 @@
+use crate::crt::low_word;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -33,7 +34,7 @@ fn checked_size(count: u32, factor: u32) -> u32 {
     if product > u64::from(u32::MAX) {
         u32::MAX
     } else {
-        product as u32
+        low_word(product)
     }
 }
 

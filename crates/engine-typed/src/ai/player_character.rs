@@ -1,5 +1,7 @@
 use crate::ai::high_process_state::setting_float;
 use crate::ai::run_008caa70::copy_words;
+use crate::crt::{low_byte, low_half, low_word};
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, BSSimpleList, NiPoint3};
 use engine_core::x87::x87_step;
@@ -712,7 +714,7 @@ pub fn player_character_set_actor_base_value(
         e.vcall(
             this.addr(),
             0x490,
-            &args![actor_value, (value as f64) as f32],
+            &args![actor_value, to_float(value as f64)],
         );
     }
     notify_actor_value_changed(e, this, actor_value);
@@ -800,11 +802,11 @@ pub fn fn_0093a8f0(e: &mut Engine, this: Ptr<PlayerCharacter>, actor_value: u32,
         .ptr();
         e.vcall(target.addr(), 0x19c, &args![actor_value, delta]);
     } else {
-        let sum = (delta as f64 + old as f64) as f32;
+        let sum = to_float(delta as f64 + old as f64);
         e.vcall(this.addr(), 0x490, &args![actor_value, sum]);
     }
     notify_actor_value_changed(e, this, actor_value);
-    report_actor_value_change(e, this, actor_value, old, (delta as f64) as f32);
+    report_actor_value_change(e, this, actor_value, old, to_float(delta as f64));
 }
 
 // Typed from 0093aa10
@@ -821,7 +823,7 @@ pub fn fn_0093aa10(e: &mut Engine, this: Ptr<PlayerCharacter>, actor_value: u32,
         .ptr();
         e.vcall(target.addr(), 0x198, &args![actor_value, delta]);
     } else {
-        let sum = (old as f64 + delta as f64) as f32;
+        let sum = to_float(old as f64 + delta as f64);
         e.vcall(this.addr(), 0x490, &args![actor_value, sum]);
     }
     notify_actor_value_changed(e, this, actor_value);
@@ -1058,7 +1060,7 @@ fn apply_health_change(
         )
     );
     if actor_value == 0x10 {
-        let after = health_ratio(e, this) as f32;
+        let after = to_float(health_ratio(e, this));
         if lost {
             e.vcall(this.addr(), 0x4b8, &args![source, delta]);
         }
@@ -1116,7 +1118,7 @@ pub fn fn_0093b3a0(
         return;
     }
     let before = if actor_value == 0x10 {
-        health_ratio(e, this) as f32
+        to_float(health_ratio(e, this))
     } else {
         1.0
     };
@@ -1199,7 +1201,7 @@ pub fn fn_0093b7a0(
                 amount = f32::from_bits(bits);
             }
         }
-        (current as f64 / maximum as f64) as f32
+        to_float(current as f64 / maximum as f64)
     } else {
         1.0
     };
@@ -2410,9 +2412,9 @@ fn position_player_in_frame(
     let rotation_x = e.mem.f32(rotation);
     let rotation_y = e.mem.f32(rotation + 4);
     let tilt = if heading >= 0.0 {
-        (rotation_x as f64 - rotation_y as f64) as f32
+        to_float(rotation_x as f64 - rotation_y as f64)
     } else {
-        (rotation_x as f64 + rotation_y as f64) as f32
+        to_float(rotation_x as f64 + rotation_y as f64)
     };
     typed_call!(
         crate::forms::FAMILY,
@@ -2684,7 +2686,8 @@ fn position_player_in_frame(
         let current = e.vcall(this.addr(), 0x1f4, &args![]).u32();
         let words = read_words(e, current);
         for (i, word) in words.iter().enumerate() {
-            e.mem.set_u32(camera_position + 4 * i as u32, *word);
+            e.mem
+                .set_u32(camera_position + 4 * low_word(i as u64), *word);
         }
         typed_call!(
             crate::dispatch::FAMILY,
@@ -2952,7 +2955,7 @@ fn settle_player_position(e: &mut Engine, this: Ptr<PlayerCharacter>, f: u32, ce
     let current = e.vcall(this.addr(), 0x1f4, &args![]).u32();
     let words = read_words(e, current);
     for (i, word) in words.iter().enumerate() {
-        e.mem.set_u32(start + 4 * i as u32, *word);
+        e.mem.set_u32(start + 4 * low_word(i as u64), *word);
     }
     if !cell.is_null()
         && !typed_call!(
@@ -2996,7 +2999,7 @@ fn settle_player_position(e: &mut Engine, this: Ptr<PlayerCharacter>, f: u32, ce
         let vector = f + FRAME_MOVE_VECTOR;
         let zero_vector = read_words(e, ZERO_VECTOR);
         for (i, word) in zero_vector.iter().enumerate() {
-            e.mem.set_u32(vector + 4 * i as u32, *word);
+            e.mem.set_u32(vector + 4 * low_word(i as u64), *word);
         }
         let time_step = e.global::<f32>(SETTLE_TIME_STEP);
         typed_call!(
@@ -3012,7 +3015,7 @@ fn settle_player_position(e: &mut Engine, this: Ptr<PlayerCharacter>, f: u32, ce
         );
         let after = e.vcall(this.addr(), 0x1f4, &args![]).u32();
         let after_z = e.mem.f32(after + 8);
-        let moved = (after_z as f64 - before_z as f64) as f32;
+        let moved = to_float(after_z as f64 - before_z as f64);
         let magnitude = typed_call!(
             crate::pathing::FAMILY,
             0x0040_8840,
@@ -3231,7 +3234,7 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
         let mut position = [0u32; 3];
         for (i, word) in position.iter_mut().enumerate() {
             let current = e.vcall(player, 0x1f4, &args![]).u32();
-            *word = e.mem.u32(current + 4 * i as u32);
+            *word = e.mem.u32(current + 4 * low_word(i as u64));
         }
         typed_call!(
             crate::ai::FAMILY,
@@ -3344,7 +3347,7 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
         )
         .into_ret()
         .f32();
-        let per_second = (length as f64 / speed as f64) as f32;
+        let per_second = to_float(length as f64 / speed as f64);
         let per_hour: f64 = e.global(SECONDS_PER_HOUR_DOUBLE);
         let mut hours = (x87_step(per_second as f64) / per_hour).single();
         let radius = typed_call!(
@@ -3354,7 +3357,7 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
         )
         .into_ret()
         .f32();
-        hours = (radius as f64 * hours as f64) as f32;
+        hours = to_float(radius as f64 * hours as f64);
         let whole_hours = typed_call!(
             crate::crt::FAMILY,
             0x00ec_62c0,
@@ -3399,7 +3402,7 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
                 )
                 .into_ret()
                 .f32();
-                let advanced = (clock as f64 + step as f64) as f32;
+                let advanced = to_float(clock as f64 + step as f64);
                 typed_call!(
                     crate::process::FAMILY,
                     0x0096_d4b0,
@@ -3514,7 +3517,7 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
             )
             .into_ret()
             .f32();
-            let advanced = (clock as f64 + step as f64) as f32;
+            let advanced = to_float(clock as f64 + step as f64);
             typed_call!(
                 crate::process::FAMILY,
                 0x0096_d4b0,
@@ -4220,7 +4223,7 @@ pub fn player_character_center_on_cell(
         if cell != 0 {
             let up = read_words(e, ZERO_VECTOR);
             for (i, word) in up.iter().enumerate() {
-                e.mem.set_u32(rotation + 4 * i as u32, *word);
+                e.mem.set_u32(rotation + 4 * low_word(i as u64), *word);
             }
             typed_call!(
                 crate::cell_refs::FAMILY,
@@ -6328,8 +6331,8 @@ pub fn timed_curve_start(
             curve_sample(this, 99 - i),
             ((x87_step(scale) - ramp as f64) / scale).single(),
         );
-        ramp = (ramp as f64 + step as f64) as f32;
-        step = (step as f64 + growth as f64) as f32;
+        ramp = to_float(ramp as f64 + step as f64);
+        step = to_float(step as f64 + growth as f64);
     }
     for i in 0..100u32 {
         let sample = e.mem.f32(curve_sample(this, i));
@@ -7377,7 +7380,7 @@ fn look_at_vats_action_target(e: &mut Engine, this: Ptr<PlayerCharacter>, flags:
         if e.vcall(process, 0x1a8, &args![]).u8() != 0 {
             let height = e.with_stack(12, |e, point| {
                 for (i, word) in aim.iter().enumerate() {
-                    e.mem.set_u32(point.addr() + 4 * i as u32, *word);
+                    e.mem.set_u32(point.addr() + 4 * low_word(i as u64), *word);
                 }
                 typed_call!(
                     crate::refr_3d::FAMILY,
@@ -7497,7 +7500,7 @@ fn follow_look_target(e: &mut Engine, this: Ptr<PlayerCharacter>, time_step: f32
             aim = aim_at_actor(e, this, actor, part_index, changed, saved_offset);
             let height = f32::from_bits(aim[2]);
             let offset = e.global::<f32>(LOOK_HEIGHT_OFFSET);
-            aim[2] = ((height as f64 + offset as f64) as f32).to_bits();
+            aim[2] = crate::native::to_float(height as f64 + offset as f64).to_bits();
         }
     } else {
         let position = e.vcall(actor, 0x1f4, &args![]).u32();
@@ -7522,7 +7525,7 @@ fn follow_look_target(e: &mut Engine, this: Ptr<PlayerCharacter>, time_step: f32
     }
     let mut angles = angles_from_camera(e, aim);
     let heading = e.vcall(this.addr(), 0x2bc, &args![0u32]).f32();
-    let mut heading_error = (angles[2] as f64 - heading as f64) as f32;
+    let mut heading_error = to_float(angles[2] as f64 - heading as f64);
     let pitch = typed_call!(
         crate::ai::FAMILY,
         0x0093_1d70,
@@ -7530,11 +7533,11 @@ fn follow_look_target(e: &mut Engine, this: Ptr<PlayerCharacter>, time_step: f32
     )
     .into_ret()
     .f32();
-    let mut pitch_error = (angles[0] as f64 - pitch as f64) as f32;
+    let mut pitch_error = to_float(angles[0] as f64 - pitch as f64);
     heading_error = wrap_angle(e, heading_error);
     pitch_error = wrap_angle(e, pitch_error);
     let heading = e.vcall(this.addr(), 0x2bc, &args![0u32]).f32();
-    angles[2] = (heading as f64 + heading_error as f64) as f32;
+    angles[2] = to_float(heading as f64 + heading_error as f64);
     let pitch = typed_call!(
         crate::ai::FAMILY,
         0x0093_1d70,
@@ -7542,7 +7545,7 @@ fn follow_look_target(e: &mut Engine, this: Ptr<PlayerCharacter>, time_step: f32
     )
     .into_ret()
     .f32();
-    angles[0] = (pitch as f64 + pitch_error as f64) as f32;
+    angles[0] = to_float(pitch as f64 + pitch_error as f64);
     if changed {
         let mode = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_OBJECT));
         let duration = if mode == 1 {
@@ -7788,9 +7791,9 @@ fn aim_at_actor(
                 let angles = angles_from_camera(e, aim);
                 let height = f32::from_bits(aim[2]);
                 if threshold > ratio {
-                    e.set_global(LOOK_HEIGHT_OFFSET, (highest as f64 - height as f64) as f32);
+                    e.set_global(LOOK_HEIGHT_OFFSET, to_float(highest as f64 - height as f64));
                 } else if ratio as f64 > (x87_step(1.0) - threshold as f64).value() {
-                    e.set_global(LOOK_HEIGHT_OFFSET, (lowest as f64 - height as f64) as f32);
+                    e.set_global(LOOK_HEIGHT_OFFSET, to_float(lowest as f64 - height as f64));
                 } else {
                     let looking = typed_call!(
                         crate::ai::FAMILY,
@@ -7865,7 +7868,8 @@ fn aim_at_actor(
                 let target = node_position(e, node);
                 let outputs = e.with_stack(20, |e, frame| {
                     for (i, word) in target.iter().enumerate() {
-                        e.mem.set_u32(frame.addr() + 8 + 4 * i as u32, *word);
+                        e.mem
+                            .set_u32(frame.addr() + 8 + 4 * low_word(i as u64), *word);
                     }
                     project_to_screen(e, frame.addr() + 8, frame.addr());
                     e.mem.f32(frame.addr() + 4)
@@ -7878,7 +7882,7 @@ fn aim_at_actor(
                     let offset = (x87_step(f32::from_bits(target[2]) as f64)
                         - f32::from_bits(aim[2]) as f64)
                         .value();
-                    e.set_global(LOOK_HEIGHT_OFFSET, offset as f32);
+                    e.set_global(LOOK_HEIGHT_OFFSET, to_float(offset));
                 }
             }
         }
@@ -7973,7 +7977,7 @@ fn rebuild_look_center(e: &mut Engine, actor: u32) {
                 count += 1;
                 let words = node_position(e, torso);
                 for (i, word) in words.iter().enumerate() {
-                    e.mem.set_u32(point + 4 * i as u32, *word);
+                    e.mem.set_u32(point + 4 * low_word(i as u64), *word);
                 }
                 typed_call!(
                     crate::pathing::FAMILY,
@@ -8003,7 +8007,7 @@ fn rebuild_look_center(e: &mut Engine, actor: u32) {
                     count += 1;
                     let words = node_position(e, node);
                     for (i, word) in words.iter().enumerate() {
-                        e.mem.set_u32(point + 4 * i as u32, *word);
+                        e.mem.set_u32(point + 4 * low_word(i as u64), *word);
                     }
                     typed_call!(
                         crate::pathing::FAMILY,
@@ -8031,7 +8035,7 @@ fn rebuild_look_center(e: &mut Engine, actor: u32) {
             .addr();
             let words = read_words(e, average);
             for (i, word) in words.iter().enumerate() {
-                e.mem.set_u32(LOOK_CENTER + 4 * i as u32, *word);
+                e.mem.set_u32(LOOK_CENTER + 4 * low_word(i as u64), *word);
             }
         }
     });
@@ -8291,18 +8295,18 @@ fn apply_look_input(
             if length as f64 > e.global::<f64>(0x0101_2070) {
                 length = 1.0;
             }
-            let unit_x = (stick_x as f64 / length as f64) as f32;
-            let unit_y = (stick_y as f64 / length as f64) as f32;
+            let unit_x = to_float(stick_x as f64 / length as f64);
+            let unit_y = to_float(stick_y as f64 / length as f64);
             let mut yaw_curve = 1.0f32;
             let mut pitch_curve = 1.0f32;
             let mut step = 0;
             while step < setting_int(e, 0x011e_0a90) {
-                yaw_curve = (yaw_curve as f64 * length as f64) as f32;
+                yaw_curve = to_float(yaw_curve as f64 * length as f64);
                 step += 1;
             }
             let mut step = 0;
             while step < setting_int(e, 0x011e_08a0) {
-                pitch_curve = (pitch_curve as f64 * length as f64) as f32;
+                pitch_curve = to_float(pitch_curve as f64 * length as f64);
                 step += 1;
             }
             let floor = setting_float(e, 0x011e_0818);
@@ -8505,7 +8509,7 @@ fn apply_look_input(
     .f32();
     let mut view_scale = 1.0f32;
     if view_limit > view_distance {
-        view_scale = (view_distance as f64 / view_limit as f64) as f32;
+        view_scale = to_float(view_distance as f64 / view_limit as f64);
     }
     let heading = e.vcall(this.addr(), 0x2bc, &args![0u32]).f32();
     e.set_global(LAST_HEADING, heading);
@@ -8526,19 +8530,19 @@ fn apply_look_input(
         let turned = (x87_step(speed as f64) * step * time_step as f64
             + e.global::<f32>(ACCUMULATED_YAW) as f64)
             .value();
-        e.set_global(ACCUMULATED_YAW, turned as f32);
+        e.set_global(ACCUMULATED_YAW, to_float(turned));
         if !vanity_turn_gamepad_test(e) {
             let step = (x87_step(pitch as f64) * e.global::<f64>(0x0102_3128)).value();
             let speed = setting_float(e, 0x011c_d444);
             let turned = (x87_step(speed as f64) * step * time_step as f64
                 + e.global::<f32>(ACCUMULATED_PITCH) as f64)
                 .value();
-            e.set_global(ACCUMULATED_PITCH, turned as f32);
+            e.set_global(ACCUMULATED_PITCH, to_float(turned));
         }
     } else {
         if yaw != 0 || aim_pressed {
             let sensitivity = setting_float(e, 0x011e_0a6c);
-            let turn = (sensitivity as f64 * yaw as f64) as f32;
+            let turn = to_float(sensitivity as f64 * yaw as f64);
             if flags != Ptr::NULL {
                 if yaw != 0 && turn < 0.0 {
                     or_word(e, flags.addr(), 0x10);
@@ -8570,7 +8574,7 @@ fn apply_look_input(
                 let turn_mode = e.vcall(this.addr(), 0x214, &args![]).u32();
                 if turn_mode == 4 {
                     let delta = e.get(this, PlayerCharacter::fSitHeadingDelta);
-                    let delta = (delta as f64 + turn as f64) as f32;
+                    let delta = to_float(delta as f64 + turn as f64);
                     e.set(this, PlayerCharacter::fSitHeadingDelta, delta);
                     if (delta as f64) < e.global::<f64>(0x0108_b098) {
                         let low = e.global::<f32>(0x0101_6b78);
@@ -8602,7 +8606,7 @@ fn apply_look_input(
                         let speed = e.global::<f32>(0x0101_6088);
                         e.set_global(TURN_SPEED, speed);
                     }
-                    let scaled = (turn as f64 * view_scale as f64) as f32;
+                    let scaled = to_float(turn as f64 * view_scale as f64);
                     typed_call!(
                         crate::ai::FAMILY,
                         0x0093_1d30,
@@ -9395,13 +9399,15 @@ fn input_in_frame(
             let acquire = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this));
             e.vcall(acquire, 0xd4, &args![this]);
         }
-        let bits = typed_call!(
-            crate::ai::FAMILY,
-            0x0088_46e0,
-            crate::ai::actor_frame::mover_flags(e, crate::word_as(this))
-        )
-        .into_ret()
-        .u32() as u16;
+        let bits = low_half(
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0088_46e0,
+                crate::ai::actor_frame::mover_flags(e, crate::word_as(this))
+            )
+            .into_ret()
+            .u32(),
+        );
         e.mem.set_u16(flags, bits & 0xcc00);
         if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_OBJECT)) != 0 {
             typed_call!(
@@ -9456,7 +9462,7 @@ fn input_in_frame(
                 == 0
             {
                 let timer = e.global::<f32>(DRAW_BUTTON_TIMER);
-                e.set_global(DRAW_BUTTON_TIMER, (timer as f64 + time_step as f64) as f32);
+                e.set_global(DRAW_BUTTON_TIMER, to_float(timer as f64 + time_step as f64));
                 if typed_call!(
                     crate::ai::FAMILY,
                     0x0088_43a0,
@@ -9546,7 +9552,7 @@ fn input_in_frame(
         );
         let unit_x = read_words(e, unit_x);
         for (i, word) in unit_x.iter().enumerate() {
-            e.mem.set_u32(side + 4 * i as u32, *word);
+            e.mem.set_u32(side + 4 * low_word(i as u64), *word);
         }
         typed_call!(
             crate::cell_refs::FAMILY,
@@ -9620,7 +9626,7 @@ fn input_in_frame(
             .into_ret()
             .i32();
             let scale = setting_float(e, 0x011e_0964);
-            e.set_global(TURN_SPEED, (scale as f64 * size as f64) as f32);
+            e.set_global(TURN_SPEED, to_float(scale as f64 * size as f64));
             if e.global::<f32>(TURN_SPEED) as f64 > e.global::<f64>(0x0101_6ff0) {
                 let limit = e.global::<f32>(0x0101_6088);
                 e.set_global(TURN_SPEED, limit);
@@ -9649,7 +9655,7 @@ fn input_in_frame(
             .into_ret()
             .i32();
             let factor = (x87_step(size_x as f64) * e.global::<f64>(0x0108_b048)).value();
-            e.set_global(MOVE_SPEED_FACTOR, factor as f32);
+            e.set_global(MOVE_SPEED_FACTOR, to_float(factor));
             if stick_x < 0 {
                 or_word(e, flags, 4);
             } else {
@@ -9685,7 +9691,7 @@ fn input_in_frame(
             .into_ret()
             .i32();
             let factor = (x87_step(size_y as f64) * e.global::<f64>(0x0108_b048)).value();
-            e.set_global(MOVE_SPEED_FACTOR, factor as f32);
+            e.set_global(MOVE_SPEED_FACTOR, to_float(factor));
         }
         if e.global::<f32>(MOVE_SPEED_FACTOR) as f64 > e.global::<f64>(0x0101_2070) {
             e.set_global(MOVE_SPEED_FACTOR, 1.0f32);
@@ -9698,14 +9704,14 @@ fn input_in_frame(
         .into_ret()
         .f32();
         let factor = e.global::<f32>(MOVE_SPEED_FACTOR);
-        let scaled = (speed as f64 * factor as f64) as f32;
+        let scaled = to_float(speed as f64 * factor as f64);
         typed_call!(
             crate::pathing::FAMILY,
             0x0043_9180,
             crate::pathing::point::scale_by(e, crate::word_as(side), crate::word_as(scaled))
         );
         let factor = e.global::<f32>(MOVE_SPEED_FACTOR);
-        let scaled = (speed as f64 * factor as f64) as f32;
+        let scaled = to_float(speed as f64 * factor as f64);
         typed_call!(
             crate::pathing::FAMILY,
             0x0043_9180,
@@ -9858,16 +9864,16 @@ fn input_in_frame(
             if count < 0x14 {
                 let query = frame + INPUT_QUERY_POINT;
                 for (i, word) in position.iter().enumerate() {
-                    e.mem.set_u32(query + 4 * i as u32, *word);
+                    e.mem.set_u32(query + 4 * low_word(i as u64), *word);
                 }
                 let up = e.global::<f64>(0x0102_e430);
                 let across = e.global::<f64>(0x0102_40c0);
                 let z = (x87_step(e.mem.f32(query + 8) as f64) + up).value();
-                e.mem.set_f32(query + 8, z as f32);
+                e.mem.set_f32(query + 8, to_float(z));
                 let y = (x87_step(e.mem.f32(query + 4) as f64) + across).value();
-                e.mem.set_f32(query + 4, y as f32);
+                e.mem.set_f32(query + 4, to_float(y));
                 let x = (x87_step(e.mem.f32(query) as f64) + across).value();
-                e.mem.set_f32(query, x as f32);
+                e.mem.set_f32(query, to_float(x));
                 let object = e.global::<u32>(0x011e_07ec);
                 typed_call!(
                     crate::cell_refs::FAMILY,
@@ -10318,7 +10324,7 @@ fn ufo_camera_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
             .addr();
             let words = read_words(e, scaled);
             for (i, word) in words.iter().enumerate() {
-                e.mem.set_u32(movement + 4 * i as u32, *word);
+                e.mem.set_u32(movement + 4 * low_word(i as u64), *word);
             }
         }
     }
@@ -10361,7 +10367,7 @@ fn ufo_camera_in_frame(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
     .addr();
     let words = read_words(e, rotated);
     for (i, word) in words.iter().enumerate() {
-        e.mem.set_u32(movement + 4 * i as u32, *word);
+        e.mem.set_u32(movement + 4 * low_word(i as u64), *word);
     }
     let speed = setting_float(e, 0x011e_090c);
     typed_call!(
@@ -11088,13 +11094,15 @@ fn reload_attack(e: &mut Engine, this: Ptr<PlayerCharacter>, anim0: u32, weapon:
     if magazine != 0 && typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, magazine)) == 0 {
         return false;
     }
-    let bits = typed_call!(
-        crate::ai::FAMILY,
-        0x0088_46e0,
-        crate::ai::actor_frame::mover_flags(e, crate::word_as(this))
-    )
-    .into_ret()
-    .u32() as u16;
+    let bits = low_half(
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0088_46e0,
+            crate::ai::actor_frame::mover_flags(e, crate::word_as(this))
+        )
+        .into_ret()
+        .u32(),
+    );
     let mut stance = 0u32;
     if bits & 0x800 != 0 {
         stance = 2;
@@ -11523,7 +11531,7 @@ fn held_attack(
             e.set(
                 this,
                 PlayerCharacter::fProjectileReleaseTimer,
-                (timer as f64 + time_step as f64) as f32,
+                to_float(timer as f64 + time_step as f64),
             );
         }
     }
@@ -11654,7 +11662,7 @@ fn held_attack(
             && !process_flag(e, this, 0x1b0)
         {
             let timer = e.global::<f32>(ATTACK_HOLD_TIMER);
-            e.set_global(ATTACK_HOLD_TIMER, (timer as f64 + time_step as f64) as f32);
+            e.set_global(ATTACK_HOLD_TIMER, to_float(timer as f64 + time_step as f64));
         }
     }
     let _ = vats;
@@ -11881,13 +11889,15 @@ fn power_attack_group(e: &mut Engine, this: Ptr<PlayerCharacter>, weapon: u32, b
         }
     }
     if directional {
-        let bits = typed_call!(
-            crate::ai::FAMILY,
-            0x0088_46e0,
-            crate::ai::actor_frame::mover_flags(e, crate::word_as(this))
-        )
-        .into_ret()
-        .u32() as u16;
+        let bits = low_half(
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0088_46e0,
+                crate::ai::actor_frame::mover_flags(e, crate::word_as(this))
+            )
+            .into_ret()
+            .u32(),
+        );
         if bits & 1 != 0 {
             group = 0x5d;
         } else if bits & 2 != 0 {
@@ -12631,7 +12641,9 @@ fn camera_distance_in_frame(
 ) {
     let current = frame + CAMERA_CURRENT;
     // The mode: wanted minus current third-person flag, as a signed byte.
-    let mut mode = (e.mem.u8(at(this, 0x64c)) as i32 - e.mem.u8(at(this, 0x64a)) as i32) as i8;
+    let mut mode =
+        low_byte((e.mem.u8(at(this, 0x64c)) as i32 - e.mem.u8(at(this, 0x64a)) as i32) as u32)
+            as i8;
     let mut blend = 1.0f32;
     if mode != 0 {
         if snap || e.mem.u8(CAMERA_SNAP) != 0 {
@@ -12865,7 +12877,7 @@ fn camera_distance_in_frame(
             let moved = (x87_step(mode as i32 as f64) * step as f64
                 + e.global::<f32>(CAMERA_DISTANCE) as f64)
                 .value();
-            e.set_global(CAMERA_DISTANCE, moved as f32);
+            e.set_global(CAMERA_DISTANCE, to_float(moved));
         }
         let distance = e.global::<f32>(CAMERA_DISTANCE);
         if ceiling < distance {
@@ -12886,7 +12898,7 @@ fn camera_distance_in_frame(
         {
             e.set_global(CAMERA_DISTANCE, length);
         } else {
-            e.set_global(CAMERA_DISTANCE, (distance as f64 + step as f64) as f32);
+            e.set_global(CAMERA_DISTANCE, to_float(distance as f64 + step as f64));
         }
         if e.mem.u8(CAMERA_BLOCKED) == 0 {
             let near = setting_float(e, 0x011c_da94);
@@ -12996,7 +13008,7 @@ fn camera_distance_in_frame(
             .f64();
             let faded =
                 (x87_step(fade as f64) - x87_step(elapsed) * e.global::<f64>(0x0101_db80)).value();
-            e.set_global(PLAYER_FADE, faded as f32);
+            e.set_global(PLAYER_FADE, to_float(faded));
             if e.global::<f32>(PLAYER_FADE) < 0.0 {
                 e.set_global(PLAYER_FADE, 0.0f32);
             }
@@ -13019,7 +13031,7 @@ fn camera_distance_in_frame(
             let faded = (x87_step(elapsed) * e.global::<f64>(0x0101_db80)
                 + e.global::<f32>(PLAYER_FADE) as f64)
                 .value();
-            e.set_global(PLAYER_FADE, faded as f32);
+            e.set_global(PLAYER_FADE, to_float(faded));
             if e.global::<f32>(PLAYER_FADE) as f64 > 1.0
                 || mode != 0
                 || typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_OBJECT)) == 4
@@ -13606,7 +13618,7 @@ fn first_person_camera(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: &mut C
         let offset = frame.point();
         point_sub(e, head_point, offset, position);
         let setting = setting_float(e, 0x011c_da28);
-        let scale = (setting as f64 * weight as f64) as f32;
+        let scale = to_float(setting as f64 * weight as f64);
         typed_call!(
             crate::pathing::FAMILY,
             0x0043_9180,
@@ -13720,7 +13732,7 @@ fn third_person_camera(
             e.set_global(0x011e_08fc, (x87_step(angle as f64) - two_pi).single());
         }
         let heading = e.vcall(this.addr(), 0x2bc, &args![0u32]).f32();
-        let turned = (heading as f64 + e.global::<f32>(0x011e_08fc) as f64) as f32;
+        let turned = to_float(heading as f64 + e.global::<f32>(0x011e_08fc) as f64);
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_0c90,
@@ -13749,7 +13761,7 @@ fn third_person_camera(
         .f64();
         let height =
             (x87_step(scale) * e.global::<f64>(0x0101_7a40) + e.mem.f32(eye + 8) as f64).value();
-        e.mem.set_f32(eye + 8, height as f32);
+        e.mem.set_f32(eye + 8, to_float(height));
     } else {
         let fov = e.get(this, PlayerCharacter::f3rdPersonFOV);
         let scene = typed_call!(
@@ -13777,8 +13789,9 @@ fn third_person_camera(
             0x00b5_4000,
             crate::shader::tasks::fov_ratio(e, crate::word_as(fov))
         );
-        let turned =
-            (e.global::<f32>(LAST_HEADING) as f64 + e.global::<f32>(ACCUMULATED_YAW) as f64) as f32;
+        let turned = to_float(
+            e.global::<f32>(LAST_HEADING) as f64 + e.global::<f32>(ACCUMULATED_YAW) as f64,
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_0c90,
@@ -13788,8 +13801,9 @@ fn third_person_camera(
                 crate::word_as(turned)
             )
         );
-        let tilted =
-            (e.global::<f32>(LAST_PITCH) as f64 + e.global::<f32>(ACCUMULATED_PITCH) as f64) as f32;
+        let tilted = to_float(
+            e.global::<f32>(LAST_PITCH) as f64 + e.global::<f32>(ACCUMULATED_PITCH) as f64,
+        );
         vanity_pitch_rotation(e, pitch_rotation, tilted);
         let eye_height = e.get(this, PlayerCharacter::fEyeHeight);
         let faded = (x87_step(eye_height as f64) * e.global::<f32>(0x011a_3b64) as f64).value();
@@ -13801,7 +13815,7 @@ fn third_person_camera(
         .into_ret()
         .f64();
         let raised = (x87_step(scale) * faded + e.mem.f32(eye + 8) as f64).value();
-        e.mem.set_f32(eye + 8, raised as f32);
+        e.mem.set_f32(eye + 8, to_float(raised));
         let player_point = e.global::<u32>(0x011e_07d0);
         let first = typed_call!(
             crate::draw::FAMILY,
@@ -13818,9 +13832,9 @@ fn third_person_camera(
         )
         .into_ret()
         .u32();
-        let offset = (e.mem.f32(first + 8) as f64 - e.mem.f32(second + 8) as f64) as f32;
+        let offset = to_float(e.mem.f32(first + 8) as f64 - e.mem.f32(second + 8) as f64);
         let raised = (x87_step(e.mem.f32(eye + 8) as f64) + offset as f64).value();
-        e.mem.set_f32(eye + 8, raised as f32);
+        e.mem.set_f32(eye + 8, to_float(raised));
     }
     // The zoom-in blend factor.
     let mut blend = 1.0f32;
@@ -13841,10 +13855,12 @@ fn third_person_camera(
     point_scale(e, built, vector_a, blend);
     let across = setting_float(e, 0x011c_dc44);
     let zoom = e.global::<f32>(ZOOM_DISTANCE);
-    let depth = (-(zoom as f64) + far as f64) as f32;
+    let depth = to_float(-(zoom as f64) + far as f64);
     let side = setting_float(e, 0x011c_dc5c);
     point_new(e, vector_b, side, depth, across);
-    let direction = (e.mem.u8(at(this, 0x64c)) as i32 - e.mem.u8(at(this, 0x64a)) as i32) as i8;
+    let direction =
+        low_byte((e.mem.u8(at(this, 0x64c)) as i32 - e.mem.u8(at(this, 0x64a)) as i32) as u32)
+            as i8;
     matrix_multiply_into(e, frame, rotation, pitch_rotation);
     let zoom = e.global::<f32>(ZOOM_DISTANCE);
     let back = frame.point();
@@ -13917,7 +13933,7 @@ fn third_person_camera(
         let queued = e.global::<f32>(0x011e_07c8);
         if queued as f64 > 0.0 {
             let limit = setting_float(e, 0x011c_de8c);
-            let mut ratio = (queued as f64 / limit as f64) as f32;
+            let mut ratio = to_float(queued as f64 / limit as f64);
             if ratio as f64 > 1.0 {
                 ratio = 1.0;
             }
@@ -13929,7 +13945,7 @@ fn third_person_camera(
             let out = frame.point();
             let scaled = point_scale(e, built, out, ratio);
             copy_words(e, vector_a, scaled, 3);
-            let rest = (1.0 - ratio as f64) as f32;
+            let rest = to_float(1.0 - ratio as f64);
             let z = setting_float(e, 0x011c_d174);
             let y = setting_float(e, 0x011c_df50);
             let x = setting_float(e, 0x011c_d780);
@@ -13976,7 +13992,7 @@ fn third_person_camera(
         let moved = matrix_point(e, heading_rotation, out, vector_a);
         copy_words(e, vector_a, moved, 3);
         let reduction = setting_float(e, 0x011c_ddfc);
-        let rest = (1.0 - reduction as f64) as f32;
+        let rest = to_float(1.0 - reduction as f64);
         let out = frame.point();
         let scaled = point_scale(e, vector_a, out, rest);
         typed_call!(
@@ -14098,9 +14114,9 @@ fn camera_tail(
                     crate::word_as(angles + 8)
                 )
             );
-            let x = (e.mem.f32(angles) as f64 * shake as f64) as f32;
-            let y = (e.mem.f32(angles + 4) as f64 * shake as f64) as f32;
-            let z = (e.mem.f32(angles + 8) as f64 * shake as f64) as f32;
+            let x = to_float(e.mem.f32(angles) as f64 * shake as f64);
+            let y = to_float(e.mem.f32(angles + 4) as f64 * shake as f64);
+            let z = to_float(e.mem.f32(angles + 8) as f64 * shake as f64);
             typed_call!(
                 crate::nimain::FAMILY,
                 0x00a5_9540,

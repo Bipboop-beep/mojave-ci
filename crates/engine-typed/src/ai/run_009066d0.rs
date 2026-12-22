@@ -1,3 +1,4 @@
+use crate::crt::low_byte;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -7,7 +8,7 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 pub fn fn_00906f80(e: &mut Engine, this: Ptr, value: u8, mask: u8, shift: u8) {
     let old = u32::from(e.mem.u8(this.addr() + 0x30));
     let new = (old & !u32::from(mask)) | (u32::from(value) << (u32::from(shift) & 0x1f));
-    e.mem.set_u8(this.addr() + 0x30, new as u8);
+    e.mem.set_u8(this.addr() + 0x30, low_byte(new));
 }
 
 /// This module's functions by address.

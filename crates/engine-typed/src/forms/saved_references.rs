@@ -7,6 +7,7 @@ use super::{
     save_maps::{scoped_kind, temporary},
     FAMILY,
 };
+use crate::crt::low_byte;
 use crate::{ai, cell_refs, crt, dispatch, extra_data, magic};
 use engine_core::{prelude::*, typed::leaf};
 const REFERENCE: u32 = 0x0118_41cc;
@@ -142,7 +143,7 @@ pub fn create_saved(e: &mut Engine, game: Ptr, id: u32, record: Ptr) -> Ptr {
     })
 }
 fn load_plugin_reference(e: &mut Engine, file: Ptr) -> u32 {
-    let kind = super::record_loaders::form_type(e, file) as u8;
+    let kind = low_byte(super::record_loaders::form_type(e, file));
     let reference = typed_call!(
         cell_refs::FAMILY,
         0x0056_4480,

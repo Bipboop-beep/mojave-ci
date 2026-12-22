@@ -1,4 +1,5 @@
 //! Collision attachment and traversal of scene nodes.
+use crate::native::to_float;
 use crate::{dispatch, distant_terrain, scene};
 use engine_core::{prelude::*, typed::leaf};
 
@@ -326,7 +327,7 @@ fn apply_explosion(e: &mut Engine, body: Ptr, origin: Ptr, force: f32, source: P
         let velocity = frame.byte_add(0x30);
         let impulse = frame.byte_add(0x10);
         let factor = explosion_scale(e, body, source, frame.byte_add(0x50));
-        let scaled = (f64::from(force) * f64::from(factor)) as f32;
+        let scaled = to_float(f64::from(force) * f64::from(factor));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, velocity));
         e.vcall(body.addr(), 0xf0, &args![velocity]);
         typed_call!(

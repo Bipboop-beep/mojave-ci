@@ -1,3 +1,4 @@
+use crate::crt::low_byte;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -19,7 +20,7 @@ fn rounded_byte(e: &mut Engine, value: u32) -> u8 {
     )
     .into_ret()
     .f64();
-    engine_core::x87::fistp_chop(result) as u8
+    low_byte(engine_core::x87::fistp_chop(result) as u32)
 }
 
 // Typed from 00982630

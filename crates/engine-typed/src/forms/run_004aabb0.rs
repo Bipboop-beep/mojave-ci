@@ -1,3 +1,4 @@
+use crate::crt::low_byte;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -10,7 +11,7 @@ const GRID_SETTING: u32 = 0x011c_63cc;
 // Typed from 004aabb0
 /// Runs `004aa3a0` on the loaded cells: with the cell's 3D, the cell and the zero-extended flag.
 pub fn fn_004aabb0(e: &mut Engine, this: Ptr, flag: u32) {
-    let flag = u32::from(flag as u8);
+    let flag = u32::from(low_byte(flag));
     let tes = e.mem.u32(TES_POINTER);
     if typed_call!(
         crate::ai::FAMILY,

@@ -1,4 +1,5 @@
 use crate::ai::explosion::quiet_f32;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -1030,20 +1031,26 @@ pub fn fn_009344d0(
                     let x = e.mem.f32(position.addr());
                     let y = e.mem.f32(position.addr() + 4);
                     let z = e.mem.f32(position.addr() + 8);
-                    let min = typed_call!(
+                    let min =
+                        to_float(
+                            typed_call!(
                         crate::cell_refs::FAMILY,
                         0x0057_90d0,
                         crate::cell_refs::methods::tesobjectrefr_query_object_sound_range_max(e)
                     )
-                    .into_ret()
-                    .f64() as f32;
-                    let max = typed_call!(
+                            .into_ret()
+                            .f64(),
+                        );
+                    let max =
+                        to_float(
+                            typed_call!(
                         crate::cell_refs::FAMILY,
                         0x0057_90b0,
                         crate::cell_refs::methods::tesobjectrefr_query_object_sound_range_min(e)
                     )
-                    .into_ret()
-                    .f64() as f32;
+                            .into_ret()
+                            .f64(),
+                        );
                     typed_call!(
                         crate::bs_audio::FAMILY,
                         0x00ad_8be0,
@@ -1147,7 +1154,7 @@ pub fn fn_009344d0(
                     let mut duration = (x87_step(first) + second).single();
                     let zero: f64 = e.global(0x0101_2060);
                     if (lip_time as f64) > zero {
-                        duration = (duration as f64 + lip_time as f64) as f32;
+                        duration = to_float(duration as f64 + lip_time as f64);
                     } else if typed_call!(
                         crate::bs_audio::FAMILY,
                         0x00ad_8b30,
@@ -1226,7 +1233,7 @@ pub fn fn_009344d0(
                     )
                     .into_ret()
                     .u32();
-                    (e.mem.f32(setting) as f64 * duration_scale as f64) as f32
+                    to_float(e.mem.f32(setting) as f64 * duration_scale as f64)
                 };
                 if e.get(this, MobileObject::bTalkingToPlayer) {
                     e.set(this, MobileObject::bSpeakingDone, false);

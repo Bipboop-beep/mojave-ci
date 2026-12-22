@@ -2,6 +2,8 @@ use crate::cell_refs::bgsdecalmanager::setting_flag;
 use crate::cell_refs::load_3d::held as pointer_in_slot;
 use crate::cell_refs::tes_rest::setting_float;
 use crate::cell_refs::tes_rest::setting_uint as setting_int;
+use crate::crt::{low_half, low_word};
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -2010,7 +2012,7 @@ pub fn tes_water_system_update_water_shader_properties_ov2(
         e.set(
             property,
             WaterShaderProperty::fFogRange,
-            (far as f64 - near as f64) as f32,
+            to_float(far as f64 - near as f64),
         );
         if typed_call!(
             crate::cell_refs::FAMILY,
@@ -2034,7 +2036,7 @@ pub fn tes_water_system_update_water_shader_properties_ov2(
         e.set(
             property,
             WaterShaderProperty::fFogRange,
-            (far as f64 - near as f64) as f32,
+            to_float(far as f64 - near as f64),
         );
         if typed_call!(
             crate::cell_refs::FAMILY,
@@ -2522,8 +2524,10 @@ fn scroll_and_render_noise(
     for (row, source) in [0x34u32, 0x44, 0x54].into_iter().enumerate() {
         for i in 0..4 {
             let word = e.mem.u32(water_form.addr() + source + 4 * i);
-            e.mem
-                .set_u32(SHADER_NOISE_BASE + 4 + 16 * row as u32 + 4 * i, word);
+            e.mem.set_u32(
+                SHADER_NOISE_BASE + 4 + 16 * low_word(row as u64) + 4 * i,
+                word,
+            );
         }
     }
 
@@ -2647,7 +2651,7 @@ pub fn tes_water_system_add_placeable_water(
     let matrix: Vec<u32> = (0..9).map(|i| e.mem.u32(rotate + 4 * i)).collect();
     e.with_stack(0x30, |e, locals| {
         for (i, word) in position.iter().chain(matrix.iter()).enumerate() {
-            e.mem.set_u32(locals.addr() + 4 * i as u32, *word);
+            e.mem.set_u32(locals.addr() + 4 * low_word(i as u64), *word);
         }
         let matrix_copy = locals.addr() + 0x0c;
         typed_call!(
@@ -4693,7 +4697,7 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
             if water_skipped(e) {
                 fraction = 0.0;
             } else {
-                let difference = (water_height as f64 - player_z as f64) as f32;
+                let difference = to_float(water_height as f64 - player_z as f64);
                 let distance = typed_call!(
                     crate::pathing::FAMILY,
                     0x0040_8840,
@@ -4702,7 +4706,7 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
                 .into_ret()
                 .f32();
                 if (distance as f64) < tolerance {
-                    let difference = (water_height as f64 - player_z as f64) as f32;
+                    let difference = to_float(water_height as f64 - player_z as f64);
                     let distance = typed_call!(
                         crate::pathing::FAMILY,
                         0x0040_8840,
@@ -4856,9 +4860,9 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
                     let is_water = on_land && land < height_here;
                     if is_water {
                         count += 1;
-                        let total = (e.mem.f32(sum) as f64 + x as f64) as f32;
+                        let total = to_float(e.mem.f32(sum) as f64 + x as f64);
                         e.mem.set_f32(sum, total);
-                        let total = (e.mem.f32(sum + 4) as f64 + y as f64) as f32;
+                        let total = to_float(e.mem.f32(sum + 4) as f64 + y as f64);
                         e.mem.set_f32(sum + 4, total);
                     }
                     if e.global::<u8>(DISPLAY_WATER_SOUND_PLACEMENT) != 0 {
@@ -4952,7 +4956,7 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
                 crate::dispatch::refs::position(e, crate::word_as(player))
             )
             .addr();
-            let value = (e.mem.f32(sum) as f64 - e.mem.f32(position) as f64) as f32;
+            let value = to_float(e.mem.f32(sum) as f64 - e.mem.f32(position) as f64);
             e.mem.set_f32(sum, value);
             let position = typed_call!(
                 crate::dispatch::FAMILY,
@@ -4960,14 +4964,14 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
                 crate::dispatch::refs::position(e, crate::word_as(player))
             )
             .addr();
-            let value = (e.mem.f32(sum + 4) as f64 - e.mem.f32(position + 4) as f64) as f32;
+            let value = to_float(e.mem.f32(sum + 4) as f64 - e.mem.f32(position + 4) as f64);
             e.mem.set_f32(sum + 4, value);
             fraction = ((x87_step(count as f64) * two) / (x87_step(points as f64) * points as f64))
                 .single();
             if water_skipped(e) {
                 fraction = 0.0;
             } else {
-                let difference = (water_height as f64 - player_z as f64) as f32;
+                let difference = to_float(water_height as f64 - player_z as f64);
                 let distance = typed_call!(
                     crate::pathing::FAMILY,
                     0x0040_8840,
@@ -4976,7 +4980,7 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
                 .into_ret()
                 .f32();
                 if (distance as f64) < tolerance {
-                    let difference = (water_height as f64 - player_z as f64) as f32;
+                    let difference = to_float(water_height as f64 - player_z as f64);
                     let distance = typed_call!(
                         crate::pathing::FAMILY,
                         0x0040_8840,
@@ -4985,7 +4989,7 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
                     .into_ret()
                     .f32();
                     let weight = ((x87_step(tolerance) - distance as f64) / tolerance).single();
-                    fraction = (weight as f64 * fraction as f64) as f32;
+                    fraction = to_float(weight as f64 * fraction as f64);
                 } else {
                     fraction = 0.0;
                 }
@@ -5028,7 +5032,7 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
             crate::dispatch::refs::position(e, crate::word_as(player))
         )
         .addr();
-        let value = (e.mem.f32(sum) as f64 + e.mem.f32(position) as f64) as f32;
+        let value = to_float(e.mem.f32(sum) as f64 + e.mem.f32(position) as f64);
         e.mem.set_f32(sum, value);
         let position = typed_call!(
             crate::dispatch::FAMILY,
@@ -5036,7 +5040,7 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
             crate::dispatch::refs::position(e, crate::word_as(player))
         )
         .addr();
-        let value = (e.mem.f32(sum + 4) as f64 + e.mem.f32(position + 4) as f64) as f32;
+        let value = to_float(e.mem.f32(sum + 4) as f64 + e.mem.f32(position + 4) as f64);
         e.mem.set_f32(sum + 4, value);
 
         let zero: f64 = e.global(ZERO);
@@ -5421,7 +5425,7 @@ fn quad_data_in_scope(
                 0x0041_6870,
                 leaf::point3_new(e, corner, x, y, 0.0f32)
             );
-            copy_words(e, made, vertices + 0x0c * index as u32, 3);
+            copy_words(e, made, vertices + 0x0c * low_word(index as u64), 3);
         }
     });
     if e.global::<u32>(QUAD_STATICS_BUILT) & 1 == 0 {
@@ -5462,7 +5466,7 @@ fn quad_data_in_scope(
         return 0;
     }
     for (index, value) in [0u16, 1, 2, 0, 2, 3].into_iter().enumerate() {
-        e.mem.set_u16(triangles + 2 * index as u32, value);
+        e.mem.set_u16(triangles + 2 * low_word(index as u64), value);
     }
 
     let mut normal_array = 0;
@@ -5572,7 +5576,7 @@ fn quad_data_in_scope(
                 )
             )
             .addr();
-            copy_words(e, made, uvs + 8 * index as u32, 2);
+            copy_words(e, made, uvs + 8 * low_word(index as u64), 2);
         }
     });
 
@@ -5693,7 +5697,7 @@ fn half_of(e: &mut Engine, value: f32) -> f32 {
 
 /// `a - b` computed in extended precision and stored as a `float`.
 fn float_difference(a: f32, b: f32) -> f32 {
-    (a as f64 - b as f64) as f32
+    to_float(a as f64 - b as f64)
 }
 
 /// Allocates (`NiAlloc`) and constructs an `NiCamera` and stores it in the
@@ -7044,7 +7048,7 @@ pub fn tes_water_system_update_water_displacement_simulation(
             e.set_global(DISPLACEMENT_PASS_FLAG, 1u8);
             for (i, source) in DISPLACEMENT_CONSTANT_SOURCES.into_iter().enumerate() {
                 let value = e.global::<f32>(source);
-                e.set_global(DISPLACEMENT_CONSTANTS + 4 * i as u32, value);
+                e.set_global(DISPLACEMENT_CONSTANTS + 4 * low_word(i as u64), value);
             }
             let map = address_of(this, TESWaterSystem::WadingWaterMap);
             e.with_stack(0x0c, |e, locals| {
@@ -7112,7 +7116,7 @@ pub fn tes_water_system_update_water_displacement_simulation(
                 e.set(
                     this,
                     TESWaterSystem::fTimeSinceLastRipplePlaced,
-                    (step as f64 + timer as f64) as f32,
+                    to_float(step as f64 + timer as f64),
                 );
             }
             let first = pointer_in_slot(e, WADING_WATER_HEIGHT_MAP);
@@ -7507,7 +7511,7 @@ pub fn fn_004e9ce0(e: &mut Engine, index: u32, enabled: u8) {
     } else {
         flags & !bit
     };
-    e.set_global(BIT_FLAGS, flags as u16);
+    e.set_global(BIT_FLAGS, low_half(flags));
 }
 
 // Typed from 004e9d40
@@ -9962,7 +9966,7 @@ fn finish_group_depth(
         .u32();
         e.mem.f32(value)
     };
-    let lowered = (bias as f64 + (-constant) as f64) as f32;
+    let lowered = to_float(bias as f64 + (-constant) as f64);
     submit_reflection_plane(e, this.addr(), refract_plane, lowered);
     typed_call!(
         crate::shader::FAMILY,
@@ -10498,7 +10502,7 @@ pub fn fn_004ecef0(
             )
         );
         for (i, value) in [plane_a, plane_b, plane_c, plane_d].into_iter().enumerate() {
-            e.mem.set_f32(plane + 4 * i as u32, value);
+            e.mem.set_f32(plane + 4 * low_word(i as u64), value);
         }
         typed_call!(
             crate::draw::FAMILY,

@@ -1,4 +1,5 @@
 use super::menu_console::MenuConsole;
+use crate::crt::low_byte;
 use crate::interface::menu_console::console_position;
 use crate::interface::menu_selection::delete_object;
 use engine_core::prelude::*;
@@ -696,7 +697,7 @@ fn idle_message(e: &mut Engine, this: Ptr<MenuConsole>, message: u32, ebp: u32) 
         }
         _ => {
             // Insert the character at the cursor.
-            set_line_byte(e, ebp, cursor, message as u8);
+            set_line_byte(e, ebp, cursor, low_byte(message));
             length += 1;
             let mut i = length;
             while i > cursor {

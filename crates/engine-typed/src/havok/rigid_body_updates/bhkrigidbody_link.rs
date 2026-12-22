@@ -3,6 +3,7 @@ use crate::havok::actions::enter_scope;
 use crate::havok::components::component_increment as count_object;
 use crate::havok::ragdoll_motion::lock;
 use crate::havok::FAMILY;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
@@ -94,11 +95,11 @@ pub fn bhk_rigid_body_set_motion_type(
             )
         });
         if dynamic {
-            let mass = engine_core::typed_call!(
+            let mass = to_float(engine_core::typed_call!(
                 crate::env::FAMILY,
                 0x0062_ab20,
                 crate::env::shape::dynamic_mass(e, crate::word_as(this))
-            ) as f32;
+            ));
             if mass == 0.0 {
                 return false;
             }

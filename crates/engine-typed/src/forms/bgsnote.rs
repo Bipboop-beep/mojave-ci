@@ -1,3 +1,4 @@
+use crate::crt::low_byte;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -74,7 +75,7 @@ pub fn fn_005e8f90(e: &mut Engine, this: Ptr<BGSNote>, note_type: u32) {
         }
         _ => {}
     }
-    e.set(this, BGSNote::cType, note_type as u8);
+    e.set(this, BGSNote::cType, low_byte(note_type));
     let (size, construct) = match e.get(this, BGSNote::cType) {
         1 => (8u32, DESCRIPTION_CONSTRUCT),
         2 => (0xc, TEXTURE_CONSTRUCT),

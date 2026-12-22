@@ -1,3 +1,4 @@
+use crate::crt::low_half;
 use crate::magic::effect_updates::ni_pointer_get;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, NiPlane, NiPoint3};
@@ -275,7 +276,7 @@ pub fn fn_0068cb60(
                 };
                 let temp_vertices = e.get(this, Decal::pTempVertexArray).addr();
                 copy_words(e, created, temp_vertices + 12 * next as u32, 3);
-                e.mem.set_i16(created + 0xc, next as i16);
+                e.mem.set_i16(created + 0xc, low_half(next as u32) as i16);
                 e.with_stack(4, |e, holder| {
                     e.mem.set_u32(holder.addr(), created);
                     typed_call!(
@@ -298,7 +299,8 @@ pub fn fn_0068cb60(
             if mapped == -1 {
                 let temp_vertices = e.get(this, Decal::pTempVertexArray).addr();
                 copy_words(e, temp_vertices + 12 * next as u32, source_vertex, 3);
-                e.mem.set_i16(map + 2 * entry as u32, next as i16);
+                e.mem
+                    .set_i16(map + 2 * entry as u32, low_half(next as u32) as i16);
                 add_vertex_data(e, this, next, source_normal, limit, reciprocal);
                 e.mem.set_i32(indices.addr() + 4 * j as u32, next);
                 next += 1;

@@ -1,3 +1,4 @@
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -104,7 +105,7 @@ pub fn fn_004de600(e: &mut Engine) {
             )
             .addr();
             // BSCustomSplatterData: fAge +0, fDuration +4, fAlpha +8, uiCount +0xc.
-            let age = (e.mem.f32(data) as f64 + frame_time as f64) as f32;
+            let age = to_float(e.mem.f32(data) as f64 + frame_time as f64);
             e.mem.set_f32(data, age);
             let duration = e.mem.f32(data + 4);
             if duration <= age {
@@ -120,7 +121,7 @@ pub fn fn_004de600(e: &mut Engine) {
                 if e.mem.u8(SPLATTER_SECONDS_FOR_FADE) == 0 {
                     if fade_time as f64 <= (x87_step(age as f64) / duration as f64).value() {
                         let start =
-                            (setting_float(e, SETTING_FADE_START) as f64 * duration as f64) as f32;
+                            to_float(setting_float(e, SETTING_FADE_START) as f64 * duration as f64);
                         let lerp = typed_call!(
                             crate::scene::FAMILY,
                             0x004b_3ab0,
@@ -140,7 +141,7 @@ pub fn fn_004de600(e: &mut Engine) {
                 } else if (x87_step(duration as f64) - fade_time as f64).value() <= age as f64 {
                     let fraction =
                         ((x87_step(duration as f64) - fade_time as f64) / duration as f64).single();
-                    let start = (fraction as f64 * duration as f64) as f32;
+                    let start = to_float(fraction as f64 * duration as f64);
                     let lerp = typed_call!(
                         crate::scene::FAMILY,
                         0x004b_3ab0,

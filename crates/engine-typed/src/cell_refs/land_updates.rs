@@ -4,6 +4,7 @@ use crate::cell_refs::tesland::ni_point3;
 use crate::cell_refs::tesland::write_words;
 use crate::cell_refs::world_terrain::element;
 use crate::cell_refs::world_terrain::loaded_data;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -23,7 +24,7 @@ const F64_128: u32 = 0x0102_e430;
 /// A float stored the way an `FSTP float` does after a sum computed in
 /// extended precision.
 fn sum_f32(a: f32, b: f32) -> f32 {
-    (a as f64 + b as f64) as f32
+    to_float(a as f64 + b as f64)
 }
 
 /// The vector `(corner x + 2048, corner y + 2048, 0)` the coordinate code

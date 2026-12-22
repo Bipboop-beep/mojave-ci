@@ -1,6 +1,8 @@
 use crate::ai::actor_limbs::copy_words;
 use crate::ai::actor_update::list_next;
 use crate::ai::mobile_object_dialogue::item_of as list_item_slot;
+use crate::crt::{low_byte, low_half};
+use crate::native::to_float;
 
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, BSSimpleList, NiPoint3};
@@ -3997,7 +3999,7 @@ pub fn fn_00951a10(e: &mut Engine, this: Ptr<PlayerCharacter>, hide_first_person
             let rotation = frame.addr() + 0x84;
             let rotated_out = frame.addr() + 0x20;
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, rotation));
-            let angle = e.vcall(player, 0x2bc, &args![0u32]).f64() as f32;
+            let angle = to_float(e.vcall(player, 0x2bc, &args![0u32]).f64());
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_0c90,
@@ -4354,7 +4356,7 @@ pub fn fn_00952290(e: &mut Engine, this: Ptr<PlayerCharacter>) {
         .into_ret()
         .f64();
         let step = (x87_step(frame) / f64::from(duration) * distance).single();
-        zoom = (f64::from(zoom) + f64::from(step)) as f32;
+        zoom = to_float(f64::from(zoom) + f64::from(step));
         e.set_global(ZOOM_FACTOR, zoom);
         let zero = e.global::<f64>(ZERO_DOUBLE);
         if (f64::from(step) < zero && target > zoom) || (f64::from(step) > zero && target < zoom) {
@@ -4378,7 +4380,7 @@ pub fn fn_00952290(e: &mut Engine, this: Ptr<PlayerCharacter>) {
         let rotated_up = frame.addr() + 0x38;
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix_a));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix_b));
-        let pitch = e.vcall(player, 0x2bc, &args![0u32]).f64() as f32;
+        let pitch = to_float(e.vcall(player, 0x2bc, &args![0u32]).f64());
         let node = e.global::<u32>(NODE_BY_EAD0_SLOT);
         if node != 0 {
             let look = typed_call!(
@@ -5171,8 +5173,10 @@ pub fn player_character_focus_on_actor(
                 }
                 let height = setting_float(e, HEAD_HEIGHT_SETTING);
                 let z = e.mem.f32(head_position + 8);
-                e.mem
-                    .set_f32(head_position + 8, (f64::from(z) + f64::from(height)) as f32);
+                e.mem.set_f32(
+                    head_position + 8,
+                    to_float(f64::from(z) + f64::from(height)),
+                );
                 typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0045_78c0,
@@ -5322,16 +5326,16 @@ fn focus_ease_view(e: &mut Engine, this: Ptr<PlayerCharacter>, bound: u32, delta
     let limit = e.global::<f32>(FOCUS_ANGLE_LIMIT);
     let first = e.mem.f32(player + 0x670);
     let second = e.mem.f32(player + 0x674);
-    let first_diff = (f64::from(limit) - f64::from(first)) as f32;
-    let second_diff = (f64::from(limit) - f64::from(second)) as f32;
+    let first_diff = to_float(f64::from(limit) - f64::from(first));
+    let second_diff = to_float(f64::from(limit) - f64::from(second));
     let step = focus_step(e, blend);
     let first_new =
         (x87_step(step) * f64::from(first_diff) + f64::from(e.mem.f32(player + 0x670))).value();
-    e.mem.set_f32(player + 0x670, first_new as f32);
+    e.mem.set_f32(player + 0x670, to_float(first_new));
     let step = focus_step(e, blend);
     let second_new =
         (x87_step(step) * f64::from(second_diff) + f64::from(e.mem.f32(player + 0x674))).value();
-    e.mem.set_f32(player + 0x674, second_new as f32);
+    e.mem.set_f32(player + 0x674, to_float(second_new));
 }
 
 /// Wraps an angle into `-pi..=pi` with the exe's constants (`0101ff40`,
@@ -5373,8 +5377,9 @@ fn focus_turn(
 ) {
     let player = this.addr();
     let degrees = e.global::<f64>(DEGREES_TO_RADIANS);
-    let look_rate = (f64::from(e.mem.f32(player + 0x674))
-        / f64::from(setting_float(e, FOCUS_MAXIMUM_SETTING))) as f32;
+    let look_rate = to_float(
+        f64::from(e.mem.f32(player + 0x674)) / f64::from(setting_float(e, FOCUS_MAXIMUM_SETTING)),
+    );
     // Pitch.
     let distance = typed_call!(
         crate::pathing::FAMILY,
@@ -5384,13 +5389,15 @@ fn focus_turn(
     .into_ret()
     .f64();
     let sine = (x87_step(f64::from(e.mem.f32(delta + 8))) / distance).single();
-    let wanted_pitch = typed_call!(
-        crate::scene::FAMILY,
-        0x004b_5510,
-        crate::scene::unplaced_a_004::asinf_outer(e, crate::word_as(sine))
-    )
-    .into_ret()
-    .f64() as f32;
+    let wanted_pitch = to_float(
+        typed_call!(
+            crate::scene::FAMILY,
+            0x004b_5510,
+            crate::scene::unplaced_a_004::asinf_outer(e, crate::word_as(sine))
+        )
+        .into_ret()
+        .f64(),
+    );
     let looking = typed_call!(
         crate::ai::FAMILY,
         0x0093_1d70,
@@ -5417,7 +5424,7 @@ fn focus_turn(
         e.set_global(FOCUS_PITCH_TURNING, 1u8);
     }
     if e.global::<u8>(FOCUS_PITCH_TURNING) != 0 {
-        let amount = focus_turn_amount(e, blend, turn) as f32;
+        let amount = to_float(focus_turn_amount(e, blend, turn));
         typed_call!(
             crate::ai::FAMILY,
             0x0093_1e50,
@@ -5472,7 +5479,7 @@ fn focus_turn(
     }
     if e.global::<u8>(FOCUS_YAW_TURNING) != 0 {
         if e.vcall(player, 0x214, &args![]).u32() == 0 {
-            let amount = focus_turn_amount(e, blend, turn) as f32;
+            let amount = to_float(focus_turn_amount(e, blend, turn));
             typed_call!(
                 crate::ai::FAMILY,
                 0x0093_1d30,
@@ -5514,7 +5521,7 @@ fn focus_turn(
             );
             let amount = focus_turn_amount(e, blend, turn);
             let updated = (x87_step(amount) + f64::from(e.mem.f32(player + 0x6e4))).value();
-            e.mem.set_f32(player + 0x6e4, updated as f32);
+            e.mem.set_f32(player + 0x6e4, to_float(updated));
         }
         let size = typed_call!(
             crate::pathing::FAMILY,
@@ -5533,7 +5540,7 @@ fn focus_turn(
     }
     // The camera refresh.
     let heading = e.vcall(player, 0x2bc, &args![0u32]).f64();
-    e.set_global(FOCUS_SAVED_HEADING, heading as f32);
+    e.set_global(FOCUS_SAVED_HEADING, to_float(heading));
     let looking = typed_call!(
         crate::ai::FAMILY,
         0x0093_1d70,
@@ -5541,7 +5548,7 @@ fn focus_turn(
     )
     .into_ret()
     .f64();
-    e.set_global(FOCUS_SAVED_LOOKING, looking as f32);
+    e.set_global(FOCUS_SAVED_LOOKING, to_float(looking));
     typed_call!(
         crate::game_update::FAMILY,
         0x0095_0110,
@@ -5602,13 +5609,13 @@ fn focus_turn(
         )
     );
     e.mem.set_u8(player + 0x64a, 0);
-    let frame_time = focus_frame_time(e) as f32;
+    let frame_time = to_float(focus_frame_time(e));
     typed_call!(
         crate::ai::FAMILY,
         0x008d_3550,
         crate::ai::character::update(e, crate::word_as(player), crate::word_as(frame_time))
     );
-    let frame_time = focus_frame_time(e) as f32;
+    let frame_time = to_float(focus_frame_time(e));
     let first_person = u8::from(e.mem.u8(player + 0x64a) == 0);
     let animation = typed_call!(
         crate::game_update::FAMILY,
@@ -6692,7 +6699,7 @@ fn save_version(e: &mut Engine) -> u32 {
 
 /// `total + amount`, wrapped to 16 bits as the game's `word` accumulator.
 fn add16(total: u16, amount: u32) -> u16 {
-    u32::from(total).wrapping_add(amount) as u16
+    low_half(u32::from(total).wrapping_add(amount))
 }
 
 // Typed from 00954d40
@@ -6959,7 +6966,7 @@ pub fn fn_00954d40(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32) -> u1
     )
     .into_ret()
     .u32();
-    let length_byte = length.wrapping_add(1) as u8;
+    let length_byte = low_byte(length.wrapping_add(1));
     total = add16(total, u32::from(length_byte) + 1);
     if save_version(e) >= 0x2c {
         let base_object = typed_call!(
@@ -7151,7 +7158,7 @@ fn save_block_end(e: &mut Engine, block: u32, line: u32) {
             &args![FORMAT_BLOCK_TOO_BIG, SOURCE_FILE_NAME, line],
         );
     }
-    e.mem.set_u16(block, position.wrapping_sub(block) as u16);
+    e.mem.set_u16(block, low_half(position.wrapping_sub(block)));
 }
 
 /// The list entries `fn_00955620` writes as `count` then one id per entry:
@@ -7760,7 +7767,7 @@ pub fn fn_00955620(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32) {
     )
     .into_ret()
     .u32();
-    let length_byte = length.wrapping_add(1) as u8;
+    let length_byte = low_byte(length.wrapping_add(1));
     save_value(e, player, u32::from(length_byte), 1);
     save_data(e, player, name, u32::from(length_byte));
     if save_version(e) >= 0x2c {
@@ -10335,7 +10342,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
         let (hardcore, enabled) = e.with_stack(0x200, |e, frame| {
             let (hardcore_at, enabled_at) = (frame.addr() + 0xe3, frame.addr() + 0xe2);
             e.mem.set_u8(hardcore_at, 0);
-            e.mem.set_u8(enabled_at, hardcore_flag as u8);
+            e.mem.set_u8(enabled_at, low_byte(hardcore_flag));
             buffer_read(e, buffer, hardcore_at, 1);
             buffer_read(e, buffer, enabled_at, 1);
             (u32::from(e.mem.u8(hardcore_at)), e.mem.u8(enabled_at))

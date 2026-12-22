@@ -7,6 +7,7 @@ use super::{
     save_maps::{self, temporary, visit_entries},
     FAMILY,
 };
+use crate::crt::{low_byte, low_half};
 use crate::{ai, cell_refs, crt, dispatch, game_update, save, scene, sky};
 use engine_core::{prelude::*, typed::leaf};
 const UNSET: u32 = 0x7fff_ffff;
@@ -199,7 +200,7 @@ fn coordinate(e: &mut Engine, addr: u32) -> u32 {
     u32::from_ne_bytes((signed >> 12).to_ne_bytes())
 }
 fn is_reference(kind: u32) -> bool {
-    matches!(kind as u8, 0x3a..=0x40 | 0x69)
+    matches!(low_byte(kind), 0x3a..=0x40 | 0x69)
 }
 fn saved_location(e: &mut Engine, game: Ptr, header: Ptr, flags: u32) -> (Location, u32) {
     let source = singleton(e);
@@ -230,7 +231,7 @@ fn saved_location(e: &mut Engine, game: Ptr, header: Ptr, flags: u32) -> (Locati
 }
 fn strip_location(e: &mut Engine, game: Ptr, change: Ptr, header: Ptr, flags: u32) {
     let old = node_next(e, change.addr());
-    let size = e.mem.u16(header.addr()).wrapping_sub(DATA as u16);
+    let size = e.mem.u16(header.addr()).wrapping_sub(low_half(DATA));
     e.mem.set_u16(header.addr(), size);
     let size = u32::from(size);
     let buffer = typed_call!(

@@ -5689,11 +5689,11 @@ pub fn accumulate_mass_centre(e: &mut Engine, node: Ptr, centre: Ptr, total: Ptr
     if body == 0 {
         return;
     }
-    let mass = engine_core::typed_call!(
+    let mass = to_float(engine_core::typed_call!(
         crate::env::FAMILY,
         0x0062_ab20,
         crate::env::shape::dynamic_mass(e, crate::word_as(body))
-    ) as f32;
+    ));
     e.with_stack(0x10, |e, world_centre| {
         e.vcall(
             body,
@@ -5746,12 +5746,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<BhkRigidBody>, stream: u32) {
         copy_float(e, cinfo + 0xc8, DEFAULT_MAX_LINEAR_VELOCITY);
     }
     if e.mem.f32(cinfo + 0xb0) == 0.0
-        && engine_core::typed_call!(
+        && to_float(engine_core::typed_call!(
             crate::env::FAMILY,
             0x0062_ab20,
             crate::env::shape::dynamic_mass(e, crate::word_as(this))
-        ) as f32
-            == 0.0
+        )) == 0.0
     {
         let layer = e.mem.u32(cinfo) & 0x7f;
         if layer != 2 && layer != 0x1c {

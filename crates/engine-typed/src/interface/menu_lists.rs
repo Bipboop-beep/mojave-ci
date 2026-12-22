@@ -2,6 +2,7 @@ use super::components::component_set_int_3 as set_int;
 use super::control::{component_ftol as float_to_int, component_tile_value as tile_value};
 use super::map_menu_p3::above;
 use super::menu_manager_p2 as lists;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 
@@ -1707,7 +1708,7 @@ fn start_scroll_steps(e: &mut Engine, list: Ptr, count: ListBoxCount) {
     if container.is_null() {
         return;
     }
-    let visible=typed_call!(crate::dispatch::FAMILY,0x00a0_11b0,crate::dispatch::tile::get_float(e,crate::word_as(container),crate::word_as(LIST_HEIGHT));registers container,LIST_HEIGHT).f64() as f32;
+    let visible=to_float(typed_call!(crate::dispatch::FAMILY,0x00a0_11b0,crate::dispatch::tile::get_float(e,crate::word_as(container),crate::word_as(LIST_HEIGHT));registers container,LIST_HEIGHT).f64());
     let total = f64::from(e.mem.f32(list.addr() + TOTAL_HEIGHT));
     let zero: f64 = e.global(ZERO_DOUBLE);
     let visible = f64::from(visible);
@@ -2083,7 +2084,7 @@ fn bind_row_height(e: &mut Engine, container: Ptr, tile: Ptr) {
         );
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_9130, crate::dispatch::tile_graph::add_reference_action(e, crate::word_as(value), crate::word_as(0x7d0u32), crate::word_as(tile), crate::word_as(LIST_HEIGHT)); words value, 0x7d0u32, tile, LIST_HEIGHT);
         let id = user_trait(e, 0x0106_f860);
-        let amount = tile_value(e, container, id) as f32;
+        let amount = to_float(tile_value(e, container, id));
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_9080, crate::dispatch::tile_graph::value_add_action(e, crate::word_as(value), crate::word_as(0x7d3u32), crate::word_as(amount)); words value, 0x7d3u32, amount);
         e.call(0x00a0_9410, &args![value, 0u32]);
     }

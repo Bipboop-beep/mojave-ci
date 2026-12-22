@@ -1,3 +1,5 @@
+use crate::crt::{low_byte, low_half, low_word};
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
 use engine_core::x87::x87_step;
@@ -4121,7 +4123,7 @@ pub fn tes_object_refr_init_item(e: &mut Engine, this: Ptr<TESObjectREFR>) {
         .into_ret()
         .u32();
         let health = health as f32;
-        let new_health = (health_percent as f64 * health as f64) as f32;
+        let new_health = to_float(health_percent as f64 * health as f64);
         let list = extra_list(e, me);
         typed_call!(
             crate::extra_data::FAMILY,
@@ -5438,7 +5440,7 @@ pub fn tes_object_refr_save_game(e: &mut Engine, this: Ptr<TESObjectREFR>, flags
                 );
             }
             e.mem
-                .set_u16(size_field, position.wrapping_sub(size_field) as u16);
+                .set_u16(size_field, low_half(position.wrapping_sub(size_field)));
         }
     });
 }
@@ -6557,8 +6559,8 @@ pub fn fn_0055ffa0(e: &mut Engine, manager: Ptr, object: Ptr, blend: f32) {
                             typed_call!(crate::animation::FAMILY, 0x004e_fbc0, crate::animation::anim_group_sequence::load(e, crate::word_as(sequence), crate::word_as(blend)));
                             if object != 0 && typed_call!(crate::forms::FAMILY, 0x004b_5c80, crate::forms::impact_records::find_class_on_object(e, crate::word_as(object))).into_ret().bool() {
                                 let duration = float_of(e, SEQUENCE_DURATION, sequence);
-                                let total = (duration as f64 + blend as f64) as f32;
-                                let mut start = (blend as f64 - total as f64) as f32;
+                                let total = to_float(duration as f64 + blend as f64);
+                                let mut start = to_float(blend as f64 - total as f64);
                                 let zero: f64 = e.global(ZERO_DOUBLE);
                                 if (start as f64) < zero {
                                     start = 0.0;
@@ -6573,7 +6575,7 @@ pub fn fn_0055ffa0(e: &mut Engine, manager: Ptr, object: Ptr, blend: f32) {
                                 while (time as f64) < blend as f64 {
                                     typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(record), crate::word_as(time), crate::word_as(0u32), crate::word_as(0u32)));
                                     typed_call!(crate::nimain::FAMILY, 0x00a5_9c90, crate::nimain::misc::update_slot_a8_and_child(e, crate::word_as(object), crate::word_as(record)));
-                                    time = (time as f64 + step as f64) as f32;
+                                    time = to_float(time as f64 + step as f64);
                                 }
                             }
                             found = true;
@@ -6649,13 +6651,13 @@ pub fn fn_00560350(e: &mut Engine, this: Ptr<TESObjectREFR>, out: Ptr<HavokSaveD
                 e.set(record, HavokSaveData::cFlags, flags | 1);
             }
             if active != 0 {
-                total = total.wrapping_add((u32::from(active) * 0x18) as u16);
+                total = total.wrapping_add(low_half(u32::from(active) * 0x18));
             }
             let mut counted = bones;
             if e.get(record, HavokSaveData::cFlags) & 2 != 0 {
                 counted = counted.wrapping_sub(1);
             }
-            total = total.wrapping_add((u32::from(counted) * 0x1c) as u16);
+            total = total.wrapping_add(low_half(u32::from(counted) * 0x1c));
         });
     }
     total
@@ -7633,7 +7635,7 @@ pub(crate) fn update_damage_stage(e: &mut Engine, this: Ptr<TESObjectREFR>, flag
 pub fn fn_00561440(e: &mut Engine, this: Ptr, out: Ptr, other: Ptr) -> Ptr {
     let mut products = [0f32; 4];
     for (lane, product) in products.iter_mut().enumerate() {
-        let at = 4 * lane as u32;
+        let at = 4 * low_word(lane as u64);
         *product = e.mem.f32(this.addr() + at) * e.mem.f32(other.addr() + at);
     }
     let low = products[2] + products[0];
@@ -7660,7 +7662,11 @@ pub fn fn_00561500(e: &mut Engine, dest: Ptr, source: Ptr) -> Ptr {
         let at = typed_call!(
             crate::dispatch::FAMILY,
             0x0056_0d30,
-            crate::dispatch::math::lane(e, crate::word_as(dest), crate::word_as(index as u32))
+            crate::dispatch::math::lane(
+                e,
+                crate::word_as(dest),
+                crate::word_as(low_word(index as u64))
+            )
         )
         .into_ret()
         .ptr::<()>();
@@ -7826,7 +7832,7 @@ pub fn fn_00561860(e: &mut Engine, this: Ptr<TESObjectREFR>, size: u16) {
             .u16();
             let active = e.get(record, HavokSaveData::sActiveBoneCount);
             let inactive = e.get(record, HavokSaveData::sInactiveBoneCount);
-            let current = (u32::from(active) + u32::from(inactive)) as u8;
+            let current = low_byte(u32::from(active) + u32::from(inactive));
             let saved = e.mem.u8(saved_count_slot);
             if current != saved {
                 let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));

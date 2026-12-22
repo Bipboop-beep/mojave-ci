@@ -1,3 +1,4 @@
+use crate::crt::low_word;
 use crate::forms::actor_inventory::component_of;
 use crate::forms::actor_inventory::process_of;
 use engine_core::prelude::*;
@@ -1893,13 +1894,13 @@ fn with_argument_words<R>(
     extra: u32,
     body: impl FnOnce(&mut Engine, u32) -> R,
 ) -> R {
-    e.with_stack(words.len() as u32 * 4 + extra, |e, block| {
+    e.with_stack(low_word(words.len() as u64) * 4 + extra, |e, block| {
         let base = block.addr();
         for (i, word) in words.iter().enumerate() {
-            e.mem.set_u32(base + 4 * i as u32, *word);
+            e.mem.set_u32(base + 4 * low_word(i as u64), *word);
         }
         for i in 0..extra {
-            e.mem.set_u8(base + words.len() as u32 * 4 + i, 0);
+            e.mem.set_u8(base + low_word(words.len() as u64) * 4 + i, 0);
         }
         body(e, base)
     })

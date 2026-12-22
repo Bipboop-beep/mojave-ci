@@ -1,3 +1,4 @@
+use crate::crt::low_half;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -842,7 +843,7 @@ pub fn magic_model_hit_effect_get_save_size_ov2(
     )
     .into_ret()
     .u32();
-    size = (u32::from(size).wrapping_add(length)) as u16;
+    size = low_half(u32::from(size).wrapping_add(length));
     let target = e.get(this, MagicModelHitEffect::pTarget);
     let more = e.vcall(this.addr(), 0xd0, &args![0u32, target]).u16();
     size.wrapping_add(more)

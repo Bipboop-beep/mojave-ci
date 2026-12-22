@@ -1,3 +1,4 @@
+use crate::crt::low_byte;
 use crate::interface::loading_menu::setting_string;
 use crate::interface::recipemenu::set_category_title as set_text;
 use engine_core::prelude::*;
@@ -58,6 +59,7 @@ fn control_state(e: &mut Engine, mode: u32) -> u32 {
 
 // Typed from 007c0580
 /// `SleepWaitMenu::UpdateSleeping`.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn sleep_wait_menu_update_sleeping(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
     if control_state(e, 2) != 0 {
@@ -412,7 +414,7 @@ pub fn sleep_wait_menu_create(e: &mut Engine, sleeping: u8) -> u32 {
         )
         .into_ret()
         .u32();
-        e.mem.set_u8(verb, upper as u8);
+        e.mem.set_u8(verb, low_byte(upper));
         let tile = e.mem.u32(open_menu(e) + 0x38);
         set_text(e, tile, verb);
         let text = setting_string(e, SETTING_HOUR);

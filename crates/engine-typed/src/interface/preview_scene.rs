@@ -3,6 +3,7 @@ use super::{
     components::{component_assign_pointer as assign, component_pointer as held},
     FAMILY,
 };
+use crate::native::to_float;
 use crate::{
     ai, animation, cell_refs, crt, culling, dispatch, extra_data, forms, game_update, main_unit,
     multibound, nimain, pathing, scene, scene_node, scripts, sky,
@@ -484,7 +485,7 @@ fn distortion(e: &mut Engine, base: u32) {
     let remainder = random.wrapping_rem(e.mem.i32(interval));
     e.mem.set_f32(
         base + 0x168,
-        (f64::from(remainder) + f64::from(ticks)) as f32,
+        to_float(f64::from(remainder) + f64::from(ticks)),
     );
     let duration = setting(e, 0x011d_b4d0);
     e.mem.set_f32(base + 0x164, duration);
@@ -686,7 +687,7 @@ fn menu_camera(e: &mut Engine, menu: Ptr, frame: u32) {
         0x004d_c1f0,
         cell_refs::fields::renderer_read_render_width(e)
     );
-    let aspect = (f64::from(width) / f64::from(height)) as f32;
+    let aspect = to_float(f64::from(width) / f64::from(height));
     let scale = e.global::<f32>(0x0101_6264);
     let angle = field_of_view(e);
     for offset in [0, 4, 12, 8] {

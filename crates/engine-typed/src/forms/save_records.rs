@@ -6,18 +6,21 @@ use super::{
     save_writer::{position, stats_ptr, write_bytes},
     FAMILY,
 };
+use crate::crt::low_byte;
 use crate::{ai, dispatch, scene};
 use engine_core::prelude::*;
 
 // Typed from 0085b240
 pub fn write_plugins(e: &mut Engine, game: Ptr, file: Ptr) {
     let handler = Ptr::new(e.global(0x011c_3f2c));
-    let count = typed_call!(
-        ai::FAMILY,
-        0x0051_f550,
-        ai::fields::middle_high_process_get_head_node(e, handler)
-    )
-    .addr() as u8;
+    let count = low_byte(
+        typed_call!(
+            ai::FAMILY,
+            0x0051_f550,
+            ai::fields::middle_high_process_get_head_node(e, handler)
+        )
+        .addr(),
+    );
     let start = if stats_ptr(e, game).is_null() {
         0
     } else {
@@ -41,11 +44,11 @@ pub fn write_plugins(e: &mut Engine, game: Ptr, file: Ptr) {
                 0x0089_1170,
                 scene::frame::member_at_20(e, plugin)
             );
-            let length = typed_call!(
+            let length = low_byte(typed_call!(
                 FAMILY,
                 0x0044_a670,
                 super::debug_string::text_length(e, name)
-            ) as u8;
+            ));
             e.mem.set_u8(cells.addr() + 1, length);
             write_bytes(e, game, file, cells.byte_add(1), 1);
             write_bytes(e, game, file, Ptr::new(name), u32::from(length));
@@ -79,8 +82,8 @@ pub fn take_exterior_id(e: &mut Engine, game: Ptr, world: u32, x: i32, y: i32) -
     while node != 0 {
         let record = node_item(e, node);
         if record != 0
-            && e.mem.u32(record.wrapping_add(4)).cast_signed() == x
-            && e.mem.u32(record.wrapping_add(8)).cast_signed() == y
+            && crate::crt::signed(e.mem.u32(record.wrapping_add(4))) == x
+            && crate::crt::signed(e.mem.u32(record.wrapping_add(8))) == y
         {
             let id = e.mem.u32(record);
             temporary(e, 4, |e, cell| {

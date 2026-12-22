@@ -1,5 +1,7 @@
 use super::impact_records::{ObjWeap, TesObjectWeap};
+use crate::crt::{low_byte, low_word};
 use crate::forms::impact_records::weapon_data;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -1107,7 +1109,7 @@ struct Fire {
 /// Stores three words at `vector`.
 fn store_vector(e: &mut Engine, vector: u32, words: [u32; 3]) {
     for (index, word) in words.into_iter().enumerate() {
-        e.mem.set_u32(vector + 4 * index as u32, word);
+        e.mem.set_u32(vector + 4 * low_word(index as u64), word);
     }
 }
 
@@ -2012,7 +2014,7 @@ fn fire_angles_from_delta(e: &mut Engine, frame: u32, vector: u32) {
     )
     .into_ret()
     .f64();
-    e.mem.set_f32(frame + FIRE_ANGLE_X, (-arc) as f32);
+    e.mem.set_f32(frame + FIRE_ANGLE_X, to_float(-arc));
 }
 
 /// The debug box from the muzzle to the target point (a green box with the
@@ -2536,8 +2538,8 @@ fn fire_one_shot(
                 .f64(),
             ) * radius as f64)
                 .single();
-            angle_x = (angle_x as f64 + offset_x as f64) as f32;
-            angle_z = (angle_z as f64 + offset_z as f64) as f32;
+            angle_x = to_float(angle_x as f64 + offset_x as f64);
+            angle_z = to_float(angle_z as f64 + offset_z as f64);
         }
         let shooter = if e
             .vcall(shot.reference.addr(), REFERENCE_IS_ACTOR_SLOT, &[])
@@ -2822,8 +2824,10 @@ fn fire_vats_cost(e: &mut Engine, shot: &Fire, vats_action: u32, ap_shot: bool, 
         .u8() as i32)
             .max(1);
         let left = e.mem.u8(vats_action + VATS_ACTION_SHOTS) as i32;
-        e.mem
-            .set_u8(vats_action + VATS_ACTION_SHOTS, (left - cost) as u8);
+        e.mem.set_u8(
+            vats_action + VATS_ACTION_SHOTS,
+            low_byte((left - cost) as u32),
+        );
     }
     let numerator = typed_call!(
         crate::game_update::FAMILY,
@@ -2860,7 +2864,7 @@ fn fire_vats_cost(e: &mut Engine, shot: &Fire, vats_action: u32, ap_shot: bool, 
     .f64();
     let step = (x87_step(e.mem.f32(numerator) as f64) / divisor).single();
     let accumulator: f32 = e.global(VATS_FIRE_ACCUMULATOR);
-    let accumulator = (accumulator as f64 + step as f64) as f32;
+    let accumulator = to_float(accumulator as f64 + step as f64);
     e.set_global(VATS_FIRE_ACCUMULATOR, accumulator);
     if step as f64 <= accumulator as f64 {
         let one: f64 = e.global(DOUBLE_ONE);
@@ -2924,7 +2928,7 @@ fn fire_after_shots(e: &mut Engine, shot: &mut Fire, fired: i32) {
                         crate::forms::fields::tesobjectweap_write_u8_at_1f8(
                             e,
                             crate::word_as(Ptr::<()>::new(shot.player)),
-                            crate::word_as((counter + fired) as u8)
+                            crate::word_as(low_byte((counter + fired) as u32))
                         )
                     );
                     if typed_call!(
@@ -2955,7 +2959,7 @@ fn fire_after_shots(e: &mut Engine, shot: &mut Fire, fired: i32) {
                             crate::forms::fields::tesobjectweap_write_u8_at_1f8(
                                 e,
                                 crate::word_as(Ptr::<()>::new(shot.player)),
-                                crate::word_as((counter - 4) as u8)
+                                crate::word_as(low_byte((counter - 4) as u32))
                             )
                         );
                         adjust = 1;

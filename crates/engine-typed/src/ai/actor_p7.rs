@@ -49,6 +49,7 @@ use super::{
     actor_core_packages, actor_core_values, actor_factions, actor_p3, actor_reactions,
     actor_save_buffer, actor_steps, middle_low_process, mobile_object, movement, word_as, FAMILY,
 };
+use crate::crt::low_byte;
 use crate::{
     ai_queries, cell_refs, dispatch, distant_terrain, draw_f, extra_data, forms, game_update,
     magic, multibound, pathing, scripts,
@@ -2461,11 +2462,11 @@ pub fn fake_weapon_hit_sound(
             0x004a_e6a0,
             crate::scene::containers::proxy_list_count(e, crate::word_as(target))
         );
-        let kind = engine_core::typed_call!(
+        let kind = low_byte(engine_core::typed_call!(
             crate::havok::FAMILY,
             0x0062_05a0,
             crate::havok::zone_target::material_index(e, crate::word_as(object))
-        ) as u8;
+        ));
         e.mem.set_u8(at.wrapping_add(0x14), kind);
         e.mem.set_u8(at.wrapping_add(0x15), flag);
         e.mem.set_u32(at, x);

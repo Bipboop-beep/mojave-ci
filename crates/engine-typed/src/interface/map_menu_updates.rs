@@ -1,3 +1,4 @@
+use crate::crt::low_word;
 use crate::interface::map_menu_p3::below;
 use crate::interface::map_menu_p3::equal;
 use crate::interface::menu_lists::node_item;
@@ -2533,23 +2534,22 @@ pub fn map_menu_do_gamepad(
             );
             handled = true;
         }
-        12 | 13 => {
-            if e.get(this, MapMenu::iCurrentPage) == 0x20
-                || e.get(this, MapMenu::iCurrentPage) == 0x21
-            {
-                let step = float_constant(e, ZOOM_STEP_FLOAT);
-                typed_call!(
-                    crate::interface::FAMILY,
-                    0x0079_c5a0,
-                    crate::interface::map_menu_p3::map_menu_zoom_map(
-                        e,
-                        crate::word_as(this),
-                        crate::word_as(u8::from(button == 0x10)),
-                        crate::word_as(f32::from_bits(step))
-                    )
-                );
-                handled = true;
-            }
+        12 | 13
+            if (e.get(this, MapMenu::iCurrentPage) == 0x20
+                || e.get(this, MapMenu::iCurrentPage) == 0x21) =>
+        {
+            let step = float_constant(e, ZOOM_STEP_FLOAT);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0079_c5a0,
+                crate::interface::map_menu_p3::map_menu_zoom_map(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(u8::from(button == 0x10)),
+                    crate::word_as(f32::from_bits(step))
+                )
+            );
+            handled = true;
         }
         _ => {}
     }
@@ -2723,7 +2723,7 @@ pub fn map_menu_add_map_icons(e: &mut Engine, this: Ptr<MapMenu>) {
             let world = frame.addr();
             let result = world + 0xc;
             for (index, word) in position.iter().enumerate() {
-                e.mem.set_u32(world + 4 * index as u32, *word);
+                e.mem.set_u32(world + 4 * low_word(index as u64), *word);
             }
             let north = e.get(this, MapMenu::pAdjustNorthRotationCell);
             if north != 0 {
@@ -3058,7 +3058,7 @@ fn companion_positions(e: &mut Engine, this: Ptr<MapMenu>, tracked: u32) -> [u32
         let marker = world + 0xc;
         let label = world + 0x18;
         for (index, word) in position.iter().enumerate() {
-            e.mem.set_u32(world + 4 * index as u32, *word);
+            e.mem.set_u32(world + 4 * low_word(index as u64), *word);
         }
         // The code runs `006815c0` on its two result locals (no-ops).
         let north = e.get(this, MapMenu::pAdjustNorthRotationCell);

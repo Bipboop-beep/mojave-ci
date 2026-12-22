@@ -1,3 +1,5 @@
+use crate::crt::low_word;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -106,7 +108,7 @@ pub fn fn_0057d0a0(
             angle_bias.to_bits(),
         ];
         for (i, w) in words.iter().enumerate() {
-            e.mem.set_u32(ebp + 8 + 4 * i as u32, *w);
+            e.mem.set_u32(ebp + 8 + 4 * low_word(i as u64), *w);
         }
         let guard = at(ebp, -0x10);
         typed_call!(
@@ -191,7 +193,7 @@ fn terrain_update(e: &mut Engine, ebp: u32) {
     )
     .into_ret()
     .u32();
-    let range = (e.mem.f32(near_value) as f64 + e.mem.f32(extra) as f64) as f32;
+    let range = to_float(e.mem.f32(near_value) as f64 + e.mem.f32(extra) as f64);
     let near_value = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
@@ -319,9 +321,9 @@ fn terrain_update(e: &mut Engine, ebp: u32) {
             crate::word_as(quiet(y))
         )
     );
-    let value = (e.mem.f32(offset) as f64 - (cell_x << 12) as f64) as f32;
+    let value = to_float(e.mem.f32(offset) as f64 - (cell_x << 12) as f64);
     e.mem.set_f32(offset, value);
-    let value = (e.mem.f32(offset + 4) as f64 - (cell_y << 12) as f64) as f32;
+    let value = to_float(e.mem.f32(offset + 4) as f64 - (cell_y << 12) as f64);
     e.mem.set_f32(offset + 4, value);
 
     for i in 0..5i32 {

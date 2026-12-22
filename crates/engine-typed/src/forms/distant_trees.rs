@@ -27,7 +27,13 @@ fn billboard_array(e: &mut Engine, stride: u32, count: u32, constructor: u32) ->
         typed_call!(
             dispatch::FAMILY,
             0x0040_1050,
-            dispatch::math::construct_array(e, block, stride, count.cast_signed(), constructor)
+            dispatch::math::construct_array(
+                e,
+                block,
+                stride,
+                crate::crt::signed(count),
+                constructor
+            )
         );
     }
     block
@@ -178,6 +184,7 @@ pub fn set_billboard_bits(e: &mut Engine, node: Ptr, value: u16, mask: u16, shif
         .set_u16(at, kept | u16::from_le_bytes([shifted[0], shifted[1]]));
 }
 // Typed from 0051d2c0
+#[allow(clippy::too_many_arguments)]
 pub fn queue_record(
     e: &mut Engine,
     record: Ptr,
@@ -379,6 +386,7 @@ fn distant_node(e: &mut Engine, tree: Ptr, frame: Ptr, instances: &Instances) ->
     (node != 0).then_some(node)
 }
 // Typed from 0051d440
+#[allow(clippy::too_many_arguments)]
 pub fn create_distant_tree(
     e: &mut Engine,
     tree: Ptr,

@@ -1,3 +1,5 @@
+use crate::crt::{low_byte, low_half};
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -254,7 +256,7 @@ fn load_block_header(e: &mut Engine, line: u32) -> (u32, u16) {
         }
     }
     let start = buffer_position(e);
-    let length = read_value(e, 2) as u16;
+    let length = low_half(read_value(e, 2));
     (start, length)
 }
 
@@ -438,11 +440,11 @@ pub fn middle_high_process_load_game(
             )
         );
     });
-    let present = read_value(e, 1) as u8;
+    let present = low_byte(read_value(e, 1));
     if present == 0 {
         let actor = cast_object(e, object, TYPE_MOBILE_OBJECT, TYPE_ACTOR);
         e.vcall(p, 0x420, &args![actor]);
-    } else if flags & 4 == 0 && current_version(e) < 0x2f && read_value(e, 1) as u8 != 0 {
+    } else if flags & 4 == 0 && current_version(e) < 0x2f && low_byte(read_value(e, 1)) != 0 {
         // A ragdoll record of an old save: made, read and deleted.
         let block = typed_call!(
             crate::crt::FAMILY,
@@ -519,7 +521,7 @@ pub fn middle_high_process_load_game(
         if current_version(e) < 0x68 {
             skip_bytes(e, 4);
         }
-        let count = read_value(e, 2) as u16;
+        let count = low_half(read_value(e, 2));
         for _ in 0..count {
             let id = read_numeric_id(e);
             e.with_stack(4, |e, cell| {
@@ -1121,13 +1123,15 @@ fn finish_load_place_on_marker(
                 )
             );
         }
-        let scale = typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0056_7400,
-            crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor))
-        )
-        .into_ret()
-        .f64() as f32;
+        let scale = to_float(
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_7400,
+                crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor))
+            )
+            .into_ret()
+            .f64(),
+        );
         let marker_byte = typed_call!(
             crate::forms::FAMILY,
             0x0050_94b0,
@@ -1147,13 +1151,18 @@ fn finish_load_place_on_marker(
             )
         );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
-        let heading = typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0056_8650,
-            crate::cell_refs::reference_updates::tesobjectrefr_get_offset(e, crate::word_as(mark))
-        )
-        .into_ret()
-        .f64() as f32;
+        let heading = to_float(
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8650,
+                crate::cell_refs::reference_updates::tesobjectrefr_get_offset(
+                    e,
+                    crate::word_as(mark)
+                )
+            )
+            .into_ret()
+            .f64(),
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_0c90,
@@ -1194,16 +1203,18 @@ fn finish_load_place_on_marker(
         let state = e.mem.u8(p + 0x13d);
         e.mem.set_u8(p + 0x13d, 0);
         if actor != player {
-            let heading = typed_call!(
-                crate::cell_refs::FAMILY,
-                0x0056_8650,
-                crate::cell_refs::reference_updates::tesobjectrefr_get_offset(
-                    e,
-                    crate::word_as(mark)
+            let heading = to_float(
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_8650,
+                    crate::cell_refs::reference_updates::tesobjectrefr_get_offset(
+                        e,
+                        crate::word_as(mark)
+                    )
                 )
-            )
-            .into_ret()
-            .f64() as f32;
+                .into_ret()
+                .f64(),
+            );
             e.vcall(actor, 0x2c4, &args![heading.to_bits()]);
             let marker_byte = typed_call!(
                 crate::forms::FAMILY,
@@ -1212,17 +1223,19 @@ fn finish_load_place_on_marker(
             )
             .into_ret()
             .u32();
-            let angle = typed_call!(
-                crate::forms::FAMILY,
-                0x0050_99c0,
-                crate::forms::record_values::query_limit(
-                    e,
-                    crate::word_as(furniture),
-                    crate::word_as(marker_byte)
+            let angle = to_float(
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_99c0,
+                    crate::forms::record_values::query_limit(
+                        e,
+                        crate::word_as(furniture),
+                        crate::word_as(marker_byte)
+                    )
                 )
-            )
-            .into_ret()
-            .f64() as f32;
+                .into_ret()
+                .f64(),
+            );
             typed_call!(
                 crate::ai::FAMILY,
                 0x0093_1d30,
@@ -3454,35 +3467,39 @@ pub fn middle_high_process_update_aim_sequences(
         let divisor = (x87_step(f64::from(setting)) * -DEGREES_TO_RADIANS).value();
         let ratio = (x87_step(f64::from(total)) / divisor).single();
         let ratio_bits = x87_quiet_bits(ratio.to_bits());
-        left = typed_call!(
-            crate::draw_f::FAMILY,
-            0x0040_ebd0,
-            crate::draw_f::helpers::float_min(
-                e,
-                crate::word_as(1.0f32),
-                crate::word_as(ratio_bits)
+        left = to_float(
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_ebd0,
+                crate::draw_f::helpers::float_min(
+                    e,
+                    crate::word_as(1.0f32),
+                    crate::word_as(ratio_bits)
+                )
             )
-        )
-        .into_ret()
-        .f64() as f32;
+            .into_ret()
+            .f64(),
+        );
     } else if total > 0.0 && e.mem.u32(p + 0x1cc) != 0 {
         let setting = setting_float(e, AIM_SETTING_RIGHT);
         let divisor = (x87_step(f64::from(setting)) * DEGREES_TO_RADIANS).value();
         let ratio = (x87_step(f64::from(total)) / divisor).single();
         let ratio_bits = x87_quiet_bits(ratio.to_bits());
-        right = typed_call!(
-            crate::draw_f::FAMILY,
-            0x0040_ebd0,
-            crate::draw_f::helpers::float_min(
-                e,
-                crate::word_as(1.0f32),
-                crate::word_as(ratio_bits)
+        right = to_float(
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_ebd0,
+                crate::draw_f::helpers::float_min(
+                    e,
+                    crate::word_as(1.0f32),
+                    crate::word_as(ratio_bits)
+                )
             )
-        )
-        .into_ret()
-        .f64() as f32;
+            .into_ret()
+            .f64(),
+        );
     }
-    let weight = (f64::from(left) + f64::from(right)) as f32;
+    let weight = to_float(f64::from(left) + f64::from(right));
     let combined = typed_call!(
         crate::draw_f::FAMILY,
         0x0040_4010,
@@ -3930,7 +3947,8 @@ pub fn middle_high_process_clear_automatic_shots_to_fire(
         && clear != 0
     {
         let interval = automatic_shot_interval(e, p, form);
-        e.mem.set_f32(p + 0x1d4, (1.0 / f64::from(interval)) as f32);
+        e.mem
+            .set_f32(p + 0x1d4, to_float(1.0 / f64::from(interval)));
     } else {
         e.mem.set_f32(p + 0x1d4, 0.0);
     }
@@ -3971,16 +3989,18 @@ pub fn middle_high_process_get_automatic_shots_to_fire(
     let scale_source = e.vcall(p, 0x1b8, &[]).u32();
     let scale_value = if scale_source != 0 {
         let source = e.vcall(p, 0x1b8, &[]).u32();
-        typed_call!(
-            crate::cell_refs::FAMILY,
-            0x004e_3d00,
-            crate::cell_refs::records::get_tes_water_form_f_underwater_fog_dist_near(
-                e,
-                crate::word_as(source)
+        to_float(
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_3d00,
+                crate::cell_refs::records::get_tes_water_form_f_underwater_fog_dist_near(
+                    e,
+                    crate::word_as(source)
+                )
             )
+            .into_ret()
+            .f64(),
         )
-        .into_ret()
-        .f64() as f32
     } else {
         1.0
     };
@@ -4026,13 +4046,14 @@ pub fn middle_high_process_get_automatic_shots_to_fire(
         let setting = f64::from(setting_float(e, AIM_SETTING_B));
         (x87_step(setting) * frame_time * f64::from(scale)).value()
     };
-    e.mem.set_f32(p + 0x1d4, (counter - reduction) as f32);
+    e.mem.set_f32(p + 0x1d4, to_float(counter - reduction));
     let interval = automatic_shot_interval(e, p, form);
     let mut count = 0u8;
-    let step = (1.0 / f64::from(interval)) as f32;
+    let step = to_float(1.0 / f64::from(interval));
     while e.mem.f32(p + 0x1d4) < 0.0 {
         let counter = f64::from(e.mem.f32(p + 0x1d4));
-        e.mem.set_f32(p + 0x1d4, (counter + f64::from(step)) as f32);
+        e.mem
+            .set_f32(p + 0x1d4, to_float(counter + f64::from(step)));
         count = count.wrapping_add(1);
     }
     count
@@ -4057,23 +4078,27 @@ fn sandbox_start_path(e: &mut Engine, p: u32, actor: u32, data: u32, reference: 
     )
     .into_ret()
     .u32() as f32;
-    let limit = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::pathing::FAMILY,
-        0x006e_25d0,
-        crate::pathing::requests::default_target_radius(e)
-    ))
-    .f64() as f32;
-    let speed = typed_call!(
-        crate::draw_f::FAMILY,
-        0x0040_4010,
-        crate::draw_f::helpers::float_max(
-            e,
-            crate::word_as(radius.to_bits()),
-            crate::word_as(limit.to_bits())
+    let limit = to_float(
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_25d0,
+            crate::pathing::requests::default_target_radius(e)
+        ))
+        .f64(),
+    );
+    let speed = to_float(
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_4010,
+            crate::draw_f::helpers::float_max(
+                e,
+                crate::word_as(radius.to_bits()),
+                crate::word_as(limit.to_bits())
+            )
         )
-    )
-    .into_ret()
-    .f64() as f32;
+        .into_ret()
+        .f64(),
+    );
     e.with_stack(0xc0, |e, area| {
         let request = area.addr();
         let coordinate = request + 0xb0;
@@ -4376,7 +4401,7 @@ pub fn middle_high_process_process_sand_box(
                 } else {
                     worldspace == path_worldspace
                 };
-                let limit = (f64::from(radius) + f64::from(slack)) as f32;
+                let limit = to_float(f64::from(radius) + f64::from(slack));
                 if same_place && radius >= 0.0 {
                     let position = typed_call!(
                         crate::scripts::FAMILY,
@@ -4796,13 +4821,15 @@ pub fn middle_high_process_process_movement_blocked(
     .f64();
     let difference = (x87_step(hour) - value).single();
     let difference_bits = x87_quiet_bits(difference.to_bits());
-    let distance = typed_call!(
-        crate::pathing::FAMILY,
-        0x0040_8840,
-        crate::pathing::point::abs(e, crate::word_as(difference_bits))
-    )
-    .into_ret()
-    .f64() as f32;
+    let distance = to_float(
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0040_8840,
+            crate::pathing::point::abs(e, crate::word_as(difference_bits))
+        )
+        .into_ret()
+        .f64(),
+    );
     if f64::from(distance) >= MOVEMENT_BLOCKED_TIME {
         e.vcall(p, 0x288, &args![actor, 1u32]);
         let package = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, p + 4));
@@ -4848,22 +4875,26 @@ fn patrol_radius(e: &mut Engine, p: u32, actor: u32, reference: u32) -> f32 {
     .u32()
         == 0x30
     {
-        radius = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-            crate::pathing::FAMILY,
-            0x006e_25d0,
-            crate::pathing::requests::default_target_radius(e)
-        ))
-        .f64() as f32;
+        radius = to_float(
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006e_25d0,
+                crate::pathing::requests::default_target_radius(e)
+            ))
+            .f64(),
+        );
         return radius;
     }
     let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
     if base == e.global::<u32>(ACTIVATE_FORM_A) {
-        radius = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-            crate::pathing::FAMILY,
-            0x006e_25d0,
-            crate::pathing::requests::default_target_radius(e)
-        ))
-        .f64() as f32;
+        radius = to_float(
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006e_25d0,
+                crate::pathing::requests::default_target_radius(e)
+            ))
+            .f64(),
+        );
     }
     let package = e.vcall(p, 0x22c, &[]).u32();
     if package != 0 {
@@ -4878,17 +4909,19 @@ fn patrol_radius(e: &mut Engine, p: u32, actor: u32, reference: u32) -> f32 {
         )
         .into_ret()
         .u32() as f32;
-        radius = typed_call!(
-            crate::draw_f::FAMILY,
-            0x0040_4010,
-            crate::draw_f::helpers::float_max(
-                e,
-                crate::word_as(x87_quiet_bits(radius.to_bits())),
-                crate::word_as(integer.to_bits())
+        radius = to_float(
+            typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_4010,
+                crate::draw_f::helpers::float_max(
+                    e,
+                    crate::word_as(x87_quiet_bits(radius.to_bits())),
+                    crate::word_as(integer.to_bits())
+                )
             )
-        )
-        .into_ret()
-        .f64() as f32;
+            .into_ret()
+            .f64(),
+        );
     }
     radius
 }
@@ -4909,13 +4942,15 @@ fn patrol_offset(e: &mut Engine, actor: u32, reference: u32, vector: u32) -> (f3
             crate::word_as(reference_point)
         )
     );
-    let length = typed_call!(
-        crate::pathing::FAMILY,
-        0x0059_5c80,
-        crate::pathing::point::length_xy_squared(e, crate::word_as(vector))
-    )
-    .into_ret()
-    .f64() as f32;
+    let length = to_float(
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0059_5c80,
+            crate::pathing::point::length_xy_squared(e, crate::word_as(vector))
+        )
+        .into_ret()
+        .f64(),
+    );
     let height = e.mem.f32(vector + 8);
     (length, height)
 }
@@ -4959,13 +4994,15 @@ fn patrol_wait(e: &mut Engine, reference: u32) -> f32 {
         )
         .into_ret()
         .u32();
-        wait = typed_call!(
-            crate::pathing::FAMILY,
-            0x006a_7f50,
-            crate::pathing::search::first_float(e, crate::word_as(extra))
-        )
-        .into_ret()
-        .f64() as f32;
+        wait = to_float(
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x006a_7f50,
+                crate::pathing::search::first_float(e, crate::word_as(extra))
+            )
+            .into_ret()
+            .f64(),
+        );
     }
     wait
 }
@@ -5012,35 +5049,39 @@ pub fn middle_high_process_process_patrol_traveling_to_next_ref(
         .u8();
         let mut running = false;
         if allows_speed != 0 {
-            let distance = typed_call!(
-                crate::refr_3d::FAMILY,
-                0x0057_23b0,
-                crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
-                    e,
-                    crate::word_as(actor),
-                    crate::word_as(reference),
-                    crate::word_as(0u32),
-                    crate::word_as(0u32)
-                )
-            )
-            .into_ret()
-            .f64() as f32;
-            let run_distance = x87_quiet(e.global::<f32>(PATROL_RUN_DISTANCE));
-            running = f64::from(run_distance) < f64::from(distance);
-            if running {
-                let speed = typed_call!(
-                    crate::forms::FAMILY,
-                    0x0067_8670,
-                    crate::forms::package_place::radius_actor_to_location(
+            let distance = to_float(
+                typed_call!(
+                    crate::refr_3d::FAMILY,
+                    0x0057_23b0,
+                    crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
                         e,
-                        crate::word_as(package),
                         crate::word_as(actor),
+                        crate::word_as(reference),
+                        crate::word_as(0u32),
                         crate::word_as(0u32)
                     )
                 )
                 .into_ret()
-                .f64() as f32;
-                let doubled = (f64::from(speed) + f64::from(speed)) as f32;
+                .f64(),
+            );
+            let run_distance = x87_quiet(e.global::<f32>(PATROL_RUN_DISTANCE));
+            running = f64::from(run_distance) < f64::from(distance);
+            if running {
+                let speed = to_float(
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0067_8670,
+                        crate::forms::package_place::radius_actor_to_location(
+                            e,
+                            crate::word_as(package),
+                            crate::word_as(actor),
+                            crate::word_as(0u32)
+                        )
+                    )
+                    .into_ret()
+                    .f64(),
+                );
+                let doubled = to_float(f64::from(speed) + f64::from(speed));
                 mode = e
                     .vcall(
                         p,
@@ -5111,13 +5152,15 @@ pub fn middle_high_process_process_patrol_traveling_to_next_ref(
     .into_ret()
     .u8();
     let path_word = e.mem.u32(actor + 0x190);
-    let progress = typed_call!(
-        crate::ai::FAMILY,
-        0x009d_cbf0,
-        crate::ai::actor_mover::current_percent(e, crate::word_as(path_word))
-    )
-    .into_ret()
-    .f64() as f32;
+    let progress = to_float(
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009d_cbf0,
+            crate::ai::actor_mover::current_percent(e, crate::word_as(path_word))
+        )
+        .into_ret()
+        .f64(),
+    );
     let progress_limit = x87_quiet(e.global::<f32>(PATH_PROGRESS_LIMIT));
     if path_complete == 0 {
         if has_idles {
@@ -5131,12 +5174,12 @@ pub fn middle_high_process_process_patrol_traveling_to_next_ref(
         let vector = vector.addr();
         let (length, height) = patrol_offset(e, actor, reference, vector);
         let radius = patrol_radius(e, p, actor, reference);
-        let radius_squared = (f64::from(radius) * f64::from(radius)) as f32;
+        let radius_squared = to_float(f64::from(radius) * f64::from(radius));
         let height_squared = (x87_step(f64::from(height)) * f64::from(height)).value();
         let mut waiting_done = false;
         if path_complete == 0 {
             let margin = (x87_step(f64::from(radius)) + PATROL_RADIUS_MARGIN).single();
-            let margin_squared = (f64::from(margin) * f64::from(margin)) as f32;
+            let margin_squared = to_float(f64::from(margin) * f64::from(margin));
             if f64::from(margin_squared) < f64::from(length) {
                 return;
             }
@@ -5211,7 +5254,7 @@ pub fn middle_high_process_process_patrol_at_ref(
             let vector = vector.addr();
             let (length, height) = patrol_offset(e, actor, reference, vector);
             let radius = patrol_radius(e, p, actor, reference);
-            let radius_squared = (f64::from(radius) * f64::from(radius)) as f32;
+            let radius_squared = to_float(f64::from(radius) * f64::from(radius));
             if f64::from(radius_squared) < f64::from(length) {
                 return true;
             }
@@ -5877,7 +5920,7 @@ pub fn middle_high_process_update_deferred_hide_dismembered_limbs(
                 }
             }
         }
-        let grown = (f64::from(x87_quiet(e.mem.f32(entry))) + f64::from(x87_quiet(delta))) as f32;
+        let grown = to_float(f64::from(x87_quiet(e.mem.f32(entry))) + f64::from(x87_quiet(delta)));
         e.mem.set_f32(entry, grown);
         // `FCOMPP` of the setting against the entry's float, then the
         // parity test: the body runs only when the setting is below it.
@@ -5961,14 +6004,15 @@ pub fn middle_high_process_has_movement_anim(
     let p = this.addr();
     let animation = e.mem.u32(p + 0x1c0);
     if animation == 0
-        || typed_call!(
-            crate::forms::FAMILY,
-            0x0049_3830,
-            crate::forms::methods::get_offset_2(e, crate::word_as(animation))
-        )
-        .into_ret()
-        .eax as u8
-            != 0
+        || low_byte(
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0049_3830,
+                crate::forms::methods::get_offset_2(e, crate::word_as(animation))
+            )
+            .into_ret()
+            .eax,
+        ) != 0
     {
         return 1;
     }
@@ -5983,17 +6027,19 @@ pub fn middle_high_process_has_movement_anim(
     if cached & 2 != 0 {
         return 0;
     }
-    let loaded = typed_call!(
-        crate::animation::FAMILY,
-        0x0049_4710,
-        crate::animation::anim_object::group_loaded(
-            e,
-            crate::word_as(animation),
-            crate::word_as(group & 0xffff)
+    let loaded = low_byte(
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0049_4710,
+            crate::animation::anim_object::group_loaded(
+                e,
+                crate::word_as(animation),
+                crate::word_as(group & 0xffff)
+            )
         )
-    )
-    .into_ret()
-    .eax as u8;
+        .into_ret()
+        .eax,
+    );
     let state: u32 = if loaded != 0 { 1 } else { 2 };
     let flags = (state << (shift & 31)) | e.mem.u32(p + 0x22c);
     e.mem.set_u32(p + 0x22c, flags);
@@ -6064,25 +6110,27 @@ pub fn middle_high_process_clear_last_attack_hit_data(
 pub fn middle_high_process_clear_furniture_marker(e: &mut Engine, this: Ptr<MiddleHighProcess>) {
     let p = this.addr();
     let save_load = e.global::<u32>(SAVE_LOAD_GAME);
-    if typed_call!(
-        crate::extra_data::FAMILY,
-        0x0042_ce10,
-        crate::extra_data::classes::flag_2_of_244(e, crate::word_as(save_load))
-    )
-    .into_ret()
-    .eax as u8
-        == 0
+    if low_byte(
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_ce10,
+            crate::extra_data::classes::flag_2_of_244(e, crate::word_as(save_load))
+        )
+        .into_ret()
+        .eax,
+    ) == 0
         && e.mem.u32(p + 0x140) != 0
     {
         let handler = e.global::<u32>(DATA_HANDLER);
-        if typed_call!(
-            crate::extra_data::FAMILY,
-            0x0042_26e0,
-            crate::extra_data::followers::clearing_data(e, crate::word_as(handler))
-        )
-        .into_ret()
-        .eax as u8
-            == 0
+        if low_byte(
+            typed_call!(
+                crate::extra_data::FAMILY,
+                0x0042_26e0,
+                crate::extra_data::followers::clearing_data(e, crate::word_as(handler))
+            )
+            .into_ret()
+            .eax,
+        ) == 0
         {
             let reference = e.mem.u32(p + 0x140);
             let slot = u32::from(e.mem.u8(p + 0x144));
@@ -6170,13 +6218,15 @@ pub fn middle_high_process_check_cached_value_flags(
     )
     .into_ret()
     .u32();
-    let flag = typed_call!(
-        crate::extra_data::FAMILY,
-        0x0041_8a80,
-        crate::extra_data::access::is_ghost(e, crate::word_as(list))
-    )
-    .into_ret()
-    .eax as u8;
+    let flag = low_byte(
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_8a80,
+            crate::extra_data::access::is_ghost(e, crate::word_as(list))
+        )
+        .into_ret()
+        .eax,
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x008a_cf70,

@@ -1,3 +1,4 @@
+use crate::crt::low_byte;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -135,7 +136,7 @@ pub fn fn_0051b280(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 );
                 let value_read = e.mem.u32(value);
                 let stored = if value_read > 10 { 0xff } else { value_read };
-                e.mem.set_u8(base + 0x50, stored as u8);
+                e.mem.set_u8(base + 0x50, low_byte(stored));
                 e.mem.free(value);
             }
             RNAM => {

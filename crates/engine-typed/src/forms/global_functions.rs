@@ -1,3 +1,5 @@
+use crate::crt::low_word;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::types::NiTMap;
 use engine_core::x87::x87_step;
@@ -120,7 +122,7 @@ fn segment_against_rect(
         // Vertical.
         if x1 <= x_max_f && x1 >= x_min_f {
             let y = if y2 < y1 { y_max } else { y_min };
-            store_point(e, scratch, out.addr(), x1 as f32, y as f32, 0.0);
+            store_point(e, scratch, out.addr(), to_float(x1), y as f32, 0.0);
             return true;
         }
         return false;
@@ -129,7 +131,7 @@ fn segment_against_rect(
         // Horizontal.
         if y1 <= y_max_f && y1 >= y_min_f {
             let x = if x2 < x1 { x_max } else { x_min };
-            store_point(e, scratch, out.addr(), x as f32, y1 as f32, 0.0);
+            store_point(e, scratch, out.addr(), x as f32, to_float(y1), 0.0);
             return true;
         }
         return false;
@@ -156,22 +158,22 @@ fn segment_against_rect(
     // Left edge.
     let y_left = f64::from((x87_step(x_min_f) * m + b).single());
     if hits < 2 && y_left <= y_max_f && y_left >= y_min_f {
-        record_hit(e, rest, slots, &mut hits, x_min as f32, y_left as f32);
+        record_hit(e, rest, slots, &mut hits, x_min as f32, to_float(y_left));
     }
     // Top edge.
     let x_top = f64::from(((x87_step(y_max_f) - b) / m).single());
     if hits < 2 && x_top <= x_max_f && x_top >= x_min_f {
-        record_hit(e, rest, slots, &mut hits, x_top as f32, y_max as f32);
+        record_hit(e, rest, slots, &mut hits, to_float(x_top), y_max as f32);
     }
     // Right edge.
     let y_right = f64::from((x87_step(x_max_f) * m + b).single());
     if hits < 2 && y_right <= y_max_f && y_right >= y_min_f {
-        record_hit(e, rest, slots, &mut hits, x_max as f32, y_right as f32);
+        record_hit(e, rest, slots, &mut hits, x_max as f32, to_float(y_right));
     }
     // Bottom edge.
     let x_bottom = f64::from(((x87_step(y_min_f) - b) / m).single());
     if hits < 2 && x_bottom <= x_max_f && x_bottom >= x_min_f {
-        record_hit(e, rest, slots, &mut hits, x_bottom as f32, y_min as f32);
+        record_hit(e, rest, slots, &mut hits, to_float(x_bottom), y_min as f32);
     }
     if hits == 0 {
         return false;
@@ -343,7 +345,7 @@ pub fn fn_004b9bf0(e: &mut Engine, this: Ptr<NiTMap>, iterator: Ptr, key_out: Pt
     ];
     for (i, word) in words.into_iter().enumerate() {
         e.mem
-            .set_u32(value_out.addr().wrapping_add(4 * i as u32), word);
+            .set_u32(value_out.addr().wrapping_add(4 * low_word(i as u64)), word);
     }
     let next = e.get(it, VertexDistMapItem::m_pkNext);
     if next != 0 {

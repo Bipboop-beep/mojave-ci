@@ -1,4 +1,5 @@
 use super::components::{component_cast_entry, component_checked_cast};
+use crate::crt::low_word;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 fn component_cast_to_impact_data(e: &mut Engine, form: u32) -> u32 {
@@ -3810,7 +3811,8 @@ fn legacy_impact(e: &mut Engine, this: Ptr, file: Ptr) {
             0x0068_15c0,
             engine_core::typed::leaf::same_word(e, decal)
         );
-        e.mem.set_u32(dst + 4 * field as u32, float(source));
+        e.mem
+            .set_u32(dst + 4 * low_word(field as u64), float(source));
     }
     let dst = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,

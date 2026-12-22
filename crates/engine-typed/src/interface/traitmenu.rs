@@ -1,3 +1,4 @@
+use crate::crt::low_byte;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -913,7 +914,7 @@ pub fn trait_menu_apply_perk_effects(e: &mut Engine, this: Ptr, tile: u32) {
     )
     .into_ret()
     .f64();
-    let rank = engine_core::x87::fistp_chop(value) as u8;
+    let rank = low_byte(engine_core::x87::fistp_chop(value) as u32);
     let entry = typed_call!(
         crate::forms::FAMILY,
         0x005e_b900,

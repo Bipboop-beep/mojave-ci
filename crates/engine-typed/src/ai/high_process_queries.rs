@@ -1,3 +1,4 @@
+use crate::crt::low_half;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -7,8 +8,10 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 /// +0x2c0.
 pub fn high_process_attack_callback(e: &mut Engine, this: Ptr, count: i32) {
     let fired = e.mem.u16(this.addr() + 0x2c0) as i16 as i32;
-    e.mem
-        .set_u16(this.addr() + 0x2c0, fired.wrapping_add(count) as u16);
+    e.mem.set_u16(
+        this.addr() + 0x2c0,
+        low_half(fired.wrapping_add(count) as u32),
+    );
 }
 
 /// This module's functions by address.

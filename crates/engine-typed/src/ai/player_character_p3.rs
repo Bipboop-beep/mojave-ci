@@ -1,4 +1,6 @@
 use crate::ai::high_process_state::setting_float;
+use crate::crt::{low_byte, low_word};
+use crate::native::to_float;
 
 use crate::ai::playercharacter_p3::copy_vector as copy_vector3;
 use engine_core::prelude::*;
@@ -1480,12 +1482,12 @@ pub fn fn_0095ddc0(e: &mut Engine, this: Ptr<PlayerCharacter>, argument: u32) ->
 fn approach(value: f32, target: f32, step: f32) -> f32 {
     let mut value = value;
     if target < value {
-        value = (value as f64 - step as f64) as f32;
+        value = to_float(value as f64 - step as f64);
         if target > value {
             value = target;
         }
     } else if target > value {
-        value = (value as f64 + step as f64) as f32;
+        value = to_float(value as f64 + step as f64);
         if target < value {
             value = target;
         }
@@ -1498,13 +1500,13 @@ fn approach(value: f32, target: f32, step: f32) -> f32 {
 fn approach_reporting(value: f32, target: f32, step: f32) -> (f32, bool) {
     let mut value = value;
     if target < value {
-        value = (value as f64 - step as f64) as f32;
+        value = to_float(value as f64 - step as f64);
         if target > value {
             return (target, true);
         }
         (value, false)
     } else if target > value {
-        value = (value as f64 + step as f64) as f32;
+        value = to_float(value as f64 + step as f64);
         if target < value {
             return (target, true);
         }
@@ -1562,7 +1564,7 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
         crate::scene::frame::set_viewport(e, crate::word_as(target), crate::word_as(VIEWPORT))
     );
 
-    if held_object != 0 && process_slot(e, this, 0x454, &args![]) as u8 != 0 {
+    if held_object != 0 && low_byte(process_slot(e, this, 0x454, &args![])) != 0 {
         let base = typed_call!(
             crate::forms::FAMILY,
             0x0050_8070,
@@ -1595,7 +1597,7 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
             found.then(|| e.mem.f32(cell.addr()))
         });
         if let Some(bonus) = bonus {
-            zoom = (zoom as f64 - bonus as f64) as f32;
+            zoom = to_float(zoom as f64 - bonus as f64);
         }
     }
 
@@ -1771,9 +1773,9 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
         let phase = ((x87_step(multiplier as f64) * node_scale as f64) / length as f64).single();
         let near = setting_float(e, SETTING_VATS_TARGET_FOV_MULT_FAR);
         let far = setting_float(e, SETTING_VATS_TARGET_FOV_MULT_NEAR);
-        let spread = (near as f64 - far as f64) as f32;
+        let spread = to_float(near as f64 - far as f64);
         let range = setting_float(e, SETTING_VATS_TARGET_FOV_MULT_FAR_DIST);
-        let mut ratio = (length as f64 / range as f64) as f32;
+        let mut ratio = to_float(length as f64 / range as f64);
         if ratio as f64 > e.global::<f64>(DOUBLE_ONE) {
             ratio = 1.0;
         }
@@ -1786,7 +1788,7 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
         )
         .into_ret()
         .f32();
-        world_target = (wave as f64 * blend as f64) as f32;
+        world_target = to_float(wave as f64 * blend as f64);
         let floor = setting_float(e, SETTING_VATS_TARGET_FOV_MIN_FOV);
         if floor > world_target {
             world_target = floor;
@@ -1975,7 +1977,7 @@ fn show_message_box(e: &mut Engine, text: u32, buttons: &[u32]) {
         0u32,
         0u32,
         0x0095_e900u32,
-        buttons.len() as u32,
+        low_word(buttons.len() as u64),
         0x17u32
     ];
     words.extend(args![0.0f32, 0.0f32]);
@@ -2690,7 +2692,7 @@ fn create_mouse_spring_in_frame(
                     e.set(
                         this,
                         PlayerCharacter::fGrabDistance,
-                        (reach as f64 * fraction as f64) as f32,
+                        to_float(reach as f64 * fraction as f64),
                     );
                     let reach = e.get(this, PlayerCharacter::fGrabDistance);
                     let end = typed_call!(
@@ -3008,7 +3010,7 @@ fn create_mouse_spring_in_frame(
             )
             .into_ret()
             .f32();
-            stiffness_scale = (mapped as f64 * stiffness_scale as f64) as f32;
+            stiffness_scale = to_float(mapped as f64 * stiffness_scale as f64);
             let mut still_matches = true;
             let mut index: i32 = 0;
             loop {
@@ -3088,11 +3090,15 @@ fn create_mouse_spring_in_frame(
         let value = setting_float(e, SETTING_Z_KEY_SPRING_DAMPING);
         set_param(e, neg(0x40), value);
         let value = setting_float(e, SETTING_Z_KEY_SPRING_ELASTICITY);
-        set_param(e, neg(0x3c), (value as f64 * damping_scale as f64) as f32);
+        set_param(e, neg(0x3c), to_float(value as f64 * damping_scale as f64));
         let value = setting_float(e, SETTING_Z_KEY_OBJECT_DAMPING);
         set_param(e, neg(0x34), value);
         let value = setting_float(e, SETTING_Z_KEY_MAX_FORCE);
-        set_param(e, neg(0x38), (value as f64 * stiffness_scale as f64) as f32);
+        set_param(
+            e,
+            neg(0x38),
+            to_float(value as f64 * stiffness_scale as f64),
+        );
     }
 
     // Anchors of the spring.
@@ -3510,7 +3516,7 @@ fn drop_position_in_frame(
     .into_ret()
     .f32();
     let factor = setting_float(e, SETTING_PLAYER_DROP_DISTANCE);
-    let reach = (factor as f64 * scale as f64) as f32;
+    let reach = to_float(factor as f64 * scale as f64);
 
     let eye_position = f.at(neg(0x38));
     let eye_direction = f.at(neg(0x44));
@@ -3552,7 +3558,7 @@ fn drop_position_in_frame(
             e.set(
                 this,
                 PlayerCharacter::fDropAngleMod,
-                (change as f64 + angle as f64) as f32,
+                to_float(change as f64 + angle as f64),
             );
         }
         let angle = e.get(this, PlayerCharacter::fDropAngleMod);
@@ -3585,7 +3591,7 @@ fn drop_position_in_frame(
         e.set(
             this,
             PlayerCharacter::fDropAngleMod,
-            (change as f64 + angle as f64) as f32,
+            to_float(change as f64 + angle as f64),
         );
         let angle = e.get(this, PlayerCharacter::fDropAngleMod);
         if angle as f64 > full_turn {
@@ -3727,7 +3733,7 @@ fn drop_position_in_frame(
                 crate::word_as(eye_position)
             )
         );
-        let total = (reach as f64 + object_size as f64) as f32;
+        let total = to_float(reach as f64 + object_size as f64);
         let end = typed_call!(
             crate::dispatch::FAMILY,
             0x0045_bb20,
@@ -3833,7 +3839,7 @@ fn drop_position_in_frame(
             .into_ret()
             .f32();
             let margin = (x87_step(length as f64) - x87_step(object_size as f64) / two).value();
-            let margin = (margin) as f32;
+            let margin = to_float(margin);
             if (x87_step(margin as f64) - radius_scaled as f64).value() > zero {
                 spot_found = true;
             }
@@ -4100,7 +4106,7 @@ fn drop_position_in_frame(
         copy_vector3(e, position, out.addr());
         let height = e.mem.f32(out.addr() + 8);
         e.mem
-            .set_f32(out.addr() + 8, (height as f64 + raise as f64) as f32);
+            .set_f32(out.addr() + 8, to_float(height as f64 + raise as f64));
         return true;
     }
     found

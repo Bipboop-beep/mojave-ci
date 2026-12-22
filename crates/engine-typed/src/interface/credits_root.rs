@@ -60,7 +60,7 @@ fn localized(e: &mut Engine, path: Ptr, language: u32, file: u32) {
     let folder = typed_call!(
         forms::FAMILY,
         0x004b_7650,
-        forms::record_values::globalfunc_get_language_names(e, language.cast_signed())
+        forms::record_values::globalfunc_get_language_names(e, crate::crt::signed(language))
     );
     for part in [folder, 0x0101_3444, file] {
         typed_call!(
@@ -254,7 +254,7 @@ fn line_break(e: &mut Engine, menu: Ptr<Credits>, font: u32) {
     let step = line_height(e, font);
     let total = e
         .get(menu, Credits::height)
-        .wrapping_add(step.cast_unsigned());
+        .wrapping_add(crate::crt::unsigned(step));
     e.set(menu, Credits::height, total);
 }
 
@@ -357,7 +357,7 @@ fn add_image(e: &mut Engine, menu: Ptr<Credits>, text: Ptr) {
     e.set(menu, Credits::y, y);
     let total = e
         .get(menu, Credits::height)
-        .wrapping_add(height.cast_unsigned());
+        .wrapping_add(crate::crt::unsigned(height));
     e.set(menu, Credits::height, total);
 }
 
@@ -388,8 +388,8 @@ fn tag(e: &mut Engine, menu: Ptr<Credits>, text: Ptr, current: &mut u32) {
             }
         }
         b'F' => {
-            let index = i32::from(byte(e, menu, 2).cast_signed()) - 0x31;
-            e.set(menu, Credits::font_index, index.cast_unsigned());
+            let index = i32::from(byte(e, menu, 2) as i8) - 0x31;
+            e.set(menu, Credits::font_index, crate::crt::unsigned(index));
             *current = font(e, menu);
         }
         b'I' => add_image(e, menu, text),

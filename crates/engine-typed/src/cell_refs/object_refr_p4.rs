@@ -2,6 +2,7 @@ use crate::cell_refs::object_refr::extra_list;
 use crate::cell_refs::object_refr::get_3d as node_of;
 use crate::cell_refs::scene_effects::base_form_of as base_form;
 use crate::cell_refs::scene_effects::jip_ash_pile_test;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -2209,7 +2210,7 @@ pub fn tes_object_refr_set_location_on_reference(
 fn raise_height(e: &mut Engine, vector: u32) {
     let height =
         (x87_step(f64::from(e.mem.f32(vector + 8))) + e.global::<f64>(0x0102_0758)).value();
-    e.mem.set_f32(vector + 8, height as f32);
+    e.mem.set_f32(vector + 8, to_float(height));
 }
 
 // Typed from 00575b70

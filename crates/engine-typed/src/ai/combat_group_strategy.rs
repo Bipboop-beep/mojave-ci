@@ -1,3 +1,4 @@
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::units::crt::glue::alloca16_esp;
 use engine_core::x87::x87_step;
@@ -456,7 +457,7 @@ pub fn combat_group_strategy_flank_execute(
     .into_ret()
     .u32();
     let total = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, data));
-    let share = (ranged as f64 / total as f64) as f32;
+    let share = to_float(ranged as f64 / total as f64);
     let limit: f64 = e.global(FLANK_RANGED_SHARE);
     let mut flankers = 0u32;
     if share as f64 > limit {

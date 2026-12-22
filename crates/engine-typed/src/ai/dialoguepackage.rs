@@ -1,4 +1,5 @@
 use crate::ai::actor_package::field;
+use crate::crt::low_byte;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -190,7 +191,7 @@ fn process_says(e: &mut Engine, actor: u32, slot: u32) -> bool {
 // Typed from 009ee0a0
 /// `DialoguePackage::Speak`.
 pub fn dialogue_package_speak(e: &mut Engine, this: Ptr, speak: u32) {
-    let speak = speak as u8;
+    let speak = low_byte(speak);
     let talking = e.mem.u32(field(this, TALKING_ACTOR));
     if talking != 0 && e.mem.u8(talking.wrapping_add(0x80)) == 0 {
         return;

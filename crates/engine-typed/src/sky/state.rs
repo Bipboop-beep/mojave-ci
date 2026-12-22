@@ -1,5 +1,6 @@
 //! Serialization, blend state and sound timing for the sky.
 use super::{clouds, pointer_get, pointer_set, run_00639ce0, FAMILY};
+use crate::native::to_float;
 use crate::{ai, draw_f, extra_data, forms, game_update, save};
 use engine_core::prelude::*;
 use engine_core::typed::leaf;
@@ -431,7 +432,7 @@ pub fn play_sound(e: &mut Engine, sound: u32, volume: f32) {
         engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8830, crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(u32::from(timed))));
     }
     let current = engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8a20, crate::bs_audio::handle::get_volume(e, crate::word_as(sound)); registers sound).f32();
-    let delta = (f64::from(current) - f64::from(volume)) as f32;
+    let delta = to_float(f64::from(current) - f64::from(volume));
     let distance = typed_call!(
         crate::pathing::FAMILY,
         0x0040_8840,

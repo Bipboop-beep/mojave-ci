@@ -1,4 +1,6 @@
 use super::script_args::ScriptArgs;
+use crate::crt::low_word;
+use crate::native::to_float;
 
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
@@ -78,10 +80,10 @@ fn player(e: &mut Engine) -> u32 {
 /// [`ScriptArgs::parse_into`] for a command that ignores the parse result: the values
 /// left in the locals, whether or not the parameters parsed.
 fn parse_values<const N: usize>(e: &mut Engine, a: ScriptArgs, init: [u32; N]) -> [u32; N] {
-    let block = e.mem.alloc(4 * N as u32);
+    let block = e.mem.alloc(4 * low_word(N as u64));
     let mut outs = [0u32; N];
     for (i, value) in init.iter().enumerate() {
-        outs[i] = block + 4 * i as u32;
+        outs[i] = block + 4 * low_word(i as u64);
         e.mem.set_u32(outs[i], *value);
     }
     a.parse(e, &outs);
@@ -810,7 +812,7 @@ fn change_item_health(e: &mut Engine, this_obj: u32, item: u32, target: f32, cei
     )
     .into_ret()
     .f32();
-    let difference = (target as f64 - current as f64) as f32;
+    let difference = to_float(target as f64 - current as f64);
     if difference > 0.0 {
         let list = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
         let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
@@ -890,8 +892,8 @@ pub fn fn_005dae10(e: &mut Engine, a: ScriptArgs) -> bool {
         )
         .into_ret()
         .i32() as f32;
-        let target = (maximum as f64 * fraction as f64) as f32;
-        let ceiling = (maximum as f64 - 1.0) as f32;
+        let target = to_float(maximum as f64 * fraction as f64);
+        let ceiling = to_float(maximum as f64 - 1.0);
         change_item_health(e, this_obj, item, target, Some(ceiling));
     }
     true
@@ -916,7 +918,7 @@ pub fn fn_005daf90(e: &mut Engine, a: ScriptArgs) -> bool {
         )
         .into_ret()
         .f32();
-        let total = (current as f64 + f32::from_bits(percent) as f64) as f32;
+        let total = to_float(current as f64 + f32::from_bits(percent) as f64);
         let hundred = e.global::<f64>(HUNDRED);
         let mut fraction = (x87_step(total as f64) / hundred).single();
         if fraction < 0.0 {
@@ -930,7 +932,7 @@ pub fn fn_005daf90(e: &mut Engine, a: ScriptArgs) -> bool {
         )
         .into_ret()
         .u32() as f32;
-        let target = (maximum as f64 * fraction as f64) as f32;
+        let target = to_float(maximum as f64 * fraction as f64);
         change_item_health(e, this_obj, item, target, None);
     }
     true

@@ -1,4 +1,5 @@
 //! Contact damage settings and the mass of a scene subtree.
+use crate::native::to_float;
 use crate::{dispatch, game_update};
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
@@ -38,7 +39,7 @@ pub fn contact_damage(e: &mut Engine, mass: f32, speed: f32) -> f32 {
     } else {
         0.0
     };
-    (f64::from(scale) * f64::from(level)) as f32
+    to_float(f64::from(scale) * f64::from(level))
 }
 
 // Typed from 0062c300
@@ -64,7 +65,7 @@ pub fn tree_mass(e: &mut Engine, node: Ptr) -> f32 {
                 0x004b_5400,
                 crate::forms::methods::globalfunc_query_body_of_object(e, Ptr::new(body))
             );
-            total = (f64::from(mass) + f64::from(total)) as f32;
+            total = to_float(f64::from(mass) + f64::from(total));
         }
     }
     let children = e.vcall(node.addr(), 12, &[]).u32();
@@ -84,9 +85,10 @@ pub fn tree_mass(e: &mut Engine, node: Ptr) -> f32 {
                     0x0043_b4a0,
                     dispatch::scene::child(e, Ptr::new(children), index)
                 );
-                total =
-                    (f64::from(typed_call!(super::FAMILY,0x0062_c300,tree_mass(e,child);inline))
-                        + f64::from(total)) as f32;
+                total = to_float(
+                    f64::from(typed_call!(super::FAMILY,0x0062_c300,tree_mass(e,child);inline))
+                        + f64::from(total),
+                );
                 index += 1;
             }
         }
@@ -131,8 +133,8 @@ pub fn scale_impulse(e: &mut Engine, value: f32, body: Ptr, limited: bool) -> f3
             factor = (x87_step(fraction) * f64::from(factor)).single();
         }
     }
-    factor = (f64::from(factor) * f64::from(setting(e, 0x011d_070c))) as f32;
-    (f64::from(factor) * f64::from(value)) as f32
+    factor = to_float(f64::from(factor) * f64::from(setting(e, 0x011d_070c)));
+    to_float(f64::from(factor) * f64::from(value))
 }
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {

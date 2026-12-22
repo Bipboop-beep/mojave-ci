@@ -1,3 +1,5 @@
+use crate::crt::{low_byte, low_half};
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -214,7 +216,7 @@ fn anim_sound_or_enum(
                     e,
                     crate::word_as(group),
                     crate::word_as(index),
-                    crate::word_as(enum_index as u8),
+                    crate::word_as(low_byte(enum_index)),
                     crate::word_as(packed)
                 )
             );
@@ -289,13 +291,15 @@ fn anim_sound_or_enum(
                 )
             );
             if second != 0 && e.mem.u8(second) != 0 {
-                let number = typed_call!(
-                    crate::crt::FAMILY,
-                    0x00ec_a573,
-                    crate::crt::str2::atof(e, crate::word_as(second))
-                )
-                .into_ret()
-                .f64() as f32;
+                let number = to_float(
+                    typed_call!(
+                        crate::crt::FAMILY,
+                        0x00ec_a573,
+                        crate::crt::str2::atof(e, crate::word_as(second))
+                    )
+                    .into_ret()
+                    .f64(),
+                );
                 typed_call!(
                     crate::animation::FAMILY,
                     0x005f_2ac0,
@@ -308,13 +312,15 @@ fn anim_sound_or_enum(
                 );
             }
             if third != 0 {
-                let number = typed_call!(
-                    crate::crt::FAMILY,
-                    0x00ec_a573,
-                    crate::crt::str2::atof(e, crate::word_as(third))
-                )
-                .into_ret()
-                .f64() as f32;
+                let number = to_float(
+                    typed_call!(
+                        crate::crt::FAMILY,
+                        0x00ec_a573,
+                        crate::crt::str2::atof(e, crate::word_as(third))
+                    )
+                    .into_ret()
+                    .f64(),
+                );
                 typed_call!(
                     crate::animation::FAMILY,
                     0x005f_2b20,
@@ -484,7 +490,7 @@ fn anim_timing_note(
                                 crate::animation::anim_group::pack(
                                     e,
                                     crate::word_as(move_type),
-                                    crate::word_as(weapon as u16),
+                                    crate::word_as(low_half(weapon)),
                                     crate::word_as(ty),
                                     crate::word_as(prefixed)
                                 )
@@ -499,7 +505,7 @@ fn anim_timing_note(
                                 crate::animation::anim_group::construct(
                                     e,
                                     crate::word_as(allocated),
-                                    crate::word_as(group_id as u16)
+                                    crate::word_as(low_half(group_id))
                                 )
                             )
                             .addr(),
@@ -638,7 +644,7 @@ fn anim_validate(e: &mut Engine, group: Ptr, sequence: Ptr, filename: Ptr) -> bo
                         e,
                         crate::word_as(group),
                         crate::word_as(1u32),
-                        crate::word_as(zero as f32)
+                        crate::word_as(to_float(zero))
                     )
                 );
             }
@@ -684,7 +690,7 @@ fn anim_validate(e: &mut Engine, group: Ptr, sequence: Ptr, filename: Ptr) -> bo
                         e,
                         crate::word_as(group),
                         crate::word_as(2u32),
-                        crate::word_as(three as f32)
+                        crate::word_as(to_float(three))
                     )
                 );
             }
@@ -734,7 +740,7 @@ fn anim_validate(e: &mut Engine, group: Ptr, sequence: Ptr, filename: Ptr) -> bo
                         e,
                         crate::word_as(group),
                         crate::word_as(2u32),
-                        crate::word_as(one as f32)
+                        crate::word_as(to_float(one))
                     )
                 );
             }
@@ -878,17 +884,19 @@ pub fn fn_005f3a20(e: &mut Engine, sequence: Ptr, filename: Ptr) -> Ptr {
                 non_accum_index = index;
             }
             if model_index != u32::MAX && non_accum_index != u32::MAX {
-                let priority = typed_call!(
-                    crate::animation::FAMILY,
-                    0x005f_4c00,
-                    crate::animation::anim_group::item_priority(
-                        e,
-                        crate::word_as(sequence),
-                        crate::word_as(model_index)
+                let priority = low_byte(
+                    typed_call!(
+                        crate::animation::FAMILY,
+                        0x005f_4c00,
+                        crate::animation::anim_group::item_priority(
+                            e,
+                            crate::word_as(sequence),
+                            crate::word_as(model_index)
+                        )
                     )
-                )
-                .into_ret()
-                .u32() as u8;
+                    .into_ret()
+                    .u32(),
+                );
                 typed_call!(
                     crate::animation::FAMILY,
                     0x005f_4bd0,
@@ -969,13 +977,15 @@ pub fn fn_005f3a20(e: &mut Engine, sequence: Ptr, filename: Ptr) -> Ptr {
                         crate::word_as(handle)
                     )
                 );
-                let time = typed_call!(
-                    crate::pathing::FAMILY,
-                    0x006a_7f50,
-                    crate::pathing::search::first_float(e, crate::word_as(key))
-                )
-                .into_ret()
-                .f64() as f32;
+                let time = to_float(
+                    typed_call!(
+                        crate::pathing::FAMILY,
+                        0x006a_7f50,
+                        crate::pathing::search::first_float(e, crate::word_as(key))
+                    )
+                    .into_ret()
+                    .f64(),
+                );
                 if !typed_call!(
                     crate::forms::FAMILY,
                     0x0048_af70,

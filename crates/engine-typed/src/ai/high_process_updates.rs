@@ -1,3 +1,4 @@
+use crate::crt::low_word;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -296,7 +297,7 @@ pub fn high_process_add_avoid_pathing_area(
         (0..9).map(|i| e.mem.u32(built + 4 * i)).collect()
     });
     for (i, word) in node_words.iter().enumerate() {
-        e.mem.set_u32(area.addr() + 4 * i as u32, *word);
+        e.mem.set_u32(area.addr() + 4 * low_word(i as u64), *word);
     }
     e.set(area, AvoidAreaStruct::afRadiationLevel, radiation_level);
     e.set(area, AvoidAreaStruct::fTimeExpire, time_expire);

@@ -1,3 +1,4 @@
+use crate::crt::low_byte;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -807,10 +808,8 @@ fn collision_sound_body(e: &mut Engine, collision: u32) {
     // casing.
     let casing = (first_body != 0 && casing_body(e, first_body))
         || (second_body != 0 && casing_body(e, second_body));
-    let first_sound;
-    let second_sound;
-    if !casing {
-        first_sound = typed_call!(
+    let (first_sound, second_sound) = if !casing {
+        let first_sound = typed_call!(
             crate::audio::FAMILY,
             0x0083_9e00,
             crate::audio::impactmixer::impact_mixer_get_sound_for_type(
@@ -822,7 +821,7 @@ fn collision_sound_body(e: &mut Engine, collision: u32) {
         )
         .into_ret()
         .u32();
-        second_sound = typed_call!(
+        let second_sound = typed_call!(
             crate::audio::FAMILY,
             0x0083_9e00,
             crate::audio::impactmixer::impact_mixer_get_sound_for_type(
@@ -834,6 +833,7 @@ fn collision_sound_body(e: &mut Engine, collision: u32) {
         )
         .into_ret()
         .u32();
+        (first_sound, second_sound)
     } else {
         flags = 0x80;
         // `FLD first; FLD second; FCOMPP; TEST AH,5; JP`: the first when
@@ -843,7 +843,7 @@ fn collision_sound_body(e: &mut Engine, collision: u32) {
         } else {
             second_mass
         };
-        first_sound = if x87_load32(mass) < e.global::<f64>(ONE_DOUBLE) {
+        let first_sound = if x87_load32(mass) < e.global::<f64>(ONE_DOUBLE) {
             sound(e, CASING_SHOTGUN)
         } else {
             let first_limit = x87_quiet_bits(e.global::<u32>(FIRST_CASING_LIMIT));
@@ -863,8 +863,8 @@ fn collision_sound_body(e: &mut Engine, collision: u32) {
                 sound(e, CASING_RIFLE)
             }
         };
-        second_sound = 0;
-    }
+        (first_sound, 0)
+    };
     let position = [0, 4, 8].map(|offset| e.mem.u32(collision + offset));
     let audible = |e: &mut Engine, sound: u32| {
         typed_call!(
@@ -1001,8 +1001,10 @@ fn collision_sound_body(e: &mut Engine, collision: u32) {
             play_at(e, second_handle, collision, attenuation, frequency);
         }
         for (index, word) in position.iter().enumerate() {
-            e.mem
-                .set_u32(LAST_COLLISION_POSITION + 4 * index as u32, *word);
+            e.mem.set_u32(
+                LAST_COLLISION_POSITION + 4 * crate::crt::low_word(index as u64),
+                *word,
+            );
         }
         typed_call!(
             crate::dispatch::FAMILY,
@@ -1144,7 +1146,7 @@ fn read_point(e: &Engine, at: u32) -> [u32; 3] {
 fn jip_silenced_attack(e: &mut Engine, actor: u32) -> Option<bool> {
     if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
         if let Some(byte) = e.site(0x0083_ad97, &[actor]) {
-            return Some(byte as u8 != 0);
+            return Some(low_byte(byte) != 0);
         }
     }
     None
@@ -1443,7 +1445,10 @@ fn weapon_sound_body(e: &mut Engine, weapon: u32, actor: u32, object: u32, first
         .addr();
         e.with_stack(0xc, |e, position| {
             for (index, word) in state.position.iter().enumerate() {
-                e.mem.set_u32(position.addr() + 4 * index as u32, *word);
+                e.mem.set_u32(
+                    position.addr() + 4 * crate::crt::low_word(index as u64),
+                    *word,
+                );
             }
             let result = typed_call!(
                 crate::pathing::FAMILY,
