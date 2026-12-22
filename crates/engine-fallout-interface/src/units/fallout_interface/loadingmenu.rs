@@ -7754,6 +7754,11 @@ mod tests {
         let (mut r, menu) = update_world();
         quiet(&mut r, menu);
         let thread = r.e.new_object::<LoadingMenuThread>();
+        // The thread's own round, not recorded: it takes the lock that counts the rounds.
+        r.e.register(MENU_SHOW_CHANGES, |e, _| {
+            loading_menu_show_changes(e);
+            Ret::default()
+        });
         r.e.mem.set_u32(MENU_INSTANCE, menu.addr());
         r.e.mem.set_u32(LOADING_THREAD, thread.addr());
         let count = Rc::new(Cell::new(0));

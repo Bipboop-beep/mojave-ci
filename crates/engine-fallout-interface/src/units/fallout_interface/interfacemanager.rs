@@ -12715,7 +12715,7 @@ mod tests {
 
     /// A world with a manager, and the stack notification object present.
     fn stack_world(words: &[u32]) -> (Engine, Ptr<InterfaceManager>) {
-        let mut e = world();
+        let mut e = world_with(&[POP_FROM_ENTER_STACK]);
         let m = manager(&mut e);
         returns(&mut e, STACK_NOTIFY_OWNER_GET, 0x77);
         set_stack(&mut e, m, words);
@@ -12951,7 +12951,7 @@ mod tests {
     /// 1500 x 1000, a cursor tile 0xc0 with node 0x4000 whose translation
     /// is (1, 2, 3).
     fn placement_world() -> (Engine, Ptr<InterfaceManager>, u32) {
-        let mut e = world();
+        let mut e = world_with(&[GET_SCREEN_WIDTH, GET_SCREEN_HEIGHT]);
         screen_constants(&mut e);
         e.set_global(CURSOR_X_OFFSET, 3.0f64);
         e.set_global(CURSOR_TILT_SCALE, -0.5f64);
@@ -13449,7 +13449,7 @@ mod tests {
 
     #[test]
     fn the_default_focus_goes_to_the_best_tile_found() {
-        let mut e = world();
+        let mut e = world_with(&[SCAN_FOR_MAX_FOCUS, SET_CURRENT_FOCUS_TARGET]);
         let m = manager(&mut e);
         e.set(m, InterfaceManager::pCursor, 0xc0);
         e.set(m, InterfaceManager::bMouseInMotion, 1);
@@ -13496,7 +13496,7 @@ mod tests {
     fn the_default_focus_asks_the_jg_selection_seam() {
         use engine_core::extend::{Owner, SiteSlot};
         for (on, answer) in [(false, Some(0)), (true, Some(0)), (true, None)] {
-            let mut e = world();
+            let mut e = world_with(&[SCAN_FOR_MAX_FOCUS, SET_CURRENT_FOCUS_TARGET]);
             let m = manager(&mut e);
             e.set(m, InterfaceManager::pCursor, 0xc0);
             let (root, _) = virtual_object(&mut e, &[(0xc, 0x00aa_0020)], 0x111);
@@ -13707,7 +13707,7 @@ mod tests {
     /// tile is visible; those with an entry in `focus` are focusable (traits
     /// `0xfaf`, `0xfd6`); `order` gives trait `0xfac`.
     fn scan_world(tiles: FocusTiles) -> (Engine, Ptr<InterfaceManager>) {
-        let mut e = world();
+        let mut e = world_with(&[SCAN_FOR_MAX_FOCUS]);
         let m = manager(&mut e);
         let tiles = Rc::new(tiles);
         // The children of a tile: handed out as a one-word-per-step cursor

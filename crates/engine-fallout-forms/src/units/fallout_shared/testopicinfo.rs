@@ -2711,7 +2711,7 @@ mod b027_tests {
         assert_eq!(e.mem.u32(info), TOPIC_INFO_VTABLE);
         let tail: Log = log
             .into_iter()
-            .filter(|(a, _)| ![FORM_004077C0, 0x0061_ceb0, 0x0061_cff0].contains(a))
+            .filter(|(a, _)| ![FORM_004077C0, 0x0061_cff0].contains(a))
             .collect();
         assert_eq!(
             tail,

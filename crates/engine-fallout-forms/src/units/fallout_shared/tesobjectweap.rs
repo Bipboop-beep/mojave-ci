@@ -6849,6 +6849,12 @@ mod tests {
         (types, removals, e.mem.u32(GF_ASKED + 4), null_calls)
     }
 
+    /// How often the type of a weapon of `kind` is asked for with no process: before each compare
+    /// with 11, 12 and 13 until one matches (00524906, 00524916, 00524926), and after the block.
+    fn asked(kind: u32) -> usize {
+        kind as usize - 9
+    }
+
     /// G20 off: the seam is not asked. With no process: a gun (type 10) skips the block; a
     /// thrown or placed weapon (types 11 to 13) runs it and calls the null process's ammo slot
     /// (the exe's crash), then is removed (no ammo item).
@@ -6858,13 +6864,13 @@ mod tests {
         for word in [0, jip_patches::INSTALLED] {
             assert_eq!(
                 g20_after_shots(word, true, false, 10),
-                (2, 0, 0, 0),
+                (4, 0, 0, 0),
                 "{word:08x}"
             );
             for kind in 11..=13 {
                 assert_eq!(
                     g20_after_shots(word, true, false, kind),
-                    (2, 1, 0, 1),
+                    (asked(kind), 1, 0, 1),
                     "{word:08x} {kind}"
                 );
             }
@@ -6891,18 +6897,18 @@ mod tests {
                 );
                 assert_eq!(
                     g20_after_shots(word, false, false, kind),
-                    (2, 1, 1, 1),
+                    (asked(kind), 1, 1, 1),
                     "{word:08x} {kind}"
                 );
             }
             assert_eq!(
                 g20_after_shots(word, false, false, 10),
-                (2, 0, 1, 0),
+                (4, 0, 1, 0),
                 "{word:08x}"
             );
             assert_eq!(
                 g20_after_shots(word, true, true, 11),
-                (2, 1, 0, 0),
+                (3, 1, 0, 0),
                 "{word:08x}"
             );
         }
