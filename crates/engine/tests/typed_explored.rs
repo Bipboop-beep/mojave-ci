@@ -27,7 +27,6 @@ macro_rules! worlds {
         }
     )*};
 }
-use worlds;
 #[path = "typed_explored/ai.rs"]
 mod ai;
 #[path = "typed_explored/audio.rs"]

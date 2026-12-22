@@ -23,7 +23,7 @@ mod rtti_records;
 
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::{Case, Diff, Input};
+use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf::LEAVES;
 use engine_typed::ai::AI;
 use engine_typed::animation::ANIMATION;

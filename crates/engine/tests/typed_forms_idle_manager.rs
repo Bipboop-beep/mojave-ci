@@ -302,7 +302,6 @@ struct World {
     vt: u32,
     /// A map its derived destructors emptied, under `NiTMapBase`'s vtable, for that class's own
     /// destructor (its item slots are `_purecall`).
-    empty_map: u32,
 }
 
 fn globals(e: &mut Engine) {
@@ -535,7 +534,6 @@ fn world(e: &mut Engine, seed: u32) -> World {
         list,
         root,
         vt,
-        empty_map,
     }
 }
 
@@ -583,18 +581,6 @@ fn manager_path(w: &World, _: &Case) -> Vec<u32> {
 
 fn manager_model(w: &World, _: &Case) -> Vec<u32> {
     vec![w.manager, w.model]
-}
-
-fn root_flags(w: &World, case: &Case) -> Vec<u32> {
-    vec![w.root, case.word(1)]
-}
-
-fn empty_map(w: &World, _: &Case) -> Vec<u32> {
-    vec![w.empty_map]
-}
-
-fn map_flags(w: &World, case: &Case) -> Vec<u32> {
-    vec![w.empty_map, case.word(1)]
 }
 
 #[test]
@@ -769,6 +755,3 @@ fn string_map(w: &World, _: &Case) -> Vec<u32> {
     vec![w.manager]
 }
 
-fn string_map_flags(w: &World, case: &Case) -> Vec<u32> {
-    vec![w.manager, case.word(1)]
-}
