@@ -63,8 +63,8 @@ const ZERO_POINT: u32 = 0x011f_426c;
 const WEAPON_NODE_NAME: u32 = 0x0118_8b78;
 /// The package types' procedure tables (a table of pointers to tables of words).
 const PACKAGE_TYPE_TABLE: u32 = 0x011a_3ff0;
-/// The cache `008a5f20` looks a collision object up in.
-const COLLISION_CACHE: u32 = 0x0126_817c;
+/// `WeaponObject`'s `NiRTTI` record (`00c88370` returns it).
+const WEAPON_OBJECT_RTTI: u32 = 0x0126_817c;
 /// The sound callbacks `008a5580` registers.
 const QUEUED_DONE: u32 = 0x0093_5cc0;
 const SPEECH_STARTED: u32 = 0x0093_5f00;
@@ -881,7 +881,7 @@ pub fn set_havok_weapon(e: &mut Engine, this: Ptr) -> u32 {
 ///   weapon and the weapon node (`004ade00` with `00891350`'s name) are needed. `keep` is set for
 ///   `mode` 0 when the actor's slots 0x22c (with 0) and 0x230 answer false, or when the ragdoll
 ///   controller answers `0089d690`. With the controller's word (`00931ed0`), the node's collision
-///   object (`004b5260`) found in the cache (`00653270`) has its constraints updated
+///   object (`004b5260`), when it is a `WeaponObject` (`00653270`), has its constraints updated
 ///   (`00c89050`, which takes its four pushed words only), or the weapon object is made
 ///   (`00c89540`) and, for `mode` 0, updated. The child rigid bodies are updated (`00c891c0`)
 ///   when there is a weapon object and the actor is in a state that needs it (`00437bd0`, the
@@ -958,18 +958,18 @@ pub fn set_havok_weapon_mode(e: &mut Engine, this: Ptr, mode: u8) -> u32 {
     );
     let link_value = e.mem.u32(link);
     let collision = { let arg0 = node; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(arg0)); registers arg0) }.u32();
-    let found = if collision != 0 {
+    let existing_weapon_object = if collision != 0 {
         typed_call!(
             dispatch::FAMILY,
             0x0065_3270,
-            dispatch::scene::cast_if(e, COLLISION_CACHE, collision)
+            dispatch::scene::cast_if(e, WEAPON_OBJECT_RTTI, collision)
         )
     } else {
         0
     };
-    let weapon_object = if found != 0 {
+    let weapon_object = if existing_weapon_object != 0 {
         engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_9050, crate::havok::triangle_and_weapon_shapes::weaponobject_link::weapon_object_update_constraints(e, mode, link_value, root, keep));
-        found
+        existing_weapon_object
     } else {
         let made = engine_core::typed_call!(
             crate::havok::FAMILY,

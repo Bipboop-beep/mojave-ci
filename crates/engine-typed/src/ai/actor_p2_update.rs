@@ -29,7 +29,7 @@
 
 use super::actor_ammo::group_type;
 use super::actor_core_values::extra_list;
-use super::actor_dialogue::setting as setting_bits;
+use super::actor_dialogue::setting_bits;
 use super::actor_frame::process_of;
 use super::actor_melee::audio;
 use super::actor_melee::sound_handle_init;
@@ -269,8 +269,9 @@ fn mover_flags(e: &mut Engine, actor: u32) -> u32 {
     )
 }
 
-/// `MiddleHighProcess::GetForceNextUpdate` (`00566950`) on the actor.
-pub(super) fn force_next_update(e: &mut Engine, actor: u32) -> bool {
+/// Whether the actor is a teammate of the player: its byte +0x18d, `bPlayerTeammate` (`00566950`;
+/// the exe folds `MiddleHighProcess::GetForceNextUpdate` into the same body).
+pub(super) fn is_teammate(e: &mut Engine, actor: u32) -> bool {
     typed_call!(
         FAMILY,
         0x0056_6950,
@@ -603,7 +604,7 @@ fn update_face_and_life(e: &mut Engine, f: &Frame) {
         return;
     }
     // `FCOMP` with 0.0, `TEST AH, 0x41`, `JP`: at most 0 (no NaN) restores.
-    if force_next_update(e, actor) {
+    if is_teammate(e, actor) {
         let player = e.mem.u32(PLAYER);
         if player == 0
             || typed_call!(
@@ -1034,7 +1035,7 @@ fn update_movement_mode(e: &mut Engine, f: &mut Frame) {
                 0x0067_a4f0,
                 forms::package_flags::pack_flag_20000(e, package)
             ))
-        || (force_next_update(e, actor)
+        || (is_teammate(e, actor)
             && is_walking(e, player)
             && typed_call!(
                 FAMILY,
@@ -1073,7 +1074,7 @@ fn update_movement_mode(e: &mut Engine, f: &mut Frame) {
     }
     let mover = e.mem.u32(actor.wrapping_add(MOVER));
     let clear = is_walking(e, actor)
-        || (force_next_update(e, actor)
+        || (is_teammate(e, actor)
             && mover != 0
             && e.vcall(mover, MOVER_MODE, &[]).u32() & 0x400 != 0);
     if clear {

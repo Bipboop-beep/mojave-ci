@@ -30,7 +30,7 @@
 //! exe's `FCOMP` and flag tests compare it; an integer becomes a float as `FILD` and `FSTP` make
 //! it, and the decal's variant an integer through `_ftol2`.
 
-use super::actor_ammo::setting as setting_float;
+use super::actor_ammo::setting_address;
 use super::actor_core_packages::point_subtract as subtract;
 use super::actor_steps::process;
 use super::{
@@ -708,7 +708,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
             2 => SETTING_RANGE_KIND_2,
             _ => SETTING_RANGE_OTHER,
         };
-        let value = setting_float(e, setting);
+        let value = setting_address(e, setting);
         range = quiet_at(e, value);
     }
     if physics_cell == 0 || hit_caster == 0 {
@@ -994,7 +994,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     }
                 }
             }
-            let weight_limit = setting_float(e, SETTING_WEIGHT_LIMIT);
+            let weight_limit = setting_address(e, SETTING_WEIGHT_LIMIT);
             let weight_limit = f32::from_bits(quiet_at(e, weight_limit));
             let weight = typed_call!(
                 draw_f::FAMILY,
@@ -1002,14 +1002,14 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                 draw_f::helpers::float_min(e, f32::from_bits(weight), weight_limit)
             );
             let weight = stored(f64::from(weight));
-            let factor = setting_float(e, SETTING_IMPULSE_FACTOR);
+            let factor = setting_address(e, SETTING_IMPULSE_FACTOR);
             let factor = f32::from_bits(quiet_at(e, factor));
             let scaled = times(e, direction, push_unit, factor);
             times(e, scaled, push, weight);
             let mass = x87_store32(engine_core::typed_call!(crate::scene::FAMILY, 0x004b_4ea0, crate::scene::unplaced_a_004::motion_get_mass(e, crate::word_as(body_object))).f64());
-            let limit = setting_float(e, SETTING_FULL_PUSH_MASS);
+            let limit = setting_address(e, SETTING_FULL_PUSH_MASS);
             if x87_load32(e.mem.u32(limit)) > x87_load32(mass) {
-                let limit = setting_float(e, SETTING_FULL_PUSH_MASS);
+                let limit = setting_address(e, SETTING_FULL_PUSH_MASS);
                 let ratio = x87_store32(x87_div(x87_load32(mass), x87_m32(e.mem.u32(limit))));
                 scale_by(e, push, f32::from_bits(ratio));
             }
@@ -1023,7 +1023,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                 0x0062_4070,
                 havok::filter::biped_layer(e, filter)
             ) {
-                let boost = setting_float(e, SETTING_BODY_BOOST);
+                let boost = setting_address(e, SETTING_BODY_BOOST);
                 let boost = f32::from_bits(quiet_at(e, boost));
                 scale_by(e, push, boost);
             }

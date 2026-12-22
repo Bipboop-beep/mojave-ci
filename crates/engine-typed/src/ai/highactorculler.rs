@@ -183,7 +183,11 @@ pub fn high_actor_culler_operate(e: &mut Engine, this: Ptr, object: Ptr) {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x008d_6f10,
-                    crate::ai::methods::invoke_mask(e, crate::word_as(av_object), crate::word_as(1u32))
+                    crate::ai::methods::invoke_mask(
+                        e,
+                        crate::word_as(av_object),
+                        crate::word_as(1u32)
+                    )
                 );
             }
         }

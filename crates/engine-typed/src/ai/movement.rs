@@ -933,8 +933,8 @@ pub fn is_sleeping_or_resting(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 00566950
-/// `MiddleHighProcess::GetForceNextUpdate` (Xbox PDB; the actors' callers pass the actor): the byte
-/// at +0x18d (`AL`).
+/// The byte at +0x18d (`AL`): `bPlayerTeammate` of an actor, which the callers pass. The exe folds
+/// `MiddleHighProcess::GetForceNextUpdate` (Xbox PDB) into the same body.
 pub fn force_next_update(e: &mut Engine, this: Ptr) -> u8 {
     e.mem.u8(this.addr().wrapping_add(0x18d))
 }

@@ -12,9 +12,9 @@
 //! dismemberment record and form, the settings, the C runtime's cast, `memset` and `atol`), and
 //! so are `Actor::ReloadTargets` (`008b0b00`, [`super::actor_reactions`]) and the body part's model
 //! (`008b3fe0`, [`super::actor_dismember`]). Every slot is called through the slot, and every other
-//! callee by address, as the exe calls it, the sound lookup (`0058e9d0`) and the message (`005b5e40`), which an extender can override. The
-//! compiler's exception frames are not modelled; the locals the callees get pointers to sit at the
-//! translation's offsets in a frame of its size.
+//! callee by address, as the exe calls it, the impact data lookup (`0058e9d0`) and the message
+//! (`005b5e40`), which an extender can override. The compiler's exception frames are not modelled;
+//! the locals the callees get pointers to sit at the translation's offsets in a frame of its size.
 //!
 //! **Threads and floats.** These run on main and on the AI threads, so the family's row says both.
 //! Most floats are moved: a float the exe passes with `FLD`/`FSTP` is quieted as `FLD` quiets it.
@@ -38,10 +38,10 @@ use engine_core::typed::leaf;
 use engine_core::x87::{x87_load32, x87_mul, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
-/// The actor's process (+0x68), the word +0x10c the sounds test and the sibling +0xb0 told of the
-/// new 3D.
+/// The actor's process (+0x68), the critical stage (+0x10c) the impact effects test and the sibling
+/// +0xb0 told of the new 3D.
 const PROCESS: u32 = 0x68;
-const SOUND_BLOCKER: u32 = 0x10c;
+const CRITICAL_STAGE: u32 = 0x10c;
 const SIBLING: u32 = 0xb0;
 /// The setting whose byte stops humanoid creatures from being dismembered.
 const DISMEMBER_BLOCK_SETTING: u32 = 0x011d_f7f8;
@@ -84,8 +84,8 @@ fn reference_3d(e: &mut Engine, reference: u32) -> u32 {
     .addr()
 }
 
-/// The object's world node (`009611e0`).
-pub(super) fn world_node(e: &mut Engine, object: u32) -> u32 {
+/// The object's parent node (`009611e0`).
+pub(super) fn parent_node(e: &mut Engine, object: u32) -> u32 {
     typed_call!(
         FAMILY,
         0x0096_11e0,
@@ -275,12 +275,12 @@ fn add_limb_velocity(e: &mut Engine, bound_owner: u32, node: u32, locals: [u32; 
     );
 }
 
-/// The flags of [`limb_piece`]: hide only (the model of the body part instead of a clone), the
-/// effect objects at the parent, the explosion and debris, and the hide through the process
-/// skipped.
+/// The flags of [`limb_piece`]: explode (the explosion's model of the body part instead of a
+/// clone), the effect objects at the parent, the explosion and debris, and the hide through the
+/// process skipped.
 #[derive(Clone, Copy)]
 struct PieceFlags {
-    hide_only: u8,
+    explode: u8,
     effects_at_parent: u8,
     explosion: u8,
     no_queue: u8,
@@ -289,14 +289,14 @@ struct PieceFlags {
 // Typed from 008b52a0
 /// Turns the body part `part_index` of a dismembered actor into a loose piece (`thiscall`, `RET
 /// 0x18`). Nothing for a humanoid creature (or an actor whose slot `0x218` answers true) while the
-/// block setting's byte is set. With `hide_only` the part's limb (process slot `0x6d0`) is first
+/// block setting's byte is set. With `explode` the part's limb (process slot `0x6d0`) is first
 /// looked for among the root's children by its limb name and, when found, only hidden
 /// ([`hide_dismembered_limb`]). Otherwise a node is added under the root, the part's transform is
 /// built from the body part data (offset, angles in degrees as a rotation) and composed with its
 /// parent's, and the piece is a clone of the limb placed at the limb's transform relative to the
-/// root (with `hide_only`: the body part's model, `008b3fe0`); without either, a plain node. The
+/// root (with `explode`: the body part's model, `008b3fe0`); without either, a plain node. The
 /// limb's children lose their collision, the piece gets collision, motion and a velocity, then the
-/// explosion, debris and sound effect objects, the hide (process slot `0x73c` or
+/// explosion, debris and impact effects, the hide (process slot `0x73c` or
 /// [`hide_dismembered_limb`]), the VATS notifications and the properties' update follow.
 #[allow(clippy::too_many_arguments)]
 pub fn limb_piece(
@@ -304,13 +304,13 @@ pub fn limb_piece(
     this: Ptr,
     actor_value: i32,
     part_index: u32,
-    hide_only: u8,
+    explode: u8,
     effects_at_parent: u8,
     explosion: u8,
     no_queue: u8,
 ) {
     let flags = PieceFlags {
-        hide_only,
+        explode,
         effects_at_parent,
         explosion,
         no_queue,
@@ -346,7 +346,7 @@ fn piece_in_frame(
     let burst = [0x1a0, 0x1b0, 0x178, 0x184].map(|offset| frame + offset);
     let out_word = frame + 0x190;
     let handle_out = frame + 0x6c;
-    let hide_only = flags.hide_only;
+    let explode = flags.explode;
 
     let form = base_form(e, this);
     let cast = typed_call!(
@@ -380,7 +380,7 @@ fn piece_in_frame(
     let process = e.mem.u32(this + PROCESS);
     let limb = e.vcall(process, 0x6d0, &args![part_index]).u32();
     limb_name_into(e, name, part_index);
-    if hide_only != 0 {
+    if explode != 0 {
         let count = child_count(e, root);
         for child_index in 0..count {
             let node = child(e, root, child_index);
@@ -400,7 +400,7 @@ fn piece_in_frame(
                 typed_call!(
                     FAMILY,
                     0x008b_6290,
-                    hide_dismembered_limb(e, Ptr::new(this), part_index, limb, node, hide_only)
+                    hide_dismembered_limb(e, Ptr::new(this), part_index, limb, node, explode)
                 );
                 typed_call!(
                     crate::cell_refs::FAMILY,
@@ -474,7 +474,7 @@ fn piece_in_frame(
         crate::forms::unplaced_members::member_68(e, crate::word_as(parent))
     );
     compose_into(e, parent_transform, composed_part, transform_a, transform_b);
-    let mut clone = if hide_only == 0 {
+    let mut clone = if explode == 0 {
         let clone = clone_limb(e, this, limb, cloning);
         place_clone(
             e,
@@ -509,7 +509,7 @@ fn piece_in_frame(
     if clone == 0 {
         clone = new_node(e);
     }
-    if hide_only == 0 {
+    if explode == 0 {
         let handle = e.vcall(clone, 0xc, &args![]).u32();
         let process = e.mem.u32(this + PROCESS);
         e.vcall(process, 0x6cc, &args![part_index, handle]);
@@ -591,13 +591,13 @@ fn piece_in_frame(
     if flags.explosion != 0 {
         let targets = [
             (flags.effects_at_parent != 0, parent),
-            (hide_only == 0, clone),
+            (explode == 0, clone),
         ];
-        sound_effects(
+        impact_effects(
             e,
             this,
             part_data,
-            hide_only,
+            explode,
             transform_b,
             inverse_scratch,
             targets,
@@ -605,20 +605,20 @@ fn piece_in_frame(
     }
     set_app_culled(e, limb, 1);
     let process = e.mem.u32(this + PROCESS);
-    if hide_only != 0 && process != 0 && flags.no_queue == 0 {
+    if explode != 0 && process != 0 && flags.no_queue == 0 {
         e.vcall(
             process,
             0x73c,
-            &args![part_index, limb, clone, u32::from(hide_only)],
+            &args![part_index, limb, clone, u32::from(explode)],
         );
     } else {
         typed_call!(
             FAMILY,
             0x008b_6290,
-            hide_dismembered_limb(e, Ptr::new(this), part_index, limb, clone, hide_only)
+            hide_dismembered_limb(e, Ptr::new(this), part_index, limb, clone, explode)
         );
     }
-    if hide_only == 0
+    if explode == 0
         && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_INSTANCE))
             == VATS_NOTIFY_MODE
         && clone != 0
@@ -653,9 +653,9 @@ fn piece_in_frame(
 }
 
 /// [`limb_piece`]'s clone of the limb (`NiObject::Clone` with the cloning process at `cloning`);
-/// when the clone's reference object (`004ade00`) has a world node and is not worn by the actor
-/// (its inventory changes' items, slot `0x1e8`, `004aaf30`'s byte +0xc), that node drops it (slot
-/// `0xe8`).
+/// when the clone's node of that name (`00891350`, `004ade00`) has a parent node and is not worn by
+/// the actor (its inventory changes' items, slot `0x1e8`, `004aaf30`'s byte +0xc), that node drops
+/// it (slot `0xe8`).
 fn clone_limb(e: &mut Engine, this: u32, limb: u32, cloning: u32) -> u32 {
     typed_call!(
         crate::cell_refs::FAMILY,
@@ -672,18 +672,18 @@ fn clone_limb(e: &mut Engine, this: u32, limb: u32, cloning: u32) -> u32 {
         )
     );
     let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(limb), crate::word_as(cloning)); registers limb, cloning).u32();
-    let reference = typed_call!(FAMILY, 0x0089_1350, actor_p2_items::node_key(e));
-    let other = typed_call!(
+    let node_name_key = typed_call!(FAMILY, 0x0089_1350, actor_p2_items::node_key(e));
+    let named_node = typed_call!(
         crate::dispatch::FAMILY,
         0x004a_de00,
         crate::dispatch::forward::ni_fixed_string_forward_get_object_by_name(
             e,
             crate::word_as(clone),
-            crate::word_as(reference)
+            crate::word_as(node_name_key)
         )
     )
     .addr();
-    if other == 0 || other == clone || world_node(e, other) == 0 {
+    if named_node == 0 || named_node == clone || parent_node(e, named_node) == 0 {
         return clone;
     }
     let owner = if e.vcall(this, 0x1e8, &args![]).u32() != 0 {
@@ -733,8 +733,8 @@ fn clone_limb(e: &mut Engine, this: u32, limb: u32, cloning: u32) -> u32 {
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
     if matched == 0 {
-        let world = world_node(e, other);
-        e.vcall(world, 0xe8, &args![other]);
+        let parent = parent_node(e, named_node);
+        e.vcall(parent, 0xe8, &args![named_node]);
     }
     clone
 }
@@ -871,21 +871,21 @@ fn explosion_and_debris(e: &mut Engine, this: u32, part_data: u32, transform: u3
     }
 }
 
-/// [`limb_piece`]'s sound effect objects: the body part's sound kind (`005e3fc0` with `hide_only`,
-/// `004fd400` otherwise) looked up for the base form (`0058e9d0`, by address: an extender can
-/// override it); with a model there and the actor's word +0x10c clear, an effect object
-/// (`00689210`) per enabled target (the parent, then the clone with the inverse rotation), each
-/// with its sound attached when the sound asks for it.
-fn sound_effects(
+/// [`limb_piece`]'s impact effects: the body part's impact data set (the explosion's +0xa4 with
+/// `explode`, the dismemberment's +0xa0 otherwise) asked for the base form's impact data
+/// (`0058e9d0`, by address: an extender can override it); with a model there and the actor's
+/// critical stage 0, a particle effect (`00689210`) per enabled target (the parent, then the clone
+/// with the inverse rotation), each with decals when the impact data has a texture set (+0x48).
+fn impact_effects(
     e: &mut Engine,
     this: u32,
     part_data: u32,
-    hide_only: u8,
+    explode: u8,
     transform: u32,
     inverse_scratch: u32,
     targets: [(bool, u32); 2],
 ) {
-    let kind = if hide_only != 0 {
+    let impact_data_set = if explode != 0 {
         typed_call!(
             crate::forms::FAMILY,
             0x005e_3fc0,
@@ -898,21 +898,25 @@ fn sound_effects(
             crate::forms::fields::read_u32_at_a0(e, crate::word_as(part_data))
         )
     };
-    let sound = if kind != 0 {
+    let impact_data = if impact_data_set != 0 {
         let form = base_form(e, this);
         let selector = e.vcall(form + 0x30, 0x58, &args![]).u32();
-        e.call(0x0058_e9d0, &args![kind, selector]).u32()
+        e.call(0x0058_e9d0, &args![impact_data_set, selector]).u32()
     } else {
         0
     };
-    let list = if sound != 0 { sound + 0x18 } else { 0 };
+    let list = if impact_data != 0 {
+        impact_data + 0x18
+    } else {
+        0
+    };
     if list == 0
         || typed_call!(
             crate::forms::FAMILY,
             0x0048_cee0,
             crate::forms::component_parts::string_part_length(e, crate::word_as(list))
         ) == 0
-        || e.mem.u32(this + SOUND_BLOCKER) != 0
+        || e.mem.u32(this + CRITICAL_STAGE) != 0
     {
         return;
     }
@@ -977,7 +981,7 @@ fn sound_effects(
         if typed_call!(
             multibound::FAMILY,
             0x0067_33e0,
-            multibound::getters::word_at_48(e, Ptr::new(sound))
+            multibound::getters::word_at_48(e, Ptr::new(impact_data))
         ) != 0
         {
             typed_call!(
@@ -986,7 +990,7 @@ fn sound_effects(
                 crate::magic::lifecycle::update_restart_impact_sounds(
                     e,
                     crate::word_as(created),
-                    crate::word_as(sound)
+                    crate::word_as(impact_data)
                 )
             );
             let block =
@@ -1000,7 +1004,7 @@ fn sound_effects(
                         e,
                         crate::word_as(block),
                         crate::word_as(created),
-                        crate::word_as(sound),
+                        crate::word_as(impact_data),
                         crate::word_as(u32::from(extra))
                     )
                 )
@@ -1080,13 +1084,13 @@ pub fn part_path(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 008b6220
-/// Body part data entry: its byte +0x78 (the debris count).
+/// Body part data entry: its byte +0x78 (the debris count of a severed limb).
 pub fn part_byte_78(e: &mut Engine, this: Ptr) -> u8 {
     e.mem.u8(this.addr().wrapping_add(0x78))
 }
 
 // Typed from 008b6240
-/// Body part data entry: its byte +0xa8.
+/// Body part data entry: its byte +0xa8 (the decal count of a severed limb).
 pub fn part_byte_a8(e: &mut Engine, this: Ptr) -> u8 {
     e.mem.u8(this.addr().wrapping_add(0xa8))
 }
@@ -1100,10 +1104,10 @@ pub fn part_offset(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
 
 // Typed from 008b6290
 /// `Actor::HideDismemberedLimb` (Xbox PDB, `thiscall`, `RET 0x10`): each child of the actor's 3D
-/// that `004910d0` accepts, is not `owner`'s world node and is skinned to `limb`
+/// that `004910d0` accepts, is not `owner`'s parent node and is skinned to `limb`
 /// ([`is_skinned_to_limb`]) is hidden for the body part `part_index` (`005e4730`; culled for part
-/// 0, else `005e55e0`). Without `hide_only` a clone of it (cloning process in a 0x40-byte local)
-/// is shown instead (`005e4970`, `005e5750`), attached to the owner's world node (slot `0xdc`) and
+/// 0, else `005e55e0`). Without `explode` a clone of it (cloning process in a 0x40-byte local)
+/// is shown instead (`005e4970`, `005e5750`), attached to the owner's parent node (slot `0xdc`) and
 /// to the owner's skeleton (`004ade40`). Nothing without the body part or the limb.
 pub fn hide_dismembered_limb(
     e: &mut Engine,
@@ -1111,11 +1115,11 @@ pub fn hide_dismembered_limb(
     part_index: u32,
     limb: u32,
     owner: u32,
-    hide_only: u8,
+    explode: u8,
 ) {
     let this = this.addr();
     let root = reference_3d(e, this);
-    let world = if owner != 0 { world_node(e, owner) } else { 0 };
+    let parent = if owner != 0 { parent_node(e, owner) } else { 0 };
     let body_parts = body_part_data(e, this);
     let part = body_part(e, body_parts, part_index);
     if part == 0 || limb == 0 {
@@ -1130,14 +1134,14 @@ pub fn hide_dismembered_limb(
                 0x0049_10d0,
                 crate::animation::anim_object::find_skinned_node(e, crate::word_as(node))
             )
-            && node != world
+            && node != parent
             && typed_call!(
                 FAMILY,
                 0x008b_6e80,
                 is_skinned_to_limb(e, Ptr::new(this), node, limb)
             )
         {
-            if hide_only != 0 {
+            if explode != 0 {
                 typed_call!(
                     crate::forms::FAMILY,
                     0x005e_4730,
@@ -1218,7 +1222,7 @@ pub fn hide_dismembered_limb(
                             crate::word_as(clone)
                         )
                     );
-                    e.vcall(world, 0xdc, &args![clone, 1u32]);
+                    e.vcall(parent, 0xdc, &args![clone, 1u32]);
                     let skeleton = e.vcall(owner, 0xc, &args![]).u32();
                     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_de40, crate::cell_refs::biped_anim::biped_anim_attach_to_skeleton(e, crate::word_as(skeleton), crate::word_as(clone), crate::word_as(0u32), crate::word_as(0u32)));
                     typed_call!(
@@ -1528,10 +1532,10 @@ pub fn clear_dismembered_limbs(e: &mut Engine, this: Ptr) {
 // Typed from 008b6ae0
 /// `Actor::CreateDismemberedLimbs` (Xbox PDB, `thiscall`): with the dismemberment record, 3D, a
 /// process, body part data and entries (the record's word +0xc), each entry (`00441420`: the part
-/// index, the hide-only byte, a byte that skips the equipment, a byte that asks for the limb's
-/// removal) whose body part exists and whose limb's world node is not already named after the limb
-/// is rebuilt. For a creature (slot `0x218`) without the skip byte the entry's equipment (+4) is
-/// compared once with the worn one (`00605fc0` into a local array, `004387b0`) and applied
+/// index, the explode byte, a byte that skips the equipment, a byte that asks for the limb's
+/// removal) whose body part exists and whose limb's parent node is not already named after the limb
+/// is rebuilt. For a character (an NPC, slot `0x218`) without the skip byte the entry's equipment
+/// (+4) is compared once with the worn one (`00605fc0` into a local array, `004387b0`) and applied
 /// (`00605e70`) unless the first comparison found it the same; then the bones are filled, the limb
 /// shown and the piece made ([`limb_piece`]), and the limb removed ([`remove_limb`]) when asked.
 /// Applied equipment reloads the targets (`008b0b00`) and calls process slot `0x468` with 1. The
@@ -1558,7 +1562,7 @@ pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
     }
     let mut applied = false;
     if e.mem.u16(record + 0xc) != 0 {
-        let (creature_form, creature) = if e.vcall(this, 0x218, &args![]).bool() {
+        let (npc_form, npc) = if e.vcall(this, 0x218, &args![]).bool() {
             (base_form(e, this), this)
         } else {
             (0, 0)
@@ -1598,9 +1602,9 @@ pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
                 let process_now = process(e, this);
                 let limb = e.vcall(process_now, 0x6d0, &args![part_index]).u32();
                 if limb != 0 {
-                    let world = world_node(e, limb);
+                    let parent = parent_node(e, limb);
                     limb_name_into(e, name, part_index);
-                    let node_name = node_name(e, world);
+                    let node_name = node_name(e, parent);
                     let present = typed_call!(
                         FAMILY,
                         0x009a_3830,
@@ -1622,7 +1626,7 @@ pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
                         continue;
                     }
                 }
-                if creature_form != 0 && e.mem.u8(entry + 2) == 0 {
+                if npc_form != 0 && e.mem.u8(entry + 2) == 0 {
                     let mut same = false;
                     if !compared {
                         typed_call!(
@@ -1630,8 +1634,8 @@ pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
                             0x0042_f570,
                             extra_data::arrays::bound_object_array_new(e, equipment)
                         );
-                        let worn = e.vcall(creature, 0x1e8, &args![]).u32();
-                        engine_core::typed_call!(crate::forms::FAMILY, 0x0060_5fc0, crate::forms::actor_inventory::tesnpc_build_object_array(e, crate::word_as(creature_form), crate::word_as(this), crate::word_as(worn), crate::word_as(equipment)); registers creature_form, this, worn, equipment);
+                        let worn = e.vcall(npc, 0x1e8, &args![]).u32();
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0060_5fc0, crate::forms::actor_inventory::tesnpc_build_object_array(e, crate::word_as(npc_form), crate::word_as(this), crate::word_as(worn), crate::word_as(equipment)); registers npc_form, this, worn, equipment);
                         same = typed_call!(
                             crate::extra_data::FAMILY,
                             0x0043_87b0,
@@ -1649,8 +1653,8 @@ pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
                         );
                     }
                     if !same {
-                        let worn = e.vcall(creature, 0x1e8, &args![]).u32();
-                        engine_core::typed_call!(crate::forms::FAMILY, 0x0060_5e70, crate::forms::actor_inventory::apply_worn_items(e, crate::word_as(creature_form), crate::word_as(this), crate::word_as(worn), crate::word_as(entry + 4)); registers creature_form, this, worn, entry + 4);
+                        let worn = e.vcall(npc, 0x1e8, &args![]).u32();
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0060_5e70, crate::forms::actor_inventory::apply_worn_items(e, crate::word_as(npc_form), crate::word_as(this), crate::word_as(worn), crate::word_as(entry + 4)); registers npc_form, this, worn, entry + 4);
                         applied = true;
                     }
                 }
@@ -1669,11 +1673,11 @@ pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
                     0x005e_5190,
                     crate::forms::bgsbodypartdata::fn_005e5190(e, crate::word_as(part))
                 ) as i8);
-                let hide_only = e.mem.u8(entry + 1);
+                let explode = e.mem.u8(entry + 1);
                 typed_call!(
                     FAMILY,
                     0x008b_52a0,
-                    limb_piece(e, Ptr::new(this), value, part_index, hide_only, 0, 0, 1)
+                    limb_piece(e, Ptr::new(this), value, part_index, explode, 0, 0, 1)
                 );
                 if e.mem.u8(entry + 3) != 0 {
                     typed_call!(
@@ -1698,7 +1702,7 @@ pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
 
 // Typed from 008b6df0
 /// Removes the limb of the body part `part_index` from the world (`thiscall`, `RET 4`):
-/// `00573050(this, part_index, 1)`; a limb (process slot `0x6d0`) with a world node has that node
+/// `00573050(this, part_index, 1)`; a limb (process slot `0x6d0`) with a parent node has that node
 /// culled and its objects removed (`00c69ee0`), and is handed to the process lists (`00974290`).
 /// Answers whether it was.
 pub fn remove_limb(e: &mut Engine, this: Ptr, part_index: u32) -> bool {
@@ -1709,17 +1713,17 @@ pub fn remove_limb(e: &mut Engine, this: Ptr, part_index: u32) -> bool {
     if limb == 0 {
         return false;
     }
-    let world = world_node(e, limb);
-    if world == 0 {
+    let parent = parent_node(e, limb);
+    if parent == 0 {
         return false;
     }
-    set_app_culled(e, world, 1);
+    set_app_culled(e, parent, 1);
     typed_call!(
         crate::havok::FAMILY,
         0x00c6_9ee0,
         crate::havok::display_streams::bhk_world_remove_objects(
             e,
-            crate::word_as(world),
+            crate::word_as(parent),
             crate::word_as(1u32),
             crate::word_as(1u32)
         )

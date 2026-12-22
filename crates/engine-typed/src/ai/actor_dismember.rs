@@ -11,8 +11,8 @@
 //! are typed calls too (the leaves, the base form, the parent cell, the setting readers, the
 //! reference's 3D and the character proxy, the points' difference, scale and havok copy, the
 //! transforms' constructor, product and inverse, the bone's translation and scale, the RTTI cast,
-//! the hit's flag setter). Every other callee stays a call by address, the random draws (`00487f50`) among them, and every slot is called through the
-//! slot, as the exe calls them.
+//! the hit's flag setter, the random draws). Every other callee stays a call by address, and every
+//! slot is called through the slot, as the exe calls them.
 //!
 //! **Threads and floats.** These run on main and on the AI threads, so the family's row says both.
 //! The points' floats are moved (the arguments copied word for word, the exe's constants pushed
@@ -57,8 +57,9 @@ const FIRST_PART_SETTING: u32 = 0x011c_e188;
 const OTHER_PART_SETTING: u32 = 0x011c_fe90;
 const ROLL_SETTING: u32 = 0x011c_e2b4;
 const ROLLED_PART_SETTING: u32 = 0x011c_ee3c;
-/// The source `Actor::Dismember` takes for a hit of kind 0x2d.
-const KIND_2D_SOURCE: u32 = 0x011c_a278;
+/// The unarmed weapon, `Actor::Dismember`'s source for an Unarmed hit (its skill +0xc is 0x2d)
+/// without a weapon of its own.
+const UNARMED_WEAPON: u32 = 0x011c_a278;
 /// The head's actor value, which the pick treats apart.
 const HEAD_VALUE: i32 = 0x1a;
 
@@ -547,7 +548,7 @@ pub fn spawn_part_model(
                     crate::word_as(second_transform)
                 )
             );
-            let tracked = x87_store32(f64::from(typed_call!(
+            let replacement_scale = x87_store32(f64::from(typed_call!(
                 FAMILY,
                 0x009b_88c0,
                 super::fields::low_process_get_tracked_damage(e, crate::word_as(part))
@@ -555,7 +556,7 @@ pub fn spawn_part_model(
             typed_call!(
                 animation::FAMILY,
                 0x0044_0490,
-                animation::bone::set_scale(e, Ptr::new(clone), f32::from_bits(tracked))
+                animation::bone::set_scale(e, Ptr::new(clone), f32::from_bits(replacement_scale))
             );
             typed_call!(
                 crate::cell_refs::FAMILY,
@@ -584,13 +585,13 @@ pub fn spawn_part_model(
 }
 
 // Typed from 008b4360
-/// The body part's flag 0x08 of its byte +0x60 (`thiscall(part)`, `AL`): the part can be severed.
+/// The body part's flag 0x08 of its byte +0x60 (`thiscall(part)`, `AL`): the part can explode.
 pub fn part_flag_08(e: &mut Engine, this: Ptr) -> bool {
     e.mem.u8(this.addr() + 0x60) & 0x08 != 0
 }
 
 // Typed from 008b4380
-/// The body part's byte +0x66 (`thiscall(part)`, `AL`): its effect count.
+/// The body part's byte +0x66 (`thiscall(part)`, `AL`): its explosion's debris count.
 pub fn part_byte_66(e: &mut Engine, this: Ptr) -> u8 {
     e.mem.u8(this.addr() + 0x66)
 }
@@ -602,13 +603,13 @@ pub fn part_flag_40(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 008b4cf0
-/// The body part's byte +0x65 (`thiscall(part)`, `AL`): its chance, compared with 100.
+/// The body part's byte +0x65 (`thiscall(part)`, `AL`): its explosion chance, compared with 100.
 pub fn part_byte_65(e: &mut Engine, this: Ptr) -> u8 {
     e.mem.u8(this.addr() + 0x65)
 }
 
 // Typed from 008b5190
-/// The body part's flag 0x01 of its byte +0x60 (`thiscall(part)`, `AL`).
+/// The body part's flag 0x01 of its byte +0x60 (`thiscall(part)`, `AL`): the part can be severed.
 pub fn part_flag_01(e: &mut Engine, this: Ptr) -> bool {
     e.mem.u8(this.addr() + 0x60) & 0x01 != 0
 }
@@ -634,8 +635,9 @@ fn pick_push(frame: &mut [u32; 0x37], count: u32, entry: [u32; 4]) {
     frame[pick_index(PICK_LIMITS, count)] = entry[3];
 }
 
-/// The pick's test of a body part: flags 0x08 and 0x40 and a chance of at least 100.
-fn severable(e: &mut Engine, part: u32) -> bool {
+/// Whether a hit on the body part always explodes it: flags 0x08 and 0x40 and an explosion chance
+/// of at least 100.
+fn always_explodes(e: &mut Engine, part: u32) -> bool {
     typed_call!(FAMILY, 0x008b_4360, part_flag_08(e, Ptr::new(part)))
         && typed_call!(FAMILY, 0x008b_4cd0, part_flag_40(e, Ptr::new(part)))
         && typed_call!(FAMILY, 0x008b_4cf0, part_byte_65(e, Ptr::new(part))) >= 100
@@ -651,17 +653,24 @@ fn roll(e: &mut Engine) -> u32 {
 }
 
 // Typed from 008b43a0
-/// The pick of the body parts a hit dismembers (`thiscall(actor, hit, first, second)`): nothing
-/// when dismemberment is blocked, without body part data or a hit, or when this frame's count at
-/// `011e077c` has reached the setting at `011e0a10` (otherwise it counts one up). Up to 7 entries
-/// (part, actor value, chance, limit) are collected: with an attacker whose actor value 0x37 is
-/// positive, from the hit's body part (+0x10) and the actor values of index 0 to 6 (`0066ec10`,
-/// `005e5130`, the actor's slot-8 value, rolls at `00487f50`), the head kept for last when rolled;
-/// else from the part list of the hit's +8 when its slot 0x220 answers true (`009b1720`); else
-/// from the hit's body part alone. `Actor::Dismember` is called for each entry (the head's with
-/// the hit's flag 0x40 set around the call when rolled and not already set), or once with -1 for
-/// the part and the value without one.
-pub fn dismember_for_hit(e: &mut Engine, this: Ptr, hit: u32, first_extra: u32, second_extra: u32) {
+/// The pick of the body parts a hit dismembers
+/// (`thiscall(actor, hit, source base, source category)`): nothing when dismemberment is blocked,
+/// without body part data or a hit, or when this frame's count at `011e077c` has reached the
+/// setting at `011e0a10` (otherwise it counts one up). Up to 7 entries (part, actor value, chance,
+/// limit) are collected: with an attacker whose actor value 0x37 is positive, from the hit's body
+/// part (+0x10) and the actor values of index 0 to 6 (`0066ec10`, `005e5130`, the actor's slot-8
+/// value, rolls at `00487f50`), the head kept for last when rolled; else from the part list of the
+/// hit's source reference (+8) when that is an explosion (its slot 0x220; `009b1720`); else from
+/// the hit's body part alone. `Actor::Dismember` is called for each entry (the head's with the
+/// hit's flag 0x40 set around the call when rolled and not already set), or once with -1 for the
+/// part and the value without one.
+pub fn dismember_for_hit(
+    e: &mut Engine,
+    this: Ptr,
+    hit: u32,
+    source_base: u32,
+    source_category: u32,
+) {
     let actor = this.addr();
     if blocked(e, actor) {
         return;
@@ -688,7 +697,7 @@ pub fn dismember_for_hit(e: &mut Engine, this: Ptr, hit: u32, first_extra: u32, 
     let mut count: u32 = 0;
     let mut rolled = false;
     let attacker = e.mem.u32(hit);
-    let list_owner = e.mem.u32(hit + 8);
+    let source_ref = e.mem.u32(hit + 8);
     let hit_part = e.mem.u32(hit + 0x10);
 
     let strong = attacker != 0 && e.vcall(attacker + VALUE_OWNER, 8, &args![0x37u32]).i32() > 0;
@@ -699,11 +708,11 @@ pub fn dismember_for_hit(e: &mut Engine, this: Ptr, hit: u32, first_extra: u32, 
         let mut forced_part: u32 = u32::MAX;
         if part != 0 {
             let flag_set = hit_flag(e, hit, 0x40);
-            let part_severable = (flag_set
+            let part_always_explodes = (flag_set
                 && typed_call!(FAMILY, 0x008b_4360, part_flag_08(e, Ptr::new(part))))
-                || severable(e, part);
+                || always_explodes(e, part);
             if part_value(e, part) == HEAD_VALUE {
-                let take = part_severable
+                let take = part_always_explodes
                     || (typed_call!(FAMILY, 0x008b_4360, part_flag_08(e, Ptr::new(part)))
                         && roll(e) < setting_value(e, LIMB_CHANCE_SETTING));
                 if take {
@@ -716,7 +725,7 @@ pub fn dismember_for_hit(e: &mut Engine, this: Ptr, hit: u32, first_extra: u32, 
                 }
             } else if count == 0 {
                 chosen_value = part_value(e, part);
-                let limit = if part_severable {
+                let limit = if part_always_explodes {
                     100
                 } else {
                     setting_value(e, FIRST_PART_SETTING)
@@ -752,7 +761,7 @@ pub fn dismember_for_hit(e: &mut Engine, this: Ptr, hit: u32, first_extra: u32, 
                     )
                 );
                 if part != 0 {
-                    let part_severable = hit_flag(e, hit, 0x40) || severable(e, part);
+                    let part_always_explodes = hit_flag(e, hit, 0x40) || always_explodes(e, part);
                     let current = e.vcall(value_owner, 8, &args![value as u32]).i32();
                     if current <= 0 {
                         let chosen = typed_call!(
@@ -760,21 +769,23 @@ pub fn dismember_for_hit(e: &mut Engine, this: Ptr, hit: u32, first_extra: u32, 
                             0x005e_5300,
                             crate::forms::bgsbodypartdata::fn_005e5300(e, crate::word_as(part))
                         );
-                        let limit = if part_severable {
+                        let limit = if part_always_explodes {
                             100
                         } else {
                             setting_value(e, OTHER_PART_SETTING)
                         };
                         pick_push(&mut frame, count, [chosen, value as u32, 100, limit]);
                         count += 1;
-                    } else if part_severable || rolled || roll(e) <= setting_value(e, ROLL_SETTING)
+                    } else if part_always_explodes
+                        || rolled
+                        || roll(e) <= setting_value(e, ROLL_SETTING)
                     {
                         let chosen = typed_call!(
                             crate::forms::FAMILY,
                             0x005e_5300,
                             crate::forms::bgsbodypartdata::fn_005e5300(e, crate::word_as(part))
                         );
-                        let limit = if part_severable {
+                        let limit = if part_always_explodes {
                             100
                         } else {
                             setting_value(e, ROLLED_PART_SETTING)
@@ -794,13 +805,13 @@ pub fn dismember_for_hit(e: &mut Engine, this: Ptr, hit: u32, first_extra: u32, 
             );
             count += 1;
         }
-    } else if list_owner != 0 && e.vcall(list_owner, 0x220, &[]).bool() {
+    } else if source_ref != 0 && e.vcall(source_ref, 0x220, &[]).bool() {
         let mut node = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::ai::FAMILY,
             0x009b_1720,
             crate::ai::combat_behavior::explosion_get_step(
                 e,
-                crate::word_as(list_owner),
+                crate::word_as(source_ref),
                 crate::word_as(actor)
             )
         ))
@@ -824,8 +835,8 @@ pub fn dismember_for_hit(e: &mut Engine, this: Ptr, hit: u32, first_extra: u32, 
         }
     } else {
         let part = body_part(e, body_parts, hit_part);
-        let part_severable = part != 0 && severable(e, part);
-        if part != 0 && (part_severable || hit_part != 0) {
+        let part_always_explodes = part != 0 && always_explodes(e, part);
+        if part != 0 && (part_always_explodes || hit_part != 0) {
             let value = part_value(e, part);
             if value != -1 && e.vcall(value_owner, 8, &args![value as u32]).i32() <= 0 {
                 frame[pick_index(PICK_PARTS, count)] = hit_part;
@@ -845,8 +856,8 @@ pub fn dismember_for_hit(e: &mut Engine, this: Ptr, hit: u32, first_extra: u32, 
                 hit,
                 -1,
                 u32::MAX,
-                first_extra,
-                second_extra,
+                source_base,
+                source_category,
                 0,
                 0,
                 0
@@ -871,8 +882,8 @@ pub fn dismember_for_hit(e: &mut Engine, this: Ptr, hit: u32, first_extra: u32, 
                     hit,
                     value as i32,
                     part,
-                    first_extra,
-                    second_extra,
+                    source_base,
+                    source_category,
                     chance,
                     limit,
                     u8::from(rolled)
@@ -898,17 +909,19 @@ pub fn dismember_for_hit(e: &mut Engine, this: Ptr, hit: u32, first_extra: u32, 
 }
 
 // Typed from 008b4d10
-/// `Actor::Dismember` (Xbox PDB; `thiscall(actor, hit, actor value, part index, first, second,
-/// chance, limit, rolled)`): nothing when dismemberment is blocked. An actor value outside 0x19 to
-/// 0x1f only marks the hit's part (or `part_index` without a hit) with -1 (`00572fc0`). Otherwise
-/// nothing for a part already dismembered (`00573090`), an essential actor (`0087f3d0`) or one whose
-/// slot 0x1a0 says so. The part's flags and chance decide the two outcome bytes (the hit's flags
-/// 0x40 and 0x20, else `00646e50` with the source: the first word of kind 0x28 (`00401170`), the
-/// hit's +0x30, or for a hit of kind 0x2d the word at `011ca278`). With either set, the parts of
-/// the body (index 0 to 14, or the asked one with the setting at `011df858`) of that actor value
-/// with a limb node (process slot 0x6d0) that `00456610` does not reject and that are listed or
-/// severable are marked (`00572fc0`) and made loose pieces (`008b52a0`, or through the task queue,
-/// `004537b0` and `0087b440`, when the thread test `008c7aa0` says so).
+/// `Actor::Dismember` (Xbox PDB; `thiscall(actor, hit, actor value, part index, source base,
+/// source category, chance, limit,
+/// rolled)`): nothing when dismemberment is blocked. An actor value outside 0x19 to 0x1f only marks
+/// the hit's part (or `part_index` without a hit) with -1 (`00572fc0`). Otherwise nothing for a
+/// part already dismembered (`00573090`), an essential actor (`0087f3d0`) or one whose slot 0x1a0
+/// says so. The part's flags and explosion chance and the hit's flags 0x40 and 0x20 decide whether
+/// it explodes or is severed; with neither, `00646e50` rolls for both with the source: the source
+/// base when it is a weapon (type 0x28, `00401170`), the hit's +0x30, or for an Unarmed hit the
+/// unarmed weapon at `011ca278`. With either set, the parts of the body (index 0 to 14, or the
+/// asked one with the setting at `011df858`) of that actor value with a limb node (process slot
+/// 0x6d0) that `00456610` does not reject and that can be severed or explode (flags 0x01 and 0x08)
+/// are marked (`00572fc0`) and made loose pieces (`008b52a0`, or through the task queue, `004537b0`
+/// and `0087b440`, when the thread test `008c7aa0` says so).
 #[allow(clippy::too_many_arguments)]
 pub fn dismember(
     e: &mut Engine,
@@ -916,8 +929,8 @@ pub fn dismember(
     hit: u32,
     actor_value: i32,
     part_index: u32,
-    first_extra: u32,
-    second_extra: u32,
+    source_base: u32,
+    source_category: u32,
     chance: u32,
     limit: u32,
     rolled: u8,
@@ -932,7 +945,7 @@ pub fn dismember(
         } else {
             part_index
         };
-        typed_call!(crate::cell_refs::FAMILY, 0x0057_2fc0, crate::cell_refs::components::tes_object_refr_set_dismembered(e, crate::word_as(actor), crate::word_as(u32::MAX), crate::word_as(first_extra), crate::word_as(second_extra), crate::word_as(part), 0u8); words actor, u32::MAX, first_extra, second_extra, part, 0u32);
+        typed_call!(crate::cell_refs::FAMILY, 0x0057_2fc0, crate::cell_refs::components::tes_object_refr_set_dismembered(e, crate::word_as(actor), crate::word_as(u32::MAX), crate::word_as(source_base), crate::word_as(source_category), crate::word_as(part), 0u8); words actor, u32::MAX, source_base, source_category, part, 0u32);
         return;
     }
     if typed_call!(
@@ -953,7 +966,7 @@ pub fn dismember(
     }
     let mut part_chance: u32 = 0;
     let mut part_flag = false;
-    let mut part_severable = false;
+    let mut part_always_explodes = false;
     let body_parts = body_part_data(e, actor);
     if body_parts != 0 {
         let part = body_part(e, body_parts, part_index);
@@ -966,42 +979,42 @@ pub fn dismember(
                     part_byte_65(e, Ptr::new(part))
                 ));
             }
-            part_severable = part_flag && part_chance as i32 >= 100;
+            part_always_explodes = part_flag && part_chance as i32 >= 100;
         }
     }
     let other_part = hit != 0 && e.mem.u32(hit + 0x10) != part_index;
-    let mut outcome_20: u8 = 0;
-    let mut outcome_40 = u8::from(part_severable);
+    let mut sever: u8 = 0;
+    let mut explode = u8::from(part_always_explodes);
     if hit != 0 {
         if hit_flag(e, hit, 0x40) {
-            outcome_40 = 1;
+            explode = 1;
         } else if hit_flag(e, hit, 0x20) {
-            outcome_20 = 1;
+            sever = 1;
         }
     }
-    if outcome_20 == 0 && outcome_40 == 0 {
+    if sever == 0 && explode == 0 {
         let source = if other_part {
             0
-        } else if first_extra != 0
+        } else if source_base != 0
             && u32::from(typed_call!(
                 crate::dispatch::FAMILY,
                 0x0040_1170,
-                crate::dispatch::form_words::byte_at_4(e, crate::word_as(first_extra))
+                crate::dispatch::form_words::byte_at_4(e, crate::word_as(source_base))
             )) == 0x28
         {
-            first_extra
+            source_base
         } else if hit != 0 && e.mem.u32(hit + 0x30) != 0 {
             e.mem.u32(hit + 0x30)
         } else if hit != 0 && e.mem.u32(hit + 0xc) == 0x2d {
-            e.mem.u32(KIND_2D_SOURCE)
+            e.mem.u32(UNARMED_WEAPON)
         } else {
             0
         };
         let value_owner = if actor == 0 { 0 } else { actor + VALUE_OWNER };
-        (outcome_20, outcome_40) = e.with_stack(8, |e, bytes| {
+        (sever, explode) = e.with_stack(8, |e, bytes| {
             let (first, second) = (bytes.addr(), bytes.addr() + 1);
-            e.mem.set_u8(first, outcome_20);
-            e.mem.set_u8(second, outcome_40);
+            e.mem.set_u8(first, sever);
+            e.mem.set_u8(second, explode);
             engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0064_6e50,
@@ -1020,7 +1033,7 @@ pub fn dismember(
             (e.mem.u8(first), e.mem.u8(second))
         });
     }
-    if outcome_20 == 0 && outcome_40 == 0 {
+    if sever == 0 && explode == 0 {
         return;
     }
     let mut index: i32 = 0;
@@ -1044,15 +1057,15 @@ pub fn dismember(
                     crate::forms::unplaced_members::flag_bit_0(e, crate::word_as(limb))
                 )
             {
-                if outcome_40 != 0
+                if explode != 0
                     && !typed_call!(FAMILY, 0x008b_4360, part_flag_08(e, Ptr::new(part)))
                 {
-                    outcome_40 = 0;
+                    explode = 0;
                 }
                 if typed_call!(FAMILY, 0x008b_5190, part_flag_01(e, Ptr::new(part)))
                     || typed_call!(FAMILY, 0x008b_4360, part_flag_08(e, Ptr::new(part)))
                 {
-                    typed_call!(crate::cell_refs::FAMILY, 0x0057_2fc0, crate::cell_refs::components::tes_object_refr_set_dismembered(e, crate::word_as(actor), crate::word_as(index as u32), crate::word_as(first_extra), crate::word_as(second_extra), index as u32, crate::word_as(u32::from(outcome_40))); words actor, index as u32, first_extra, second_extra, index as u32, u32::from(outcome_40));
+                    typed_call!(crate::cell_refs::FAMILY, 0x0057_2fc0, crate::cell_refs::components::tes_object_refr_set_dismembered(e, crate::word_as(actor), crate::word_as(index as u32), crate::word_as(source_base), crate::word_as(source_category), index as u32, crate::word_as(u32::from(explode))); words actor, index as u32, source_base, source_category, index as u32, u32::from(explode));
                     if !typed_call!(FAMILY, 0x008c_7aa0, actor_update::thread_is_special(e)) {
                         typed_call!(
                             FAMILY,
@@ -1062,7 +1075,7 @@ pub fn dismember(
                                 Ptr::new(actor),
                                 actor_value,
                                 index as u32,
-                                outcome_40,
+                                explode,
                                 u8::from(rolled == 0),
                                 1,
                                 0
@@ -1080,7 +1093,7 @@ pub fn dismember(
                                 crate::word_as(actor),
                                 crate::word_as(actor_value),
                                 index as u32,
-                                crate::word_as(u32::from(outcome_40)),
+                                crate::word_as(u32::from(explode)),
                                 crate::word_as(u32::from(rolled == 0))
                             )
                         );
@@ -1096,13 +1109,20 @@ pub fn dismember(
 }
 
 // Typed from 008b51b0
-/// `Actor::ScriptDismember` (Xbox PDB; `thiscall(actor, second, part index, third)`, `RET 0xc`):
-/// with the actor's 3D (slot 0x1d0), the part of the body part data and its actor value; with a
-/// part, the actor's slot 0x3ac gets that value, twice the value owner's slot-0xc answer and
-/// `third` (the slot-0xc body takes one word, so `third` pushed before it is slot 0x3ac's last).
+/// `Actor::ScriptDismember` (Xbox PDB; `thiscall(actor, source category, part index, attacker)`,
+/// `RET 0xc`): with the actor's 3D (slot 0x1d0), the part of the body part data and its actor
+/// value; with a part, the actor's slot 0x3ac (`DamageActorValue`) gets that value, twice its
+/// current amount (the value owner's slot 0xc) and `attacker` (the slot-0xc body takes one word, so
+/// `attacker` pushed before it is slot 0x3ac's last).
 /// Then `Actor::Dismember` without a hit, for that value (-1 without a part), `part_index`,
-/// `second`, chance 0, limit 1000 and rolled when `part_index` is 0.
-pub fn script_dismember(e: &mut Engine, this: Ptr, second_extra: u32, part_index: u32, third: u32) {
+/// `source_category`, chance 0, limit 1000 and rolled when `part_index` is 0.
+pub fn script_dismember(
+    e: &mut Engine,
+    this: Ptr,
+    source_category: u32,
+    part_index: u32,
+    attacker: u32,
+) {
     let actor = this.addr();
     if e.vcall(actor, 0x1d0, &[]).u32() == 0 {
         return;
@@ -1119,8 +1139,8 @@ pub fn script_dismember(e: &mut Engine, this: Ptr, second_extra: u32, part_index
         let current = e
             .vcall(actor + VALUE_OWNER, 0xc, &args![value as u32])
             .f64();
-        let doubled = x87_quiet_bits(x87_store32(x87_add(current, current)));
-        e.vcall(actor, 0x3ac, &args![value as u32, doubled, third]);
+        let amount = x87_quiet_bits(x87_store32(x87_add(current, current)));
+        e.vcall(actor, 0x3ac, &args![value as u32, amount, attacker]);
     }
     typed_call!(
         FAMILY,
@@ -1132,7 +1152,7 @@ pub fn script_dismember(e: &mut Engine, this: Ptr, second_extra: u32, part_index
             value,
             part_index,
             0,
-            second_extra,
+            source_category,
             0,
             1000,
             u8::from(part_index == 0)

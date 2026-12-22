@@ -1700,8 +1700,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     let value = value - delta;
                     e.mem.set_f32(DEATH_RELOAD_TIMER, value);
                     if (value as f64) < zero {
-                        e.mem
-                            .set_f32(DEATH_RELOAD_TIMER, e.mem.f32(TIMER_RESET));
+                        e.mem.set_f32(DEATH_RELOAD_TIMER, e.mem.f32(TIMER_RESET));
                         let save_manager = e.mem.u32(SAVE_LOAD_MANAGER);
                         if !typed_call!(
                             crate::save::FAMILY,
@@ -1715,11 +1714,9 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         }
                     }
                 } else {
-                    e.mem
-                        .set_f32(DEATH_RELOAD_TIMER, e.mem.f32(TIMER_RESET));
+                    e.mem.set_f32(DEATH_RELOAD_TIMER, e.mem.f32(TIMER_RESET));
                 }
-            } else if e.mem.u32(this.wrapping_add(0x108)) == 2
-                && e.mem.u8(DEATH_MESSAGE_SHOWN) == 0
+            } else if e.mem.u32(this.wrapping_add(0x108)) == 2 && e.mem.u8(DEATH_MESSAGE_SHOWN) == 0
             {
                 e.vcall(this, 0x2a0, &args![]);
                 typed_call!(
@@ -1972,8 +1969,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     0x0085_09f0,
                     crate::save::manager_ops::fn_008509f0(e, crate::word_as(save_manager))
                 ) {
-                    e.mem
-                        .set_f32(DEATH_RELOAD_TIMER, e.mem.f32(TIMER_RESET));
+                    e.mem.set_f32(DEATH_RELOAD_TIMER, e.mem.f32(TIMER_RESET));
                 }
             }
             'activation: {

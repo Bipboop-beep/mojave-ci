@@ -41,7 +41,7 @@
 //! are one double operation rounded once, the exe's result at either precision for the
 //! float-valued operands they get; everything else is moved, compared or quieted.
 
-use super::actor_ammo::setting as setting_value;
+use super::actor_ammo::setting_address;
 use super::actor_magic::runtime_cast;
 use super::actor_melee::havok_world;
 use super::{
@@ -1636,7 +1636,7 @@ pub fn drop_to_temp_change_list(e: &mut Engine, this: Ptr, _unused: u32) {
 pub fn scale_controller(e: &mut Engine, this: Ptr) -> u32 {
     let controller = typed_call!(FAMILY, 0x0093_06d0, char_controller(e, this));
     if controller != 0 {
-        let setting = setting_value(e, CONTROLLER_SCALE_SETTING);
+        let setting = setting_address(e, CONTROLLER_SCALE_SETTING);
         let scale = typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_7400,
@@ -1645,7 +1645,7 @@ pub fn scale_controller(e: &mut Engine, this: Ptr) -> u32 {
         #[allow(clippy::cast_possible_truncation)]
         let mut value = (f64::from(scale) * f64::from(e.mem.f32(setting))) as f32;
         if typed_call!(FAMILY, 0x0093_06b0, state_is_5(e, Ptr::new(controller))) {
-            let setting = setting_value(e, CONTROLLER_STATE_5_SETTING);
+            let setting = setting_address(e, CONTROLLER_STATE_5_SETTING);
             #[allow(clippy::cast_possible_truncation)]
             {
                 value = (f64::from(value) * f64::from(e.mem.f32(setting))) as f32;

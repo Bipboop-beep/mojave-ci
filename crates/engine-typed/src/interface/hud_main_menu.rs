@@ -6671,7 +6671,12 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
                 continue;
             }
             hud_trait(e, marker_tile, 0xfa2, cumulative_height as u32);
-            hud_trait(e, icon_tile, 0xfa2, cumulative_height.wrapping_add(3) as u32);
+            hud_trait(
+                e,
+                icon_tile,
+                0xfa2,
+                cumulative_height.wrapping_add(3) as u32,
+            );
             let scale = typed_call!(
                 crate::dispatch::FAMILY,
                 0x00a0_11b0,
@@ -8967,7 +8972,11 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         .into_ret()
         .u32();
         if grenade != 0
-            && !typed_call!(leaf::FAMILY, 0x0057_6d30, leaf::form_flag_200000(e, grenade))
+            && !typed_call!(
+                leaf::FAMILY,
+                0x0057_6d30,
+                leaf::form_flag_200000(e, grenade)
+            )
             && !typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, grenade))
             && !typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, grenade))
             && typed_call!(

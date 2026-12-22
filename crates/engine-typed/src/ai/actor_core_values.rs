@@ -65,10 +65,10 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
-/// The settings read here: the random idle's byte (`011df7f8`) and the health damage's floor
+/// The settings read here: the random idle's byte (`011df7f8`) and the fatigue damage's floor
 /// (`011d2664`).
 const IDLE_SETTING: u32 = 0x011d_f7f8;
-const DAMAGE_FLOOR_SETTING: u32 = 0x011d_2664;
+const FATIGUE_DAMAGE_FLOOR_SETTING: u32 = 0x011d_2664;
 /// Actor fields: the process (+0x68), the actor value owner (+0xa4), the modifier lists (+0xd0,
 /// +0xe0), the disposition modifier list (+0xfc), the editor location (+0x160, three floats), its z
 /// rotation (+0x16c) and its form (+0x170).
@@ -261,9 +261,10 @@ pub fn base_flags_allow(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 0087f3d0
 /// `Actor::GetEssential` (Xbox PDB; `AL`): the leveled creature's original base (`004216f0` on the
 /// extra data list, asked twice) or the base form; false without one. True while there is a player,
-/// the actor's byte `00566950` is set and the player's weight mode test (`004d1360`) says no (JIP LN
-/// NVSE's teammate seam at `0087f427` answers that test when it is installed and answers);
-/// otherwise the base's component (+0x30) flag test ([`flag_2_set`]) or `008c1b30`.
+/// the actor is a teammate of the player (`00566950`, its byte +0x18d) and hardcore mode
+/// (`004d1360`, the player's +0x7bc) is off (JIP LN NVSE's teammate seam at `0087f427` answers that
+/// test when it is installed and answers); otherwise the base's component (+0x30) flag test
+/// ([`flag_2_set`]) or `008c1b30`.
 pub fn get_essential(e: &mut Engine, this: Ptr) -> bool {
     let actor = this.addr();
     let mut base = base_form(e, actor);
@@ -770,10 +771,10 @@ pub fn clear_disposition_modifiers(e: &mut Engine, this: Ptr) {
     );
 }
 
-/// The words `0064_2a60` takes beside the owner's values, gathered by [`disposition_score`].
+/// The words `00642a60` takes beside the owner's values, gathered by [`disposition_score`].
 struct ScoreWords {
     flags: u32,
-    skill: u32,
+    responsibility: u32,
     reaction: u32,
     hostile: u32,
     other_value: u32,
@@ -815,8 +816,8 @@ fn score_with(
 ) -> i32 {
     let flag_21c = u32::from(e.vcall(actor, 0x21c, &[]).u8());
     let owner = other.wrapping_add(VALUE_OWNER);
-    let owner_value = e.vcall(owner, 8, &args![0x17u32]).u32();
-    let clamped = engine_core::abi::RetVal::into_ret(typed_call!(
+    let other_karma = e.vcall(owner, 8, &args![0x17u32]).u32();
+    let other_charisma = engine_core::abi::RetVal::into_ret(typed_call!(
         crate::forms::FAMILY,
         0x0066_ef20,
         crate::forms::actorvalue::actor_value_owner_get_clamped_actor_value(
@@ -832,9 +833,9 @@ fn score_with(
         crate::forms::unplaced_a_009::calculate_weighted_score(
             e,
             crate::word_as(words.flags),
-            crate::word_as(clamped),
-            crate::word_as(words.skill),
-            crate::word_as(owner_value),
+            crate::word_as(other_charisma),
+            crate::word_as(words.responsibility),
+            crate::word_as(other_karma),
             crate::word_as(words.reaction),
             crate::word_as(outcome),
             crate::word_as(first),
@@ -845,9 +846,9 @@ fn score_with(
         );
         words
             words.flags,
-            clamped,
-            words.skill,
-            owner_value,
+            other_charisma,
+            words.responsibility,
+            other_karma,
             words.reaction,
             outcome,
             first,
@@ -862,18 +863,18 @@ fn score_with(
 /// The actor's disposition score towards `other`, within 0 to 100 (`thiscall(actor, other,
 /// cached)`, `RET 8`): 0 without `other`; 100 when `other`'s base form record is the actor's
 /// target form. `cached` (may be null) holds six words in place of the actor's own: slot 0x37c's
-/// answer, the base form, the target form, the owner reference, the flags word and the skill
-/// word. The first path (the actor's slot 0x218 says no and it has an owner reference or a saved
-/// acquire object (the process's slot 0x52c), or `00608d80` holds) takes an NPC owner or acquire
-/// object as the target form, gives 100 when it is `other`'s, and with a target form and `other`'s
-/// base form scores with the reaction (`0048bf50`, with `other`'s slot 0x218), the relationship
-/// (`008b7fe0`), the hostility (`008a16d0`, the combat byte `00493bb0`, the combat controller's
-/// `0097fa10`) and the target actor's slot 0x464 towards `other` (the player, or the high process
-/// actor `00970a20`), truncated. The second path takes an NPC owner as the target form, gives 100
-/// when it is `other`'s, and with both base forms scores with the reaction (when both slot 0x37c
-/// answers are there), the relationship, `008a16d0` and the actor's own slot 0x464 towards `other`.
-/// The score goes through the entry point 0xe (`005e58f0`, a float in a local), is truncated and
-/// held within 0 to 100.
+/// answer, the base form, the target form, the owner reference, the flags word and the
+/// responsibility word. The first path (the actor's slot 0x218 says no and it has an owner
+/// reference or a saved acquire object (the process's slot 0x52c), or `00608d80` holds) takes an
+/// NPC owner or acquire object as the target form, gives 100 when it is `other`'s, and with a
+/// target form and `other`'s base form scores with the reaction (`0048bf50`, with `other`'s slot
+/// 0x218), the relationship (`008b7fe0`), the hostility (`008a16d0`, the combat byte `00493bb0`,
+/// the combat controller's `0097fa10`) and the target actor's slot 0x464 towards `other` (the
+/// player, or the high process actor `00970a20`), truncated. The second path takes an NPC owner as
+/// the target form, gives 100 when it is `other`'s, and with both base forms scores with the
+/// reaction (when both slot 0x37c answers are there), the relationship, `008a16d0` and the actor's
+/// own slot 0x464 towards `other`. The score goes through the entry point 0xe (`005e58f0`, a float
+/// in a local), is truncated and held within 0 to 100.
 pub fn disposition_score(e: &mut Engine, this: Ptr, other: Ptr, cached: Ptr) -> i32 {
     let actor = this.addr();
     let other = other.addr();
@@ -897,12 +898,12 @@ pub fn disposition_score(e: &mut Engine, this: Ptr, other: Ptr, cached: Ptr) -> 
             other_base = base_form(e, other);
         }
     }
-    let (cached_37c, base, owner_reference, flags, skill);
+    let (cached_37c, base, owner_reference, flags, responsibility);
     if cached != 0 {
         cached_37c = e.mem.u32(cached);
         owner_reference = e.mem.u32(cached.wrapping_add(0xc));
         flags = e.mem.u32(cached.wrapping_add(0x10));
-        skill = e.mem.u32(cached.wrapping_add(0x14));
+        responsibility = e.mem.u32(cached.wrapping_add(0x14));
         target_form = e.mem.u32(cached.wrapping_add(8));
         base = e.mem.u32(cached.wrapping_add(4));
     } else {
@@ -918,7 +919,7 @@ pub fn disposition_score(e: &mut Engine, this: Ptr, other: Ptr, cached: Ptr) -> 
             0x0047_d3d0,
             forms::actor_base_data::base_disposition(e, base.wrapping_add(0x30))
         ));
-        skill = e
+        responsibility = e
             .vcall(actor.wrapping_add(VALUE_OWNER), 8, &args![3u32])
             .u32();
         if e.vcall(actor, 0x218, &[]).bool() {
@@ -1026,7 +1027,7 @@ pub fn disposition_score(e: &mut Engine, this: Ptr, other: Ptr, cached: Ptr) -> 
                 (outcome, first),
                 &ScoreWords {
                     flags,
-                    skill,
+                    responsibility,
                     reaction,
                     hostile,
                     other_value,
@@ -1070,7 +1071,7 @@ pub fn disposition_score(e: &mut Engine, this: Ptr, other: Ptr, cached: Ptr) -> 
                 (outcome, first),
                 &ScoreWords {
                     flags,
-                    skill,
+                    responsibility,
                     reaction,
                     hostile: weapon_drawn,
                     other_value,
@@ -1486,7 +1487,7 @@ fn damage_floor(e: &mut Engine) -> u32 {
     let at = typed_call!(
         game_update::FAMILY,
         0x0040_3e20,
-        game_update::readers::setting_float(e, DAMAGE_FLOOR_SETTING)
+        game_update::readers::setting_float(e, FATIGUE_DAMAGE_FLOOR_SETTING)
     );
     e.mem.u32(at)
 }

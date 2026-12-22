@@ -36,7 +36,7 @@
 use super::actor_core_packages::is_interrupt as is_interrupt_package;
 use super::actor_core_values::form_of as base_form;
 use super::actor_dialogue::allocate;
-use super::actor_dialogue::setting as setting_float_bits;
+use super::actor_dialogue::setting_bits as setting_float_bits;
 use super::actor_dialogue::target_holder as package_target;
 use super::actor_frame::process_of as process_field;
 use super::actor_magic::runtime_cast as cast;

@@ -4282,6 +4282,7 @@ pub fn combat_state_is_cover_location_valid(e: &mut Engine, this: Ptr, cover: u3
 }
 
 // Typed from 009a3830
+/// Whether the words at `left` and `right` are equal.
 pub fn combatstate_get_2(e: &mut Engine, left: Ptr, right: Ptr) -> bool {
     e.mem.u32(left.addr()) == e.mem.u32(right.addr())
 }

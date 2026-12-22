@@ -149,7 +149,7 @@ pub fn temporary_view(e: &mut Engine, player: u32) -> bool {
 }
 
 // Typed from 004d1360
-/// Whether the player's weight mode (+0x7bc) is 1.
+/// Whether hardcore mode is on: the player's +0x7bc is 1.
 pub fn weight_mode_one(e: &mut Engine, player: u32) -> bool {
     e.mem.u32(player.wrapping_add(WEIGHT_MODE)) == 1
 }

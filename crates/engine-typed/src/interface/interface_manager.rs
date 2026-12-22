@@ -1980,11 +1980,7 @@ fn set_cursor_shown(e: &mut Engine, this: Ptr<InterfaceManager>, shown: bool) {
     typed_call!(
         crate::scene::FAMILY,
         0x0045_0f90,
-        crate::scene::trees::set_app_culled(
-            e,
-            crate::word_as(node),
-            crate::word_as(!shown as u32)
-        )
+        crate::scene::trees::set_app_culled(e, crate::word_as(node), crate::word_as(!shown as u32))
     );
     let cursor = e.get(this, InterfaceManager::pCursor);
     tile_set_int(e, cursor, 0xfa3, shown as u32);

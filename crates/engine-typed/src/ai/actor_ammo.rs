@@ -54,7 +54,7 @@ use engine_core::{args, typed_call, Engine};
 const PLAYER: u32 = 0x011d_ea3c;
 /// The exe's 0.0 as a double (`01012060`).
 const ZERO_DOUBLE: u32 = 0x0101_2060;
-/// The actor's process (+0x68) and its float +0x114 (the time the pain timer is measured by).
+/// The actor's float +0x114, which the pain timer is measured against.
 const PAIN_CLOCK: u32 = 0x114;
 /// The process's pain timer (+0x344).
 const PAIN_TIMER: u32 = 0x344;
@@ -85,7 +85,7 @@ fn double_at(e: &Engine, at: u32) -> f64 {
 }
 
 /// The value's address of a float `GameSetting` (`00403e20`).
-pub(super) fn setting(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn setting_address(e: &mut Engine, setting: u32) -> u32 {
     typed_call!(
         game_update::FAMILY,
         0x0040_3e20,
@@ -94,7 +94,7 @@ pub(super) fn setting(e: &mut Engine, setting: u32) -> u32 {
 }
 
 /// The animation's value in `slot`.
-fn slot_value(e: &mut Engine, anim: u32, slot: u32) -> u32 {
+fn current_sequence(e: &mut Engine, anim: u32, slot: u32) -> u32 {
     typed_call!(
         crate::animation::FAMILY,
         0x0049_1040,
@@ -386,7 +386,8 @@ pub fn set_has_been_eaten(e: &mut Engine, this: Ptr, value: u8) {
 /// 0 is left empty. Whether one of the slots cleared held `current` (each slot asked just before its
 /// clear, only when `current` is not 0).
 fn clear_groups(e: &mut Engine, actor: u32, anim: u32, current: u32) -> bool {
-    let held = |e: &mut Engine, slot: u32| current != 0 && slot_value(e, anim, slot) == current;
+    let held =
+        |e: &mut Engine, slot: u32| current != 0 && current_sequence(e, anim, slot) == current;
     let mut found = held(e, 0);
     if slot_group(e, anim, 0) != anim_group(e, actor, 0) {
         clear_group(e, anim, 0);
@@ -402,7 +403,7 @@ fn clear_groups(e: &mut Engine, actor: u32, anim: u32, current: u32) -> bool {
     clear_group(e, anim, 3);
     found |= held(e, 7);
     clear_group(e, anim, 7);
-    if slot_value(e, anim, 0) == 0 {
+    if current_sequence(e, anim, 0) == 0 {
         let group = anim_group(e, actor, 0);
         typed_call!(
             crate::animation::FAMILY,
@@ -584,14 +585,14 @@ pub fn trigger_pain(e: &mut Engine, this: Ptr, start_dialogue: u8, show_effect: 
     let clock = x87_load32(e.mem.u32(actor.wrapping_add(PAIN_CLOCK)));
     if clock < f64::from(timer) {
         let timer = typed_call!(FAMILY, 0x008a_7f60, pain_timer(e, owner));
-        let delay = setting(e, SETTING_PAIN_DELAY);
+        let delay = setting_address(e, SETTING_PAIN_DELAY);
         let limit = x87_sub(f64::from(timer), x87_load32(e.mem.u32(delay)));
         let clock = x87_load32(e.mem.u32(actor.wrapping_add(PAIN_CLOCK)));
         if clock > limit {
             return;
         }
     }
-    let delay = setting(e, SETTING_PAIN_DELAY);
+    let delay = setting_address(e, SETTING_PAIN_DELAY);
     let clock = x87_load32(e.mem.u32(actor.wrapping_add(PAIN_CLOCK)));
     let next = x87_store32(x87_add(clock, x87_m32(e.mem.u32(delay))));
     let next = f32::from_bits(x87_quiet_bits(next));
@@ -604,7 +605,7 @@ pub fn trigger_pain(e: &mut Engine, this: Ptr, start_dialogue: u8, show_effect: 
                 leaf::word_at_8(e, IMAGE_SPACE_STATE)
             ) == 0
         {
-            let strength = setting(e, SETTING_HIT_EFFECT);
+            let strength = setting_address(e, SETTING_HIT_EFFECT);
             let strength = x87_quiet_bits(e.mem.u32(strength));
             let modifier = e.call(0x005d_2860, &[]).u32();
             engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -629,16 +630,16 @@ pub fn trigger_pain(e: &mut Engine, this: Ptr, start_dialogue: u8, show_effect: 
                 0x0087_7720,
                 game_update::readers::controls(e, devices)
             );
-            let scale = setting(e, SETTING_RUMBLE_DURATION);
+            let scale = setting_address(e, SETTING_RUMBLE_DURATION);
             let product = x87_mul(x87_load32(e.mem.u32(scale)), double_at(e, DURATION_SCALE));
             let duration = crt::low_word(typed_call!(
                 crt::FAMILY,
                 0x00ec_62c0,
                 crt::math::ftol2_sse(e, product)
             ));
-            let high = setting(e, SETTING_RUMBLE_STRENGTH);
+            let high = setting_address(e, SETTING_RUMBLE_STRENGTH);
             let high = x87_quiet_bits(e.mem.u32(high));
-            let low = setting(e, SETTING_RUMBLE_STRENGTH);
+            let low = setting_address(e, SETTING_RUMBLE_STRENGTH);
             let low = x87_quiet_bits(e.mem.u32(low));
             engine_core::typed_call!(
                 crate::bs_core::FAMILY,
@@ -722,18 +723,19 @@ pub fn is_close_to_ground(e: &mut Engine, this: Ptr, limit: f32) -> bool {
 // ---- The ammunition ----------------------------------------------------------------------------
 
 // Typed from 008a8420
-/// The reload of the actor's weapon with `weapon`'s ammunition (`thiscall(actor, weapon, mode,
-/// flag)`, `RET 0xc`, `AL`): true at once without a weapon; the ammunition is the weapon's
-/// current one (`00525980`), or the form itself for the form types 10, 11 and 13 (`00446390`),
-/// false without one. The actor's inventory item of it (`004bf220`, `004d0650`) gives the count;
-/// without the process's ammunition item change (its slot 0x14c) and with the item, one is made
-/// (`operator new(0xc)`, `004bc550` with the item's form and the count) and given to the process's
-/// slot 0x168. `mode` 2 plays the reload group when the clip is neither full nor at the count;
-/// `mode` above 0 tells the combat controller (`0097f7a0`). With a count, the item and the item
-/// change, the clip count is set (`006ecd40`): the count, or the clip's rounds when the actor does
-/// not use ammunition (`ShouldUseAmmo`, by address, marked at `0x8A86B0` for JIP LN's RemoveAmmo,
-/// then `004c0bf0`) or the rounds are fewer; `mode` 1 then starts the group (or keeps it,
-/// [`set_word_122`]), and the answer is true. The item is released (`004459e0`) either way.
+/// The reload of the actor's weapon with `weapon`'s ammunition
+/// (`thiscall(actor, weapon, mode, flag)`, `RET 0xc`, `AL`): true at once without a weapon; the
+/// ammunition is the weapon's current one (`00525980`), or the form itself for the weapon types 10,
+/// 11 and 13 (its byte +0xf4, `00446390`: thrown and placed weapons), false without one. The
+/// actor's inventory item of it (`004bf220`, `004d0650`) gives the count; without the process's
+/// ammunition item change (its slot 0x14c) and with the item, one is made (`operator new(0xc)`,
+/// `004bc550` with the item's form and the count) and given to the process's slot 0x168. `mode` 2
+/// plays the reload group when the clip is neither full nor at the count; `mode` above 0 tells the
+/// combat controller (`0097f7a0`). With a count, the item and the item change, the clip count is
+/// set (`006ecd40`): the count, or the clip's rounds when the actor does not use ammunition
+/// (`ShouldUseAmmo`, by address, marked at `0x8A86B0` for JIP LN's RemoveAmmo, then `004c0bf0`) or
+/// the rounds are fewer; `mode` 1 then starts the group (or keeps it, [`set_word_122`]), and the
+/// answer is true. The item is released (`004459e0`) either way.
 pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bool {
     let actor = this.addr();
     if weapon == 0 {
@@ -760,7 +762,7 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
     if ammo == 0 {
         return false;
     }
-    let act = e.vcall(actor, 0x1e4, &[]).u32();
+    let anim = e.vcall(actor, 0x1e4, &[]).u32();
     let changes = engine_core::typed_call!(
         crate::forms::FAMILY,
         0x004b_f220,
@@ -785,12 +787,12 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
         0
     };
     let process = process_of(e, actor);
-    let mut change = e.vcall(process, 0x14c, &[]).u32();
+    let mut ammo_change = e.vcall(process, 0x14c, &[]).u32();
     let process = process_of(e, actor);
-    let held = e.vcall(process, 0x148, &[]).u32();
-    if change == 0 && item != 0 {
+    let weapon_change = e.vcall(process, 0x148, &[]).u32();
+    if ammo_change == 0 && item != 0 {
         let block = typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 0xc)).addr();
-        change = if block != 0 {
+        ammo_change = if block != 0 {
             let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
             engine_core::typed_call!(
                 crate::forms::FAMILY,
@@ -807,11 +809,11 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
             0
         };
         let process = process_of(e, actor);
-        e.vcall(process, 0x168, &args![change]);
+        e.vcall(process, 0x168, &args![ammo_change]);
     }
-    if mode == 2 && change != 0 {
-        let modifier = if held != 0 {
-            e.call(HAS_MOD, &args![held, 2u32]).u8()
+    if mode == 2 && ammo_change != 0 {
+        let modifier = if weapon_change != 0 {
+            e.call(HAS_MOD, &args![weapon_change, 2u32]).u8()
         } else {
             0
         };
@@ -825,8 +827,8 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
             )
         ))
         .u32();
-        if rounds != typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, change))
-            && count != typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, change))
+        if rounds != typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, ammo_change))
+            && count != typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, ammo_change))
         {
             let group_id = engine_core::abi::RetVal::into_ret(typed_call!(
                 crate::forms::FAMILY,
@@ -845,14 +847,14 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
                     0x0049_4740,
                     crate::animation::anim_object::play_group(
                         e,
-                        crate::word_as(act),
+                        crate::word_as(anim),
                         crate::word_as(u32::from(group)),
                         crate::word_as(1u32),
                         crate::word_as(u32::MAX),
                         crate::word_as(u32::MAX)
                     )
                 );
-                let sequence = slot_value(e, act, 4);
+                let sequence = current_sequence(e, anim, 4);
                 typed_call!(
                     FAMILY,
                     0x008a_73e0,
@@ -875,7 +877,7 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
                 ); words controller, weapon, u32::from(mode == 2));
         }
     }
-    let reloaded = count != 0 && item != 0 && change != 0;
+    let reloaded = count != 0 && item != 0 && ammo_change != 0;
     if reloaded {
         let mark = e.mark_caller(Hook::RemoveAmmo, 0x008a_86b0);
         let should = e.call(SHOULD_USE_AMMO, &args![actor, weapon]).bool();
@@ -915,7 +917,7 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
             0x006e_cd40,
             super::fields::combatprocedureattackmelee_write_u32_at_4(
                 e,
-                crate::word_as(change),
+                crate::word_as(ammo_change),
                 crate::word_as(count)
             )
         );
@@ -953,7 +955,7 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
                         0x0049_94f0,
                         crate::animation::clear::blend_out(
                             e,
-                            crate::word_as(act),
+                            crate::word_as(anim),
                             crate::word_as(5u32),
                             0u8
                         )
@@ -963,7 +965,7 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
                         0x0049_94f0,
                         crate::animation::clear::blend_out(
                             e,
-                            crate::word_as(act),
+                            crate::word_as(anim),
                             crate::word_as(6u32),
                             0u8
                         )
@@ -973,21 +975,21 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
                         0x0049_4740,
                         crate::animation::anim_object::play_group(
                             e,
-                            crate::word_as(act),
+                            crate::word_as(anim),
                             crate::word_as(u32::from(group)),
                             crate::word_as(1u32),
                             crate::word_as(u32::MAX),
                             crate::word_as(u32::MAX)
                         )
                     );
-                    let sequence = slot_value(e, act, 4);
+                    let sequence = current_sequence(e, anim, 4);
                     typed_call!(
                         FAMILY,
                         0x008a_73e0,
                         actor_packages::set_anim_action(e, Ptr::new(actor), 9, sequence)
                     );
                 } else {
-                    typed_call!(FAMILY, 0x008a_8820, set_word_122(e, Ptr::new(act), group));
+                    typed_call!(FAMILY, 0x008a_8820, set_word_122(e, Ptr::new(anim), group));
                 }
             }
         }
@@ -1038,17 +1040,17 @@ pub fn clip_count(e: &mut Engine, this: Ptr) -> u32 {
 pub fn ammo_clip_percent(e: &mut Engine, this: Ptr) -> f32 {
     let actor = this.addr();
     let process = process_of(e, actor);
-    let change = e.vcall(process, 0x14c, &[]).u32();
-    if change == 0 {
+    let ammo_change = e.vcall(process, 0x14c, &[]).u32();
+    if ammo_change == 0 {
         return 1.0;
     }
     let process = process_of(e, actor);
-    let held = e.vcall(process, 0x148, &[]).u32();
-    if held == 0 {
+    let weapon_change = e.vcall(process, 0x148, &[]).u32();
+    if weapon_change == 0 {
         return 1.0;
     }
-    let weapon = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, held));
-    let modifier = e.call(HAS_MOD, &args![held, 2u32]).u8();
+    let weapon = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, weapon_change));
+    let modifier = e.call(HAS_MOD, &args![weapon_change, 2u32]).u8();
     let rounds = engine_core::typed_call!(
         crate::forms::FAMILY,
         0x004f_e160,
@@ -1059,7 +1061,7 @@ pub fn ammo_clip_percent(e: &mut Engine, this: Ptr) -> f32 {
         )
     );
     let clip = x87_store32(f64::from(rounds));
-    let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, change)) as i32;
+    let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, ammo_change)) as i32;
     let count = x87_store32(f64::from(count));
     if x87_load32(clip) == double_at(e, ZERO_DOUBLE) {
         return 1.0;
@@ -1079,7 +1081,8 @@ pub fn ammo_clip_percent(e: &mut Engine, this: Ptr) -> f32 {
 /// form, its biped models are released (`004ab5b0`: the player's two, `00950b00`, or the actor's
 /// slot 0x1e8) and the process drops the weapon (slot 0x160, the weapon-out state set to 0). Still
 /// with nothing left the ammunition is unequipped (`0088c790`), the combat controller told
-/// (`0097f6d0`) and, with the process's forced update byte, the follower barks (`008d5cb0`, 7).
+/// (`0097f6d0`) and, for a teammate of the player (its byte +0x18d, `00566950`), the follower barks
+/// (`008d5cb0`, 7).
 /// Returns the count left.
 pub fn use_ammo(e: &mut Engine, this: Ptr, amount: u32) -> u32 {
     let actor = this.addr();
@@ -1093,12 +1096,12 @@ pub fn use_ammo(e: &mut Engine, this: Ptr, amount: u32) -> u32 {
     if process_of(e, actor) == 0 || slot(e, 0x148) == 0 || slot(e, 0x14c) == 0 {
         return 0;
     }
-    let change = slot(e, 0x14c);
-    let mut left = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, change));
-    let held = slot(e, 0x148);
-    let weapon = form_of(e, held);
-    let change = slot(e, 0x14c);
-    let ammo = form_of(e, change);
+    let ammo_change = slot(e, 0x14c);
+    let mut left = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, ammo_change));
+    let weapon_change = slot(e, 0x148);
+    let weapon = form_of(e, weapon_change);
+    let ammo_change = slot(e, 0x14c);
+    let ammo = form_of(e, ammo_change);
     let mut used = if amount == u32::MAX {
         let process = process_of(e, actor);
         u32::from(e.vcall(process, 0x440, &[]).u8())
@@ -1115,19 +1118,19 @@ pub fn use_ammo(e: &mut Engine, this: Ptr, amount: u32) -> u32 {
     }
     used = used.min(left);
     left -= used;
-    let change = slot(e, 0x14c);
+    let ammo_change = slot(e, 0x14c);
     typed_call!(
         FAMILY,
         0x006e_cd40,
         super::fields::combatprocedureattackmelee_write_u32_at_4(
             e,
-            crate::word_as(change),
+            crate::word_as(ammo_change),
             crate::word_as(left)
         )
     );
     if e.call(SHOULD_USE_AMMO, &args![actor, weapon]).bool() {
-        let change = slot(e, 0x14c);
-        let form = form_of(e, change);
+        let ammo_change = slot(e, 0x14c);
+        let form = form_of(e, ammo_change);
         e.vcall(
             actor,
             0x17c,
@@ -1147,23 +1150,23 @@ pub fn use_ammo(e: &mut Engine, this: Ptr, amount: u32) -> u32 {
                 )
             );
         }
-        let mut regenerated = false;
+        let mut refilled = false;
         if slot(e, 0x148) != 0 {
-            let held = slot(e, 0x148);
-            let modifier = e.call(HAS_MOD, &args![held, 6u32]).u8();
-            let held = slot(e, 0x148);
-            let form = form_of(e, held);
+            let weapon_change = slot(e, 0x148);
+            let modifier = e.call(HAS_MOD, &args![weapon_change, 6u32]).u8();
+            let weapon_change = slot(e, 0x148);
+            let form = form_of(e, weapon_change);
             let rate = typed_call!(crate::interface::FAMILY, 0x0070_9430, crate::interface::control::tes_object_weap_get_ammo_regen_rate(e, crate::word_as(form), crate::word_as(u32::from(modifier))); words form, u32::from(modifier));
             if rate <= double_at(e, ZERO_DOUBLE) {
-                let held = slot(e, 0x148);
-                let modifier = e.call(HAS_MOD, &args![held, 2u32]).u8();
+                let weapon_change = slot(e, 0x148);
+                let modifier = e.call(HAS_MOD, &args![weapon_change, 2u32]).u8();
                 let drawn = typed_call!(
                     FAMILY,
                     0x008a_16d0,
                     actor_p3::actor_is_weapon_drawn(e, Ptr::new(actor))
                 );
-                let held = slot(e, 0x148);
-                let form = form_of(e, held);
+                let weapon_change = slot(e, 0x148);
+                let form = form_of(e, weapon_change);
                 if e.vcall(
                     actor,
                     0x3ec,
@@ -1171,17 +1174,17 @@ pub fn use_ammo(e: &mut Engine, this: Ptr, amount: u32) -> u32 {
                 )
                 .bool()
                 {
-                    let change = slot(e, 0x14c);
-                    left = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, change));
-                    regenerated = true;
+                    let ammo_change = slot(e, 0x14c);
+                    left = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, ammo_change));
+                    refilled = true;
                 }
             }
         }
-        if !regenerated && slot(e, 0x148) != 0 && slot(e, 0x14c) != 0 {
-            let held = slot(e, 0x148);
-            let weapon_form = form_of(e, held);
-            let change = slot(e, 0x14c);
-            if weapon_form == form_of(e, change) {
+        if !refilled && slot(e, 0x148) != 0 && slot(e, 0x14c) != 0 {
+            let weapon_change = slot(e, 0x148);
+            let weapon_form = form_of(e, weapon_change);
+            let ammo_change = slot(e, 0x14c);
+            if weapon_form == form_of(e, ammo_change) {
                 if actor == e.mem.u32(PLAYER) {
                     for which in [1u32, 0] {
                         let player = e.mem.u32(PLAYER);

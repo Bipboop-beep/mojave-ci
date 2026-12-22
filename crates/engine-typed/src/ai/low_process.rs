@@ -1759,7 +1759,9 @@ pub fn process_patrol_start_travel_to_next_ref(e: &mut Engine, this: Ptr, actor:
         let mut radius = to_float(e.call(GET_DEFAULT_TARGET_RADIUS, &[]).f64());
         let package = running_package(e, process);
         if package != 0 {
-            let package_radius = e.call(PACKAGE_LOCATION_RADIUS, &args![package, actor]).u32();
+            let package_radius = e
+                .call(PACKAGE_LOCATION_RADIUS, &args![package, actor])
+                .u32();
             let package_radius = to_float(f64::from(package_radius));
             radius = typed_call!(
                 draw_f::FAMILY,
@@ -2406,7 +2408,9 @@ pub fn process_sandbox(e: &mut Engine, this: Ptr, actor: Ptr) {
         return;
     }
     let package = running_package(e, process);
-    let count = e.call(PACKAGE_LOCATION_RADIUS, &args![package, actor]).u32();
+    let count = e
+        .call(PACKAGE_LOCATION_RADIUS, &args![package, actor])
+        .u32();
     let time = x87_store32(f64::from(count));
     let least = x87_quiet_bits(e.mem.u32(SANDBOX_LEAST_TIME));
     let time = typed_call!(
@@ -6052,7 +6056,9 @@ pub fn process_guard_start_travel_to_location(e: &mut Engine, this: Ptr, actor: 
             reference = target_slot(e, process);
         }
         let radius = if location != 0 {
-            let count = e.call(PACKAGE_LOCATION_RADIUS, &args![running, actor]).u32();
+            let count = e
+                .call(PACKAGE_LOCATION_RADIUS, &args![running, actor])
+                .u32();
             x87_store32(f64::from(count))
         } else if target != 0 {
             x87_store32(f64::from(e.mem.i32(target.wrapping_add(8))))

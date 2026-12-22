@@ -1205,6 +1205,7 @@ pub fn highprocess_destruct(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 009058e0
+/// Constructs the idle form array with `size` entries.
 pub fn highprocess_destruct_2(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     const IDLE_FORM_ARRAY_VTABLE: u32 = 0x0108_8450;
     e.mem.set_u32(this.addr(), IDLE_FORM_ARRAY_VTABLE);
@@ -4293,7 +4294,7 @@ pub fn combatplanner_construct(
     engine_core::typed_call!(
         super::FAMILY,
         0x0099_5760,
-        super::fields::combatplanner_set_minus_one(e, crate::word_as(this.byte_add(FIELD_C)))
+        super::fields::combatplanner_install_vtable(e, crate::word_as(this.byte_add(FIELD_C)))
     );
     this
 }

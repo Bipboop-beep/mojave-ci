@@ -570,7 +570,10 @@ pub fn fn_004e1650(e: &mut Engine, this: Ptr) -> Ptr {
     let value = typed_call!(
         crate::multibound::FAMILY,
         0x0043_d4d0,
-        crate::multibound::getters::setting_value(e, crate::word_as(SETTING_MAX_EXTERIOR_REFLECTIONS))
+        crate::multibound::getters::setting_value(
+            e,
+            crate::word_as(SETTING_MAX_EXTERIOR_REFLECTIONS)
+        )
     )
     .into_ret()
     .u32();
@@ -579,7 +582,10 @@ pub fn fn_004e1650(e: &mut Engine, this: Ptr) -> Ptr {
     let value = typed_call!(
         crate::multibound::FAMILY,
         0x0043_d4d0,
-        crate::multibound::getters::setting_value(e, crate::word_as(SETTING_MAX_INTERIOR_REFLECTIONS))
+        crate::multibound::getters::setting_value(
+            e,
+            crate::word_as(SETTING_MAX_INTERIOR_REFLECTIONS)
+        )
     )
     .into_ret()
     .u32();

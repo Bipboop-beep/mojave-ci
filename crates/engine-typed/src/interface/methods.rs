@@ -1633,6 +1633,8 @@ pub fn racesexmenu_destruct(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 007b3fa0
+/// Frees `this` with bit 0 of `flags`: the deleting destructor of the classes that have nothing to
+/// destroy.
 pub fn racesexmenu_destruct_2(e: &mut Engine, this: u32, flags: u32) -> u32 {
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

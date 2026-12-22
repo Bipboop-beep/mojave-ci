@@ -335,7 +335,7 @@ struct Follow {
 
     swim_flag: bool,
 
-    actor_slot_value: u32,
+    combat_controller: u32,
 
     position: u32,
 
@@ -360,10 +360,9 @@ const ACQUIRE_FORM: u32 = 0x4;
 const ACQUIRE_KIND: u32 = 0x18;
 const ACQUIRE_REFERENCE: u32 = 0x0;
 const ACQUIRE_TAKEN: u32 = 0xc;
-const ACTIONS_ACTOR_SLOT_0X22C: u32 = 0x22c;
 const ACTIONS_ACTOR_SLOT_0X304: u32 = 0x304;
 const ACTIONS_ACTOR_SLOT_0X400: u32 = 0x400;
-const ACTIONS_ACTOR_SLOT_0X448: u32 = 0x448;
+const ACTOR_SLOT_IS_TRESPASSING: u32 = 0x448;
 const ACTIONS_ACTOR_SLOT_0X48: u32 = 0x48;
 const ACTIONS_CALENDAR: u32 = 0x011d_e7b8;
 const ACTIONS_DEGREES_TO_RADIANS: u32 = 0x0102_3128;
@@ -388,17 +387,13 @@ const ACTOR_SET_MOVE_MODE: u32 = 0x008b_39f0;
 const ACTOR_SET_PATHFINDING_GOAL_WITH_HEADING: u32 = 0x008b_3750;
 const ACTOR_SLOT_0X16C: u32 = 0x16c;
 const ACTOR_SLOT_0X17C: u32 = 0x17c;
-const ACTOR_SLOT_0X214: u32 = 0x214;
-const ACTOR_SLOT_0X218: u32 = 0x218;
-const ACTOR_SLOT_0X21C: u32 = 0x21c;
-const ACTOR_SLOT_0X22C: u32 = 0x22c;
+const ACTOR_SLOT_IS_DEAD: u32 = 0x22c;
 const ACTOR_SLOT_0X288: u32 = 0x288;
 const ACTOR_SLOT_0X28C: u32 = 0x28c;
 const ACTOR_SLOT_0X2A8: u32 = 0x2a8;
 const ACTOR_SLOT_0X2BC: u32 = 0x2bc;
 const ACTOR_SLOT_0X2C4: u32 = 0x2c4;
 const ACTOR_SLOT_0X2C8: u32 = 0x2c8;
-const ACTOR_SLOT_0X2E8: u32 = 0x2e8;
 const ACTOR_SLOT_0X304: u32 = 0x304;
 const ACTOR_SLOT_0X358: u32 = 0x358;
 const ACTOR_SLOT_0X390: u32 = 0x390;
@@ -408,11 +403,9 @@ const ACTOR_SLOT_0X3D0: u32 = 0x3d0;
 const ACTOR_SLOT_0X400: u32 = 0x400;
 const ACTOR_SLOT_0X410: u32 = 0x410;
 const ACTOR_SLOT_0X418: u32 = 0x418;
-const ACTOR_SLOT_0X428: u32 = 0x428;
-const ACTOR_SLOT_0X428_WORD: u32 = 0x428;
-const ACTOR_SLOT_0X42C_WORD: u32 = 0x42c;
+const ACTOR_SLOT_COMBAT_CONTROLLER: u32 = 0x428;
+const ACTOR_SLOT_COMBAT_TARGET: u32 = 0x42c;
 const ACTOR_SLOT_0X434: u32 = 0x434;
-const ACTOR_SLOT_0X448: u32 = 0x448;
 const ACTOR_SLOT_0X48: u32 = 0x48;
 const ACTOR_SLOT_ADD_PACKAGE: u32 = 0x2f4;
 const ACTOR_SLOT_ANIMATION: u32 = 0x1e4;
@@ -420,24 +413,23 @@ const ACTOR_SLOT_CAN_SEE_POSITION: u32 = 0x2cc;
 const ACTOR_SLOT_COMBAT_CONTROLLER_ATTACK: u32 = 0x424;
 const ACTOR_SLOT_GET_ANIMATION: u32 = 0x1e4;
 const ACTOR_SLOT_GET_HEADING: u32 = 0x2bc;
-const ACTOR_SLOT_GET_LAST_SPEAKING_EMOTION: u32 = 0x2e8;
 const ACTOR_SLOT_GET_POINT: u32 = 0x16c;
 const ACTOR_SLOT_GROUP: u32 = 0x3f8;
 const ACTOR_SLOT_IS_ACTOR: u32 = 0x100;
-const ACTOR_SLOT_IS_CREATURE: u32 = 0x218;
+const ACTOR_SLOT_IS_CHARACTER: u32 = 0x218;
 const ACTOR_SLOT_IS_DYING: u32 = 0x2e8;
-const ACTOR_SLOT_IS_EXPLOSION: u32 = 0x21c;
+const ACTOR_SLOT_IS_CREATURE: u32 = 0x21c;
 const ACTOR_SLOT_IS_MOBILE_OBJECT: u32 = 0xfc;
 const ACTOR_SLOT_NODE: u32 = 0x1d0;
 const ACTOR_SLOT_NODE_FOR_FOLLOW: u32 = 0x1d0;
-const ACTOR_SLOT_PAUSED_A: u32 = 0x230;
+const ACTOR_SLOT_IS_KNOCKED: u32 = 0x230;
 const ACTOR_SLOT_POSITION: u32 = 0x1f4;
 const ACTOR_SLOT_RUN_SPEED: u32 = 0x45c;
 const ACTOR_SLOT_SET_ANGLE_Z: u32 = 0x2c4;
 const ACTOR_SLOT_SET_LOOK_POINT: u32 = 0x2a8;
 const ACTOR_SLOT_SET_PACKAGE: u32 = 0x27c;
 const ACTOR_SLOT_SET_PACKAGE_DAY: u32 = 0x28c;
-const ACTOR_SLOT_STATE: u32 = 0x214;
+const ACTOR_SLOT_GET_SIT_SLEEP_STATE: u32 = 0x214;
 const ACTOR_SLOT_WALK_SPEED: u32 = 0x458;
 const ACTOR_UNKNOWN_BYTE_20C: u32 = 0x20c;
 const ACTOR_VALUE_INTERFACE: u32 = 0xa4;
@@ -567,7 +559,6 @@ const FLEE_REQUEST_SECOND_FLOAT: u32 = 0x0101_3dc0;
 const FLEE_REQUEST_SIZE: u32 = 0xbc;
 const FLEE_TIMER_HIGH_SETTING: u32 = 0x011c_d18c;
 const FLEE_TIMER_LOW_SETTING: u32 = 0x011c_d008;
-const FLEE_TIME_FACTOR: u32 = 0x0101_a6b0;
 const FLEE_TIME_LIMIT: u32 = 0x0102_0998;
 const FOLLOWER_SLOT_STOP_WAIT: u32 = 0x2b8;
 const FOLLOWER_SLOT_UPDATE: u32 = 0x25c;
@@ -602,7 +593,7 @@ const HEAD_TRACKING_TARGET_FLAGS: u32 = 0x410;
 const HEAD_TRACK_TIMER: u32 = 0x418;
 const HIGH_PROCESS_VTABLE_ADDRESS: u32 = 0x0108_7864;
 const IDENTITY_MATRIX: u32 = 0x011a_9448;
-const IDLE_TALK_DISTANCE_FOLLOWER_SETTING: u32 = 0x011c_d75c;
+const IDLE_TALK_DISTANCE_INTERIOR_SETTING: u32 = 0x011c_d75c;
 const IDLE_TALK_DISTANCE_SETTING: u32 = 0x011c_d92c;
 const INTERIOR_SEARCH_RADIUS: u32 = 0x0101_6970;
 const KEY_FORM_GLOBAL: u32 = 0x011c_a268;
@@ -686,7 +677,6 @@ const NO_LIMIT_FLOAT: u32 = 0x0101_2054;
 const NO_TARGET_FLOAT: u32 = 0x0101_2054;
 const NPC_FORM_EQUIP: u32 = 0x0060_47c0;
 const ONE_DOUBLE: u32 = 0x0101_2070;
-const ONE_HOUR_BACK: u32 = 0x0101_2070;
 const PACKAGE_ACQUIRE_RADIUS: u32 = 0x0067_28a0;
 const PACKAGE_DIALOGUE_DO_NOT_CONTROL_TARGET: u32 = 0x0067_27b0;
 const PACKAGE_DIALOGUE_NO_HEADTRACK: u32 = 0x0067_2800;
@@ -703,7 +693,6 @@ const PACKAGE_SLOT_FIND_SECOND_LOCATION: u32 = 0x140;
 const PACKAGE_SLOT_TEST_0X13C: u32 = 0x13c;
 const PACKAGE_SLOT_TEST_0X140: u32 = 0x140;
 const PACKAGE_SLOT_TEST_0X144: u32 = 0x144;
-const PACKAGE_SLOT_TEST_0X22C: u32 = 0x22c;
 const PATHING_LOCATION_BEST_NAV_MESH: u32 = 0x006d_d540;
 const PATHING_LOCATION_FROM_ACTOR: u32 = 0x006d_cd70;
 const PATHING_LOCATION_FROM_TWO: u32 = 0x006d_ce10;
@@ -720,8 +709,6 @@ const PHANTOM_X_FACTOR: u32 = 0x0101_1588;
 const PHANTOM_Y_FACTOR: u32 = 0x0101_8c00;
 const PI_DOUBLE: u32 = 0x0101_ff40;
 const PLAYER: u32 = 0x011d_ea3c;
-const PLAYER_ACTOR_LIMIT_SETTING: u32 = 0x011c_dad0;
-const PLAYER_LEVEL_SETTING: u32 = 0x011c_dad0;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const PROCEDURE_TABLE: u32 = 0x011a_3ff0;
 const PROCEDURE_TYPE_FIELD: u32 = 0x18;
@@ -759,7 +746,7 @@ const PROCESS_SAVED_ACQUIRE_OBJECT: u32 = 0x68;
 const PROCESS_SHOTS_FIRED: u32 = 0x2c0;
 const PROCESS_SHOTS_TO_FIRE: u32 = 0x2c2;
 const PROCESS_SHOULD_RUN_COMBAT_DETECTION: u32 = 0x008f_fd10;
-const PROCESS_SLOT_0X130: u32 = 0x130;
+const FORM_SLOT_GET_NAME: u32 = 0x130;
 const PROCESS_SLOT_0X848: u32 = 0x848;
 const PROCESS_SLOT_ACTOR_PACKAGE_ITEM: u32 = 0x278;
 const PROCESS_SLOT_ADD_TO_PROCEDURE_INDEX: u32 = 0x288;
@@ -830,7 +817,7 @@ const RADIATION_CAP_SETTING: u32 = 0x011d_0db0;
 const RADIATION_RATE_SETTING: u32 = 0x011d_0f18;
 const RADIATION_SCALE_SETTING: u32 = 0x011d_1314;
 const RADIUS_CELL_FLAG: u32 = 0x0101_7868;
-const RADIUS_FLAG_SET: u32 = 0x0101_7b78;
+const TEN_FLOAT: u32 = 0x0101_7b78;
 const RANDOM_INT_IN_RANGE: u32 = 0x0094_4460;
 const REACT_DISTANCE_SETTING: u32 = 0x011c_dfe4;
 const REFERENCE_GET_CLOSEST_FREE_MARKER: u32 = 0x0056_86b0;
@@ -927,7 +914,6 @@ const SLOT_ACQUIRE_FOR_TARGET: u32 = 0x7d0;
 const SLOT_ACTOR_0X204: u32 = 0x204;
 const SLOT_ADD_POST_ANIMATION_ACTION: u32 = 0x614;
 const SLOT_ADD_TO_PROCEDURE_INDEX_RUNNING: u32 = 0x288;
-const SLOT_AMBUSH_LARGE_RADIUS: u32 = 0x84c;
 const SLOT_ASK_GREETING: u32 = 0x30c;
 const SLOT_ATTACK_CALLBACK: u32 = 0x448;
 const SLOT_CALCULATE_MOVE_MODE: u32 = 0x34c;
@@ -981,7 +967,7 @@ const SLOT_GET_FURNITURE_MARKER: u32 = 0x4d4;
 const SLOT_GET_GENERIC_LOCATION: u32 = 0x514;
 const SLOT_GET_GREETING_TIMER: u32 = 0x4b0;
 const SLOT_GET_IDLE_TIMER: u32 = 0x334;
-const SLOT_GET_INSTANCE_DATA_RUNNING_FOR_DETECTION: u32 = 0x274;
+const ACTOR_SLOT_IS_IN_COMBAT: u32 = 0x274;
 const SLOT_GET_INSTANCE_DATA_THAT_IS_RUNNING: u32 = 0x274;
 const SLOT_GET_LINE_SIGHT_ON_ACTOR: u32 = 0x2cc;
 const SLOT_GET_LIP_QUEUED: u32 = 0x150;
@@ -1077,7 +1063,7 @@ const SURFACE_HEIGHT_OFFSET: u32 = 0x0101_81e8;
 const TAKE_BACK_DISTANCE: u32 = 0x0101_7b70;
 const TAKE_BACK_TIMER_SETTING: u32 = 0x011c_dc8c;
 const TALKED_TO_CLEAR_SETTING: u32 = 0x011c_dcd8;
-const TALK_CHANCE_FOLLOWER_SETTING: u32 = 0x011c_d02c;
+const TALK_CHANCE_INTERIOR_SETTING: u32 = 0x011c_d02c;
 const TALK_CHANCE_SETTING: u32 = 0x011c_dc04;
 const TARGET: u32 = 0x40;
 const TEMP_WHO_DETECTS_ME_LIST: u32 = 0x26c;
@@ -1097,7 +1083,7 @@ const WANDERING_FORMAT: u32 = 0x0108_8220;
 const WANDER_ARRIVED_DISTANCE: u32 = 0x0102_0998;
 const WANDER_DELAY_LIMIT: u32 = 0x0102_0758;
 const WANDER_EXTRA_DISTANCE: u32 = 0x0104_84f0;
-const WANDER_FAR_DISTANCE: u32 = 0x0101_e2c0;
+const FIFTY_DOUBLE: u32 = 0x0101_e2c0;
 const WANDER_GOAL_RADIUS: u32 = 0x0101_b268;
 const WANDER_GOAL_RADIUS_FAR: u32 = 0x0101_6410;
 const WANDER_LIMIT_FLOAT: u32 = 0x0101_e340;
@@ -1124,7 +1110,7 @@ fn acquire_by_object_type(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, pa
                 && engine_core::typed_call!(crate::forms::FAMILY, 0x0067_2f20, crate::forms::package::search_location(e, crate::word_as(package))) == 0
             {
                 e.vcall(process, SLOT_SET_TARGET, &args![0u32]);
-                travel_add_procedure(e, process, a);
+                advance_procedure(e, process, a);
                 return;
             }
         }
@@ -1150,7 +1136,7 @@ fn acquire_by_object_type(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, pa
     match object_type {
         1 | 5 | 6 | 10 | 0xb | 0xe | 0xf | 0x15 | 0x18 => {
             e.mem.set_u32(process + PROCESS_USE_ITEM, object_type);
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
         }
         8 => {
             let mut special_form = 0u32;
@@ -1170,7 +1156,7 @@ fn acquire_by_object_type(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, pa
                     )
                 )
             {
-                travel_add_procedure(e, process, a);
+                advance_procedure(e, process, a);
             }
             e.mem.set_u32(process + PROCESS_USE_ITEM, object_type);
         }
@@ -1183,13 +1169,13 @@ fn acquire_default_case(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, pack
     let a = actor.addr();
     let target = e.mem.u32(process + PROCESS_TARGET);
     if target == 0 {
-        travel_add_procedure(e, process, a);
+        advance_procedure(e, process, a);
         return;
     }
     let acquire = e.mem.u32(process + LOW_ACQUIRE_OBJECT);
     if e.vcall(target, ACTOR_SLOT_IS_ACTOR, &args![]).bool() {
         if acquire == 0 {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
             return;
         }
         let kind = e.mem.u32(acquire + ACQUIRE_KIND);
@@ -1238,7 +1224,7 @@ fn acquire_default_case(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, pack
                 return;
             }
         }
-        travel_add_procedure(e, process, a);
+        advance_procedure(e, process, a);
     }
 }
 
@@ -1291,8 +1277,8 @@ fn acquire_evaluate_entry(
     if acquire_forced(e, reference_actor) {
         *keep = false;
     }
-    if e.vcall(reference, ACTOR_SLOT_0X218, &args![]).bool()
-        && !e.vcall(reference, ACTOR_SLOT_0X22C, &args![0u32]).bool()
+    if e.vcall(reference, ACTOR_SLOT_IS_CHARACTER, &args![]).bool()
+        && !e.vcall(reference, ACTOR_SLOT_IS_DEAD, &args![0u32]).bool()
     {
         owner_actor = reference;
     } else {
@@ -1313,7 +1299,11 @@ fn acquire_evaluate_entry(
                 .u32();
         }
     }
-    if owner_actor != 0 && !e.vcall(owner_actor, ACTOR_SLOT_0X22C, &args![0u32]).bool() {
+    if owner_actor != 0
+        && !e
+            .vcall(owner_actor, ACTOR_SLOT_IS_DEAD, &args![0u32])
+            .bool()
+    {
         if package_buys {
             let ai_form = engine_core::typed_call!(
                 crate::extra_data::FAMILY,
@@ -1373,7 +1363,7 @@ fn acquire_evaluate_entry(
                 }
             }
         }
-    } else if e.vcall(reference, ACTOR_SLOT_0X218, &args![]).bool() {
+    } else if e.vcall(reference, ACTOR_SLOT_IS_CHARACTER, &args![]).bool() {
         *keep = true;
         e.mem.set_u32(entry + ACQUIRE_KIND, 0);
         handled = true;
@@ -1385,9 +1375,9 @@ fn acquire_evaluate_entry(
         if package_flag_400 {
             buy_flag = true;
         }
-    } else if e.vcall(reference, ACTOR_SLOT_0X22C, &args![0u32]).bool() {
+    } else if e.vcall(reference, ACTOR_SLOT_IS_DEAD, &args![0u32]).bool() {
         *keep = true;
-    } else if e.vcall(reference, ACTOR_SLOT_0X218, &args![]).bool() {
+    } else if e.vcall(reference, ACTOR_SLOT_IS_CHARACTER, &args![]).bool() {
         if package_flag_400 {
             buy_flag = true;
         }
@@ -1396,12 +1386,12 @@ fn acquire_evaluate_entry(
         }
     }
     if (!buy_flag && !sell_flag) || acquire_forced(e, reference_actor) {
-        if e.vcall(a, ACTOR_SLOT_0X21C, &args![]).bool() {
+        if e.vcall(a, ACTOR_SLOT_IS_CREATURE, &args![]).bool() {
             *keep = false;
             return;
         }
         let stop = !e.vcall(reference, ACTOR_SLOT_IS_ACTOR, &args![]).bool()
-            || e.vcall(reference, ACTOR_SLOT_0X218, &args![]).bool()
+            || e.vcall(reference, ACTOR_SLOT_IS_CHARACTER, &args![]).bool()
             || engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0056_7790,
@@ -1499,10 +1489,10 @@ fn acquire_forced(e: &mut Engine, reference_actor: u32) -> bool {
 fn acquire_has_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, package: u32) {
     let process = this.addr();
     let a = actor.addr();
-    travel_end_move_message(e, process, a);
+    end_move_message(e, process, a);
     if e.vcall(process, SLOT_GET_RUN_ONCE_PACKAGE, &args![]).u32() != 0 {
-        travel_add_procedure(e, process, a);
-    } else if !dialogue_first_search(e, package, a)
+        advance_procedure(e, process, a);
+    } else if !package_has_location(e, package, a)
         && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::ai_queries::FAMILY,
             0x0041_ca90,
@@ -1531,7 +1521,7 @@ fn acquire_has_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, packag
                 &args![actor, 2u32],
             );
         } else {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
         }
     }
     if engine_core::typed_call!(
@@ -1594,7 +1584,7 @@ fn acquire_take_next_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, 
         e.vcall(process, SLOT_SET_TARGET, &args![first]);
         return;
     }
-    travel_add_procedure(e, process, a);
+    advance_procedure(e, process, a);
     if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0068_0080,
@@ -1624,7 +1614,7 @@ fn acquire_take_next_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, 
             second_flag = 0;
         }
     }
-    if e.vcall(a, ACTOR_SLOT_0X218, &args![]).bool() {
+    if e.vcall(a, ACTOR_SLOT_IS_CHARACTER, &args![]).bool() {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
         if form != 0 {
             e.call(
@@ -1632,7 +1622,7 @@ fn acquire_take_next_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, 
                 &args![form, actor, first_flag, second_flag, 0u32, 1u32],
             );
         }
-    } else if e.vcall(a, ACTOR_SLOT_0X21C, &args![]).bool() {
+    } else if e.vcall(a, ACTOR_SLOT_IS_CREATURE, &args![]).bool() {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
         if form != 0 {
             engine_core::typed_call!(
@@ -1656,13 +1646,13 @@ fn activate_arrived_flagged(
     this: Ptr<HighProcess>,
     actor: Ptr,
     package: u32,
-    movement_done: bool,
+    pathing_failed: bool,
     keep: &mut bool,
 ) -> Option<bool> {
     let process = this.addr();
     let a = actor.addr();
     let target = e.mem.u32(process + PROCESS_TARGET);
-    if target != 0 && target == player_pointer(e) && !movement_done {
+    if target != 0 && target == player_pointer(e) && !pathing_failed {
         let target_process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, target));
         if !e
             .vcall(target_process, SLOT_CAN_FORCE_GREET, &args![actor])
@@ -1671,7 +1661,7 @@ fn activate_arrived_flagged(
             return Some(false);
         }
     }
-    if movement_done {
+    if pathing_failed {
         if !engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0067_efd0,
@@ -1834,7 +1824,7 @@ fn activate_arrived_flagged(
                 e.set(this, HighProcess::bActivateAnim, 0);
                 e.vcall(process, SLOT_CLEAR_ACTION_HEAD_TRACK, &args![1u32]);
                 if e.mem.i32(process + PROCESS_NUMBER_ITEMS_ACTIVATE) <= 0 {
-                    travel_add_procedure(e, process, a);
+                    advance_procedure(e, process, a);
                     e.vcall(process, SLOT_SET_TARGET_ACTIVATED, &args![1u32]);
                     e.vcall(process, SLOT_SET_CURRENT_ACTION_COMPLETE, &args![1u32]);
                     e.set(this, HighProcess::bActivateAnim, 0);
@@ -1859,7 +1849,7 @@ fn activate_arrived_flagged(
             return Some(false);
         }
         if activate_idle_done_or_none(e, animation) {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
             activate_target_with_entry(e, process, a, 1);
             e.vcall(process, SLOT_SET_TARGET_ACTIVATED, &args![1u32]);
             if activate_procedure_is_0x36(e, process, package) {
@@ -1877,10 +1867,10 @@ fn activate_arrived_flagged(
         0x0056_8680,
         crate::cell_refs::methods::tes_object_refr_is_furniture(e, crate::word_as(target))
     ) {
-        if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4
-            || e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 9
+        if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4
+            || e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9
         {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
             e.vcall(process, SLOT_SET_TARGET_ACTIVATED, &args![1u32]);
             if activate_procedure_is_0x36(e, process, package) {
                 e.vcall(process, SLOT_SET_CURRENT_ACTION_COMPLETE, &args![1u32]);
@@ -1888,9 +1878,9 @@ fn activate_arrived_flagged(
             return Some(true);
         }
         if e.mem.i16(process + PROCESS_ANIM_ACTION_SUCCESS) == 0 {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
             e.mem.set_u32(process + PROCESS_GENERIC_LOCATION, 0);
-            travel_end_move_message(e, process, a);
+            end_move_message(e, process, a);
             e.mem.set_i16(process + PROCESS_ANIM_ACTION_SUCCESS, 1);
             return Some(true);
         }
@@ -1905,8 +1895,8 @@ fn activate_arrived_flagged(
     );
     e.set(this, HighProcess::fDetectListTimer, hour);
     let target = e.mem.u32(process + PROCESS_TARGET);
-    if !e.vcall(a, ACTOR_SLOT_0X218, &args![]).bool()
-        && e.vcall(target, ACTOR_SLOT_0X218, &args![]).bool()
+    if !e.vcall(a, ACTOR_SLOT_IS_CHARACTER, &args![]).bool()
+        && e.vcall(target, ACTOR_SLOT_IS_CHARACTER, &args![]).bool()
     {
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -1980,7 +1970,7 @@ fn activate_arrived_flagged(
         crate::forms::package::is_created(e, crate::word_as(package))
     ) {
         let target = e.mem.u32(process + PROCESS_TARGET);
-        if e.vcall(target, ACTOR_SLOT_0X22C, &args![1u32]).bool()
+        if e.vcall(target, ACTOR_SLOT_IS_DEAD, &args![1u32]).bool()
             && e.mem.u32(process + LOW_ACQUIRE_OBJECT) == 0
         {
             let target = e.mem.u32(process + PROCESS_TARGET);
@@ -2008,11 +1998,11 @@ fn activate_arrived_unflagged(
     this: Ptr<HighProcess>,
     actor: Ptr,
     package: u32,
-    movement_done: bool,
+    pathing_failed: bool,
 ) -> Option<bool> {
     let process = this.addr();
     let a = actor.addr();
-    if movement_done {
+    if pathing_failed {
         if engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0067_efd0,
@@ -2085,16 +2075,16 @@ fn activate_arrived_unflagged(
         0x0056_8680,
         crate::cell_refs::methods::tes_object_refr_is_furniture(e, crate::word_as(target))
     ) {
-        if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4
-            || e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 9
+        if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4
+            || e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9
         {
             e.vcall(process, SLOT_SET_TARGET_ACTIVATED, &args![1u32]);
             return Some(true);
         }
         if e.mem.i16(process + PROCESS_ANIM_ACTION_SUCCESS) == 0 {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
             e.mem.set_u32(process + PROCESS_GENERIC_LOCATION, 0);
-            travel_end_move_message(e, process, a);
+            end_move_message(e, process, a);
             e.mem.set_i16(process + PROCESS_ANIM_ACTION_SUCCESS, 1);
             return Some(true);
         }
@@ -2130,7 +2120,7 @@ fn activate_arrived_unflagged(
                 if entry != 0
                     && e.mem.i32(process + PROCESS_NUMBER_ITEMS_ACTIVATE) <= e.mem.i32(entry + 0xc)
                 {
-                    travel_add_procedure(e, process, a);
+                    advance_procedure(e, process, a);
                 }
                 activate_drop_acquire_object(e, process);
                 e.vcall(process, SLOT_SET_TARGET, &args![0u32]);
@@ -2146,17 +2136,23 @@ fn activate_arrived_unflagged(
         crate::ai_queries::queries::package_type(e, crate::word_as(package))
     ) == 7
     {
-        travel_add_procedure(e, process, a);
-        travel_end_move_message(e, process, a);
+        advance_procedure(e, process, a);
+        end_move_message(e, process, a);
         return Some(true);
     }
     let target = e.mem.u32(process + PROCESS_TARGET);
-    if e.vcall(target, ACTOR_SLOT_0X218, &args![]).bool() {
+    if e.vcall(target, ACTOR_SLOT_IS_CHARACTER, &args![]).bool() {
         let target = e.mem.u32(process + PROCESS_TARGET);
-        let state = e.vcall(target, ACTOR_SLOT_STATE, &args![]).i32();
+        let state = e
+            .vcall(target, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+            .i32();
         if state == 0
-            || e.vcall(target, ACTOR_SLOT_STATE, &args![]).i32() == 4
-            || e.vcall(target, ACTOR_SLOT_STATE, &args![]).i32() == 9
+            || e.vcall(target, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+                .i32()
+                == 4
+            || e.vcall(target, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+                .i32()
+                == 9
         {
             let target = e.mem.u32(process + PROCESS_TARGET);
             engine_core::typed_call!(
@@ -2391,7 +2387,7 @@ fn activate_walk_to_target(
         }
     }
     if !pursue
-        && (e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4
+        && (e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4
             || e.vcall(process, SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9)
     {
         if engine_core::typed_call!(
@@ -2526,7 +2522,9 @@ fn activate_walk_to_target(
             crate::cell_refs::methods::tes_object_refr_is_furniture(e, crate::word_as(target))
         ) {
             let seated_actor = e.vcall(target, ACTOR_SLOT_IS_ACTOR, &args![]).bool()
-                && e.vcall(target, ACTOR_SLOT_STATE, &args![]).i32() == 4;
+                && e.vcall(target, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+                    .i32()
+                    == 4;
             if seated_actor {
                 let target_process =
                     typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, target));
@@ -2579,7 +2577,7 @@ fn activate_walk_to_target(
                 e.vcall(process, SLOT_END_MOVE_MESSAGE, &args![actor]);
                 e.vcall(process, SLOT_SET_TARGET, &args![0u32]);
                 if flag {
-                    travel_add_procedure(e, process, a);
+                    advance_procedure(e, process, a);
                 }
                 return false;
             }
@@ -2722,7 +2720,8 @@ fn actor_position_words(e: &mut Engine, actor: u32) -> [u32; 3] {
 }
 
 pub(crate) fn actor_state(e: &mut Engine, actor: u32) -> u32 {
-    e.vcall(actor, ACTOR_SLOT_STATE, &args![]).u32()
+    e.vcall(actor, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+        .u32()
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -3113,7 +3112,7 @@ fn base_is_in_evil_factions_only(e: &mut Engine, actor: u32) -> bool {
     )
 }
 
-fn buffer_load_discard(e: &mut Engine, buffer: u32, size: u32) -> u8 {
+fn buffer_load_scratch_byte(e: &mut Engine, buffer: u32, size: u32) -> u8 {
     e.with_stack(4, |e, slot| {
         engine_core::typed_call!(
             crate::save::FAMILY,
@@ -3193,7 +3192,7 @@ fn buffer_load_item_run(
             e.call(constructor, &args![block]).u32()
         };
         e.call(loader, &args![item, buffer]);
-        list_append(e, list, item);
+        list_prepend(e, list, item);
     }
 }
 
@@ -3338,7 +3337,7 @@ fn detect_loop_actor(
             e
                 .vcall(
                     other,
-                    SLOT_GET_INSTANCE_DATA_RUNNING_FOR_DETECTION,
+                    ACTOR_SLOT_IS_IN_COMBAT,
                     &args![1u32],
                 )
                 .u8()
@@ -3354,7 +3353,7 @@ fn detect_loop_actor(
             level = engine_core::typed_call!(super::FAMILY, 0x008a_0d10, super::actor_p3::actor_get_detection_level_against_actor(e, crate::word_as(me), 1u8, crate::word_as(other), crate::word_as(sight), crate::word_as(u32::from(own_state_flag)), 0u8, 0u32, crate::word_as(combat_byte)); words me, 1u32, other, sight, u32::from(own_state_flag), 0u32, 0u32, combat_byte);
         }
         e.mem.set_u32(attack_word, 0);
-        if detection_threshold_reached(e, level) {
+        if level_at_most_detection_threshold(e, level) {
             let other_process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, other));
             let event = e
                 .vcall(
@@ -3374,7 +3373,7 @@ fn detect_loop_actor(
             }
         }
         let mut kind = 0u32;
-        if detection_threshold_below(e, level) {
+        if level_above_detection_threshold(e, level) {
             kind = 3;
         }
         let state = e
@@ -3446,7 +3445,7 @@ fn detect_player(e: &mut Engine, this: Ptr<HighProcess>, me: u32, other: u32, co
         }
         let mut level = engine_core::typed_call!(super::FAMILY, 0x008a_0d10, super::actor_p3::actor_get_detection_level_against_actor(e, crate::word_as(me), 1u8, crate::word_as(other), crate::word_as(sight), crate::word_as(u32::from(creature)), 0u8, u32::from(combat_flag), crate::word_as(combat_byte)); words me, 1u32, other, sight, u32::from(creature), 0u32, u32::from(combat_flag), combat_byte);
         let mut raw = -100;
-        if detection_threshold_reached(e, level) {
+        if level_at_most_detection_threshold(e, level) {
             let other_process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, other));
             let event = e
                 .vcall(
@@ -3538,7 +3537,7 @@ fn detection_event_level(e: &mut Engine, me: u32, other: u32, level: &mut i32) -
         crate::crt::math::ftol2_sse(e, light)
     ))
     .i32();
-    let mut event_space = true;
+    let mut outdoors = true;
     if event != 0 && e.mem.u32(event + 0x18) != 0 {
         let reference = e.mem.u32(event + 0x18);
         if engine_core::typed_call!(
@@ -3553,7 +3552,7 @@ fn detection_event_level(e: &mut Engine, me: u32, other: u32, level: &mut i32) -
                 0x008d_6f30,
                 crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
             );
-            event_space = !engine_core::typed_call!(
+            outdoors = !engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x0042_5fd0,
                 crate::game_update::frame::cell_is_interior(e, crate::word_as(cell))
@@ -3587,7 +3586,7 @@ fn detection_event_level(e: &mut Engine, me: u32, other: u32, level: &mut i32) -
             in_cone = true;
         }
     }
-    let creature_like = engine_core::typed_call!(
+    let in_combat = engine_core::typed_call!(
         crate::ai_queries::FAMILY,
         0x0049_3bb0,
         crate::ai_queries::queries::byte_at_104(e, crate::word_as(me))
@@ -3597,7 +3596,7 @@ fn detection_event_level(e: &mut Engine, me: u32, other: u32, level: &mut i32) -
         0x008a_5e80,
         super::actor_alert::get_alert(e, crate::word_as(me))
     );
-    let is_mine = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_9670, crate::cell_refs::methods::tesobjectrefr_get_offset_3(e, crate::word_as(me)); registers me).u8();
+    let sleeping = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_9670, crate::cell_refs::methods::tesobjectrefr_get_offset_3(e, crate::word_as(me)); registers me).u8();
     let distance = engine_core::typed_call!(
         crate::refr_3d::FAMILY,
         0x0057_2380,
@@ -3617,12 +3616,12 @@ fn detection_event_level(e: &mut Engine, me: u32, other: u32, level: &mut i32) -
             distance,
             0,
             light_level,
-            is_mine,
+            sleeping,
             alert,
-            creature_like,
+            in_combat,
             first as i32,
             i32::from(in_cone),
-            u8::from(event_space)
+            u8::from(outdoors)
         )
     );
     if raw > *level {
@@ -3720,7 +3719,7 @@ fn detection_state_set(e: &mut Engine, state: u32, level: i32, sight: u8, raw: i
     e.mem.set_i32(state + DETECTION_STATE_RAW, raw);
 }
 
-fn detection_threshold_below(e: &mut Engine, level: i32) -> bool {
+fn level_above_detection_threshold(e: &mut Engine, level: i32) -> bool {
     let setting = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
@@ -3729,7 +3728,7 @@ fn detection_threshold_below(e: &mut Engine, level: i32) -> bool {
     f64::from(e.mem.f32(setting)) < f64::from(level)
 }
 
-fn detection_threshold_reached(e: &mut Engine, level: i32) -> bool {
+fn level_at_most_detection_threshold(e: &mut Engine, level: i32) -> bool {
     let setting = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
@@ -3757,7 +3756,7 @@ fn dialogue_created_conversation(
             super::fields::highprocess_read_u8_at_bf(e, crate::word_as(conversation_pointer))
         ) == 0
         {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
         } else {
             let mut limit = dialogue_package_distance(e, package);
             if f64::from(limit) <= e.global::<f64>(ZERO_DOUBLE_VALUE) {
@@ -3823,8 +3822,8 @@ fn dialogue_created_conversation(
                 return true;
             }
         }
-        if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() != 0
-            && e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() != 4
+        if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() != 0
+            && e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() != 4
         {
             return true;
         }
@@ -3893,12 +3892,12 @@ fn dialogue_created_conversation(
         .u32()
             == 0x1c
         {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
         }
         return true;
     }
-    if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() != 0 {
-        if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4
+    if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() != 0 {
+        if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4
             && engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0067_6140,
@@ -3936,8 +3935,8 @@ fn dialogue_created_conversation(
                 return false;
             }
         }
-        if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4
-            || e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 9
+        if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4
+            || e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9
             || engine_core::typed_call!(
                 super::FAMILY,
                 0x008c_13d0,
@@ -3960,7 +3959,7 @@ fn dialogue_created_conversation(
     true
 }
 
-fn dialogue_first_search(e: &mut Engine, package: u32, actor: u32) -> bool {
+fn package_has_location(e: &mut Engine, package: u32, actor: u32) -> bool {
     let limit = e.global::<f32>(NO_LIMIT_FLOAT);
     e.vcall(
         package,
@@ -4085,8 +4084,8 @@ fn dialogue_player_free_actor(
             ) {
                 return;
             }
-            if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() != 4
-                && e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() != 9
+            if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() != 4
+                && e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() != 9
             {
                 return;
             }
@@ -4107,7 +4106,7 @@ fn dialogue_player_free_actor(
         .u32()
             == 0x1c
         {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
         }
     }
 }
@@ -4135,7 +4134,7 @@ fn dialogue_say_to_player(
         0x0067_2dd0,
         crate::forms::package::second_location(e, crate::word_as(package))
     ) != 0
-        && !dialogue_first_search(e, package, a)
+        && !package_has_location(e, package, a)
     {
         e.vcall(
             process,
@@ -4161,7 +4160,7 @@ fn dialogue_say_to_player(
     let distance = engine_core::typed_call!(crate::refr_3d::FAMILY, 0x0057_23b0, crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(e, crate::word_as(actor), crate::word_as(target), 0u8, 0u8); registers actor, target, 0u32, 0u32)
         .f64();
     if f64::from(limit) < distance {
-        if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() != 0 {
+        if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() != 0 {
             e.vcall(a, ACTOR_SLOT_0X418, &args![]);
             return true;
         }
@@ -4212,7 +4211,7 @@ fn dialogue_say_to_player(
         }
         return true;
     }
-    travel_end_move_message(e, process, a);
+    end_move_message(e, process, a);
     let pathing_and_not_rotating =
         engine_core::typed_call!(
             super::FAMILY,
@@ -4346,13 +4345,13 @@ fn dialogue_target_is_player(
         }
     }
     if !on_the_spot {
-        let state = e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32();
-        if state == 0 || e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4 {
+        let state = e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32();
+        if state == 0 || e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4 {
             dialogue_player_free_actor(e, this, actor, conversation, target_of);
             return;
         }
     }
-    if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 9 {
+    if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9 {
         e.vcall(a, ACTOR_SLOT_0X418, &args![]);
     }
 }
@@ -4369,7 +4368,7 @@ fn dialogue_target_not_player(
     let conversation_pointer = Ptr::<()>::new(conversation);
     if target_of == a {
         if !e.vcall(target_of, ACTOR_SLOT_IS_ACTOR, &args![]).bool() {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
             engine_core::typed_call!(super::FAMILY, 0x008e_9600, super::fields::highprocess_write_u8_at_c2(e, crate::word_as(conversation_pointer), crate::word_as(1u8)); words conversation_pointer, 1u8);
             return;
         }
@@ -4392,7 +4391,7 @@ fn dialogue_target_not_player(
             );
             return;
         }
-        travel_add_procedure(e, process, a);
+        advance_procedure(e, process, a);
         engine_core::typed_call!(super::FAMILY, 0x008e_9600, super::fields::highprocess_write_u8_at_c2(e, crate::word_as(conversation_pointer), crate::word_as(1u8)); words conversation_pointer, 1u8);
         return;
     }
@@ -4475,7 +4474,7 @@ fn dialogue_target_not_player(
             .i32()
                 == 1
             {
-                travel_add_procedure(e, process, a);
+                advance_procedure(e, process, a);
             }
             engine_core::typed_call!(super::FAMILY, 0x008e_9600, super::fields::highprocess_write_u8_at_c2(e, crate::word_as(conversation_pointer), crate::word_as(1u8)); words conversation_pointer, 1u8);
         }
@@ -4787,8 +4786,8 @@ fn eat_find_food(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, package: u3
                 )
             );
             if radius == 0 && cell == 0 {
-                let package_slot = e.vcall(package, PROCESS_SLOT_0X130, &args![]).u32();
-                let actor_slot = e.vcall(actor.addr(), PROCESS_SLOT_0X130, &args![]).u32();
+                let package_slot = e.vcall(package, FORM_SLOT_GET_NAME, &args![]).u32();
+                let actor_slot = e.vcall(actor.addr(), FORM_SLOT_GET_NAME, &args![]).u32();
                 let name = engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0055_d520,
@@ -4877,7 +4876,7 @@ fn eat_from_the_world(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, packag
         )
     );
     let mut ate = false;
-    if !e.vcall(a, ACTOR_SLOT_0X218, &args![]).bool()
+    if !e.vcall(a, ACTOR_SLOT_IS_CHARACTER, &args![]).bool()
         && reference != 0
         && !typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, reference))
     {
@@ -5028,7 +5027,7 @@ fn eat_with_inventory_food(
             )
         )
     };
-    if e.vcall(a, ACTOR_SLOT_STATE, &args![]).u32() == 0
+    if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).u32() == 0
         && e.mem.u32(furniture) == 0
         && (typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list))
             || e.global::<u32>(FURNITURE_TIME_GLOBAL)
@@ -5046,7 +5045,7 @@ fn eat_with_inventory_food(
             )
         );
     }
-    if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4 {
+    if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4 {
         let animation = e.vcall(a, ACTOR_SLOT_ANIMATION, &args![]).u32();
         let mut extra = 0u32;
         if food != 0 {
@@ -5300,6 +5299,9 @@ fn escort_build_path(
     );
 }
 
+/// When the path messages of the actor and of the escorted one are both there, takes them and drops
+/// both requests; true when the actor's path is the shorter. The actor's message goes back to its
+/// queue when it came alone.
 fn escort_collect_messages(e: &mut Engine, process: u32) -> bool {
     e.with_stack(8, |e, my_message| {
         e.with_stack(8, |e, escorted_message| {
@@ -5822,14 +5824,15 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                         crate::forms::package::initial_target_count(e, crate::word_as(package))
                     ))
                     .u32();
-                    let amount = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
+                    let item_form =
+                        typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
                     engine_core::typed_call!(
                         super::FAMILY,
                         0x0089_2e90,
                         super::actor_p3::fn_00892e90(
                             e,
                             crate::word_as(actor),
-                            crate::word_as(amount),
+                            crate::word_as(item_form),
                             crate::word_as(first),
                             crate::word_as(container),
                             crate::word_as(count),
@@ -5848,7 +5851,7 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                     .u32();
                     if e.get(this, HighProcess::bActivateAnim) == 0 {
                         e.set(this, HighProcess::bActivateAnim, 1);
-                        let amount =
+                        let item_form =
                             typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
                         engine_core::typed_call!(
                             crate::ai::FAMILY,
@@ -5857,18 +5860,19 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                                 e,
                                 crate::word_as(this),
                                 crate::word_as(actor),
-                                crate::word_as(amount),
+                                crate::word_as(item_form),
                                 crate::word_as(0u32)
                             )
                         );
                         escort_free_item(e, item);
                         return;
                     }
-                    let amount = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
+                    let item_form =
+                        typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
                     e.vcall(
                         a,
                         ACTOR_SLOT_0X3CC,
-                        &args![amount, first, count, position, 0u32],
+                        &args![item_form, first, count, position, 0u32],
                     );
                     e.set(this, HighProcess::bActivateAnim, 0);
                 }
@@ -5965,7 +5969,7 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                                     )
                                 ))
                                 .u32();
-                            let amount =
+                            let item_form =
                                 typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
                             engine_core::typed_call!(
                                 super::FAMILY,
@@ -5973,7 +5977,7 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                                 super::actor_p3::fn_00892e90(
                                     e,
                                     crate::word_as(actor),
-                                    crate::word_as(amount),
+                                    crate::word_as(item_form),
                                     crate::word_as(first),
                                     crate::word_as(container),
                                     crate::word_as(count),
@@ -5993,12 +5997,12 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                                     )
                                 ))
                                 .u32();
-                            let amount =
+                            let item_form =
                                 typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
                             e.vcall(
                                 a,
                                 ACTOR_SLOT_0X3CC,
-                                &args![amount, first, count, position, 0u32],
+                                &args![item_form, first, count, position, 0u32],
                             );
                         }
                         escort_free_item(e, item);
@@ -6020,7 +6024,7 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                         }
                     }
 
-                    if e.vcall(a, ACTOR_SLOT_0X218, &args![]).bool() {
+                    if e.vcall(a, ACTOR_SLOT_IS_CHARACTER, &args![]).bool() {
                         let form =
                             typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
                         if form != 0 {
@@ -6036,7 +6040,7 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                                 ],
                             );
                         }
-                    } else if e.vcall(a, ACTOR_SLOT_0X21C, &args![]).bool() {
+                    } else if e.vcall(a, ACTOR_SLOT_IS_CREATURE, &args![]).bool() {
                         let form =
                             typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
                         if form != 0 {
@@ -6239,8 +6243,8 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
     ) {
         return;
     }
-    let state = e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32();
-    if state == 4 || e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 9 {
+    let state = e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32();
+    if state == 4 || e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9 {
         e.vcall(a, ACTOR_SLOT_0X418, &args![]);
         return;
     }
@@ -6323,8 +6327,8 @@ fn evaluate_trespass(e: &mut Engine, this: Ptr, actor: u32, player: u32) -> Opti
         0x008d_6f30,
         crate::ai_queries::queries::word_at_40(e, crate::word_as(player))
     );
-    if !e.vcall(player, ACTIONS_ACTOR_SLOT_0X448, &args![]).bool() {
-        if !e.vcall(player, ACTIONS_ACTOR_SLOT_0X448, &args![]).bool() {
+    if !e.vcall(player, ACTOR_SLOT_IS_TRESPASSING, &args![]).bool() {
+        if !e.vcall(player, ACTOR_SLOT_IS_TRESPASSING, &args![]).bool() {
             let extra = engine_core::typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
@@ -6438,7 +6442,7 @@ fn evaluate_trespass(e: &mut Engine, this: Ptr, actor: u32, player: u32) -> Opti
     if found != 0 {
         return None;
     }
-    if !e.vcall(actor, ACTIONS_ACTOR_SLOT_0X448, &args![]).bool() {
+    if !e.vcall(actor, ACTOR_SLOT_IS_TRESPASSING, &args![]).bool() {
         for offset in [0x274, 0x27c] {
             let mut node = base + offset;
             while node != 0 {
@@ -6469,7 +6473,7 @@ fn evaluate_trespass(e: &mut Engine, this: Ptr, actor: u32, player: u32) -> Opti
             .bool();
         return Some(answer);
     }
-    if !e.vcall(player, ACTIONS_ACTOR_SLOT_0X448, &args![]).bool() {
+    if !e.vcall(player, ACTOR_SLOT_IS_TRESPASSING, &args![]).bool() {
         let extra = engine_core::typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
@@ -6875,7 +6879,7 @@ fn flee_idle_chatter(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, player:
 }
 
 #[allow(clippy::neg_cmp_op_on_partial_ord)]
-fn flee_mover_far_enough(e: &mut Engine, actor: Ptr) -> bool {
+fn flee_path_nearly_done(e: &mut Engine, actor: Ptr) -> bool {
     if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         super::FAMILY,
         0x008b_3960,
@@ -6898,7 +6902,7 @@ fn flee_mover_far_enough(e: &mut Engine, actor: Ptr) -> bool {
 }
 
 fn flee_request_form_byte(e: &mut Engine, request: Ptr, actor: u32) {
-    if e.vcall(actor, ACTOR_SLOT_0X21C, &args![]).bool() {
+    if e.vcall(actor, ACTOR_SLOT_IS_CREATURE, &args![]).bool() {
         let form = engine_core::typed_call!(
             crate::extra_data::FAMILY,
             0x0041_81e0,
@@ -6989,7 +6993,7 @@ fn flee_stages(
     actor: Ptr,
     flee: u32,
     reference: u32,
-    flag_574900: bool,
+    flee_byte_81: bool,
     _following: bool,
 ) {
     let process = this.addr();
@@ -7034,14 +7038,14 @@ fn flee_stages(
         0x005e_3fc0,
         crate::forms::run_005e::impact_set_id(e, crate::word_as(flee))
     );
-    let flag_8b6240 = (engine_core::typed_call!(
+    let flee_byte_a8 = (engine_core::typed_call!(
         super::FAMILY,
         0x008b_6240,
         super::actor_limbs::part_byte_a8(e, crate::word_as(flee))
     ) != 0);
     let mut escape_ready = false;
     let move_mode = 0x201u32;
-    if !flag_574900 && avoided == 0 {
+    if !flee_byte_81 && avoided == 0 {
         avoided = reference;
     }
     let interior = cell != 0
@@ -7260,7 +7264,7 @@ fn flee_stages(
     if cell != 0 {
         let mut avoid_distance = e.global::<f32>(FLEE_AVOID_DISTANCE_DEFAULT);
         if avoided != 0
-            && !e.vcall(avoided, ACTOR_SLOT_0X22C, &args![0u32]).bool()
+            && !e.vcall(avoided, ACTOR_SLOT_IS_DEAD, &args![0u32]).bool()
             && !typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, avoided))
         {
             avoid_distance = engine_core::typed_call!(crate::refr_3d::FAMILY, 0x0057_23b0, crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(e, crate::word_as(actor), crate::word_as(avoided), 0u8, 0u8); words actor, avoided, 0u32, 0u32);
@@ -7276,7 +7280,9 @@ fn flee_stages(
         }
         let mut clear = false;
         if flee_target != 0
-            && (e.vcall(flee_target, ACTOR_SLOT_0X22C, &args![0u32]).bool()
+            && (e
+                .vcall(flee_target, ACTOR_SLOT_IS_DEAD, &args![0u32])
+                .bool()
                 || typed_call!(
                     leaf::FAMILY,
                     0x0044_0da0,
@@ -7316,7 +7322,7 @@ fn flee_stages(
 
         let mut tick = f64::from(flee_radius) > f64::from(avoid_distance) && door == 0;
         if !tick {
-            tick = !flag_8b6240
+            tick = !flee_byte_a8
                 && time_value == 0.0
                 && engine_core::typed_call!(
                     super::FAMILY,
@@ -7405,7 +7411,7 @@ fn flee_stages(
                 super::actor_pathing::is_pathing_complete(e, crate::word_as(actor))
             ))
             .bool()
-                || flee_mover_far_enough(e, actor)
+                || flee_path_nearly_done(e, actor)
             {
                 let mut built = true;
                 e.with_stack(FLEE_REQUEST_SIZE, |e, request| {
@@ -7463,7 +7469,7 @@ fn flee_stages(
             }
             engine_core::typed_call!(crate::magic::FAMILY, 0x0081_0530, crate::magic::magic_ball_projectile::fn_00810530(e, crate::word_as(flee), 0u8); words flee, 0u32);
             let time = engine_core::typed_call!(crate::pathing::FAMILY, 0x006c_a4e0, crate::pathing::builder_accessors::initial_heading(e, crate::word_as(flee)); registers flee).f64();
-            let scaled = (x87_step(time) * e.global::<f64>(FLEE_TIME_FACTOR)).single();
+            let scaled = (x87_step(time) * e.global::<f64>(MINUS_ONE_DOUBLE)).single();
             engine_core::typed_call!(
                 super::FAMILY,
                 0x0089_8250,
@@ -7552,7 +7558,7 @@ fn flee_stages(
         super::actor_pathing::is_pathing_complete(e, crate::word_as(actor))
     ))
     .bool()
-        && (door != 0 || !flee_mover_far_enough(e, actor))
+        && (door != 0 || !flee_path_nearly_done(e, actor))
     {
         let animation = e.vcall(a, ACTOR_SLOT_ANIMATION, &args![]).u32();
         if animation != 0
@@ -7940,9 +7946,9 @@ fn follow_chase(e: &mut Engine, f: &mut Follow) -> bool {
             crate::pathing::point::length(e, crate::word_as(out))
         )
     });
-    if f.actor_slot_value != 0 {
+    if f.combat_controller != 0 {
         let angle = e
-            .call(NON_NEGATIVE_FLOAT_AT_0XE0, &args![f.actor_slot_value])
+            .call(NON_NEGATIVE_FLOAT_AT_0XE0, &args![f.combat_controller])
             .f32();
 
         if f64::from(angle) > e.global::<f64>(ZERO_DOUBLE) {
@@ -8022,7 +8028,7 @@ fn follow_chase(e: &mut Engine, f: &mut Follow) -> bool {
         );
         f.stop_distance = e.mem.f32(setting);
     }
-    let extra = if f.actor_slot_value != 0 {
+    let extra = if f.combat_controller != 0 {
         0.0f32
     } else {
         e.global::<f32>(FOLLOW_TARGET_EXTRA)
@@ -8104,7 +8110,7 @@ fn follow_chase(e: &mut Engine, f: &mut Follow) -> bool {
             if !engine_core::typed_call!(super::FAMILY, 0x0088_b880, super::actor_p2_sight::line_of_sight(e, crate::word_as(actor), false, crate::word_as(f.target), 1u8, engine_core::Ptr::new(0), 0u8); words actor, 0u32, f.target, 1u32, 0u32, 0u32)
             {
                 let timer = (x87_step(f64::from(e.mem.f32(process + PROCESS_PURSUE_TIMER)))
-                    + e.global::<f64>(ONE_HOUR_BACK))
+                    + e.global::<f64>(ONE_DOUBLE))
                 .value();
                 e.mem.set_f32(
                     process + PROCESS_PURSUE_TIMER,
@@ -8204,7 +8210,7 @@ fn follow_choose_animation(e: &mut Engine, f: &Follow) {
         return;
     }
     let mut mode_value = 0u32;
-    let mut package_is_trade_like = false;
+    let mut package_is_combat_or_alarm = false;
     if f.package != 0 {
         let kind = engine_core::typed_call!(
             crate::ai_queries::FAMILY,
@@ -8212,7 +8218,7 @@ fn follow_choose_animation(e: &mut Engine, f: &Follow) {
             crate::ai_queries::queries::package_type(e, crate::word_as(f.package))
         );
         if kind == 0x15 || kind == 0x12 {
-            package_is_trade_like = true;
+            package_is_combat_or_alarm = true;
         }
     }
     let mut work_out = true;
@@ -8270,7 +8276,7 @@ fn follow_choose_animation(e: &mut Engine, f: &Follow) {
                     f.distance,
                     f.follow_distance,
                     doubled,
-                    u32::from(package_is_trade_like),
+                    u32::from(package_is_combat_or_alarm),
                     0u32
                 ],
             )
@@ -8516,7 +8522,7 @@ fn follow_run(
     let process = this.addr();
     let a = actor.addr();
     let player = e.global::<u32>(PLAYER_POINTER);
-    let mut package = e.vcall(a, ACTOR_SLOT_0X428, &args![]).u32();
+    let mut package = e.vcall(a, ACTOR_SLOT_COMBAT_CONTROLLER, &args![]).u32();
     if package == 0 {
         package = e
             .vcall(process, SLOT_GET_PACKAGE_THAT_IS_RUNNING, &args![])
@@ -8542,8 +8548,8 @@ fn follow_run(
             super::actor_p6b::add_follower(e, crate::word_as(player), crate::word_as(actor))
         );
     }
-    if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4
-        || e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 9
+    if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4
+        || e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9
     {
         e.vcall(a, ACTOR_SLOT_0X418, &args![]);
         return;
@@ -8554,13 +8560,14 @@ fn follow_run(
         0x0049_3bb0,
         crate::ai_queries::queries::byte_at_104(e, crate::word_as(actor))
     ) != 0)
-        && e.vcall(a, ACTOR_SLOT_0X428, &args![]).u32() != 0
+        && e.vcall(a, ACTOR_SLOT_COMBAT_CONTROLLER, &args![]).u32() != 0
     {
-        let slot_value = e.vcall(a, ACTOR_SLOT_0X428, &args![]).u32();
+        let combat_controller = e.vcall(a, ACTOR_SLOT_COMBAT_CONTROLLER, &args![]).u32();
         engine_core::typed_call!(
             crate::magic::FAMILY,
             0x0040_30b0,
-            crate::magic::alchemy_item::addiction_item(e, crate::word_as(slot_value))
+            // The controller's target, its word at +0xc0 (a getter every class shares).
+            crate::magic::alchemy_item::addiction_item(e, crate::word_as(combat_controller))
         )
     } else {
         if e.mem.u32(process + LOW_TARGET) == 0 {
@@ -8614,7 +8621,7 @@ fn follow_run(
         }
         return;
     }
-    if e.vcall(target, ACTOR_SLOT_0X22C, &args![1u32]).bool() {
+    if e.vcall(target, ACTOR_SLOT_IS_DEAD, &args![1u32]).bool() {
         if engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0067_4d40,
@@ -8693,7 +8700,9 @@ fn follow_run(
             0x0093_1850,
             super::mobile_object::current_process_type(e, crate::word_as(follow_actor))
         ) == 3
-            && !e.vcall(follow_actor, ACTOR_SLOT_0X22C, &args![0u32]).bool()
+            && !e
+                .vcall(follow_actor, ACTOR_SLOT_IS_DEAD, &args![0u32])
+                .bool()
             && !typed_call!(
                 leaf::FAMILY,
                 0x0044_0da0,
@@ -8730,9 +8739,9 @@ fn follow_run(
                 0x0043_0830,
                 crate::extra_data::objects::angles_of(e, crate::word_as(follow_actor))
             );
-            let spread = e.mem.u32(data + 8);
+            let heading = e.mem.u32(data + 8);
             let follow_position = e.vcall(follow_actor, ACTOR_SLOT_POSITION, &args![]).u32();
-            engine_core::typed_call!(super::FAMILY, 0x008a_d1c0, super::actor_life_state::move_group(e, crate::word_as(actor), crate::word_as(follow_position), crate::word_as(spread), crate::word_as(cell), crate::word_as(world_space), true, true); words actor, follow_position, spread, cell, world_space, 1u32, 1u32);
+            engine_core::typed_call!(super::FAMILY, 0x008a_d1c0, super::actor_life_state::move_group(e, crate::word_as(actor), crate::word_as(follow_position), crate::word_as(heading), crate::word_as(cell), crate::word_as(world_space), true, true); words actor, follow_position, heading, cell, world_space, 1u32, 1u32);
             return;
         }
     }
@@ -8803,8 +8812,8 @@ fn follow_run(
                 ) != 0)
                 {
                     sight_waits = true;
-                } else if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 9
-                    || e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4
+                } else if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9
+                    || e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4
                 {
                     e.vcall(a, ACTOR_SLOT_0X418, &args![]);
                     return;
@@ -8813,7 +8822,7 @@ fn follow_run(
         }
     }
 
-    let actor_slot_value = e.vcall(a, ACTOR_SLOT_0X428, &args![]).u32();
+    let combat_controller = e.vcall(a, ACTOR_SLOT_COMBAT_CONTROLLER, &args![]).u32();
     let mut distance = e.with_stack(12, |e, difference| {
         let my_position = e.vcall(a, ACTOR_SLOT_POSITION, &args![]).u32();
         let out = engine_core::typed_call!(
@@ -8878,7 +8887,7 @@ fn follow_run(
             .f32();
     }
 
-    if f64::from(radius) < e.global::<f64>(ONE_HOUR_BACK) {
+    if f64::from(radius) < e.global::<f64>(ONE_DOUBLE) {
         let setting = engine_core::typed_call!(
             crate::multibound::FAMILY,
             0x0043_d4d0,
@@ -8918,7 +8927,7 @@ fn follow_run(
         target,
         follow_actor,
         swim_flag,
-        actor_slot_value,
+        combat_controller,
         position,
         distance,
         radius,
@@ -9105,7 +9114,10 @@ fn free_owned_list(e: &mut Engine, process: u32, offset: u32) {
 }
 
 fn get_up_if_needed(e: &mut Engine, process: u32, actor: u32) {
-    if e.vcall(actor, ACTOR_SLOT_0X214, &args![]).u32() != 0 {
+    if e.vcall(actor, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+        .u32()
+        != 0
+    {
         e.vcall(process, PROCESS_SLOT_GET_UP_ONE_HOUR, &args![actor]);
     }
 }
@@ -9133,9 +9145,7 @@ fn line_of_fire_clear(e: &mut Engine, this: Ptr, actor: u32, target: u32) -> boo
         if other == target {
             continue;
         }
-        if e.vcall(other, ACTIONS_ACTOR_SLOT_0X22C, &args![0u32])
-            .bool()
-        {
+        if e.vcall(other, ACTOR_SLOT_IS_DEAD, &args![0u32]).bool() {
             continue;
         }
         if e.mem.u8(state + 0x1e) == 0 || e.mem.i32(state + 8) <= 0 {
@@ -9201,14 +9211,14 @@ fn line_of_fire_clear(e: &mut Engine, this: Ptr, actor: u32, target: u32) -> boo
     true
 }
 
-fn list_append(e: &mut Engine, list: u32, item: u32) {
+fn list_prepend(e: &mut Engine, list: u32, item: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
         crate::forms::unplaced_a_005::prepend(e, list, slot);
     });
 }
 
-fn list_append_at(e: &mut Engine, list: u32, item: u32, slot: u32) {
+fn list_prepend_at(e: &mut Engine, list: u32, item: u32, slot: u32) {
     e.mem.set_u32(slot, item);
     crate::forms::unplaced_a_005::prepend(e, list, slot);
 }
@@ -9393,7 +9403,7 @@ fn pick_conversation_target(
 ) -> Option<u32> {
     let mut limit = e.mem.f32(DEFAULT_TALK_DISTANCE);
     let mut other = state_setting_float(e, IDLE_TALK_DISTANCE_SETTING);
-    let follower_check = engine_core::typed_call!(
+    let cell = engine_core::typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,
         crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
@@ -9401,9 +9411,9 @@ fn pick_conversation_target(
     if engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0042_5fd0,
-        crate::game_update::frame::cell_is_interior(e, crate::word_as(follower_check))
+        crate::game_update::frame::cell_is_interior(e, crate::word_as(cell))
     ) {
-        other = state_setting_float(e, IDLE_TALK_DISTANCE_FOLLOWER_SETTING);
+        other = state_setting_float(e, IDLE_TALK_DISTANCE_INTERIOR_SETTING);
     }
     if other < limit {
         limit = state_setting_float(e, IDLE_TALK_DISTANCE_SETTING);
@@ -9439,7 +9449,7 @@ fn pick_conversation_target(
         return None;
     }
     let mut chance = state_setting_float(e, TALK_CHANCE_SETTING);
-    let follower_check = engine_core::typed_call!(
+    let cell = engine_core::typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,
         crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
@@ -9447,9 +9457,9 @@ fn pick_conversation_target(
     if engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0042_5fd0,
-        crate::game_update::frame::cell_is_interior(e, crate::word_as(follower_check))
+        crate::game_update::frame::cell_is_interior(e, crate::word_as(cell))
     ) {
-        chance = state_setting_float(e, TALK_CHANCE_FOLLOWER_SETTING);
+        chance = state_setting_float(e, TALK_CHANCE_INTERIOR_SETTING);
     }
     if (roll as f64) < chance as f64 {
         Some(target)
@@ -9501,7 +9511,7 @@ fn process_back_up_from(
     }
     let mut radius = engine_core::typed_call!(crate::forms::FAMILY, 0x0067_8670, crate::forms::package_place::radius_actor_to_location(e, crate::word_as(package), crate::word_as(actor), 0u8); words package, actor, 0u32);
     if flag_byte != 0 {
-        radius = e.global::<f32>(RADIUS_FLAG_SET);
+        radius = e.global::<f32>(TEN_FLOAT);
     }
     if (found
         && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -9531,8 +9541,8 @@ fn process_back_up_from(
                 crate::word_as(actor)
             )
         );
-        travel_end_move_message(e, process, a);
-        travel_add_procedure(e, process, a);
+        end_move_message(e, process, a);
+        advance_procedure(e, process, a);
         if engine_core::typed_call!(
             super::FAMILY,
             0x008b_1ff0,
@@ -9584,7 +9594,7 @@ fn process_back_up_from(
         ))
         .bool()
     {
-        travel_add_procedure(e, process, a);
+        advance_procedure(e, process, a);
         return;
     }
     if !found
@@ -9605,13 +9615,13 @@ fn process_back_up_from(
             )
         ) != 0)
     {
-        if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4
+        if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4
             || e.vcall(process, SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9
         {
             e.vcall(a, ACTOR_SLOT_0X418, &args![]);
             return;
         }
-        if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 0 {
+        if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 0 {
             let accepted = with_pathing_request(e, |e, request| {
                 let world = engine_core::typed_call!(
                     crate::forms::FAMILY,
@@ -9676,7 +9686,7 @@ fn process_back_up_from(
         travel_finish_procedures(e, process, package);
         return;
     }
-    if !found && e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 0 {
+    if !found && e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 0 {
         let walk_target = travel_walk_target(e, process, package);
         if walk_target != 0 {
             let target_position = e.vcall(walk_target, ACTOR_SLOT_POSITION, &args![]).u32();
@@ -9779,7 +9789,7 @@ fn process_back_up_from(
             ) {
                 0x201
             } else {
-                let flag = travel_package_is_0x15_or_0x12(e, process);
+                let flag = current_package_is_combat_or_alarm(e, process);
                 e.vcall(
                     process,
                     SLOT_CALCULATE_MOVE_MODE,
@@ -9812,9 +9822,9 @@ fn process_back_up_from(
             0x008b_3bd0,
             super::actor_update::is_pathing(e, crate::word_as(actor))
         ) {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
         }
-    } else if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4
+    } else if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4
         || e.vcall(process, SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9
     {
         e.vcall(a, ACTOR_SLOT_0X418, &args![]);
@@ -10242,7 +10252,7 @@ fn save_local(e: &mut Engine, tes: u32, value: u32, size: u32) {
 }
 
 fn set_actor_facing(e: &mut Engine, actor: u32, location: u32) {
-    let height = if location != 0 {
+    let heading = if location != 0 {
         let point = engine_core::typed_call!(
             crate::extra_data::FAMILY,
             0x0043_0830,
@@ -10255,7 +10265,7 @@ fn set_actor_facing(e: &mut Engine, actor: u32, location: u32) {
             e.mem.f32(point + 8)
         })
     };
-    e.vcall(actor, ACTOR_SLOT_SET_ANGLE_Z, &args![height]);
+    e.vcall(actor, ACTOR_SLOT_SET_ANGLE_Z, &args![heading]);
 }
 
 fn set_head_track_slot(e: &mut Engine, this: Ptr, index: u32, target: u32) {
@@ -10296,7 +10306,7 @@ fn subtract_frame_time(e: &mut Engine, address: u32) {
         .set_f32(address, crate::native::to_float(timer as f64 - step as f64));
 }
 
-fn travel_add_procedure(e: &mut Engine, process: u32, actor: u32) {
+fn advance_procedure(e: &mut Engine, process: u32, actor: u32) {
     e.vcall(
         process,
         SLOT_ADD_TO_PROCEDURE_INDEX_RUNNING,
@@ -10329,7 +10339,7 @@ fn travel_build_request(
     );
 }
 
-fn travel_end_move_message(e: &mut Engine, process: u32, actor: u32) {
+fn end_move_message(e: &mut Engine, process: u32, actor: u32) {
     e.vcall(process, SLOT_END_MOVE_MESSAGE, &args![actor]);
 }
 
@@ -10420,7 +10430,7 @@ fn travel_once_per_day(e: &mut Engine, actor: u32, package: u32) {
     }
 }
 
-fn travel_package_is_0x15_or_0x12(e: &mut Engine, process: u32) -> u32 {
+fn current_package_is_combat_or_alarm(e: &mut Engine, process: u32) -> u32 {
     let mut flag = 0u32;
     if e.vcall(process, SLOT_GET_CURRENT_PACKAGE, &args![]).u32() != 0 {
         let current = e.vcall(process, SLOT_GET_CURRENT_PACKAGE, &args![]).u32();
@@ -10543,7 +10553,7 @@ fn update_aware_timer(e: &mut Engine, this: Ptr<HighProcess>, mobile: u32, packa
             ) == 1
             {
                 e.set(this, HighProcess::fAwarePlayerTimer, 0.0);
-                travel_end_move_message(e, process, mobile);
+                end_move_message(e, process, mobile);
                 e.vcall(process, SLOT_CLEAR_RUN_ONCE_PACKAGE, &args![]);
                 e.vcall(process, SLOT_CLEAR_ACTION_HEAD_TRACK, &args![1u32]);
                 e.vcall(process, SLOT_SET_TARGET, &args![0u32]);
@@ -10593,7 +10603,10 @@ fn update_case_0_travel(e: &mut Engine, this: Ptr, package: u32, actor: u32) {
         destination = e.mem.u32(base + 0x44);
     }
     let no_target = e.global::<f32>(NO_TARGET_FLOAT);
-    if e.vcall(actor, ACTOR_SLOT_0X214, &args![]).u32() != 0 {
+    if e.vcall(actor, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+        .u32()
+        != 0
+    {
         let current = engine_core::typed_call!(
             crate::ai_queries::FAMILY,
             0x0093_44a0,
@@ -11124,7 +11137,7 @@ fn update_case_script_package(
                     ))
                     .bool()
                     {
-                        travel_end_move_message(e, process, mobile);
+                        end_move_message(e, process, mobile);
                     }
                 }
             } else {
@@ -11218,14 +11231,14 @@ fn update_case_target_package(
         crate::ai_queries::queries::byte_at_104(e, crate::word_as(mobile))
     ) != 0)
     {
-        travel_add_procedure(e, process, mobile);
+        advance_procedure(e, process, mobile);
         return true;
     }
     if e.mem.u32(process + PROCESS_TARGET) == 0 {
         e.vcall(process, SLOT_SET_TARGET_FOR_PACKAGE, &args![mobile]);
     }
     if e.mem.u32(process + PROCESS_TARGET) == 0 {
-        travel_add_procedure(e, process, mobile);
+        advance_procedure(e, process, mobile);
         engine_core::typed_call!(
             super::FAMILY,
             0x008b_3ab0,
@@ -11260,7 +11273,7 @@ fn update_case_target_package(
             )
         };
         if done != 0 {
-            travel_add_procedure(e, process, mobile);
+            advance_procedure(e, process, mobile);
             return false;
         }
         if starter == 0 || typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, starter)) == 0
@@ -11286,7 +11299,7 @@ fn update_case_target_package(
         {
             let starter_process =
                 typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, starter));
-            travel_add_procedure(e, starter_process, starter);
+            advance_procedure(e, starter_process, starter);
         }
     } else if kind == 1 {
         let follow = engine_core::typed_call!(
@@ -11316,7 +11329,7 @@ fn update_case_target_package(
                     crate::word_as(radius)
                 )
             ) {
-                travel_add_procedure(e, process, mobile);
+                advance_procedure(e, process, mobile);
             }
         } else {
             let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -11334,7 +11347,7 @@ fn update_case_target_package(
                 )
             );
             if count < e.mem.i32(limit) {
-                travel_add_procedure(e, process, mobile);
+                advance_procedure(e, process, mobile);
             }
         }
     } else {
@@ -11347,10 +11360,10 @@ fn update_case_target_package(
                 let target = e.mem.u32(process + PROCESS_TARGET);
                 engine_core::typed_call!(crate::forms::FAMILY, 0x0067_4e70, crate::forms::package::set_never_run(e, crate::word_as(package), crate::word_as(target), 1u8); words package, target, 1u32);
             }
-            travel_add_procedure(e, process, mobile);
+            advance_procedure(e, process, mobile);
         } else {
             let target = e.mem.u32(process + PROCESS_TARGET);
-            if e.vcall(target, ACTOR_SLOT_0X22C, &args![1u32]).bool() {
+            if e.vcall(target, ACTOR_SLOT_IS_DEAD, &args![1u32]).bool() {
                 let target = e.mem.u32(process + PROCESS_TARGET);
                 engine_core::typed_call!(crate::forms::FAMILY, 0x0067_4e70, crate::forms::package::set_never_run(e, crate::word_as(package), crate::word_as(target), 1u8); words package, target, 1u32);
                 return false;
@@ -11418,7 +11431,7 @@ fn update_case_target_package_walk(
         let distance = engine_core::typed_call!(crate::refr_3d::FAMILY, 0x0057_23b0, crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(e, crate::word_as(mobile), crate::word_as(target), 0u8, 0u8); registers mobile, target, 0u32, 0u32)
             .f64();
         if f64::from(wanted) < distance {
-            travel_add_procedure(e, process, mobile);
+            advance_procedure(e, process, mobile);
         }
         return;
     }
@@ -11546,7 +11559,7 @@ fn update_case_target_package_walk(
                         super::actor_pathing::clear_look_at_target(e, crate::word_as(mobile))
                     );
                     e.vcall(process, SLOT_CLEAR_ALL_HEAD_TRACK_TARGETS, &args![]);
-                    travel_add_procedure(e, process, mobile);
+                    advance_procedure(e, process, mobile);
                 }
                 engine_core::typed_call!(
                     crate::forms::FAMILY,
@@ -11587,7 +11600,7 @@ fn update_case_target_package_walk(
             SLOT_SET_PROCEDURE_INDEX_RUNNING,
             &args![1u32],
         );
-        travel_add_procedure(e, process, mobile);
+        advance_procedure(e, process, mobile);
     }
 }
 
@@ -11600,7 +11613,7 @@ fn update_detection_and_greeting(
 ) {
     let process = this.addr();
     let player = player_pointer(e);
-    let mut detecting = false;
+    let mut free_to_greet = false;
     if !engine_core::typed_call!(
         super::FAMILY,
         0x0096_9860,
@@ -11619,9 +11632,9 @@ fn update_detection_and_greeting(
                 crate::word_as(mobile)
             )
         )
-        && !e.vcall(mobile, ACTOR_SLOT_PAUSED_A, &args![]).bool()
+        && !e.vcall(mobile, ACTOR_SLOT_IS_KNOCKED, &args![]).bool()
     {
-        detecting = e.with_stack(16, |e, handle| {
+        free_to_greet = e.with_stack(16, |e, handle| {
             let valid_object = e
                 .vcall(process, SLOT_GET_SOUND_HANDLE, &args![handle, 0u32])
                 .u32();
@@ -11645,7 +11658,7 @@ fn update_detection_and_greeting(
             free
         });
     }
-    if !detecting {
+    if !free_to_greet {
         if e.vcall(process, SLOT_ASK_GREETING, &args![]).bool() {
             let movement_stopped =
                 e.vcall(process, SLOT_GET_MOVEMENT_STOPPED, &args![]).u32() & 0xff;
@@ -11672,7 +11685,7 @@ fn update_detection_and_greeting(
             0x0049_97b0,
             crate::game_update::readers::is_walking(e, crate::word_as(player))
         )
-        && !e.vcall(player, ACTOR_SLOT_0X448, &args![]).bool()
+        && !e.vcall(player, ACTOR_SLOT_IS_TRESPASSING, &args![]).bool()
         && (e.vcall(mobile, ACTOR_SLOT_0X2C8, &args![]).u32() != player
             || (engine_core::typed_call!(
                 crate::ai_queries::FAMILY,
@@ -11956,7 +11969,7 @@ fn update_dispatch(
         }
         0x20 => {
             if e.vcall(process, SLOT_GET_CURRENT_SPELL, &args![]).u32() == 0 {
-                travel_add_procedure(e, process, mobile);
+                advance_procedure(e, process, mobile);
             }
         }
         0x21 => {
@@ -12032,7 +12045,7 @@ fn update_dispatch(
             );
         }
         0x2e => {
-            travel_add_procedure(e, process, mobile);
+            advance_procedure(e, process, mobile);
         }
         0x2f => {
             e.vcall(process, SLOT_PROCESS_GUARD, &args![mobile]);
@@ -12178,7 +12191,10 @@ fn update_generic_location(e: &mut Engine, this: Ptr<HighProcess>, mobile: u32, 
         crate::cell_refs::FAMILY,
         0x0056_8680,
         crate::cell_refs::methods::tes_object_refr_is_furniture(e, crate::word_as(generic))
-    ) && e.vcall(mobile, ACTOR_SLOT_STATE, &args![]).i32() == 0
+    ) && e
+        .vcall(mobile, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+        .i32()
+        == 0
     {
         e.vcall(process, SLOT_SET_PROCEDURE_INDEX_RUNNING, &args![0u32]);
     }
@@ -12276,7 +12292,9 @@ fn update_turn_to_location(e: &mut Engine, this: Ptr<HighProcess>, mobile: u32, 
                 crate::word_as(mobile)
             )
         ) != 0)
-        || e.vcall(mobile, ACTOR_SLOT_STATE, &args![]).i32() != 0
+        || e.vcall(mobile, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+            .i32()
+            != 0
     {
         return;
     }
@@ -12604,13 +12622,15 @@ fn use_item_case_1(
                 crate::word_as(actor)
             )
         ) != 0)
-        && e.vcall(actor, ACTOR_SLOT_0X214, &args![]).u32() == 0
+        && e.vcall(actor, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+            .u32()
+            == 0
         && !e
             .vcall(base, PROCESS_SLOT_GET_FORCE_ROTATE, &args![])
             .bool()
     {
-        let height = facing_of(e, actor, location);
-        engine_core::typed_call!(super::FAMILY, 0x008b_b5c0, super::actor_p6::rotate_by_angle(e, crate::word_as(actor), crate::word_as(height), 0u8); words actor, height, 0u32);
+        let heading = facing_of(e, actor, location);
+        engine_core::typed_call!(super::FAMILY, 0x008b_b5c0, super::actor_p6::rotate_by_angle(e, crate::word_as(actor), crate::word_as(heading), 0u8); words actor, heading, 0u32);
     }
     let target_angle = facing_of(e, actor, location);
     if must_turn(e, actor, target_angle) {
@@ -14192,7 +14212,7 @@ pub fn process_observe_combat(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr
                 e.vcall(a, ACTOR_SLOT_POSITION, &args![]);
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_5510, crate::pathing::requests::hide_new(e, crate::word_as(hide)));
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_29f0, crate::pathing::requests::fill_from_actor(e, crate::word_as(hide), crate::word_as(actor)));
-                if e.vcall(a, ACTOR_SLOT_IS_EXPLOSION, &args![]).bool() {
+                if e.vcall(a, ACTOR_SLOT_IS_CREATURE, &args![]).bool() {
                     let form = engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_81e0, crate::extra_data::access::save_form(e, crate::word_as(actor)));
                     let flag = e.vcall(form + 0x30, 0x28, &args![]).u8();
                     engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_2b50, crate::pathing::requests::set_cant_open_doors(e, crate::word_as(hide), crate::word_as(flag as u32)); words hide, flag as u32);
@@ -14232,7 +14252,7 @@ pub fn process_observe_combat(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr
                 }
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_55e0, crate::pathing::requests::hide_dtor(e, crate::word_as(hide)));
             }
-        } else if e.vcall(a, ACTOR_SLOT_IS_CREATURE, &args![]).bool() {
+        } else if e.vcall(a, ACTOR_SLOT_IS_CHARACTER, &args![]).bool() {
             engine_core::typed_call!(crate::ai::FAMILY, 0x009f_7f20, crate::ai::actor_state::spectatorpackage_invoke_threat_info_list(e, crate::word_as(observe), crate::word_as(actor), crate::word_as(1u32)); words observe, actor, 1u32);
             engine_core::typed_call!(crate::ai::FAMILY, 0x009f_7d70, crate::ai::combat_decisions::set_spectator_watching(e, crate::word_as(observe), crate::word_as(actor), crate::word_as(1u32)); registers observe, actor, 1u32);
         }
@@ -14415,7 +14435,7 @@ pub fn process_flee(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
     }
     let mut reference = 0u32;
     let mut following = false;
-    if e.vcall(a, ACTOR_SLOT_0X428, &args![]).u32() != 0
+    if e.vcall(a, ACTOR_SLOT_COMBAT_CONTROLLER, &args![]).u32() != 0
         && (engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x005a_2030,
@@ -14427,7 +14447,7 @@ pub fn process_flee(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
     if e.vcall(a, ACTOR_SLOT_0X358, &args![]).bool() {
         engine_core::typed_call!(crate::magic::FAMILY, 0x0081_0530, crate::magic::magic_ball_projectile::fn_00810530(e, crate::word_as(flee), 0u8); words flee, 0u32);
         let time = engine_core::typed_call!(crate::pathing::FAMILY, 0x006c_a4e0, crate::pathing::builder_accessors::initial_heading(e, crate::word_as(flee)); registers flee).f64();
-        let scaled = (x87_step(time) * e.global::<f64>(FLEE_TIME_FACTOR)).single();
+        let scaled = (x87_step(time) * e.global::<f64>(MINUS_ONE_DOUBLE)).single();
         engine_core::typed_call!(
             super::FAMILY,
             0x0089_8250,
@@ -14435,8 +14455,8 @@ pub fn process_flee(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         );
         return;
     }
-    let flag_574900 = crate::forms::unplaced_a_005::read_byte_81(e, flee) != 0;
-    if !flag_574900 && flee != 0 {
+    let flee_byte_81 = crate::forms::unplaced_a_005::read_byte_81(e, flee) != 0;
+    if !flee_byte_81 && flee != 0 {
         let package_target = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, flee));
         if package_target != 0
             && engine_core::typed_call!(
@@ -14493,7 +14513,7 @@ pub fn process_flee(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         );
         return;
     }
-    flee_stages(e, this, actor, flee, reference, flag_574900, following);
+    flee_stages(e, this, actor, flee, reference, flee_byte_81, following);
 }
 
 // Typed from 008df1e0
@@ -14776,7 +14796,7 @@ pub fn process_accompany(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
                 &args![target],
             )
             .u32();
-        if e.vcall(target, ACTOR_SLOT_0X22C, &args![0u32]).bool()
+        if e.vcall(target, ACTOR_SLOT_IS_DEAD, &args![0u32]).bool()
             || typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, target))
         {
             e.vcall(
@@ -14890,7 +14910,7 @@ pub fn process_sleep(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
     let furniture = process + PROCESS_CURRENT_FURNITURE;
     e.vcall(process, SLOT_GET_PACKAGE_THAT_IS_RUNNING, &args![]);
     if e.mem.u32(furniture) == 0 {
-        if e.vcall(a, ACTOR_SLOT_STATE, &args![]).u32() != 0 {
+        if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).u32() != 0 {
             engine_core::typed_call!(
                 super::FAMILY,
                 0x0088_d640,
@@ -14906,7 +14926,7 @@ pub fn process_sleep(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             )
         );
     }
-    if e.vcall(a, ACTOR_SLOT_0X218, &args![]).bool()
+    if e.vcall(a, ACTOR_SLOT_IS_CHARACTER, &args![]).bool()
         && e.vcall(process, SLOT_GET_SIT_SLEEP_STATE, &args![]).u32() == 0
         && e.mem.u32(furniture) == 0
         && (typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list))
@@ -14925,10 +14945,10 @@ pub fn process_sleep(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             )
         );
     }
-    if e.vcall(a, ACTOR_SLOT_STATE, &args![]).u32() != 9
-        && e.vcall(a, ACTOR_SLOT_0X218, &args![]).bool()
+    if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).u32() != 9
+        && e.vcall(a, ACTOR_SLOT_IS_CHARACTER, &args![]).bool()
     {
-        if e.vcall(a, ACTOR_SLOT_STATE, &args![]).u32() == 4 {
+        if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).u32() == 4 {
             e.vcall(a, ACTOR_SLOT_0X418, &args![]);
             return;
         }
@@ -14941,7 +14961,7 @@ pub fn process_sleep(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             e.vcall(process, SLOT_PROCESS_ACTIVATE, &args![actor, 0u32]);
         }
     }
-    if e.vcall(a, ACTOR_SLOT_STATE, &args![]).u32() == 9 {
+    if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).u32() == 9 {
         e.vcall(process, SLOT_SET_CURRENT_ACTION_COMPLETE, &args![1u32]);
         engine_core::typed_call!(
             crate::scene::FAMILY,
@@ -14951,7 +14971,7 @@ pub fn process_sleep(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
     } else {
         if e.mem.u32(furniture) == 0
             && typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list))
-            && e.vcall(a, ACTOR_SLOT_0X218, &args![]).bool()
+            && e.vcall(a, ACTOR_SLOT_IS_CHARACTER, &args![]).bool()
         {
             e.vcall(process, SLOT_END_MOVE_MESSAGE, &args![actor]);
             let value = e.global::<f32>(SLEEP_ACQUIRE_TIMER_VALUE);
@@ -14983,7 +15003,7 @@ pub fn process_sleep(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             return;
         }
     }
-    if e.vcall(a, ACTOR_SLOT_STATE, &args![]).u32() == 9 {
+    if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).u32() == 9 {
         let face = engine_core::typed_call!(
             super::FAMILY,
             0x008a_dcb0,
@@ -15093,13 +15113,13 @@ pub fn process_eat(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, location:
     let package = e
         .vcall(process, SLOT_GET_PACKAGE_THAT_IS_RUNNING, &args![])
         .u32();
-    if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 9 {
+    if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9 {
         e.vcall(a, ACTOR_SLOT_0X418, &args![]);
         return;
     }
     if e.vcall(process, SLOT_GET_CURRENT_ACTION_COMPLETE, &args![])
         .bool()
-        || !e.vcall(a, ACTOR_SLOT_0X218, &args![]).bool()
+        || !e.vcall(a, ACTOR_SLOT_IS_CHARACTER, &args![]).bool()
     {
         eat_from_the_world(e, this, actor, package);
     } else {
@@ -15229,7 +15249,7 @@ pub fn run_detection(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, delta: 
     if alpha > e.global::<f64>(ZERO_DOUBLE) {
         return;
     }
-    if e.vcall(me, ACTOR_SLOT_PAUSED_A, &args![]).bool() {
+    if e.vcall(me, ACTOR_SLOT_IS_KNOCKED, &args![]).bool() {
         return;
     }
     if engine_core::typed_call!(
@@ -15276,7 +15296,7 @@ pub fn run_detection(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, delta: 
         crate::game_update::readers::setting_float(e, crate::word_as(DETECTION_RADIUS_SETTING))
     );
     let first_radius = e.mem.f32(setting);
-    if !e.vcall(player, ACTOR_SLOT_0X22C, &args![0u32]).bool() {
+    if !e.vcall(player, ACTOR_SLOT_IS_DEAD, &args![0u32]).bool() {
         let other_process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
         if other_process != 0 {
             let other_process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
@@ -15823,7 +15843,7 @@ pub fn process_buy_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             )
         ) != 0)
     {
-        if e.vcall(a, ACTOR_SLOT_STATE, &args![]).u32() != 0 {
+        if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).u32() != 0 {
             e.vcall(a, ACTOR_SLOT_0X418, &args![]);
             return;
         }
@@ -16098,7 +16118,7 @@ pub fn process_travel(
             crate::forms::package::follow_data(e, crate::word_as(package))
         );
         if e.mem.u32(follow_data + 4) == 0 {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
         } else {
             use_second_location = 1;
             e.vcall(process, SLOT_SET_TARGET, &args![actor]);
@@ -16142,7 +16162,7 @@ pub fn process_travel(
             }
         }
         if end_now {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
             return;
         }
     }
@@ -16239,17 +16259,17 @@ pub fn process_travel(
             .vcall(process, SLOT_GET_CURRENT_FURNITURE_INDEX, &args![])
             .u32();
         let at_current = e.mem.u32(process + PROCESS_CURRENT_FURNITURE) == location_ref
-            && e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4;
-        if at_current || e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 9 {
+            && e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4;
+        if at_current || e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9 {
             travel_reset_eval_timer_if_flag_2(e, process, package);
             if end_on_arrival != 0 {
-                travel_add_procedure(e, process, a);
+                advance_procedure(e, process, a);
             }
-            travel_end_move_message(e, process, a);
+            end_move_message(e, process, a);
             return;
         }
         let current_furniture = e.mem.u32(process + PROCESS_CURRENT_FURNITURE);
-        if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 0
+        if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 0
             && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 super::FAMILY,
                 0x008b_3bb0,
@@ -16271,7 +16291,7 @@ pub fn process_travel(
             .bool()
         {
             if end_on_arrival != 0 {
-                travel_add_procedure(e, process, a);
+                advance_procedure(e, process, a);
             }
             engine_core::typed_call!(
                 crate::ai::FAMILY,
@@ -16281,12 +16301,12 @@ pub fn process_travel(
                     crate::word_as(this)
                 )
             );
-            travel_end_move_message(e, process, a);
+            end_move_message(e, process, a);
             return;
         }
         if e.mem.u32(process + PROCESS_CURRENT_FURNITURE) != 0
             && location_ref != e.mem.u32(process + PROCESS_CURRENT_FURNITURE)
-            && (e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4
+            && (e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4
                 || e.vcall(process, SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9)
         {
             e.vcall(a, ACTOR_SLOT_0X418, &args![]);
@@ -16396,12 +16416,12 @@ pub fn process_travel(
                         .f64();
                     if !(distance > e.global::<f64>(FURNITURE_NEAR_DISTANCE)) {
                         if end_on_arrival != 0 {
-                            travel_add_procedure(e, process, a);
+                            advance_procedure(e, process, a);
                         }
                         if e.vcall(process, SLOT_GET_SIT_SLEEP_STATE, &args![]).u32() == 0 {
                             e.vcall(process, SLOT_CLEAR_FURNITURE, &args![actor]);
                         }
-                        travel_end_move_message(e, process, a);
+                        end_move_message(e, process, a);
                         return;
                     }
                     with_pathing_request(e, |e, request| {
@@ -16447,12 +16467,12 @@ pub fn process_travel(
                         let furniture = e.mem.u32(process + PROCESS_CURRENT_FURNITURE);
                         if e.vcall(furniture, ACTOR_SLOT_NODE, &args![]).u32() != 0 {
                             if end_on_arrival != 0 {
-                                travel_add_procedure(e, process, a);
+                                advance_procedure(e, process, a);
                             }
                             if e.vcall(process, SLOT_GET_SIT_SLEEP_STATE, &args![]).u32() == 0 {
                                 e.vcall(process, SLOT_CLEAR_FURNITURE, &args![actor]);
                             }
-                            travel_end_move_message(e, process, a);
+                            end_move_message(e, process, a);
                         }
                     });
                     return;
@@ -16564,12 +16584,12 @@ pub fn process_travel(
                 }
             }
 
-            if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() != 0 {
+            if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() != 0 {
                 found = true;
             } else {
                 let furniture = e.mem.u32(process + PROCESS_CURRENT_FURNITURE);
                 let index = e.mem.u8(process + PROCESS_CURRENT_FURNITURE_INDEX);
-                if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 0
+                if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 0
                     && index != 0x7f
                     && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::cell_refs::FAMILY,
@@ -16590,8 +16610,8 @@ pub fn process_travel(
                     .bool()
                 {
                     e.vcall(process, SLOT_CLEAR_FURNITURE, &args![actor]);
-                    travel_end_move_message(e, process, a);
-                    travel_add_procedure(e, process, a);
+                    end_move_message(e, process, a);
+                    advance_procedure(e, process, a);
                     return;
                 }
                 let start = process_target_if_mobile(e, process);
@@ -16647,7 +16667,7 @@ pub fn process_travel(
         }
     }
     if flag_byte != 0 {
-        radius = e.global::<f32>(RADIUS_FLAG_SET);
+        radius = e.global::<f32>(TEN_FLOAT);
     }
     let arrived = (found
         && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -16684,8 +16704,8 @@ pub fn process_travel(
                 super::actor_p2_items::best_food_item(e, crate::word_as(actor))
             );
             if food == 0 {
-                travel_add_procedure(e, process, a);
-                travel_end_move_message(e, process, a);
+                advance_procedure(e, process, a);
+                end_move_message(e, process, a);
                 return;
             }
         }
@@ -16723,18 +16743,18 @@ pub fn process_travel(
                 crate::ai_queries::queries::word_at_40(e, crate::word_as(furniture))
             );
             if own_cell == furniture_cell {
-                if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4
-                    || e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 9
+                if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4
+                    || e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9
                 {
                     travel_reset_eval_timer_if_flag_2(e, process, package);
                     if end_on_arrival != 0 {
-                        travel_add_procedure(e, process, a);
+                        advance_procedure(e, process, a);
                     }
-                    travel_end_move_message(e, process, a);
+                    end_move_message(e, process, a);
                 } else if e.mem.i16(process + PROCESS_ANIM_ACTION_SUCCESS) == 0 {
-                    travel_add_procedure(e, process, a);
+                    advance_procedure(e, process, a);
                     e.mem.set_u32(process + PROCESS_GENERIC_LOCATION, 0);
-                    travel_end_move_message(e, process, a);
+                    end_move_message(e, process, a);
                     e.mem.set_i16(process + PROCESS_ANIM_ACTION_SUCCESS, 1);
                     return;
                 } else {
@@ -16742,7 +16762,7 @@ pub fn process_travel(
                 }
             }
         } else {
-            let done = (engine_core::typed_call!(
+            let pathing_failed = (engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x0091_5ef0,
                 crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
@@ -16751,8 +16771,8 @@ pub fn process_travel(
                     crate::word_as(actor)
                 )
             ) != 0);
-            travel_end_move_message(e, process, a);
-            if !done {
+            end_move_message(e, process, a);
+            if !pathing_failed {
                 let mut face = location_ref != 0
                     && typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, location_ref))
                         == e.global::<u32>(MARKER_FORM_GLOBAL);
@@ -16787,7 +16807,7 @@ pub fn process_travel(
                             crate::word_as(actor)
                         )
                     ) != 0)
-                    && e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 0
+                    && e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 0
                     && !e.vcall(process, SLOT_GET_FORCE_ROTATE, &args![]).bool()
                 {
                     let rotation_address = if location_ref != 0 {
@@ -16803,7 +16823,7 @@ pub fn process_travel(
                     engine_core::typed_call!(super::FAMILY, 0x008b_b5c0, super::actor_p6::rotate_by_angle(e, crate::word_as(actor), crate::word_as(rotation), 0u8); words actor, rotation, 0u32);
                 }
             }
-            if done
+            if pathing_failed
                 && (engine_core::typed_call!(
                     super::FAMILY,
                     0x008b_1ff0,
@@ -16822,7 +16842,7 @@ pub fn process_travel(
             {
                 keep_going = 1;
             } else if end_on_arrival != 0 {
-                travel_add_procedure(e, process, a);
+                advance_procedure(e, process, a);
             }
             if engine_core::typed_call!(
                 super::FAMILY,
@@ -16867,14 +16887,17 @@ pub fn process_travel(
                 e.mem.set_u8(process + PROCESS_DONE_CLOTHES_CHANGE, 1);
                 let weapon = e.vcall(process, SLOT_GET_CURRENT_WEAPON, &args![]).u32();
                 if weapon != 0 {
-                    let word = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, weapon));
-                    engine_core::typed_call!(super::FAMILY, 0x0088_c790, super::actor_p2_equip::queue_un_equip_object(e, crate::word_as(actor), crate::word_as(word), crate::word_as(1u32), engine_core::Ptr::new(0), 0u8, 0u8, 1u8); words actor, word, 1u32, 0u32, 0u32, 0u32, 1u32);
+                    let weapon_form =
+                        typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, weapon));
+                    engine_core::typed_call!(super::FAMILY, 0x0088_c790, super::actor_p2_equip::queue_un_equip_object(e, crate::word_as(actor), crate::word_as(weapon_form), crate::word_as(1u32), engine_core::Ptr::new(0), 0u8, 0u8, 1u8); words actor, weapon_form, 1u32, 0u32, 0u32, 0u32, 1u32);
                 }
                 let ammo = e.vcall(process, SLOT_GET_CURRENT_AMMO, &args![]).u32();
                 if ammo != 0 {
-                    let next = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, ammo));
-                    let word = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, ammo));
-                    engine_core::typed_call!(super::FAMILY, 0x0088_c790, super::actor_p2_equip::queue_un_equip_object(e, crate::word_as(actor), crate::word_as(word), crate::word_as(next), engine_core::Ptr::new(0), 0u8, 0u8, 1u8); words actor, word, next, 0u32, 0u32, 0u32, 1u32);
+                    let ammo_count =
+                        typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, ammo));
+                    let ammo_form =
+                        typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, ammo));
+                    engine_core::typed_call!(super::FAMILY, 0x0088_c790, super::actor_p2_equip::queue_un_equip_object(e, crate::word_as(actor), crate::word_as(ammo_form), crate::word_as(ammo_count), engine_core::Ptr::new(0), 0u8, 0u8, 1u8); words actor, ammo_form, ammo_count, 0u32, 0u32, 0u32, 1u32);
                 }
             }
         }
@@ -16900,7 +16923,7 @@ pub fn process_travel(
         ))
         .bool()
     {
-        travel_add_procedure(e, process, a);
+        advance_procedure(e, process, a);
         return;
     }
     if !found
@@ -16923,7 +16946,7 @@ pub fn process_travel(
                 )
             ) != 0)
         {
-            if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4
+            if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4
                 || e.vcall(process, SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9
             {
                 e.vcall(a, ACTOR_SLOT_0X418, &args![]);
@@ -17013,7 +17036,7 @@ pub fn process_travel(
                     };
                     match found_marker {
                         None => {
-                            travel_end_move_message(e, process, a);
+                            end_move_message(e, process, a);
                             travel_finish_procedures(e, process, package);
                             return;
                         }
@@ -17083,7 +17106,7 @@ pub fn process_travel(
                         }
                     }
                 }
-            } else if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 0 {
+            } else if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 0 {
                 let accepted = with_pathing_request(e, |e, request| {
                     if use_second_location != 0 {
                         let world = e
@@ -17195,7 +17218,7 @@ pub fn process_travel(
         travel_finish_procedures(e, process, package);
         return;
     }
-    if !found && e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 0 {
+    if !found && e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 0 {
         let walk_target = travel_walk_target(e, process, package);
         if walk_target != 0 {
             let target_position = e.vcall(walk_target, ACTOR_SLOT_POSITION, &args![]).u32();
@@ -17289,7 +17312,7 @@ pub fn process_travel(
             ) {
                 animation_id = 0x201;
             } else if animation_id == -1 {
-                let flag = travel_package_is_0x15_or_0x12(e, process);
+                let flag = current_package_is_combat_or_alarm(e, process);
                 animation_id = e
                     .vcall(
                         process,
@@ -17337,9 +17360,9 @@ pub fn process_travel(
             0x008b_3bd0,
             super::actor_update::is_pathing(e, crate::word_as(actor))
         ) {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
         }
-    } else if (e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4
+    } else if (e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4
         || e.vcall(process, SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9)
         && !found
     {
@@ -17448,14 +17471,21 @@ pub fn process_dialogue_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: 
             }
         } else {
             let target = e.mem.u32(process + PROCESS_TARGET);
-            if e.vcall(target, ACTOR_SLOT_STATE, &args![]).i32() == 9 {
+            if e.vcall(target, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+                .i32()
+                == 9
+            {
                 let target = e.mem.u32(process + PROCESS_TARGET);
                 e.vcall(target, ACTOR_SLOT_0X418, &args![]);
                 return true;
             }
             let target = e.mem.u32(process + PROCESS_TARGET);
-            if e.vcall(target, ACTOR_SLOT_STATE, &args![]).i32() != 4
-                && e.vcall(target, ACTOR_SLOT_STATE, &args![]).i32() != 0
+            if e.vcall(target, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+                .i32()
+                != 4
+                && e.vcall(target, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+                    .i32()
+                    != 0
             {
                 return false;
             }
@@ -17465,7 +17495,7 @@ pub fn process_dialogue_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: 
     }
 
     let target = e.mem.u32(process + PROCESS_TARGET);
-    if target != 0 && e.vcall(target, ACTOR_SLOT_0X22C, &args![0u32]).bool() {
+    if target != 0 && e.vcall(target, ACTOR_SLOT_IS_DEAD, &args![0u32]).bool() {
         let current = engine_core::typed_call!(
             super::FAMILY,
             0x0088_1510,
@@ -17509,7 +17539,7 @@ pub fn process_dialogue_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: 
             0x0067_2dd0,
             crate::forms::package::second_location(e, crate::word_as(conversation))
         ) != 0
-        && !dialogue_first_search(e, conversation, started_by)
+        && !package_has_location(e, conversation, started_by)
         && !dialogue_second_search(e, conversation, target_of, started_by, 0)
     {
         e.vcall(
@@ -17606,7 +17636,7 @@ pub fn process_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, flag
     }
     if e.mem.u32(process + PROCESS_TARGET) == 0 {
         if flag {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
         }
         return false;
     }
@@ -17620,12 +17650,12 @@ pub fn process_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, flag
             engine_core::typed_call!(crate::forms::FAMILY, 0x0067_4e70, crate::forms::package::set_never_run(e, crate::word_as(package), crate::word_as(target), 1u8); words package, target, 1u32);
         }
         if flag {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
         }
         return false;
     }
     let target = e.mem.u32(process + PROCESS_TARGET);
-    if e.vcall(target, ACTOR_SLOT_0X22C, &args![1u32]).bool()
+    if e.vcall(target, ACTOR_SLOT_IS_DEAD, &args![1u32]).bool()
         && e.mem.u32(process + LOW_ACQUIRE_OBJECT) == 0
     {
         let run_once = e.vcall(process, SLOT_GET_RUN_ONCE_PACKAGE, &args![]).u32();
@@ -17663,6 +17693,7 @@ pub fn process_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, flag
                 }
             }
         } else if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::magic::FAMILY, 0x0040_36b0, crate::magic::alchemy_item::cost_override(e, crate::word_as(package)))).u32() != 0 {
+            // The package's word at +0xb8 (a getter every class shares).
             let reference = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::magic::FAMILY, 0x0040_36b0, crate::magic::alchemy_item::cost_override(e, crate::word_as(package)))).u32();
             e.vcall(process, SLOT_SET_TARGET, &args![reference]);
         }
@@ -17685,7 +17716,7 @@ pub fn process_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, flag
                 crate::word_as(location_ref)
             )
         ))
-        || e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4
+        || e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4
     {
         let target = e.mem.u32(process + PROCESS_TARGET);
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, target));
@@ -17729,8 +17760,8 @@ pub fn process_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, flag
         let current = e.mem.u32(process + PROCESS_CURRENT_FURNITURE_REFERENCE);
         if current == 0 || current != e.mem.u32(process + PROCESS_TARGET) {
             if e.mem.u32(process + PROCESS_CURRENT_FURNITURE_REFERENCE) == 0
-                || (e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() != 4
-                    && e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() != 9)
+                || (e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() != 4
+                    && e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() != 9)
             {
                 let target = e.mem.u32(process + PROCESS_TARGET);
                 e.mem
@@ -17747,11 +17778,11 @@ pub fn process_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, flag
                 e.vcall(a, ACTOR_SLOT_0X418, &args![]);
             }
         }
-        if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() != 0 {
+        if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() != 0 {
             arrived = true;
         }
         if e.mem.u32(process + PROCESS_CURRENT_FURNITURE_REFERENCE) != 0
-            && e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 0
+            && e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 0
         {
             let target = e.mem.u32(process + PROCESS_TARGET);
             let index = e.mem.u8(process + PROCESS_CURRENT_FURNITURE_INDEX);
@@ -17775,7 +17806,7 @@ pub fn process_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, flag
             {
                 e.mem
                     .set_u32(process + PROCESS_CURRENT_FURNITURE_REFERENCE, 0);
-                travel_end_move_message(e, process, a);
+                end_move_message(e, process, a);
                 e.vcall(process, SLOT_SET_TARGET, &args![0u32]);
                 return false;
             }
@@ -17834,7 +17865,7 @@ pub fn process_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, flag
                                 &args![actor, u32::MAX],
                             );
                         } else {
-                            travel_add_procedure(e, process, a);
+                            advance_procedure(e, process, a);
                         }
                     }
                     return false;
@@ -17884,7 +17915,7 @@ pub fn process_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, flag
             arrived = true;
         }
     }
-    let movement_done = (engine_core::typed_call!(
+    let pathing_failed = (engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0091_5ef0,
         crate::dispatch::forward::middlehighprocess_forward_actor_byte_70(
@@ -17893,7 +17924,7 @@ pub fn process_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, flag
             crate::word_as(actor)
         )
     ) != 0);
-    if !arrived && !movement_done {
+    if !arrived && !pathing_failed {
         return activate_walk_to_target(e, this, actor, package, radius, flag);
     }
     e.vcall(process, SLOT_SET_TARGET, &args![saved_target]);
@@ -17929,9 +17960,9 @@ pub fn process_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, flag
         let target = e.mem.u32(process + PROCESS_TARGET);
         if target != a
             && e.vcall(target, ACTOR_SLOT_IS_ACTOR, &args![]).bool()
-            && e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() != 4
+            && e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() != 4
         {
-            if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 9 {
+            if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9 {
                 e.vcall(a, ACTOR_SLOT_0X418, &args![]);
                 return true;
             }
@@ -17946,9 +17977,9 @@ pub fn process_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, flag
     }
     let mut keep = true;
     let outcome = if flag {
-        activate_arrived_flagged(e, this, actor, package, movement_done, &mut keep)
+        activate_arrived_flagged(e, this, actor, package, pathing_failed, &mut keep)
     } else {
-        activate_arrived_unflagged(e, this, actor, package, movement_done)
+        activate_arrived_unflagged(e, this, actor, package, pathing_failed)
     };
     if let Some(result) = outcome {
         return result;
@@ -18029,7 +18060,7 @@ pub fn process_acquire(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
                 &args![actor, 2u32],
             );
         } else {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
         }
         return;
     }
@@ -18181,10 +18212,7 @@ pub fn process_dialogue(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         e.vcall(a, ACTOR_SLOT_0X288, &args![]);
         return;
     }
-    if a != 0
-        && e.vcall(a, ACTOR_SLOT_GET_LAST_SPEAKING_EMOTION, &args![])
-            .bool()
-    {
+    if a != 0 && e.vcall(a, ACTOR_SLOT_IS_DYING, &args![]).bool() {
         let timer = e.vcall(process, SLOT_GET_GREETING_TIMER, &args![]).f64();
         if timer <= e.global::<f64>(ZERO_DOUBLE_VALUE) {
             e.vcall(a, ACTOR_SLOT_0X288, &args![]);
@@ -18201,6 +18229,7 @@ pub fn process_dialogue(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
     }
     if engine_core::typed_call!(
         crate::forms::FAMILY,
+        // The conversation package's word at +0xa4 (a getter every class shares).
         0x005e_3fc0,
         crate::forms::run_005e::impact_set_id(e, crate::word_as(conversation))
     ) == 0
@@ -18215,6 +18244,7 @@ pub fn process_dialogue(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             if crate::forms::unplaced_a_005::read_byte_81(e, target_of) != 0 {
                 other = engine_core::typed_call!(
                     crate::forms::FAMILY,
+                    // The word at +0x6c (a getter every class shares).
                     0x005e_3fa0,
                     crate::forms::run_005e::explosion_id(e, crate::word_as(target_of))
                 );
@@ -18274,13 +18304,17 @@ pub fn process_dialogue(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             && !e
                 .call(PACKAGE_DIALOGUE_DO_NOT_CONTROL_TARGET, &args![conversation])
                 .bool()
-            && e.vcall(target_of, ACTOR_SLOT_STATE, &args![]).i32() == 0
+            && e.vcall(target_of, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+                .i32()
+                == 0
             && target_of != a
         {
             dialogue_turn_target(e, target_of, started_by);
         }
         if e.vcall(started_by, ACTOR_SLOT_IS_ACTOR, &args![]).bool()
-            && e.vcall(started_by, ACTOR_SLOT_STATE, &args![]).i32() == 0
+            && e.vcall(started_by, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+                .i32()
+                == 0
             && started_by != target_of
             && !(engine_core::typed_call!(
                 super::FAMILY,
@@ -18578,14 +18612,14 @@ pub fn process_alarm(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             0x005a_03f0,
             crate::game_update::readers::controls_disabled(e, crate::word_as(player), 8u32)
         ) {
-            travel_end_move_message(e, process, a);
+            end_move_message(e, process, a);
             return;
         }
     }
     let mut found = false;
-    if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() != 0
-        && (e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4
-            || e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 9)
+    if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() != 0
+        && (e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4
+            || e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9)
     {
         e.vcall(a, ACTOR_SLOT_0X418, &args![]);
         return;
@@ -18603,7 +18637,7 @@ pub fn process_alarm(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         0x005f_6e60,
         crate::forms::records::tes_class_is_guard(e, crate::word_as(class))
     ) {
-        travel_add_procedure(e, process, a);
+        advance_procedure(e, process, a);
         return;
     }
     let mut list = engine_core::typed_call!(
@@ -18720,7 +18754,10 @@ pub fn process_alarm(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
                 SLOT_ADD_TO_PROCEDURE_INDEX_RUNNING,
                 &args![actor, 3u32],
             );
-        } else if e.vcall(target_ref, ACTOR_SLOT_0X448, &args![]).bool() {
+        } else if e
+            .vcall(target_ref, ACTOR_SLOT_IS_TRESPASSING, &args![])
+            .bool()
+        {
             engine_core::typed_call!(super::FAMILY, 0x0088_1680, super::actor_core_packages::end_interrupt_package(e, crate::word_as(actor), false); words actor, 0u32);
             let target_extra_list = engine_core::typed_call!(
                 crate::scripts::FAMILY,
@@ -18786,7 +18823,7 @@ pub fn process_alarm(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
                 ))
                 .u32()
                     == 4
-                && dialogue_first_search(e, package_extra, a));
+                && package_has_location(e, package_extra, a));
         if !keep_going {
             e.vcall(
                 process,
@@ -18794,7 +18831,8 @@ pub fn process_alarm(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
                 &args![actor, 4u32],
             );
         } else if target_ref == player_pointer(e)
-            && e.vcall(target_ref, ACTOR_SLOT_0X448, &args![]).bool()
+            && e.vcall(target_ref, ACTOR_SLOT_IS_TRESPASSING, &args![])
+                .bool()
         {
             let player = e.global::<u32>(PLAYER_POINTER);
             e.vcall(process, SLOT_SET_TARGET, &args![player]);
@@ -18824,7 +18862,7 @@ pub fn process_wander(
     let process = this.addr();
     let a = actor.addr();
     if e.get(this, HighProcess::bGreetingFlag) != 0 {
-        travel_end_move_message(e, process, a);
+        end_move_message(e, process, a);
         return;
     }
     let mut can_wander = true;
@@ -18864,8 +18902,8 @@ pub fn process_wander(
         .u32()
         {
             0 | 0x11 => {
-                if !dialogue_first_search(e, package, a) {
-                    travel_end_move_message(e, process, a);
+                if !package_has_location(e, package, a) {
+                    end_move_message(e, process, a);
                     e.vcall(
                         process,
                         SLOT_ADD_TO_PROCEDURE_INDEX_RUNNING,
@@ -18880,8 +18918,8 @@ pub fn process_wander(
                     0x0089_1d30,
                     super::actor_p2_items::best_food_item(e, crate::word_as(actor))
                 );
-                if !dialogue_first_search(e, package, a) {
-                    travel_end_move_message(e, process, a);
+                if !package_has_location(e, package, a) {
+                    end_move_message(e, process, a);
                     e.vcall(
                         process,
                         SLOT_ADD_TO_PROCEDURE_INDEX_RUNNING,
@@ -18889,7 +18927,7 @@ pub fn process_wander(
                     );
                     return;
                 }
-                if food != 0 && e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4 {
+                if food != 0 && e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4 {
                     let word = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, food));
                     e.mem.set_u32(process + LOW_ITEM_BEING_USED, word);
                     e.vcall(process, SLOT_SET_CURRENT_ACTION_COMPLETE, &args![1u32]);
@@ -18908,13 +18946,13 @@ pub fn process_wander(
                     );
                     return;
                 }
-                if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4 {
+                if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4 {
                     return;
                 }
             }
             4 => {
-                if !dialogue_first_search(e, package, a) {
-                    travel_end_move_message(e, process, a);
+                if !package_has_location(e, package, a) {
+                    end_move_message(e, process, a);
                     e.vcall(
                         process,
                         SLOT_ADD_TO_PROCEDURE_INDEX_RUNNING,
@@ -18922,7 +18960,7 @@ pub fn process_wander(
                     );
                     return;
                 }
-                if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 9 {
+                if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9 {
                     e.vcall(
                         process,
                         SLOT_ADD_TO_PROCEDURE_INDEX_RUNNING,
@@ -18971,7 +19009,7 @@ pub fn process_wander(
             && !at_point
             && can_wander
         {
-            if !dialogue_first_search(e, package, a) {
+            if !package_has_location(e, package, a) {
                 e.vcall(
                     process,
                     SLOT_ADD_TO_PROCEDURE_INDEX_RUNNING,
@@ -18991,7 +19029,7 @@ pub fn process_wander(
         if !is_wanderer && can_wander {
             let timer = e.mem.f32(process + PROCESS_WANDER_TIMER);
             if timer <= 0.0 && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(super::FAMILY, 0x008b_3bb0, super::actor_pathing::is_pathing_complete(e, crate::word_as(actor)))).bool() {
-                travel_end_move_message(e, process, a);
+                end_move_message(e, process, a);
                 e.vcall(
                     process,
                     SLOT_ADD_TO_PROCEDURE_INDEX_RUNNING,
@@ -19020,9 +19058,9 @@ pub fn process_wander(
             .call(ACTOR_MOVER_IS_PATHING_COMPLETE, &args![mover])
             .bool()
             && {
-                e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4
-                    || e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 0
-                    || e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 9
+                e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4
+                    || e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 0
+                    || e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9
             };
         if !free {
 
@@ -19033,7 +19071,7 @@ pub fn process_wander(
             if furniture != 0
                 && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_7f80, crate::cell_refs::object_refr_p2::tes_object_refr_get_marker_used(e, crate::word_as(furniture), crate::word_as(e.mem.u8(process + PROCESS_CURRENT_FURNITURE_INDEX)), crate::word_as(1u32)))).bool()
             {
-                travel_end_move_message(e, process, a);
+                end_move_message(e, process, a);
                 e.mem.set_f32(process + PROCESS_DELAY_TIMER, 0.0);
                 e.mem.set_u32(process + PROCESS_CURRENT_FURNITURE, 0);
                 engine_core::typed_call!(crate::ai::FAMILY, 0x0092_c680, crate::ai::middle_high_process_p2::middle_high_process_clear_furniture_marker(e, crate::word_as(this)));
@@ -19136,10 +19174,10 @@ pub fn process_wander(
                     });
                 }
             }
-            let state = e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32();
+            let state = e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32();
             if state != 0 {
-                if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 4
-                    || e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() == 9
+                if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 4
+                    || e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() == 9
                 {
                     e.vcall(a, ACTOR_SLOT_0X418, &args![]);
                 } else {
@@ -19154,7 +19192,7 @@ pub fn process_wander(
                 return;
             }
             let distance = engine_core::typed_call!(crate::refr_3d::FAMILY, 0x0057_2380, crate::refr_3d::queries::fn_00572380(e, crate::word_as(actor), crate::word_as(goal)); registers actor, goal).f64();
-            if distance < e.global::<f64>(WANDER_FAR_DISTANCE) {
+            if distance < e.global::<f64>(FIFTY_DOUBLE) {
                 e.mem.set_f32(process + PROCESS_DELAY_TIMER, 0.0);
             } else {
                 let fatigue = engine_core::typed_call!(super::FAMILY, 0x0089_3530, super::actor_p3::actor_get_fatigue_percentage(e, crate::word_as(actor)));
@@ -19245,7 +19283,7 @@ pub fn process_ambush_wait(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             if timer <= 0.0 {
                 e.vcall(process, SLOT_SET_TARGET_FOR_PACKAGE, &args![actor]);
                 if e.mem.u32(process + PROCESS_TARGET) == 0 {
-                    let reset = e.global::<f32>(RADIUS_FLAG_SET);
+                    let reset = e.global::<f32>(TEN_FLOAT);
                     e.mem.set_f32(process + PROCESS_WANDER_TIMER, reset);
                 }
             } else {
@@ -19272,7 +19310,7 @@ pub fn process_ambush_wait(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
                 &args![actor, 2u32],
             );
             return;
-        } else if e.vcall(target, ACTOR_SLOT_0X22C, &args![1u32]).bool()
+        } else if e.vcall(target, ACTOR_SLOT_IS_DEAD, &args![1u32]).bool()
             && e.mem.u32(process + LOW_ACQUIRE_OBJECT) == 0
         {
             let target = e.mem.u32(process + PROCESS_TARGET);
@@ -19301,7 +19339,7 @@ pub fn process_ambush_wait(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         )
     });
     let reach = (x87_step(engine_core::typed_call!(crate::forms::FAMILY, 0x0067_8670, crate::forms::package_place::radius_actor_to_location(e, crate::word_as(package), crate::word_as(actor), 0u8); registers package, actor, 0u32)
-        .f64()) + e.global::<f64>(WANDER_FAR_DISTANCE)).value();
+        .f64()) + e.global::<f64>(FIFTY_DOUBLE)).value();
     if !(f64::from(distance) > reach) {
         if engine_core::typed_call!(
             super::FAMILY,
@@ -19329,7 +19367,7 @@ pub fn process_ambush_wait(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
                 let position = e.vcall(a, ACTOR_SLOT_POSITION, &args![]).u32();
                 e.vcall(
                     process,
-                    SLOT_AMBUSH_LARGE_RADIUS,
+                    SLOT_PROCESS_WANDER,
                     &args![actor, position, radius],
                 );
             }
@@ -19376,7 +19414,7 @@ pub fn process_ambush_wait(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
     ))
     .bool()
     {
-        travel_end_move_message(e, process, a);
+        end_move_message(e, process, a);
     }
     let target = e.mem.u32(process + PROCESS_TARGET);
     let attacks = e.with_stack(4, |e, out| {
@@ -19626,7 +19664,7 @@ pub fn update(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
     .f32();
     let check_to_talk = e.get(this, HighProcess::fCheckToTalkTimer);
     e.set(this, HighProcess::fCheckToTalkTimer, check_to_talk - frame);
-    if e.vcall(mobile, ACTOR_SLOT_0X2E8, &args![]).bool() {
+    if e.vcall(mobile, ACTOR_SLOT_IS_DYING, &args![]).bool() {
         update_dying_actor(e, this, mobile);
         return;
     }
@@ -19706,7 +19744,9 @@ pub fn update(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             0x0049_3bb0,
             crate::ai_queries::queries::byte_at_104(e, crate::word_as(mobile))
         ) != 0)
-        && e.vcall(mobile, ACTOR_SLOT_0X428, &args![]).u32() == 0
+        && e.vcall(mobile, ACTOR_SLOT_COMBAT_CONTROLLER, &args![])
+            .u32()
+            == 0
     {
         let target = e
             .call(ACTOR_GET_CURRENT_PACKAGE_TARGET, &args![mobile])
@@ -19954,7 +19994,9 @@ pub fn update(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         }
     }
     if e.vcall(process, SLOT_GET_RUN_ONCE_PACKAGE, &args![]).u32() == 0 {
-        let state = e.vcall(mobile, ACTOR_SLOT_STATE, &args![]).i32();
+        let state = e
+            .vcall(mobile, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+            .i32();
         if state == 5 || state == 10 {
             e.vcall(mobile, ACTOR_SLOT_0X418, &args![]);
         }
@@ -20020,10 +20062,16 @@ pub fn update(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         crate::extra_data::packages::package(e, crate::word_as(extra_list))
     );
     update_weapon_state(e, this, mobile, package, extra_package);
-    let state = e.vcall(mobile, ACTOR_SLOT_STATE, &args![]).i32();
+    let state = e
+        .vcall(mobile, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+        .i32();
     if state != 0
-        && e.vcall(mobile, ACTOR_SLOT_STATE, &args![]).i32() != 9
-        && e.vcall(mobile, ACTOR_SLOT_STATE, &args![]).i32() != 4
+        && e.vcall(mobile, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+            .i32()
+            != 9
+        && e.vcall(mobile, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+            .i32()
+            != 4
     {
         if package != 0 && update_procedure_action(e, process, package) == 0x16 {
             e.vcall(process, SLOT_ADD_POST_ANIMATION_ACTION, &args![8u32]);
@@ -20135,7 +20183,7 @@ pub fn recover_stolen_items(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) 
     let package = e
         .vcall(process, SLOT_GET_PACKAGE_THAT_IS_RUNNING, &args![])
         .u32();
-    if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() != 0 {
+    if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() != 0 {
         e.vcall(a, ACTOR_SLOT_0X418, &args![]);
     }
     if e.mem.u32(process + PROCESS_TARGET) == 0 {
@@ -20200,7 +20248,7 @@ pub fn recover_stolen_items(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) 
                 .u32()
                     != 4
             {
-                travel_add_procedure(e, process, a);
+                advance_procedure(e, process, a);
             } else {
                 e.vcall(process, SLOT_SET_TARGET, &args![player]);
                 e.vcall(
@@ -20585,7 +20633,7 @@ pub fn escort_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
         0x0055_b980,
         crate::ai_queries::queries::word_at_2c(e, crate::word_as(package))
     );
-    if package_location != 0 && dialogue_first_search(e, package, a) {
+    if package_location != 0 && package_has_location(e, package, a) {
         if !has_escorted {
             let package_target =
                 typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
@@ -20636,14 +20684,15 @@ pub fn escort_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
                         crate::forms::package::initial_target_count(e, crate::word_as(package))
                     ))
                     .u32();
-                    let amount = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
+                    let item_form =
+                        typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
                     engine_core::typed_call!(
                         super::FAMILY,
                         0x0089_2e90,
                         super::actor_p3::fn_00892e90(
                             e,
                             crate::word_as(actor),
-                            crate::word_as(amount),
+                            crate::word_as(item_form),
                             crate::word_as(first),
                             crate::word_as(container),
                             crate::word_as(count),
@@ -20660,11 +20709,12 @@ pub fn escort_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
                         crate::forms::package::initial_target_count(e, crate::word_as(package))
                     ))
                     .u32();
-                    let amount = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
+                    let item_form =
+                        typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
                     e.vcall(
                         a,
                         ACTOR_SLOT_0X3CC,
-                        &args![amount, first, count, position, 0u32],
+                        &args![item_form, first, count, position, 0u32],
                     );
                     e.set(this, HighProcess::bActivateAnim, 0);
                 }
@@ -20761,7 +20811,7 @@ pub fn escort_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
                                     )
                                 ))
                                 .u32();
-                            let amount = typed_call!(
+                            let item_form = typed_call!(
                                 leaf::FAMILY,
                                 0x0044_ddc0,
                                 leaf::word_at_8(e, next_item)
@@ -20772,7 +20822,7 @@ pub fn escort_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
                                 super::actor_p3::fn_00892e90(
                                     e,
                                     crate::word_as(actor),
-                                    crate::word_as(amount),
+                                    crate::word_as(item_form),
                                     crate::word_as(first),
                                     crate::word_as(container),
                                     crate::word_as(count),
@@ -20792,7 +20842,7 @@ pub fn escort_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
                                     )
                                 ))
                                 .u32();
-                            let amount = typed_call!(
+                            let item_form = typed_call!(
                                 leaf::FAMILY,
                                 0x0044_ddc0,
                                 leaf::word_at_8(e, next_item)
@@ -20800,7 +20850,7 @@ pub fn escort_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
                             e.vcall(
                                 a,
                                 ACTOR_SLOT_0X3CC,
-                                &args![amount, first, count, position, 0u32],
+                                &args![item_form, first, count, position, 0u32],
                             );
                         }
                         escort_free_item(e, next_item);
@@ -20820,7 +20870,7 @@ pub fn escort_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
                             second_flag = 0;
                         }
                     }
-                    if e.vcall(a, ACTOR_SLOT_0X218, &args![]).bool() {
+                    if e.vcall(a, ACTOR_SLOT_IS_CHARACTER, &args![]).bool() {
                         let form =
                             typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
                         if form != 0 {
@@ -20829,7 +20879,7 @@ pub fn escort_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
                                 &args![form, actor, 1u32, second_flag, 0u32, 1u32],
                             );
                         }
-                    } else if e.vcall(a, ACTOR_SLOT_0X21C, &args![]).bool() {
+                    } else if e.vcall(a, ACTOR_SLOT_IS_CREATURE, &args![]).bool() {
                         let form =
                             typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
                         if form != 0 {
@@ -20868,7 +20918,7 @@ pub fn escort_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
                 let second =
                     e.with_stack(12, |e, zero| engine_core::typed_call!(crate::pathing::FAMILY, 0x0045_7990, crate::pathing::point::length(e, crate::word_as(zero)); registers zero).f64());
                 if second >= first {
-                    travel_add_procedure(e, process, a);
+                    advance_procedure(e, process, a);
                     let target = e.mem.u32(process + LOW_TARGET);
                     let target_process =
                         typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, target));
@@ -21048,7 +21098,7 @@ pub fn follow_one_hour(
             0x0043_d4d0,
             crate::multibound::getters::setting_value(
                 e,
-                crate::word_as(PLAYER_ACTOR_LIMIT_SETTING)
+                crate::word_as(SETTING_PLAYER_FOLLOWER_LIMIT)
             )
         );
         if count >= e.mem.i32(limit_pointer) {
@@ -21062,7 +21112,7 @@ pub fn follow_one_hour(
     let target = e.mem.u32(process + PROCESS_TARGET);
     if target == 0 {
         if end != 0 {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
         }
         return false;
     }
@@ -21074,12 +21124,12 @@ pub fn follow_one_hour(
             engine_core::typed_call!(crate::forms::FAMILY, 0x0067_4e70, crate::forms::package::set_never_run(e, crate::word_as(package), crate::word_as(target), 1u8); words package, target, 1u32);
         }
         if end != 0 {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
         }
         return false;
     }
     let target = e.mem.u32(process + PROCESS_TARGET);
-    if e.vcall(target, ACTOR_SLOT_0X22C, &args![1u32]).bool() {
+    if e.vcall(target, ACTOR_SLOT_IS_DEAD, &args![1u32]).bool() {
         let target = e.mem.u32(process + PROCESS_TARGET);
         engine_core::typed_call!(crate::forms::FAMILY, 0x0067_4e70, crate::forms::package::set_never_run(e, crate::word_as(package), crate::word_as(target), 1u8); words package, target, 1u32);
         return false;
@@ -21102,7 +21152,7 @@ pub fn follow_one_hour(
                 0x0067_8ca0,
                 crate::forms::records::package_location_get_loc_type(e, crate::word_as(location))
             ) < 2
-                && dialogue_first_search(e, package, a)
+                && package_has_location(e, package, a)
             {
                 accept = true;
             }
@@ -21110,7 +21160,7 @@ pub fn follow_one_hour(
     }
     if accept {
         if end != 0 {
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
         }
         if engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -21156,7 +21206,7 @@ pub fn follow_one_hour(
                 let target = e.mem.u32(process + PROCESS_TARGET);
                 if engine_core::typed_call!(super::FAMILY, 0x0088_b880, super::actor_p2_sight::line_of_sight(e, crate::word_as(actor), false, crate::word_as(target), 1u8, engine_core::Ptr::new(0), 0u8); words actor, 0u32, target, 1u32, 0u32, 0u32)
                 {
-                    travel_end_move_message(e, process, a);
+                    end_move_message(e, process, a);
                     return false;
                 }
             }
@@ -21284,7 +21334,7 @@ pub fn wander_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
             let radius = crate::native::to_float(f64::from(distance));
             engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_5ee0, crate::pathing::requests::opt_set_max(e, crate::word_as(request), crate::word_as(radius)));
             engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_33c0, crate::pathing::pathfind_solvers_c::random_point_near_origin(e, crate::word_as(request), crate::word_as(position)));
-            if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() != 0 {
+            if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() != 0 {
                 e.vcall(process, SLOT_PROCESS_GET_UP_ONE_HOUR, &args![actor]);
             }
             let goal_radius = e.global::<f32>(WANDER_GOAL_RADIUS_FAR);
@@ -21331,17 +21381,17 @@ pub fn process_activate_one_hour(
     ))
     .bool()
     {
-        travel_end_move_message(e, process, a);
+        end_move_message(e, process, a);
     }
     if e.mem.u32(process + PROCESS_TARGET) == 0 {
         e.vcall(process, SLOT_SET_TARGET_FOR_PACKAGE, &args![actor]);
     }
     if e.mem.u32(process + PROCESS_TARGET) == 0 {
-        travel_add_procedure(e, process, a);
+        advance_procedure(e, process, a);
         return false;
     }
     let target = e.mem.u32(process + PROCESS_TARGET);
-    if e.vcall(target, ACTOR_SLOT_0X22C, &args![1u32]).bool()
+    if e.vcall(target, ACTOR_SLOT_IS_DEAD, &args![1u32]).bool()
         && e.mem.u32(process + LOW_ACQUIRE_OBJECT) == 0
     {
         let target = e.mem.u32(process + PROCESS_TARGET);
@@ -21356,7 +21406,7 @@ pub fn process_activate_one_hour(
         if typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, target)) {
             engine_core::typed_call!(crate::forms::FAMILY, 0x0067_4e70, crate::forms::package::set_never_run(e, crate::word_as(package), crate::word_as(target), 1u8); words package, target, 1u32);
         }
-        travel_add_procedure(e, process, a);
+        advance_procedure(e, process, a);
         return false;
     }
     if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -21405,7 +21455,7 @@ pub fn process_activate_one_hour(
             )
         ) != 0)
     {
-        if e.vcall(a, ACTOR_SLOT_STATE, &args![]).i32() != 0 {
+        if e.vcall(a, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() != 0 {
             e.vcall(process, SLOT_PROCESS_GET_UP_ONE_HOUR, &args![actor]);
         }
         let target = e.mem.u32(process + PROCESS_TARGET);
@@ -21543,7 +21593,7 @@ pub fn process_activate_one_hour(
                     crate::word_as(1u32)
                 )
             );
-            travel_add_procedure(e, process, a);
+            advance_procedure(e, process, a);
             return true;
         }
         activate_one_hour_use_item(e, process, actor, target);
@@ -21566,7 +21616,7 @@ pub fn process_activate_one_hour(
                     &args![actor, 2u32],
                 );
             } else {
-                travel_add_procedure(e, process, a);
+                advance_procedure(e, process, a);
             }
             return true;
         }
@@ -21600,7 +21650,7 @@ pub fn process_activate_one_hour(
         }
         return false;
     }
-    let refuses = e.vcall(target, ACTOR_SLOT_0X22C, &args![0u32]).bool();
+    let refuses = e.vcall(target, ACTOR_SLOT_IS_DEAD, &args![0u32]).bool();
     let acquire = e.mem.u32(process + LOW_ACQUIRE_OBJECT);
     if refuses || e.mem.u8(acquire + 8) != 0 {
         activate_one_hour_use_item(e, process, actor, target);
@@ -21988,7 +22038,7 @@ pub fn update_process(e: &mut Engine, this: Ptr, actor: Ptr, delta: f32) {
                         ) == 1
                         {
                             let player = e.mem.u32(PLAYER);
-                            let level =
+                            let followers =
                                 engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                                     crate::ai::FAMILY,
                                     0x0096_2620,
@@ -22003,10 +22053,10 @@ pub fn update_process(e: &mut Engine, this: Ptr, actor: Ptr, delta: f32) {
                                 0x0043_d4d0,
                                 crate::multibound::getters::setting_value(
                                     e,
-                                    crate::word_as(PLAYER_LEVEL_SETTING)
+                                    crate::word_as(SETTING_PLAYER_FOLLOWER_LIMIT)
                                 )
                             );
-                            if level < e.mem.i32(setting) {
+                            if followers < e.mem.i32(setting) {
                                 e.vcall(
                                     base,
                                     PROCESS_SLOT_ADD_TO_PROCEDURE_INDEX,
@@ -22038,9 +22088,7 @@ pub fn update_process(e: &mut Engine, this: Ptr, actor: Ptr, delta: f32) {
                                 );
                                 return;
                             }
-                            if e.vcall(target, PACKAGE_SLOT_TEST_0X22C, &args![1u32])
-                                .bool()
-                            {
+                            if e.vcall(target, ACTOR_SLOT_IS_DEAD, &args![1u32]).bool() {
                                 engine_core::typed_call!(crate::forms::FAMILY, 0x0067_4e70, crate::forms::package::set_never_run(e, crate::word_as(package), crate::word_as(target), 1u8); words package, target, 1u32);
                                 return;
                             }
@@ -22236,9 +22284,7 @@ pub fn update_process(e: &mut Engine, this: Ptr, actor: Ptr, delta: f32) {
 pub fn evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
     let base = this.addr();
     let actor_addr = actor.addr();
-    if e.vcall(actor_addr, ACTIONS_ACTOR_SLOT_0X22C, &args![0u32])
-        .bool()
-    {
+    if e.vcall(actor_addr, ACTOR_SLOT_IS_DEAD, &args![0u32]).bool() {
         return false;
     }
     if e.mem.u8(0x011f_1221) == 0 {
@@ -22321,7 +22367,7 @@ pub fn evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
             if state != 0 {
                 level = e.mem.i32(state + 8);
             }
-            if e.vcall(player, ACTIONS_ACTOR_SLOT_0X22C, &args![0u32]).bool()
+            if e.vcall(player, ACTOR_SLOT_IS_DEAD, &args![0u32]).bool()
                 && !e.vcall(player, ACTOR_SLOT_IS_DYING, &args![]).bool()
             {
                 let player_process =
@@ -22343,11 +22389,11 @@ pub fn evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
                 if state != 0 {
                     e.mem.set_u8(state + 0x1f, 1);
                 }
-                if !e.vcall(player, ACTIONS_ACTOR_SLOT_0X22C, &args![0u32]).bool() {
+                if !e.vcall(player, ACTOR_SLOT_IS_DEAD, &args![0u32]).bool() {
                     if stronger {
                         let list = base + 0x394;
                         let player_ref = e.mem.u32(PLAYER);
-                        list_append_at(e, list, player_ref, local(0x58));
+                        list_prepend_at(e, list, player_ref, local(0x58));
                     } else if alert_level > 0 {
 
 
@@ -22356,9 +22402,9 @@ pub fn evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
                         engine_core::typed_call!(super::FAMILY, 0x008a_c6f0, super::actor_save_buffer::is_in_combatant_faction(e, crate::word_as(player)));
                         {
                             let mut engage = true;
-                            let in_combat = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(super::FAMILY, 0x0095_3c20, super::methods::player_character_get_number_actors_in_combat(e, crate::word_as(e.mem.u32(PLAYER))))).i32();
+                            let actors_in_combat = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(super::FAMILY, 0x0095_3c20, super::methods::player_character_get_number_actors_in_combat(e, crate::word_as(e.mem.u32(PLAYER))))).i32();
                             let limit_slot = engine_core::typed_call!(crate::multibound::FAMILY, 0x0043_d4d0, crate::multibound::getters::setting_value(e, engine_core::Ptr::new(0x011c_f414)));
-                            if in_combat >= e.mem.i32(limit_slot) {
+                            if actors_in_combat >= e.mem.i32(limit_slot) {
                                 let threshold = setting_float(e, 0x011c_df10);
                                 if f64::from(threshold) >= f64::from(level) {
                                     engage = false;
@@ -22381,7 +22427,7 @@ pub fn evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
                                 };
                                 e.mem.set_u32(record, player);
                                 e.mem.set_u8(record + 9, send_alarm);
-                                list_append_at(e, base + 0x274, record, local(0xa4));
+                                list_prepend_at(e, base + 0x274, record, local(0xa4));
                                 let current_player = e.mem.u32(PLAYER);
                                 e.mem.set_u32(base + 0x2a4, current_player);
                             }
@@ -22389,7 +22435,7 @@ pub fn evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
                     } else if near && level > 0 && !engine_core::typed_call!(super::FAMILY, 0x008a_78f0, super::actor_ammo::should_skip_fall_out_behavior(e, crate::word_as(actor), 6u32))
                     {
                         let player_ref = e.mem.u32(PLAYER);
-                        list_append_at(e, base + 0x38c, player_ref, local(0x4c));
+                        list_prepend_at(e, base + 0x38c, player_ref, local(0x4c));
                     }
                     let player_group = e.vcall(player, ACTOR_SLOT_GROUP, &args![]).u32();
                     let help_threshold = setting_float(e, 0x011c_df10);
@@ -22408,7 +22454,7 @@ pub fn evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
                                 engine_core::typed_call!(super::FAMILY, 0x008f_6120, super::process_tasks::start_combat_states_construct(e, Ptr::<()>::new(block))).addr()
                             };
                             e.mem.set_u32(record + 4, player_group);
-                            list_append_at(e, base + 0x27c, record, local(0x9c));
+                            list_prepend_at(e, base + 0x27c, record, local(0x9c));
                         }
                     }
                 }
@@ -22423,7 +22469,7 @@ pub fn evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
                     e.call(value_slot, &args![owner, 0x2au32]).i32() < 100
                 };
                 if player_value_ok
-                    && e.vcall(player, ACTIONS_ACTOR_SLOT_0X448, &args![]).bool()
+                    && e.vcall(player, ACTOR_SLOT_IS_TRESPASSING, &args![]).bool()
                     && !engine_core::typed_call!(super::FAMILY, 0x008c_0050, super::actor_p7::process_package_test(e, crate::word_as(actor)))
                 {
                     if let Some(result) = evaluate_trespass(e, this, actor_addr, player) {
@@ -22502,7 +22548,7 @@ pub fn get_who_detects_me(e: &mut Engine, this: Ptr, _unused_0: u32) -> u32 {
             let value = e.mem.u32(source + 4 * word);
             e.mem.set_u32(copy + 4 * word, value);
         }
-        list_append(e, result, copy);
+        list_prepend(e, result, copy);
     }
     result
 }
@@ -22524,10 +22570,10 @@ pub fn insert_into_detection_list(
     if detects_me == 0 {
         e.mem.set_u8(state + 0x1f, 0);
         let list = e.mem.u32(this.addr() + THREAD_DETECT_LIST);
-        list_append(e, list, state);
+        list_prepend(e, list, state);
     } else {
         let list = e.mem.u32(this.addr() + TEMP_WHO_DETECTS_ME_LIST);
-        list_append(e, list, state);
+        list_prepend(e, list, state);
     }
     e.mem.set_u32(state + 4, detection_level);
     e.mem.set_u32(state, actor.addr());
@@ -23433,8 +23479,8 @@ pub fn process_use_item_at(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
                 crate::word_as(reference_location)
             )
         );
-        let height = facing_of(e, actor, location);
-        e.vcall(actor, ACTOR_SLOT_SET_ANGLE_Z, &args![height]);
+        let heading = facing_of(e, actor, location);
+        e.vcall(actor, ACTOR_SLOT_SET_ANGLE_Z, &args![heading]);
         e.vcall(base, PROCESS_SLOT_END_MOVE_MESSAGE, &args![actor]);
     }
     if target == 0 {
@@ -23549,7 +23595,10 @@ pub fn process_use_item_at(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
         crate::forms::FAMILY,
         0x0067_4d20,
         crate::forms::package::specific_flag_2(e, crate::word_as(package))
-    ) && e.vcall(actor, ACTOR_SLOT_0X214, &args![]).i32() != 4
+    ) && e
+        .vcall(actor, ACTOR_SLOT_GET_SIT_SLEEP_STATE, &args![])
+        .i32()
+        != 4
         && !use_furniture(e, this, package, actor, saved_target)
     {
         return false;
@@ -24209,7 +24258,7 @@ pub fn load_game(e: &mut Engine, this: Ptr, flags: u32, context: u32, actor: Ptr
         );
         e.mem.set_u32(state, actor_id);
         let list = e.mem.u32(this.addr() + DETECTED_ACTOR_LIST);
-        list_append(e, list, state);
+        list_prepend(e, list, state);
     }
     if actor.addr() == e.mem.u32(PLAYER) {
         let list = e.mem.u32(this.addr() + DETECTED_ACTOR_LIST);
@@ -24528,7 +24577,7 @@ pub fn load_process_game(e: &mut Engine, this: Ptr, buffer: u32) {
         buffer_load_field(e, buffer, this, offset, size);
     }
     if version(e) < 8 {
-        buffer_load_discard(e, buffer, 4);
+        buffer_load_scratch_byte(e, buffer, 4);
     }
     for (offset, size) in LOAD_OV2_FIELDS {
         buffer_load_field(e, buffer, this, offset, size);
@@ -24550,7 +24599,7 @@ pub fn load_process_game(e: &mut Engine, this: Ptr, buffer: u32) {
         buffer_load_field(e, buffer, this, 0x3d0, 1);
         buffer_load_field(e, buffer, this, 0x3d1, 1);
         buffer_load_field(e, buffer, this, 0x348, 1);
-        let flag = buffer_load_discard(e, buffer, 1);
+        let flag = buffer_load_scratch_byte(e, buffer, 1);
         if e.mem.u8(this.addr() + 0x3d0) != 0 || flag != 0 {
             e.mem.set_u8(this.addr() + 0x3d0, 0);
             e.mem.set_u8(this.addr() + 0x3d1, 1);
@@ -24583,7 +24632,7 @@ pub fn load_process_game(e: &mut Engine, this: Ptr, buffer: u32) {
             buffer_load_form_id_run(e, buffer, spoken_to, frame.addr() + 0x74);
         }
     });
-    if buffer_load_discard(e, buffer, 1) != 0 {
+    if buffer_load_scratch_byte(e, buffer, 1) != 0 {
         let block = engine_core::typed_call!(
             crate::crt::FAMILY,
             0x0040_1000,
@@ -24674,7 +24723,7 @@ pub fn load_process_game(e: &mut Engine, this: Ptr, buffer: u32) {
             )
         );
         let list = e.mem.u32(this.addr() + 0x44c);
-        list_append(e, list, area);
+        list_prepend(e, list, area);
     }
     let detected = e.mem.u32(this.addr() + DETECTED_ACTOR_LIST);
     buffer_load_item_run(
@@ -24694,7 +24743,7 @@ pub fn load_process_game(e: &mut Engine, this: Ptr, buffer: u32) {
         DETECTION_STATE_CONSTRUCTOR,
         0x008d_7140,
     );
-    if buffer_load_discard(e, buffer, 1) != 0 {
+    if buffer_load_scratch_byte(e, buffer, 1) != 0 {
         let block = engine_core::typed_call!(
             crate::crt::FAMILY,
             0x0040_1000,
@@ -25032,7 +25081,7 @@ pub fn evaluate_detection_pair(
         0
     };
     let mut close = false;
-    let player_like = (engine_core::typed_call!(
+    let in_combat = (engine_core::typed_call!(
         crate::ai_queries::FAMILY,
         0x0049_3bb0,
         crate::ai_queries::queries::byte_at_104(e, crate::word_as(actor))
@@ -25089,7 +25138,7 @@ pub fn evaluate_detection_pair(
     if state != 0 {
         e.mem.set_u8(state + 0x1f, 1);
     }
-    if e.vcall(other, PACKAGE_SLOT_TEST_0X22C, &args![0u32]).bool()
+    if e.vcall(other, ACTOR_SLOT_IS_DEAD, &args![0u32]).bool()
         || engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_7bd0,
@@ -25101,15 +25150,12 @@ pub fn evaluate_detection_pair(
     {
         return;
     }
-    let mut scheduler = 0;
+    let mut other_combat_target = 0;
     let mut reaction: i32 = 0;
     let mut wants_help = false;
 
-    if level > 0
-        && e.vcall(other, 0x274, &args![u32::from(!player_like)])
-            .bool()
-    {
-        let desired = e.vcall(other, ACTOR_SLOT_0X42C_WORD, &args![]).u32();
+    if level > 0 && e.vcall(other, 0x274, &args![u32::from(!in_combat)]).bool() {
+        let desired = e.vcall(other, ACTOR_SLOT_COMBAT_TARGET, &args![]).u32();
         if desired != 0 {
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, other));
             let other_state = e
@@ -25159,15 +25205,16 @@ pub fn evaluate_detection_pair(
                 .bool()
                 {
                     let mut queue = true;
-                    let in_combat = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-                        super::FAMILY,
-                        0x0095_3c20,
-                        super::methods::player_character_get_number_actors_in_combat(
-                            e,
-                            crate::word_as(e.mem.u32(PLAYER))
-                        )
-                    ))
-                    .i32();
+                    let actors_in_combat =
+                        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                            super::FAMILY,
+                            0x0095_3c20,
+                            super::methods::player_character_get_number_actors_in_combat(
+                                e,
+                                crate::word_as(e.mem.u32(PLAYER))
+                            )
+                        ))
+                        .i32();
                     let limit = engine_core::typed_call!(
                         crate::multibound::FAMILY,
                         0x0043_d4d0,
@@ -25177,7 +25224,7 @@ pub fn evaluate_detection_pair(
                         )
                     );
                     let limit = e.mem.i32(limit);
-                    if in_combat >= limit {
+                    if actors_in_combat >= limit {
                         let player = e.mem.u32(PLAYER);
                         if engine_core::typed_call!(
                             super::FAMILY,
@@ -25206,19 +25253,19 @@ pub fn evaluate_detection_pair(
                     if queue {
                         let node = new_start_combat_states(e);
                         e.mem.set_u32(node + 4, other_group);
-                        list_append(e, base + GROUPS_TO_HELP_LIST, node);
+                        list_prepend(e, base + GROUPS_TO_HELP_LIST, node);
                     }
                 }
             }
         }
     }
     let no_target = e.global::<f32>(NO_TARGET_FLOAT);
-    let mut own_strength = e
+    let mut other_strength = e
         .call(CALCULATE_COMBAT_STRENGTH, &args![other, no_target])
         .f32();
     let zero = e.global::<f64>(ACTIONS_ZERO_DOUBLE);
-    if f64::from(own_strength) == zero {
-        own_strength = 1.0;
+    if f64::from(other_strength) == zero {
+        other_strength = 1.0;
     }
     if (engine_core::typed_call!(
         super::FAMILY,
@@ -25235,18 +25282,18 @@ pub fn evaluate_detection_pair(
         reaction = 0;
     } else {
         let mut handled = false;
-        let flag = e.vcall(actor + 0xa4, 8, &args![0u32]).u32();
-        if flag == 0 {
+        let aggression = e.vcall(actor + 0xa4, 8, &args![0u32]).u32();
+        if aggression == 0 {
             e.with_stack(0xf0, |e, frame| {
                 let result = frame.addr() + 0x64;
                 e.mem.set_u32(result, 0);
                 if engine_core::typed_call!(super::FAMILY, 0x008b_06d0, super::actor_reactions::should_attack_actor(e, crate::word_as(other), crate::word_as(actor), false, crate::word_as(result), false); words other, actor, 0u32, result, 0u32)
                 {
-                    let scaled = (x87_step(f64::from(strength)) / f64::from(own_strength)).value();
+                    let scaled = (x87_step(f64::from(strength)) / f64::from(other_strength)).value();
                     let roll_input = crate::word_as::<u32>(truncate_float(trigger)) & 0xff;
                     let roll = engine_core::typed_call!(crate::forms::FAMILY, 0x0047_eeb0, crate::forms::ai_form::copied_setting(e, crate::word_as(roll_input)); registers roll_input).f64();
                     if roll > scaled {
-                        list_append(e, base + AVOID_ACTOR_LIST, other);
+                        list_prepend(e, base + AVOID_ACTOR_LIST, other);
                         handled = true;
                     }
                 }
@@ -25293,25 +25340,31 @@ pub fn evaluate_detection_pair(
         let node = new_start_combat_states(e);
         e.mem.set_u32(node, other);
         e.mem.set_u8(node + 9, u8::from(evil));
-        list_append(e, base + AGGRO_LIST, node);
+        list_prepend(e, base + AGGRO_LIST, node);
     } else if reaction > 0 {
-        if scheduler == 0 && e.vcall(other, ACTOR_SLOT_0X428_WORD, &args![]).u32() != 0 {
-            let owner = e.vcall(other, ACTOR_SLOT_0X428_WORD, &args![]).u32();
-            scheduler = engine_core::typed_call!(
+        if other_combat_target == 0
+            && e.vcall(other, ACTOR_SLOT_COMBAT_CONTROLLER, &args![]).u32() != 0
+        {
+            let controller = e.vcall(other, ACTOR_SLOT_COMBAT_CONTROLLER, &args![]).u32();
+            other_combat_target = engine_core::typed_call!(
                 crate::magic::FAMILY,
                 0x0040_30b0,
-                crate::magic::alchemy_item::addiction_item(e, crate::word_as(owner))
+                // The controller's target, its word at +0xc0 (a getter every class shares).
+                crate::magic::alchemy_item::addiction_item(e, crate::word_as(controller))
             );
         }
         let both_combatants = engine_core::typed_call!(
             super::FAMILY,
             0x008a_c6f0,
             super::actor_save_buffer::is_in_combatant_faction(e, crate::word_as(other))
-        ) && scheduler != 0
+        ) && other_combat_target != 0
             && engine_core::typed_call!(
                 super::FAMILY,
                 0x008a_c6f0,
-                super::actor_save_buffer::is_in_combatant_faction(e, crate::word_as(scheduler))
+                super::actor_save_buffer::is_in_combatant_faction(
+                    e,
+                    crate::word_as(other_combat_target)
+                )
             );
         if !both_combatants {
             e.vcall(actor, 0x304, &args![]);
@@ -25320,7 +25373,7 @@ pub fn evaluate_detection_pair(
             }
             let node = new_start_combat_states(e);
             e.mem.set_u32(node, other);
-            list_append(e, base + AGGRO_LIST, node);
+            list_prepend(e, base + AGGRO_LIST, node);
             e.mem.set_u32(base + 0x2a4, other);
         }
     } else if close
@@ -25331,7 +25384,7 @@ pub fn evaluate_detection_pair(
             super::actor_ammo::should_skip_fall_out_behavior(e, crate::word_as(actor), 6u32)
         )
     {
-        list_append(e, base + AGGRO_RADIUS_LIST, other);
+        list_prepend(e, base + AGGRO_RADIUS_LIST, other);
     }
     typed_call!(
         crate::ai::FAMILY,
@@ -25341,48 +25394,48 @@ pub fn evaluate_detection_pair(
 }
 
 // Typed from 008ffe50
-pub fn react_to_combat_situation(e: &mut Engine, this: Ptr, a: u32, b: u32) -> bool {
-    let target = e.vcall(b, ACTOR_SLOT_0X42C_WORD, &args![]).u32();
+pub fn react_to_combat_situation(e: &mut Engine, this: Ptr, actor: u32, other: u32) -> bool {
+    let other_combat_target = e.vcall(other, ACTOR_SLOT_COMBAT_TARGET, &args![]).u32();
     if engine_core::typed_call!(
         super::FAMILY,
         0x008b_0970,
-        super::actor_reactions::should_help(e, crate::word_as(a), crate::word_as(b))
+        super::actor_reactions::should_help(e, crate::word_as(actor), crate::word_as(other))
     ) {
         return false;
     }
-    if target != 0 {
+    if other_combat_target != 0 {
         let attacks = e.with_stack(0x34, |e, frame| {
             let result = frame.addr() + 0x20;
             e.mem.set_u32(result, 0);
-            engine_core::typed_call!(super::FAMILY, 0x008b_06d0, super::actor_reactions::should_attack_actor(e, crate::word_as(a), crate::word_as(target), false, crate::word_as(result), false); words a, target, 0u32, result, 0u32)
+            engine_core::typed_call!(super::FAMILY, 0x008b_06d0, super::actor_reactions::should_attack_actor(e, crate::word_as(actor), crate::word_as(other_combat_target), false, crate::word_as(result), false); words actor, other_combat_target, 0u32, result, 0u32)
         });
         if attacks {
             return false;
         }
     }
-    if b != e.mem.u32(PLAYER)
-        && (e.vcall(b, ACTOR_SLOT_0X428_WORD, &args![]).u32() == 0
-            || e.vcall(b, ACTOR_SLOT_0X42C_WORD, &args![]).u32() == 0)
+    if other != e.mem.u32(PLAYER)
+        && (e.vcall(other, ACTOR_SLOT_COMBAT_CONTROLLER, &args![]).u32() == 0
+            || e.vcall(other, ACTOR_SLOT_COMBAT_TARGET, &args![]).u32() == 0)
     {
         return false;
     }
     if engine_core::typed_call!(
         super::FAMILY,
         0x008a_78f0,
-        super::actor_ammo::should_skip_fall_out_behavior(e, crate::word_as(a), 2u32)
+        super::actor_ammo::should_skip_fall_out_behavior(e, crate::word_as(actor), 2u32)
     ) || engine_core::typed_call!(
         super::FAMILY,
         0x008a_61b0,
-        super::actor_alert::is_alarmed(e, crate::word_as(a))
+        super::actor_alert::is_alarmed(e, crate::word_as(actor))
     ) || (engine_core::typed_call!(
         crate::ai_queries::FAMILY,
         0x0049_3bb0,
-        crate::ai_queries::queries::byte_at_104(e, crate::word_as(a))
+        crate::ai_queries::queries::byte_at_104(e, crate::word_as(actor))
     ) != 0)
     {
         return false;
     }
-    let distance = engine_core::typed_call!(crate::refr_3d::FAMILY, 0x0057_23b0, crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(e, crate::word_as(b), crate::word_as(a), 0u8, 1u8); registers b, a, 0u32, 1u32)
+    let distance = engine_core::typed_call!(crate::refr_3d::FAMILY, 0x0057_23b0, crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(e, crate::word_as(other), crate::word_as(actor), 0u8, 1u8); registers other, actor, 0u32, 1u32)
         .f64();
     let limit = setting_float(e, REACT_DISTANCE_SETTING);
     let within = f64::from(limit) >= distance;
@@ -25390,11 +25443,11 @@ pub fn react_to_combat_situation(e: &mut Engine, this: Ptr, a: u32, b: u32) -> b
         return false;
     }
     let node = new_start_combat_states(e);
-    e.mem.set_u32(node, b);
-    let group = e.vcall(b, ACTOR_SLOT_GROUP, &args![]).u32();
+    e.mem.set_u32(node, other);
+    let group = e.vcall(other, ACTOR_SLOT_GROUP, &args![]).u32();
     e.mem.set_u32(node + 4, group);
     e.mem.set_u8(node + 0xd, 1);
-    list_append(e, this.addr() + SPECTATOR_LIST, node);
+    list_prepend(e, this.addr() + SPECTATOR_LIST, node);
     false
 }
 
@@ -25465,7 +25518,7 @@ pub fn update_followers(e: &mut Engine, _this: Ptr, actor: u32, hours: f32) {
                 .call(ACTOR_COULD_BE_FOLLOWING, &args![follower, actor])
                 .bool()
             {
-                list_append(e, to_remove, follower);
+                list_prepend(e, to_remove, follower);
             } else {
                 let process_type = engine_core::typed_call!(
                     super::FAMILY,
@@ -25514,9 +25567,7 @@ pub fn update_followers(e: &mut Engine, _this: Ptr, actor: u32, hours: f32) {
                                     crate::word_as(follower)
                                 )
                             )
-                            && !e
-                                .vcall(follower, PACKAGE_SLOT_TEST_0X22C, &args![0u32])
-                                .bool();
+                            && !e.vcall(follower, ACTOR_SLOT_IS_DEAD, &args![0u32]).bool();
                         if waiting {
                             e.vcall(follower, FOLLOWER_SLOT_WAIT, &args![accumulated]);
                             let step = e.global::<f64>(FOLLOWER_WAIT_STEP);
@@ -25756,12 +25807,12 @@ pub fn process_use_idle_marker(e: &mut Engine, this: Ptr, actor: u32, marker: u3
         let package = e.vcall(base, 0x27c, &args![]).u32();
         let distance = engine_core::typed_call!(crate::refr_3d::FAMILY, 0x0057_23b0, crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(e, crate::word_as(actor), crate::word_as(marker), 0u8, 0u8); words actor, marker, 0u32, 0u32);
         let far = e.global::<f32>(0x0101_e6ec);
-        let mut steps = 0x101u32;
+        let mut move_mode = 0x101u32;
         let outside = far < distance;
         if outside {
             let radius = engine_core::typed_call!(crate::forms::FAMILY, 0x0067_8670, crate::forms::package_place::radius_actor_to_location(e, crate::word_as(package), crate::word_as(actor), 0u8); words package, actor, 0u32);
             let double = crate::native::to_float(f64::from(radius) + f64::from(radius));
-            steps = e
+            move_mode = e
                 .vcall(
                     base,
                     0x34c,
@@ -25769,7 +25820,7 @@ pub fn process_use_idle_marker(e: &mut Engine, this: Ptr, actor: u32, marker: u3
                 )
                 .u32();
         }
-        e.vcall(base, 0x350, &args![actor, steps, u32::from(outside)]);
+        e.vcall(base, 0x350, &args![actor, move_mode, u32::from(outside)]);
         return;
     }
     let limit_height = e.global::<f32>(0x0101_6410);
@@ -25818,18 +25869,18 @@ pub fn process_use_idle_marker(e: &mut Engine, this: Ptr, actor: u32, marker: u3
         && e.vcall(actor, 0x214, &args![]).u32() == 0
     {
         let target = e.mem.u32(base + TARGET);
-        let target_node = engine_core::typed_call!(
+        let target_angles = engine_core::typed_call!(
             crate::extra_data::FAMILY,
             0x0043_0830,
             crate::extra_data::objects::angles_of(e, crate::word_as(target))
         );
-        let target_height = e.mem.f32(target_node + 8);
-        let actor_node = engine_core::typed_call!(
+        let target_heading = e.mem.f32(target_angles + 8);
+        let actor_angles = engine_core::typed_call!(
             crate::extra_data::FAMILY,
             0x0043_0830,
             crate::extra_data::objects::angles_of(e, crate::word_as(actor))
         );
-        let actor_height = e.mem.f32(actor_node + 8);
+        let actor_heading = e.mem.f32(actor_angles + 8);
         let angle = e.with_stack(4, |e, zero| {
             e.mem.set_f32(zero.addr(), 0.0);
             engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -25837,8 +25888,8 @@ pub fn process_use_idle_marker(e: &mut Engine, this: Ptr, actor: u32, marker: u3
                 0x004b_15e0,
                 crate::forms::component_queries::globalfunc_get_half_turn(
                     e,
-                    crate::word_as(actor_height),
-                    crate::word_as(target_height),
+                    crate::word_as(actor_heading),
+                    crate::word_as(target_heading),
                     crate::word_as(zero)
                 )
             ))
@@ -25846,7 +25897,7 @@ pub fn process_use_idle_marker(e: &mut Engine, this: Ptr, actor: u32, marker: u3
         });
         let wrapped = engine_core::typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(angle)); registers angle).f64();
         if e.global::<f64>(0x0101_ffa0) < wrapped {
-            engine_core::typed_call!(super::FAMILY, 0x008b_b5c0, super::actor_p6::rotate_by_angle(e, crate::word_as(actor), crate::word_as(target_height), 1u8); words actor, target_height, 1u32);
+            engine_core::typed_call!(super::FAMILY, 0x008b_b5c0, super::actor_p6::rotate_by_angle(e, crate::word_as(actor), crate::word_as(target_heading), 1u8); words actor, target_heading, 1u32);
             return;
         }
     }
@@ -25865,15 +25916,15 @@ pub fn process_use_idle_marker(e: &mut Engine, this: Ptr, actor: u32, marker: u3
             )
             .u32();
         if count > 0 {
-            let owner = e.vcall(actor, 0x1e4, &args![]).u32();
-            if owner != 0
+            let animation = e.vcall(actor, 0x1e4, &args![]).u32();
+            if animation != 0
                 && (e.mem.u32(base + 0x194) == 0
                     || engine_core::typed_call!(
                         crate::animation::FAMILY,
                         0x0049_85f0,
                         crate::animation::special::special_idle_done_playing(
                             e,
-                            crate::word_as(owner)
+                            crate::word_as(animation)
                         )
                     ))
                 && !e.vcall(actor, 0x234, &args![]).bool()
@@ -26359,22 +26410,23 @@ pub fn guard_find_intruder(e: &mut Engine, this: Ptr, actor: u32, state: u32, in
     if !usable {
         return;
     }
-    let location_node = engine_core::typed_call!(
+    let location_angles = engine_core::typed_call!(
         crate::extra_data::FAMILY,
         0x0043_0830,
         crate::extra_data::objects::angles_of(e, crate::word_as(location))
     );
-    let location_height = e.mem.f32(location_node + 8);
-    let actor_node = engine_core::typed_call!(
+    let location_heading = e.mem.f32(location_angles + 8);
+    let actor_angles = engine_core::typed_call!(
         crate::extra_data::FAMILY,
         0x0043_0830,
         crate::extra_data::objects::angles_of(e, crate::word_as(actor))
     );
-    let difference =
-        crate::native::to_float(f64::from(location_height) - f64::from(e.mem.f32(actor_node + 8)));
+    let difference = crate::native::to_float(
+        f64::from(location_heading) - f64::from(e.mem.f32(actor_angles + 8)),
+    );
     let wrapped = engine_core::typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(difference)); registers difference).f64();
     if e.global::<f64>(0x0102_3128) < wrapped {
-        engine_core::typed_call!(super::FAMILY, 0x008b_b5c0, super::actor_p6::rotate_by_angle(e, crate::word_as(actor), crate::word_as(location_height), 1u8); words actor, location_height, 1u32);
+        engine_core::typed_call!(super::FAMILY, 0x008b_b5c0, super::actor_p6::rotate_by_angle(e, crate::word_as(actor), crate::word_as(location_heading), 1u8); words actor, location_heading, 1u32);
     }
 }
 
@@ -26628,24 +26680,13 @@ pub fn process_guard_wait_to_attack(e: &mut Engine, this: Ptr, actor: u32, state
         }
     }
     if attack {
-        let weapon_state = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, state));
+        let intruder = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, state));
         let engaged = e
             .vcall(
                 base,
                 0x33c,
                 &args![
-                    actor,
-                    weapon_state,
-                    0u32,
-                    0u32,
-                    0u32,
-                    0u32,
-                    0u32,
-                    0u32,
-                    0u32,
-                    0u32,
-                    0u32,
-                    1u32,
+                    actor, intruder, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32, 1u32,
                     0u32
                 ],
             )
@@ -26775,12 +26816,12 @@ pub fn evaluate_combat_detection_lists(e: &mut Engine, this: Ptr<HighProcess>, a
         node = node_next(e, node);
     }
 
-    let in_group = (engine_core::typed_call!(
+    let in_combat = (engine_core::typed_call!(
         crate::ai_queries::FAMILY,
         0x0049_3bb0,
         crate::ai_queries::queries::byte_at_104(e, crate::word_as(actor))
     ) != 0);
-    if !in_group && !list_is_empty(e, process + PROCESS_AGGRO_RADIUS_LIST) {
+    if !in_combat && !list_is_empty(e, process + PROCESS_AGGRO_RADIUS_LIST) {
         let running = e.vcall(process, 0x20c, &args![]).u32();
         let skip = if running != 0 {
             let package = e.vcall(process, 0x20c, &args![]).u32();
@@ -26950,7 +26991,7 @@ pub fn fire_at_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, weapon
         return;
     }
     let mut fire = false;
-    let owner = e.vcall(actor.addr(), 0x1e4, &args![]).u32();
+    let animation = e.vcall(actor.addr(), 0x1e4, &args![]).u32();
     if engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0052_4b40,
@@ -26963,7 +27004,7 @@ pub fn fire_at_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, weapon
             0x0043_01b0,
             crate::extra_data::objects::sequence_word(
                 e,
-                crate::word_as(owner),
+                crate::word_as(animation),
                 crate::word_as(4u32)
             )
         );
@@ -26974,7 +27015,7 @@ pub fn fire_at_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, weapon
                 0x0070_f490,
                 crate::interface::interface_manager::fn_0070f490(
                     e,
-                    crate::word_as(owner),
+                    crate::word_as(animation),
                     crate::word_as(4u32)
                 )
             ))
@@ -27007,7 +27048,7 @@ pub fn fire_at_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, weapon
                 0x0049_5e40,
                 crate::animation::anim_object::text_key_after_a(
                     e,
-                    crate::word_as(owner),
+                    crate::word_as(animation),
                     engine_core::Ptr::new(0)
                 )
             ) as i8;
@@ -27549,7 +27590,7 @@ pub fn process_sandman(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             );
         } else {
             e.vcall(actor.addr(), 0x2a8, &args![process + 0x148]);
-            let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            let heading = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0056_8650,
                 crate::cell_refs::reference_updates::tesobjectrefr_get_offset(
@@ -27558,20 +27599,20 @@ pub fn process_sandman(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
                 )
             ))
             .f32();
-            e.vcall(actor.addr(), 0x2c4, &args![height]);
+            e.vcall(actor.addr(), 0x2c4, &args![heading]);
         }
         return;
     }
     if e.vcall(process, 0x454, &args![]).bool() {
         e.vcall(process, 0x450, &args![0u32]);
     }
-    let run_once_kind = e.vcall(actor.addr(), 0x214, &args![]).i32();
-    let second_kind = if run_once_kind != 4 {
+    let sit_sleep_state = e.vcall(actor.addr(), 0x214, &args![]).i32();
+    let sit_sleep_again = if sit_sleep_state != 4 {
         e.vcall(actor.addr(), 0x214, &args![]).i32()
     } else {
         4
     };
-    if run_once_kind != 4 && second_kind != 9 {
+    if sit_sleep_state != 4 && sit_sleep_again != 9 {
         let furniture = e.vcall(process, 0x4c8, &args![]).u32();
         if furniture != 0 && e.vcall(process, 0x2b0, &args![actor]).bool() {
             return;

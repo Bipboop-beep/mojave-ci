@@ -781,7 +781,13 @@ pub fn tes_description_compare_component(e: &mut Engine, this: Ptr, other: Ptr) 
     let source = e
         .call(
             0x00ec_43fb,
-            &args![other, 0u32, TYPE_BASE_FORM_COMPONENT, TYPE_TES_DESCRIPTION, 0u32],
+            &args![
+                other,
+                0u32,
+                TYPE_BASE_FORM_COMPONENT,
+                TYPE_TES_DESCRIPTION,
+                0u32
+            ],
         )
         .ptr::<()>();
     if source.is_null() {

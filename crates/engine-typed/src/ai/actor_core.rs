@@ -6,10 +6,10 @@
 //!   fields' initializer (`0087d890`: the process, the process lists, every field's start value),
 //!   and `Actor::~Actor`'s body (`0087dcb0`, with JIP LN's deleted-flag seam at `0087de3f`).
 //! - `Actor::CreateRagdollInstance` (`0087e130`) and the ragdoll controller's one-store setters
-//!   and getters it asks (`0087e9d0`, `0087ea20`, `0087ea40`, `0087ea60`, `0087ea80`), the model
-//!   node's flag tests (`0087e920`, `0087e940`), the character controller's proxy word
+//!   and getters it asks (`0087e9d0`, `0087ea20`, `0087ea40`, `0087ea60`, `0087ea80`), the body
+//!   part's IK flag tests (`0087e920`, `0087e940`), the character controller's proxy word
 //!   (`0087e980`), the global key (`0087e9a0`), the turret byte's setter (`0087e960`) and the
-//!   world space's address +0x40 (`0087eaa0`).
+//!   ragdoll data's address +0x40 (`0087eaa0`).
 //! - The 3D load (`0087e060`) with the node's flag 0x800000 (`0087e100`), the package start and end
 //!   (`0087eac0`) with the package's byte +0xbe (`0087eed0`), the default inventory
 //!   (`0087eef0`), `Actor::GetItemCountinContainer` (`00575610`) and the memory manager's release
@@ -52,12 +52,12 @@ use engine_core::typed::leaf;
 use engine_core::x87::{x87_mul, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
-/// The player, the process lists (the object itself), the lip-sync manager, the object the
-/// shutdown test asks (`004226e0`), the model loader and the global word `0087e9a0` reads.
+/// The player, the process lists (the object itself), the lip-sync manager, the data handler, the
+/// model loader and the global word `0087e9a0` reads.
 const PLAYER: u32 = 0x011d_ea3c;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const LIP_SYNC_MANAGER: u32 = 0x011f_11e0;
-const SHUTDOWN_OBJECT: u32 = 0x011c_3f2c;
+const DATA_HANDLER: u32 = 0x011c_3f2c;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 /// `pBip01Yaw`: the name `Bip01 Yaw` (`01020394`).
 const BIP01_YAW_NAME: u32 = 0x011c_625c;
@@ -107,7 +107,7 @@ const TARGET_ARRAY: u32 = 0x12c;
 const MEMBER_ARRAY: u32 = 0x130;
 const TURRET_BEHAVIOR: u32 = 0x1b0;
 /// The ragdoll set-up's locals, in the block the translation keeps them in: the model's file name
-/// and directory (0x104 bytes each), the matrix and its product, the node walk's bit set and the
+/// and directory (0x104 bytes each), the matrix and its product, the body parts' bit set and the
 /// foot IK array, the array's word, the controller word, the pose file and its held pointer.
 const FRAME_SIZE: u32 = 0x1000;
 const NAME_BUFFER: u32 = 0;
@@ -394,8 +394,8 @@ pub fn init_fields(e: &mut Engine, this: Ptr, add_to_lists: u8) {
 /// actor's form is temporary (`004077c0`; with JIP LN's NPC perks patch its seam `0087de3f`, given
 /// the actor, answers instead when it answers), it leaves the player's combat and perceived lists,
 /// the process lists, its disposition modifiers (`0087fd20`), the lip-sync manager and the process
-/// lists' `00978660`; unless the shutdown test (`004226e0`) holds, its magic is dispelled
-/// (`00824970` on +0x94) and the process lists forget it (`0066e100`, `0092ed60` with 1,
+/// lists' `00978660`; unless the data handler is clearing its data (`004226e0`), its magic is
+/// dispelled (`00824970` on +0x94) and the process lists forget it (`0066e100`, `0092ed60` with 1,
 /// `Actor::EndInterruptPackage` with 0, `00976680`, `0096f600` with 1, `00975320`; a process of
 /// level 1 or 0 (`0045cd60`) gives the shader accumulator (`00b4f5c0`) the form id (`00b66050`)
 /// and runs `008c30a0`; with a process `008c51f0`); then `0096f400`, `Actor::StopCombat` with 0
@@ -510,7 +510,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
                 crate::word_as(actor)
             )
         );
-        let object = e.mem.u32(SHUTDOWN_OBJECT);
+        let object = e.mem.u32(DATA_HANDLER);
         if typed_call!(
             extra_data::FAMILY,
             0x0042_26e0,
@@ -605,8 +605,8 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
     );
 }
 
-/// The destructor's part while the game is not shutting down: the magic dispelled, the process
-/// lists' and the interrupt package's ends, and the process's level test ([`destroy`]).
+/// The destructor's part while the data handler is not clearing its data: the magic dispelled, the
+/// process lists' and the interrupt package's ends, and the process's level test ([`destroy`]).
 fn forget(e: &mut Engine, this: Ptr) {
     let actor = this.addr();
     typed_call!(
@@ -686,7 +686,7 @@ fn forget(e: &mut Engine, this: Ptr) {
 
 // Typed from 0087e060
 /// The actor's 3D load (`thiscall(actor, flag)`, `RET 4`): `MobileObject::Load3D` (`009335b0`);
-/// with a node, a process gets it with the base form's model (base form's slot 0x180) through its
+/// with a node, a process gets it with the body part data (the base form's slot 0x180) through its
 /// slot 0x6c8, the node's flag 0x800000 is set ([`set_node_flag_800000`] with 0) unless the
 /// setting `011c7664` holds, and `008b7360(actor, 1, 0)` runs when `008b7b70` says so. Answers
 /// the node.
@@ -702,9 +702,9 @@ pub fn load_3d(e: &mut Engine, this: Ptr, flag: u8) -> u32 {
     }
     if process_of(e, actor) != 0 {
         let base = base_form(e, actor);
-        let model = e.vcall(base, 0x180, &[]).u32();
+        let body_part_data = e.vcall(base, 0x180, &[]).u32();
         let process = process_of(e, actor);
-        e.vcall(process, 0x6c8, &args![node, model]);
+        e.vcall(process, 0x6c8, &args![node, body_part_data]);
     }
     let setting = typed_call!(
         game_update::FAMILY,
@@ -767,20 +767,20 @@ fn report(e: &mut Engine, actor: u32, message: u32) {
 
 // Typed from 0087e130
 /// `Actor::CreateRagdollInstance` (Xbox PDB; `thiscall(actor, biped, replace, init_iks,
-/// unique_name)`, `RET 0x10`). The base form's model node (slot 0x180) and its world space
-/// (`004fd380`); with `replace` the current controller is deleted. When `004ade00(biped, key)`
-/// finds the biped ([`bip01_yaw_name`]) and the base form is immobile with no world space,
-/// only the turret byte is set ([`set_turret_behavior`] with 1). Otherwise the model (`0050fd90`,
-/// the LOD's `0045c6b0`, the model loader's `00447080`), its file name (`0050fdf0`, with the actor
-/// and the old controller appended for `unique_name`), a new controller (0x2c0 bytes of the
-/// memory manager, `00c7f060`) at +0xac; a controller that did not start
+/// unique_name)`, `RET 0x10`). The base form's body part data (slot 0x180) and its ragdoll data
+/// (+0x70, `004fd380`); with `replace` the current controller is deleted. When
+/// `004ade00(biped, key)` finds the biped ([`bip01_yaw_name`]) and the base form is immobile with
+/// no ragdoll data, only the turret byte is set ([`set_turret_behavior`] with 1). Otherwise the
+/// model (`0050fd90`, the LOD's `0045c6b0`, the model loader's `00447080`), its file name
+/// (`0050fdf0`, with the actor and the old controller appended for `unique_name`), a new controller
+/// (0x2c0 bytes of the memory manager, `00c7f060`) at +0xac; a controller that did not start
 /// ([`controller_init_flag`]) is reported and that is all. Then the identity matrix's inverse
-/// into the controller's basis; with `init_iks`, a walk of the model's nodes (`005e5320`) adding
-/// the foot IK ones ([`node_flag_4`]) to an array and starting the look IK on the first look node
-/// ([`node_flag_20`]: its angle in radians, `00607810`), the prime node's setting, the foot IK's
-/// start and its reports; then the group (`00931ed0`, `004a3a20`), the death pose (`Death.psa`
-/// beside the model), the world space's area for an actor that is not the player, the controller's
-/// byte +0x255 and the character controller's proxy.
+/// into the controller's basis; with `init_iks`, a walk of the body parts (`005e5320`) adding
+/// the foot IK ones ([`node_flag_4`]) to an array and starting the look IK on the first look IK one
+/// ([`node_flag_20`]: its angle in radians, `00607810`), the setting for `Prime` data, the foot
+/// IK's start and its reports; then the group (`00931ed0`, `004a3a20`), the death pose (`Death.psa`
+/// beside the model), the address +0x40 of the ragdoll data for an actor that is not the player,
+/// the controller's byte +0x255 and the character controller's proxy.
 pub fn create_ragdoll_instance(
     e: &mut Engine,
     this: Ptr,
@@ -791,14 +791,14 @@ pub fn create_ragdoll_instance(
 ) {
     let actor = this.addr();
     let base = base_form(e, actor);
-    let node = e.vcall(base, 0x180, &[]).u32();
-    let world_space = if node != 0 {
+    let body_part_data = e.vcall(base, 0x180, &[]).u32();
+    let ragdoll_data = if body_part_data != 0 {
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004f_d380,
             crate::cell_refs::records::tes_world_space_get_parent_world_simple(
                 e,
-                crate::word_as(node)
+                crate::word_as(body_part_data)
             )
         )
         .addr()
@@ -826,7 +826,7 @@ pub fn create_ragdoll_instance(
             forms::FAMILY,
             0x005f_0c80,
             forms::actor_base::is_immobile(e, base)
-        ) && world_space == 0
+        ) && ragdoll_data == 0
         {
             typed_call!(FAMILY, 0x0087_e960, set_turret_behavior(e, this, 1));
             return;
@@ -936,7 +936,7 @@ pub fn create_ragdoll_instance(
         scene::maths::inverse_into(e, Ptr::new(matrix), Ptr::new(basis))
     );
     if init_iks != 0 {
-        start_iks(e, actor, node, frame);
+        start_iks(e, actor, body_part_data, frame);
     }
     let controller_word = frame.wrapping_add(CONTROLLER_WORD);
     typed_call!(
@@ -955,9 +955,9 @@ pub fn create_ragdoll_instance(
         0x0087_ea40,
         set_controller_group(e, Ptr::new(controller), group)
     );
-    death_pose(e, actor, node, frame);
-    if world_space != 0 && actor != e.mem.u32(PLAYER) {
-        let area = typed_call!(FAMILY, 0x0087_eaa0, address_40(e, Ptr::new(world_space)));
+    death_pose(e, actor, body_part_data, frame);
+    if ragdoll_data != 0 && actor != e.mem.u32(PLAYER) {
+        let area = typed_call!(FAMILY, 0x0087_eaa0, address_40(e, Ptr::new(ragdoll_data)));
         let controller = ragdoll(e, actor);
         engine_core::typed_call!(
             crate::havok::FAMILY,
@@ -993,16 +993,17 @@ pub fn create_ragdoll_instance(
     e.mem.free(frame);
 }
 
-/// The ragdoll set-up's IKs ([`create_ragdoll_instance`] with `init_iks`): the model's nodes
-/// walked through a bit set (`0096a2d0`, `005e5320`; `006815c0` gives the current node, `0063f7b0`
-/// steps); a foot IK node's part (`0063d040`) goes into the array (`005eede0`, `007cb2e0`); the
-/// first look node starts the look IK (`004e4660` with 1 unless the actor's slot 0x21c holds, its
-/// part `00c7de60`, the angle `0051b860` times degrees to radians through `00607810`, `005ba4f0`,
-/// a report when `005ba540` fails). The prime node (`00ec7750` of the model's name, slot 0x130)
-/// sets `005c6b40` with 1 and the byte +0x224 to 0; then the foot IK's array (`00c7c3a0`), its
-/// start (`005ba130`, `005ba310`), a report when `005ba180` fails with feet, `008bc300` when
-/// `005ba360` holds, and the array's and the bit set's ends (`005eee10`, `0046ffb0`).
-fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
+/// The ragdoll set-up's IKs ([`create_ragdoll_instance`] with `init_iks`): the body parts
+/// walked through a bit set (`0096a2d0`, `005e5320`; `006815c0` gives the current one, `0063f7b0`
+/// steps); a foot IK part's word (`0063d040`) goes into the array (`005eede0`, `007cb2e0`); the
+/// first look IK part starts the look IK (`004e4660` with 1 unless the actor's slot 0x21c holds,
+/// `00c7de60`, the angle `0051b860` times degrees to radians through `00607810`, `005ba4f0`,
+/// a report when `005ba540` fails). Body part data with `Prime` in its name (slot 0x130,
+/// `00ec7750`) sets `005c6b40` with 1 and the byte +0x224 to 0; then the foot IK's array
+/// (`00c7c3a0`), its start (`005ba130`, `005ba310`), a report when `005ba180` fails with feet,
+/// `008bc300` when `005ba360` holds, and the array's and the bit set's ends (`005eee10`,
+/// `0046ffb0`).
+fn start_iks(e: &mut Engine, actor: u32, body_part_data: u32, frame: u32) {
     let bit_set = frame.wrapping_add(BIT_SET);
     let array = frame.wrapping_add(FOOT_ARRAY);
     let array_word = frame.wrapping_add(ARRAY_WORD);
@@ -1016,7 +1017,7 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
         0x005e_5320,
         crate::forms::bgsbodypartdata::fn_005e5320(
             e,
-            crate::word_as(node),
+            crate::word_as(body_part_data),
             crate::word_as(bit_set)
         )
     );
@@ -1031,17 +1032,17 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
     let mut look_done = false;
     while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, bit_set)) {
         let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, bit_set));
-        let current = e.mem.u32(at);
+        let body_part = e.mem.u32(at);
         typed_call!(
             crate::sky::FAMILY,
             0x0063_f7b0,
             crate::sky::runs::pop_first_node(e, crate::word_as(bit_set))
         );
-        if typed_call!(FAMILY, 0x0087_e920, node_flag_4(e, Ptr::new(current))) {
+        if typed_call!(FAMILY, 0x0087_e920, node_flag_4(e, Ptr::new(body_part))) {
             let part = engine_core::typed_call!(
                 crate::sky::FAMILY,
                 0x0063_d040,
-                crate::sky::state::word_at_14(e, crate::word_as(current))
+                crate::sky::state::word_at_14(e, crate::word_as(body_part))
             );
             e.mem.set_u32(array_word, part);
             typed_call!(
@@ -1054,7 +1055,7 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
                 )
             );
         }
-        if !look_done && typed_call!(FAMILY, 0x0087_e940, node_flag_20(e, Ptr::new(current))) {
+        if !look_done && typed_call!(FAMILY, 0x0087_e940, node_flag_20(e, Ptr::new(body_part))) {
             if e.vcall(actor, 0x21c, &[]).u8() == 0 {
                 let controller = ragdoll(e, actor);
                 typed_call!(
@@ -1071,7 +1072,7 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
             let part = engine_core::typed_call!(
                 crate::sky::FAMILY,
                 0x0063_d040,
-                crate::sky::state::word_at_14(e, crate::word_as(current))
+                crate::sky::state::word_at_14(e, crate::word_as(body_part))
             );
             let controller = ragdoll(e, actor);
             typed_call!(
@@ -1082,7 +1083,7 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
             let degrees = f64::from(typed_call!(
                 crate::forms::FAMILY,
                 0x0051_b860,
-                crate::forms::fallout_shared::float_70(e, crate::word_as(current))
+                crate::forms::fallout_shared::float_70(e, crate::word_as(body_part))
             ));
             let factor = f64::from_bits(e.mem.u64(DEGREES_TO_RADIANS));
             let radians = x87_store32(x87_mul(degrees, factor));
@@ -1113,11 +1114,11 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
             }
         }
     }
-    let node_name = e.vcall(node, 0x130, &[]).u32();
+    let data_name = e.vcall(body_part_data, 0x130, &[]).u32();
     if (engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_7750,
-        crate::crt::unplaced_b_g5::strstr(e, crate::word_as(node_name), crate::word_as(PRIME_NAME))
+        crate::crt::unplaced_b_g5::strstr(e, crate::word_as(data_name), crate::word_as(PRIME_NAME))
     ))
     .addr()
         != 0
@@ -1187,14 +1188,15 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
     );
 }
 
-/// The ragdoll set-up's death pose ([`create_ragdoll_instance`]): the model's file path (the
-/// node's +0x18 slot 0x14, `00406d30`) cut after its last backslash (`0040ab30`), `Death.psa`
-/// appended (`00406d50`), the pose file (`00438170`) and its held pointer (`00633c90` with none)
-/// made, the pose (`0043b1b0`) given to the controller (`00c7b1f0` with -1, -1, -1), the pointer
-/// released (`0045cec0`) and the file ended (`004381b0`). Nothing without a backslash.
-fn death_pose(e: &mut Engine, actor: u32, node: u32, frame: u32) {
+/// The ragdoll set-up's death pose ([`create_ragdoll_instance`]): the model's file path (slot
+/// 0x14 of the body part data's `TESModel` at +0x18, `00406d30`) cut after its last backslash
+/// (`0040ab30`), `Death.psa` appended (`00406d50`), the pose file (`00438170`) and its held pointer
+/// (`00633c90` with none) made, the pose (`0043b1b0`) given to the controller (`00c7b1f0` with -1,
+/// -1, -1), the pointer released (`0045cec0`) and the file ended (`004381b0`). Nothing without a
+/// backslash.
+fn death_pose(e: &mut Engine, actor: u32, body_part_data: u32, frame: u32) {
     let path = frame.wrapping_add(PATH_BUFFER);
-    let model_path = e.vcall(node.wrapping_add(0x18), 0x14, &[]).u32();
+    let model_path = e.vcall(body_part_data.wrapping_add(0x18), 0x14, &[]).u32();
     typed_call!(
         crate::crt::FAMILY,
         0x0040_6d30,
@@ -1261,13 +1263,13 @@ fn death_pose(e: &mut Engine, actor: u32, node: u32, frame: u32) {
 }
 
 // Typed from 0087e920
-/// Whether the model node's byte +0x60 has the bit 4 (a foot IK node; `AL`).
+/// Whether the body part's flag byte +0x60 has the bit 4 (foot IK; `AL`).
 pub fn node_flag_4(e: &mut Engine, this: Ptr) -> bool {
     e.mem.u8(this.addr().wrapping_add(0x60)) & 4 != 0
 }
 
 // Typed from 0087e940
-/// Whether the model node's byte +0x60 has the bit 0x20 (a look IK node; `AL`).
+/// Whether the body part's flag byte +0x60 has the bit 0x20 (look IK; `AL`).
 pub fn node_flag_20(e: &mut Engine, this: Ptr) -> bool {
     e.mem.u8(this.addr().wrapping_add(0x60)) & 0x20 != 0
 }
@@ -1349,8 +1351,8 @@ pub fn set_controller_proxy(e: &mut Engine, this: Ptr, proxy: Ptr) {
 }
 
 // Typed from 0087eaa0
-/// The address 0x40 bytes into the object (the world space's area the ragdoll set-up gives the
-/// controller).
+/// The address 0x40 bytes into the object (into the ragdoll data, which the ragdoll set-up gives
+/// the controller).
 pub fn address_40(_e: &mut Engine, this: Ptr) -> u32 {
     this.addr().wrapping_add(0x40)
 }
@@ -1367,12 +1369,13 @@ pub fn address_40(_e: &mut Engine, this: Ptr) -> u32 {
 /// `0088d640`. `created` marks a package as created (`00674d70`). Starting: a positive timer (the
 /// process's slot 0x1e0, `FCOMP` with 0.0) is set to itself times the exe's factor (slot 0x1e4)
 /// and the process's slots 0x214, 0x294 and 0x628 (the player) run; `Actor::ClearInCombat` with 1
-/// unless the package is of type 0x12; slot 0x230, `004534f0`; a sitting actor (state 0, 9 or 4)
-/// with an animation (`008b70d0`) and not in `00493bb0`'s state gets slot 0x614 with 0x800 unless
-/// the package is of type 0x1c. Leaving: slots 0x210, 0x284 with 0, 0x294 unless the package is a
-/// type 0x1c one with its byte +0xbe, and the actor's slot 0x48 with 0. Then the process's slots
-/// 0x12c with 0 and 0x244, `008b3d30` unless `00493bb0` or the turret byte (`0087eeb0`) holds, and
-/// `008a8f60`. The process is read afresh at each slot, as the exe reads it.
+/// unless the package is of type 0x12; slot 0x230, `004534f0`; an actor standing (state 0),
+/// sleeping (9) or sitting (4), with an animation (`008b70d0`) and not in `00493bb0`'s state gets
+/// slot 0x614 with 0x800 unless the package is of type 0x1c. Leaving: slots 0x210, 0x284 with 0,
+/// 0x294 unless the package is a type 0x1c one with its byte +0xbe, and the actor's slot 0x48 with
+/// 0. Then the process's slots 0x12c with 0 and 0x244, `008b3d30` unless `00493bb0` or the turret
+/// byte (`0087eeb0`) holds, and `008a8f60`. The process is read afresh at each slot, as the exe
+/// reads it.
 pub fn put_on_package(e: &mut Engine, this: Ptr, package: u32, leaving: u8, created: u8) {
     let actor = this.addr();
     if process_of(e, actor) == 0 {
@@ -1482,8 +1485,8 @@ pub fn put_on_package(e: &mut Engine, this: Ptr, package: u32, leaving: u8, crea
     );
 }
 
-/// The start of a package ([`put_on_package`] not leaving): the process's timer, the combat
-/// clear, the process's start and the sitting actor's animation flag.
+/// The start of a package ([`put_on_package`] not leaving): the process's timer, the combat clear,
+/// the process's start and the animation flag of an actor standing, sleeping or sitting.
 fn start_package(e: &mut Engine, this: Ptr, package: u32) {
     let actor = this.addr();
     let process = process_of(e, actor);
@@ -1525,10 +1528,10 @@ fn start_package(e: &mut Engine, this: Ptr, package: u32) {
     ) == 0
         && typed_call!(FAMILY, 0x008b_70d0, actor_frame::actor_animation(e, this)) != 0
     {
-        let sitting = e.vcall(actor, 0x214, &[]).u32() == 0
+        let settled = e.vcall(actor, 0x214, &[]).u32() == 0
             || e.vcall(actor, 0x214, &[]).u32() == 9
             || e.vcall(actor, 0x214, &[]).u32() == 4;
-        if sitting && package_type(e, package) != 0x1c {
+        if settled && package_type(e, package) != 0x1c {
             let process = process_of(e, actor);
             e.vcall(process, 0x614, &args![0x800u32]);
         }
@@ -1536,7 +1539,7 @@ fn start_package(e: &mut Engine, this: Ptr, package: u32) {
 }
 
 // Typed from 0087eed0
-/// The package's byte +0xbe (`AL`).
+/// The dialogue package's byte +0xbe (`AL`): the actor keeps moving.
 pub fn package_byte_be(e: &mut Engine, this: Ptr) -> u8 {
     e.mem.u8(this.addr().wrapping_add(0xbe))
 }

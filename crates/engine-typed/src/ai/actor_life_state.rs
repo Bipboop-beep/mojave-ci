@@ -85,7 +85,6 @@ const SETTING_FOLLOWER_SPACING: u32 = 0x011c_d65c;
 const SETTING_SEARCH_DISTANCE: u32 = 0x011c_da7c;
 /// The string `"Waiting"` (`01071db4`).
 const WAITING: u32 = 0x0107_1db4;
-/// `Actor::SetLifeState` (`008a1800`).
 /// The type descriptors `008adcf0` casts with: `TESBoundObject` and `BGSPickupPutdownSounds`.
 const TYPE_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_PICKUP_PUTDOWN_SOUNDS: u32 = 0x0118_32d4;
@@ -245,21 +244,27 @@ pub fn set_cached_float_2c(e: &mut Engine, this: Ptr, value: f32) {
 }
 
 // Typed from 008ac9d0
-/// The value `00645380` gives the actor's weapon, a method of its second base at +0xa8 (`this`; the
-/// actor is `this - 0xa8`): the weapon is the process's current item (its slot 0x148) when the
-/// actor has a process whose level (`0045cd60`) is at most 1 (signed), else the inventory's worn
-/// item of slot 5 (`004bf220`, `004c8c10`), released again (`004459e0`). The item's health
-/// (`004bcdb0` over 100.0, the x87 quotient stored as a float; 1.0 without an item) and its form
-/// (`0044ddc0`) go with the actor's base at `this - 4` (0 for a null actor). The value is also
-/// stored in the process's cached values ([`set_cached_float_10`]) when the process has them.
+/// The damage per second (`00645380`) of the actor's weapon, a method of its second base at +0xa8
+/// (`this`; the actor is `this - 0xa8`): the weapon is the process's current item (its slot 0x148)
+/// when the actor has a process whose level (`0045cd60`) is at most 1 (signed), else the
+/// inventory's worn item of slot 5 (`004bf220`, `004c8c10`), released again (`004459e0`). The
+/// item's health (`004bcdb0` over 100.0, the x87 quotient stored as a float; 1.0 without an item)
+/// and its form (`0044ddc0`) go with the actor's value owner at `this - 4` (actor + 0xa4; 0 for a
+/// null actor). The value is also stored in the process's cached values ([`set_cached_float_10`])
+/// when the process has them.
 pub fn worn_weapon_value(e: &mut Engine, this: Ptr) -> f32 {
     let actor = this.addr().wrapping_sub(0xa8);
     let mut form = 0u32;
     let mut health = 1.0f32.to_bits();
     let mut item = 0u32;
     let held = process(e, actor) != 0 && {
-        let level_of = process(e, actor);
-        (typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, level_of)) as i32) <= 1
+        let actor_process = process(e, actor);
+        (typed_call!(
+            leaf::FAMILY,
+            0x0045_cd60,
+            leaf::word_at_28(e, actor_process)
+        ) as i32)
+            <= 1
     };
     if held {
         let process = process(e, actor);
@@ -310,12 +315,12 @@ pub fn worn_weapon_value(e: &mut Engine, this: Ptr) -> f32 {
             );
         }
     }
-    let base = if actor == 0 {
+    let value_owner = if actor == 0 {
         0
     } else {
         this.addr().wrapping_sub(4)
     };
-    let value = engine_core::typed_call!(crate::forms::FAMILY, 0x0064_5380, crate::forms::unplaced_a_009::calculate_weapon_dps(e, base, form, pushed(health), 0u8, item, 0u8, 0u8, -1i32, 0.0f32, 0.0f32, 0u8, 0u8, 0u32); registers base, form, pushed(health), 0u32, item, 0u32, 0u32, -1i32, 0.0f32, 0.0f32, 0u32, 0u32, 0u32).f64();
+    let value = engine_core::typed_call!(crate::forms::FAMILY, 0x0064_5380, crate::forms::unplaced_a_009::calculate_weapon_dps(e, value_owner, form, pushed(health), 0u8, item, 0u8, 0u8, -1i32, 0.0f32, 0.0f32, 0u8, 0u8, 0u32); registers value_owner, form, pushed(health), 0u32, item, 0u32, 0u32, -1i32, 0.0f32, 0.0f32, 0u32, 0u32, 0u32).f64();
     let kept = x87_store32(value);
     let process = process_of(e, actor);
     if process != 0
@@ -391,10 +396,10 @@ pub fn combat_strength(e: &mut Engine, this: Ptr, damage: f32) -> f32 {
             actor_p6b::weapon_dps(e, Ptr::new(actor))
         )));
     }
-    let level = e
+    let health = e
         .vcall(actor.wrapping_add(VALUE_OWNER), 8, &args![0x10u32])
         .i32();
-    let value = x87_store32(f64::from(level));
+    let value = x87_store32(f64::from(health));
     let slot_value = e.vcall(actor, 0x440, &args![]).f64();
     let ratio = x87_store32(x87_div(slot_value, double_at(e, THIRTY)));
     let cap = pushed(e.mem.u32(STRENGTH_CAP));
@@ -1011,12 +1016,13 @@ fn path_to_spot(e: &mut Engine, base: u32, leader: u32, travelled: u32) {
 /// while the player's byte +0x204 is set, a visible one (its 3D and `008b0190` with 7) that is not
 /// the leader or the player unless `forced` or the player sleeps or rests, one without a process,
 /// and one JIP LN NVSE's TeleportWithPC seam (`0x8AD471`) tells to wait, or, without an answer
-/// there, a waiting one (`00566950` and its `"Waiting"` value 1.0, `008c1740`). Each actor gets off
-/// its furniture, an actor that is not the leader finds a reachable spot in a loaded cell, is
-/// placed (`0087b650` and `0087b190` on the task queue when the thread is special, else its slot
-/// 0x2a8), located (`00575830`), given its movement range (`005757d0`, `00575770`) and moved to the
-/// new space (`00573800`); a follower is stopped (`008b3ad0`, its slot 0x434, `00881680`, the
-/// process's slot 0x28).
+/// there, a waiting teammate (`00566950`, its byte +0x18d, and its `"Waiting"` value 1.0,
+/// `008c1740`). Each actor gets off its furniture, an actor that is not the leader finds a
+/// reachable spot in a loaded cell, is placed (`0087b650` and `0087b190` on the task queue when the
+/// thread is special, else its slot 0x2a8), located (`00575830`), turned (`005757d0`, `00575770`:
+/// in a loaded cell the Z angle becomes `angle` and the X angle 0, otherwise the X angle becomes
+/// `FLT_MAX`) and moved to the new space (`00573800`); a follower is stopped (`008b3ad0`, its slot
+/// 0x434, `00881680`, the process's slot 0x28).
 #[allow(clippy::too_many_arguments)]
 pub fn move_group(
     e: &mut Engine,
@@ -1038,14 +1044,14 @@ pub fn move_group(
         let leader_word = base.wrapping_add(0x30);
         let reference_word = base.wrapping_add(0x34);
         copy_point(e, position.addr(), pos);
-        let sine = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(pushed(angle))); registers pushed(angle)).f64();
-        let first = x87_store32(-sine);
-        let cosine = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(pushed(angle))); registers pushed(angle)).f64();
-        let second = x87_store32(-cosine);
+        let cosine = typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(pushed(angle))); registers pushed(angle)).f64();
+        let back_y = x87_store32(-cosine);
+        let sine = typed_call!(crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3(e, crate::word_as(pushed(angle))); registers pushed(angle)).f64();
+        let back_x = x87_store32(-sine);
         typed_call!(
             leaf::FAMILY,
             0x0041_6870,
-            leaf::point3_new(e, direction, second, first, 0u32)
+            leaf::point3_new(e, direction, back_x, back_y, 0u32)
         );
         let mut travelled = 0u32;
         typed_call!(
@@ -1088,7 +1094,7 @@ pub fn move_group(
             }
             node = list_next(e, node);
         }
-        let sleeping = forced || {
+        let forced_or_sleeping = forced || {
             let player = e.mem.u32(PLAYER);
             typed_call!(
                 FAMILY,
@@ -1116,7 +1122,7 @@ pub fn move_group(
                 node = list_next(e, node);
                 continue;
             }
-            if !sleeping
+            if !forced_or_sleeping
                 && actor != leader
                 && actor != e.mem.u32(PLAYER)
                 && e.vcall(actor, 0x1d0, &args![]).u32() != 0

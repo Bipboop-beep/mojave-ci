@@ -10272,7 +10272,11 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
             let target = typed_call!(
                 crate::scripts::FAMILY,
                 0x0060_c8e0,
-                crate::scripts::quest::fn_0060c8e0(e, crate::word_as(quest), crate::word_as(target_key))
+                crate::scripts::quest::fn_0060c8e0(
+                    e,
+                    crate::word_as(quest),
+                    crate::word_as(target_key)
+                )
             )
             .into_ret()
             .u32();

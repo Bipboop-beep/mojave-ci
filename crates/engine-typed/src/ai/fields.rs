@@ -179,6 +179,7 @@ pub fn low_process_set_second_generic_location(e: &mut Engine, this: Ptr, value:
 }
 
 // Typed from 006ecd40
+/// Stores `value` at +4, for every class with a word there (a guard's state, for one).
 pub fn combatprocedureattackmelee_write_u32_at_4(e: &mut Engine, this: Ptr, value: u32) {
     const FIELD: u32 = 4;
     e.mem.set_u32(this.addr().wrapping_add(FIELD), value);
@@ -1149,6 +1150,7 @@ pub fn high_process_can_set_combat_head_track_target(e: &mut Engine, this: Ptr) 
 }
 
 // Typed from 00901c50
+/// Whether the package's bit 2 at +0x24 is clear.
 pub fn highprocess_test_bit_2_at_24(e: &mut Engine, this: Ptr) -> bool {
     const FIELD: u32 = 0x24;
     const MASK: u16 = 4;
@@ -1573,7 +1575,8 @@ pub fn write_u32_at_a4(e: &mut Engine, this: Ptr, value: u32) {
 }
 
 // Typed from 00995760
-pub fn combatplanner_set_minus_one(e: &mut Engine, this: Ptr) -> Ptr {
+/// Sets the word at `this` to -1 and answers `this`.
+pub fn combatplanner_install_vtable(e: &mut Engine, this: Ptr) -> Ptr {
     const MINUS_ONE: u32 = 0xffff_ffff;
     e.mem.set_u32(this.addr(), MINUS_ONE);
     this
@@ -2212,7 +2215,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0098_4f60, write_u32_at_18(u32, u32)),
         entry!(0x0098_adb0, combatgroup_write_f32_at_48(Ptr, f32)),
         entry!(0x0099_4ef0, write_u32_at_a4(Ptr, u32)),
-        entry!(0x0099_5760, combatplanner_set_minus_one(Ptr) -> Ptr),
+        entry!(0x0099_5760, combatplanner_install_vtable(Ptr) -> Ptr),
         entry!(0x0099_5db0, combatplanner_member_address_at_205c(Ptr) -> u32),
         entry!(0x0099_62d0, combatplanner_read_u32_at_2050(Ptr) -> u32),
         entry!(0x0099_89f0, combatstate_read_u8_at_c7(u32) -> u8),
