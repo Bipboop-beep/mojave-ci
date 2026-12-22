@@ -14,7 +14,7 @@ const LIGHT_CONSTRUCT: u32 = 0x00a7_5c20;
 /// `NiMaterialProperty::NiMaterialProperty` (engine map; `00a75650`).
 const MATERIAL_CONSTRUCT: u32 = 0x00a7_5650;
 /// Constructor of a 0x24-byte object (`0049ec80`; engine map: in
-/// `bgsautowater.cpp`), whose setter `0049ee30` gets 3.
+/// `bgsautowater`), whose setter `0049ee30` gets 3.
 const PROPERTY_CONSTRUCT: u32 = 0x0049_ec80;
 /// `BSShaderAccumulator::BSShaderAccumulator` (engine map; `00b660d0`,
 /// three stack words).
@@ -29,7 +29,7 @@ const TRI_STRIPS_CONSTRUCT: u32 = 0x00a7_1cc0;
 const GEOMETRY_DATA_CONSTRUCT: u32 = 0x00a7_5dc0;
 
 /// The source file name passed to the scope guard
-/// (`D:\_Fallout3\Platforms\Common\Code\Fallout Shared\GridCell.cpp`).
+/// (the game's `GridCell` source file).
 const GUARD_SOURCE_FILE: u32 = 0x0102_06c0;
 /// The byte the function clears at start (`0x01189184`).
 const MASK_STATE_FLAG: u32 = 0x0118_9184;

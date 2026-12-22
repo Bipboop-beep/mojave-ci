@@ -18,11 +18,11 @@ const BACKWARD_SEQUENCES: u32 = 0x011a_03c0;
 /// The menu's class id, `0x432`.
 const MENU_ID: u32 = 0x432;
 
-/// `"Data\Menus\CharGen\love_tester_menu.xml"`.
+/// `"Data/Menus/CharGen/love_tester_menu.xml"`.
 const MENU_FILE: u32 = 0x0107_46dc;
 /// `"MENUS:  Special book menu creation failed..."` (the report format, with the index).
 const CREATE_FAILED_MESSAGE: u32 = 0x0107_4698;
-/// The two machine models (`"Meshes\architecture\Goodsprings\NV_VitoM..."`).
+/// The two machine models (`"Meshes/architecture/Goodsprings/NV_VitoM..."`).
 const DYNAMIC_MODEL: u32 = 0x0107_4750;
 const CABINET_MODEL: u32 = 0x0107_4708;
 /// `"Surgery3DCamera"`.
@@ -35,27 +35,27 @@ const SOUND_REFUSED: u32 = 0x0107_47e0;
 const SOUND_VALUE_UP: u32 = 0x0107_47ac;
 const SOUND_VALUE_DOWN: u32 = 0x0107_47c4;
 const SOUND_CHOICE: u32 = 0x0107_4798;
-const REPORT_005B5E40: u32 = 0x005b_5e40;
+const REPORT: u32 = 0x005b_5e40;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const INTERFACE_OBJECT_011DEA0C: u32 = 0x011d_ea0c;
-const SETTING_011C3CB4: u32 = 0x011c_3cb4;
-const COMPARE_STRING_0101FD00: u32 = 0x0101_fd00;
-const TIMER_011F6394: u32 = 0x011f_6394;
+const CONTROLS_OWNER: u32 = 0x011d_ea0c;
+const SETTING_LANGUAGE: u32 = 0x011c_3cb4;
+const COMPARE_STRING: u32 = 0x0101_fd00;
+const TIMER: u32 = 0x011f_6394;
 const SEQUENCE_UPDATE: u32 = 0x00a3_4ba0;
-const MANAGER_ARGUMENT_011F36BC: u32 = 0x011f_36bc;
-const MANAGER_ARGUMENT_011F36AC: u32 = 0x011f_36ac;
+const MULTI_TARGET_TRANSFORM_RTTI: u32 = 0x011f_36bc;
+const CONTROLLER_MANAGER_RTTI: u32 = 0x011f_36ac;
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-const WIDESCREEN_011F9426: u32 = 0x011f_9426;
-const VIEWPORT_011AD840: u32 = 0x011a_d840;
-const SETTING_01203144: u32 = 0x0120_3144;
-const SETTING_01203150: u32 = 0x0120_3150;
-const WIDESCREEN_WIDTH_011F9434: u32 = 0x011f_9434;
-const FRUSTUM_SCALE_01016264: u32 = 0x0101_6264;
-const DEGREES_TO_RADIANS_01023128: u32 = 0x0102_3128;
-const HALF_ANGLE_01074B98: u32 = 0x0107_4b98;
-const RENDER_VALUE_01023934: u32 = 0x0102_3934;
+const WIDESCREEN: u32 = 0x011f_9426;
+const VIEWPORT: u32 = 0x011a_d840;
+const NEAR_SETTING: u32 = 0x0120_3144;
+const FOV_SETTING: u32 = 0x0120_3150;
+const WIDESCREEN_WIDTH: u32 = 0x011f_9434;
+const FRUSTUM_SCALE: u32 = 0x0101_6264;
+const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
+const HALF_ANGLE: u32 = 0x0107_4b98;
+const RENDER_VALUE: u32 = 0x0102_3934;
 const FORMAT: u32 = 0x0040_6d00;
-const TES_011DEA10: u32 = 0x011d_ea10;
+const TES_POINTER: u32 = 0x011d_ea10;
 
 /// The value of the player's actor value `index` (the object at the player's +0xa4, its
 /// slot +0x1c).
@@ -340,7 +340,7 @@ pub fn love_tester_menu_create(e: &mut Engine, points: u32) {
             (complete, e.mem.u32(index.addr()))
         });
         if !complete {
-            e.call(REPORT_005B5E40, &args![CREATE_FAILED_MESSAGE, missing]);
+            e.call(REPORT, &args![CREATE_FAILED_MESSAGE, missing]);
             if tile != 0 {
                 e.vcall(tile, 0, &args![1u32]);
             }
@@ -565,7 +565,7 @@ pub fn love_tester_menu_do_idle(e: &mut Engine, this: Ptr) {
     {
         return;
     }
-    let interface = e.mem.u32(INTERFACE_OBJECT_011DEA0C);
+    let interface = e.mem.u32(CONTROLS_OWNER);
     let input = typed_call!(
         crate::game_update::FAMILY,
         0x0087_7720,
@@ -577,7 +577,7 @@ pub fn love_tester_menu_do_idle(e: &mut Engine, this: Ptr) {
     let setting = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3df0,
-        crate::game_update::readers::setting_string(e, crate::word_as(SETTING_011C3CB4))
+        crate::game_update::readers::setting_string(e, crate::word_as(SETTING_LANGUAGE))
     )
     .into_ret()
     .u32();
@@ -587,7 +587,7 @@ pub fn love_tester_menu_do_idle(e: &mut Engine, this: Ptr) {
         crate::dispatch::forward::forward_strcmp(
             e,
             crate::word_as(setting),
-            crate::word_as(COMPARE_STRING_0101FD00)
+            crate::word_as(COMPARE_STRING)
         )
     )
     .into_ret()
@@ -626,7 +626,7 @@ pub fn love_tester_menu_do_idle(e: &mut Engine, this: Ptr) {
             let elapsed = typed_call!(
                 crate::scripts::FAMILY,
                 0x0084_d030,
-                crate::scripts::run::float_at_c(e, crate::word_as(TIMER_011F6394))
+                crate::scripts::run::float_at_c(e, crate::word_as(TIMER))
             )
             .into_ret()
             .f64();
@@ -662,7 +662,7 @@ pub fn love_tester_menu_do_idle(e: &mut Engine, this: Ptr) {
                     0x0065_3270,
                     crate::dispatch::scene::cast_if(
                         e,
-                        crate::word_as(MANAGER_ARGUMENT_011F36BC),
+                        crate::word_as(MULTI_TARGET_TRANSFORM_RTTI),
                         crate::word_as(node)
                     )
                 )
@@ -1068,7 +1068,7 @@ pub fn love_tester_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _unused_2: 
             )
             .into_ret()
             .i32();
-            if e.mem.u8(WIDESCREEN_011F9426) != 0 {
+            if e.mem.u8(WIDESCREEN) != 0 {
                 let object = typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0043_c4b0,
@@ -1076,13 +1076,13 @@ pub fn love_tester_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _unused_2: 
                 )
                 .into_ret()
                 .u32();
-                let top = x87_load32(e.mem.u32(VIEWPORT_011AD840 + 0xc));
+                let top = x87_load32(e.mem.u32(VIEWPORT + 0xc));
                 let window = e.vcall(object, 0xd4, &args![]).u32();
                 let height = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, window));
                 let scaled = x87_mul(f64::from(height), top);
                 let span = x87_sub(
-                    x87_m32(e.mem.u32(VIEWPORT_011AD840 + 8)),
-                    x87_load32(e.mem.u32(VIEWPORT_011AD840 + 0xc)),
+                    x87_m32(e.mem.u32(VIEWPORT + 8)),
+                    x87_load32(e.mem.u32(VIEWPORT + 0xc)),
                 );
                 let span = x87_mul(span, f64::from(y));
                 y = typed_call!(
@@ -1241,9 +1241,9 @@ pub fn love_tester_menu_init_camera(e: &mut Engine, _this: Ptr) -> u32 {
                 crate::word_as(0.0f32)
             )
         );
-        if e.mem.u8(WIDESCREEN_011F9426) != 0 {
+        if e.mem.u8(WIDESCREEN) != 0 {
             for i in 0..4 {
-                let word = e.mem.u32(VIEWPORT_011AD840 + 4 * i);
+                let word = e.mem.u32(VIEWPORT + 4 * i);
                 e.mem.set_u32(color + 4 * i, word);
             }
         }
@@ -1269,7 +1269,7 @@ pub fn love_tester_menu_init_camera(e: &mut Engine, _this: Ptr) -> u32 {
         let near = typed_call!(
             crate::game_update::FAMILY,
             0x0040_3e20,
-            crate::game_update::readers::setting_float(e, crate::word_as(SETTING_01203144))
+            crate::game_update::readers::setting_float(e, crate::word_as(NEAR_SETTING))
         )
         .into_ret()
         .u32();
@@ -1285,8 +1285,8 @@ pub fn love_tester_menu_init_camera(e: &mut Engine, _this: Ptr) -> u32 {
                 crate::word_as(ratio)
             )
         );
-        let width = if e.mem.u8(WIDESCREEN_011F9426) != 0 {
-            e.mem.i32(WIDESCREEN_WIDTH_011F9434)
+        let width = if e.mem.u8(WIDESCREEN) != 0 {
+            e.mem.i32(WIDESCREEN_WIDTH)
         } else {
             typed_call!(
                 crate::cell_refs::FAMILY,
@@ -1304,19 +1304,16 @@ pub fn love_tester_menu_init_camera(e: &mut Engine, _this: Ptr) -> u32 {
         .into_ret()
         .i32();
         let aspect = x87_store32(x87_div(f64::from(width), f64::from(height)));
-        let scale = x87_quiet_bits(e.mem.u32(FRUSTUM_SCALE_01016264));
+        let scale = x87_quiet_bits(e.mem.u32(FRUSTUM_SCALE));
         let angle = typed_call!(
             crate::game_update::FAMILY,
             0x0040_3e20,
-            crate::game_update::readers::setting_float(e, crate::word_as(SETTING_01203150))
+            crate::game_update::readers::setting_float(e, crate::word_as(FOV_SETTING))
         )
         .into_ret()
         .u32();
-        let angle = x87_mul(
-            x87_load32(e.mem.u32(angle)),
-            e.mem.f64(DEGREES_TO_RADIANS_01023128),
-        );
-        let angle = x87_store32(x87_mul(angle, e.mem.f64(HALF_ANGLE_01074B98)));
+        let angle = x87_mul(x87_load32(e.mem.u32(angle)), e.mem.f64(DEGREES_TO_RADIANS));
+        let angle = x87_store32(x87_mul(angle, e.mem.f64(HALF_ANGLE)));
         let tangent = |e: &mut Engine| {
             typed_call!(
                 crate::forms::FAMILY,
@@ -1434,11 +1431,11 @@ pub fn love_tester_menu_init_camera(e: &mut Engine, _this: Ptr) -> u32 {
 // Typed from 007948d0
 /// Unnamed in the engine map.
 pub fn fn_007948d0(e: &mut Engine) {
-    engine_core::native_draw::pass(e, engine_core::native_draw::Pass::Menu, fn_007948d0_in);
+    engine_core::native_draw::pass(e, engine_core::native_draw::Pass::Menu, draw_after_tests);
 }
 
 /// [`fn_007948d0`]'s draw.
-fn fn_007948d0_in(e: &mut Engine) {
+fn draw_after_tests(e: &mut Engine) {
     if menu(e) == 0
         || typed_call!(
             leaf::FAMILY,
@@ -1492,7 +1489,7 @@ fn fn_007948d0_in(e: &mut Engine) {
         0x0055_9450,
         leaf::word_at_0(e, CAMERA_POINTER)
     );
-    let value = x87_quiet_bits(e.mem.u32(RENDER_VALUE_01023934));
+    let value = x87_quiet_bits(e.mem.u32(RENDER_VALUE));
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0070_9d50,
@@ -1623,7 +1620,7 @@ pub fn love_tester_menu_turn_page(e: &mut Engine, this: Ptr, forward: bool) -> b
             crate::scene::passes::get_controller(
                 e,
                 crate::word_as(model),
-                crate::word_as(MANAGER_ARGUMENT_011F36AC)
+                crate::word_as(CONTROLLER_MANAGER_RTTI)
             )
         )
         .addr();
@@ -1936,7 +1933,7 @@ fn load_texture(e: &mut Engine, buffers: u32, format: u32, words: &[u32], slot: 
             crate::word_as(0x104u32)
         )
     );
-    let tes = e.mem.u32(TES_011DEA10);
+    let tes = e.mem.u32(TES_POINTER);
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_68c0,
@@ -2055,14 +2052,14 @@ pub fn love_tester_menu_load_button_and_text_images(e: &mut Engine, this: Ptr) {
 /// (`01074b90`), the height limit (a double, 640.0, `01074b88`), the two placements
 /// (`01074b7c`, `01074b80`), the light radius scale (a double, `0102fc70`) and the light's
 /// grey level (`01019de0`).
-const HALF_PI_0101FF38: u32 = 0x0101_ff38;
-const PI_0102B3C8: u32 = 0x0102_b3c8;
-const TILT_01074B90: u32 = 0x0107_4b90;
-const HEIGHT_LIMIT_01074B88: u32 = 0x0107_4b88;
-const PLACE_01074B7C: u32 = 0x0107_4b7c;
-const PLACE_01074B80: u32 = 0x0107_4b80;
-const RADIUS_SCALE_0102FC70: u32 = 0x0102_fc70;
-const GREY_01019DE0: u32 = 0x0101_9de0;
+const HALF_PI: u32 = 0x0101_ff38;
+const PI: u32 = 0x0102_b3c8;
+const TILT: u32 = 0x0107_4b90;
+const HEIGHT_LIMIT: u32 = 0x0107_4b88;
+const TALL_PLACE: u32 = 0x0107_4b7c;
+const SMALL_PLACE: u32 = 0x0107_4b80;
+const RADIUS_SCALE: u32 = 0x0102_fc70;
+const GREY: u32 = 0x0101_9de0;
 /// `"Forward"`.
 const FORWARD_SEQUENCE: u32 = 0x0104_8458;
 /// The glow name formats: `"P1_PointVal_0%i_GLOW:%i"`, `"P1_PointVal_0%i_GLOW"`,
@@ -2072,13 +2069,13 @@ const GLOW_NAME_DIGIT: u32 = 0x0107_4b0c;
 const GLOW_NAME_TEN_PART: u32 = 0x0107_4af4;
 const GLOW_NAME_TEN: u32 = 0x0107_4ae0;
 /// The click and refresh functions the buttons and text items keep (`cdecl`, the item).
-const CLICK_VALUE_DOWN_007958E0: u32 = 0x0079_58e0;
+const CLICK_VALUE_DOWN: u32 = 0x0079_58e0;
 const CLICK_VALUE_UP: u32 = 0x0079_5b30;
 const CLICK_NEXT_PAGE: u32 = 0x0079_5c60;
 const CLICK_PREVIOUS_PAGE: u32 = 0x0079_5ca0;
 const CLICK_CLOSE: u32 = 0x0079_5ce0;
-const CLICK_SUMMARY_DOWN_007957C0: u32 = 0x0079_57c0;
-const CLICK_SUMMARY_UP_00795A00: u32 = 0x0079_5a00;
+const CLICK_SUMMARY_DOWN: u32 = 0x0079_57c0;
+const CLICK_SUMMARY_UP: u32 = 0x0079_5a00;
 const REFRESH_DOWN: u32 = 0x0079_5580;
 const REFRESH_UP: u32 = 0x0079_5630;
 const REFRESH_NEXT: u32 = 0x0079_5700;
@@ -2308,7 +2305,7 @@ fn init_models(e: &mut Engine, frame: Frame) {
     let turn = frame.at(0x9c);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, rotation));
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, turn));
-    let angle = x87_quiet_bits(e.mem.u32(HALF_PI_0101FF38));
+    let angle = x87_quiet_bits(e.mem.u32(HALF_PI));
     typed_call!(
         crate::forms::FAMILY,
         0x0052_4ac0,
@@ -2318,7 +2315,7 @@ fn init_models(e: &mut Engine, frame: Frame) {
             crate::word_as(angle)
         )
     );
-    let angle = x87_quiet_bits(e.mem.u32(PI_0102B3C8));
+    let angle = x87_quiet_bits(e.mem.u32(PI));
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_0c90,
@@ -2340,7 +2337,7 @@ fn init_models(e: &mut Engine, frame: Frame) {
     )
     .addr();
     copy_matrix(e, product, rotation);
-    let angle = x87_quiet_bits(e.mem.u32(TILT_01074B90));
+    let angle = x87_quiet_bits(e.mem.u32(TILT));
     typed_call!(
         crate::forms::FAMILY,
         0x0052_4ac0,
@@ -2369,12 +2366,8 @@ fn init_models(e: &mut Engine, frame: Frame) {
     ))
     .f64();
     // FCOMP double; TEST AH,0x41; JP: set when below or equal (not when unordered).
-    let small = height <= e.mem.f64(HEIGHT_LIMIT_01074B88);
-    let last = if small {
-        PLACE_01074B80
-    } else {
-        PLACE_01074B7C
-    };
+    let small = height <= e.mem.f64(HEIGHT_LIMIT);
+    let last = if small { SMALL_PLACE } else { TALL_PLACE };
     for field in [0x5cu32, 0x60] {
         let model = e.mem.u32(menu(e) + field);
         typed_call!(
@@ -2383,7 +2376,7 @@ fn init_models(e: &mut Engine, frame: Frame) {
             crate::animation::bone::set_scale(e, crate::word_as(model), crate::word_as(1.0f32))
         );
         let z = x87_quiet_bits(e.mem.u32(last));
-        let y = x87_quiet_bits(e.mem.u32(PLACE_01074B7C));
+        let y = x87_quiet_bits(e.mem.u32(TALL_PLACE));
         let model = e.mem.u32(menu(e) + field);
         typed_call!(
             crate::forms::FAMILY,
@@ -2465,7 +2458,7 @@ fn start_machine(e: &mut Engine, this: u32, frame: Frame) {
     let elapsed = typed_call!(
         crate::scripts::FAMILY,
         0x0084_d030,
-        crate::scripts::run::float_at_c(e, crate::word_as(TIMER_011F6394))
+        crate::scripts::run::float_at_c(e, crate::word_as(TIMER))
     )
     .into_ret()
     .f64();
@@ -2478,7 +2471,7 @@ fn start_machine(e: &mut Engine, this: u32, frame: Frame) {
         crate::scene::passes::get_controller(
             e,
             crate::word_as(model),
-            crate::word_as(MANAGER_ARGUMENT_011F36AC)
+            crate::word_as(CONTROLLER_MANAGER_RTTI)
         )
     )
     .addr();
@@ -2563,7 +2556,7 @@ fn start_machine(e: &mut Engine, this: u32, frame: Frame) {
             0x0065_3270,
             crate::dispatch::scene::cast_if(
                 e,
-                crate::word_as(MANAGER_ARGUMENT_011F36BC),
+                crate::word_as(MULTI_TARGET_TRANSFORM_RTTI),
                 crate::word_as(node)
             )
         )
@@ -2643,7 +2636,7 @@ fn init_light(e: &mut Engine, frame: Frame) {
     )
     .into_ret()
     .f64();
-    let radius = x87_store32(x87_mul(size, e.mem.f64(RADIUS_SCALE_0102FC70)));
+    let radius = x87_store32(x87_mul(size, e.mem.f64(RADIUS_SCALE)));
     let model = e.mem.u32(menu(e) + 0x5c);
     let node = e.vcall(model, 0xc, &args![]).u32();
     let graph = typed_call!(
@@ -2694,7 +2687,7 @@ fn init_light(e: &mut Engine, frame: Frame) {
             0x0044_0460,
             crate::animation::bone::set_translate(e, crate::word_as(light), crate::word_as(point))
         );
-        let grey = x87_quiet_bits(e.mem.u32(GREY_01019DE0));
+        let grey = x87_quiet_bits(e.mem.u32(GREY));
         let point = typed_call!(
             leaf::FAMILY,
             0x0041_6870,
@@ -2857,13 +2850,7 @@ pub fn love_tester_menu_init_machine(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(points_slot, 0);
         let down = new_value_button(
             e,
-            &[
-                CLICK_VALUE_DOWN_007958E0,
-                REFRESH_DOWN,
-                0x0107_4b68,
-                u32::MAX,
-                0,
-            ],
+            &[CLICK_VALUE_DOWN, REFRESH_DOWN, 0x0107_4b68, u32::MAX, 0],
         );
         let global_buttons = menu(e) + 0x1a4;
         add_item(e, global_buttons, frame.at(0x1a8), down);
@@ -2888,8 +2875,8 @@ pub fn love_tester_menu_init_machine(e: &mut Engine, this: Ptr) {
             let text = new_text_item(e, REFRESH_VALUE_TEXT, text_name, 0, value);
             add_item(e, this + 0x194, text_slot, text);
             for (click, refresh, name, slot) in [
-                (CLICK_SUMMARY_DOWN_007957C0, REFRESH_DOWN, down_name, 0x238),
-                (CLICK_SUMMARY_UP_00795A00, REFRESH_UP, up_name, 0x244),
+                (CLICK_SUMMARY_DOWN, REFRESH_DOWN, down_name, 0x238),
+                (CLICK_SUMMARY_UP, REFRESH_UP, up_name, 0x244),
             ] {
                 let text = e.mem.u32(text_slot);
                 let points = e.mem.u32(points_slot);

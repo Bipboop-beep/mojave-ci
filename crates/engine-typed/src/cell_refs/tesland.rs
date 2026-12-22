@@ -3614,7 +3614,7 @@ fn save_colors(e: &mut Engine, this: u32) {
                 let scaled = (x87_step(f64::from(e.mem.f32(color.wrapping_add(4 * axis))))
                     * e.global::<f64>(F64_255))
                 .value();
-                bytes[grid * 3 + axis as usize] = fistp_chop(scaled) as u8;
+                bytes[grid * 3 + axis as usize] = fistp_chop(scaled).to_le_bytes()[0];
             }
         }
     }

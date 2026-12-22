@@ -18,11 +18,11 @@ layout! {
 }
 /// The word passed with 1 to the file's slot `0x14` (a seek) when the data
 /// is unpacked a second time.
-const SEEK_ARGUMENT_010A2480: u32 = 0x010a_2480;
+const SEEK_ARGUMENT: u32 = 0x010a_2480;
 /// The three settings that scale modifiers 14, 15 and 16.
-const SETTING_011C6528: u32 = 0x011c_6528;
-const SETTING_011C6534: u32 = 0x011c_6534;
-const SETTING_011C651C: u32 = 0x011c_651c;
+const SETTING_DIALOGUE_HEAD_PITCH_EXAGGERATION: u32 = 0x011c_6528;
+const SETTING_DIALOGUE_HEAD_ROLL_EXAGGERATION: u32 = 0x011c_6534;
+const SETTING_DIALOGUE_HEAD_YAW_EXAGGERATION: u32 = 0x011c_651c;
 /// The most frames a file may have.
 const MAX_FRAMES: u32 = 0xf_4240;
 
@@ -126,7 +126,7 @@ pub fn lip_synch_anim_load_from_file_ov2(e: &mut Engine, file: u32) -> u32 {
             remaining = remaining.wrapping_sub(0xc);
         } else {
             remaining = remaining.wrapping_sub(1);
-            let seek = e.global::<u32>(SEEK_ARGUMENT_010A2480);
+            let seek = e.global::<u32>(SEEK_ARGUMENT);
             e.vcall(file, 0x14, &args![1u32, seek]);
             let packed = typed_call!(
                 crate::crt::FAMILY,
@@ -162,7 +162,7 @@ pub fn lip_synch_anim_load_from_file_ov2(e: &mut Engine, file: u32) -> u32 {
             e.mem.set_u32(header + 4, size);
             e.mem.set_u32(header, 1);
             e.mem.set_u32(header + 8, 1);
-            let seek = e.global::<u32>(SEEK_ARGUMENT_010A2480);
+            let seek = e.global::<u32>(SEEK_ARGUMENT);
             e.vcall(file, 0x14, &args![1u32, seek]);
             typed_call!(
                 crate::draw_f::FAMILY,
@@ -307,9 +307,9 @@ pub fn fn_004d5570(e: &mut Engine, data: u32, size: u32) -> u32 {
             offset = offset.wrapping_add(4);
         }
         for (field, setting) in [
-            (0x38u32, SETTING_011C6528),
-            (0x3c, SETTING_011C6534),
-            (0x40, SETTING_011C651C),
+            (0x38u32, SETTING_DIALOGUE_HEAD_PITCH_EXAGGERATION),
+            (0x3c, SETTING_DIALOGUE_HEAD_ROLL_EXAGGERATION),
+            (0x40, SETTING_DIALOGUE_HEAD_YAW_EXAGGERATION),
         ] {
             let source = e
                 .mem

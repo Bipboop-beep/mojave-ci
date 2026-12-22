@@ -5,7 +5,7 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// The `TES` pointer.
 const TES_POINTER: u32 = 0x011d_ea10;
-/// `"D:\_Fallout3\Platforms\Common\Code\Fallout Shared\TESTerrainLODManager.cpp"`.
+/// The path of the game's `TESTerrainLODManager` source file.
 const SOURCE_FILE: u32 = 0x0103_10d8;
 /// The settings `0057d0a0` reads (static objects; their names are set by
 /// the static initializers).
@@ -67,7 +67,7 @@ fn grass_edge_tests_skipped(e: &mut Engine) -> bool {
 
 // Typed from 0057d0a0
 /// Updates the points around the position (`x`, `y`, `z`) (the guard names
-/// `TESTerrainLODManager.cpp`). Without an interior cell (`005f36f0` on
+/// `TESTerrainLODManager`). Without an interior cell (`005f36f0` on
 /// `TES`), with the setting `0x011c_a4f0` and the byte `0x0118_c000` set:
 /// runs `0057cf00` once, copies a setting byte to `0x011f_9ef0`, reads the
 /// range (sum of two float settings) and the near value, and stops unless

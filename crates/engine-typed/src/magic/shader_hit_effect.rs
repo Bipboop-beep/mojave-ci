@@ -48,16 +48,16 @@ const MAGIC_SHADER_HIT_EFFECT_VTABLE: u32 = 0x0107_b70c;
 
 /// The player (`011dea3c`), the object at `011dea10` (`TES`), the model loader (`011c3b3c`).
 const PLAYER: u32 = 0x011d_ea3c;
-const MODEL_LOADER_011C3B3C: u32 = 0x011c_3b3c;
+const MODEL_LOADER: u32 = 0x011c_3b3c;
 /// The `double` 0.0 at `01012060` that `fn_00820c10` compares the bound radius with.
-const ZERO_01012060: u32 = 0x0101_2060;
-const RTTI_01183108: u32 = 0x0118_3108;
+const ZERO: u32 = 0x0101_2060;
+const TYPE_BOUND_OBJECT: u32 = 0x0118_3108;
 
 /// The add-on models of the effect shader (the word at `+0x10c` of `pEffectData`, its list
 /// at `+0x1c`): until the walk ends or a node is empty (`008256d0`), `model` is called with
 /// the model loader and the node's item's name (its first word's `+4`), then the next node
 /// (`+4`).
-fn walk_addon_models(e: &mut Engine, shader: u32, mut model: impl FnMut(&mut Engine, u32, u32)) {
+fn walk_addon_models(e: &mut Engine, shader: u32, mut visit: impl FnMut(&mut Engine, u32, u32)) {
     if shader == 0
         || typed_call!(
             crate::ai::FAMILY,
@@ -88,8 +88,8 @@ fn walk_addon_models(e: &mut Engine, shader: u32, mut model: impl FnMut(&mut Eng
         }
         let entry = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let name = e.mem.u32(e.mem.u32(entry).wrapping_add(4));
-        let loader = e.mem.u32(MODEL_LOADER_011C3B3C);
-        model(e, loader, name);
+        let loader = e.mem.u32(MODEL_LOADER);
+        visit(e, loader, name);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
 }
@@ -112,17 +112,17 @@ fn load_model(e: &mut Engine, loader: u32, name: u32) {
         )
     );
 }
-const NODE_ARGUMENT_011A9448: u32 = 0x011a_9448;
-const ALPHA_LIMIT_0106D508: u32 = 0x0106_d508;
-const LOWER_ALPHA_0106682C: u32 = 0x0106_682c;
-const ADDON_SCALE_01013EA4: u32 = 0x0101_3ea4;
+const NODE_ARGUMENT: u32 = 0x011a_9448;
+const ALPHA_LIMIT: u32 = 0x0106_d508;
+const LOWER_ALPHA: u32 = 0x0106_682c;
+const ADDON_SCALE: u32 = 0x0101_3ea4;
 const HIT_EFFECT_UPDATE: u32 = 0x0081_b860;
 /// The largest finite `float` (`01016970`) the second constructor stores for
 /// a negative lifetime.
 const LONGEST_LIFETIME: u32 = 0x0101_6970;
-const NODE_TEST_ARGUMENT_011F9140: u32 = 0x011f_9140;
+const NODE_TEST_ARGUMENT: u32 = 0x011f_9140;
 const MINUS_ONE_DOUBLE: u32 = 0x0101_a6b0;
-const NODE_LOOKUP_ARGUMENT_011F4428: u32 = 0x011f_4428;
+const NODE_LOOKUP_ARGUMENT: u32 = 0x011f_4428;
 /// The save/load game object (`011de45c`), its version (`008df040`), write
 /// and read (`008579b0`, `008579e0`) and `TESSaveLoadGame::SaveNumericID` /
 /// `LoadNumericID` (`00857a10`, `00857aa0`).
@@ -284,7 +284,7 @@ pub fn fn_0081f580(
         e.set(this, MagicShaderHitEffect::b3rdPerson, 0);
     }
     // FCOMP with 0.0, TEST AH,5, JP: the largest float only below 0.0.
-    let stored = if x87_load32(lifetime.to_bits()) < e.global::<f64>(ZERO_01012060) {
+    let stored = if x87_load32(lifetime.to_bits()) < e.global::<f64>(ZERO) {
         x87_quiet_bits(e.global::<u32>(LONGEST_LIFETIME))
     } else {
         x87_quiet_bits(lifetime.to_bits())
@@ -325,7 +325,7 @@ pub fn magic_shader_hit_effect_update(
     let mut done = e.get(this, MagicShaderHitEffect::bFinished);
     e.vcall(base, 0xcc, &[]);
     let mut scale = 1.0f32.to_bits();
-    let zero = e.global::<f64>(ZERO_01012060);
+    let zero = e.global::<f64>(ZERO);
     let target = e.get(this, MagicShaderHitEffect::pTarget);
     if e.vcall(target, 0x100, &[]).bool()
         && e.get(this, MagicShaderHitEffect::pEffectData)
@@ -351,10 +351,10 @@ pub fn magic_shader_hit_effect_update(
                     )
                     .into_ret()
                     .st0;
-                    alpha > e.global::<f64>(ALPHA_LIMIT_0106D508)
+                    alpha > e.global::<f64>(ALPHA_LIMIT)
                 };
             if lowered {
-                let lower = x87_quiet_bits(e.global::<u32>(LOWER_ALPHA_0106682C));
+                let lower = x87_quiet_bits(e.global::<u32>(LOWER_ALPHA));
                 let target = e.get(this, MagicShaderHitEffect::pTarget);
                 typed_call!(
                     crate::ai::FAMILY,
@@ -380,7 +380,7 @@ pub fn magic_shader_hit_effect_update(
             0x0043_b300,
             crate::draw_f::helpers::is_kind_of(
                 e,
-                crate::word_as(NODE_TEST_ARGUMENT_011F9140),
+                crate::word_as(NODE_TEST_ARGUMENT),
                 crate::word_as(node)
             )
         )
@@ -645,7 +645,7 @@ pub fn magic_shader_hit_effect_update(
                     .f32(),
                 ))
             };
-            let smallest = x87_quiet_bits(e.global::<u32>(ADDON_SCALE_01013EA4));
+            let smallest = x87_quiet_bits(e.global::<u32>(ADDON_SCALE));
             let low = x87_store32(
                 typed_call!(
                     crate::draw_f::FAMILY,
@@ -978,7 +978,7 @@ pub fn magic_shader_hit_effect_update_position(e: &mut Engine, this: Ptr<MagicSh
                 .into_ret()
                 .u32()
             } else {
-                NODE_ARGUMENT_011A9448
+                NODE_ARGUMENT
             };
             let rotation = local(0x40);
             for i in 0..9 {
@@ -1047,7 +1047,7 @@ pub fn magic_shader_hit_effect_update_position(e: &mut Engine, this: Ptr<MagicSh
                         0x0065_3270,
                         crate::dispatch::scene::cast_if(
                             e,
-                            crate::word_as(NODE_LOOKUP_ARGUMENT_011F4428),
+                            crate::word_as(NODE_LOOKUP_ARGUMENT),
                             crate::word_as(view)
                         )
                     )
@@ -1356,7 +1356,7 @@ pub fn magic_shader_hit_effect_load_game(
                     crate::word_as(form),
                     crate::word_as(0u32),
                     crate::word_as(TYPE_TES_FORM),
-                    crate::word_as(RTTI_01183108),
+                    crate::word_as(TYPE_BOUND_OBJECT),
                     crate::word_as(0u32)
                 )
             )

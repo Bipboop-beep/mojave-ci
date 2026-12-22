@@ -52,10 +52,10 @@ const COMBAT_DIALOGUE_MANAGER: u32 = 0x011f_1708;
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
 /// A byte switch at `011f1ae4` that turns the location-target search of
 /// `00997cf0` on.
-const LOCATION_TARGET_SEARCH_011F1AE4: u32 = 0x011f_1ae4;
+const LOCATION_TARGET_SEARCH: u32 = 0x011f_1ae4;
 /// A byte switch at `011a4d34` (1 in the exe's data) choosing between the
 /// two location-target searches of `00997cf0`.
-const LOCATION_TARGET_MODE_011A4D34: u32 = 0x011a_4d34;
+const LOCATION_TARGET_MODE: u32 = 0x011a_4d34;
 /// Three floats at `011a5308`, `011a530c`, `011a5310` (1024, 768, 384 in the
 /// exe's data) that `00997cf0` passes to the location-target search.
 const LOCATION_TARGET_MAX_DISTANCE: u32 = 0x011a_5308;
@@ -391,7 +391,7 @@ pub fn fn_00997cf0(e: &mut Engine, this: Ptr<CombatState>) {
         }
     }
 
-    if e.global::<u8>(LOCATION_TARGET_SEARCH_011F1AE4) != 0 {
+    if e.global::<u8>(LOCATION_TARGET_SEARCH) != 0 {
         let location_target = e.get(this, CombatState::pLocationTarget);
         if location_target == 0 || e.mem.u8(location_target) == 2 {
             let mut first = x87_quiet(e.global::<f32>(LOCATION_TARGET_FIRST_DISTANCE));
@@ -418,7 +418,7 @@ pub fn fn_00997cf0(e: &mut Engine, this: Ptr<CombatState>) {
             }
             let first_bits = x87_quiet_bits(first.to_bits());
             let second_bits = x87_quiet_bits(second.to_bits());
-            if e.global::<u8>(LOCATION_TARGET_MODE_011A4D34) != 0 {
+            if e.global::<u8>(LOCATION_TARGET_MODE) != 0 {
                 let mut reference = 0;
                 let location_target = e.get(this, CombatState::pLocationTarget);
                 if location_target != 0 && e.mem.u32(location_target + 4) != 0 {
@@ -1420,7 +1420,7 @@ const CURRENT_WEAPON_BONUS_DOUBLE: u32 = 0x0106_b798;
 /// `10000.0` (`double`): the divisor `009993c0` applies to out-of-range
 /// weapons.
 const OUT_OF_RANGE_DIVISOR_DOUBLE: u32 = 0x0102_f078;
-/// `"D:\_Fallout3\Platforms\Common\Code\Fallout\AI\Combat\CombatState.cpp"`.
+/// The path of the game's `CombatState` source file.
 const SOURCE_FILE_NAME: u32 = 0x0108_dfb0;
 
 // Typed from 009993c0
@@ -3307,7 +3307,7 @@ const TWO_HUNDRED_FIFTY_SIX: u32 = 0x0103_2adc;
 const COVER_SEARCH_TOGGLE: u32 = 0x011f_1a61;
 /// The object at `011f6394` whose +0x14 word (`00825c00`) the cover search
 /// compares cover time stamps with, in milliseconds.
-const TIMER_OBJECT_011F6394: u32 = 0x011f_6394;
+const FRAME_TIMER: u32 = 0x011f_6394;
 /// Stack frame of `0099b8e0`; a local at `EBP - k` is at
 /// `frame + COVER_SEARCH_FRAME - k`.
 const COVER_SEARCH_FRAME: u32 = 0x1e0;
@@ -3370,10 +3370,10 @@ pub fn fn_0099b8e0(
         .into_ret()
         .f32();
         e.mem.set_f32(range, limited);
-        let mut flag_006e4380 = 0u8;
-        let mut flag_006e43a0 = 0u8;
-        let mut flag_006e43c0 = 0u8;
-        let mut flag_006e43e0 = 0u8;
+        let mut flag_ce = 0u8;
+        let mut flag_cf = 0u8;
+        let mut flag_d0 = 0u8;
+        let mut flag_d1 = 0u8;
         match kind {
             2 => {
                 let controller = state_controller(e, this);
@@ -3399,30 +3399,30 @@ pub fn fn_0099b8e0(
                 .f32();
             }
             4 => {
-                flag_006e43e0 = 1;
-                flag_006e4380 = 1;
+                flag_d1 = 1;
+                flag_ce = 1;
             }
             5 => {
                 distance = x87_quiet(e.global::<f32>(FOUR_THOUSAND_NINETY_SIX));
                 let value = x87_quiet(e.global::<f32>(TEN_THOUSAND));
                 e.mem.set_f32(range, value);
-                flag_006e43e0 = 1;
-                flag_006e43a0 = 1;
-                flag_006e43c0 = 1;
+                flag_d1 = 1;
+                flag_cf = 1;
+                flag_d0 = 1;
             }
             10 => {
                 let value = x87_quiet(e.global::<f32>(TEN_THOUSAND));
                 e.mem.set_f32(range, value);
-                flag_006e43e0 = 1;
+                flag_d1 = 1;
             }
             12 => {
                 half_base = x87_quiet(setting_value(e, 0x011c_ed34));
                 distance = x87_quiet(setting_value(e, 0x011c_f8d4));
                 let value = x87_quiet(e.global::<f32>(TEN_THOUSAND));
                 e.mem.set_f32(range, value);
-                flag_006e43a0 = 1;
-                flag_006e43c0 = 1;
-                flag_006e43e0 = 1;
+                flag_cf = 1;
+                flag_d0 = 1;
+                flag_d1 = 1;
             }
             _ => {}
         }
@@ -3463,7 +3463,7 @@ pub fn fn_0099b8e0(
                             maximum_distance: x87_quiet(e.mem.f32(range)),
                             state,
                             distance: found_distance,
-                            flag_006e43e0,
+                            flag_d1,
                         }
                     )
                 )
@@ -3626,7 +3626,7 @@ pub fn fn_0099b8e0(
             e.set(
                 search_info,
                 CombatCoverSearchInfo::bUsedLastSeenLocation,
-                seen as u8,
+                u8::from(seen),
             );
             if e.get(search_info, CombatCoverSearchInfo::bUsedLastSeenLocation) != 0 {
                 copy_words(e, info, member(this, 0x84), 3);
@@ -3677,7 +3677,7 @@ pub fn fn_0099b8e0(
             crate::pathing::cover_request::set_find_behind_target(
                 e,
                 crate::word_as(request),
-                crate::word_as(flag_006e4380 as u32)
+                crate::word_as(flag_ce as u32)
             )
         );
         typed_call!(
@@ -3686,7 +3686,7 @@ pub fn fn_0099b8e0(
             crate::pathing::cover_request::set_sort_farthest_first(
                 e,
                 crate::word_as(request),
-                crate::word_as(flag_006e43a0 as u32)
+                crate::word_as(flag_cf as u32)
             )
         );
         typed_call!(
@@ -3695,7 +3695,7 @@ pub fn fn_0099b8e0(
             crate::pathing::cover_request::set_sort_distance_from_target(
                 e,
                 crate::word_as(request),
-                crate::word_as(flag_006e43c0 as u32)
+                crate::word_as(flag_d0 as u32)
             )
         );
         let controller = state_controller(e, this);
@@ -3755,7 +3755,7 @@ pub fn fn_0099b8e0(
             crate::pathing::cover_request::set_hide_cover(
                 e,
                 crate::word_as(request),
-                crate::word_as(flag_006e43e0 as u32)
+                crate::word_as(flag_d1 as u32)
             )
         );
         e.mem.set_u32(cover + 4, kind);
@@ -3844,7 +3844,7 @@ pub fn fn_0099b8e0(
                     let now = typed_call!(
                         crate::scene::FAMILY,
                         0x0082_5c00,
-                        crate::scene::frame::word_at_14(e, crate::word_as(TIMER_OBJECT_011F6394))
+                        crate::scene::frame::word_at_14(e, crate::word_as(FRAME_TIMER))
                     )
                     .into_ret()
                     .u32();
@@ -3886,7 +3886,7 @@ pub fn fn_0099b8e0(
                             maximum_distance: x87_quiet(e.mem.f32(range)),
                             state: entry_state,
                             distance: entry_distance,
-                            flag_006e43e0,
+                            flag_d1,
                         }
                     )
                 )
@@ -4019,7 +4019,7 @@ pub struct CoverCheck {
     /// Out: the squared distance from the search point.
     pub distance: u32,
     /// The flag the search also passes to `006e43e0`.
-    pub flag_006e43e0: u8,
+    pub flag_d1: u8,
 }
 
 impl engine_core::abi::Arg for CoverCheck {
@@ -4040,7 +4040,7 @@ impl engine_core::abi::Arg for CoverCheck {
             maximum_distance: f32::from_bits(w[10]),
             state: w[11],
             distance: w[12],
-            flag_006e43e0: w[13] as u8,
+            flag_d1: w[13] as u8,
         }
     }
     fn put(self, out: &mut Vec<u32>) {
@@ -4058,7 +4058,7 @@ impl engine_core::abi::Arg for CoverCheck {
             self.maximum_distance,
             self.state,
             self.distance,
-            self.flag_006e43e0
+            self.flag_d1
         ]);
     }
 }
@@ -4085,7 +4085,7 @@ pub fn fn_0099c230(e: &mut Engine, this: Ptr<CombatState>, check: CoverCheck) ->
         maximum_distance,
         state,
         distance,
-        flag_006e43e0,
+        flag_d1,
     } = check;
     let attacker = attacker(e, this);
     let near_radius = x87_quiet(e.global::<f32>(TWO_HUNDRED_FIFTY_SIX));
@@ -4098,7 +4098,7 @@ pub fn fn_0099c230(e: &mut Engine, this: Ptr<CombatState>, check: CoverCheck) ->
         )
         .into_ret()
         .bool()
-            && flag_006e43e0 == 0
+            && flag_d1 == 0
             && e.mem.u8(cover_location + 0x4f) == 0
             && e.mem.u8(cover_location + 0x50) == 0
         {
@@ -4190,7 +4190,7 @@ pub fn fn_0099c230(e: &mut Engine, this: Ptr<CombatState>, check: CoverCheck) ->
         )
         .into_ret()
         .bool()
-            && flag_006e43e0 == 0;
+            && flag_d1 == 0;
         let lean = (typed_call!(
             crate::ai::FAMILY,
             0x0098_2be0,
@@ -4205,7 +4205,7 @@ pub fn fn_0099c230(e: &mut Engine, this: Ptr<CombatState>, check: CoverCheck) ->
             )
             .into_ret()
             .bool())
-            && flag_006e43e0 == 0;
+            && flag_d1 == 0;
         let passes = both_edges as u32 + 1;
         let (point, lean_point) = (local(0x64), local(0x48));
         let (location, lean_location) = (local(0x90), local(0xbc));
@@ -4243,7 +4243,7 @@ pub fn fn_0099c230(e: &mut Engine, this: Ptr<CombatState>, check: CoverCheck) ->
                     crate::word_as(controller),
                     crate::word_as(x87_quiet_bits(radius.to_bits())),
                     crate::word_as(reservation),
-                    crate::word_as(flag_006e43e0 as u32),
+                    crate::word_as(flag_d1 as u32),
                     crate::word_as(edge as u32)
                 )
             )
@@ -4542,7 +4542,7 @@ pub fn fn_0099c230(e: &mut Engine, this: Ptr<CombatState>, check: CoverCheck) ->
                 );
                 continue;
             }
-            let check_sight = !(kind == 5 || flag_006e43e0 != 0 || key == current_key);
+            let check_sight = !(kind == 5 || flag_d1 != 0 || key == current_key);
             if check_sight
                 && !typed_call!(
                     crate::ai::FAMILY,

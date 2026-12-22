@@ -39,7 +39,7 @@ layout! {
 }
 
 /// The source path string the game's logging passes
-/// (`D:\_Fallout3\Platforms\Common\Code\Fallout Shared\InventoryChanges.cpp`).
+/// (the game's `InventoryChanges` source file).
 pub(crate) const SOURCE_FILE_NAME: u32 = 0x0102_0778;
 /// `InventoryChanges::StartOEIFastInventoryIteration()` and
 /// `GetNextOEIFastInventoryItem(iterator)` (Xbox PDB), and the iterator's

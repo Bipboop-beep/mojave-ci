@@ -39,7 +39,7 @@ layout! {
     }
 }
 /// `RTTI Type Descriptor` of `BSExtraData`, the source type of the
-/// `dynamic_cast`s in the `Compare` methods.
+/// checked casts in the `Compare` methods.
 const BS_EXTRA_DATA_TYPE: u32 = 0x0118_3b2c;
 const EXTRA_ACTIVATE_LOOP_SOUND_VTABLE: u32 = 0x0101_5f18;
 

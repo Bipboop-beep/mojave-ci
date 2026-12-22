@@ -386,9 +386,21 @@ pub fn fn_005e8d60(e: &mut Engine, this: Ptr<BGSNote>, other: u32) -> bool {
         }
         1 | 2 => {
             let getter: fn(&mut Engine, Ptr<BGSNote>) -> u32 = if my_type == 1 {
-                |e, note| crate::forms::components::bgsnote_query_2(e, note.cast())
+                |e, note| {
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x005e_91d0,
+                        crate::forms::components::bgsnote_query_2(e, crate::word_as(note))
+                    )
+                }
             } else {
-                |e, note| crate::forms::components::bgsnote_query_argument(e, note.cast())
+                |e, note| {
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x005e_9160,
+                        crate::forms::components::bgsnote_query_argument(e, crate::word_as(note))
+                    )
+                }
             };
             let mine = getter(e, this);
             let other_data = getter(e, theirs);

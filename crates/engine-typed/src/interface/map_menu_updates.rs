@@ -66,18 +66,18 @@ layout! {
 const MAP_MENU_SINGLETON: u32 = 0x011d_a368;
 /// A byte that selects the challenge list over the notes list (the Xbox PDB
 /// has a static `bNotesChallengeMode` in `MapMenu`).
-const CHALLENGE_MODE_011DA36D: u32 = 0x011d_a36d;
+const CHALLENGE_MODE: u32 = 0x011d_a36d;
 /// A signed byte the challenge filter steps through 0, 1, 2 (the Xbox PDB has
 /// a static `cChallengeTypeDisplayed`).
-const CHALLENGE_TYPE_011DA36E: u32 = 0x011d_a36e;
+const CHALLENGE_TYPE: u32 = 0x011d_a36e;
 /// The table of 403df0 objects (one per challenge type) at `011a03e4`.
-const CHALLENGE_TYPE_NAMES_011A03E4: u32 = 0x011a_03e4;
+const CHALLENGE_TYPE_NAMES: u32 = 0x011a_03e4;
 /// The player (`PlayerCharacter *` the code passes to `SetActiveQuest`).
-const PLAYER_011DEA3C: u32 = 0x011d_ea3c;
+const PLAYER: u32 = 0x011d_ea3c;
 /// The object `00877720` is called on in `DoIdle`.
-const OBJECT_011DEA0C: u32 = 0x011d_ea0c;
+const CONTROLS_OWNER: u32 = 0x011d_ea0c;
 /// The timer object `00825c00` is called on.
-const TIMER_011F6394: u32 = 0x011f_6394;
+const TIMER: u32 = 0x011f_6394;
 const TRAIT_CURRENT_TAB: u32 = 0x011d_a360;
 const TRAIT_SELECTED: u32 = 0x011d_a348;
 const TRAIT_TEXT_ALPHA: u32 = 0x011d_a344;
@@ -140,14 +140,14 @@ const RADIO_FILTER_CALLBACK: u32 = 0x0079_be80;
 const NOTE_FILTER_CALLBACK: u32 = 0x0079_b390;
 const CHALLENGE_FILTER_CALLBACK: u32 = 0x0079_b720;
 /// Cdecl (text, word, word, callback, word, word, float, float, ...): the
-/// message box the map shows (`interface.cpp`).
+/// message box the map shows (`interface`).
 const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
 /// The callbacks the message boxes get (`SetPlayerMarkerCallback` and the
 /// fast travel one).
 const SET_PLAYER_MARKER_CALLBACK: u32 = 0x0079_8840;
 const FAST_TRAVEL_CALLBACK: u32 = 0x0079_8710;
-/// Cdecl (text, word, word, word, float, word) (`interface.cpp`).
-const SHOW_MESSAGE_007052F0: u32 = 0x0070_52f0;
+/// Cdecl (text, word, word, word, float, word) (`interface`).
+const SHOW_MESSAGE: u32 = 0x0070_52f0;
 
 /// The tile pointer `index` of the menu at `menu` (`pTiles`, +0x28).
 pub(crate) fn map_tile(e: &Engine, menu: u32, index: u32) -> u32 {
@@ -270,7 +270,7 @@ pub fn map_menu_do_click(e: &mut Engine, this: Ptr<MapMenu>, id: i32, tile: u32)
                     )
                     .into_ret()
                     .u32();
-                    let player = e.mem.u32(PLAYER_011DEA3C);
+                    let player = e.mem.u32(PLAYER);
                     typed_call!(
                         crate::ai::FAMILY,
                         0x0095_29d0,
@@ -300,7 +300,7 @@ pub fn map_menu_do_click(e: &mut Engine, this: Ptr<MapMenu>, id: i32, tile: u32)
             }
         }
         0x16 => {
-            if e.mem.u8(CHALLENGE_MODE_011DA36D) == 0 {
+            if e.mem.u8(CHALLENGE_MODE) == 0 {
                 do_click_note(e, this, tile);
             }
         }
@@ -686,7 +686,7 @@ fn do_click_current_page(e: &mut Engine, this: Ptr<MapMenu>) {
             });
         }
         3 => {
-            if e.mem.u8(CHALLENGE_MODE_011DA36D) == 0 {
+            if e.mem.u8(CHALLENGE_MODE) == 0 {
                 let showing = e.get(this, MapMenu::bShowingAllNotes);
                 e.set(this, MapMenu::bShowingAllNotes, u8::from(showing == 0));
                 typed_call!(
@@ -729,10 +729,10 @@ fn do_click_current_page(e: &mut Engine, this: Ptr<MapMenu>) {
                     )
                 );
             } else {
-                let kind = e.mem.u8(CHALLENGE_TYPE_011DA36E).wrapping_add(1);
-                e.mem.set_u8(CHALLENGE_TYPE_011DA36E, kind);
-                if (e.mem.u8(CHALLENGE_TYPE_011DA36E) as i8) > 2 {
-                    e.mem.set_u8(CHALLENGE_TYPE_011DA36E, 0);
+                let kind = e.mem.u8(CHALLENGE_TYPE).wrapping_add(1);
+                e.mem.set_u8(CHALLENGE_TYPE, kind);
+                if (e.mem.u8(CHALLENGE_TYPE) as i8) > 2 {
+                    e.mem.set_u8(CHALLENGE_TYPE, 0);
                 }
                 typed_call!(
                     crate::interface::FAMILY,
@@ -743,10 +743,10 @@ fn do_click_current_page(e: &mut Engine, this: Ptr<MapMenu>) {
                         crate::word_as(CHALLENGE_FILTER_CALLBACK)
                     )
                 );
-                let kind = e.mem.u8(CHALLENGE_TYPE_011DA36E) as i8 as i32;
+                let kind = e.mem.u8(CHALLENGE_TYPE) as i8 as i32;
                 let entry = e
                     .mem
-                    .u32(CHALLENGE_TYPE_NAMES_011A03E4.wrapping_add((kind as u32).wrapping_mul(4)));
+                    .u32(CHALLENGE_TYPE_NAMES.wrapping_add((kind as u32).wrapping_mul(4)));
                 let name = typed_call!(
                     crate::game_update::FAMILY,
                     0x0040_3df0,
@@ -1068,7 +1068,7 @@ fn set_player_marker(e: &mut Engine, this: Ptr<MapMenu>) {
         )
     );
     play_named_sound(e, MARKER_ADDED_SOUND);
-    let player = e.mem.u32(PLAYER_011DEA3C);
+    let player = e.mem.u32(PLAYER);
     let zero = 0.0f32.to_bits();
     if typed_call!(
         crate::interface::FAMILY,
@@ -1523,7 +1523,7 @@ fn run_note_conversation(e: &mut Engine, this: Ptr<MapMenu>, note: u32, handle: 
         )
         .into_ret()
         .u32();
-        let player = e.mem.u32(PLAYER_011DEA3C);
+        let player = e.mem.u32(PLAYER);
         typed_call!(
             crate::interface::FAMILY,
             0x0083_b850,
@@ -1827,7 +1827,7 @@ fn do_click_marker(e: &mut Engine, this: Ptr<MapMenu>, id: i32, tile: u32) {
                 // the shipped 6.4.9 DLL reads the flag word as a byte (`movzx eax, byte`, then
                 // `and eax, 4000h`), so it never does and the click still travels. The shipped
                 // DLL is matched: nothing here (the intended blocking is a candidate fixes row).
-                let player = e.mem.u32(PLAYER_011DEA3C);
+                let player = e.mem.u32(PLAYER);
                 if engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0093_d660,
@@ -1891,10 +1891,7 @@ fn do_click_marker(e: &mut Engine, this: Ptr<MapMenu>, id: i32, tile: u32) {
                 .into_ret()
                 .u32();
                 let two = float_constant(e, TWO_FLOAT);
-                e.call(
-                    SHOW_MESSAGE_007052F0,
-                    &args![text, 2u32, 0u32, 0u32, two, 0u32],
-                );
+                e.call(SHOW_MESSAGE, &args![text, 2u32, 0u32, 0u32, two, 0u32]);
             }
         }
     }
@@ -2053,7 +2050,7 @@ const PAN_SPEED_X_DOUBLE: u32 = 0x0102_fc70;
 const ZOOM_STEP_FLOAT: u32 = 0x0101_8204;
 /// The time `DoGamepad` last scrolled a text with the stick (`011da404`),
 /// and the setting whose float (`00403e20`) is the repeat delay.
-const SCROLL_TIME_011DA404: u32 = 0x011d_a404;
+const SCROLL_TIME: u32 = 0x011d_a404;
 const SCROLL_DELAY_SETTING: u32 = 0x011d_8b88;
 
 /// `FILD`, `FSTP float [ESP]`, `00408820`: whether the result is above
@@ -2077,7 +2074,7 @@ fn axis_beyond(e: &mut Engine, axis: i32, limit: u32) -> bool {
 /// An axis value read from the input object (`00877720` on `011dea0c`,
 /// then `00a23390(0, axis)`).
 fn input_axis(e: &mut Engine, axis: u32) -> i32 {
-    let owner = e.mem.u32(OBJECT_011DEA0C);
+    let owner = e.mem.u32(CONTROLS_OWNER);
     let input = typed_call!(
         crate::game_update::FAMILY,
         0x0087_7720,
@@ -2124,12 +2121,12 @@ fn gamepad_scroll(e: &mut Engine, scroll_bar: u32, axis_x: i32) -> bool {
     if step == 0 {
         return false;
     }
-    let last = e.mem.u32(SCROLL_TIME_011DA404);
+    let last = e.mem.u32(SCROLL_TIME);
     if last != 0 {
         let now = typed_call!(
             crate::scene::FAMILY,
             0x0082_5c00,
-            crate::scene::frame::word_at_14(e, crate::word_as(TIMER_011F6394))
+            crate::scene::frame::word_at_14(e, crate::word_as(TIMER))
         )
         .into_ret()
         .u32();
@@ -2216,11 +2213,11 @@ fn gamepad_scroll(e: &mut Engine, scroll_bar: u32, axis_x: i32) -> bool {
     let now = typed_call!(
         crate::scene::FAMILY,
         0x0082_5c00,
-        crate::scene::frame::word_at_14(e, crate::word_as(TIMER_011F6394))
+        crate::scene::frame::word_at_14(e, crate::word_as(TIMER))
     )
     .into_ret()
     .u32();
-    e.mem.set_u32(SCROLL_TIME_011DA404, now);
+    e.mem.set_u32(SCROLL_TIME, now);
     true
 }
 
@@ -2228,7 +2225,7 @@ fn gamepad_sticks(e: &mut Engine, this: Ptr<MapMenu>) -> bool {
     let base = this.addr();
     let mut handled = false;
     // The code keeps the input object and 0x7FFF in locals it never reads.
-    let owner = e.mem.u32(OBJECT_011DEA0C);
+    let owner = e.mem.u32(CONTROLS_OWNER);
     typed_call!(
         crate::game_update::FAMILY,
         0x0087_7720,
@@ -2572,7 +2569,7 @@ const HEADING_OFFSET_DOUBLE: u32 = 0x0102_90d0;
 /// player (`Pathing::BuildTeleportDoorPath`) gives the first door's
 /// teleport reference (`00568e50`, `00559450`), else the player.
 fn local_map_player_reference(e: &mut Engine, this: Ptr<MapMenu>) {
-    let player = e.mem.u32(PLAYER_011DEA3C);
+    let player = e.mem.u32(PLAYER);
     let reference = e.mem.u32(player + 0x604);
     e.set(this, MapMenu::pMapPlayerRef, reference);
     if e.get(this, MapMenu::pMapPlayerRef) != 0 {
@@ -2590,7 +2587,7 @@ fn local_map_player_reference(e: &mut Engine, this: Ptr<MapMenu>) {
             0x006f_48b0,
             crate::pathing::teleport::teleport_path_new(e, crate::word_as(path))
         );
-        let player = e.mem.u32(PLAYER_011DEA3C);
+        let player = e.mem.u32(PLAYER);
         typed_call!(
             crate::door_lock::FAMILY,
             0x0050_2670,
@@ -2606,7 +2603,7 @@ fn local_map_player_reference(e: &mut Engine, this: Ptr<MapMenu>) {
             crate::pathing::location::new(e, crate::word_as(from))
         )
         .addr();
-        let player = e.mem.u32(PLAYER_011DEA3C);
+        let player = e.mem.u32(PLAYER);
         let to = e
             .call(PATHING_LOCATION_OF_REFERENCE, &args![to, player])
             .u32();
@@ -2661,7 +2658,7 @@ fn local_map_player_reference(e: &mut Engine, this: Ptr<MapMenu>) {
                 e.set(this, MapMenu::pMapPlayerRef, reference);
             }
             if e.get(this, MapMenu::pMapPlayerRef) == 0 {
-                let player = e.mem.u32(PLAYER_011DEA3C);
+                let player = e.mem.u32(PLAYER);
                 e.set(this, MapMenu::pMapPlayerRef, player);
             }
         }
@@ -2696,7 +2693,7 @@ pub fn map_menu_add_map_icons(e: &mut Engine, this: Ptr<MapMenu>) {
             e.mem.u32(point.addr() + 8),
         ]
     });
-    let player = e.mem.u32(PLAYER_011DEA3C);
+    let player = e.mem.u32(PLAYER);
     if e.get(this, MapMenu::iCurrentPage) == 0x21
         && typed_call!(
             crate::cell_refs::FAMILY,
@@ -2711,7 +2708,7 @@ pub fn map_menu_add_map_icons(e: &mut Engine, this: Ptr<MapMenu>) {
     {
         local_map_player_reference(e, this);
     } else {
-        let player = e.mem.u32(PLAYER_011DEA3C);
+        let player = e.mem.u32(PLAYER);
         e.set(this, MapMenu::pMapPlayerRef, player);
     }
     if e.get(this, MapMenu::pMapPlayerRef) != 0 {
@@ -2774,11 +2771,11 @@ pub fn map_menu_add_map_icons(e: &mut Engine, this: Ptr<MapMenu>) {
                 crate::word_as(1u32)
             )
         );
-        let player = e.mem.u32(PLAYER_011DEA3C);
+        let player = e.mem.u32(PLAYER);
         let heading = e.vcall(player, 0x2bc, &args![0u32]).f64();
         let offset: f64 = e.global(HEADING_OFFSET_DOUBLE);
         let heading = x87_store32(x87_sub(-heading, offset));
-        let player = e.mem.u32(PLAYER_011DEA3C);
+        let player = e.mem.u32(PLAYER);
         let rotation = if typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_5d10,
@@ -2790,7 +2787,7 @@ pub fn map_menu_add_map_icons(e: &mut Engine, this: Ptr<MapMenu>) {
         .into_ret()
         .bool()
         {
-            let player = e.mem.u32(PLAYER_011DEA3C);
+            let player = e.mem.u32(PLAYER);
             let cell = typed_call!(
                 crate::ai_queries::FAMILY,
                 0x008d_6f30,
@@ -2917,7 +2914,7 @@ pub fn map_menu_add_map_icons(e: &mut Engine, this: Ptr<MapMenu>) {
         0x0079_ea30,
         crate::interface::map_menu_updates::map_menu_add_companion_markers(e, crate::word_as(this))
     );
-    let player = e.mem.u32(PLAYER_011DEA3C);
+    let player = e.mem.u32(PLAYER);
     if typed_call!(
         crate::interface::FAMILY,
         0x0079_8400,
@@ -3008,7 +3005,7 @@ const COMPANION_NEAR_DOUBLE: u32 = 0x0101_6968;
 /// asked, else the companion itself.
 fn companion_tracked(e: &mut Engine, this: Ptr<MapMenu>, companion: u32, path: u32) -> u32 {
     if e.get(this, MapMenu::iCurrentPage) == 0x21 {
-        let player = e.mem.u32(PLAYER_011DEA3C);
+        let player = e.mem.u32(PLAYER);
         typed_call!(
             crate::ai::FAMILY,
             0x0095_2d60,
@@ -3264,7 +3261,7 @@ fn set_label_traits(e: &mut Engine, label: u32, x: u32, y: u32, companion: u32, 
 pub fn map_menu_add_companion_markers(e: &mut Engine, this: Ptr<MapMenu>) {
     remove_map_children(e, this, 0x25);
     remove_map_children(e, this, 0x26);
-    let player = e.mem.u32(PLAYER_011DEA3C);
+    let player = e.mem.u32(PLAYER);
     // The seam at the companions' call (`0x79EBA1`, ADR-0016): JIP LN NVSE's CreateMapMarkers
     // hook answers its own list of references with map markers instead. While the hook has no
     // user: one load, then the exe's call.
@@ -3311,7 +3308,7 @@ fn in_player_cell(e: &mut Engine, reference: u32) -> bool {
     )
     .into_ret()
     .u32();
-    let player = e.mem.u32(PLAYER_011DEA3C);
+    let player = e.mem.u32(PLAYER);
     cell == typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,
@@ -3339,7 +3336,7 @@ fn add_companion_marker(e: &mut Engine, this: Ptr<MapMenu>, companion: u32, path
         )
         .into_ret()
         .u32();
-        let player = e.mem.u32(PLAYER_011DEA3C);
+        let player = e.mem.u32(PLAYER);
         if space
             != typed_call!(
                 crate::cell_refs::FAMILY,
@@ -3355,7 +3352,7 @@ fn add_companion_marker(e: &mut Engine, this: Ptr<MapMenu>, companion: u32, path
             return;
         }
     }
-    let player = e.mem.u32(PLAYER_011DEA3C);
+    let player = e.mem.u32(PLAYER);
     let distance = typed_call!(
         crate::refr_3d::FAMILY,
         0x0057_23b0,

@@ -1,9 +1,9 @@
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-/// `"D:\_Fallout3\Platforms\Common\Code\Fallout Shared\ScreenSplatter.cpp"`.
+/// The path of the game's `ScreenSplatter` source file.
 const SCREEN_SPLATTER_FILE: u32 = 0x0102_2ab8;
-/// `"D:\_Fallout3\...\Fallout Shared\TESWater.cpp"`.
+/// The path of the game's `TESWater` source file.
 const TES_WATER_FILE: u32 = 0x0102_301c;
 /// `"WATER"`.
 const WATER_NAME: u32 = 0x0102_3014;

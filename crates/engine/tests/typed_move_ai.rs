@@ -838,6 +838,7 @@ fn engage_target_update_states() {
             e.mem.set_u32(attacker + 0x18, obj_vt);
             e.mem.set_u32(target, actor_vt);
             e.mem.set_u32(object, obj_vt);
+            e.mem.set_u32(mover, obj_vt);
 
             e.mem.set_u32(p + 4, controller);
             e.mem.set_u32(p + 0x10, c.word(0));

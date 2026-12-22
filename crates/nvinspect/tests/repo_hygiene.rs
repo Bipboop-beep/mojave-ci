@@ -3036,6 +3036,32 @@ fn diff_tests(code: &str) -> Vec<DiffTest> {
     out
 }
 
+/// The addresses the rows of `code`'s `worlds! { name: 0xADDRESS, [..], .. }` blocks name. The macro
+/// makes each row a `#[test]` that runs the function registered at that address and its translation
+/// in generated worlds and compares them, so a row is a differential test of whatever is
+/// registered there and names no path.
+fn explored_rows(code: &str) -> Vec<u32> {
+    let mut out = Vec::new();
+    let mut from = 0;
+    while let Some(k) = code[from..].find("worlds! {") {
+        from += k + 9;
+        let end = code[from..].find("\n}").map_or(code.len(), |n| from + n);
+        for line in code[from..end].lines() {
+            let Some((name, rest)) = line.trim().split_once(": 0x") else {
+                continue;
+            };
+            let Some((address, _)) = rest.split_once(", [") else {
+                continue;
+            };
+            if name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+                out.extend(u32::from_str_radix(&address.replace('_', ""), 16));
+            }
+        }
+        from = end;
+    }
+    out
+}
+
 /// A `Diff::new(entry!(.., f(..)))..translation(entry!(.., f(..)).1)` in `code`: the same function on
 /// both sides, each through its own `entry!`, which the harness can't see at run time. Two paths
 /// are the same function when their names match and their modules, with the file's `use` lines
@@ -3087,8 +3113,10 @@ fn typed_function_findings(
     let mut found = Vec::new();
     // (test file, its imports, the test) by the address it names.
     let mut diffed: BTreeMap<u32, Vec<(String, Rc<Imports>, DiffTest)>> = BTreeMap::new();
+    let mut explored: BTreeSet<u32> = BTreeSet::new();
     for (rel, text) in tests {
         let code = code_only(text);
+        explored.extend(explored_rows(&code));
         let imports = Rc::new(file_imports(&code));
         for test in diff_tests(&code) {
             diffed
@@ -3133,6 +3161,9 @@ fn typed_function_findings(
                         "`{name}` has a typed marker for {address:08x} and isn't registered there"
                     ),
                 ));
+            }
+            if explored.contains(&address) {
+                continue;
             }
             let marked = Registration {
                 address,
@@ -4969,7 +5000,7 @@ fn typed_functions_are_registered_and_have_a_differential_test() {
             sources.push((file.rel.clone(), text.clone()));
         }
         // Only what could hold one: every file names it.
-        if text.contains("Diff::new(") {
+        if text.contains("Diff::new(") || text.contains("worlds! {") {
             tests.push((file.rel, text));
         }
     }
@@ -5991,6 +6022,23 @@ mod typed_rules {
             let found = typed_function_messages(&[("a.rs", source)], &[("t.rs", test)]);
             assert_eq!(found.len(), 1, "{test}: {found:?}");
         }
+        // A row of generated worlds compares what is registered at its address.
+        let row = |address: &str| {
+            format!("worlds! {{\n    get: {address}, [Word], floats: false,\n        answers: [0x0012_3460],\n        data: [];\n}}\n")
+        };
+        let messages = |row: &str| typed_function_messages(&[("a.rs", source)], &[("t.rs", row)]);
+        assert_eq!(messages(&row("0x0012_3450")), NONE);
+        assert_eq!(messages(&row("0x0012_3470")).len(), 1);
+        // An address a row only answers, one outside a block, and one in a comment.
+        assert_eq!(
+            messages(&row("0x0012_3470").replace("3460", "3450")).len(),
+            1
+        );
+        assert_eq!(messages("get: 0x0012_3450, [Word];\n").len(), 1);
+        assert_eq!(
+            messages("worlds! {\n    // get: 0x0012_3450, [Word];\n}\n").len(),
+            1
+        );
         // A marker with no registration credits nothing.
         let unregistered = format!("{}\npub fn get(e: &mut Engine) {{}}\n", marker("00123450"));
         let test =

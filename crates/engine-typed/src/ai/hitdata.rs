@@ -55,17 +55,17 @@ const HIT_DIRECTION: u32 = 0x44;
 /// `BGSEntryPoint::HandleEntryPoint` (`005e58f0`, `cdecl`, five words here).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 /// The default weapon (the unarmed weapon form) at `011ca278`.
-const DEFAULT_WEAPON_011CA278: u32 = 0x011c_a278;
+const DEFAULT_WEAPON: u32 = 0x011c_a278;
 /// The player character.
-const PLAYER_011DEA3C: u32 = 0x011d_ea3c;
+const PLAYER: u32 = 0x011d_ea3c;
 /// `0.0` (`double`).
-const ZERO_01012060: u32 = 0x0101_2060;
+const ZERO: u32 = 0x0101_2060;
 /// `1.0` (`double`).
-const ONE_01012070: u32 = 0x0101_2070;
+const ONE: u32 = 0x0101_2070;
 /// `10.0` (`double`).
-const TEN_01020758: u32 = 0x0102_0758;
+const TEN: u32 = 0x0102_0758;
 /// `0.05` (`double`, the `float` 0.05 widened).
-const FIVE_HUNDREDTHS_0103C7C8: u32 = 0x0103_c7c8;
+const FIVE_HUNDREDTHS: u32 = 0x0103_c7c8;
 
 /// The x87 condition bits `FCOM` leaves in `AH` (after `FNSTSW AX`) for `st0` compared with
 /// `st1`: C0 (0x01) for less, C3 (0x40) for equal, C3|C2|C0 (0x45) unordered, none for greater.
@@ -88,12 +88,12 @@ fn parity_even(value: u8) -> bool {
 
 /// `FCOMP` against 0 then `TEST AH,0x41` / `JNZ`: the branch is skipped unless `value > 0`.
 fn above_zero(e: &Engine, value: f64) -> bool {
-    fpu_compare(value, double_at(e, ZERO_01012060)) & 0x41 == 0
+    fpu_compare(value, double_at(e, ZERO)) & 0x41 == 0
 }
 
 /// `FCOMP` against 0 then `TEST AH,0x41` / `JP`: taken (not skipped) when `value <= 0`.
 fn at_most_zero(e: &Engine, value: f64) -> bool {
-    !parity_even(fpu_compare(value, double_at(e, ZERO_01012060)) & 0x41)
+    !parity_even(fpu_compare(value, double_at(e, ZERO)) & 0x41)
 }
 
 fn double_at(e: &Engine, address: u32) -> f64 {
@@ -139,14 +139,14 @@ fn weapon_or_default(e: &Engine, this: Ptr<HitData>) -> u32 {
     if weapon != 0 {
         weapon
     } else {
-        e.mem.u32(DEFAULT_WEAPON_011CA278)
+        e.mem.u32(DEFAULT_WEAPON)
     }
 }
 
 /// The `1 + 0.05 * GetClampedActorFloatValue(player, 8)` factor of `ReduceDamage` (the player's
 /// `ActorValueOwner` at `+0xa4`), both steps stored as `float`s.
 fn player_factor(e: &mut Engine) -> u32 {
-    let player = e.mem.u32(PLAYER_011DEA3C);
+    let player = e.mem.u32(PLAYER);
     let value = x87_store32(
         typed_call!(
             crate::forms::FAMILY,
@@ -160,7 +160,7 @@ fn player_factor(e: &mut Engine) -> u32 {
         .into_ret()
         .f64(),
     );
-    let scaled = x87_mul(x87_load32(value), double_at(e, FIVE_HUNDREDTHS_0103C7C8));
+    let scaled = x87_mul(x87_load32(value), double_at(e, FIVE_HUNDREDTHS));
     x87_store32(x87_add(scaled, 1.0))
 }
 
@@ -265,7 +265,7 @@ pub fn hit_data_check_critical_strike(e: &mut Engine, this: Ptr<HitData>) {
             let bonus = setting_bits(e, 0x011c_e46c);
             chance = x87_store32(x87_add(x87_load32(chance), x87_m32(bonus)));
         }
-        chance = x87_store32(x87_mul(x87_load32(chance), double_at(e, TEN_01020758)));
+        chance = x87_store32(x87_mul(x87_load32(chance), double_at(e, TEN)));
         if critical_sneak_attack(e, this) {
             let scale = setting_bits(e, 0x011c_e858);
             chance = x87_store32(x87_mul(x87_load32(chance), x87_m32(scale)));
@@ -483,7 +483,7 @@ pub fn hit_data_determine_outcome(e: &mut Engine, this: Ptr<HitData>) {
             let weapon = match e.get(this, HitData::pWeapon) {
                 0 => {
                     if e.get(this, HitData::eAttackSkill) == 0x2d {
-                        e.mem.u32(DEFAULT_WEAPON_011CA278)
+                        e.mem.u32(DEFAULT_WEAPON)
                     } else {
                         0
                     }
@@ -524,7 +524,7 @@ pub fn hit_data_determine_outcome(e: &mut Engine, this: Ptr<HitData>) {
 /// The bonus-multiplier part of `DetermineOutcome` (`009b73d0`).
 fn apply_bonus(e: &mut Engine, this: Ptr<HitData>) {
     let bonus = e.get(this, HitData::fBonusMult);
-    let at_least_one = fpu_compare(x87_load32(bonus), double_at(e, ONE_01012070)) & 0x01 == 0;
+    let at_least_one = fpu_compare(x87_load32(bonus), double_at(e, ONE)) & 0x01 == 0;
     if at_least_one
         && typed_call!(
             crate::forms::FAMILY,
@@ -1546,7 +1546,7 @@ fn limb_ray(e: &mut Engine, hit: Ptr<HitData>, parts: u32, ebp: u32) -> Option<u
     .u32();
     if caster != 0 {
         let aggressor = e.get(hit, HitData::pAggressor);
-        let not_player = u32::from(aggressor != e.mem.u32(PLAYER_011DEA3C));
+        let not_player = u32::from(aggressor != e.mem.u32(PLAYER));
         let cast = engine_core::typed_call!(
             crate::havok::FAMILY,
             0x0062_6dd0,

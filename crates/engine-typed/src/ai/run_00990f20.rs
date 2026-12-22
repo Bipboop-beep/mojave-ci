@@ -29,7 +29,7 @@ layout! {
 
 /// The combat manager singleton pointer.
 const COMBAT_MANAGER: u32 = 0x011f_1958;
-/// `"D:\_Fallout3\Platforms\Common\Code\Fallout\AI\Combat\CombatManager.cpp"`.
+/// The path of the game's `CombatManager` source file.
 const SOURCE_FILE: u32 = 0x0108_d9f0;
 /// The player character pointer.
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;

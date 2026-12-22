@@ -902,7 +902,7 @@ fn load_indexed_part(
 }
 
 // Typed from 00610cd0
-/// `TESRace::Load`: `__thiscall`, `RET 4`, `file`.
+/// `TESRace::Load`: reads the record from `file`.
 pub fn tes_race_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let race = this.addr();
     let mut sex = 0u32;

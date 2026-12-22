@@ -97,12 +97,7 @@ const DATA_RANGED_MEMBERS: u32 = 0x18;
 /// `FISTP qword` with truncation, low word: NaN and values outside the
 /// 64-bit range store the integer indefinite `0x8000000000000000`.
 fn fistp_truncate_low(value: f64) -> u32 {
-    let bound = (1u64 << 63) as f64;
-    if value.is_nan() || !(-bound..bound).contains(&value) {
-        0
-    } else {
-        value.trunc() as i64 as u32
-    }
+    crate::pathing::low_word(engine_core::x87::fistp_chop64(value))
 }
 
 // Typed from 0098fdf0

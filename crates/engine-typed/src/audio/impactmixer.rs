@@ -26,7 +26,7 @@ const IMPACT_RECORDS: u32 = 0x011d_da00;
 /// The largest `float` (`01016970`).
 const FLOAT_MAX: u32 = 0x0101_6970;
 /// A table of 0x24 words (`011a17f8`), read for indices 1 to 0x23.
-const TABLE_011A17F8: u32 = 0x011a_17f8;
+const SOUND_TABLE: u32 = 0x011a_17f8;
 /// The audio settings `GetSoundForType` compares with (their names from
 /// the static initializers).
 const WOOD_MEDIUM_MASS_MIN: u32 = 0x011d_d930;
@@ -43,10 +43,10 @@ const COLLISION_SOUND_HEAVY_THRESHOLD: u32 = 0x011d_d8e8;
 /// `fMaxFootstepDistance:Audio`.
 const MAX_FOOTSTEP_DISTANCE: u32 = 0x011d_d900;
 /// `double` thresholds: about `1e-4`, `6.0`, `70.0` and `15.0`.
-const SMALL_MASS_01032980: u32 = 0x0103_2980;
-const MASS_6_01034208: u32 = 0x0103_4208;
-const MASS_70_01073568: u32 = 0x0107_3568;
-const MASS_15_01015A38: u32 = 0x0101_5a38;
+const SMALL_MASS: u32 = 0x0103_2980;
+const MASS_6: u32 = 0x0103_4208;
+const MASS_70: u32 = 0x0107_3568;
+const MASS_15: u32 = 0x0101_5a38;
 
 // Typed from 008374b0
 /// Unnamed in the engine map: material `material`'s name, the override when set, else the default.
@@ -192,7 +192,7 @@ fn sound(e: &mut Engine, name: u32) -> u32 {
 /// Mass below `1e-4`, below the medium and the large setting, or above:
 /// four names.
 fn by_mass_tiers(e: &mut Engine, mass: f32, medium: u32, large: u32, names: [u32; 4]) -> u32 {
-    if below_constant(e, mass, SMALL_MASS_01032980) {
+    if below_constant(e, mass, SMALL_MASS) {
         return sound(e, names[0]);
     }
     if below_setting(e, mass, medium) {
@@ -217,7 +217,7 @@ fn by_two_settings(e: &mut Engine, mass: f32, first: u32, second: u32, names: [u
 
 /// Mass below `6.0`, below the second constant, or above: three names.
 fn by_two_constants(e: &mut Engine, mass: f32, second: u32, names: [u32; 3]) -> u32 {
-    if below_constant(e, mass, MASS_6_01034208) {
+    if below_constant(e, mass, MASS_6) {
         return sound(e, names[0]);
     }
     if below_constant(e, mass, second) {
@@ -259,18 +259,8 @@ pub fn impact_mixer_get_sound_for_type(
             EARTH_LARGE_MASS_MIN,
             [0x0107_d6f0, 0x0107_d6e0, 0x0107_d6d4],
         ),
-        3 => by_two_constants(
-            e,
-            mass,
-            MASS_15_01015A38,
-            [0x0107_d518, 0x0107_d508, 0x0107_d4fc],
-        ),
-        4 => by_two_constants(
-            e,
-            mass,
-            MASS_70_01073568,
-            [0x0107_d6c8, 0x0107_d6b8, 0x0107_d6ac],
-        ),
+        3 => by_two_constants(e, mass, MASS_15, [0x0107_d518, 0x0107_d508, 0x0107_d4fc]),
+        4 => by_two_constants(e, mass, MASS_70, [0x0107_d6c8, 0x0107_d6b8, 0x0107_d6ac]),
         5 => {
             if below_setting(e, force, COLLISION_SOUND_HEAVY_THRESHOLD) {
                 by_mass_tiers(
@@ -310,12 +300,7 @@ pub fn impact_mixer_get_sound_for_type(
                 )
             }
         }
-        8 => by_two_constants(
-            e,
-            mass,
-            MASS_15_01015A38,
-            [0x0107_d5d4, 0x0107_d5c8, 0x0107_d5bc],
-        ),
+        8 => by_two_constants(e, mass, MASS_15, [0x0107_d5d4, 0x0107_d5c8, 0x0107_d5bc]),
         9 => by_mass_tiers(
             e,
             mass,
@@ -371,16 +356,16 @@ pub fn fn_0083a910(e: &mut Engine, index: i32) -> u32 {
     if index <= 0 || index >= 0x24 {
         return 0;
     }
-    e.mem.u32(TABLE_011A17F8 + 4 * index as u32)
+    e.mem.u32(SOUND_TABLE + 4 * index as u32)
 }
 /// The source file name the guards pass (`0107d0a8`).
 const SOURCE_FILE: u32 = 0x0107_d0a8;
 /// The type descriptors `0083a930` casts with: the reference to an actor,
 /// and the actor's base object to a form with the two impact sounds.
-const SOURCE_TYPE_011841CC: u32 = 0x0118_41cc;
-const TARGET_TYPE_011846D4: u32 = 0x0118_46d4;
-const SOURCE_TYPE_01183108: u32 = 0x0118_3108;
-const TARGET_TYPE_01183998: u32 = 0x0118_3998;
+const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
+const TYPE_ACTOR: u32 = 0x0118_46d4;
+const TYPE_BOUND_OBJECT: u32 = 0x0118_3108;
+const TYPE_WEAPON: u32 = 0x0118_3998;
 /// The player reference (`011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
 const GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
@@ -389,7 +374,7 @@ const GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
 const SOUND_SET_POSITION: u32 = 0x00ad_8b60;
 const SOUND_SET_VOLUME: u32 = 0x00ad_89e0;
 /// The volume used when the actor's flag is set (`010231a8`, `0.4`).
-const QUIET_VOLUME_010231A8: u32 = 0x0102_31a8;
+const QUIET_VOLUME: u32 = 0x0102_31a8;
 
 // Typed from 0083a930
 /// Unnamed in the engine map: plays an actor's impact sound of `kind` at its position, under a TLS
@@ -426,8 +411,8 @@ pub fn fn_0083a930(e: &mut Engine, actor: u32, kind: u32) {
                 e,
                 crate::word_as(actor),
                 crate::word_as(0u32),
-                crate::word_as(SOURCE_TYPE_011841CC),
-                crate::word_as(TARGET_TYPE_011846D4),
+                crate::word_as(TYPE_TES_OBJECT_REFR),
+                crate::word_as(TYPE_ACTOR),
                 crate::word_as(0u32)
             )
         )
@@ -482,8 +467,8 @@ fn play_impact(
                 e,
                 crate::word_as(base),
                 crate::word_as(0u32),
-                crate::word_as(SOURCE_TYPE_01183108),
-                crate::word_as(TARGET_TYPE_01183998),
+                crate::word_as(TYPE_BOUND_OBJECT),
+                crate::word_as(TYPE_WEAPON),
                 crate::word_as(0u32)
             )
         )
@@ -590,7 +575,7 @@ fn play_impact(
         );
     }
     let volume = if quiet != 0 {
-        x87_quiet_bits(e.global::<u32>(QUIET_VOLUME_010231A8))
+        x87_quiet_bits(e.global::<u32>(QUIET_VOLUME))
     } else {
         1.0f32.to_bits()
     };
@@ -617,17 +602,17 @@ const CASING_SHOTGUN: u32 = 0x0107_d120;
 const CASING_PISTOL: u32 = 0x0107_d110;
 const CASING_RIFLE: u32 = 0x0107_d100;
 /// The two `float`s passed with it (`010162c0`, 2.0, and `0101622c`, 0.25).
-const CASING_LIMIT_010162C0: u32 = 0x0101_62c0;
-const CASING_LIMIT_0101622C: u32 = 0x0101_622c;
+const FIRST_CASING_LIMIT: u32 = 0x0101_62c0;
+const SECOND_CASING_LIMIT: u32 = 0x0101_622c;
 /// `double` constants of the collision computations.
-const SCALE_0107D138: u32 = 0x0107_d138;
-const DIVISOR_010179E0: u32 = 0x0101_79e0;
-const FACTOR_0101DB80: u32 = 0x0101_db80;
+const SCALE: u32 = 0x0107_d138;
+const DIVISOR: u32 = 0x0101_79e0;
+const FOUR: u32 = 0x0101_db80;
 const ONE_DOUBLE: u32 = 0x0101_2070;
-const STRENGTH_DIVISOR_0106B178: u32 = 0x0106_b178;
-const ATTENUATION_SCALE_0102ED48: u32 = 0x0102_ed48;
-const FREQUENCY_OFFSET_0107D0F8: u32 = 0x0107_d0f8;
-const FREQUENCY_DIVISOR_0107D0F0: u32 = 0x0107_d0f0;
+const STRENGTH_DIVISOR: u32 = 0x0106_b178;
+const ATTENUATION_SCALE: u32 = 0x0102_ed48;
+const FREQUENCY_OFFSET: u32 = 0x0107_d0f8;
+const FREQUENCY_DIVISOR: u32 = 0x0107_d0f0;
 /// The clock (`011f6394`, `00825c00`: milliseconds).
 const CLOCK: u32 = 0x011f_6394;
 /// The map of last collision times by key (`011dd948`) and its methods.
@@ -804,21 +789,12 @@ pub fn impact_mixer_play_collision_sound(e: &mut Engine, collision: u32) {
 fn collision_sound_body(e: &mut Engine, collision: u32) {
     let strength = e.mem.u32(collision + 0xc);
     // Two values the code computes and does not use.
-    let _scaled = x87_store32(x87_mul(
-        x87_load32(strength),
-        e.global::<f64>(SCALE_0107D138),
-    ));
-    let divided = x87_store32(x87_div(
-        x87_load32(strength),
-        e.global::<f64>(DIVISOR_010179E0),
-    ));
+    let _scaled = x87_store32(x87_mul(x87_load32(strength), e.global::<f64>(SCALE)));
+    let divided = x87_store32(x87_div(x87_load32(strength), e.global::<f64>(DIVISOR)));
     let first_material = e.mem.i8(collision + 0x14);
     let second_material = e.mem.i8(collision + 0x15);
     let _divided = if first_material == 0x24 && second_material == 6 {
-        x87_store32(x87_mul(
-            x87_load32(divided),
-            e.global::<f64>(FACTOR_0101DB80),
-        ))
+        x87_store32(x87_mul(x87_load32(divided), e.global::<f64>(FOUR)))
     } else {
         divided
     };
@@ -870,8 +846,8 @@ fn collision_sound_body(e: &mut Engine, collision: u32) {
         first_sound = if x87_load32(mass) < e.global::<f64>(ONE_DOUBLE) {
             sound(e, CASING_SHOTGUN)
         } else {
-            let first_limit = x87_quiet_bits(e.global::<u32>(CASING_LIMIT_010162C0));
-            let second_limit = x87_quiet_bits(e.global::<u32>(CASING_LIMIT_0101622C));
+            let first_limit = x87_quiet_bits(e.global::<u32>(FIRST_CASING_LIMIT));
+            let second_limit = x87_quiet_bits(e.global::<u32>(SECOND_CASING_LIMIT));
             if typed_call!(
                 engine_core::typed::shared::FAMILY,
                 0x0040_eb10,
@@ -998,7 +974,7 @@ fn collision_sound_body(e: &mut Engine, collision: u32) {
         if second_sound != 0 && !both_soft(e) {
             handle_by_id(e, second_handle, second_sound, flags | 2 | 0x100 | 0x4000);
         }
-        let divisor = e.global::<f64>(STRENGTH_DIVISOR_0106B178);
+        let divisor = e.global::<f64>(STRENGTH_DIVISOR);
         let one = e.global::<f64>(ONE_DOUBLE);
         let ratio = x87_div(x87_load32(e.mem.u32(collision + 0xc)), divisor);
         // `FCOMP 1.0; TEST AH,0x41; JNZ`: 1.0 only when strictly above.
@@ -1007,20 +983,14 @@ fn collision_sound_body(e: &mut Engine, collision: u32) {
         } else {
             x87_div(x87_load32(e.mem.u32(collision + 0xc)), divisor)
         };
-        let scaled = x87_mul(
-            x87_sub(1.0, clamped),
-            e.global::<f64>(ATTENUATION_SCALE_0102ED48),
-        );
-        let attenuation = x87_fistp64_chop(X87Ext::from(scaled)) as u32;
+        let scaled = x87_mul(x87_sub(1.0, clamped), e.global::<f64>(ATTENUATION_SCALE));
+        let attenuation = crate::pathing::low_word(x87_fistp64_chop(X87Ext::from(scaled)));
         let frequency = if attenuation < 0x5dc {
             1.0
         } else {
             x87_div(
-                x87_sub(
-                    f64::from(attenuation),
-                    e.global::<f64>(FREQUENCY_OFFSET_0107D0F8),
-                ),
-                e.global::<f64>(FREQUENCY_DIVISOR_0107D0F0),
+                x87_sub(f64::from(attenuation), e.global::<f64>(FREQUENCY_OFFSET)),
+                e.global::<f64>(FREQUENCY_DIVISOR),
             )
         };
         let frequency = x87_store32(frequency);
@@ -1144,8 +1114,8 @@ const INTERIOR_FAR_ATTENUATION: u32 = 0x011d_cff4;
 /// `RET 4`.
 const HAS_MOD_EFFECT: u32 = 0x004b_da70;
 /// `100.0` and `5.0` (`double`).
-const HUNDRED_01017A40: u32 = 0x0101_7a40;
-const FIVE_01020998: u32 = 0x0102_0998;
+const HUNDRED: u32 = 0x0101_7a40;
+const FIVE: u32 = 0x0102_0998;
 
 /// `00403e20` on a setting, then its value's bits.
 fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
@@ -1610,8 +1580,8 @@ fn weapon_sound_body(e: &mut Engine, weapon: u32, actor: u32, object: u32, first
     if single {
         return;
     }
-    let hundred = e.global::<f64>(HUNDRED_01017A40);
-    let five = e.global::<f64>(FIVE_01020998);
+    let hundred = e.global::<f64>(HUNDRED);
+    let five = e.global::<f64>(FIVE);
     for handle in [record, record + 0xc] {
         let maximum = x87_store32(x87_mul(
             x87_mul(
@@ -1772,8 +1742,8 @@ fn choose_record(e: &mut Engine, actor: u32, first_person: u8, distance: u32) ->
 const TES: u32 = 0x011d_ea10;
 /// The random volume's range top (`0101e2bc`, `0.1`) and the volume it is
 /// taken from (`0107d1b8`, `0.95`).
-const VOLUME_SPREAD_0101E2BC: u32 = 0x0101_e2bc;
-const VOLUME_BASE_0107D1B8: u32 = 0x0107_d1b8;
+const VOLUME_SPREAD: u32 = 0x0101_e2bc;
+const VOLUME_BASE: u32 = 0x0107_d1b8;
 /// `"FSTBabyLand"`.
 const BABY_LAND: u32 = 0x0107_d1c0;
 /// The landing sounds: entry 8 of each footstep material row.
@@ -1897,7 +1867,7 @@ fn land_material(e: &mut Engine, cell: u32, point: u32, material: u32) -> u32 {
 
 /// The landing and jumping volume: `0.95 - RandomFloat(0.0, 0.1)`.
 fn random_volume(e: &mut Engine) -> u32 {
-    let spread = x87_quiet_bits(e.global::<u32>(VOLUME_SPREAD_0101E2BC));
+    let spread = x87_quiet_bits(e.global::<u32>(VOLUME_SPREAD));
     let random = typed_call!(
         crate::forms::FAMILY,
         0x0047_6b70,
@@ -1909,7 +1879,7 @@ fn random_volume(e: &mut Engine) -> u32 {
     )
     .into_ret()
     .f64();
-    x87_store32(x87_sub(e.global::<f64>(VOLUME_BASE_0107D1B8), random))
+    x87_store32(x87_sub(e.global::<f64>(VOLUME_BASE), random))
 }
 
 // Typed from 008391b0
@@ -2136,9 +2106,9 @@ fn jump_land_body(e: &mut Engine, actor: u32, material: u32, handle: u32) {
     });
 }
 /// `2.0` (`double`).
-const TWO_01011590: u32 = 0x0101_1590;
+const TWO: u32 = 0x0101_1590;
 /// The type descriptor the creature cast uses (`01183a00`).
-const TARGET_TYPE_01183A00: u32 = 0x0118_3a00;
+const TYPE_CREATURE: u32 = 0x0118_3a00;
 /// `TESCreature::PickCreatureSound` (engine map), thiscall (type), `RET 4`.
 const PICK_CREATURE_SOUND: u32 = 0x005f_92d0;
 /// The creature jump volume (`010205fc`, `0.98`).
@@ -2162,9 +2132,9 @@ const ARMOR_L: u32 = 0x0107_d160;
 /// `fPlayerFootVolume:Audio`.
 const PLAYER_FOOT_VOLUME: u32 = 0x011d_d988;
 /// `128.0` (`double`): lowers the sound's height.
-const HEIGHT_OFFSET_0102E430: u32 = 0x0102_e430;
+const HEIGHT_OFFSET: u32 = 0x0102_e430;
 /// `0.9` (`float`): the random volume's low end.
-const VOLUME_LOW_010177E8: u32 = 0x0101_77e8;
+const VOLUME_LOW: u32 = 0x0101_77e8;
 
 /// The ground material of a jump without a creature: water (8) when
 /// `water`, else the character controller's, else the land texture's (when
@@ -2487,7 +2457,7 @@ fn movement_body(
     .into_ret()
     .bool()
     {
-        reach = x87_store32(x87_div(x87_load32(reach), e.global::<f64>(TWO_01011590)));
+        reach = x87_store32(x87_div(x87_load32(reach), e.global::<f64>(TWO)));
     }
     let mut distance = 0.0f32.to_bits();
     let audio = typed_call!(
@@ -2569,8 +2539,8 @@ fn movement_body(
             e,
             crate::word_as(actor),
             crate::word_as(0u32),
-            crate::word_as(SOURCE_TYPE_011841CC),
-            crate::word_as(TARGET_TYPE_011846D4),
+            crate::word_as(TYPE_TES_OBJECT_REFR),
+            crate::word_as(TYPE_ACTOR),
             crate::word_as(0u32)
         )
     )
@@ -2588,8 +2558,8 @@ fn movement_body(
                 e,
                 crate::word_as(base),
                 crate::word_as(0u32),
-                crate::word_as(SOURCE_TYPE_01183108),
-                crate::word_as(TARGET_TYPE_01183A00),
+                crate::word_as(TYPE_BOUND_OBJECT),
+                crate::word_as(TYPE_CREATURE),
                 crate::word_as(0u32)
             )
         )
@@ -2793,7 +2763,7 @@ fn movement_body(
         handle_by_name(e, handle, sound, 0x410a);
         let lowered = x87_store32(x87_sub(
             x87_load32(e.mem.u32(point + 8)),
-            e.global::<f64>(HEIGHT_OFFSET_0102E430),
+            e.global::<f64>(HEIGHT_OFFSET),
         ));
         let [x, y] = [e.mem.u32(point), e.mem.u32(point + 4)].map(x87_quiet_bits);
         e.call(SOUND_SET_POSITION, &args![handle, x, y, lowered]);
@@ -2810,7 +2780,7 @@ fn movement_body(
             );
         }
         let volume = if index == 0 {
-            let low = x87_quiet_bits(e.global::<u32>(VOLUME_LOW_010177E8));
+            let low = x87_quiet_bits(e.global::<u32>(VOLUME_LOW));
             x87_store32(
                 typed_call!(
                     crate::forms::FAMILY,
@@ -2825,7 +2795,7 @@ fn movement_body(
                 .f64(),
             )
         } else {
-            let spread = x87_quiet_bits(e.global::<u32>(VOLUME_SPREAD_0101E2BC));
+            let spread = x87_quiet_bits(e.global::<u32>(VOLUME_SPREAD));
             let random = typed_call!(
                 crate::forms::FAMILY,
                 0x0047_6b70,
@@ -2956,10 +2926,10 @@ fn footstep_extra_sound(e: &mut Engine, reference: u32, side: u32) -> u32 {
 }
 /// `BSAudio::GetSoundHandleByName` (engine map; thiscall on the audio instance: result, name,
 /// flags; `RET 0xc`).
-const GET_SOUND_HANDLE_BY_NAME_00AD7550: u32 = 0x00ad_7550;
+const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 /// `"WPNBlockHand"` and `"WPNBlockMelee"` (`.rdata`).
-const BLOCK_HAND_0107D1DC: u32 = 0x0107_d1dc;
-const BLOCK_MELEE_0107D1CC: u32 = 0x0107_d1cc;
+const BLOCK_HAND: u32 = 0x0107_d1dc;
+const BLOCK_MELEE: u32 = 0x0107_d1cc;
 
 // Typed from 008397f0
 /// `ImpactMixer::PlayWeaponBlock`.
@@ -3066,9 +3036,9 @@ pub fn impact_mixer_play_weapon_block(
                 0xffff_ffff
             };
             let (name, temporary) = if index == 0xffff_ffff {
-                (BLOCK_HAND_0107D1DC, at(0x40))
+                (BLOCK_HAND, at(0x40))
             } else {
-                (BLOCK_MELEE_0107D1CC, at(0x4c))
+                (BLOCK_MELEE, at(0x4c))
             };
             let audio = typed_call!(
                 crate::game_update::FAMILY,
@@ -3079,7 +3049,7 @@ pub fn impact_mixer_play_weapon_block(
             .u32();
             let made = e
                 .call(
-                    GET_SOUND_HANDLE_BY_NAME_00AD7550,
+                    GET_SOUND_HANDLE_BY_NAME,
                     &args![audio, temporary, name, 0x182u32],
                 )
                 .u32();
@@ -3099,7 +3069,7 @@ pub fn impact_mixer_play_weapon_block(
             );
         }
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, position));
-        let two: f64 = e.global(TWO_01011590);
+        let two: f64 = e.global(TWO);
         for (k, (first, second)) in (0u32..).zip([
             (first_x, second_x),
             (first_y, second_y),

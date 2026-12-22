@@ -171,7 +171,7 @@ fn set_flag_8(e: &mut Engine, form: u32, flag: u32) {
     typed_call!(
         FAMILY,
         0x0048_4ab0,
-        tesform::set_flag_8(e, form, flag != 0) ; words form, flag
+        tesform::set_flag_8(e, form, crate::word_as(flag)); words form, flag
     );
 }
 

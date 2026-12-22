@@ -35,14 +35,14 @@ layout! {
 /// `BSTempEffectGeometryDecal`'s vtable (RTTI `.?AVBSTempEffectGeometryDecal@@`).
 const GEOMETRY_DECAL_VTABLE: u32 = 0x0106_99bc;
 /// `006815c0` (no stack word): run on the point members before they are set.
-const LOCAL_INIT_006815C0: u32 = 0x0068_15c0;
+const LOCAL_INIT: u32 = 0x0068_15c0;
 /// The `TESSaveLoadGame` singleton pointer.
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const REPORT_FLAG_OWNER: u32 = 0x011d_e4e8;
 /// The form's text slot (+0x130) the reports print.
 const SLOT_FORM_TEXT: u32 = 0x130;
 /// `005b5e40` (cdecl, a format and its words): prints a warning.
-const PRINT_WARNING_005B5E40: u32 = 0x005b_5e40;
+const PRINT_WARNING: u32 = 0x005b_5e40;
 /// The source file name the reports give.
 const SOURCE_FILE_NAME: u32 = 0x0106_9ba0;
 /// `"GetSaveSize(): %-5i for form %08X %s with flags %08X ending at line %i in file %s"`.
@@ -353,7 +353,7 @@ pub(crate) fn save_block_begin(e: &mut Engine, tag_local: u32, size_local: u32) 
 pub(crate) fn save_block_end(e: &mut Engine, placeholder: u32, line: u32, file: u32) {
     let now = buffer_position(e);
     if now > placeholder.wrapping_add(0xffff) {
-        e.call(PRINT_WARNING_005B5E40, &args![BLOCK_TOO_LARGE, file, line]);
+        e.call(PRINT_WARNING, &args![BLOCK_TOO_LARGE, file, line]);
     }
     e.mem
         .set_u16(placeholder, now.wrapping_sub(placeholder) as u16);
@@ -385,7 +385,7 @@ pub(crate) fn load_bad_header(e: &mut Engine, line: u32, file: u32) {
         let text = e.vcall(form, SLOT_FORM_TEXT, &args![]).u32();
         let id = e.mem.u32(record);
         e.call(
-            PRINT_WARNING_005B5E40,
+            PRINT_WARNING,
             &args![BAD_HEADER_FORM, file, line, id, text, version, flags],
         );
     } else {
@@ -399,10 +399,7 @@ pub(crate) fn load_bad_header(e: &mut Engine, line: u32, file: u32) {
             .into_ret()
             .u8(),
         );
-        e.call(
-            PRINT_WARNING_005B5E40,
-            &args![BAD_HEADER, file, line, version],
-        );
+        e.call(PRINT_WARNING, &args![BAD_HEADER, file, line, version]);
     }
 }
 
@@ -447,7 +444,7 @@ pub(crate) fn load_block_end(e: &mut Engine, start: u32, size: u16, line: u32, f
             let text = e.vcall(form, SLOT_FORM_TEXT, &args![]).u32();
             let id = e.mem.u32(record);
             e.call(
-                PRINT_WARNING_005B5E40,
+                PRINT_WARNING,
                 &args![format, difference, file, line, id, text, version, flags],
             );
         }
@@ -463,7 +460,7 @@ pub(crate) fn load_block_end(e: &mut Engine, start: u32, size: u16, line: u32, f
             .u8(),
         );
         e.call(
-            PRINT_WARNING_005B5E40,
+            PRINT_WARNING,
             &args![format, difference, file, line, version],
         );
     }
@@ -545,7 +542,7 @@ pub fn bs_temp_effect_geometry_decal_load_game(e: &mut Engine, _this: Ptr) -> bo
     true
 }
 const TEXTURE_SET_SLOT_90: u32 = 0x90;
-const KIND_011F444C: u32 = 0x011f_444c;
+const SOURCE_TEXTURE_RTTI: u32 = 0x011f_444c;
 const SHAPE_SLOT_BC: u32 = 0xbc;
 
 // Typed from 00687d90
@@ -667,7 +664,7 @@ pub fn fn_00687d90(
                 0x0043_b300,
                 crate::draw_f::helpers::is_kind_of(
                     e,
-                    crate::word_as(KIND_011F444C),
+                    crate::word_as(SOURCE_TEXTURE_RTTI),
                     crate::word_as(texture)
                 )
             )
@@ -1069,11 +1066,11 @@ pub fn fn_00687d90(
     });
 }
 const DISMEMBER_SKIN_INSTANCE_RTTI: u32 = 0x011f_49d8;
-const EH_VECTOR_CONSTRUCT_00EC782F: u32 = 0x00ec_782f;
-const PARTITION_CONSTRUCT_00A81BA0: u32 = 0x00a8_1ba0;
-const PARTITION_DESTRUCT_00A81BD0: u32 = 0x00a8_1bd0;
-const BONE_CONSTRUCT_00A84C90: u32 = 0x00a8_4c90;
-const WEIGHT_CONSTRUCT_00A84C60: u32 = 0x00a8_4c60;
+const EH_VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
+const PARTITION_CONSTRUCT: u32 = 0x00a8_1ba0;
+const PARTITION_DESTRUCT: u32 = 0x00a8_1bd0;
+const BONE_CONSTRUCT: u32 = 0x00a8_4c90;
+const WEIGHT_CONSTRUCT: u32 = 0x00a8_4c60;
 const POINT_ZERO: u32 = 0x011f_426c;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const TWO_FIFTY_SIX: u32 = 0x0102_31d8;
@@ -1107,7 +1104,7 @@ fn allocate_points(e: &mut Engine, count: u32) -> u32 {
             crate::word_as(block),
             crate::word_as(0xcu32),
             crate::word_as(count),
-            crate::word_as(LOCAL_INIT_006815C0)
+            crate::word_as(LOCAL_INIT)
         )
     );
     block
@@ -1128,7 +1125,7 @@ fn allocate_weights(e: &mut Engine, count: u32) -> u32 {
             crate::word_as(block),
             crate::word_as(8u32),
             crate::word_as(count),
-            crate::word_as(WEIGHT_CONSTRUCT_00A84C60)
+            crate::word_as(WEIGHT_CONSTRUCT)
         )
     );
     block
@@ -1422,13 +1419,13 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
         let partitions = if block != 0 {
             e.mem.set_u32(block, used);
             e.call(
-                EH_VECTOR_CONSTRUCT_00EC782F,
+                EH_VECTOR_CONSTRUCT,
                 &args![
                     block + 4,
                     0x2cu32,
                     used,
-                    PARTITION_CONSTRUCT_00A81BA0,
-                    PARTITION_DESTRUCT_00A81BD0
+                    PARTITION_CONSTRUCT,
+                    PARTITION_DESTRUCT
                 ],
             );
             block + 4
@@ -1490,7 +1487,7 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
                     crate::word_as(block),
                     crate::word_as(0x4cu32),
                     crate::word_as(bone_count),
-                    crate::word_as(BONE_CONSTRUCT_00A84C90)
+                    crate::word_as(BONE_CONSTRUCT)
                 )
             );
             block
@@ -2121,7 +2118,7 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
         }
     });
 }
-const WEIGHT_CONSTRUCT_00685D40: u32 = 0x0068_5d40;
+const ZERO_WEIGHT_CONSTRUCT: u32 = 0x0068_5d40;
 const SMALL_WEIGHT: u32 = 0x0103_0f28;
 
 // Typed from 00683c10
@@ -2483,13 +2480,13 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
         let partitions = if block != 0 {
             e.mem.set_u32(block, used);
             e.call(
-                EH_VECTOR_CONSTRUCT_00EC782F,
+                EH_VECTOR_CONSTRUCT,
                 &args![
                     block + 4,
                     0x2cu32,
                     used,
-                    PARTITION_CONSTRUCT_00A81BA0,
-                    PARTITION_DESTRUCT_00A81BD0
+                    PARTITION_CONSTRUCT,
+                    PARTITION_DESTRUCT
                 ],
             );
             block + 4
@@ -2507,7 +2504,7 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
                     crate::word_as(block),
                     crate::word_as(0x10u32),
                     crate::word_as(vertex_count),
-                    crate::word_as(WEIGHT_CONSTRUCT_00685D40)
+                    crate::word_as(ZERO_WEIGHT_CONSTRUCT)
                 )
             );
             block
@@ -2563,7 +2560,7 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
                     crate::word_as(block),
                     crate::word_as(0x4cu32),
                     crate::word_as(bone_count),
-                    crate::word_as(BONE_CONSTRUCT_00A84C90)
+                    crate::word_as(BONE_CONSTRUCT)
                 )
             );
             block

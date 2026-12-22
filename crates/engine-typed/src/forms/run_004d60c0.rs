@@ -2,7 +2,7 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-/// The table of the 0x2b `MiscStat*` pointers (`.data`; `miscstats.cpp`).
+/// The table of the 0x2b `MiscStat*` pointers (`.data`; `miscstats`).
 const MISC_STAT_TABLE: u32 = 0x011c_6d50;
 /// Number of entries in the table.
 const MISC_STAT_COUNT: u32 = 0x2b;

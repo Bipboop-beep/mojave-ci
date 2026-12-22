@@ -105,7 +105,7 @@ const TIMER_OBJECT: u32 = 0x011f_6394;
 /// Weapon used when the player has none.
 const DEFAULT_WEAPON: u32 = 0x011c_a278;
 
-// The statics of vats.cpp, by role (read from their use; the names are not from the PDB).
+// The statics of vats, by role (read from their use; the names are not from the PDB).
 /// Camera stage of the running command (0, 1 or 2), compared with the camera shot's count.
 const CAMERA_STAGE: u32 = 0x011f_21b8;
 /// Shot forced for the next command; and a second forced shot that is cleared when used.
@@ -169,14 +169,14 @@ const TRANSITION_SETTING_C: u32 = 0x011c_e424;
 const TRANSITION_SETTING_D: u32 = 0x011c_e564;
 /// The eight settings the light placement reads (they sit in the class's static `SettingT` block,
 /// Xbox PDB `VATS::fVATSLight*` / `fVatsLightColor*`; which is which is not confirmed).
-const LIGHT_SETTING_011F2304: u32 = 0x011f_2304;
-const LIGHT_SETTING_011F222C: u32 = 0x011f_222c;
-const LIGHT_SETTING_011F220C: u32 = 0x011f_220c;
-const LIGHT_SETTING_011F22CC: u32 = 0x011f_22cc;
-const LIGHT_SETTING_011F22A8: u32 = 0x011f_22a8;
-const LIGHT_SETTING_011F21F4: u32 = 0x011f_21f4;
-const LIGHT_SETTING_011F2200: u32 = 0x011f_2200;
-const LIGHT_SETTING_011F2298: u32 = 0x011f_2298;
+const SETTING_VATS_LIGHT_ANGLE: u32 = 0x011f_2304;
+const SETTING_VATS_LIGHT_DISTANCE: u32 = 0x011f_222c;
+const SETTING_VATS_LIGHT_ELEVATION: u32 = 0x011f_220c;
+const SETTING_VATS_LIGHT_COLOR_B: u32 = 0x011f_22cc;
+const SETTING_VATS_LIGHT_COLOR_G: u32 = 0x011f_22a8;
+const SETTING_VATS_LIGHT_COLOR_R: u32 = 0x011f_21f4;
+const SETTING_VATS_LIGHT_LEVEL_MAX: u32 = 0x011f_2200;
+const SETTING_VATS_LIGHT_LEVEL_MIN: u32 = 0x011f_2298;
 
 // Constants of the data section.
 const ZERO_DOUBLE: u32 = 0x0101_2060;
@@ -2011,7 +2011,7 @@ pub fn fn_009c9ae0(e: &mut Engine, this: Ptr<Vats>, actor: u32) {
         0x0045_0410,
         crate::cell_refs::methods::tes_query_setting_value_address_float(
             e,
-            crate::word_as(LIGHT_SETTING_011F2304)
+            crate::word_as(SETTING_VATS_LIGHT_ANGLE)
         )
     )
     .into_ret()
@@ -2048,7 +2048,7 @@ pub fn fn_009c9ae0(e: &mut Engine, this: Ptr<Vats>, actor: u32) {
         0x0045_0410,
         crate::cell_refs::methods::tes_query_setting_value_address_float(
             e,
-            crate::word_as(LIGHT_SETTING_011F222C)
+            crate::word_as(SETTING_VATS_LIGHT_DISTANCE)
         )
     )
     .into_ret()
@@ -2076,7 +2076,7 @@ pub fn fn_009c9ae0(e: &mut Engine, this: Ptr<Vats>, actor: u32) {
         0x0045_0410,
         crate::cell_refs::methods::tes_query_setting_value_address_float(
             e,
-            crate::word_as(LIGHT_SETTING_011F220C)
+            crate::word_as(SETTING_VATS_LIGHT_ELEVATION)
         )
     )
     .into_ret()
@@ -2085,9 +2085,9 @@ pub fn fn_009c9ae0(e: &mut Engine, this: Ptr<Vats>, actor: u32) {
     e.mem
         .set_f32(bound_centre + 8, (lift as f64 + z as f64) as f32);
 
-    let setting_z = setting_float(e, LIGHT_SETTING_011F22CC);
-    let setting_y = setting_float(e, LIGHT_SETTING_011F22A8);
-    let setting_x = setting_float(e, LIGHT_SETTING_011F21F4);
+    let setting_z = setting_float(e, SETTING_VATS_LIGHT_COLOR_B);
+    let setting_y = setting_float(e, SETTING_VATS_LIGHT_COLOR_G);
+    let setting_x = setting_float(e, SETTING_VATS_LIGHT_COLOR_R);
     typed_call!(
         leaf::FAMILY,
         0x0041_6870,
@@ -2158,7 +2158,7 @@ pub fn fn_009c9ae0(e: &mut Engine, this: Ptr<Vats>, actor: u32) {
         0x0045_0410,
         crate::cell_refs::methods::tes_query_setting_value_address_float(
             e,
-            crate::word_as(LIGHT_SETTING_011F2200)
+            crate::word_as(SETTING_VATS_LIGHT_LEVEL_MAX)
         )
     )
     .into_ret()
@@ -2168,7 +2168,7 @@ pub fn fn_009c9ae0(e: &mut Engine, this: Ptr<Vats>, actor: u32) {
         0x0045_0410,
         crate::cell_refs::methods::tes_query_setting_value_address_float(
             e,
-            crate::word_as(LIGHT_SETTING_011F2298)
+            crate::word_as(SETTING_VATS_LIGHT_LEVEL_MIN)
         )
     )
     .into_ret()

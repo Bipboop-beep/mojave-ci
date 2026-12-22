@@ -67,43 +67,43 @@ layout! {
 const PATHING_LOCATION_SIZE: u32 = 0x28;
 /// The point the game passes with every node it appends (`0069f920`);
 /// `00568fa0` also returns it when a door has no linked position.
-const POINT_011F426C: u32 = 0x011f_426c;
+const ZERO_POINT: u32 = 0x011f_426c;
 /// The `TES` pointer (`ECX` of `0045cbc0`).
 const TES_POINTER: u32 = 0x011d_ea10;
 /// Settings (`Setting` objects; `00408d60` returns their bool value's
 /// address, `00403e20` their float value's).
-const SETTING_RAY_CAST_011D7404: u32 = 0x011d_7404;
-const SETTING_DIRECT_LINE_011D73D8: u32 = 0x011d_73d8;
-const SETTING_RADIUS_011D6EF0: u32 = 0x011d_6ef0;
+const SETTING_USE_RAY_CASTS: u32 = 0x011d_7404;
+const SETTING_USE_STRAIGHT_LINE_CHECK_FIRST: u32 = 0x011d_73d8;
+const SETTING_PATHING_LARGE_ACTOR_RADIUS: u32 = 0x011d_6ef0;
 /// `double`: the squared distance between the first (or last) two current
 /// nodes must exceed it before a tangent is built (`fn_006ca0e0`).
-const TANGENT_DISTANCE_01017A10: u32 = 0x0101_7a10;
+const TANGENT_DISTANCE: u32 = 0x0101_7a10;
 /// `double`: lowest and highest height difference accepted for a ray-cast
 /// edge point (`fn_006cac90`, `fn_006cb6a0`).
-const HEIGHT_LOW_0106B9F0: u32 = 0x0106_b9f0;
-const HEIGHT_HIGH_0104ED58: u32 = 0x0104_ed58;
+const HEIGHT_LOW: u32 = 0x0106_b9f0;
+const HEIGHT_HIGH: u32 = 0x0104_ed58;
 /// `float`: the weight of the triangle centre when a point is pulled into a
 /// triangle.
-const CENTER_WEIGHT_0101E2BC: u32 = 0x0101_e2bc;
+const CENTER_WEIGHT: u32 = 0x0101_e2bc;
 /// `float`: the weight of the two edge vertices in `fn_006cde50` and
 /// `fn_006ce2d0`.
-const EDGE_WEIGHT_0104E2B8: u32 = 0x0104_e2b8;
+const EDGE_WEIGHT: u32 = 0x0104_e2b8;
 /// `float`: the starting "best distance" of the triangle searches.
-const START_DISTANCE_01016970: u32 = 0x0101_6970;
+const START_DISTANCE: u32 = 0x0101_6970;
 /// `double`: factor on the two end gaps in `fn_006cb950`.
-const GAP_FACTOR_01011590: u32 = 0x0101_1590;
+const GAP_FACTOR: u32 = 0x0101_1590;
 /// `double`: span below which a straight path is tried.
-const SHORT_SPAN_01028338: u32 = 0x0102_8338;
+const SHORT_SPAN: u32 = 0x0102_8338;
 /// `double`: actor radius above which large-creature rules apply.
-const LARGE_RADIUS_0106C948: u32 = 0x0106_c948;
+const LARGE_RADIUS: u32 = 0x0106_c948;
 /// `double`: added to the ground height before comparing a point with it.
-const GROUND_OFFSET_0104F2F0: u32 = 0x0104_f2f0;
+const GROUND_OFFSET: u32 = 0x0104_f2f0;
 /// `float`: the reach used for a door node instead of the target radius.
-const DOOR_REACH_0101E33C: u32 = 0x0101_e33c;
+const DOOR_REACH: u32 = 0x0101_e33c;
 /// Comparison callbacks passed to the array searches.
-const BOOL_EQUALS_006CF760: u32 = 0x006c_f760;
-const POINTER_EQUALS_009A3830: u32 = 0x009a_3830;
-const HOLDER_EQUALS_0042FF10: u32 = 0x0042_ff10;
+const BOOL_EQUALS: u32 = 0x006c_f760;
+const POINTER_EQUALS: u32 = 0x009a_3830;
+const HOLDER_EQUALS: u32 = 0x0042_ff10;
 
 // ---------------------------------------------------------------------------
 // Callees (outside this file)
@@ -171,7 +171,7 @@ const LOCATION_ELEMENT: u32 = 0x0069_1750;
 const BOOL_ARRAY_FIND: u32 = 0x006c_f700;
 const NI_POINTER_GET: u32 = 0x0055_9450;
 
-/// Navmesh functions (`navmesh.cpp`, `navmesh_util.cpp`, `tesobjectcell.cpp`).
+/// Navmesh functions (`navmesh`, `navmesh_util`, `tesobjectcell`).
 const NAVMESH_INFO_LOAD_HOLDER: u32 = 0x0069_ad00;
 const NAVMESH_GET_INFO: u32 = 0x0068_efb0;
 const NAVMESH_GET_CENTER: u32 = 0x0055_8220;
@@ -180,7 +180,7 @@ const NAVMESH_FIND_EDGE: u32 = 0x0069_7010;
 const NAVMESH_CELL: u32 = 0x0059_bb30;
 const TRIANGLE_HAS_FLAG_0X10: u32 = 0x0069_3b90;
 const TRIANGLE_HANDLE_CENTER: u32 = 0x006a_6eb0;
-/// cdecl helpers of `pathfind.cpp` and others.
+/// cdecl helpers of `pathfind` and others.
 const FIND_EDGES: u32 = 0x006d_4120;
 const CHECK_LINE_OF_SIGHT: u32 = 0x006d_7350;
 
@@ -279,7 +279,7 @@ fn within_reach(e: &mut Engine, reach: f32, offset: u32) -> bool {
         crate::pathing::point::abs(e, crate::word_as(height))
     ))
     .f64();
-    absolute < e.global::<f64>(HEIGHT_HIGH_0104ED58)
+    absolute < e.global::<f64>(HEIGHT_HIGH)
 }
 
 /// The reach `fn_006cc5e0` uses for the node `node`: the door reach for a
@@ -293,7 +293,7 @@ fn node_reach(e: &mut Engine, request: u32, node: u32) -> f32 {
     .into_ret()
     .bool()
     {
-        f32::from_bits(float_constant_bits(e, DOOR_REACH_0101E33C))
+        f32::from_bits(float_constant_bits(e, DOOR_REACH))
     } else {
         engine_core::typed_call!(
             crate::ai::FAMILY,
@@ -424,7 +424,7 @@ pub fn fn_006ca0e0(e: &mut Engine, this: Ptr<PathBuilder>, segment_word: u32, in
                     crate::pathing::point::length_squared(e, crate::word_as(offset))
                 ))
                 .f64();
-                if distance > e.global::<f64>(TANGENT_DISTANCE_01017A10) {
+                if distance > e.global::<f64>(TANGENT_DISTANCE) {
                     let radius = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::pathing::FAMILY,
                         0x0069_ef80,
@@ -493,7 +493,7 @@ pub fn fn_006ca0e0(e: &mut Engine, this: Ptr<PathBuilder>, segment_word: u32, in
                         crate::pathing::point::length_squared(e, crate::word_as(offset))
                     ))
                     .f64();
-                    if distance > e.global::<f64>(TANGENT_DISTANCE_01017A10) {
+                    if distance > e.global::<f64>(TANGENT_DISTANCE) {
                         let end_copy = f.at(-0x108);
                         let location = node_location(e, near);
                         engine_core::typed_call!(
@@ -620,7 +620,7 @@ pub fn fn_006ca500(e: &mut Engine, this: Ptr<PathBuilder>, segments: u32) -> boo
                         flags,
                         f.at(-0x86),
                         start.wrapping_sub(first) as u32,
-                        BOOL_EQUALS_006CF760,
+                        BOOL_EQUALS,
                     ],
                 )
                 .i32();
@@ -633,7 +633,7 @@ pub fn fn_006ca500(e: &mut Engine, this: Ptr<PathBuilder>, segments: u32) -> boo
             let mut end = e
                 .call(
                     BOOL_ARRAY_FIND,
-                    &[flags, f.at(-0x87), found as u32, BOOL_EQUALS_006CF760],
+                    &[flags, f.at(-0x87), found as u32, BOOL_EQUALS],
                 )
                 .i32()
                 .wrapping_sub(1);
@@ -686,7 +686,7 @@ pub fn fn_006ca500(e: &mut Engine, this: Ptr<PathBuilder>, segments: u32) -> boo
                             crate::word_as(info + 0x24),
                             crate::word_as(f.at(-0x6c)),
                             crate::word_as(0),
-                            crate::word_as(POINTER_EQUALS_009A3830)
+                            crate::word_as(POINTER_EQUALS)
                         )
                     ) == -1
                     && engine_core::typed_call!(
@@ -697,7 +697,7 @@ pub fn fn_006ca500(e: &mut Engine, this: Ptr<PathBuilder>, segments: u32) -> boo
                             crate::word_as(info + 0x34),
                             crate::word_as(f.at(-0x6c)),
                             crate::word_as(0),
-                            crate::word_as(POINTER_EQUALS_009A3830)
+                            crate::word_as(POINTER_EQUALS)
                         )
                     ) == -1
                 {
@@ -1180,8 +1180,8 @@ pub fn fn_006cac90(
                     .f64();
                     let height = f64::from(e.mem.f32(f.at(-0x70)));
                     if (x87_step(second) * first).value() > planar
-                        && height > e.global::<f64>(HEIGHT_LOW_0106B9F0)
-                        && height < e.global::<f64>(HEIGHT_HIGH_0104ED58)
+                        && height > e.global::<f64>(HEIGHT_LOW)
+                        && height < e.global::<f64>(HEIGHT_HIGH)
                     {
                         let edge = typed_call!(
                             crate::pathing::FAMILY,
@@ -1259,7 +1259,7 @@ pub fn path_builder_build_path_to_valid_nav_mesh_triangle(
     edges: u32,
 ) -> i32 {
     with_frame(e, 0x180, |e, f| {
-        if setting_bool(e, SETTING_RAY_CAST_011D7404) {
+        if setting_bool(e, SETTING_USE_RAY_CASTS) {
             match e.call(FIND_EDGES, &[location, 10, edges]).i32() {
                 0 => 2,
                 1 => {
@@ -1493,7 +1493,7 @@ fn link_segment_end(e: &mut Engine, solution: u32, last: u32) {
             e,
             crate::word_as(solution),
             crate::word_as(next_location),
-            crate::word_as(POINT_011F426C)
+            crate::word_as(ZERO_POINT)
         )
     );
     let current = call_u32(e, SOLUTION_LAST_CURRENT_NODE, &[solution]);
@@ -1520,7 +1520,7 @@ fn add_location_nodes(e: &mut Engine, solution: u32, locations: u32) {
                 e,
                 crate::word_as(solution),
                 crate::word_as(location),
-                crate::word_as(POINT_011F426C)
+                crate::word_as(ZERO_POINT)
             )
         );
         index += 1;
@@ -1652,12 +1652,12 @@ pub fn fn_006cb950(e: &mut Engine, this: Ptr<PathBuilder>, first: u32, last: u32
         ));
         let mut straight = false;
         let limit = ((x87_step(f64::from(start_gap)) + f64::from(end_gap))
-            * e.global::<f64>(GAP_FACTOR_01011590))
+            * e.global::<f64>(GAP_FACTOR))
         .value();
         if span < limit {
             straight = true;
         }
-        if (start_result == 2 || end_result == 2) && span < e.global::<f64>(SHORT_SPAN_01028338) {
+        if (start_result == 2 || end_result == 2) && span < e.global::<f64>(SHORT_SPAN) {
             straight = true;
         }
         if straight {
@@ -1800,7 +1800,7 @@ pub fn fn_006cb950(e: &mut Engine, this: Ptr<PathBuilder>, first: u32, last: u32
                     e,
                     crate::word_as(sol),
                     crate::word_as(location),
-                    crate::word_as(POINT_011F426C)
+                    crate::word_as(ZERO_POINT)
                 )
             );
             index += 1;
@@ -1850,7 +1850,7 @@ pub fn fn_006cb950(e: &mut Engine, this: Ptr<PathBuilder>, first: u32, last: u32
                                 e,
                                 crate::word_as(sol),
                                 crate::word_as(location),
-                                crate::word_as(POINT_011F426C)
+                                crate::word_as(ZERO_POINT)
                             )
                         );
                         index -= 1;
@@ -1875,13 +1875,17 @@ pub fn fn_006cb950(e: &mut Engine, this: Ptr<PathBuilder>, first: u32, last: u32
                 false
             }
             2 => {
-                if span < e.global::<f64>(SHORT_SPAN_01028338) {
+                if span < e.global::<f64>(SHORT_SPAN) {
                     let radius = engine_core::typed_call!(
                         crate::pathing::FAMILY,
                         0x0069_ef80,
                         crate::pathing::search::request_radius(e, crate::word_as(req))
                     );
-                    let setting = call_u32(e, SETTING_FLOAT_ADDRESS, &[SETTING_RADIUS_011D6EF0]);
+                    let setting = call_u32(
+                        e,
+                        SETTING_FLOAT_ADDRESS,
+                        &[SETTING_PATHING_LARGE_ACTOR_RADIUS],
+                    );
                     if f64::from(e.mem.f32(setting)) > radius {
                         let node = virtual_node(e, sol, last);
                         let goal = node_location(e, node);
@@ -2055,7 +2059,7 @@ fn add_nearby_meshes(e: &mut Engine, this: Ptr<PathBuilder>, f: Frame) {
                 crate::word_as(meshes),
                 crate::word_as(item),
                 crate::word_as(0),
-                crate::word_as(HOLDER_EQUALS_0042FF10)
+                crate::word_as(HOLDER_EQUALS)
             )
         ) == -1
         {
@@ -2136,7 +2140,7 @@ pub fn fn_006cc5e0(
     with_frame(e, 0x1b0, |e, f| {
         let req = request(e, this);
         let sol = solution(e, this);
-        if setting_bool(e, SETTING_DIRECT_LINE_011D73D8)
+        if setting_bool(e, SETTING_USE_STRAIGHT_LINE_CHECK_FIRST)
             && call_u32(e, REQUEST_AVOID_NODE_ARRAY, &[req]) == 0
             && !call_bool(e, REQUEST_BYTE_99, &[req])
             && !call_bool(e, REQUEST_BYTE_A2, &[req])
@@ -2484,7 +2488,7 @@ pub fn fn_006cc5e0(
                             e,
                             crate::word_as(sol),
                             crate::word_as(local),
-                            crate::word_as(POINT_011F426C)
+                            crate::word_as(ZERO_POINT)
                         )
                     );
                     engine_core::typed_call!(
@@ -2621,13 +2625,13 @@ fn edge_point(
             crate::word_as(triangle)
         )
     );
-    let center_weight = float_constant_bits(e, CENTER_WEIGHT_0101E2BC);
+    let center_weight = float_constant_bits(e, CENTER_WEIGHT);
     let scaled_center = call_u32(
         e,
         POINT3_TIMES_SCALAR,
         &[f.at(center), f.at(temporaries[0]), center_weight],
     );
-    let edge_weight = float_constant_bits(e, EDGE_WEIGHT_0104E2B8);
+    let edge_weight = float_constant_bits(e, EDGE_WEIGHT);
     let sum = call_u32(
         e,
         POINT3_ADD,
@@ -2697,7 +2701,7 @@ fn closest_portal_triangle(
     slots: [i32; 4],
 ) -> u32 {
     let mut best = 0xffffu32;
-    let start = float_constant_bits(e, START_DISTANCE_01016970);
+    let start = float_constant_bits(e, START_DISTANCE);
     e.mem.set_u32(f.at(slots[3]), start);
     let mut index = 0u32;
     while index < array_size(e, portals) {
@@ -2709,7 +2713,7 @@ fn closest_portal_triangle(
             crate::pathing::FAMILY,
             0x0069_ef80,
             crate::pathing::search::request_radius(e, crate::word_as(request))
-        ) > e.global::<f64>(LARGE_RADIUS_0106C948)
+        ) > e.global::<f64>(LARGE_RADIUS)
             && call_bool(e, TRIANGLE_HAS_FLAG_0X10, &[shape])
         {
             index += 1;
@@ -2830,13 +2834,13 @@ pub fn fn_006cde50(
             );
             let navmesh = call_u32(e, NI_POINTER_GET, &[holder]);
             let info = call_u32(e, NAVMESH_GET_INFO, &[navmesh]);
-            let center_weight = float_constant_bits(e, CENTER_WEIGHT_0101E2BC);
+            let center_weight = float_constant_bits(e, CENTER_WEIGHT);
             let scaled_center = call_u32(
                 e,
                 POINT3_TIMES_SCALAR,
                 &[f.at(-0x28), f.at(-0xe8), center_weight],
             );
-            let edge_weight = float_constant_bits(e, EDGE_WEIGHT_0104E2B8);
+            let edge_weight = float_constant_bits(e, EDGE_WEIGHT);
             let sum = call_u32(e, POINT3_ADD, &[f.at(-0x40), f.at(-0xd0), f.at(-0x34)]);
             let scaled_sum = call_u32(e, POINT3_TIMES_SCALAR, &[sum, f.at(-0xdc), edge_weight]);
             let point = call_u32(e, POINT3_ADD, &[scaled_sum, f.at(-0xf4), scaled_center]);
@@ -2964,9 +2968,8 @@ fn lift_to_ground(e: &mut Engine, holder: u32, point: u32, height_slot: u32) {
         )
     );
     e.mem.set_f32(height_slot, ground);
-    let limit = (x87_step(f64::from(e.mem.f32(height_slot)))
-        + e.global::<f64>(GROUND_OFFSET_0104F2F0))
-    .value();
+    let limit =
+        (x87_step(f64::from(e.mem.f32(height_slot))) + e.global::<f64>(GROUND_OFFSET)).value();
     if f64::from(e.mem.f32(point + 8)) < limit {
         let bits = x87_quiet_bits(e.mem.u32(height_slot));
         e.mem.set_u32(point + 8, bits);

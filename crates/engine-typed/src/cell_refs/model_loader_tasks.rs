@@ -35,10 +35,10 @@ layout! {
     }
 }
 
-/// `sprintf_s`-style formatter, `__cdecl(buffer, size, format, ...)`
+/// `sprintf_s`-style formatter, `(buffer, size, format, ...)`
 /// (`00406d00`).
 const FORMAT_STRING: u32 = 0x0040_6d00;
-/// The log function, `__cdecl(format, ...)` (`005b5e40`).
+/// The log function, `(format, ...)` (`005b5e40`).
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 /// The size of an iterator the destructor keeps on its stack.
 const MAP_ITERATOR_SIZE: u32 = 0x114;
@@ -67,7 +67,7 @@ fn map_next(e: &mut Engine, map: Ptr, iterator: Ptr) -> Option<(u32, u32)> {
         found.then(|| (e.mem.u32(out.addr()), e.mem.u32(value_slot)))
     })
 }
-/// `"MODELS:\t%3d\t%3d\t%3d\t%s\r\n"` and `"ANIMATION:\t%3d\t%3d\t%3d\t%s\r\n"`:
+/// The `MODELS:` and `ANIMATION:` formats (three counts and a name, between tabs):
 /// the report lines of `OutputModelMapContents`.
 const MODELS_REPORT_FORMAT: u32 = 0x0101_6ef0;
 const ANIMATION_REPORT_FORMAT: u32 = 0x0101_6ed4;

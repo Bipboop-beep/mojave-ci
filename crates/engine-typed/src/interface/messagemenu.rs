@@ -81,10 +81,10 @@ const IDLE_GUARD: u32 = 0x011d_a590;
 const IDLE_LAST_TIME: u32 = 0x011d_a58c;
 /// A byte the destructor sets and `LoadNextMessage` sets to whether the
 /// entry's warning context is `0x17` (its reader is not in this unit).
-const WARNING_STATE_FLAG_0119F348: u32 = 0x0119_f348;
+const WARNING_STATE_FLAG: u32 = 0x0119_f348;
 /// The object `fn_007aa5c0` calls `00aa4c40` on (a pointer to it is stored
 /// here).
-const OBJECT_POINTER_01202D74: u32 = 0x0120_2d74;
+const MESSAGE_HANDLER: u32 = 0x0120_2d74;
 /// Move and copy with a destination size (cdecl: dest, size, src, count).
 const MEMORY_MOVE: u32 = 0x0044_d580;
 const MEMORY_COPY: u32 = 0x0044_ccd0;
@@ -107,7 +107,7 @@ const KIND_ONE_DOUBLE: u32 = 0x0107_04f0;
 const KIND_TWO_DOUBLE: u32 = 0x0107_04e8;
 const FLOAT_MAX: u32 = 0x0101_6970;
 const HUNDRED_FLOAT: u32 = 0x0101_6410;
-/// `"Data\Menus\message_menu.xml"`.
+/// `"Data/Menus/message_menu.xml"`.
 const MENU_FILE: u32 = 0x0107_5724;
 /// `"Message Menu Creation Failed... Are your menu and art resources up to
 /// date?"`.
@@ -127,18 +127,18 @@ const EMPTY_STRING: u32 = 0x0101_1584;
 const SPACE_STRING: u32 = 0x0102_0770;
 const SEMICOLON_STRING: u32 = 0x0106_3d7c;
 /// Game setting objects used by the activation choices.
-const SETTING_ACTIVATE_TITLE_011D2280: u32 = 0x011d_2280;
-const SETTING_011D3708: u32 = 0x011d_3708;
-const SETTING_011D4F48: u32 = 0x011d_4f48;
-const SETTING_011D38DC: u32 = 0x011d_38dc;
-const SETTING_011D45A0: u32 = 0x011d_45a0;
-const SETTING_011D22B0: u32 = 0x011d_22b0;
-const SETTING_011D29F4: u32 = 0x011d_29f4;
+const SETTING_ACTIVATION_CHOICE_MESSAGE: u32 = 0x011d_2280;
+const SETTING_PICKPOCKET: u32 = 0x011d_3708;
+const SETTING_STEAL: u32 = 0x011d_4f48;
+const SETTING_SEARCH: u32 = 0x011d_38dc;
+const SETTING_PICK: u32 = 0x011d_45a0;
+const SETTING_CLOSE_BUTTON: u32 = 0x011d_22b0;
+const SETTING_CANCEL: u32 = 0x011d_29f4;
 /// Table of setting object pointers indexed by target type.
 const SETTING_TABLE: u32 = 0x011d_5160;
 /// The setting objects `Create`/`DisableMessageMenu` read.
-const SETTING_011C3EA4: u32 = 0x011c_3ea4;
-const SETTING_011D3BC8: u32 = 0x011d_3bc8;
+const SETTING_NUM_HW_THREADS: u32 = 0x011c_3ea4;
+const SETTING_POP_UP_BACKGROUND_OPACITY: u32 = 0x011d_3bc8;
 
 // Trait ids (the `Tile::enumTrait` numbers the PC build uses).
 const TRAIT_STACKING_TYPE: u32 = 0xfa7;
@@ -155,16 +155,6 @@ const TRAIT_0FAA: u32 = 0xfaa;
 const TRAIT_X: u32 = 0xfa1;
 const TRAIT_Y: u32 = 0xfa2;
 const TRAIT_FADE: u32 = 0x1772;
-
-/// `FISTP qword` with truncation: NaN and out-of-range values give the
-/// "integer indefinite" `i64::MIN`.
-fn fistp_truncate(value: f32) -> i64 {
-    if value.is_nan() || value.abs() >= 9.223_372e18 {
-        i64::MIN
-    } else {
-        value.trunc() as i64
-    }
-}
 
 fn menu_object(e: &Engine) -> u32 {
     e.global(MESSAGE_MENU)
@@ -243,7 +233,7 @@ fn new_entry(e: &mut Engine) -> Ptr<MessageMenuEntry> {
 }
 
 // Typed from 007a8ba0
-/// `MessageMenu::Create`: builds the menu from `Data\Menus\message_menu.xml`, shows the first
+/// `MessageMenu::Create`: builds the menu from `Data/Menus/message_menu.xml`, shows the first
 /// queued message and returns whether the menu was created.
 pub fn message_menu_create(e: &mut Engine) -> bool {
     let singleton = typed_call!(
@@ -397,7 +387,10 @@ fn create_finish(e: &mut Engine, root: u32, top_menu_set: bool) -> bool {
         let setting = typed_call!(
             crate::game_update::FAMILY,
             0x0040_3e20,
-            crate::game_update::readers::setting_float(e, crate::word_as(SETTING_011D3BC8))
+            crate::game_update::readers::setting_float(
+                e,
+                crate::word_as(SETTING_POP_UP_BACKGROUND_OPACITY)
+            )
         )
         .into_ret()
         .u32();
@@ -541,7 +534,7 @@ pub fn fn_007a8e60(
                 (x87_step(background_opacity as f64) * e.global::<f64>(TWO_FIFTY_FIVE_DOUBLE)).single();
             e.set(entry, MessageMenuEntry::fBackgroundTextureOpacity, scaled);
         }
-        let width = fistp_truncate(width_override) as u32;
+        let width = crate::pathing::low_word(engine_core::x87::fistp_chop64(f64::from(width_override)));
         e.set(entry, MessageMenuEntry::uiWidthOverride, width);
 
         let title_length = if title != 0 {
@@ -636,7 +629,7 @@ pub fn fn_007a8e60(
                 let setting = typed_call!(
                     crate::multibound::FAMILY,
                     0x0043_d4d0,
-                    crate::multibound::getters::setting_value(e, crate::word_as(SETTING_011C3EA4))
+                    crate::multibound::getters::setting_value(e, crate::word_as(SETTING_NUM_HW_THREADS))
                 )
                 .into_ret()
                 .u32();
@@ -1507,7 +1500,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
         let outer = tile_of(e, menu_object(e), 0);
         set_float(e, outer, TRAIT_0FB1, menu_width, true);
         e.set_global(
-            WARNING_STATE_FLAG_0119F348,
+            WARNING_STATE_FLAG,
             (e.get(cur, MessageMenuEntry::iWarningContext) == 0x17) as u8,
         );
         let menu_tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
@@ -1942,7 +1935,7 @@ pub fn fn_007aa5c0(e: &mut Engine) {
     ))
     .ptr();
     let context = e.get(current, MessageMenuEntry::iWarningContext);
-    let object: u32 = e.global(OBJECT_POINTER_01202D74);
+    let object: u32 = e.global(MESSAGE_HANDLER);
     typed_call!(
         crate::bs_core::FAMILY,
         0x00aa_4c40,
@@ -2038,7 +2031,7 @@ pub fn fn_007aa720(e: &mut Engine, choices: u32, object: u32) -> bool {
             0x0040_3df0,
             crate::game_update::readers::setting_string(
                 e,
-                crate::word_as(SETTING_ACTIVATE_TITLE_011D2280)
+                crate::word_as(SETTING_ACTIVATION_CHOICE_MESSAGE)
             )
         )
         .into_ret()
@@ -2192,13 +2185,13 @@ pub fn fn_007aa720(e: &mut Engine, choices: u32, object: u32) -> bool {
             .bool()
         {
             let setting = if form_type == 0x2a {
-                SETTING_011D3708
+                SETTING_PICKPOCKET
             } else {
-                SETTING_011D4F48
+                SETTING_STEAL
             };
             copy_setting(e, buffer, setting);
         } else if target_type == 2 && (form_type == 0x2a || form_type == 0x2b) {
-            copy_setting(e, buffer, SETTING_011D38DC);
+            copy_setting(e, buffer, SETTING_SEARCH);
         } else if target_type == 8 && form_type == 0x1c {
             let state = typed_call!(
                 crate::forms::FAMILY,
@@ -2247,16 +2240,16 @@ pub fn fn_007aa720(e: &mut Engine, choices: u32, object: u32) -> bool {
                         .call(DOOR_CAN_IGNORE_LOCK, &args![object, player, 0u32, 1u32])
                         .bool());
             if locked {
-                copy_setting(e, buffer, SETTING_011D45A0);
+                copy_setting(e, buffer, SETTING_PICK);
             } else if open_or_closed {
-                copy_setting(e, buffer, SETTING_011D22B0);
+                copy_setting(e, buffer, SETTING_CLOSE_BUTTON);
             } else {
                 copy_table_setting(e, buffer, target_type);
             }
         } else if target_type != 0 && target_type < 0x14 {
             copy_table_setting(e, buffer, target_type);
         } else if target_type == 0 {
-            copy_setting(e, buffer, SETTING_011D29F4);
+            copy_setting(e, buffer, SETTING_CANCEL);
         }
         if typed_call!(
             crate::forms::FAMILY,
@@ -2318,7 +2311,7 @@ pub fn fn_007aa720(e: &mut Engine, choices: u32, object: u32) -> bool {
             let setting = typed_call!(
                 crate::multibound::FAMILY,
                 0x0043_d4d0,
-                crate::multibound::getters::setting_value(e, crate::word_as(SETTING_011C3EA4))
+                crate::multibound::getters::setting_value(e, crate::word_as(SETTING_NUM_HW_THREADS))
             )
             .into_ret()
             .u32();

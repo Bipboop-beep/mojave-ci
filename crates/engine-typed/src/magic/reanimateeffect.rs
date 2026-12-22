@@ -31,7 +31,7 @@ const IDENTITY_ROTATION: u32 = 0x011a_9ea4;
 const SPINE_BONE: u32 = 0x0101_f618;
 /// `005b5e40` (`cdecl`, one word: a message) and the two messages
 /// (`0107c0c8` from `Start`, `0107c110` from `FinishInitLoadGame`).
-const PRINT_005B5E40: u32 = 0x005b_5e40;
+const PRINT_WARNING: u32 = 0x005b_5e40;
 const NO_BONE_MESSAGE: u32 = 0x0107_c0c8;
 const NO_BONE_LOAD_MESSAGE: u32 = 0x0107_c110;
 /// The `double`s 5.0 (`01020998`), 4.0 (`0101db80`), 2.0 (`01011590`) and
@@ -43,11 +43,11 @@ const STAND_TIME: u32 = 0x0101_1590;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 const RISE_HEIGHT: u32 = 0x0101_6410;
 const HALF: u32 = 0x0101_6248;
-const ANGLE_011DCB54: u32 = 0x011d_cb54;
+const ANGLE: u32 = 0x011d_cb54;
 const TYPE_TES_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_TES_NPC: u32 = 0x0118_3a1c;
-const EYES_011CB600: u32 = 0x011c_b600;
-const GAME_011C3F2C: u32 = 0x011c_3f2c;
+const EYES: u32 = 0x011c_b600;
+const GAME: u32 = 0x011c_3f2c;
 /// The states `iState` steps through.
 const STATE_START: i32 = 0;
 const STATE_RISING: i32 = 10;
@@ -423,7 +423,7 @@ pub fn reanimate_effect_start(e: &mut Engine, this: Ptr<ReanimateEffect>) {
     );
     let bone = spine_bone(e, node);
     if bone == 0 {
-        e.call(PRINT_005B5E40, &args![NO_BONE_MESSAGE]);
+        e.call(PRINT_WARNING, &args![NO_BONE_MESSAGE]);
         return;
     }
     if take_body(e, this, bone) {
@@ -592,7 +592,7 @@ fn rise(
     .st0;
     let heading = x87_store32(-angle);
     e.mem.set_u32(local(0x9c), heading);
-    let angle = x87_quiet_bits(e.global::<u32>(ANGLE_011DCB54));
+    let angle = x87_quiet_bits(e.global::<u32>(ANGLE));
     e.mem.set_u32(local(0xa0), angle);
     let half = x87_quiet_bits(e.global::<u32>(HALF));
     e.mem.set_u32(local(0xa4), half);
@@ -819,7 +819,7 @@ pub fn reanimate_effect_update(e: &mut Engine, this: Ptr<ReanimateEffect>, secon
             .into_ret()
             .u32();
             if npc != 0 {
-                let eyes = e.mem.u32(EYES_011CB600);
+                let eyes = e.mem.u32(EYES);
                 typed_call!(
                     crate::forms::FAMILY,
                     0x0060_a950,
@@ -892,7 +892,7 @@ pub fn reanimate_effect_update(e: &mut Engine, this: Ptr<ReanimateEffect>, secon
 /// target actor.
 pub fn reanimate_effect_finish(e: &mut Engine, this: Ptr<ReanimateEffect>) {
     let base = this.addr();
-    let game = e.mem.u32(GAME_011C3F2C);
+    let game = e.mem.u32(GAME);
     if typed_call!(
         crate::extra_data::FAMILY,
         0x0042_26e0,
@@ -1004,7 +1004,7 @@ pub fn reanimate_effect_finish_init_load_game(
     }
     let bone = spine_bone(e, node);
     if bone == 0 {
-        e.call(PRINT_005B5E40, &args![NO_BONE_LOAD_MESSAGE]);
+        e.call(PRINT_WARNING, &args![NO_BONE_LOAD_MESSAGE]);
         return;
     }
     take_body(e, this, bone);

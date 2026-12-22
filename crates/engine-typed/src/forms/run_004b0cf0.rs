@@ -3,7 +3,7 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// The table of the twelve months' day counts (`u16` each).
-const DAYS_PER_MONTH_01188ECC: u32 = 0x0118_8ecc;
+const DAYS_PER_MONTH: u32 = 0x0118_8ecc;
 
 // Typed from 004b10f0
 /// The day of the year: a month above 12 becomes 11, a day at or past the month's count from the
@@ -14,7 +14,7 @@ pub fn fn_004b10f0(e: &mut Engine, day: u16, month: u16) -> u16 {
     if month > 12 {
         month = 11;
     }
-    let count = |e: &Engine, index: u32| e.mem.u16(DAYS_PER_MONTH_01188ECC + index * 2);
+    let count = |e: &Engine, index: u32| e.mem.u16(DAYS_PER_MONTH + index * 2);
     let month_days = count(e, u32::from(month));
     if day >= month_days {
         day = month_days.wrapping_sub(1);
@@ -27,8 +27,8 @@ pub fn fn_004b10f0(e: &mut Engine, day: u16, month: u16) -> u16 {
 }
 /// The `u16` table of the first day of each of the twelve months (day of
 /// the year), and the `u16` after it: the days in the year.
-const MONTH_STARTS_01188EE4: u32 = 0x0118_8ee4;
-const DAYS_PER_YEAR_01188EFC: u32 = 0x0118_8efc;
+const MONTH_STARTS: u32 = 0x0118_8ee4;
+const DAYS_PER_YEAR: u32 = 0x0118_8efc;
 
 // Typed from 004b1070
 /// The day of the month of the date.
@@ -50,11 +50,8 @@ pub fn fn_004b10a0(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 004b1190
 /// Splits a day of the year into month and day.
 pub fn fn_004b1190(e: &mut Engine, day_of_year: u32) -> u64 {
-    let start = |e: &Engine, month: u16| {
-        e.mem
-            .u16(MONTH_STARTS_01188EE4.wrapping_add(u32::from(month) * 2))
-    };
-    let days_per_year = e.mem.u16(DAYS_PER_YEAR_01188EFC);
+    let start = |e: &Engine, month: u16| e.mem.u16(MONTH_STARTS.wrapping_add(u32::from(month) * 2));
+    let days_per_year = e.mem.u16(DAYS_PER_YEAR);
     let mut day = day_of_year as u16;
     if day > days_per_year {
         day = days_per_year.wrapping_sub(1);

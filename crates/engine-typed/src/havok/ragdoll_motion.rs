@@ -3509,7 +3509,8 @@ pub fn set_ragdoll_feedback_active(e: &mut Engine, this: Ptr, active: u8) {
         e.mem.set_u32(base + 0x2a8, timer.eax);
         e.mem.set_u32(base + 0x2ac, timer.edx);
         let factor = e.global::<f32>(TICK_FACTOR);
-        let ticks = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62f6,crate::crt::math::ftol2_x87(e,(x87_step(f64::from(factor)) * f64::from(seconds)).value()); registers f64::from(factor) * f64::from(seconds));
+        let elapsed = (x87_step(f64::from(factor)) * f64::from(seconds)).value();
+        let ticks = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62f6, crate::crt::math::ftol2_x87(e, elapsed); registers elapsed);
         e.mem.set_u32(base + 0x2b4, ticks.edx);
         ticks.eax
     } else {

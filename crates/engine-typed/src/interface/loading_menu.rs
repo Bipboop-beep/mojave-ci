@@ -1357,7 +1357,7 @@ fn copy_tip_matte(e: &mut Engine, this: Ptr<LoadingMenu>, source: u32, target: u
     set_tile_value(e, tile(e, this, target), 0xfb0, second, 1);
 }
 
-/// Starts the title music: formats `Data\Music\Special\%s.mp3` with the
+/// Starts the title music: formats `Data/Music/Special/%s.mp3` with the
 /// title music setting and hands it to the music player.
 fn start_title_music(e: &mut Engine) {
     e.with_stack(0x40, |e, buffer| {
@@ -2446,25 +2446,11 @@ pub fn fn_0078b3f0(e: &mut Engine, this: Ptr<LoadingMenu>, item: u32, show: u8) 
 // ----- second half: helpers -----
 
 /// `FISTP` with the truncating rounding mode the compiler sets (control word
-/// `| 0xc00`) into 32 bits: the integer indefinite `0x80000000` when the
-/// value does not fit.
-fn truncate_to_i32(value: f64) -> i32 {
-    if value.is_nan() || value >= 2147483648.0 || value < -2147483648.0 {
-        i32::MIN
-    } else {
-        value.trunc() as i32
-    }
-}
-
-/// The same into 64 bits (`FISTP qword`), returning the low word the code
+/// `| 0xc00`) into 64 bits, returning the low word the code
 /// keeps: `0` (the low word of the indefinite `0x8000000000000000`) when the
 /// value does not fit.
 fn truncate_to_i64_low(value: f64) -> u32 {
-    if value.is_nan() || value >= 9.223_372_036_854_776e18 || value < -9.223_372_036_854_776e18 {
-        0
-    } else {
-        value.trunc() as i64 as u32
-    }
+    crate::pathing::low_word(engine_core::x87::fistp_chop64(value))
 }
 
 /// Walks the `NiTPointerList` at `list` the way the game's loops do: the
@@ -2641,7 +2627,7 @@ pub fn fn_0078b810(e: &mut Engine, this: Ptr<LoadingMenu>) {
             let value = tile_value(e, slot, 0xfb9);
             font = float_to_int(e, value as f64);
             let value = tile_value(e, slot, 0xfb7);
-            justification = truncate_to_i32(value as f64) as u8;
+            justification = engine_core::x87::fistp_chop(value as f64).to_le_bytes()[0];
         }
         let record = this.addr() + DEFAULT_TILE_SETTINGS + index * DEFAULT_TILE_SETTINGS_STRIDE;
         e.mem.set_u32(record, origin_x);
@@ -2722,7 +2708,7 @@ pub fn loading_menu_calc_load_screen_type_text_window_faces(
     .into_ret()
     .f32();
     let result = float_to_int(e, value as f64);
-    e.set(this, LoadingMenu::faceLeft, result as i32);
+    e.set(this, LoadingMenu::faceLeft, result.cast_signed());
     let inset = typed_call!(
         crate::interface::FAMILY,
         0x0071_7820,
@@ -2738,7 +2724,7 @@ pub fn loading_menu_calc_load_screen_type_text_window_faces(
     .into_ret()
     .f32();
     let result = float_to_int(e, value as f64);
-    e.set(this, LoadingMenu::faceTop, result as i32);
+    e.set(this, LoadingMenu::faceTop, result.cast_signed());
     let sum = (e.get(this, LoadingMenu::faceLeft) as f64 + width as f64) as f32;
     let value = typed_call!(
         crate::draw_f::FAMILY,
@@ -2748,7 +2734,7 @@ pub fn loading_menu_calc_load_screen_type_text_window_faces(
     .into_ret()
     .f32();
     let result = float_to_int(e, value as f64);
-    e.set(this, LoadingMenu::faceRight, result as i32);
+    e.set(this, LoadingMenu::faceRight, result.cast_signed());
     let sum = (e.get(this, LoadingMenu::faceTop) as f64 + height as f64) as f32;
     let value = typed_call!(
         crate::draw_f::FAMILY,
@@ -2758,7 +2744,7 @@ pub fn loading_menu_calc_load_screen_type_text_window_faces(
     .into_ret()
     .f32();
     let result = float_to_int(e, value as f64);
-    e.set(this, LoadingMenu::faceBottom, result as i32);
+    e.set(this, LoadingMenu::faceBottom, result.cast_signed());
 }
 
 // Typed from 0078bc80

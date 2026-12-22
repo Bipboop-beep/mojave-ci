@@ -228,14 +228,14 @@ pub(crate) const HAS_360_CONTROLLER: u32 = 0x011d_8a84;
 pub(crate) const CURR_ALPHA_DPS: u32 = 0x011d_8a68;
 pub(crate) const ALPHA_GOING_DOWN: u32 = 0x011d_8a50;
 pub(crate) const LAST_DPS_FADE_TIME: u32 = 0x011d_8a64;
-/// The `"...\InterfaceManager.cpp"` path the scope guard is given.
+/// The path of the `InterfaceManager` source file the scope guard is given.
 pub(crate) const SOURCE_FILE: u32 = 0x0106_ef50;
 /// `"MenuRoot"` and `"Menu3DRoot"`.
 pub(crate) const MENU_ROOT_NAME: u32 = 0x0106_ef34;
 pub(crate) const MENU_3D_ROOT_NAME: u32 = 0x0106_ef40;
 /// `"Cursor"`.
 const CURSOR_NAME: u32 = 0x0106_f010;
-/// `"Data\Menus\globals.xml"`.
+/// `"Data/Menus/globals.xml"`.
 const GLOBALS_XML_PATH: u32 = 0x0106_eff8;
 /// UI Organizer's patch in [`interface_manager_initialize`] (`0070A049`: the new manager stored,
 /// then `UIOLoad`): a seam of `crates/uio`, read only while [`Engine::uio`] is on.
@@ -312,19 +312,19 @@ pub(crate) fn with_scope_guard<R>(
 }
 
 /// `new T` followed by `T::T(...)`: allocates `size` bytes through
-/// `allocator` and runs `construct` on the block, or yields null when the
+/// `allocator` and runs `build` on the block, or yields null when the
 /// allocation fails.
 fn construct_new(
     e: &mut Engine,
     allocator: u32,
     size: u32,
-    construct: impl FnOnce(&mut Engine, Ptr) -> Ptr,
+    build: impl FnOnce(&mut Engine, Ptr) -> Ptr,
 ) -> Ptr {
     let block: Ptr = e.call(allocator, &args![size]).ptr();
     if block.is_null() {
         Ptr::NULL
     } else {
-        construct(e, block)
+        build(e, block)
     }
 }
 
@@ -366,7 +366,7 @@ fn ni_pointer_get(e: &mut Engine, member: u32) -> u32 {
 }
 /// Byte set while the root tiles are deleted.
 const TILE_DELETING: u32 = 0x011d_8909;
-const LIST_AT_011D8B54: u32 = 0x011d_8b54;
+const LIST_AT: u32 = 0x011d_8b54;
 const FLOAT_HOLDER_BACKGROUND: u32 = 0x011d_3174;
 const STRING_HOLDER_A: u32 = 0x011d_475c;
 const STRING_HOLDER_B: u32 = 0x011f_3368;
@@ -386,7 +386,7 @@ const TEXT_HOLDER_CONTROLLER_WAS_SET: u32 = 0x011d_49b4;
 const TEXT_HOLDER_CONTROLLER_WAS_CLEAR: u32 = 0x011d_2760;
 const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
 /// Controls object queries (see each use for the arguments).
-const CONTROLS_QUERY_00A239E0: u32 = 0x00a2_39e0;
+const CONTROLS_QUERY: u32 = 0x00a2_39e0;
 const WEAPON_STATE_OBJECT: u32 = 0x011f_2250;
 const PIPBOY_MARGIN: u32 = 0x0106_f070;
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
@@ -471,9 +471,9 @@ const ONE_DOUBLE: u32 = 0x0101_2070;
 const FADE_STOP_VALUE: u32 = 0x0106_f298;
 const FADE_MINIMUM: u32 = 0x0103_2980;
 /// The setting holders the interface code reads.
-const SETTING_HOLDER_011DB2CC: u32 = 0x011d_b2cc;
-const SETTING_HOLDER_011D8BA0: u32 = 0x011d_8ba0;
-const SETTING_HOLDER_011D8AB0: u32 = 0x011d_8ab0;
+const SETTING_USE_PIPBOY_MODE: u32 = 0x011d_b2cc;
+const SETTING_USE_IMAGE_SPACE_MENU_FX: u32 = 0x011d_8ba0;
+const SETTING_ENABLE_MENU_RENDER_DEBUG_MODE: u32 = 0x011d_8ab0;
 /// The byte that enables the custom viewport rectangle, and that
 /// rectangle (four `float`s, `NiRect` `left right top bottom`, `0 1 1 0` by
 /// default).
@@ -1071,7 +1071,7 @@ pub fn interface_manager_destruct(e: &mut Engine, this: Ptr<InterfaceManager>) {
     typed_call!(
         crate::scene::FAMILY,
         0x0047_0470,
-        crate::scene::containers::list_clear(e, crate::word_as(LIST_AT_011D8B54))
+        crate::scene::containers::list_clear(e, crate::word_as(LIST_AT))
     );
     typed_call!(
         crate::interface::FAMILY,
@@ -1767,8 +1767,8 @@ pub fn interface_manager_idle(e: &mut Engine, this: Ptr<InterfaceManager>) {
         )
         .into_ret()
         .u32();
-        e.call(CONTROLS_QUERY_00A239E0, &args![state.controls, 1u32]);
-        e.call(CONTROLS_QUERY_00A239E0, &args![state.controls, 2u32]);
+        e.call(CONTROLS_QUERY, &args![state.controls, 1u32]);
+        e.call(CONTROLS_QUERY, &args![state.controls, 2u32]);
         idle_cursor_visibility(e, this);
         state.menu_blocks_pointer = idle_pointer_blocked(e, this);
         let rendered_menu = e.get(this, InterfaceManager::pCurrentRenderedMenu);
@@ -2657,9 +2657,7 @@ fn idle_read_mouse(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut Idle
             accumulate_held_time(e, this, state.input_0);
         }
     }
-    let wheel = e
-        .call(CONTROLS_QUERY_00A239E0, &args![state.controls, 3u32])
-        .i32();
+    let wheel = e.call(CONTROLS_QUERY, &args![state.controls, 3u32]).i32();
     e.set(this, InterfaceManager::fMouseWheel, wheel as f32);
 }
 
@@ -6757,7 +6755,9 @@ fn set_repeat_time(e: &mut Engine, this: Ptr<InterfaceManager>, holder: u32) {
     .into_ret()
     .u32();
     let delay = e.mem.f32(delay_ptr) as f64;
-    let time = ((x87_step(delay) + tick as f64).value()) as i64 as u32;
+    let time = crate::pathing::low_word(engine_core::x87::fistp_chop64(
+        (x87_step(delay) + tick as f64).value(),
+    ));
     e.set(this, InterfaceManager::uGamepadRepeatStartTime, time);
 }
 
@@ -7989,12 +7989,8 @@ pub fn fn_007118d0(e: &mut Engine, this: Ptr<InterfaceManager>) {
             .into_ret()
             .i32();
         } else {
-            mouse_x = e
-                .call(CONTROLS_QUERY_00A239E0, &args![controls, 1u32])
-                .i32();
-            mouse_y = e
-                .call(CONTROLS_QUERY_00A239E0, &args![controls, 2u32])
-                .i32();
+            mouse_x = e.call(CONTROLS_QUERY, &args![controls, 1u32]).i32();
+            mouse_y = e.call(CONTROLS_QUERY, &args![controls, 2u32]).i32();
         }
         let mut speed = 1.0f32;
         if mouse_x != 0 || mouse_y != 0 {
@@ -8365,7 +8361,7 @@ pub fn interface_manager_recursive_fade(
                 .into_ret()
                 .f64();
                 let shown = not_below(magnitude, e.global::<f64>(ONE_DOUBLE));
-                tile_set_int(e, tile, 0xfa3, shown as u32);
+                tile_set_int(e, tile, 0xfa3, u32::from(shown));
                 return;
             }
             let opacity = tile_get_float(e, tile, 0xfa9);
@@ -8612,7 +8608,7 @@ fn pick_tile_search(
             let y = e.mem.f32(base + 0x40);
             let y = typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(0.0f32), crate::word_as(y))).into_ret().f32();
             let mut y = typed_call!(crate::draw_f::FAMILY, 0x0040_ebd0, crate::draw_f::helpers::float_min(e, crate::word_as(y), crate::word_as(desktop_height))).into_ret().f32();
-            let setting = typed_call!(crate::game_update::FAMILY, 0x0040_8d60, crate::game_update::readers::setting_byte(e, crate::word_as(SETTING_HOLDER_011DB2CC))).into_ret().u32();
+            let setting = typed_call!(crate::game_update::FAMILY, 0x0040_8d60, crate::game_update::readers::setting_byte(e, crate::word_as(SETTING_USE_PIPBOY_MODE))).into_ret().u32();
             if e.mem.u8(setting) != 0 {
                 if e.get(this, InterfaceManager::bMouseOverRenderedMenu) != 0 {
                     x = e.get(this, InterfaceManager::field_4ac);
@@ -8905,7 +8901,7 @@ fn pick_tile_results(
                         0x0040_8d60,
                         crate::game_update::readers::setting_byte(
                             e,
-                            crate::word_as(SETTING_HOLDER_011DB2CC)
+                            crate::word_as(SETTING_USE_PIPBOY_MODE)
                         )
                     )
                     .into_ret()
@@ -9539,7 +9535,8 @@ pub fn fn_007134d0(e: &mut Engine, this: Ptr<InterfaceManager>, culling: u32, _u
     .into_ret()
     .u32();
     let multithreaded = |e: &mut Engine| e.get(this, InterfaceManager::bClickMultithreaded) != 0;
-    if setting_flag(e, SETTING_HOLDER_011D8BA0) && setting_flag(e, SETTING_HOLDER_011DB2CC) {
+    if setting_flag(e, SETTING_USE_IMAGE_SPACE_MENU_FX) && setting_flag(e, SETTING_USE_PIPBOY_MODE)
+    {
         let scene = typed_call!(
             crate::ai_queries::FAMILY,
             0x007f_a950,
@@ -9686,7 +9683,7 @@ pub fn fn_007134d0(e: &mut Engine, this: Ptr<InterfaceManager>, culling: u32, _u
                 crate::interface::interface_cpp::interface_restore_menu_elements(e)
             );
         }
-        if setting_flag(e, SETTING_HOLDER_011D8AB0) {
+        if setting_flag(e, SETTING_ENABLE_MENU_RENDER_DEBUG_MODE) {
             engine_core::typed_call!(
                 crate::interface::FAMILY,
                 0x0070_2c80,
@@ -9711,7 +9708,8 @@ pub fn fn_007134d0(e: &mut Engine, this: Ptr<InterfaceManager>, culling: u32, _u
                 crate::interface::interface_cpp::interface_restore_menu_elements(e)
             );
         }
-    } else if !setting_flag(e, SETTING_HOLDER_011D8BA0) && !setting_flag(e, SETTING_HOLDER_011DB2CC)
+    } else if !setting_flag(e, SETTING_USE_IMAGE_SPACE_MENU_FX)
+        && !setting_flag(e, SETTING_USE_PIPBOY_MODE)
     {
         // Neither setting: one plain pass.
         if multithreaded(e) {
@@ -9733,7 +9731,7 @@ pub fn fn_007134d0(e: &mut Engine, this: Ptr<InterfaceManager>, culling: u32, _u
             accumulate_menus(e, this, scene, culling);
         }
         finish_menus(e, this, scene, culling);
-    } else if !setting_flag(e, SETTING_HOLDER_011D8BA0) {
+    } else if !setting_flag(e, SETTING_USE_IMAGE_SPACE_MENU_FX) {
         // Only B: the isolated pass, then the rest.
         if multithreaded(e) {
             wait_rendering_stage(e);
@@ -9810,7 +9808,7 @@ pub fn fn_007134d0(e: &mut Engine, this: Ptr<InterfaceManager>, culling: u32, _u
             0x0070_2dd0,
             crate::interface::interface_cpp::interface_restore_menu_elements(e)
         );
-    } else if !setting_flag(e, SETTING_HOLDER_011DB2CC) {
+    } else if !setting_flag(e, SETTING_USE_PIPBOY_MODE) {
         // Only A: elements isolated with both flags; the viewport is
         // reset when the renderer has no target of its own.
         if multithreaded(e) {
@@ -9933,7 +9931,8 @@ fn set_viewport_from_rect(e: &mut Engine) {
     let rect: Vec<f64> = (0..4)
         .map(|i| e.global::<f32>(VIEWPORT_RECT + 4 * i) as f64)
         .collect();
-    let truncate = |value: f64| value.trunc() as i64 as i32;
+    let truncate =
+        |value: f64| crate::pathing::low_word(engine_core::x87::fistp_chop64(value)).cast_signed();
     let x = truncate((x87_step(width as f64) * rect[0]).value());
     let across = truncate(((x87_step(rect[1]) - rect[0]) * width as f64).value());
     let y = truncate((x87_step(height as f64) * rect[3]).value());
@@ -10362,7 +10361,7 @@ fn render_menus_in(e: &mut Engine, this: Ptr<InterfaceManager>) {
                     }
                     typed_call!(crate::interface::FAMILY, 0x0071_4960, crate::interface::operations::interfacemanager_query_worker_object(e, crate::word_as(0xffff_ffffu32)));
                 }
-                let topmost = setting_flag(e, SETTING_HOLDER_011DB2CC)
+                let topmost = setting_flag(e, SETTING_USE_PIPBOY_MODE)
                     && (e.get(this, InterfaceManager::field_4bc) == 2
                         || ((typed_call!(crate::interface::FAMILY, 0x0071_78a0, crate::interface::interface_manager_p2::interface_manager_is_in_pipboy_menu(e)).into_ret().bool()
                             || e.get(this, InterfaceManager::bIsInRenderedMenu) != 0)

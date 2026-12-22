@@ -2,7 +2,7 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 const SET_MOVEMENT_PROCEDURE: u32 = 0x0098_01b0;
-const PROCEDURE_009D5AD0: u32 = 0x009d_5ad0;
+const MOVE_PROCEDURE_CONSTRUCT: u32 = 0x009d_5ad0;
 
 /// A procedure: `size` bytes from `operator new`, then `construct` with the
 /// block and `words` (null when the allocation fails, and the constructor
@@ -56,7 +56,7 @@ pub fn combat_action_move_start_movement_procedure(e: &mut Engine, controller: u
     .into_ret()
     .bool()
     {
-        new_procedure(e, 0x18, PROCEDURE_009D5AD0, &[word])
+        new_procedure(e, 0x18, MOVE_PROCEDURE_CONSTRUCT, &[word])
     } else {
         let block = typed_call!(
             crate::crt::FAMILY,

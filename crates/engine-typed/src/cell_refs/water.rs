@@ -302,7 +302,7 @@ const FORMATTED_PRINT: u32 = 0x0040_6d00;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 /// Returns `this` (used on a `NiPlane` to take the address of its normal).
 const ADDRESS_OF_THIS: u32 = 0x0068_15c0;
-/// `"D:\_Fallout3\Platforms\Common\Code\Fallout Shared\TESWater.cpp"`.
+/// The path of the game's `TESWater` source file.
 const TESWATER_SOURCE_PATH: u32 = 0x0102_301c;
 /// `NiAVObject` virtuals: `NiNode::AttachChild(child, firstAvailable)` at
 /// `+0xdc` (Xbox PDB), `DetachChild` at `+0xe8`, `UpdateWorldData` at
@@ -400,18 +400,18 @@ const MAP_SOURCE_HIGH: u32 = 0x0102_31a0;
 /// The `NiPoint3` `(0, 0, 1)` the wading camera looks up with.
 const UP_VECTOR: u32 = 0x011a_9478;
 
-/// `NiCamera`... `TESWater.cpp` lines the allocation scopes use.
+/// `NiCamera`... `TESWater` lines the allocation scopes use.
 const REFLECTION_SCOPE_LINE_GROUP: u32 = 0xefb;
 const REFLECTION_SCOPE_LINE_WORLD: u32 = 0xfe3;
 const REFLECTION_SCOPE_LINE_SKY: u32 = 0x1054;
 const REFLECTION_SCOPE_LINE_FINISH: u32 = 0x1082;
 /// The 16-bit flag word `fn_004e9ce0` edits.
-const BIT_FLAGS_011F941C: u32 = 0x011f_941c;
+const BIT_FLAGS: u32 = 0x011f_941c;
 
 // ---------------------------------------------------------------------------
 // Callees and globals of the functions from `004eb540` on (fourth session).
 
-/// `TESWater.cpp` lines of the allocation scopes the finish and setup
+/// `TESWater` lines of the allocation scopes the finish and setup
 /// functions open.
 const SCOPE_LINE_FINISH_WORLD: u32 = 0x10b8;
 const SCOPE_LINE_FINISH_SKY: u32 = 0x1114;
@@ -534,7 +534,7 @@ const ZERO_POINT2: u32 = 0x011f_4980;
 const PLANE_TOLERANCE: u32 = 0x0101_3ea4;
 /// A `float` global `004e6580` compares the member at `+0xdc` with (1.0 on
 /// this exe).
-const FLOAT_THRESHOLD_011AD834: u32 = 0x011a_d834;
+const FLOAT_THRESHOLD: u32 = 0x011a_d834;
 /// `0.1` (`double`), `2.0`, `1.0`, `0.0`, `-1.0` and `10.0` (`double`s), the
 /// `float` `10.0`, `-FLT_MAX` and the length limit `1e-6` (`double`).
 const ZERO_POINT_ONE: u32 = 0x0101_ffa0;
@@ -2491,10 +2491,10 @@ fn scroll_and_render_noise(
         (TESWaterForm::fTexScroll2R, direction2, 0x004e_44b0, speed2),
         (TESWaterForm::fTexScroll2G, direction2, 0x004e_4470, speed2),
     ];
-    for (field, direction, trig, speed) in rows {
+    for (field, direction, trig, coefficient) in rows {
         let angle = (x87_step(direction as f64) * to_radians).single();
         let trig_value = crate::call_one_of!(e, trig, (angle); (crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2), (crate::cell_refs::FAMILY, 0x004e_44b0, crate::cell_refs::operations::teswater_query_3)).f32() as f64;
-        let speed_value = speed(e, water_form) as f64;
+        let speed_value = coefficient(e, water_form) as f64;
         let old = e.get(water_form, field);
         let new = ((x87_step(speed_value) * time_step as f64) * trig_value + old as f64).single();
         e.set(water_form, field, new);
@@ -4353,7 +4353,7 @@ pub fn fn_004e6370(
 /// Whether the float at `+0xdc` is at least the global `0x011ad834` and the float at `+0xd8` is at
 /// most `0.1`.
 pub fn fn_004e6580(e: &mut Engine, this: u32) -> bool {
-    let threshold = e.global::<f32>(FLOAT_THRESHOLD_011AD834);
+    let threshold = e.global::<f32>(FLOAT_THRESHOLD);
     let value = e.mem.f32(this + 0xdc);
     #[allow(clippy::neg_cmp_op_on_partial_ord)] // false for NaN, as the x87 test is
     let below = !(threshold <= value);
@@ -7501,13 +7501,13 @@ fn draw_wading_reference(e: &mut Engine, this: Ptr<TESWaterSystem>, camera: u32,
 /// Sets or clears bit `index % 16` of the 16-bit word at `0x011f941c`.
 pub fn fn_004e9ce0(e: &mut Engine, index: u32, enabled: u8) {
     let bit = 1u32 << (index % 16);
-    let flags = e.global::<u16>(BIT_FLAGS_011F941C) as u32;
+    let flags = e.global::<u16>(BIT_FLAGS) as u32;
     let flags = if enabled != 0 {
         flags | bit
     } else {
         flags & !bit
     };
-    e.set_global(BIT_FLAGS_011F941C, flags as u16);
+    e.set_global(BIT_FLAGS, flags as u16);
 }
 
 // Typed from 004e9d40
@@ -8636,7 +8636,7 @@ fn finish_group_interior(
 // ---------------------------------------------------------------------------
 // Helpers of the functions from `004eb540` on (fourth session).
 
-/// Runs `body` between the allocation scope guard of `TESWater.cpp` line
+/// Runs `body` between the allocation scope guard of `TESWater` line
 /// `line` (`00404eb0(scope, 0x1d, 1, file name, line)` and `00404ee0`); the
 /// guard is a four-byte object on the game's stack.
 fn in_allocation_scope(e: &mut Engine, line: u32, body: impl FnOnce(&mut Engine)) {
@@ -9408,7 +9408,7 @@ fn setup_depth_for_reference(
 
 /// The world reflection finish of `UpdatePlaceableWater` (no Xbox PDB name;
 /// the exception-unwinding frame is not translated). Within an allocation
-/// scope of `TESWater.cpp` line `0x10b8`, when `bUseWaterShader` is on and
+/// scope of `TESWater` line `0x10b8`, when `bUseWaterShader` is on and
 /// the world reflection camera exists: clears the clear colour's alpha,
 /// makes the world reflection texture (kind 9) when there is none, stops the
 /// offscreen render of it into render-target mode 7, gives the camera to the

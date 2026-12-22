@@ -102,7 +102,7 @@ pub fn fn_007f7a70(e: &mut Engine, this: Ptr) -> Ptr {
     );
     this
 }
-const PAIR_011F4980: u32 = 0x011f_4980;
+const ZERO_POINT_2: u32 = 0x011f_4980;
 
 /// The game time in milliseconds as a `float` (`FILD qword` of the zero-extended word,
 /// `FSTP dword`).
@@ -134,9 +134,9 @@ pub fn fn_007f78f0(e: &mut Engine, this: Ptr, durations: u32, amplitudes: u32, f
     }
     let start = milliseconds_as_float(e);
     e.mem.set_u32(base + 0x2c, start);
-    let first = e.global::<u32>(PAIR_011F4980);
+    let first = e.global::<u32>(ZERO_POINT_2);
     e.mem.set_u32(base + 0x48, first);
-    let second = e.global::<u32>(PAIR_011F4980 + 4);
+    let second = e.global::<u32>(ZERO_POINT_2 + 4);
     e.mem.set_u32(base + 0x4c, second);
 }
 

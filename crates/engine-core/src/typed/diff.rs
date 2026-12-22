@@ -33,7 +33,7 @@
 //!    shows here, and one whose address is in another family stops here. An address in no named
 //!    family goes by address, as it does in play with that family off: its translation runs
 //!    ([`Report::unnamed`] lists it). That every such call names the right function, and that each of
-//!    those functions has a comparison of its own, `crates/nvinspect/tests/native_tests.rs` checks for
+//!    those functions has a comparison of its own, `crates/nvinspect/tests/repo_hygiene.rs` checks for
 //!    all natives. [`Report::direct_calls`] says how many went direct. This run needs
 //!    debug assertions: under `--release` it is skipped and [`Report::direct_runs`] says 0. Where
 //!    run 2 never asked whether a typed call goes direct, run 3 would be run 2 again and is not made
@@ -562,8 +562,10 @@ impl Diff {
     /// version with `e.call` or `typed_call!`, which is: left out of the typed version's calls, at
     /// every depth. Their own outgoing calls and what they do to memory still compare, but the words
     /// of the listed call can't, since one side has no record of them: a wrong word shows only by
-    /// what it changes. Every translation the run reaches has to call a listed callee plainly; one
-    /// calling it by address leaves a call the typed side lacks. So when a family types a callee some
+    /// what it changes. A run whose translation calls a listed callee by address after all compares its
+    /// calls, so a listing that has gone out of date hides nothing. Every translation one run reaches
+    /// has to call it the same way: one of two calling it by address leaves the typed side's other call
+    /// without a match. So when a family types a callee some
     /// translations reach plainly and others by address, its step moves the plain sites to `e.call`,
     /// and the callee needs no listing: its words compare too.
     ///
@@ -829,11 +831,17 @@ impl Diff {
             }
             _ => {}
         }
+        // A listed callee this run's translation does call by address compares like any other: both
+        // sides have a record of it, and leaving out the typed one would hide it.
+        let logged: HashSet<u32> = translation.calls.iter().map(|c| c.addr).collect();
+        let plain: Vec<u32> = (self.plain_callees.iter().copied())
+            .filter(|addr| !logged.contains(addr))
+            .collect();
         self.compare(
             &translation,
             &typed,
             &self.ignored_calls,
-            &self.plain_callees,
+            &plain,
             case,
             word,
             Branch::ByAddress,
@@ -5221,6 +5229,34 @@ mod tests {
             .run();
         report.assert_same();
         assert_eq!(report.direct_calls, usize::from(cfg!(debug_assertions)));
+    }
+
+    /// A listed callee the translation calls by address after all compares: the same call is the same,
+    /// another word is a difference.
+    #[test]
+    fn translation_calls_plainly_compares_a_call_the_translation_logs() {
+        fn translated(e: &mut Engine) {
+            e.call(CALLEE, &[1]);
+        }
+        fn same(e: &mut Engine) {
+            e.call(CALLEE, &[1]);
+        }
+        fn another_word(e: &mut Engine) {
+            e.call(CALLEE, &[2]);
+        }
+        let run = |typed: (u32, AbiFn)| {
+            Diff::new(typed)
+                .translation(crate::entry!(0x0040_2000, translated()).1)
+                .translation_calls_plainly(&[CALLEE])
+                .control_words(&[OTHER_THREADS])
+                .setup(|e, _| {
+                    e.register(CALLEE, |_, _| Ret::default());
+                    vec![]
+                })
+                .run()
+        };
+        run(crate::entry!(0x0040_2000, same())).assert_same();
+        assert_eq!(run(crate::entry!(0x0040_2000, another_word())).found, 1);
     }
 
     /// `translation_calls_plainly` drops the typed side only: the translation logging the call (it

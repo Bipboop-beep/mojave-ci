@@ -188,7 +188,7 @@ pub(crate) const GLOBAL_DEBUG_SWITCHES: u32 = 0x011d_e4e8; // an object, passed 
 pub(crate) const OBJECT_PROCESS_LISTS: u32 = 0x011e_0e80; // ProcessLists
 pub(crate) const OBJECT_FURNITURE_MANAGER: u32 = 0x011e_043c;
 pub(crate) const OBJECT_ACTOR_LISTS: u32 = 0x011f_6394;
-/// Getters (in `teswater.cpp`) that return the addresses of two global
+/// Getters (in `teswater`) that return the addresses of two global
 /// lists (`011ca13c`, `011ca144`) the destructor removes the reference from.
 pub(crate) const WATER_LIST_A_GETTER: u32 = 0x004e_3260;
 pub(crate) const WATER_LIST_B_GETTER: u32 = 0x004e_c7b0;
@@ -220,7 +220,7 @@ pub(crate) const DETAILED_BASE_FORMAT: u32 = 0x0102_f8f8;
 pub(crate) const DETAILED_WORLD_FORMAT: u32 = 0x0102_f8dc;
 pub(crate) const SAVE_SIZE_FORMAT: u32 = 0x0101_2cb0;
 pub(crate) const SAVE_SIZE_SHORT_FORMAT: u32 = 0x0101_2c78;
-/// `"D:\_Fallout3\Platforms\Common\Code\Fallout Shared\TESObjectREFR.cpp"`
+/// The path of the game's `TESObjectREFR` source file
 /// and the line `GetSaveSize` reports.
 pub(crate) const SOURCE_FILE: u32 = 0x0102_fc20;
 pub(crate) const SOURCE_LINE: u32 = 0x0ad0;
@@ -325,7 +325,7 @@ pub(crate) fn extra_list(e: &mut Engine, refr: u32) -> u32 {
     .u32()
 }
 
-pub(crate) fn dynamic_cast(e: &mut Engine, object: u32, to: u32) -> u32 {
+pub(crate) fn cast_object(e: &mut Engine, object: u32, to: u32) -> u32 {
     typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,
@@ -388,7 +388,7 @@ pub(crate) fn resolve_reference(e: &mut Engine, map: u32, old: u32) -> u32 {
     if new == 0 {
         return 0;
     }
-    dynamic_cast(e, new, TYPE_TES_OBJECT_REFR)
+    cast_object(e, new, TYPE_TES_OBJECT_REFR)
 }
 
 /// The body of `TESObjectREFR::Load` (`0055af90`): `id_slot` is the stack word
@@ -559,7 +559,7 @@ pub(crate) fn load_record(
             )
             .into_ret()
             .u32();
-            let base = dynamic_cast(e, form, TYPE_TES_BOUND_OBJECT);
+            let base = cast_object(e, form, TYPE_TES_BOUND_OBJECT);
             let mut accept = true;
             let current = e.get(data, OBJ_REFR::pObjectReference);
             let loading = global_ptr(e, GLOBAL_LOADING_OBJECT);
@@ -925,23 +925,32 @@ pub(crate) fn move_water_lights(e: &mut Engine, this: u32, source_list: u32, rem
     }
 }
 
+/// The two words of a `double` argument, the low one first.
+pub(crate) fn double_words(value: f64) -> [u32; 2] {
+    let [a, b, c, d, e, f, g, h] = value.to_le_bytes();
+    [
+        u32::from_le_bytes([a, b, c, d]),
+        u32::from_le_bytes([e, f, g, h]),
+    ]
+}
+
 /// Whether a `float` coordinate is finite and not a NaN, by the CRT's
 /// `_finite` (`00ec7595`) and `_isnan` (`00ec75b1`), which take a `double`.
 pub(crate) fn is_not_finite(e: &mut Engine, bits: u32) -> bool {
-    let value = (f32::from_bits(bits) as f64).to_bits();
+    let [low, high] = double_words(f64::from(f32::from_bits(bits)));
     typed_call!(
         crate::crt::FAMILY,
         0x00ec_7595,
-        crate::crt::math::finite(e, value as u32, (value >> 32) as u32)
+        crate::crt::math::finite(e, low, high)
     ) == 0
 }
 
 pub(crate) fn is_nan_float(e: &mut Engine, bits: u32) -> bool {
-    let value = (f32::from_bits(bits) as f64).to_bits();
+    let [low, high] = double_words(f64::from(f32::from_bits(bits)));
     typed_call!(
         crate::crt::FAMILY,
         0x00ec_75b1,
-        crate::crt::math::isnan(e, value as u32, (value >> 32) as u32)
+        crate::crt::math::isnan(e, low, high)
     ) != 0
 }
 
@@ -2240,7 +2249,7 @@ pub fn fn_0055b9c0(e: &mut Engine, this: Ptr<TESObjectREFR>, map: Ptr) {
     if old == 0 {
         return;
     }
-    let target = dynamic_cast(e, old, TYPE_TES_OBJECT_REFR);
+    let target = cast_object(e, old, TYPE_TES_OBJECT_REFR);
     if target == 0 {
         return;
     }
@@ -2365,7 +2374,7 @@ pub fn fn_0055b9c0(e: &mut Engine, this: Ptr<TESObjectREFR>, map: Ptr) {
         if old_ref != 0 {
             let new = lookup_new_reference(e, map, old_ref);
             if new != 0 {
-                let resolved = dynamic_cast(e, new, TYPE_TES_OBJECT_REFR);
+                let resolved = cast_object(e, new, TYPE_TES_OBJECT_REFR);
                 if resolved != 0 {
                     let target_extra = extra_list(e, target);
                     typed_call!(
@@ -2733,7 +2742,7 @@ pub fn tes_object_refr_create_duplicate_form(
     )
     .into_ret()
     .u32();
-    let duplicate = dynamic_cast(e, duplicate, TYPE_TES_OBJECT_REFR);
+    let duplicate = cast_object(e, duplicate, TYPE_TES_OBJECT_REFR);
     for extra in held {
         if extra != 0 {
             let list = extra_list(e, me);
@@ -2767,7 +2776,7 @@ pub fn tes_object_refr_create_duplicate_form(
 pub fn tes_object_refr_copy(e: &mut Engine, this: Ptr<TESObjectREFR>, source: Ptr) {
     let me = this.addr();
     let data = this.at(TESObjectREFR::data);
-    let other = dynamic_cast(e, source.addr(), TYPE_TES_OBJECT_REFR);
+    let other = cast_object(e, source.addr(), TYPE_TES_OBJECT_REFR);
     if other == 0 {
         return;
     }
@@ -2820,7 +2829,7 @@ pub fn tes_object_refr_copy(e: &mut Engine, this: Ptr<TESObjectREFR>, source: Pt
         crate::cell_refs::refr_animation::set_ref_persists(
             e,
             crate::word_as(this),
-            crate::word_as(persists as u32)
+            crate::word_as(u32::from(persists))
         ); words this, u32::from(persists)
     );
     typed_call!(
@@ -4820,7 +4829,7 @@ pub fn fn_0055e250(e: &mut Engine, this: Ptr<TESObjectREFR>, form: Ptr) -> bool 
         let cell = save_parent_cell(e, this);
         return e.vcall(cell, 0x3c, &args![form]).bool();
     }
-    let child = dynamic_cast(e, form.addr(), TYPE_TES_CHILD_CELL);
+    let child = cast_object(e, form.addr(), TYPE_TES_CHILD_CELL);
     let their_cell = e.vcall(child, 0, &args![]).u32();
     let my_cell = save_parent_cell(e, this);
     if their_cell != my_cell {
@@ -4836,7 +4845,7 @@ pub fn fn_0055e250(e: &mut Engine, this: Ptr<TESObjectREFR>, form: Ptr) -> bool 
     .u32();
     match kind {
         0x3a..=0x40 | 0x69 => {
-            let as_reference = dynamic_cast(e, form.addr(), TYPE_TES_OBJECT_REFR);
+            let as_reference = cast_object(e, form.addr(), TYPE_TES_OBJECT_REFR);
             if !typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0056_53d0,

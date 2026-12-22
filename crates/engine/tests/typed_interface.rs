@@ -1603,7 +1603,6 @@ fn fn_00703fe0_diff() {
 
 #[test]
 fn interface_close_message_menu_diff() {
-    const MENU_BYTE: u32 = 0x0070_7b50;
     const REMOVE_ENTRY: u32 = 0x006b_f8f0;
     const STRING_PROXY: u32 = 0x0044_a7b0;
     const STRING_TIDY: u32 = 0x0044_a730;
@@ -1619,7 +1618,6 @@ fn interface_close_message_menu_diff() {
         &[0, 1, 2],
         put_message_entries,
     )
-    .translation_calls_plainly(&[MENU_BYTE])
     .goes_by_address(&[
         SEARCH_ELEMENT,
         STRING_DESTRUCTOR,

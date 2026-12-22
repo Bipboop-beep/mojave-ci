@@ -9,7 +9,7 @@ const EIGHT_HUNDRED: u32 = 0x0102_2454;
 /// `300.0` (`float`).
 const THREE_HUNDRED: u32 = 0x0101_3dc0;
 /// The point at `011f426c` the stored point is compared with.
-const POINT_011F426C: u32 = 0x011f_426c;
+const ZERO_POINT: u32 = 0x011f_426c;
 /// The actor's virtual slot (byte offset) that returns the address of its
 /// position.
 const SLOT_POSITION: u32 = 0x1f4;
@@ -173,7 +173,7 @@ pub fn search_package_calculate_location_to_examine(
             crate::cell_refs::multiboundmarkerdata::multi_bound_marker_data_extents_equal(
                 e,
                 crate::word_as(search_point),
-                crate::word_as(POINT_011F426C)
+                crate::word_as(ZERO_POINT)
             )
         )
         .into_ret()

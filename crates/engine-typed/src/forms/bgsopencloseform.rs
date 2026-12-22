@@ -12,12 +12,12 @@ const SET_ACTION: u32 = 0x0057_2d50;
 const CLEAR_ACTION: u32 = 0x0057_2db0;
 const CAST_SOURCE_TYPE: u32 = 0x0118_6a3c;
 const CAST_TARGET_TYPE: u32 = 0x0118_6530;
-const SETTING_011C4C64: u32 = 0x011c_4c64;
-const SETTING_011D7188: u32 = 0x011d_7188;
+const SETTING_ANIMATE_DOOR_PHYSICS: u32 = 0x011c_4c64;
+const SETTING_CUT_DOORS: u32 = 0x011d_7188;
 /// The player pointer.
 const PLAYER: u32 = 0x011d_ea3c;
-const QUEUE_0087B540: u32 = 0x0087_b540;
-const QUEUE_0087B580: u32 = 0x0087_b580;
+const QUEUE_TAG_1B: u32 = 0x0087_b540;
+const QUEUE_TAG_1C: u32 = 0x0087_b580;
 const GET_SOUND_HANDLE_BY_NUMERIC_ID: u32 = 0x00ad_73b0;
 const SOUND_SET_POSITION: u32 = 0x00ad_8b60;
 /// `Script::SetActionFlag` (`005ac750`, `cdecl`: reference, list, flag).
@@ -380,7 +380,7 @@ pub fn bgs_open_close_form_handle_activate(
                 )
             );
         }
-        if !setting_on(e, SETTING_011C4C64)
+        if !setting_on(e, SETTING_ANIMATE_DOOR_PHYSICS)
             && activator != 0
             && e.vcall(activator, 0x100, &[]).bool()
             && activator != e.mem.u32(PLAYER)
@@ -695,7 +695,7 @@ pub fn fn_0047ac70(e: &mut Engine, reference: u32, sequence: u32) {
             );
         }
     }
-    if setting_on(e, SETTING_011D7188) && base_form_type(e, reference) == DOOR_FORM_TYPE {
+    if setting_on(e, SETTING_CUT_DOORS) && base_form_type(e, reference) == DOOR_FORM_TYPE {
         if engine_core::typed_call!(
             crate::ai::FAMILY,
             0x008c_7aa0,
@@ -706,11 +706,7 @@ pub fn fn_0047ac70(e: &mut Engine, reference: u32, sequence: u32) {
                 0x0045_37b0,
                 crate::ai::actor_update::current_object(e)
             );
-            let target = if opened {
-                QUEUE_0087B540
-            } else {
-                QUEUE_0087B580
-            };
+            let target = if opened { QUEUE_TAG_1B } else { QUEUE_TAG_1C };
             e.call(target, &args![queue, reference]);
         } else {
             let manager = engine_core::typed_call!(
@@ -961,7 +957,7 @@ pub fn bgs_open_close_form_set_open_state(
         );
     }
     if immediate != 0
-        && setting_on(e, SETTING_011D7188)
+        && setting_on(e, SETTING_CUT_DOORS)
         && base_form_type(e, reference) == DOOR_FORM_TYPE
         && reference_3d(e, reference) != 0
         && typed_call!(

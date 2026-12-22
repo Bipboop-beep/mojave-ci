@@ -35,7 +35,7 @@ const MAGIC_PROJECTILE_VTABLE_18: u32 = 0x0107_b388;
 /// `0096d490`, the time in `ST0`), `AddReference` (`0096d450`, five words)
 /// and `RemoveReference` (`0096d470`, two words).
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-const GAME_011C3F2C: u32 = 0x011c_3f2c;
+const GAME: u32 = 0x011c_3f2c;
 const FADER_MANAGER: u32 = 0x011d_8804;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const LONGEST_STEP: u32 = 0x0102_90d0;
@@ -56,7 +56,7 @@ const FOG_PROJECTILE_CONSTRUCT: u32 = 0x0081_9360;
 const DUMMY_OBJECT_REFERENCE: u32 = 0x011d_c774;
 const MARKER_ERROR_NIF: u32 = 0x0107_b6b4;
 const PLAYER: u32 = 0x011d_ea3c;
-const CONTROLLER_FILTER_0070C440: u32 = 0x0070_c440;
+const CONTROLLER_FILTER: u32 = 0x0070_c440;
 
 /// Copies three words.
 fn copy_point(e: &mut Engine, to: u32, from: u32) {
@@ -338,7 +338,7 @@ pub fn magic_projectile_get_dummy_object_reference(e: &mut Engine) -> u32 {
         };
         e.vcall(ammo.wrapping_add(0x3c), 0x18, &args![MARKER_ERROR_NIF]);
         e.mem.set_u32(DUMMY_OBJECT_REFERENCE, ammo);
-        let handler = e.mem.u32(GAME_011C3F2C);
+        let handler = e.mem.u32(GAME);
         let dummy = e.mem.u32(DUMMY_OBJECT_REFERENCE);
         typed_call!(
             crate::forms::FAMILY,
@@ -601,7 +601,7 @@ pub fn magic_projectile_check_shot_behind_wall(e: &mut Engine, this: Ptr<MagicPr
         );
         let filter = if e.mem.u32(local(0x110)) != 0 {
             let controller = e.mem.u32(local(0x110));
-            e.call(CONTROLLER_FILTER_0070C440, &args![controller, local(0x118)])
+            e.call(CONTROLLER_FILTER, &args![controller, local(0x118)])
                 .u32()
         } else {
             let player = e.mem.u32(PLAYER);

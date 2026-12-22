@@ -5,13 +5,13 @@ use engine_core::x87::x87_step;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// The `double` 0.0 at `01012060` the comparisons test against.
-const ZERO_01012060: u32 = 0x0101_2060;
+const ZERO: u32 = 0x0101_2060;
 /// The writable `float` at `011c84f8` that `005081d0` and `00508240` scale their argument by.
-const SCALE_011C84F8: u32 = 0x011c_84f8;
+const SCALE: u32 = 0x011c_84f8;
 /// The `double` at `01026998` (0.33f widened) `005082b0` compares its factor with.
-const FACTOR_FLOOR_01026998: u32 = 0x0102_6998;
+const FACTOR_FLOOR: u32 = 0x0102_6998;
 /// The `float` at `01026994` (0.33) `005082b0` raises its factor to.
-const FACTOR_RAISED_01026994: u32 = 0x0102_6994;
+const FACTOR_RAISED: u32 = 0x0102_6994;
 
 /// The parity flag after `TEST AH, mask` (set when the masked byte has an
 /// even number of 1 bits), which `JP` / `JNP` test.
@@ -23,14 +23,7 @@ fn parity_even(status: u8, mask: u8) -> bool {
 /// (`OR 0xc00`): out of range and NaN give the integer indefinite
 /// `0x8000_0000_0000_0000`, whose low word is 0.
 fn fistp_truncate_low(value: f64) -> u32 {
-    let converted = if value.is_finite()
-        && (-9_223_372_036_854_775_808.0..9_223_372_036_854_775_808.0).contains(&value)
-    {
-        value.trunc() as i64
-    } else {
-        i64::MIN
-    };
-    converted as u32
+    crate::pathing::low_word(engine_core::x87::fistp_chop64(value))
 }
 
 // Typed from 00507e30
@@ -267,12 +260,12 @@ fn clamp_unit(e: &mut Engine, field: u32) {
 /// `004e44b0((rate * (span * scale)) as f32) * gate`, rounded to `float`.
 fn scaled_factor(e: &mut Engine, this: Ptr, span: f32, gate_fn: u32, rate_fn: u32) -> f32 {
     let gate = e.call(gate_fn, &args![this]).f64();
-    let zero = e.global::<f64>(ZERO_01012060);
+    let zero = e.global::<f64>(ZERO);
     if fcom(gate, zero) & 0x41 != 0 {
         return 1.0;
     }
     let gate = e.call(gate_fn, &args![this]).f64();
-    let scaled = (x87_step(f64::from(span)) * f64::from(e.global::<f32>(SCALE_011C84F8))).value();
+    let scaled = (x87_step(f64::from(span)) * f64::from(e.global::<f32>(SCALE))).value();
     let rate = e.call(rate_fn, &args![this]).f64();
     let argument = (x87_step(rate) * scaled).single();
     let result = typed_call!(
@@ -313,7 +306,7 @@ pub fn fn_005082b0(
     upper: f32,
     lower: f32,
 ) -> f32 {
-    let zero = e.global::<f64>(ZERO_01012060);
+    let zero = e.global::<f64>(ZERO);
     let mut value = x87_quiet(value);
     let mut active = active;
     if active {
@@ -342,11 +335,8 @@ pub fn fn_005082b0(
                 .f64();
                 factor = (x87_step(curve) * inverse).single();
             }
-            if !parity_even(
-                fcom(f64::from(factor), e.global::<f64>(FACTOR_FLOOR_01026998)),
-                0x05,
-            ) {
-                factor = x87_quiet(e.global::<f32>(FACTOR_RAISED_01026994));
+            if !parity_even(fcom(f64::from(factor), e.global::<f64>(FACTOR_FLOOR)), 0x05) {
+                factor = x87_quiet(e.global::<f32>(FACTOR_RAISED));
             }
             let ticks = typed_call!(
                 crate::shader::FAMILY,

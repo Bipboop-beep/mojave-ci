@@ -115,7 +115,7 @@ const TARGET_CONSTRUCT: u32 = 0x0067_ff70;
 /// `thiscall`; `00670b30` (`RET 4`) deletes a location when given 1.
 const LOCATION_CONSTRUCT: u32 = 0x0067_f030;
 
-/// `dynamic_cast` of `other` to `TESUseWeaponPackageData`.
+/// The checked cast of `other` to `TESUseWeaponPackageData`.
 fn cast_use_weapon(e: &mut Engine, other: Ptr) -> u32 {
     typed_call!(
         crate::crt::FAMILY,

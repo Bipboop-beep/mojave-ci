@@ -202,7 +202,7 @@ const CAMERA_PATH_MANAGER: u32 = 0x011c_a700;
 /// The `TESDataHandler` singleton (pointer variable), which some functions
 /// read instead of using their own `this`.
 const DATA_HANDLER_SINGLETON: u32 = 0x011c_3f2c;
-/// `"D:\_Fallout3\Platforms\Common\Code\Fallout Shared\TESDataHandler.cpp"`.
+/// The path of the game's `TESDataHandler` source file.
 const SOURCE_FILE: u32 = 0x0101_86b8;
 
 /// `_stricmp(a, b)` (cdecl wrapper).
@@ -235,7 +235,7 @@ const BAD_FORMS_FLAG: u32 = 0x011c_54b9;
 const MASTER_WARNING_TEXT: u32 = 0x011c_4024;
 const MASTER_SUMMARY_TEXT: u32 = 0x011c_4048;
 /// The object whose `00867890` runs between two of the form lists.
-const OBJECT_011DE7B8: u32 = 0x011d_e7b8;
+const CALENDAR: u32 = 0x011d_e7b8;
 /// `"Data\\%s*.bsa"` and `"DATA\\%s"`.
 const BSA_SEARCH_FORMAT: u32 = 0x0101_8834;
 const BSA_PATH_FORMAT: u32 = 0x0101_882c;
@@ -881,7 +881,7 @@ pub fn fn_00463070(e: &mut Engine, this: Ptr<TESDataHandler>, flag: u8) -> bool 
     typed_call!(
         crate::save::FAMILY,
         0x0086_7890,
-        crate::save::run_00867510::fn_00867890(e, crate::word_as(OBJECT_011DE7B8))
+        crate::save::run_00867510::fn_00867890(e, crate::word_as(CALENDAR))
     );
     let list = list_of(e, this, 0x0046_12e0);
     call_slot_88(e, list, NullItem::Stop);

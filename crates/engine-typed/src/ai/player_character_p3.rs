@@ -425,7 +425,7 @@ const MAGIC_CASTER_OFFSET: u32 = 0x88;
 /// Offset of the `MagicTarget` base.
 const MAGIC_TARGET_OFFSET: u32 = 0x94;
 
-/// The process object of the player (`this->pCurrentProcess`).
+/// The process object of the player (`pCurrentProcess`).
 fn process(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
     e.get(this, PlayerCharacter::pCurrentProcess).addr()
 }
@@ -437,7 +437,7 @@ fn process_slot(e: &mut Engine, this: Ptr<PlayerCharacter>, slot: u32, args: &[u
 }
 
 /// `__RTDynamicCast(object, 0, TESForm type, target, 0)`.
-fn dynamic_cast_form(e: &mut Engine, object: u32, target: u32) -> u32 {
+fn cast_form(e: &mut Engine, object: u32, target: u32) -> u32 {
     typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,
@@ -1293,7 +1293,7 @@ pub fn fn_0095d850(
                 crate::interface::interface_cpp::interface_is_in_menu_mode(e)
             )
             || {
-                let object = e.global::<u32>(POINTER_011DDF38);
+                let object = e.global::<u32>(SAVE_LOAD_GAME);
                 typed_call!(
                     crate::extra_data::FAMILY,
                     0x0042_ce10,
@@ -1433,7 +1433,7 @@ pub fn fn_0095d850(
     let skip = typed_call!(
         crate::game_update::FAMILY,
         0x0052_5430,
-        crate::game_update::readers::word_8_set(e, crate::word_as(OBJECT_011F2250))
+        crate::game_update::readers::word_8_set(e, crate::word_as(VATS_OBJECT))
     )
     .into_ret()
     .bool();
@@ -1520,7 +1520,10 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
     let enabled = typed_call!(
         crate::game_update::FAMILY,
         0x0040_8d60,
-        crate::game_update::readers::setting_byte(e, crate::word_as(SETTING_011E097C))
+        crate::game_update::readers::setting_byte(
+            e,
+            crate::word_as(SETTING_IRON_SIGHTS_ZOOM_ENABLE)
+        )
     )
     .into_ret()
     .u32();
@@ -1533,11 +1536,11 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
     } else {
         0
     };
-    let default_world = setting_float(e, SETTING_0120315C);
-    let default_first_person = setting_float(e, SETTING_01203168);
-    let default_second = setting_float(e, SETTING_01203174);
-    let mut zoom = setting_float(e, SETTING_011E0970);
-    let divisor = setting_float(e, SETTING_011CE870);
+    let default_world = setting_float(e, SETTING_WORLD_FOV);
+    let default_first_person = setting_float(e, SETTING_FIRST_PERSON_FOV);
+    let default_second = setting_float(e, SETTING_SECOND_FOV);
+    let mut zoom = setting_float(e, SETTING_IRON_SIGHTS_ZOOM_DEFAULT);
+    let divisor = setting_float(e, SETTING_IRON_SIGHTS_FOV_TIME_CHANGE);
     // A local the game initializes to 1.0 is never read.
     let camera = typed_call!(
         crate::game_update::FAMILY,
@@ -1556,11 +1559,7 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
     typed_call!(
         crate::scene::FAMILY,
         0x0071_2e60,
-        crate::scene::frame::set_viewport(
-            e,
-            crate::word_as(target),
-            crate::word_as(SOURCE_011AD840)
-        )
+        crate::scene::frame::set_viewport(e, crate::word_as(target), crate::word_as(VIEWPORT))
     );
 
     if held_object != 0 && process_slot(e, this, 0x454, &args![]) as u8 != 0 {
@@ -1633,7 +1632,7 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
         return;
     }
 
-    if e.mem.u8(FLAG_011E07B8) != 0 && e.mem.u8(FOV_MOVING_FLAG) != 0 {
+    if e.mem.u8(VANITY_ACTIVE) != 0 && e.mem.u8(FOV_MOVING_FLAG) != 0 {
         let camera = typed_call!(
             crate::game_update::FAMILY,
             0x0045_c670,
@@ -1695,13 +1694,9 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
             .i32()
                 == 0x11;
         let camera_state_4 = (state_is_9 || state_is_x11)
-            && typed_call!(
-                leaf::FAMILY,
-                0x0044_ddc0,
-                leaf::word_at_8(e, OBJECT_011F2250)
-            )
-            .into_ret()
-            .i32()
+            && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_OBJECT))
+                .into_ret()
+                .i32()
                 == 4;
         if !(state_is_9 || state_is_x11) || camera_state_4 {
             world_target = zoom;
@@ -1711,23 +1706,15 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
         }
     }
 
-    let camera_mode = typed_call!(
-        leaf::FAMILY,
-        0x0044_ddc0,
-        leaf::word_at_8(e, OBJECT_011F2250)
-    )
-    .into_ret()
-    .i32();
-    let object_21cc = e.global::<u32>(POINTER_011F21CC);
+    let camera_mode = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_OBJECT))
+        .into_ret()
+        .i32();
+    let object_21cc = e.global::<u32>(VATS_TARGET);
     let spring_case = (camera_mode == 2
         || (camera_mode != 2
-            && typed_call!(
-                leaf::FAMILY,
-                0x0044_ddc0,
-                leaf::word_at_8(e, OBJECT_011F2250)
-            )
-            .into_ret()
-            .i32()
+            && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_OBJECT))
+                .into_ret()
+                .i32()
                 == 3))
         && object_21cc != 0
         && e.mem.u8(this.addr() + PlayerCharacter::bWant3rdPerson.off)
@@ -1737,7 +1724,7 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
         let node = e.vcall(object_21cc, 0x1d0, &args![]).u32();
         let node_data = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, node));
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node_data));
-        let owner = e.global::<u32>(POINTER_011E07D0);
+        let owner = e.global::<u32>(CAMERA_FIRST_PERSON);
         let anchor = typed_call!(
             crate::draw::FAMILY,
             0x0045_bb80,
@@ -1776,21 +1763,21 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
             0x0045_0410,
             crate::cell_refs::methods::tes_query_setting_value_address_float(
                 e,
-                crate::word_as(SETTING_011E0B84)
+                crate::word_as(SETTING_DLG_FOCUS)
             )
         )
         .into_ret()
         .f32();
         let phase = ((x87_step(multiplier as f64) * node_scale as f64) / length as f64).single();
-        let near = setting_float(e, SETTING_011CE5A0);
-        let far = setting_float(e, SETTING_011CE344);
+        let near = setting_float(e, SETTING_VATS_TARGET_FOV_MULT_FAR);
+        let far = setting_float(e, SETTING_VATS_TARGET_FOV_MULT_NEAR);
         let spread = (near as f64 - far as f64) as f32;
-        let range = setting_float(e, SETTING_011CFE2C);
+        let range = setting_float(e, SETTING_VATS_TARGET_FOV_MULT_FAR_DIST);
         let mut ratio = (length as f64 / range as f64) as f32;
         if ratio as f64 > e.global::<f64>(DOUBLE_ONE) {
             ratio = 1.0;
         }
-        let base = setting_float(e, SETTING_011CE344);
+        let base = setting_float(e, SETTING_VATS_TARGET_FOV_MULT_NEAR);
         let blend = (x87_step(spread as f64) * ratio as f64 + base as f64).single();
         let wave = typed_call!(
             crate::dispatch::FAMILY,
@@ -1800,12 +1787,12 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
         .into_ret()
         .f32();
         world_target = (wave as f64 * blend as f64) as f32;
-        let floor = setting_float(e, SETTING_011CEA44);
+        let floor = setting_float(e, SETTING_VATS_TARGET_FOV_MIN_FOV);
         if floor > world_target {
             world_target = floor;
         }
         first_person_target = world_target;
-        let ceiling = setting_float(e, SETTING_01203150);
+        let ceiling = setting_float(e, FOV_SETTING);
         if ceiling <= first_person_target {
             first_person_target = ceiling;
         }
@@ -1840,28 +1827,20 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
         }
         let first_object = e.mem.u32(FIRST_STATE_OBJECT_SLOT);
         let second_object = e.mem.u32(SECOND_STATE_OBJECT_SLOT);
-        if e.mem.u32(LAST_OBJECT_011E0D4C) != object_21cc {
-            let mut rate: f32 = e.global(DEFAULT_VALUE_01016264);
-            if typed_call!(
-                leaf::FAMILY,
-                0x0044_ddc0,
-                leaf::word_at_8(e, OBJECT_011F2250)
-            )
-            .into_ret()
-            .i32()
+        if e.mem.u32(LAST_VATS_TARGET) != object_21cc {
+            let mut rate: f32 = e.global(DEFAULT_VALUE);
+            if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_OBJECT))
+                .into_ret()
+                .i32()
                 == 1
             {
-                rate = setting_float(e, SETTING_011D48DC);
-            } else if typed_call!(
-                leaf::FAMILY,
-                0x0044_ddc0,
-                leaf::word_at_8(e, OBJECT_011F2250)
-            )
-            .into_ret()
-            .i32()
+                rate = setting_float(e, SETTING_VATS_TARGET_SELECT_CAM_PAN_TIME);
+            } else if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_OBJECT))
+                .into_ret()
+                .i32()
                 == 2
             {
-                rate = setting_float(e, SETTING_011D4A2C);
+                rate = setting_float(e, SETTING_VATS_CAM_ZOOM_IN_TIME);
             }
             let world = e.get(this, PlayerCharacter::fWorldFOV);
             typed_call!(
@@ -1887,12 +1866,12 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
                     crate::word_as(rate)
                 )
             );
-            e.mem.set_u32(LAST_OBJECT_011E0D4C, object_21cc);
+            e.mem.set_u32(LAST_VATS_TARGET, object_21cc);
         }
         let time = typed_call!(
             crate::scripts::FAMILY,
             0x0084_d030,
-            crate::scripts::run::float_at_c(e, crate::word_as(OBJECT_011F6394))
+            crate::scripts::run::float_at_c(e, crate::word_as(FRAME_TIMER))
         )
         .into_ret()
         .f32();
@@ -1908,7 +1887,7 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
         let time = typed_call!(
             crate::scripts::FAMILY,
             0x0084_d030,
-            crate::scripts::run::float_at_c(e, crate::word_as(OBJECT_011F6394))
+            crate::scripts::run::float_at_c(e, crate::word_as(FRAME_TIMER))
         )
         .into_ret()
         .f32();
@@ -1962,23 +1941,19 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
         return;
     }
 
-    if typed_call!(
-        leaf::FAMILY,
-        0x0044_ddc0,
-        leaf::word_at_8(e, OBJECT_011F2250)
-    )
-    .into_ret()
-    .i32()
+    if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_OBJECT))
+        .into_ret()
+        .i32()
         == 4
     {
-        e.mem.set_u32(LAST_OBJECT_011E0D4C, 0);
+        e.mem.set_u32(LAST_VATS_TARGET, 0);
         e.set(this, PlayerCharacter::fWorldFOV, world_target);
         e.set(this, PlayerCharacter::f1stPersonFOV, first_person_target);
         e.mem.set_u8(FOV_MOVING_FLAG, 1);
         return;
     }
 
-    e.mem.set_u32(LAST_OBJECT_011E0D4C, 0);
+    e.mem.set_u32(LAST_VATS_TARGET, 0);
     let world = e.get(this, PlayerCharacter::fWorldFOV);
     e.set(
         this,
@@ -2006,7 +1981,7 @@ fn show_message_box(e: &mut Engine, text: u32, buttons: &[u32]) {
     words.extend(args![0.0f32, 0.0f32]);
     words.extend_from_slice(buttons);
     words.push(0);
-    e.call(FUNCTION_00703E80, &words);
+    e.call(SHOW_MESSAGE_BOX, &words);
 }
 
 /// The failure message of [`fn_0095e6f0`]: setting `0011d38b8` is the only
@@ -2015,7 +1990,7 @@ fn show_skill_failure_message(e: &mut Engine, message_setting: u32) {
     let button = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3df0,
-        crate::game_update::readers::setting_string(e, crate::word_as(SETTING_011D38B8))
+        crate::game_update::readers::setting_string(e, crate::word_as(SETTING_OK))
     )
     .into_ret()
     .u32();
@@ -2039,12 +2014,12 @@ pub fn fn_0095e6f0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32) {
     let held = e.vcall(process, 0x148, &args![]).u32();
     let weapon = if held != 0 {
         let object = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, held));
-        dynamic_cast_form(e, object, TYPE_EQUIPPABLE)
+        cast_form(e, object, TYPE_EQUIPPABLE)
     } else {
         0
     };
     if weapon == 0 {
-        show_skill_failure_message(e, SETTING_011D2748);
+        show_skill_failure_message(e, SETTING_POISON_NO_WEAPON_MESSAGE);
         return;
     }
     if typed_call!(
@@ -2064,7 +2039,7 @@ pub fn fn_0095e6f0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32) {
         .i32()
             != 0x26
     {
-        show_skill_failure_message(e, SETTING_011D2748);
+        show_skill_failure_message(e, SETTING_POISON_NO_WEAPON_MESSAGE);
         return;
     }
     if typed_call!(
@@ -2076,14 +2051,17 @@ pub fn fn_0095e6f0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32) {
     .u32()
         != 0
     {
-        show_skill_failure_message(e, SETTING_011D2814);
+        show_skill_failure_message(e, SETTING_POISON_ALREADY_POISONED_MESSAGE);
         return;
     }
     e.set(this, PlayerCharacter::pPendingPoison, Ptr::new(item));
     let name = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3df0,
-        crate::game_update::readers::setting_string(e, crate::word_as(SETTING_011D4E94))
+        crate::game_update::readers::setting_string(
+            e,
+            crate::word_as(SETTING_POISON_CONFIRM_MESSAGE)
+        )
     )
     .into_ret()
     .u32();
@@ -2095,18 +2073,21 @@ pub fn fn_0095e6f0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32) {
     .into_ret()
     .u32();
     e.with_stack(0x110, |e, buffer| {
-        e.call(SPRINTF, &args![buffer, FORMAT_0108B3B4, name, weapon_name]);
+        e.call(
+            SPRINTF,
+            &args![buffer, POISON_QUESTION_FORMAT, name, weapon_name],
+        );
         let first = typed_call!(
             crate::game_update::FAMILY,
             0x0040_3df0,
-            crate::game_update::readers::setting_string(e, crate::word_as(SETTING_011D3684))
+            crate::game_update::readers::setting_string(e, crate::word_as(SETTING_NO))
         )
         .into_ret()
         .u32();
         let second = typed_call!(
             crate::game_update::FAMILY,
             0x0040_3df0,
-            crate::game_update::readers::setting_string(e, crate::word_as(SETTING_011D34F8))
+            crate::game_update::readers::setting_string(e, crate::word_as(SETTING_YES))
         )
         .into_ret()
         .u32();
@@ -2145,7 +2126,7 @@ pub fn player_character_remove_queued_enchantment(
     {
         return;
     }
-    let cast = dynamic_cast_form(e, form.addr(), TYPE_MAGIC_ITEM);
+    let cast = cast_form(e, form.addr(), TYPE_MAGIC_ITEM);
     let field = if cast != 0 {
         typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, cast))
     } else {
@@ -2225,7 +2206,7 @@ pub fn player_character_cast_queued_enchantments(e: &mut Engine, this: Ptr<Playe
         if e.mem.u32(slot) != 0 {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let form = e.mem.u32(slot);
-            let cast = dynamic_cast_form(e, form, TYPE_MAGIC_ITEM);
+            let cast = cast_form(e, form, TYPE_MAGIC_ITEM);
             let field = if cast != 0 {
                 typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, cast))
             } else {
@@ -2335,7 +2316,10 @@ fn create_mouse_spring_in_frame(
     let option = typed_call!(
         crate::game_update::FAMILY,
         0x0040_8d60,
-        crate::game_update::readers::setting_byte(e, crate::word_as(SETTING_011E0B1C))
+        crate::game_update::readers::setting_byte(
+            e,
+            crate::word_as(SETTING_ALLOW_HAVOK_GRAB_THE_LIVING)
+        )
     )
     .into_ret()
     .u32();
@@ -2486,7 +2470,7 @@ fn create_mouse_spring_in_frame(
     .into_ret()
     .u32();
     let mut hit_object = 0u32;
-    let flags_object = |e: &Engine| e.global::<u32>(POINTER_011DDF38);
+    let flags_object = |e: &Engine| e.global::<u32>(SAVE_LOAD_GAME);
 
     if e.get(this, PlayerCharacter::eGrabType) == 1 && held != 0 {
         let flags = flags_object(e);
@@ -2781,7 +2765,7 @@ fn create_mouse_spring_in_frame(
                     e,
                     crate::word_as(transform),
                     crate::word_as(f.at(0xffff_fe04)),
-                    crate::word_as(UP_VECTOR_011A9484)
+                    crate::word_as(UP_VECTOR)
                 )
             )
             .addr();
@@ -2885,7 +2869,7 @@ fn create_mouse_spring_in_frame(
     }
 
     if e.get(this, PlayerCharacter::eGrabType) == 1 {
-        let value: f32 = e.global(F32_CONSTANT_01017868);
+        let value: f32 = e.global(TWENTY);
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0096_3eb0,
@@ -2964,22 +2948,22 @@ fn create_mouse_spring_in_frame(
     let set_param = |e: &mut Engine, offset: u32, value: f32| e.mem.set_f32(f.at(offset), value);
     if e.get(this, PlayerCharacter::eGrabType) == 3 {
         if big {
-            let value = setting_float(e, SETTING_011D18A8);
+            let value = setting_float(e, SETTING_MAGIC_TELEKINESIS_COMPLEX_SPRING_DAMPING);
             set_param(e, neg(0x40), value);
-            let value = setting_float(e, SETTING_011D183C);
+            let value = setting_float(e, SETTING_MAGIC_TELEKINESIS_COMPLEX_SPRING_ELASTICITY);
             set_param(e, neg(0x3c), value);
-            let value = setting_float(e, SETTING_011D1728);
+            let value = setting_float(e, SETTING_MAGIC_TELEKINESIS_COMPLEX_OBJECT_DAMPING);
             set_param(e, neg(0x34), value);
-            let value = setting_float(e, SETTING_011D1604);
+            let value = setting_float(e, SETTING_MAGIC_TELEKINESIS_COMPLEX_MAX_FORCE);
             set_param(e, neg(0x38), value);
         } else {
-            let value = setting_float(e, SETTING_011D1A08);
+            let value = setting_float(e, SETTING_MAGIC_TELEKINESIS_SPRING_DAMPING);
             set_param(e, neg(0x40), value);
-            let value = setting_float(e, SETTING_011D1C7C);
+            let value = setting_float(e, SETTING_MAGIC_TELEKINESIS_SPRING_ELASTICITY);
             set_param(e, neg(0x3c), value);
-            let value = setting_float(e, SETTING_011D1B44);
+            let value = setting_float(e, SETTING_MAGIC_TELEKINESIS_OBJECT_DAMPING);
             set_param(e, neg(0x34), value);
-            let value = setting_float(e, SETTING_011D177C);
+            let value = setting_float(e, SETTING_MAGIC_TELEKINESIS_MAX_FORCE);
             set_param(e, neg(0x38), value);
         }
     } else {
@@ -2987,10 +2971,10 @@ fn create_mouse_spring_in_frame(
         let mut stiffness_scale = 1.0f32;
         let grabbed = e.get(this, PlayerCharacter::pGrabbedObject).addr();
         if e.vcall(grabbed, 0x100, &args![]).bool() {
-            let a = setting_float(e, SETTING_011D1260);
-            let b = setting_float(e, SETTING_011D0048);
-            let c = setting_float(e, SETTING_011D0220);
-            let d = setting_float(e, SETTING_011D0E4C);
+            let a = setting_float(e, SETTING_Z_KEY_MAX_FORCE_WEIGHT_LOW);
+            let b = setting_float(e, SETTING_Z_KEY_MAX_FORCE_WEIGHT_HIGH);
+            let c = setting_float(e, SETTING_Z_KEY_MAX_FORCE_SCALE_HIGH);
+            let d = setting_float(e, SETTING_Z_KEY_MAX_FORCE_SCALE_LOW);
             let weight = engine_core::typed_call!(
                 crate::env::FAMILY,
                 0x0062_c300,
@@ -3073,9 +3057,9 @@ fn create_mouse_spring_in_frame(
                 index += 1;
             }
             if still_matches {
-                let k: f64 = e.global(F64_CONSTANT_0101FFA0);
+                let k: f64 = e.global(TENTH);
                 damping_scale = (x87_step(damping_scale as f64) * k).single();
-                let k: f64 = e.global(F64_CONSTANT_01018A90);
+                let k: f64 = e.global(FIFTH);
                 stiffness_scale = (x87_step(stiffness_scale as f64) * k).single();
             }
         } else {
@@ -3095,19 +3079,19 @@ fn create_mouse_spring_in_frame(
             .i32()
                 == 0xe
             {
-                let k: f64 = e.global(F64_CONSTANT_0101FFA0);
+                let k: f64 = e.global(TENTH);
                 damping_scale = (x87_step(damping_scale as f64) * k).single();
                 let k: f64 = e.global(DOUBLE_HALF);
                 stiffness_scale = (x87_step(stiffness_scale as f64) * k).single();
             }
         }
-        let value = setting_float(e, SETTING_011D0358);
+        let value = setting_float(e, SETTING_Z_KEY_SPRING_DAMPING);
         set_param(e, neg(0x40), value);
-        let value = setting_float(e, SETTING_011CFEEC);
+        let value = setting_float(e, SETTING_Z_KEY_SPRING_ELASTICITY);
         set_param(e, neg(0x3c), (value as f64 * damping_scale as f64) as f32);
-        let value = setting_float(e, SETTING_011D08C8);
+        let value = setting_float(e, SETTING_Z_KEY_OBJECT_DAMPING);
         set_param(e, neg(0x34), value);
-        let value = setting_float(e, SETTING_011D0FFC);
+        let value = setting_float(e, SETTING_Z_KEY_MAX_FORCE);
         set_param(e, neg(0x38), (value as f64 * stiffness_scale as f64) as f32);
     }
 
@@ -3267,7 +3251,7 @@ fn create_mouse_spring_in_frame(
     e.set(this, PlayerCharacter::fGrabObjectWeight, weight);
 }
 /// `(float, 3D)` cdecl: image space modifier for a hit distance.
-const FUNCTION_005D2860: u32 = 0x005d_2860;
+const GET_HIT_MODIFIER: u32 = 0x005d_2860;
 
 // Typed from 00962290
 /// `PlayerCharacter::PlayImpactBasedHitShader`.
@@ -3314,19 +3298,14 @@ pub fn player_character_play_impact_based_hit_shader(
     if f64::from(distance).partial_cmp(&zero) != Some(std::cmp::Ordering::Greater) {
         return;
     }
-    if typed_call!(
-        leaf::FAMILY,
-        0x0044_ddc0,
-        leaf::word_at_8(e, OBJECT_011F2250)
-    ) != 0
-    {
+    if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_OBJECT)) != 0 {
         return;
     }
     let node = e.vcall(reference.addr(), 0x1d0, &args![]).u32();
     // 00962331 / 00962337: the cdecl `005d2860` reads the two pushed words without popping
     // them; they are the last two words of the cdecl `005299a0` (`(form, strength,
     // target)`, one ADD ESP,0xc after both).
-    let modifier = e.call(FUNCTION_005D2860, &args![distance, node]).u32();
+    let modifier = e.call(GET_HIT_MODIFIER, &args![distance, node]).u32();
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0052_99a0,
@@ -3530,7 +3509,7 @@ fn drop_position_in_frame(
     )
     .into_ret()
     .f32();
-    let factor = setting_float(e, SETTING_011D0628);
+    let factor = setting_float(e, SETTING_PLAYER_DROP_DISTANCE);
     let reach = (factor as f64 * scale as f64) as f32;
 
     let eye_position = f.at(neg(0x38));
@@ -4104,7 +4083,7 @@ fn drop_position_in_frame(
 
     if !found && search != 0 {
         let share = (x87_step(object_size as f64) / two).single();
-        let ground: f32 = e.global(F32_CONSTANT_0101E6EC);
+        let ground: f32 = e.global(SIXTY_FOUR_FLOAT);
         let raise = typed_call!(
             crate::draw_f::FAMILY,
             0x0040_ebd0,
@@ -4155,113 +4134,113 @@ const STATE_OBJECT_GUARD: u32 = 0x011e_0d58;
 /// `0.0` (`double`).
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 /// The `float` constant at `01016264`.
-const DEFAULT_VALUE_01016264: u32 = 0x0101_6264;
+const DEFAULT_VALUE: u32 = 0x0101_6264;
 /// The `double` constant at `01018a90`.
-const F64_CONSTANT_01018A90: u32 = 0x0101_8a90;
+const FIFTH: u32 = 0x0101_8a90;
 /// The `double` constant at `0101ffa0`.
-const F64_CONSTANT_0101FFA0: u32 = 0x0101_ffa0;
+const TENTH: u32 = 0x0101_ffa0;
 /// The byte flag at `011e07b8`.
-const FLAG_011E07B8: u32 = 0x011e_07b8;
+const VANITY_ACTIVE: u32 = 0x011e_07b8;
 /// The `float` constant at `01017868`.
-const F32_CONSTANT_01017868: u32 = 0x0101_7868;
+const TWENTY: u32 = 0x0101_7868;
 /// The `float` constant at `0101e6ec`.
-const F32_CONSTANT_0101E6EC: u32 = 0x0101_e6ec;
+const SIXTY_FOUR_FLOAT: u32 = 0x0101_e6ec;
 /// The string at `0108b3b4`.
-const FORMAT_0108B3B4: u32 = 0x0108_b3b4;
+const POISON_QUESTION_FORMAT: u32 = 0x0108_b3b4;
 /// The function at `00703e80` (called as its callers do).
-const FUNCTION_00703E80: u32 = 0x0070_3e80;
+const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
 /// The data at `011e0d4c`.
-const LAST_OBJECT_011E0D4C: u32 = 0x011e_0d4c;
+const LAST_VATS_TARGET: u32 = 0x011e_0d4c;
 /// The data at `011f2250`.
-const OBJECT_011F2250: u32 = 0x011f_2250;
+const VATS_OBJECT: u32 = 0x011f_2250;
 /// The data at `011f6394`.
-const OBJECT_011F6394: u32 = 0x011f_6394;
+const FRAME_TIMER: u32 = 0x011f_6394;
 /// The global at `011ddf38`, holding a pointer.
-const POINTER_011DDF38: u32 = 0x011d_df38;
+const SAVE_LOAD_GAME: u32 = 0x011d_df38;
 /// The global at `011e07d0`, holding a pointer.
-const POINTER_011E07D0: u32 = 0x011e_07d0;
+const CAMERA_FIRST_PERSON: u32 = 0x011e_07d0;
 /// The global at `011f21cc`, holding a pointer.
-const POINTER_011F21CC: u32 = 0x011f_21cc;
+const VATS_TARGET: u32 = 0x011f_21cc;
 /// The setting object at `011ce344`.
-const SETTING_011CE344: u32 = 0x011c_e344;
+const SETTING_VATS_TARGET_FOV_MULT_NEAR: u32 = 0x011c_e344;
 /// The setting object at `011ce5a0`.
-const SETTING_011CE5A0: u32 = 0x011c_e5a0;
+const SETTING_VATS_TARGET_FOV_MULT_FAR: u32 = 0x011c_e5a0;
 /// The setting object at `011ce870`.
-const SETTING_011CE870: u32 = 0x011c_e870;
+const SETTING_IRON_SIGHTS_FOV_TIME_CHANGE: u32 = 0x011c_e870;
 /// The setting object at `011cea44`.
-const SETTING_011CEA44: u32 = 0x011c_ea44;
+const SETTING_VATS_TARGET_FOV_MIN_FOV: u32 = 0x011c_ea44;
 /// The setting object at `011cfe2c`.
-const SETTING_011CFE2C: u32 = 0x011c_fe2c;
+const SETTING_VATS_TARGET_FOV_MULT_FAR_DIST: u32 = 0x011c_fe2c;
 /// The setting object at `011cfeec`.
-const SETTING_011CFEEC: u32 = 0x011c_feec;
+const SETTING_Z_KEY_SPRING_ELASTICITY: u32 = 0x011c_feec;
 /// The setting object at `011d0048`.
-const SETTING_011D0048: u32 = 0x011d_0048;
+const SETTING_Z_KEY_MAX_FORCE_WEIGHT_HIGH: u32 = 0x011d_0048;
 /// The setting object at `011d0220`.
-const SETTING_011D0220: u32 = 0x011d_0220;
+const SETTING_Z_KEY_MAX_FORCE_SCALE_HIGH: u32 = 0x011d_0220;
 /// The setting object at `011d0358`.
-const SETTING_011D0358: u32 = 0x011d_0358;
+const SETTING_Z_KEY_SPRING_DAMPING: u32 = 0x011d_0358;
 /// The setting object at `011d0628`.
-const SETTING_011D0628: u32 = 0x011d_0628;
+const SETTING_PLAYER_DROP_DISTANCE: u32 = 0x011d_0628;
 /// The setting object at `011d08c8`.
-const SETTING_011D08C8: u32 = 0x011d_08c8;
+const SETTING_Z_KEY_OBJECT_DAMPING: u32 = 0x011d_08c8;
 /// The setting object at `011d0e4c`.
-const SETTING_011D0E4C: u32 = 0x011d_0e4c;
+const SETTING_Z_KEY_MAX_FORCE_SCALE_LOW: u32 = 0x011d_0e4c;
 /// The setting object at `011d0ffc`.
-const SETTING_011D0FFC: u32 = 0x011d_0ffc;
+const SETTING_Z_KEY_MAX_FORCE: u32 = 0x011d_0ffc;
 /// The setting object at `011d1260`.
-const SETTING_011D1260: u32 = 0x011d_1260;
+const SETTING_Z_KEY_MAX_FORCE_WEIGHT_LOW: u32 = 0x011d_1260;
 /// The setting object at `011d1604`.
-const SETTING_011D1604: u32 = 0x011d_1604;
+const SETTING_MAGIC_TELEKINESIS_COMPLEX_MAX_FORCE: u32 = 0x011d_1604;
 /// The setting object at `011d1728`.
-const SETTING_011D1728: u32 = 0x011d_1728;
+const SETTING_MAGIC_TELEKINESIS_COMPLEX_OBJECT_DAMPING: u32 = 0x011d_1728;
 /// The setting object at `011d177c`.
-const SETTING_011D177C: u32 = 0x011d_177c;
+const SETTING_MAGIC_TELEKINESIS_MAX_FORCE: u32 = 0x011d_177c;
 /// The setting object at `011d183c`.
-const SETTING_011D183C: u32 = 0x011d_183c;
+const SETTING_MAGIC_TELEKINESIS_COMPLEX_SPRING_ELASTICITY: u32 = 0x011d_183c;
 /// The setting object at `011d18a8`.
-const SETTING_011D18A8: u32 = 0x011d_18a8;
+const SETTING_MAGIC_TELEKINESIS_COMPLEX_SPRING_DAMPING: u32 = 0x011d_18a8;
 /// The setting object at `011d1a08`.
-const SETTING_011D1A08: u32 = 0x011d_1a08;
+const SETTING_MAGIC_TELEKINESIS_SPRING_DAMPING: u32 = 0x011d_1a08;
 /// The setting object at `011d1b44`.
-const SETTING_011D1B44: u32 = 0x011d_1b44;
+const SETTING_MAGIC_TELEKINESIS_OBJECT_DAMPING: u32 = 0x011d_1b44;
 /// The setting object at `011d1c7c`.
-const SETTING_011D1C7C: u32 = 0x011d_1c7c;
+const SETTING_MAGIC_TELEKINESIS_SPRING_ELASTICITY: u32 = 0x011d_1c7c;
 /// The setting object at `011d2748`.
-const SETTING_011D2748: u32 = 0x011d_2748;
+const SETTING_POISON_NO_WEAPON_MESSAGE: u32 = 0x011d_2748;
 /// The setting object at `011d2814`.
-const SETTING_011D2814: u32 = 0x011d_2814;
+const SETTING_POISON_ALREADY_POISONED_MESSAGE: u32 = 0x011d_2814;
 /// The setting object at `011d34f8`.
-const SETTING_011D34F8: u32 = 0x011d_34f8;
+const SETTING_YES: u32 = 0x011d_34f8;
 /// The setting object at `011d3684`.
-const SETTING_011D3684: u32 = 0x011d_3684;
+const SETTING_NO: u32 = 0x011d_3684;
 /// The setting object at `011d38b8`.
-const SETTING_011D38B8: u32 = 0x011d_38b8;
+const SETTING_OK: u32 = 0x011d_38b8;
 /// The setting object at `011d48dc`.
-const SETTING_011D48DC: u32 = 0x011d_48dc;
+const SETTING_VATS_TARGET_SELECT_CAM_PAN_TIME: u32 = 0x011d_48dc;
 /// The setting object at `011d4a2c`.
-const SETTING_011D4A2C: u32 = 0x011d_4a2c;
+const SETTING_VATS_CAM_ZOOM_IN_TIME: u32 = 0x011d_4a2c;
 /// The setting object at `011d4e94`.
-const SETTING_011D4E94: u32 = 0x011d_4e94;
+const SETTING_POISON_CONFIRM_MESSAGE: u32 = 0x011d_4e94;
 /// The setting object at `011e0970`.
-const SETTING_011E0970: u32 = 0x011e_0970;
+const SETTING_IRON_SIGHTS_ZOOM_DEFAULT: u32 = 0x011e_0970;
 /// The setting object at `011e097c`.
-const SETTING_011E097C: u32 = 0x011e_097c;
+const SETTING_IRON_SIGHTS_ZOOM_ENABLE: u32 = 0x011e_097c;
 /// The setting object at `011e0b1c`.
-const SETTING_011E0B1C: u32 = 0x011e_0b1c;
+const SETTING_ALLOW_HAVOK_GRAB_THE_LIVING: u32 = 0x011e_0b1c;
 /// The setting object at `011e0b84`.
-const SETTING_011E0B84: u32 = 0x011e_0b84;
+const SETTING_DLG_FOCUS: u32 = 0x011e_0b84;
 /// The setting object at `01203150`.
-const SETTING_01203150: u32 = 0x0120_3150;
+const FOV_SETTING: u32 = 0x0120_3150;
 /// The setting object at `0120315c`.
-const SETTING_0120315C: u32 = 0x0120_315c;
+const SETTING_WORLD_FOV: u32 = 0x0120_315c;
 /// The setting object at `01203168`.
-const SETTING_01203168: u32 = 0x0120_3168;
+const SETTING_FIRST_PERSON_FOV: u32 = 0x0120_3168;
 /// The setting object at `01203174`.
-const SETTING_01203174: u32 = 0x0120_3174;
+const SETTING_SECOND_FOV: u32 = 0x0120_3174;
 /// The data at `011ad840`.
-const SOURCE_011AD840: u32 = 0x011a_d840;
+const VIEWPORT: u32 = 0x011a_d840;
 /// The data at `011a9484`.
-const UP_VECTOR_011A9484: u32 = 0x011a_9484;
+const UP_VECTOR: u32 = 0x011a_9484;
 
 impl Frame {
     fn at(self, offset: u32) -> u32 {

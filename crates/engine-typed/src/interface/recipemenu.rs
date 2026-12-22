@@ -633,7 +633,7 @@ pub fn list_box_tes_recipe_restore_list_state(e: &mut Engine, this: Ptr<ListBox>
     )
     .into_ret()
     .f64();
-    let index = x87_fistp64_chop(X87Ext::from(index)) as u32;
+    let index = crate::pathing::low_word(x87_fistp64_chop(X87Ext::from(index)));
     let tile = e.vcall(this.addr(), 0x14, &args![index, 0u32]).u32();
     let owner = typed_call!(
         crate::game_update::FAMILY,
@@ -717,27 +717,27 @@ pub fn list_box_tes_recipe_component_add_item(
 const RECIPE_MENU: u32 = 0x011d_8e90;
 /// The recipe `DoEnter` selects (the recipe list's current item, `007a1910`), and the trait
 /// ids the constructor looks up with `"_Title"`, `"_Value"` and `"_IsRecipeSelected"`.
-const SELECTED_RECIPE_011D8E94: u32 = 0x011d_8e94;
+const SELECTED_RECIPE: u32 = 0x011d_8e94;
 /// Bytes: `DoIdle` refills the list when `011d8ea4` is 1 (`fn_00728a30` sets and clears
 /// it); `011d8ea5` is set while the ingredient list has the focus; `011d8ea6` is the
 /// direction of `DoIdle`'s fade.
-const REFRESH_011D8EA4: u32 = 0x011d_8ea4;
-const INGREDIENTS_FOCUSED_011D8EA5: u32 = 0x011d_8ea5;
-const FADE_DOWN_011D8EA6: u32 = 0x011d_8ea6;
+const REFRESH: u32 = 0x011d_8ea4;
+const INGREDIENTS_FOCUSED: u32 = 0x011d_8ea5;
+const FADE_DOWN: u32 = 0x011d_8ea6;
 /// The number of the selected recipe that can be made (`fn_00727920` computes it; the
 /// constructor clears it; `DoClick`'s quantity menu offers it).
-const CAN_MAKE_011D8EA8: u32 = 0x011d_8ea8;
+const CAN_MAKE: u32 = 0x011d_8ea8;
 /// Two tiles `DoIdle` fades (`fn_00728da0` stores them), a third tile it stores, the faded
 /// value (`float`) and the last time read (`00825c00`).
-const FADE_TILE_011D8EAC: u32 = 0x011d_8eac;
-const FADE_TILE_011D8EB0: u32 = 0x011d_8eb0;
-const TILE_011D8EB4: u32 = 0x011d_8eb4;
-const FADE_VALUE_011D8EB8: u32 = 0x011d_8eb8;
-const LAST_TIME_011D8EBC: u32 = 0x011d_8ebc;
+const FIRST_FADE_TILE: u32 = 0x011d_8eac;
+const SECOND_FADE_TILE: u32 = 0x011d_8eb0;
+const THIRD_STORED_TILE: u32 = 0x011d_8eb4;
+const FADE_VALUE: u32 = 0x011d_8eb8;
+const LAST_TIME: u32 = 0x011d_8ebc;
 /// `DoIdle` fades only while this byte is set.
-const FADING_0119FBF0: u32 = 0x0119_fbf0;
+const FADING: u32 = 0x0119_fbf0;
 /// The category filter's index into the category array (-1: all categories).
-const FILTER_INDEX_0119FBF4: u32 = 0x0119_fbf4;
+const FILTER_INDEX: u32 = 0x0119_fbf4;
 /// The `BSSimpleArray<TESRecipeCategory *,1024>` the categories are kept in
 /// (`fn_00726f10` returns it).
 const CATEGORY_ARRAY: u32 = 0x011d_8f08;
@@ -755,7 +755,7 @@ const INGREDIENT_LIST: u32 = 0xa0;
 const TUTORIAL: u32 = 0x100;
 /// `0046fb20` (`thiscall` on the word at `011c3f2c`), `008454f0` (`thiscall`, `RET 4`: on
 /// the category array, with 1).
-const OWNER_011C3F2C: u32 = 0x011c_3f2c;
+const OWNER: u32 = 0x011c_3f2c;
 /// The print function the menu reports problems with (`cdecl`, variable).
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The tutorial manager at +0x4d4 of the interface manager: `00718840` (`RET 4`, a `bool`:
@@ -766,23 +766,23 @@ const TUTORIAL_MANAGER_OFFSET: u32 = 0x4d4;
 const GET_FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
 /// The RTTI descriptors the casts use: the source (`01183028`) and the targets.
 const RTTI_SOURCE: u32 = 0x0118_3028;
-const RTTI_01186130: u32 = 0x0118_6130;
-const RTTI_01183108: u32 = 0x0118_3108;
-const RTTI_01183158: u32 = 0x0118_3158;
-const RTTI_01183200: u32 = 0x0118_3200;
-const RTTI_01183A34: u32 = 0x0118_3a34;
+const TYPE_MESSAGE: u32 = 0x0118_6130;
+const TYPE_BOUND_OBJECT: u32 = 0x0118_3108;
+const TYPE_FULL_NAME: u32 = 0x0118_3158;
+const TYPE_ICON: u32 = 0x0118_3200;
+const TYPE_ARMOR: u32 = 0x0118_3a34;
 /// The player (`011dea3c`), `MiddleHighProcess::GetSavedAcquireObject`-named `008d8520`
 /// (the reference's process), `PlayerCharacter::UpdatePlayer3d` (`00950030`).
 const PLAYER: u32 = 0x011d_ea3c;
 /// The compare function `00719b20` is given (`009a3830`).
-const COMPARE_009A3830: u32 = 0x009a_3830;
+const COMPARE_POINTERS: u32 = 0x009a_3830;
 /// The string functions (`cdecl`): `00406d00` (format: buffer, size, format, words),
 /// `00406d30` (copy: buffer, size, source), `00469880` (compare two strings),
 /// `0044a670` (length), `00406f60` (format into a `BSString`).
 const FORMAT: u32 = 0x0040_6d00;
 const FORMAT_STRING_OBJECT: u32 = 0x0040_6f60;
 /// `00464f30` (`cdecl`, two words): the error item's data.
-const ERROR_ITEM_00464F30: u32 = 0x0046_4f30;
+const ERROR_ITEM: u32 = 0x0046_4f30;
 
 /// `"Recipe menu called with NULL vendor!  Oh, noes!"`, the menu file, the creation
 /// failure message, `"CM_list_template"`, `"HelpCrafting"`, the missing category text,
@@ -806,12 +806,12 @@ const STACKING_TYPE_TWO: u32 = 0x0107_04e8;
 const TWENTY_DOUBLE: u32 = 0x0102_fc70;
 
 /// The game settings whose strings the menu shows (`00403df0` on each).
-const SETTING_011D2088: u32 = 0x011d_2088;
-const SETTING_011D2B08: u32 = 0x011d_2b08;
-const SETTING_011D3090: u32 = 0x011d_3090;
-const SETTING_011D50F8: u32 = 0x011d_50f8;
-const SETTING_011D26F4: u32 = 0x011d_26f4;
-const SETTING_011D33FC: u32 = 0x011d_33fc;
+const SETTING_RECIPES: u32 = 0x011d_2088;
+const SETTING_SKILL_REQUIREMENT: u32 = 0x011d_2b08;
+const SETTING_INGREDIENTS: u32 = 0x011d_3090;
+const SETTING_MADE_AT: u32 = 0x011d_50f8;
+const SETTING_ACCEPT: u32 = 0x011d_26f4;
+const SETTING_EXIT: u32 = 0x011d_33fc;
 
 /// The open menu.
 fn me(e: &Engine) -> u32 {
@@ -858,7 +858,7 @@ fn set_setting_text(e: &mut Engine, tile: u32, setting: u32) {
 }
 
 /// `__RTDynamicCast(object, 0, 01183028, target, 0)`.
-fn dynamic_cast(e: &mut Engine, object: u32, target: u32) -> u32 {
+fn cast_object(e: &mut Engine, object: u32, target: u32) -> u32 {
     typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,
@@ -931,9 +931,9 @@ pub fn recipe_menu_create(e: &mut Engine, crafter: u32, category: u32) -> u32 {
         0
     };
     e.set_global(RECIPE_MENU, menu);
-    e.set_global(FADE_TILE_011D8EAC, 0u32);
-    e.set_global(FADE_TILE_011D8EB0, 0u32);
-    e.set_global(TILE_011D8EB4, 0u32);
+    e.set_global(FIRST_FADE_TILE, 0u32);
+    e.set_global(SECOND_FADE_TILE, 0u32);
+    e.set_global(THIRD_STORED_TILE, 0u32);
     if me(e) != 0 {
         let class = e.vcall(me(e), 0x34, &args![]).u32();
         if class
@@ -1037,12 +1037,12 @@ fn finish_create(e: &mut Engine, root: u32, crafter: u32, category: u32) -> u32 
         );
     }
     for (setting, offset) in [
-        (SETTING_011D2088, 0x2cu32),
-        (SETTING_011D2B08, 0x5c),
-        (SETTING_011D3090, 0x54),
-        (SETTING_011D50F8, 0x58),
-        (SETTING_011D26F4, 0x44),
-        (SETTING_011D33FC, 0x48),
+        (SETTING_RECIPES, 0x2cu32),
+        (SETTING_SKILL_REQUIREMENT, 0x5c),
+        (SETTING_INGREDIENTS, 0x54),
+        (SETTING_MADE_AT, 0x58),
+        (SETTING_ACCEPT, 0x44),
+        (SETTING_EXIT, 0x48),
     ] {
         let text = typed_call!(
             crate::game_update::FAMILY,
@@ -1122,7 +1122,7 @@ fn finish_create(e: &mut Engine, root: u32, crafter: u32, category: u32) -> u32 
         let form = e
             .call(GET_FORM_BY_EDITOR_ID, &args![HELP_CRAFTING_TEXT])
             .u32();
-        let tutorial = dynamic_cast(e, form, RTTI_01186130);
+        let tutorial = cast_object(e, form, TYPE_MESSAGE);
         if tutorial != 0 {
             let shown = typed_call!(
                 crate::interface::FAMILY,
@@ -1199,7 +1199,7 @@ pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
     }
     match id {
         0..=2 => {
-            if e.global::<u8>(INGREDIENTS_FOCUSED_011D8EA5) != 0 {
+            if e.global::<u8>(INGREDIENTS_FOCUSED) != 0 {
                 return;
             }
             let sound = e.mem.u32(this.addr() + FILTER_SOUND);
@@ -1212,16 +1212,16 @@ pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                 )
             );
             let step = if id != 0 { 1u32 } else { 0xffff_ffff };
-            let index = e.global::<u32>(FILTER_INDEX_0119FBF4).wrapping_add(step);
-            e.set_global(FILTER_INDEX_0119FBF4, index);
-            if (e.global::<u32>(FILTER_INDEX_0119FBF4) as i32) < -1 {
+            let index = e.global::<u32>(FILTER_INDEX).wrapping_add(step);
+            e.set_global(FILTER_INDEX, index);
+            if (e.global::<u32>(FILTER_INDEX) as i32) < -1 {
                 let array = engine_core::typed_call!(
                     crate::interface::FAMILY,
                     0x0072_6f10,
                     crate::interface::fields::recipemenu_return_constant_1(e)
                 );
                 let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array));
-                e.set_global(FILTER_INDEX_0119FBF4, count.wrapping_sub(1));
+                e.set_global(FILTER_INDEX, count.wrapping_sub(1));
             } else {
                 let array = engine_core::typed_call!(
                     crate::interface::FAMILY,
@@ -1229,18 +1229,15 @@ pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                     crate::interface::fields::recipemenu_return_constant_1(e)
                 );
                 let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array));
-                if e.global::<u32>(FILTER_INDEX_0119FBF4) >= count {
-                    e.set_global(FILTER_INDEX_0119FBF4, 0xffff_ffffu32);
+                if e.global::<u32>(FILTER_INDEX) >= count {
+                    e.set_global(FILTER_INDEX, 0xffff_ffffu32);
                 }
             }
-            if e.global::<u32>(FILTER_INDEX_0119FBF4) == 0xffff_ffff {
+            if e.global::<u32>(FILTER_INDEX) == 0xffff_ffff {
                 let text = typed_call!(
                     crate::game_update::FAMILY,
                     0x0040_3df0,
-                    crate::game_update::readers::setting_string(
-                        e,
-                        crate::word_as(SETTING_011D2088)
-                    )
+                    crate::game_update::readers::setting_string(e, crate::word_as(SETTING_RECIPES))
                 )
                 .into_ret()
                 .u32();
@@ -1257,7 +1254,7 @@ pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                     )
                 );
             } else {
-                let index = e.global::<u32>(FILTER_INDEX_0119FBF4);
+                let index = e.global::<u32>(FILTER_INDEX);
                 let array = engine_core::typed_call!(
                     crate::interface::FAMILY,
                     0x0072_6f10,
@@ -1306,7 +1303,7 @@ pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                 crate::interface::recipemenu::list_box_tes_recipe_filter(
                     e,
                     crate::word_as(Ptr::<()>::new(list)),
-                    crate::word_as(FILTER_00728D60)
+                    crate::word_as(RECIPE_FILTER)
                 )
             );
             typed_call!(
@@ -1320,20 +1317,20 @@ pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
             );
         }
         7 => {
-            let count = e.global::<u32>(CAN_MAKE_011D8EA8);
+            let count = e.global::<u32>(CAN_MAKE);
             typed_call!(
                 crate::interface::FAMILY,
                 0x007a_ba00,
                 crate::interface::quantity_menu::quantity_menu_create(
                     e,
                     crate::word_as(count),
-                    crate::word_as(MAKE_CALLBACK_007284F0),
+                    crate::word_as(MAKE_CALLBACK),
                     crate::word_as(0x7fff_ffffu32)
                 )
             );
         }
         8 => {
-            e.set_global(INGREDIENTS_FOCUSED_011D8EA5, 0u8);
+            e.set_global(INGREDIENTS_FOCUSED, 0u8);
             engine_core::typed_call!(
                 crate::interface::FAMILY,
                 0x0072_7430,
@@ -1345,17 +1342,17 @@ pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
 }
 
 /// `fn_00728d60`'s and `fn_007284f0`'s addresses, as the code passes them.
-const FILTER_00728D60: u32 = 0x0072_8d60;
-const MAKE_CALLBACK_007284F0: u32 = 0x0072_84f0;
+const RECIPE_FILTER: u32 = 0x0072_8d60;
+const MAKE_CALLBACK: u32 = 0x0072_84f0;
 /// `fn_00728c10`'s, `fn_007278c0`'s and `fn_00728cd0`'s addresses, as the code passes them.
-const COMPARE_00728C10: u32 = 0x0072_8c10;
-const COMPARE_007278C0: u32 = 0x0072_78c0;
-const COMPARE_00728CD0: u32 = 0x0072_8cd0;
+const COMPARE_RECIPES: u32 = 0x0072_8c10;
+const COMPARE_CATEGORIES: u32 = 0x0072_78c0;
+const COMPARE_INGREDIENTS: u32 = 0x0072_8cd0;
 
 // Typed from 00727680
 /// Unnamed: fills the recipe list.
 pub fn fn_00727680(e: &mut Engine, this: Ptr, _unused_1: u32, category: u32) {
-    let owner = e.global::<u32>(OWNER_011C3F2C);
+    let owner = e.global::<u32>(OWNER);
     let _previous_category = 0;
     let mut node = typed_call!(
         crate::magic::FAMILY,
@@ -1425,7 +1422,7 @@ pub fn fn_00727680(e: &mut Engine, this: Ptr, _unused_1: u32, category: u32) {
                         crate::word_as(array),
                         crate::word_as(slot),
                         crate::word_as(0u32),
-                        crate::word_as(COMPARE_009A3830)
+                        crate::word_as(COMPARE_POINTERS)
                     )
                 )
                 .into_ret()
@@ -1540,14 +1537,14 @@ pub fn fn_00727680(e: &mut Engine, this: Ptr, _unused_1: u32, category: u32) {
         });
     }
     let list = this.addr() + RECIPE_LIST;
-    e.vcall(list, 0x20, &args![COMPARE_00728C10]);
+    e.vcall(list, 0x20, &args![COMPARE_RECIPES]);
     typed_call!(
         crate::interface::FAMILY,
         0x0072_9970,
         crate::interface::lifecycle::recipemenu_invoke_qsort(
             e,
             crate::word_as(Ptr::<()>::new(CATEGORY_ARRAY)),
-            crate::word_as(COMPARE_007278C0)
+            crate::word_as(COMPARE_CATEGORIES)
         )
     );
 }
@@ -1569,7 +1566,7 @@ pub(crate) fn set_category_title(e: &mut Engine, tile: u32, text: u32) {
 }
 
 // Typed from 00727920
-/// Unnamed: how many times the open menu's crafter can make it, also kept in `CAN_MAKE_011D8EA8`. 0
+/// Unnamed: how many times the open menu's crafter can make it, also kept in `CAN_MAKE`. 0
 /// without a category or a category word.
 pub fn fn_00727920(e: &mut Engine, recipe: u32) -> u32 {
     let crafter = accepted_crafter(e);
@@ -1581,7 +1578,7 @@ pub fn fn_00727920(e: &mut Engine, recipe: u32) -> u32 {
     } else {
         100
     };
-    e.set_global(CAN_MAKE_011D8EA8, most);
+    e.set_global(CAN_MAKE, most);
     if typed_call!(
         crate::pathing::FAMILY,
         0x006a_1b60,
@@ -1605,7 +1602,7 @@ pub fn fn_00727920(e: &mut Engine, recipe: u32) -> u32 {
         return 0;
     }
     if crafter == 0 {
-        return e.global::<u32>(CAN_MAKE_011D8EA8);
+        return e.global::<u32>(CAN_MAKE);
     }
     if typed_call!(
         crate::forms::FAMILY,
@@ -1665,7 +1662,7 @@ pub fn fn_00727920(e: &mut Engine, recipe: u32) -> u32 {
         let input = node_item(e, node);
         let item = node_item(e, node);
         let form = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, item));
-        let object = dynamic_cast(e, form, RTTI_01183108);
+        let object = cast_object(e, form, TYPE_BOUND_OBJECT);
         if object != 0 {
             let entry = typed_call!(
                 crate::cell_refs::FAMILY,
@@ -1701,13 +1698,13 @@ pub fn fn_00727920(e: &mut Engine, recipe: u32) -> u32 {
             }
             let need = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, input));
             let times = have / need;
-            if (times as i32) < e.global::<i32>(CAN_MAKE_011D8EA8) {
-                e.set_global(CAN_MAKE_011D8EA8, times);
+            if (times as i32) < e.global::<i32>(CAN_MAKE) {
+                e.set_global(CAN_MAKE, times);
             }
         }
         node = node_next(e, node);
     }
-    e.global::<u32>(CAN_MAKE_011D8EA8)
+    e.global::<u32>(CAN_MAKE)
 }
 
 /// Sets trait `0xfa9` (the alpha) of the tile `fn_00727680`'s and `DoEnter`'s items keep at
@@ -1785,7 +1782,7 @@ pub fn recipe_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                     .u32();
                 e.vcall(base + INGREDIENT_LIST, 0, &args![first]);
             }
-            e.set_global(INGREDIENTS_FOCUSED_011D8EA5, 1u8);
+            e.set_global(INGREDIENTS_FOCUSED, 1u8);
             let highlighted = e.vcall(base + INGREDIENT_LIST, 4, &args![]).u32();
             e.vcall(base, 0x10, &args![0xfu32, highlighted]);
         }
@@ -1798,7 +1795,7 @@ pub fn recipe_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
 fn show_selected(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let mut selected = 0u32;
-    if e.global::<u8>(INGREDIENTS_FOCUSED_011D8EA5) != 0 {
+    if e.global::<u8>(INGREDIENTS_FOCUSED) != 0 {
         if typed_call!(
             crate::interface::FAMILY,
             0x007a_1910,
@@ -1848,10 +1845,10 @@ fn show_selected(e: &mut Engine, this: Ptr) {
             )
             .into_ret()
             .u32();
-            e.set_global(SELECTED_RECIPE_011D8E94, item);
+            e.set_global(SELECTED_RECIPE, item);
         }
         let crafter = accepted_crafter(e);
-        if e.global::<u32>(SELECTED_RECIPE_011D8E94) != 0 {
+        if e.global::<u32>(SELECTED_RECIPE) != 0 {
             show_recipe(e, this, crafter, &mut selected);
         }
     }
@@ -1893,7 +1890,7 @@ fn show_selected(e: &mut Engine, this: Ptr) {
         )
     );
     let form = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, selected));
-    let first = dynamic_cast(e, form, RTTI_01183200);
+    let first = cast_object(e, form, TYPE_ICON);
     if first != 0
         && typed_call!(
             crate::forms::FAMILY,
@@ -1937,7 +1934,7 @@ fn show_selected(e: &mut Engine, this: Ptr) {
         return;
     }
     let form = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, selected));
-    let second = dynamic_cast(e, form, RTTI_01183A34);
+    let second = cast_object(e, form, TYPE_ARMOR);
     let player = e.global::<u32>(PLAYER);
     if second != 0
         && typed_call!(
@@ -2014,7 +2011,7 @@ fn show_selected(e: &mut Engine, this: Ptr) {
 fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
     let base = this.addr();
     let mut single_output = false;
-    let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
+    let recipe = e.global::<u32>(SELECTED_RECIPE);
     let mut text = MISSING_CATEGORY_TEXT;
     if typed_call!(
         crate::pathing::FAMILY,
@@ -2052,7 +2049,7 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
             crate::word_as(1u32)
         )
     );
-    let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
+    let recipe = e.global::<u32>(SELECTED_RECIPE);
     let category = typed_call!(
         crate::pathing::FAMILY,
         0x006a_1b60,
@@ -2076,7 +2073,7 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
             crate::word_as(alpha)
         )
     );
-    let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
+    let recipe = e.global::<u32>(SELECTED_RECIPE);
     let mut node = typed_call!(
         crate::multibound::FAMILY,
         0x005a_8080,
@@ -2085,7 +2082,7 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
     .into_ret()
     .u32();
     e.vcall(base + INGREDIENT_LIST, 0x1c, &args![]);
-    let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
+    let recipe = e.global::<u32>(SELECTED_RECIPE);
     let outputs = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
@@ -2094,7 +2091,7 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
     .into_ret()
     .u32();
     *selected = node_item(e, outputs);
-    let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
+    let recipe = e.global::<u32>(SELECTED_RECIPE);
     let outputs = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
@@ -2111,7 +2108,7 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
     .u32()
         > 1
         && {
-            let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
+            let recipe = e.global::<u32>(SELECTED_RECIPE);
             let inputs = typed_call!(
                 crate::multibound::FAMILY,
                 0x005a_8080,
@@ -2129,7 +2126,7 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
                 == 1
         };
     if shows_output {
-        let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
+        let recipe = e.global::<u32>(SELECTED_RECIPE);
         node = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
@@ -2140,7 +2137,7 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
         )
         .into_ret()
         .u32();
-        let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
+        let recipe = e.global::<u32>(SELECTED_RECIPE);
         let word = typed_call!(
             crate::ai::FAMILY,
             0x0062_86d0,
@@ -2172,17 +2169,17 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
         );
         single_output = true;
     } else {
-        set_setting_text(e, me_tile(e, 0x54), SETTING_011D3090);
+        set_setting_text(e, me_tile(e, 0x54), SETTING_INGREDIENTS);
     }
     e.with_stack(0x100, |e, buffer| {
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
             let item = node_item(e, node);
             let form = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, item));
-            let object = dynamic_cast(e, form, RTTI_01183158);
+            let object = cast_object(e, form, TYPE_FULL_NAME);
             if object != 0 && crafter != 0 {
                 let item = node_item(e, node);
                 let form = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, item));
-                let bound = dynamic_cast(e, form, RTTI_01183108);
+                let bound = cast_object(e, form, TYPE_BOUND_OBJECT);
                 if bound != 0 {
                     let entry = typed_call!(
                         crate::cell_refs::FAMILY,
@@ -2273,9 +2270,7 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
                     }
                 }
             } else {
-                let error_text = e
-                    .call(ERROR_ITEM_00464F30, &args![ERROR_WITH_CAST_TEXT, 0u32])
-                    .u32();
+                let error_text = e.call(ERROR_ITEM, &args![ERROR_WITH_CAST_TEXT, 0u32]).u32();
                 let item = node_item(e, node);
                 typed_call!(
                     crate::interface::FAMILY,
@@ -2295,11 +2290,11 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
             node = node_next(e, node);
         }
     });
-    e.vcall(base + INGREDIENT_LIST, 0x20, &args![COMPARE_00728CD0]);
+    e.vcall(base + INGREDIENT_LIST, 0x20, &args![COMPARE_INGREDIENTS]);
     if crafter != 0 {
         e.with_stack(0x100, |e, buffer| {
             e.mem.set_u8(buffer.addr(), 0);
-            let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
+            let recipe = e.global::<u32>(SELECTED_RECIPE);
             if typed_call!(
                 crate::forms::FAMILY,
                 0x0059_bb30,
@@ -2312,9 +2307,9 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
             .i32()
                 > -1
             {
-                let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
+                let recipe = e.global::<u32>(SELECTED_RECIPE);
                 let level = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, recipe));
-                let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
+                let recipe = e.global::<u32>(SELECTED_RECIPE);
                 let skill = typed_call!(
                     crate::forms::FAMILY,
                     0x0059_bb30,
@@ -2336,7 +2331,7 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
                 )
                 .into_ret()
                 .u32();
-                let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
+                let recipe = e.global::<u32>(SELECTED_RECIPE);
                 let skill = typed_call!(
                     crate::forms::FAMILY,
                     0x0059_bb30,
@@ -2375,7 +2370,7 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
                 )
             );
         });
-        let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
+        let recipe = e.global::<u32>(SELECTED_RECIPE);
         let short = typed_call!(
             crate::forms::FAMILY,
             0x0059_bb30,
@@ -2388,7 +2383,7 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
         .i32()
             > -1
             && {
-                let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
+                let recipe = e.global::<u32>(SELECTED_RECIPE);
                 let skill = typed_call!(
                     crate::forms::FAMILY,
                     0x0059_bb30,
@@ -2410,7 +2405,7 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
                 )
                 .into_ret()
                 .i32();
-                let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
+                let recipe = e.global::<u32>(SELECTED_RECIPE);
                 let level = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, recipe))
                     .into_ret()
                     .i32();
@@ -2429,7 +2424,7 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
             )
         );
     }
-    let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
+    let recipe = e.global::<u32>(SELECTED_RECIPE);
     let can_make = u32::from(
         typed_call!(
             crate::interface::FAMILY,
@@ -2453,15 +2448,15 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
     );
 }
 const GET_CURRENT_AMMO: u32 = 0x0052_5980;
-const CONTAINER_SCALE_00482090: u32 = 0x0048_2090;
-const SHOW_MESSAGE_007052F0: u32 = 0x0070_52f0;
+const CONTAINER_SCALE_COUNTS: u32 = 0x0048_2090;
+const SHOW_MESSAGE: u32 = 0x0070_52f0;
 /// The `float`s `01030ff0` (given to `00482090`) and `010162c0` (the message's
 /// time), the settings `011d4e7c` and `011d3114`, the formats `"%i %s%s %s"` and
 /// `"%s %s"`, the gift box icon path.
-const CONTAINER_SCALE_01030FF0: u32 = 0x0103_0ff0;
-const MESSAGE_TIME_010162C0: u32 = 0x0101_62c0;
-const SETTING_011D4E7C: u32 = 0x011d_4e7c;
-const SETTING_011D3114: u32 = 0x011d_3114;
+const CONTAINER_SCALE_VALUE: u32 = 0x0103_0ff0;
+const MESSAGE_TIME: u32 = 0x0101_62c0;
+const SETTING_ADD_ITEMTO_INVENTORY: u32 = 0x011d_4e7c;
+const SETTING_PLURAL: u32 = 0x011d_3114;
 const MANY_ADDED_FORMAT: u32 = 0x0101_c178;
 const TWO_STRINGS_FORMAT: u32 = 0x0101_2058;
 const GIFT_ICON_TEXT: u32 = 0x0101_c140;
@@ -2515,10 +2510,10 @@ pub fn fn_007284f0(e: &mut Engine, count: i32) {
         crate::interface::lanes::list_box_get_tile_for(
             e,
             crate::word_as(current),
-            crate::word_as(SELECTED_RECIPE_011D8E94)
+            crate::word_as(SELECTED_RECIPE)
         )
     );
-    let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
+    let recipe = e.global::<u32>(SELECTED_RECIPE);
     let mut node = typed_call!(
         crate::multibound::FAMILY,
         0x005a_8080,
@@ -2674,7 +2669,7 @@ pub fn fn_007284f0(e: &mut Engine, count: i32) {
             )
         );
     }
-    let recipe = e.global::<u32>(SELECTED_RECIPE_011D8E94);
+    let recipe = e.global::<u32>(SELECTED_RECIPE);
     let mut node = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
@@ -2745,8 +2740,8 @@ pub fn fn_007284f0(e: &mut Engine, count: i32) {
                             )
                         );
                     }
-                    let value = x87_quiet_bits(e.global::<u32>(CONTAINER_SCALE_01030FF0));
-                    e.call(CONTAINER_SCALE_00482090, &args![container, value]);
+                    let value = x87_quiet_bits(e.global::<u32>(CONTAINER_SCALE_VALUE));
+                    e.call(CONTAINER_SCALE_COUNTS, &args![container, value]);
                     let crafter = me_tile(e, CRAFTER_REF);
                     typed_call!(
                         crate::forms::FAMILY,
@@ -2826,14 +2821,17 @@ fn crafted_message(e: &mut Engine, chosen: u32, total: i32) {
             let first = typed_call!(
                 crate::game_update::FAMILY,
                 0x0040_3df0,
-                crate::game_update::readers::setting_string(e, crate::word_as(SETTING_011D4E7C))
+                crate::game_update::readers::setting_string(
+                    e,
+                    crate::word_as(SETTING_ADD_ITEMTO_INVENTORY)
+                )
             )
             .into_ret()
             .u32();
             let second = typed_call!(
                 crate::game_update::FAMILY,
                 0x0040_3df0,
-                crate::game_update::readers::setting_string(e, crate::word_as(SETTING_011D3114))
+                crate::game_update::readers::setting_string(e, crate::word_as(SETTING_PLURAL))
             )
             .into_ret()
             .u32();
@@ -2851,7 +2849,10 @@ fn crafted_message(e: &mut Engine, chosen: u32, total: i32) {
             let first = typed_call!(
                 crate::game_update::FAMILY,
                 0x0040_3df0,
-                crate::game_update::readers::setting_string(e, crate::word_as(SETTING_011D4E7C))
+                crate::game_update::readers::setting_string(
+                    e,
+                    crate::word_as(SETTING_ADD_ITEMTO_INVENTORY)
+                )
             )
             .into_ret()
             .u32();
@@ -2866,7 +2867,7 @@ fn crafted_message(e: &mut Engine, chosen: u32, total: i32) {
                 &args![text, TWO_STRINGS_FORMAT, name, first],
             );
         }
-        let time = x87_quiet_bits(e.global::<u32>(MESSAGE_TIME_010162C0));
+        let time = x87_quiet_bits(e.global::<u32>(MESSAGE_TIME));
         let player = e.global::<u32>(PLAYER);
         let sound = typed_call!(
             crate::ai::FAMILY,
@@ -2883,7 +2884,7 @@ fn crafted_message(e: &mut Engine, chosen: u32, total: i32) {
         .u32();
         let message = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
         e.call(
-            SHOW_MESSAGE_007052F0,
+            SHOW_MESSAGE,
             &args![message, 0u32, GIFT_ICON_TEXT, sound, time, 0u32],
         );
         typed_call!(
@@ -2894,34 +2895,34 @@ fn crafted_message(e: &mut Engine, chosen: u32, total: i32) {
     });
 }
 /// `00825c00` (`thiscall` on `011f6394`): the current time.
-const TIMER_011F6394: u32 = 0x011f_6394;
+const TIMER: u32 = 0x011f_6394;
 /// `DoIdle`'s `float`s: the fade's upper (`0106f49c`) and lower (`0106f498`) limits, its
 /// rate (`0101622c`), the clamp limit `01023cd8`, and the `double` `0101e568`.
 const FADE_UPPER: u32 = 0x0106_f49c;
 const FADE_LOWER: u32 = 0x0106_f498;
 const FADE_RATE: u32 = 0x0101_622c;
-const ALPHA_LIMIT_01023CD8: u32 = 0x0102_3cd8;
-const ALPHA_TOTAL_0101E568: u32 = 0x0101_e568;
+const ALPHA_LIMIT: u32 = 0x0102_3cd8;
+const ALPHA_TOTAL: u32 = 0x0101_e568;
 
 // Typed from 00728a70
 /// `RecipeMenu::DoIdle`: a pending refresh request runs.
 pub fn recipe_menu_do_idle(e: &mut Engine, _this: Ptr) {
-    if e.global::<u8>(REFRESH_011D8EA4) == 1 {
+    if e.global::<u8>(REFRESH) == 1 {
         typed_call!(
             crate::interface::FAMILY,
             0x0072_8a30,
             crate::interface::operations::recipemenu_update_recipe_menu(e, crate::word_as(1u8))
         );
     }
-    if e.global::<u8>(FADING_0119FBF0) == 0 {
+    if e.global::<u8>(FADING) == 0 {
         return;
     }
     let upper = x87_quiet_bits(e.global::<u32>(FADE_UPPER));
     let lower = x87_quiet_bits(e.global::<u32>(FADE_LOWER));
     let rate = x87_quiet_bits(e.global::<u32>(FADE_RATE));
-    let value = x87_quiet_bits(e.global::<u32>(FADE_VALUE_011D8EB8));
+    let value = x87_quiet_bits(e.global::<u32>(FADE_VALUE));
     let (first, second) = e.with_stack(8, |e, slots| {
-        let limit = x87_quiet_bits(e.global::<u32>(ALPHA_LIMIT_01023CD8));
+        let limit = x87_quiet_bits(e.global::<u32>(ALPHA_LIMIT));
         e.mem.set_u32(slots.addr(), value);
         typed_call!(
             crate::game_update::FAMILY,
@@ -2934,10 +2935,10 @@ pub fn recipe_menu_do_idle(e: &mut Engine, _this: Ptr) {
             )
         );
         let first = e.mem.u32(slots.addr());
-        let total: f64 = e.global(ALPHA_TOTAL_0101E568);
+        let total: f64 = e.global(ALPHA_TOTAL);
         let other = x87_store32(x87_sub(total, x87_load32(first)));
         e.mem.set_u32(slots.addr() + 4, other);
-        let limit = x87_quiet_bits(e.global::<u32>(ALPHA_LIMIT_01023CD8));
+        let limit = x87_quiet_bits(e.global::<u32>(ALPHA_LIMIT));
         typed_call!(
             crate::game_update::FAMILY,
             0x0053_30e0,
@@ -2950,8 +2951,8 @@ pub fn recipe_menu_do_idle(e: &mut Engine, _this: Ptr) {
         );
         (first, e.mem.u32(slots.addr() + 4))
     });
-    if e.global::<u32>(FADE_TILE_011D8EB0) != 0 && e.global::<u32>(FADE_TILE_011D8EAC) != 0 {
-        let tile = e.global::<u32>(FADE_TILE_011D8EB0);
+    if e.global::<u32>(SECOND_FADE_TILE) != 0 && e.global::<u32>(FIRST_FADE_TILE) != 0 {
+        let tile = e.global::<u32>(SECOND_FADE_TILE);
         typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_12d0,
@@ -2963,7 +2964,7 @@ pub fn recipe_menu_do_idle(e: &mut Engine, _this: Ptr) {
                 crate::word_as(1u32)
             )
         );
-        let tile = e.global::<u32>(FADE_TILE_011D8EAC);
+        let tile = e.global::<u32>(FIRST_FADE_TILE);
         typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_12d0,
@@ -2979,41 +2980,41 @@ pub fn recipe_menu_do_idle(e: &mut Engine, _this: Ptr) {
     let now = typed_call!(
         crate::scene::FAMILY,
         0x0082_5c00,
-        crate::scene::frame::word_at_14(e, crate::word_as(TIMER_011F6394))
+        crate::scene::frame::word_at_14(e, crate::word_as(TIMER))
     )
     .into_ret()
     .u32();
-    let elapsed = now.wrapping_sub(e.global::<u32>(LAST_TIME_011D8EBC));
-    e.set_global(LAST_TIME_011D8EBC, now);
+    let elapsed = now.wrapping_sub(e.global::<u32>(LAST_TIME));
+    e.set_global(LAST_TIME, now);
     let step = x87_mul(f64::from(elapsed), x87_m32(rate));
-    let current = x87_m32(e.global::<u32>(FADE_VALUE_011D8EB8));
-    let moved = if e.global::<u8>(FADE_DOWN_011D8EA6) != 0 {
+    let current = x87_m32(e.global::<u32>(FADE_VALUE));
+    let moved = if e.global::<u8>(FADE_DOWN) != 0 {
         x87_sub(current, step)
     } else {
         x87_add(step, current)
     };
-    e.set_global(FADE_VALUE_011D8EB8, x87_store32(moved));
+    e.set_global(FADE_VALUE, x87_store32(moved));
     typed_call!(
         crate::game_update::FAMILY,
         0x0053_30e0,
         crate::game_update::image_space::clamp(
             e,
-            crate::word_as(FADE_VALUE_011D8EB8),
+            crate::word_as(FADE_VALUE),
             crate::word_as(lower),
             crate::word_as(upper)
         )
     );
     // `FLD value; FLD upper; FCOMPP; TEST AH,0x41; JP`: on when the upper limit is at or
     // below the value (ordered).
-    let value = x87_load32(e.global::<u32>(FADE_VALUE_011D8EB8));
+    let value = x87_load32(e.global::<u32>(FADE_VALUE));
     if x87_load32(upper) <= value {
-        e.set_global(FADE_DOWN_011D8EA6, 1u8);
+        e.set_global(FADE_DOWN, 1u8);
     }
     // `FLD value; FLD lower; FCOMPP; TEST AH,1; JNZ`: on when the lower limit is not below
     // the value and they are ordered.
-    let value = x87_load32(e.global::<u32>(FADE_VALUE_011D8EB8));
+    let value = x87_load32(e.global::<u32>(FADE_VALUE));
     if x87_load32(lower) >= value {
-        e.set_global(FADE_DOWN_011D8EA6, 0u8);
+        e.set_global(FADE_DOWN, 0u8);
     }
 }
 
@@ -3083,7 +3084,7 @@ pub fn fn_00728c10(e: &mut Engine, first: u32, second: u32) -> i32 {
         .i32()
     }
 }
-const VALUE_00647C00: u32 = 0x0064_7c00;
+const CALC_ITEM_PRICE: u32 = 0x0064_7c00;
 const GET_NUM_PROJECTILES: u32 = 0x0052_5b20;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 /// `"%d"`, `"%.1f"`, `"%.0f"`, `"%.1fx%d"`, `"%s (%i/%i)"`, `"--"`.
@@ -3125,8 +3126,7 @@ const ITEM_TILE_BITS: [(usize, u32); 11] = [
 
 /// A `float` (its bits) passed as a `double` (`FLD float; FSTP double`): the two words.
 fn double_words(bits: u32) -> [u32; 2] {
-    let value = x87_load32(bits).to_bits();
-    [value as u32, (value >> 32) as u32]
+    crate::cell_refs::object_refr::double_words(x87_load32(bits))
 }
 
 /// `fn_00728da0`'s value and weight text: `"--"` at or below `0.0` (or NaN), `small` (`"%.1f"`)
@@ -3212,7 +3212,7 @@ pub fn fn_00728da0(e: &mut Engine, _this: Ptr, form: u32, holder: u32) {
     } else {
         let value = e
             .call(
-                VALUE_00647C00,
+                CALC_ITEM_PRICE,
                 &args![x87_store32(f64::from(price)), 1.0f32.to_bits()],
             )
             .f64();
@@ -3322,7 +3322,7 @@ pub fn fn_00728da0(e: &mut Engine, _this: Ptr, form: u32, holder: u32) {
         0xc
     };
     let mut effects = 0u32;
-    let object = dynamic_cast(e, form, RTTI_01183108);
+    let object = cast_object(e, form, TYPE_BOUND_OBJECT);
     let enchantment = typed_call!(
         crate::forms::FAMILY,
         0x004b_e330,
@@ -3517,7 +3517,7 @@ pub fn fn_00728da0(e: &mut Engine, _this: Ptr, form: u32, holder: u32) {
                 crate::word_as(u32::from(flags & 0x400 != 0))
             )
         );
-        let alpha = x87_quiet_bits(e.global::<u32>(ALPHA_LIMIT_01023CD8));
+        let alpha = x87_quiet_bits(e.global::<u32>(ALPHA_LIMIT));
         typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_12d0,
@@ -3662,7 +3662,7 @@ fn show_weapon(e: &mut Engine, weapon: u32, tiles: &[u32; 12], traits: [u32; 3])
                 crate::word_as(1u32)
             )
         );
-        e.set_global(FADE_TILE_011D8EAC, tiles[1]);
+        e.set_global(FIRST_FADE_TILE, tiles[1]);
         let projectiles = u32::from(
             e.call(GET_NUM_PROJECTILES, &args![weapon, 0u32, 0u32, 0u32])
                 .u8(),
@@ -3713,7 +3713,7 @@ fn show_weapon(e: &mut Engine, weapon: u32, tiles: &[u32; 12], traits: [u32; 3])
                 crate::word_as(1u32)
             )
         );
-        e.set_global(FADE_TILE_011D8EB0, tiles[11]);
+        e.set_global(SECOND_FADE_TILE, tiles[11]);
         let scale = typed_call!(
             crate::draw_f::FAMILY,
             0x0040_ebd0,
@@ -3750,7 +3750,7 @@ fn show_weapon(e: &mut Engine, weapon: u32, tiles: &[u32; 12], traits: [u32; 3])
                 )
             );
         }
-        e.set_global(TILE_011D8EB4, tiles[10]);
+        e.set_global(THIRD_STORED_TILE, tiles[10]);
         if e.call(GET_CURRENT_AMMO, &args![weapon, 0u32]).u32() != 0 {
             let player = e.global::<u32>(PLAYER);
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));

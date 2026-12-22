@@ -109,7 +109,7 @@ layout! {
 
 /// `TES`'s vtable (`GetMapNameForLocation` first).
 pub(crate) const TES_VTABLE: u32 = 0x0101_78b4;
-/// `"D:\_Fallout3\Platforms\Common\Code\Fallout Shared\TES.cpp"`.
+/// The path of the game's `TES` source file.
 pub(crate) const TES_CPP_PATH: u32 = 0x0101_7874;
 
 // The singletons the world manager creates and destroys.
@@ -129,9 +129,9 @@ pub(crate) const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 /// An object whose vtable slot `0x1CC` `TES::~TES` calls (with two zeros).
 pub(crate) const OBJECT_WITH_SLOT_1CC: u32 = 0x011d_ea3c;
 /// An object `TES::~TES` passes to `00867840` as `this` (inline, not a pointer).
-pub(crate) const OBJECT_011DE7B8: u32 = 0x011d_e7b8;
+pub(crate) const CALENDAR: u32 = 0x011d_e7b8;
 /// An object `TES::~TES` passes to `00977540` as `this` (inline).
-pub(crate) const OBJECT_011E0E80: u32 = 0x011e_0e80;
+pub(crate) const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// The `VATS` object `TES::~TES` passes to `VATS::ClearData` (`009c6ba0`).
 pub(crate) const VATS_OBJECT: u32 = 0x011f_2250;
 /// Number of entries in [`SHADOW_SCENE_NODE_TABLE`].
@@ -205,7 +205,7 @@ pub(crate) const FADER_MANAGER: u32 = 0x011d_8804;
 pub(crate) const GRID_LOAD_IN_PROGRESS: u32 = 0x011c_3ed0;
 /// Three words (a `NiPoint3`) `004512c0` passes to `0057d0a0` after the
 /// camera position.
-pub(crate) const POINT_011A9478: u32 = 0x011a_9478;
+pub(crate) const LOOK_AT_UP: u32 = 0x011a_9478;
 /// `"Loading cell...%s (%i, %i) (%08X)"`.
 pub(crate) const LOADING_CELL_FORMAT: u32 = 0x0101_79bc;
 
@@ -999,7 +999,7 @@ pub fn fn_00450770(e: &mut Engine, this: Ptr<TES>) {
     typed_call!(
         crate::save::FAMILY,
         0x0086_7840,
-        crate::save::run_00867510::fn_00867840(e, crate::word_as(OBJECT_011DE7B8))
+        crate::save::run_00867510::fn_00867840(e, crate::word_as(CALENDAR))
     );
     typed_call!(
         crate::cell_refs::FAMILY,
@@ -1024,7 +1024,7 @@ pub fn fn_00450770(e: &mut Engine, this: Ptr<TES>) {
     typed_call!(
         crate::ai::FAMILY,
         0x0097_7540,
-        crate::ai::process_lists::fn_00977540(e, crate::word_as(OBJECT_011E0E80))
+        crate::ai::process_lists::fn_00977540(e, crate::word_as(PROCESS_LISTS))
     );
     typed_call!(
         crate::game_update::FAMILY,
@@ -1474,7 +1474,7 @@ pub fn tes_cull_grid_cells(e: &mut Engine, this: Ptr<TES>, detach: u8, _unused: 
         typed_call!(
             crate::ai::FAMILY,
             0x0097_5f90,
-            crate::ai::process_lists::fn_00975f90(e, crate::word_as(OBJECT_011E0E80))
+            crate::ai::process_lists::fn_00975f90(e, crate::word_as(PROCESS_LISTS))
         );
     }
     let land_root = e.get(this, TES::pObjLandRoot);
@@ -1709,9 +1709,9 @@ pub fn fn_004512c0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, reload: u8) {
                 e.mem.u32(point.addr() + 8),
             ];
             let global_words = [
-                e.global::<u32>(POINT_011A9478),
-                e.global::<u32>(POINT_011A9478 + 4),
-                e.global::<u32>(POINT_011A9478 + 8),
+                e.global::<u32>(LOOK_AT_UP),
+                e.global::<u32>(LOOK_AT_UP + 4),
+                e.global::<u32>(LOOK_AT_UP + 8),
             ];
             engine_core::typed_call!(
                 crate::forms::FAMILY,
@@ -1767,13 +1767,13 @@ pub fn fn_004512c0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, reload: u8) {
             0x0097_2d30,
             crate::ai::process_lists::place_actors_in_beds_or_chairs(
                 e,
-                crate::word_as(OBJECT_011E0E80)
+                crate::word_as(PROCESS_LISTS)
             )
         );
         typed_call!(
             crate::ai::FAMILY,
             0x0097_2bb0,
-            crate::ai::process_lists::fatigue_pass(e, crate::word_as(OBJECT_011E0E80))
+            crate::ai::process_lists::fatigue_pass(e, crate::word_as(PROCESS_LISTS))
         );
     } else {
         let grid_x = e.get(this, TES::iCurrentGridX);
@@ -2377,7 +2377,7 @@ pub fn tes_load_grid_cell(
         crate::cell_refs::world_terrain::build_border(
             e,
             crate::word_as(land),
-            crate::word_as(show_borders)
+            crate::word_as(u32::from(show_borders))
         ); words land, u32::from(show_borders)
     );
 }

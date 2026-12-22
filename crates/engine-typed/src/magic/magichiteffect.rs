@@ -22,17 +22,17 @@ layout! {
 }
 /// The type descriptors of the two casts: from `011846e8` to `01183a00`, and from
 /// `011846d4` to `011a0f14` (class names not read here).
-const CAST_SOURCE_011846E8: u32 = 0x0118_46e8;
-const CAST_TARGET_01183A00: u32 = 0x0118_3a00;
-const CAST_SOURCE_011846D4: u32 = 0x0118_46d4;
-const CAST_TARGET_011A0F14: u32 = 0x011a_0f14;
-const OBJECT_011DF7F8: u32 = 0x011d_f7f8;
+const TYPE_ACTOR_BASE: u32 = 0x0118_46e8;
+const TYPE_CREATURE: u32 = 0x0118_3a00;
+const TYPE_ACTOR: u32 = 0x0118_46d4;
+const TYPE_CHARACTER: u32 = 0x011a_0f14;
+const SETTING_SKIP_CRITICAL_EFFECT: u32 = 0x011d_f7f8;
 /// `MagicModelHitEffect::MagicModelHitEffect` (engine map, `0081c630`, `thiscall`, two
 /// words: the target reference and the active effect).
 const MODEL_HIT_EFFECT_CONSTRUCTOR: u32 = 0x0081_c630;
-/// The 0x6c-byte hit effect constructor `0081f350` (`magicshaderhiteffect.cpp`,
+/// The 0x6c-byte hit effect constructor `0081f350` (`magicshaderhiteffect`,
 /// `thiscall`, two words: the target reference and the active effect).
-const SHADER_HIT_EFFECT_CONSTRUCTOR_0081F350: u32 = 0x0081_f350;
+const SHADER_HIT_EFFECT_CONSTRUCTOR: u32 = 0x0081_f350;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 
 /// Makes one hit effect: `size` bytes from `00aa13e0`, constructed by `constructor` with
@@ -131,8 +131,8 @@ pub fn magic_hit_effect_instantiate_hit_effects(e: &mut Engine, effect: u32) -> 
                 e,
                 crate::word_as(base),
                 crate::word_as(0u32),
-                crate::word_as(CAST_SOURCE_011846E8),
-                crate::word_as(CAST_TARGET_01183A00),
+                crate::word_as(TYPE_ACTOR_BASE),
+                crate::word_as(TYPE_CREATURE),
                 crate::word_as(0u32)
             )
         )
@@ -162,8 +162,8 @@ pub fn magic_hit_effect_instantiate_hit_effects(e: &mut Engine, effect: u32) -> 
                 e,
                 crate::word_as(actor),
                 crate::word_as(0u32),
-                crate::word_as(CAST_SOURCE_011846D4),
-                crate::word_as(CAST_TARGET_011A0F14),
+                crate::word_as(TYPE_ACTOR),
+                crate::word_as(TYPE_CHARACTER),
                 crate::word_as(0u32)
             )
         )
@@ -207,7 +207,10 @@ pub fn magic_hit_effect_instantiate_hit_effects(e: &mut Engine, effect: u32) -> 
                 let byte = typed_call!(
                     crate::game_update::FAMILY,
                     0x0040_8d60,
-                    crate::game_update::readers::setting_byte(e, crate::word_as(OBJECT_011DF7F8))
+                    crate::game_update::readers::setting_byte(
+                        e,
+                        crate::word_as(SETTING_SKIP_CRITICAL_EFFECT)
+                    )
                 )
                 .into_ret()
                 .u32();
@@ -271,7 +274,7 @@ pub fn magic_hit_effect_instantiate_hit_effects(e: &mut Engine, effect: u32) -> 
         .u8()
             == 0
         {
-            let made = new_hit_effect(e, effect, 0x6c, SHADER_HIT_EFFECT_CONSTRUCTOR_0081F350);
+            let made = new_hit_effect(e, effect, 0x6c, SHADER_HIT_EFFECT_CONSTRUCTOR);
             e.mem.set_u32(item.addr(), made);
             if e.vcall(made, 0xc4, &args![]).u8() != 0 {
                 let made = e.mem.u32(item.addr());

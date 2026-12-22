@@ -1894,7 +1894,7 @@ fn unload_model_with_animations(e: &mut Engine, form: u32, unload: u8) {
     });
 }
 
-fn walk_addon_models(e: &mut Engine, shader: u32, mut model: impl FnMut(&mut Engine, u32, u32)) {
+fn walk_addon_models(e: &mut Engine, shader: u32, mut visit: impl FnMut(&mut Engine, u32, u32)) {
     if shader == 0
         || engine_core::typed_call!(
             crate::ai::FAMILY,
@@ -1924,7 +1924,7 @@ fn walk_addon_models(e: &mut Engine, shader: u32, mut model: impl FnMut(&mut Eng
         let entry = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let name = e.mem.u32(e.mem.u32(entry).wrapping_add(4));
         let loader = e.mem.u32(MODEL_LOADER);
-        model(e, loader, name);
+        visit(e, loader, name);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
 }

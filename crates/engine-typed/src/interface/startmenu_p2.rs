@@ -122,11 +122,11 @@ const LOADING_MENU: u32 = 0x011d_a0c0;
 /// The object whose `00877720` returns the controls object.
 const CONTROLS_OWNER: u32 = 0x011d_ea0c;
 /// A pointer to an object with a flags byte at +0x680 (`005a03f0` tests it).
-const OBJECT_POINTER_011DEA3C: u32 = 0x011d_ea3c;
+const PLAYER_POINTER: u32 = 0x011d_ea3c;
 /// A `TESGlobal*` (read with the global value getter `00526ac0`).
 const TES_GLOBAL_POINTER: u32 = 0x011c_3f3c;
 /// The object `00463070`, `00465040`, `004614e0`, `0046fdf0` and `0046fe10`
-/// act on (`fallout shared/tesdatahandler.cpp` in the engine map).
+/// act on (`tesdatahandler` in the engine map).
 const DATA_HANDLER_OBJECT: u32 = 0x011c_3f2c;
 /// Tick count at which the save wait ends (`007d5af0`).
 const SAVE_WAIT_DEADLINE: u32 = 0x011d_ac68;
@@ -219,40 +219,40 @@ const TRAIT_1006: u32 = 0x1006;
 const TRAIT_1007: u32 = 0x1007;
 const TRAIT_1008: u32 = 0x1008;
 /// Defaults-button text of the save/load screen.
-const SETTING_011D29E8: u32 = 0x011d_29e8;
+const SETTING_DELETE: u32 = 0x011d_29e8;
 /// Text for the list's single tile when `007d3c70` is not in save mode.
-const SETTING_011D39F0: u32 = 0x011d_39f0;
+const SETTING_NO_SAVES: u32 = 0x011d_39f0;
 /// Parts of the `"%s %u/%i %s"` save-count line (`007d3c70`).
-const SETTING_011D25D4: u32 = 0x011d_25d4;
-const SETTING_011D2C4C: u32 = 0x011d_2c4c;
+const SETTING_SAVES_REMAINING: u32 = 0x011d_25d4;
+const SETTING_NEW_SAVE: u32 = 0x011d_2c4c;
 /// Confirm-dialog question in delete mode (`007d40a0`).
-const SETTING_011D4FB4: u32 = 0x011d_4fb4;
+const SETTING_CONFIRM_DELETE: u32 = 0x011d_4fb4;
 /// Confirm-dialog question in save mode (`007d40a0`).
-const SETTING_011D3294: u32 = 0x011d_3294;
+const SETTING_CONFIRM_SAVE: u32 = 0x011d_3294;
 /// Confirm-dialog question otherwise (`007d40a0`).
-const SETTING_011D3F28: u32 = 0x011d_3f28;
+const SETTING_CONFIRM_LOAD: u32 = 0x011d_3f28;
 /// Defaults-button text of the options screen (`007d42b0`).
-const SETTING_011D42F4: u32 = 0x011d_42f4;
+const SETTING_DEFAULTS: u32 = 0x011d_42f4;
 /// Text of a corrupt save in the info panel.
-const SETTING_011D1F14: u32 = 0x011d_1f14;
+const SETTING_SAVE_GAME_CORRUPT_MENU_MESSAGE: u32 = 0x011d_1f14;
 /// The setting `007d4df0` compares with `"FRENCH"`.
-const SETTING_011C3CB4: u32 = 0x011c_3cb4;
+const SETTING_LANGUAGE: u32 = 0x011c_3cb4;
 /// Parts of the info panel lines (`007d4df0`).
-const SETTING_011D3B2C: u32 = 0x011d_3b2c;
-const SETTING_011D3954: u32 = 0x011d_3954;
-const SETTING_011D21B4: u32 = 0x011d_21b4;
+const SETTING_LEVEL_ABBREV: u32 = 0x011d_3b2c;
+const SETTING_PLAY_TIME: u32 = 0x011d_3954;
+const SETTING_VERSION_NUMBER: u32 = 0x011d_21b4;
 /// The text the message boxes pass (as their ninth word) next to the icon.
 const MESSAGE_ICON_SETTING: u32 = 0x011d_38b8;
 /// Remap failure message (`007d52a0`).
-const SETTING_011D4750: u32 = 0x011d_4750;
+const SETTING_KEY_LOCKED: u32 = 0x011d_4750;
 /// Stick-moved message (`007d52a0`).
-const SETTING_011D3108: u32 = 0x011d_3108;
+const SETTING_BUTTON_LOCKED: u32 = 0x011d_3108;
 /// DLC message while the DLC menu is missing (`007d5830`).
-const SETTING_011D3E2C: u32 = 0x011d_3e2c;
+const SETTING_LOADING_CONTENT_MESSAGE: u32 = 0x011d_3e2c;
 /// DLC-corrupt message (`007d5830`).
-const SETTING_011D2F7C: u32 = 0x011d_2f7c;
+const SETTING_CORRUPT_CONTENT_MESSAGE: u32 = 0x011d_2f7c;
 /// Save-failed message (`007d5af0`).
-const SETTING_011D4420: u32 = 0x011d_4420;
+const SETTING_DEVICE_REMOVED: u32 = 0x011d_4420;
 /// Table of four game-setting pointers indexed by `field_1c8`.
 const REMAP_PROMPT_TABLE: u32 = 0x011d_5730;
 /// `Tile::Value::SetFloat(value, float, notify)` (name from the engine map).
@@ -308,7 +308,7 @@ const FLAG_LOADING_SAVEGAMES: u32 = 0x10_0000;
 const FLAG_DLC_CORRUPT_MESSAGE: u32 = 0x100_0000;
 const FLAG_MEM_CARD_REMOVED: u32 = 0x800_0000;
 const FLAG_SAVE_SAVING: u32 = 0x1000_0000;
-/// The interface's message box (`fallout/interface/interface.cpp`): cdecl,
+/// The interface's message box (`interface`): cdecl,
 /// the first word is the text, the number of words varies with the call.
 const SHOW_MESSAGE: u32 = 0x0070_3e80;
 /// `(string object, format, ...)` (`00406f60`, cdecl): formats into the
@@ -565,8 +565,8 @@ pub fn start_menu_finish_prep_save_load(e: &mut Engine, this: Ptr<StartMenu>) {
             e.vcall(list.addr(), 0x10, &[]);
         }
         if count != 0 {
-            let suffix = setting_text(e, SETTING_011D25D4);
-            let prefix = setting_text(e, SETTING_011D2C4C);
+            let suffix = setting_text(e, SETTING_SAVES_REMAINING);
+            let prefix = setting_text(e, SETTING_NEW_SAVE);
             e.with_stack(0x40, |e, buffer| {
                 e.call(
                     SPRINTF_S,
@@ -602,7 +602,7 @@ pub fn start_menu_finish_prep_save_load(e: &mut Engine, this: Ptr<StartMenu>) {
     .u32()
         != 0
     {
-        let text = setting_text(e, SETTING_011D39F0);
+        let text = setting_text(e, SETTING_NO_SAVES);
         let tile = typed_call!(
             crate::dispatch::FAMILY,
             0x007d_6e90,
@@ -742,7 +742,7 @@ pub fn start_menu_finish_prep_save_load(e: &mut Engine, this: Ptr<StartMenu>) {
             0x007d_61e0,
             &engine_core::args![this, TILE_BACK_BUTTON, true, TRAIT_DEFAULT, fade_value],
         );
-        let text = setting_text(e, SETTING_011D29E8);
+        let text = setting_text(e, SETTING_DELETE);
         let defaults_button = tile_of(e, this, TILE_DEFAULTS_BUTTON);
         set_string(e, defaults_button, TRAIT_0FC4, text, true);
     }
@@ -756,13 +756,13 @@ pub fn fn_007d40a0(e: &mut Engine, this: Ptr<StartMenu>) {
     let question;
     if get_flag(e, this, FLAG_DELETE_MODE) {
         question_mode = 0x800u32;
-        question = setting_text(e, SETTING_011D4FB4);
+        question = setting_text(e, SETTING_CONFIRM_DELETE);
     } else if get_flag(e, this, FLAG_SAVE_MODE) {
         question_mode = 0x400;
-        question = setting_text(e, SETTING_011D3294);
+        question = setting_text(e, SETTING_CONFIRM_SAVE);
     } else {
         question_mode = 0x200;
-        question = setting_text(e, SETTING_011D3F28);
+        question = setting_text(e, SETTING_CONFIRM_LOAD);
         if get_flag(e, this, FLAG_INGAME) {
             buttons = 2;
         }
@@ -848,8 +848,8 @@ pub fn fn_007d40a0(e: &mut Engine, this: Ptr<StartMenu>) {
             e,
             crate::word_as(this),
             crate::word_as(question_mode),
-            crate::word_as(second as u32),
-            crate::word_as(first as u32),
+            crate::word_as(second),
+            crate::word_as(first),
             crate::word_as(buttons)
         )
     );
@@ -880,7 +880,7 @@ pub fn start_menu_populate_options_list_box(e: &mut Engine, this: Ptr<StartMenu>
             fade_value
         ],
     );
-    let text = setting_text(e, SETTING_011D42F4);
+    let text = setting_text(e, SETTING_DEFAULTS);
     let defaults_button = tile_of(e, this, TILE_DEFAULTS_BUTTON);
     set_string(e, defaults_button, TRAIT_0FC4, text, true);
 
@@ -950,7 +950,7 @@ pub fn start_menu_populate_options_list_box(e: &mut Engine, this: Ptr<StartMenu>
                 0x0070_edf0,
                 crate::dispatch::xui::xui_up(e)
             );
-            let setting_pointer = e.global::<u32>(OBJECT_POINTER_011DEA3C);
+            let setting_pointer = e.global::<u32>(PLAYER_POINTER);
             let usable = !xui_up
                 && setting_pointer != 0
                 && !typed_call!(
@@ -1205,7 +1205,7 @@ pub fn fn_007d48a0(e: &mut Engine, this: Ptr<StartMenu>, dialog_mode: u32, layou
         &args![
             this,
             dialog_mode,
-            first as u32,
+            first,
             second as u32,
             top as u32,
             layout & 2 != 0
@@ -1278,7 +1278,7 @@ pub fn start_menu_update_highlighted_save_game_info(e: &mut Engine, this: Ptr<St
         .into_ret()
         .bool()
         {
-            let text = setting_text(e, SETTING_011D1F14);
+            let text = setting_text(e, SETTING_SAVE_GAME_CORRUPT_MENU_MESSAGE);
             set_string(e, name_tile, TRAIT_0FC4, text, true);
             name_shown = true;
         } else {
@@ -1293,7 +1293,7 @@ pub fn start_menu_update_highlighted_save_game_info(e: &mut Engine, this: Ptr<St
             .into_ret()
             .u32();
             let mut blank = [0u8, 0u8];
-            let language = setting_text(e, SETTING_011C3CB4);
+            let language = setting_text(e, SETTING_LANGUAGE);
             if typed_call!(
                 crate::dispatch::FAMILY,
                 0x0040_8b20,
@@ -1345,7 +1345,7 @@ pub fn start_menu_update_highlighted_save_game_info(e: &mut Engine, this: Ptr<St
                 )
                 .into_ret()
                 .u32();
-                let level_text = setting_text(e, SETTING_011D3B2C);
+                let level_text = setting_text(e, SETTING_LEVEL_ABBREV);
                 e.call(
                     STRING_FORMAT,
                     &args![
@@ -1372,7 +1372,7 @@ pub fn start_menu_update_highlighted_save_game_info(e: &mut Engine, this: Ptr<St
                 )
                 .into_ret()
                 .u32();
-                let play_time_text = setting_text(e, SETTING_011D3954);
+                let play_time_text = setting_text(e, SETTING_PLAY_TIME);
                 e.call(
                     STRING_FORMAT,
                     &args![
@@ -1395,7 +1395,7 @@ pub fn start_menu_update_highlighted_save_game_info(e: &mut Engine, this: Ptr<St
                 )
                 .into_ret()
                 .u32();
-                let language_text = setting_text(e, SETTING_011D21B4);
+                let language_text = setting_text(e, SETTING_VERSION_NUMBER);
                 e.call(
                     STRING_FORMAT,
                     &args![
@@ -1547,7 +1547,7 @@ pub fn fn_007d52a0(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
                         bound = accepted || key == 1;
                         typed_call!(crate::interface::FAMILY, 0x0071_7280, crate::interface::interface_manager_p2::interface_manager_play_menu_sound(e, crate::word_as(0xau32)));
                         if !bound {
-                            show_message_with_icon(e, SETTING_011D4750);
+                            show_message_with_icon(e, SETTING_KEY_LOCKED);
                         }
                         break;
                     }
@@ -1908,7 +1908,7 @@ pub fn fn_007d52a0(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
                     crate::word_as(0xau32)
                 )
             );
-            show_message_with_icon(e, SETTING_011D3108);
+            show_message_with_icon(e, SETTING_BUTTON_LOCKED);
         }
     }
     true
@@ -2075,7 +2075,7 @@ pub fn fn_007d5830(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
                 0x004c_69f0,
                 crate::dispatch::forward::inventorychanges_forward_string_object_to_chars(
                     e,
-                    crate::word_as(SETTING_011D3E2C)
+                    crate::word_as(SETTING_LOADING_CONTENT_MESSAGE)
                 )
             )
             .into_ret()
@@ -2141,7 +2141,7 @@ pub fn fn_007d5830(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
     {
         set_flag(e, this, FLAG_DLC_CORRUPT_MESSAGE, false);
         let icon = setting_text(e, MESSAGE_ICON_SETTING);
-        let text = setting_text(e, SETTING_011D2F7C);
+        let text = setting_text(e, SETTING_CORRUPT_CONTENT_MESSAGE);
         e.call(
             SHOW_MESSAGE,
             &args![text, 0u32, 0u32, 0u32, 0u32, 0x12u32, 0.0f32, 0.0f32, icon, 0u32],
@@ -2208,7 +2208,7 @@ pub fn start_menu_save_load_idle(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
                 set_flag(e, this, FLAG_SAVE_SAVING, true);
             } else {
                 let icon = setting_text(e, MESSAGE_ICON_SETTING);
-                let text = setting_text(e, SETTING_011D4420);
+                let text = setting_text(e, SETTING_DEVICE_REMOVED);
                 e.call(
                     SHOW_MESSAGE,
                     &args![

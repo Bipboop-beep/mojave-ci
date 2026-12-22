@@ -20,8 +20,8 @@ const FRAME_TIMER: u32 = 0x011f_6394;
 /// `1.0` (`double`).
 const ONE: u32 = 0x0101_2070;
 /// The object in `011dea10` and its `00455490` (thiscall, no stack words).
-const OBJECT_011DEA10: u32 = 0x011d_ea10;
-const OBJECT_STEP_00455490: u32 = 0x0045_5490;
+const TES_POINTER: u32 = 0x011d_ea10;
+const RUN_SCRIPTS_PASS: u32 = 0x0045_5490;
 /// `"_current_value"` and `"_SetInCode"`.
 const CURRENT_VALUE_TEXT: u32 = 0x0107_02d8;
 const SET_IN_CODE_TEXT: u32 = 0x0107_0250;
@@ -105,8 +105,8 @@ pub fn sleep_wait_menu_update_sleeping(e: &mut Engine, this: Ptr) -> bool {
         return false;
     }
     e.mem.set_u32(base + ELAPSED_SECS, 0);
-    let object: u32 = e.global(OBJECT_011DEA10);
-    e.call(OBJECT_STEP_00455490, &args![object]);
+    let object: u32 = e.global(TES_POINTER);
+    e.call(RUN_SCRIPTS_PASS, &args![object]);
     let player: u32 = e.global(PLAYER);
     if typed_call!(
         crate::game_update::FAMILY,
@@ -196,9 +196,9 @@ const SLEEPING_IN_BED: u32 = 0x45;
 /// The debug message printer (`005b5e40`, `cdecl`).
 const DEBUG_MESSAGE: u32 = 0x005b_5e40;
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-const FORMAT_00406D00: u32 = 0x0040_6d00;
+const FORMAT_TEXT: u32 = 0x0040_6d00;
 
-/// `"Data\Menus\sleep_wait_menu.xml"`, the creation failure message,
+/// `"Data/Menus/sleep_wait_menu.xml"`, the creation failure message,
 /// `"UIPopUpMessageGeneral"`, `"%s %s?"`, `"1 %s"`, `"SWM_Background"`,
 /// `"%s, %s, %d:%02d %s"` and `"%d %s"`.
 const MENU_FILE_TEXT: u32 = 0x0107_6468;
@@ -211,12 +211,12 @@ const BYTE_SCALE_DOUBLE: u32 = 0x0101_e568;
 const VALUE_6006_DOUBLE: u32 = 0x0107_04f0;
 const VALUE_102_DOUBLE: u32 = 0x0107_04e8;
 /// The settings the menu's texts come from (`Setting` objects).
-const SETTING_011D3948: u32 = 0x011d_3948;
-const SETTING_011D23AC: u32 = 0x011d_23ac;
-const SETTING_011D2910: u32 = 0x011d_2910;
-const SETTING_011D448C: u32 = 0x011d_448c;
-const SETTING_011D29F4: u32 = 0x011d_29f4;
-const SETTING_011D3174: u32 = 0x011d_3174;
+const SETTING_SLEEP: u32 = 0x011d_3948;
+const SETTING_WAIT: u32 = 0x011d_23ac;
+const SETTING_HOW_MANY_WAIT: u32 = 0x011d_2910;
+const SETTING_HOUR: u32 = 0x011d_448c;
+const SETTING_CANCEL: u32 = 0x011d_29f4;
+const SETTING_MENU_BACKGROUND_OPACITY: u32 = 0x011d_3174;
 
 /// The open menu (`pMe`).
 fn open_menu(e: &Engine) -> u32 {
@@ -382,9 +382,9 @@ pub fn sleep_wait_menu_create(e: &mut Engine, sleeping: u8) -> u32 {
         let verb = buffers.addr();
         let line = verb + 0x108;
         let setting = if sleeping != 0 {
-            SETTING_011D3948
+            SETTING_SLEEP
         } else {
-            SETTING_011D23AC
+            SETTING_WAIT
         };
         let text = setting_string(e, setting);
         typed_call!(
@@ -397,9 +397,9 @@ pub fn sleep_wait_menu_create(e: &mut Engine, sleeping: u8) -> u32 {
                 crate::word_as(text)
             )
         );
-        let text = setting_string(e, SETTING_011D2910);
+        let text = setting_string(e, SETTING_HOW_MANY_WAIT);
         e.call(
-            FORMAT_00406D00,
+            FORMAT_TEXT,
             &args![line, 0x104u32, QUESTION_FORMAT, text, verb],
         );
         let tile = e.mem.u32(open_menu(e) + 0x28);
@@ -415,24 +415,24 @@ pub fn sleep_wait_menu_create(e: &mut Engine, sleeping: u8) -> u32 {
         e.mem.set_u8(verb, upper as u8);
         let tile = e.mem.u32(open_menu(e) + 0x38);
         set_text(e, tile, verb);
-        let text = setting_string(e, SETTING_011D448C);
-        e.call(
-            FORMAT_00406D00,
-            &args![line, 0x104u32, ONE_HOUR_FORMAT, text],
-        );
+        let text = setting_string(e, SETTING_HOUR);
+        e.call(FORMAT_TEXT, &args![line, 0x104u32, ONE_HOUR_FORMAT, text]);
         let tile = e.mem.u32(open_menu(e) + 0x30);
         set_text(e, tile, line);
     });
     let menu = open_menu(e);
     e.inline_helper()
         .call(0x007c_0000, &args![Ptr::<()>::new(menu)]);
-    let text = setting_string(e, SETTING_011D29F4);
+    let text = setting_string(e, SETTING_CANCEL);
     let tile_5 = e.mem.u32(open_menu(e) + 0x3c);
     set_text(e, tile_5, text);
     let value = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(SETTING_011D3174))
+        crate::game_update::readers::setting_float(
+            e,
+            crate::word_as(SETTING_MENU_BACKGROUND_OPACITY)
+        )
     )
     .into_ret()
     .u32();

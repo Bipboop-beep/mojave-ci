@@ -78,22 +78,22 @@ pub fn door_teleport_data_door_teleport_data(
 /// NaN.
 fn point_is_bad(e: &mut Engine, point: u32) -> bool {
     for i in 0..3 {
-        let value = x87_load32(e.mem.u32(point + 4 * i));
+        let [low, high] = super::object_refr::double_words(x87_load32(e.mem.u32(point + 4 * i)));
         if typed_call!(
             crate::crt::FAMILY,
             0x00ec_7595,
-            crate::crt::math::finite(e, value.to_bits() as u32, (value.to_bits() >> 32) as u32)
+            crate::crt::math::finite(e, low, high)
         ) == 0
         {
             return true;
         }
     }
     for i in 0..3 {
-        let value = x87_load32(e.mem.u32(point + 4 * i));
+        let [low, high] = super::object_refr::double_words(x87_load32(e.mem.u32(point + 4 * i)));
         if typed_call!(
             crate::crt::FAMILY,
             0x00ec_75b1,
-            crate::crt::math::isnan(e, value.to_bits() as u32, (value.to_bits() >> 32) as u32)
+            crate::crt::math::isnan(e, low, high)
         ) != 0
         {
             return true;

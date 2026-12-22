@@ -1693,7 +1693,7 @@ pub fn handle_open_finish(e: &mut Engine, this: u32, reference: u32, activator: 
             interface::FAMILY,
             0x0070_9470,
             interface::interface_cpp_p2::interface_queue_menu_create(e, menu, reference, 0, 0, 1);
-            words menu, reference, 0u32, 0u32, 1u32, 0u32
+            words menu, reference, 0u32, 0u32, 1u32; unused 0u32
         );
     } else if access == ACCESS_SKILL_TOO_LOW {
         let terminal = this.wrapping_sub(OPEN_CLOSE);

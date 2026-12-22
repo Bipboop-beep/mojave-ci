@@ -64,7 +64,7 @@ const CAST_TARGET_TYPE: u32 = 0x0118_6130;
 
 /// The pointer stored at `011dea3c` (its `+0x66d` byte has a flag bit 4;
 /// `0095f530` and `00967ae0` work on it).
-const OBJECT_011DEA3C: u32 = 0x011d_ea3c;
+const PLAYER_POINTER: u32 = 0x011d_ea3c;
 /// Gamepad state `CheckMenuButton` reads: signed 16-bit stick axes, 16-bit
 /// button masks (the old state at `58`, the new at `70`) and trigger bytes.
 const PAD_BUTTONS_OLD: u32 = 0x011d_8a58;
@@ -999,12 +999,7 @@ fn clamp_float(e: &mut Engine, value: f32, min: f32, max: f32) -> f32 {
 /// `FISTP` with truncation to a 64-bit integer, the low word kept (a value
 /// out of range or not a number gives `0x8000000000000000`).
 fn truncate_low_word(value: f64) -> u32 {
-    let limit = 9_223_372_036_854_775_808.0f64; // 2^63
-    if value.is_nan() || !(-limit..limit).contains(&value) {
-        0
-    } else {
-        value as i64 as u32
-    }
+    crate::pathing::low_word(engine_core::x87::fistp_chop64(value))
 }
 
 // Typed from 007193b0
@@ -1389,7 +1384,7 @@ pub fn fn_00719790(
         );
     }
 
-    let player = e.global::<u32>(OBJECT_011DEA3C);
+    let player = e.global::<u32>(PLAYER_POINTER);
     if !tile_c.is_null() && !source.is_null() {
         let mut value = maximum;
         if use_last_weapon == 0 {

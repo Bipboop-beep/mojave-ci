@@ -8,8 +8,8 @@ const TRAIT_SELECT_MENU_CLASS: u32 = 0x434;
 const SELECTED: u32 = 0x78;
 const CHECKED: u32 = 0x7c;
 const CURRENT_VALUE_NAME: u32 = 0x0107_02d8;
-const STICK_X_011D8A5E: u32 = 0x011d_8a5e;
-const STICK_Y_011D8A62: u32 = 0x011d_8a62;
+const STICK_X: u32 = 0x011d_8a5e;
+const STICK_Y: u32 = 0x011d_8a62;
 /// Constants: 10.0 (`01020758`), 0.1 (`0101ffa0`), 0.001 (`01016978`), 1.0
 /// (`01012070`), 0.0 (`01012060`) and 8.0 (`010240b0`) as `double`s; 48.0 (`0101e340`),
 /// 64.0 (`0101e6ec`), 0.05 (`010181bc`) and -0.05 (`01050e24`) as `float`s.
@@ -130,7 +130,7 @@ pub fn trait_select_menu_do_idle(e: &mut Engine, this: Ptr) {
         }
     }
     if gamepad_active(e) && gamepad_active(e) {
-        let x = i32::from(e.global::<u16>(STICK_X_011D8A5E) as i16);
+        let x = i32::from(e.global::<u16>(STICK_X) as i16);
         // The dead zones: the exe's (immediates `0x7E7F82` and `0x7E7FAD`) unless JIP LN NVSE's
         // `SetDeadZoneLS` and `SetDeadZoneRS` rewrote them.
         let _moved_x = typed_call!(
@@ -141,7 +141,7 @@ pub fn trait_select_menu_do_idle(e: &mut Engine, this: Ptr) {
         .into_ret()
         .i32()
             > e.pad_dead_zone_left();
-        let y = i32::from(e.global::<u16>(STICK_Y_011D8A62) as i16);
+        let y = i32::from(e.global::<u16>(STICK_Y) as i16);
         let _moved_y = typed_call!(
             crate::dispatch::FAMILY,
             0x00ec_7d40,

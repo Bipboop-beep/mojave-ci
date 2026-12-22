@@ -1687,14 +1687,7 @@ fn quiet_f32(value: f32) -> f32 {
 }
 
 fn fistp_i64_low(value: f64) -> u32 {
-    let converted = if value.is_finite()
-        && (-9_223_372_036_854_775_808.0..9_223_372_036_854_775_808.0).contains(&value)
-    {
-        value.trunc() as i64
-    } else {
-        i64::MIN
-    };
-    converted as u32
+    crate::pathing::low_word(engine_core::x87::fistp_chop64(value))
 }
 
 /// Seconds to milliseconds as the HUD does it: FLD float, FMUL double 1000.0, the product
@@ -2331,8 +2324,8 @@ pub fn hud_main_menu_update_meter(
         position = position.wrapping_sub(displayed_width / 2);
     }
     position = position.wrapping_add(x_offset);
-    hud_trait(e, target.addr(), 0xfb1, displayed_width as u32);
-    hud_trait(e, target.addr(), 0xfa1, position as u32);
+    hud_trait(e, target.addr(), 0xfb1, displayed_width.cast_unsigned());
+    hud_trait(e, target.addr(), 0xfa1, position.cast_unsigned());
 }
 
 // Typed from 00774b00
@@ -2495,7 +2488,12 @@ pub fn hud_main_menu_update_meter_ov2(
         .u32();
         let child = e.mem.u32(child_storage);
         hud_trait(e, child, 0xfb1, second_width as u32);
-        hud_trait(e, child, 0xfa1, first_x.wrapping_add(first_width) as u32);
+        hud_trait(
+            e,
+            child,
+            0xfa1,
+            first_x.wrapping_add(first_width).cast_unsigned(),
+        );
         if !typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_7ed0,
@@ -2527,10 +2525,10 @@ pub fn hud_main_menu_update_meter_ov2(
     if first_width == 0 && second_width < image_width.wrapping_mul(minimum_images) {
         second_width = image_width.wrapping_mul(minimum_images);
     }
-    hud_trait(e, first.addr(), 0xfb1, first_width as u32);
-    hud_trait(e, first.addr(), 0xfa1, first_x as u32);
+    hud_trait(e, first.addr(), 0xfb1, first_width.cast_unsigned());
+    hud_trait(e, first.addr(), 0xfa1, first_x.cast_unsigned());
     hud_trait(e, second.addr(), 0xfb1, second_width as u32);
-    hud_trait(e, second.addr(), 0xfa1, second_x as u32);
+    hud_trait(e, second.addr(), 0xfa1, second_x.cast_unsigned());
     if !typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_7ed0,
@@ -6244,7 +6242,7 @@ fn quest_popup_text(
                 typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(glyph_tile), crate::word_as(0xfc4_u32), crate::word_as(character), crate::word_as(1_u32)));
                 hud_trait(e, glyph_tile, 0xfa3, 1);
                 hud_trait(e, glyph_tile, 0xfa9, 0);
-                hud_trait(e, glyph_tile, 0xfa1, left as u32);
+                hud_trait(e, glyph_tile, 0xfa1, left.cast_unsigned());
                 let scale = typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(glyph_tile), crate::word_as(0xfba_u32))).into_ret().f32();
                 let tile_font = typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(glyph_tile), crate::word_as(0xfb9_u32))).into_ret().f64();
                 let tile_font = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, tile_font)).into_ret().i32();
@@ -6545,7 +6543,7 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
             hud_trait(e, marker_tile, 0xfb9, 7);
             hud_trait(e, marker_tile, 0xfa3, 1);
             hud_trait(e, marker_tile, 0xfa9, 0);
-            hud_trait(e, marker_tile, 0xfba, (screen_width / 3) as u32);
+            hud_trait(e, marker_tile, 0xfba, (screen_width / 3).cast_unsigned());
             e.with_stack(0x104, |e, name| {
                 e.call(0x0040_6d00, &args![name, 0x104_u32, 0x0107_3744_u32, 0_u32]);
                 engine_core::typed_call!(
@@ -9581,11 +9579,11 @@ pub fn fn_0077f0d0(e: &mut Engine) {
     if hud != 0 && e.mem.u8(hud + 0x1fc) == 0 {
         return;
     }
-    engine_core::native_draw::pass(e, engine_core::native_draw::Pass::Menu, fn_0077f0d0_in);
+    engine_core::native_draw::pass(e, engine_core::native_draw::Pass::Menu, draw_after_tests);
 }
 
 /// [`fn_0077f0d0`]'s draw, after its tests.
-fn fn_0077f0d0_in(e: &mut Engine) {
+fn draw_after_tests(e: &mut Engine) {
     let renderer = typed_call!(
         crate::multibound::FAMILY,
         0x0045_0b80,

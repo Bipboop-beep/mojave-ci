@@ -1391,25 +1391,25 @@ pub fn fn_004dd2c0(
 /// `EnumDisplayDevicesA` (import slot) and `printf` (`00ec9d4a`, `cdecl`).
 const IMPORT_ENUM_DISPLAY_DEVICES: u32 = 0x00fd_f2f0;
 const PRINTF: u32 = 0x00ec_9d4a;
-/// `"Eyefinity configuration query failed for display index %i.\n"`.
+/// `"Eyefinity configuration query failed for display index %i./n"`.
 const EYEFINITY_QUERY_FAILED: u32 = 0x0102_18ec;
 /// The byte `004de100` requires besides an Eyefinity description.
-const EYEFINITY_GATE_01189484: u32 = 0x0118_9484;
+const EYEFINITY_GATE: u32 = 0x0118_9484;
 /// The `float`s `004de100` sets: the description's width and height, their
 /// ratio, the copies of width and height (the width divided by 3 for three
 /// columns of one row when `011c70ee` is set), and the word that also gets
 /// that third.
-const EYEFINITY_TOTAL_WIDTH_0118948C: u32 = 0x0118_948c;
-const EYEFINITY_TOTAL_HEIGHT_01189490: u32 = 0x0118_9490;
-const EYEFINITY_RATIO_01189488: u32 = 0x0118_9488;
-const EYEFINITY_VIEW_WIDTH_01189494: u32 = 0x0118_9494;
-const EYEFINITY_VIEW_HEIGHT_01189498: u32 = 0x0118_9498;
-const EYEFINITY_THIRD_WIDTH_011C70F0: u32 = 0x011c_70f0;
+const EYEFINITY_TOTAL_WIDTH: u32 = 0x0118_948c;
+const EYEFINITY_TOTAL_HEIGHT: u32 = 0x0118_9490;
+const EYEFINITY_RATIO: u32 = 0x0118_9488;
+const EYEFINITY_VIEW_WIDTH: u32 = 0x0118_9494;
+const EYEFINITY_VIEW_HEIGHT: u32 = 0x0118_9498;
+const EYEFINITY_THIRD_WIDTH: u32 = 0x011c_70f0;
 /// The flag set instead of `011c70ee` when the first entry's height
 /// (+0x14) is above its width (+0x10).
-const EYEFINITY_TALL_FLAG_011C70EF: u32 = 0x011c_70ef;
+const EYEFINITY_TALL_FLAG: u32 = 0x011c_70ef;
 /// The `double` 3.0 the width is divided by (`01021928`).
-const THREE_01021928: u32 = 0x0102_1928;
+const THREE: u32 = 0x0102_1928;
 /// `004de100`'s frame below its frame pointer (`SUB ESP,0x1d8`), the
 /// `DISPLAY_DEVICEA` at its bottom (`cb` 0x1a8, `StateFlags` at +0xa4), the
 /// description (6 words at `EBP-0x24`), the count (`EBP-8`) and the entry
@@ -1467,26 +1467,26 @@ pub fn fn_004de100(e: &mut Engine) {
             e.call(PRINTF, &args![EYEFINITY_QUERY_FAILED, display]);
             return;
         }
-        if e.mem.u32(info) == 1 && e.global::<u8>(EYEFINITY_GATE_01189484) != 0 {
+        if e.mem.u32(info) == 1 && e.global::<u8>(EYEFINITY_GATE) != 0 {
             let total_width = x87_store32(f64::from(e.mem.u32(info.wrapping_add(0xc)) as i32));
-            e.set_global(EYEFINITY_TOTAL_WIDTH_0118948C, total_width);
+            e.set_global(EYEFINITY_TOTAL_WIDTH, total_width);
             let total_height = x87_store32(f64::from(e.mem.u32(info.wrapping_add(0x10)) as i32));
-            e.set_global(EYEFINITY_TOTAL_HEIGHT_01189490, total_height);
-            let copy = x87_quiet_bits(e.global::<u32>(EYEFINITY_TOTAL_WIDTH_0118948C));
-            e.set_global(EYEFINITY_VIEW_WIDTH_01189494, copy);
-            let copy = x87_quiet_bits(e.global::<u32>(EYEFINITY_TOTAL_HEIGHT_01189490));
-            e.set_global(EYEFINITY_VIEW_HEIGHT_01189498, copy);
+            e.set_global(EYEFINITY_TOTAL_HEIGHT, total_height);
+            let copy = x87_quiet_bits(e.global::<u32>(EYEFINITY_TOTAL_WIDTH));
+            e.set_global(EYEFINITY_VIEW_WIDTH, copy);
+            let copy = x87_quiet_bits(e.global::<u32>(EYEFINITY_TOTAL_HEIGHT));
+            e.set_global(EYEFINITY_VIEW_HEIGHT, copy);
             let ratio = x87_div(
-                x87_load32(e.global::<u32>(EYEFINITY_TOTAL_WIDTH_0118948C)),
-                x87_m32(e.global::<u32>(EYEFINITY_TOTAL_HEIGHT_01189490)),
+                x87_load32(e.global::<u32>(EYEFINITY_TOTAL_WIDTH)),
+                x87_m32(e.global::<u32>(EYEFINITY_TOTAL_HEIGHT)),
             );
-            e.set_global(EYEFINITY_RATIO_01189488, x87_store32(ratio));
+            e.set_global(EYEFINITY_RATIO, x87_store32(ratio));
             e.set_global(EYEFINITY_FLAG, 1u8);
             let entries = e.mem.u32(at(SETUP_ENTRIES));
             let entry_height = e.mem.u32(entries.wrapping_add(0x14)) as i32;
             let entry_width = e.mem.u32(entries.wrapping_add(0x10)) as i32;
             if entry_height > entry_width {
-                e.set_global(EYEFINITY_TALL_FLAG_011C70EF, 1u8);
+                e.set_global(EYEFINITY_TALL_FLAG, 1u8);
             } else {
                 e.set_global(EYEFINITY_SECOND_FLAG, 1u8);
             }
@@ -1495,14 +1495,14 @@ pub fn fn_004de100(e: &mut Engine) {
                 && e.mem.u32(info.wrapping_add(8)) == 1
             {
                 let third = x87_div(
-                    x87_load32(e.global::<u32>(EYEFINITY_TOTAL_WIDTH_0118948C)),
-                    e.global::<f64>(THREE_01021928),
+                    x87_load32(e.global::<u32>(EYEFINITY_TOTAL_WIDTH)),
+                    e.global::<f64>(THREE),
                 );
-                e.set_global(EYEFINITY_VIEW_WIDTH_01189494, x87_store32(third));
-                let copy = x87_quiet_bits(e.global::<u32>(EYEFINITY_TOTAL_HEIGHT_01189490));
-                e.set_global(EYEFINITY_VIEW_HEIGHT_01189498, copy);
-                let copy = x87_quiet_bits(e.global::<u32>(EYEFINITY_VIEW_WIDTH_01189494));
-                e.set_global(EYEFINITY_THIRD_WIDTH_011C70F0, copy);
+                e.set_global(EYEFINITY_VIEW_WIDTH, x87_store32(third));
+                let copy = x87_quiet_bits(e.global::<u32>(EYEFINITY_TOTAL_HEIGHT));
+                e.set_global(EYEFINITY_VIEW_HEIGHT, copy);
+                let copy = x87_quiet_bits(e.global::<u32>(EYEFINITY_VIEW_WIDTH));
+                e.set_global(EYEFINITY_THIRD_WIDTH, copy);
             }
         }
         typed_call!(
@@ -1516,11 +1516,11 @@ pub fn fn_004de100(e: &mut Engine) {
     })
 }
 /// `255.0` (`double`): the gamma ramp's step divisor.
-const RAMP_STEPS_0101E568: u32 = 0x0101_e568;
+const RAMP_STEPS: u32 = 0x0101_e568;
 /// `65535.0` (`double`): the ramp's full scale.
-const RAMP_SCALE_010217D0: u32 = 0x0102_17d0;
+const RAMP_SCALE: u32 = 0x0102_17d0;
 /// `0.5` (`double`): added before the truncating store.
-const HALF_01011588: u32 = 0x0101_1588;
+const HALF: u32 = 0x0101_1588;
 /// The gamma ramp the code builds on its stack: 256 `u16` each for red, green and blue,
 /// one after the other (0x600 bytes).
 const GAMMA_RAMP_SIZE: u32 = 0x600;
@@ -1529,7 +1529,7 @@ const GAMMA_RAMP_SIZE: u32 = 0x600;
 /// (`FISTP` under round toward zero) and kept as its low 16 bits.
 fn gamma_ramp_entry(e: &mut Engine, index: u16) -> u16 {
     let gamma = f32::from_bits(x87_quiet_bits(e.global::<u32>(GAMMA)));
-    let steps: f64 = e.global(RAMP_STEPS_0101E568);
+    let steps: f64 = e.global(RAMP_STEPS);
     let level = x87_store32(x87_div(f64::from(index), steps));
     let curve = typed_call!(
         crate::dispatch::FAMILY,
@@ -1542,10 +1542,11 @@ fn gamma_ramp_entry(e: &mut Engine, index: u16) -> u16 {
     )
     .into_ret()
     .f32();
-    let scale: f64 = e.global(RAMP_SCALE_010217D0);
-    let half: f64 = e.global(HALF_01011588);
+    let scale: f64 = e.global(RAMP_SCALE);
+    let half: f64 = e.global(HALF);
     let value = x87_add(x87_mul(f64::from(curve), scale), half);
-    engine_core::x87::fistp_chop(value) as u16
+    let [low, high, ..] = engine_core::x87::fistp_chop(value).to_le_bytes();
+    u16::from_le_bytes([low, high])
 }
 
 // Typed from 004dcef0

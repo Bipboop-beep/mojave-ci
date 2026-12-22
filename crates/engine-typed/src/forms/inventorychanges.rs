@@ -1517,7 +1517,7 @@ pub(crate) const LIGHT_WEIGHT_LIMIT_SETTING: u32 = 0x011c_6478;
 /// `10.0` as a double: the weapon weight from which the entry point 0x49
 /// (weapon weight modifier) applies.
 pub(crate) const HEAVY_WEAPON_WEIGHT: u32 = 0x0102_0758;
-/// `TESWeightForm::GetFormWeight(form, withMods)` (Xbox PDB, `__cdecl`).
+/// `TESWeightForm::GetFormWeight(form, withMods)` (Xbox PDB).
 pub(crate) const WEIGHT_FORM_GET_WEIGHT: u32 = 0x0048_ebc0;
 /// Numbers of `HandleEntryPoint` the weight code uses (not named here):
 /// 0x37 switches the light item factor on, 0x49 modifies a weapon's weight.

@@ -48,33 +48,29 @@ const REEL_ANIMATIONS: u32 = 0x148;
 /// camera (`NiPointer`s at `011da9fc` and `011da9d0`), the two trait ids (`011da998`,
 /// `011da99c`), the idle's elapsed time and last state (`011daa30`, a `float`, and
 /// `011daa2c`) and the object the reel textures are made through (`011dea10`).
-const SLOT_MENU_011DA9A4: u32 = 0x011d_a9a4;
-const CASINO_011DA9AC: u32 = 0x011d_a9ac;
-const MODEL_011DA9FC: u32 = 0x011d_a9fc;
-const CAMERA_011DA9D0: u32 = 0x011d_a9d0;
-const PLAYER_011DEA3C: u32 = 0x011d_ea3c;
-const MODEL_LOADER_011C3B3C: u32 = 0x011c_3b3c;
+const SLOT_MENU: u32 = 0x011d_a9a4;
+const CASINO: u32 = 0x011d_a9ac;
+const MACHINE_MODEL: u32 = 0x011d_a9fc;
+const CAMERA: u32 = 0x011d_a9d0;
+const PLAYER: u32 = 0x011d_ea3c;
+const MODEL_LOADER: u32 = 0x011c_3b3c;
 /// The menu's vtable (`010764dc`).
 const SLOT_MENU_VTABLE: u32 = 0x0107_64dc;
 const NI_POINTER_DESTROY: u32 = 0x0045_cec0;
 
 /// Paths, names, formats and texts (`.rdata`).
-const REEL_MODEL_PATH_0107659C: u32 = 0x0107_659c;
-const REEL_MODEL_PATH_01076560: u32 = 0x0107_6560;
-const REEL_MODEL_PATH_01076524: u32 = 0x0107_6524;
+const LEFT_REEL_MODEL_PATH: u32 = 0x0107_659c;
+const MIDDLE_REEL_MODEL_PATH: u32 = 0x0107_6560;
+const RIGHT_REEL_MODEL_PATH: u32 = 0x0107_6524;
 
 /// The model node (`spSlotModel`).
 fn model(e: &mut Engine) -> u32 {
-    typed_call!(
-        leaf::FAMILY,
-        0x0055_9450,
-        leaf::word_at_0(e, MODEL_011DA9FC)
-    )
+    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, MACHINE_MODEL))
 }
 
 /// A path from one of the casino's models (`00504e00(index)`, its vtable +0x14).
 fn casino_model_path(e: &mut Engine, index: u32) -> u32 {
-    let casino = e.global::<u32>(CASINO_011DA9AC);
+    let casino = e.global::<u32>(CASINO);
     let model = typed_call!(
         crate::forms::FAMILY,
         0x0050_4e00,
@@ -87,7 +83,7 @@ fn casino_model_path(e: &mut Engine, index: u32) -> u32 {
 
 /// `0045a5e0(path)` on the loader at `011c3b3c`.
 fn release_model(e: &mut Engine, path: u32) {
-    let loader = e.global::<u32>(MODEL_LOADER_011C3B3C);
+    let loader = e.global::<u32>(MODEL_LOADER);
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_a5e0,
@@ -100,7 +96,7 @@ fn release_model(e: &mut Engine, path: u32) {
 pub fn fn_007c0870(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
     let base = this.addr();
     e.mem.set_u32(base, SLOT_MENU_VTABLE);
-    let player = e.global::<u32>(PLAYER_011DEA3C);
+    let player = e.global::<u32>(PLAYER);
     typed_call!(
         crate::ai::FAMILY,
         0x0096_9b20,
@@ -109,9 +105,9 @@ pub fn fn_007c0870(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
     let path = casino_model_path(e, 7);
     release_model(e, path);
     for path in [
-        REEL_MODEL_PATH_0107659C,
-        REEL_MODEL_PATH_01076560,
-        REEL_MODEL_PATH_01076524,
+        LEFT_REEL_MODEL_PATH,
+        MIDDLE_REEL_MODEL_PATH,
+        RIGHT_REEL_MODEL_PATH,
     ] {
         release_model(e, path);
     }
@@ -146,18 +142,14 @@ pub fn fn_007c0870(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
     typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
-        crate::scene::helpers::pointer_assign(
-            e,
-            crate::word_as(CAMERA_011DA9D0),
-            crate::word_as(0u32)
-        )
+        crate::scene::helpers::pointer_assign(e, crate::word_as(CAMERA), crate::word_as(0u32))
     );
     typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
         crate::scene::helpers::pointer_assign(
             e,
-            crate::word_as(MODEL_011DA9FC),
+            crate::word_as(MACHINE_MODEL),
             crate::word_as(0u32)
         )
     );
@@ -177,8 +169,8 @@ pub fn fn_007c0870(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
             )
         );
     }
-    e.set_global(CASINO_011DA9AC, 0u32);
-    e.set_global(SLOT_MENU_011DA9A4, 0u32);
+    e.set_global(CASINO, 0u32);
+    e.set_global(SLOT_MENU, 0u32);
     typed_call!(
         crate::crt::FAMILY,
         0x00ec_5fce,

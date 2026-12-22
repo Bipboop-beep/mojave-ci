@@ -36,7 +36,7 @@ const GRIDS_TO_LOAD_SETTING: u32 = 0x011c_63cc;
 /// The setting object `PickRefByID` reads for its line index.
 const PICK_REF_LINE_SETTING: u32 = 0x011f_33c8;
 /// The setting object [`fn_005be870`] reads.
-const SETTING_011D0844: u32 = 0x011d_0844;
+const SETTING_DIALOGUE_DISPOSITION_FRIEND_VALUE: u32 = 0x011d_0844;
 /// Bytes and dword of the navigation mesh display modes.
 const NAV_MESH_TOGGLE_5: u32 = 0x011d_6e28;
 const NAV_MESH_TOGGLE_6: u32 = 0x011d_6e29;
@@ -1640,8 +1640,8 @@ pub fn fn_005be870(e: &mut Engine, a: ScriptArgs) -> bool {
     let object = a.this_obj.addr();
     let player = e.global::<u32>(PLAYER);
     let value = e.vcall(object, 0x344, &args![player, 0u32]).i32();
-    if value < setting_value(e, SETTING_011D0844) {
-        let limit = setting_value(e, SETTING_011D0844);
+    if value < setting_value(e, SETTING_DIALOGUE_DISPOSITION_FRIEND_VALUE) {
+        let limit = setting_value(e, SETTING_DIALOGUE_DISPOSITION_FRIEND_VALUE);
         let player = e.global::<u32>(PLAYER);
         e.vcall(object, 0x460, &args![player, (limit - value) as f32]);
     }
@@ -1668,13 +1668,13 @@ const MSG_INI_FLOAT: u32 = 0x0103_a428;
 /// `"INISetting %s >> %i"`
 const MSG_INI_INT: u32 = 0x0103_a440;
 /// The word the `sh` option sets (a number from 0 to 3).
-const GLOBAL_011F91B0: u32 = 0x011f_91b0;
+const SH_OPTION: u32 = 0x011f_91b0;
 /// The byte the `sc` option toggles.
-const GLOBAL_011F9441: u32 = 0x011f_9441;
+const SC_OPTION: u32 = 0x011f_9441;
 /// The byte the `opt` option toggles.
-const GLOBAL_011AD80D: u32 = 0x011a_d80d;
+const OPT_OPTION: u32 = 0x011a_d80d;
 /// The word the `t<number>` option sets.
-const GLOBAL_011AD828: u32 = 0x011a_d828;
+const T_OPTION: u32 = 0x011a_d828;
 /// Option names `_strnicmp` compares with: `"tex"`, `"degrade"`, `"sh"`,
 /// `"sc"`, `"psh"`, `"dsh"`, `"opt"`, `"alpha"`.
 const OPTION_TEX: u32 = 0x0103_a478;
@@ -1685,13 +1685,13 @@ const OPTION_PSH: u32 = 0x0103_a464;
 const OPTION_DSH: u32 = 0x0103_a460;
 const OPTION_OPT: u32 = 0x0103_a45c;
 const OPTION_ALPHA: u32 = 0x0103_a454;
-/// `thiscall(index)` (`fallout shared/bgsimpactdataset.cpp`).
+/// `thiscall(index)` (`bgsimpactdataset`).
 const NODE_LOOKUP_BY_SLOT: u32 = 0x0058_e9d0;
 /// The setting objects `005bfaf0` reads the defaults of its three numbers
 /// from.
-const SETTING_011DB200: u32 = 0x011d_b200;
-const SETTING_011DB238: u32 = 0x011d_b238;
-const SETTING_011DB25C: u32 = 0x011d_b25c;
+const SETTING_BLUR_RADIUS_HUD: u32 = 0x011d_b200;
+const SETTING_BLUR_INTENSITY_HUD: u32 = 0x011d_b238;
+const SETTING_SCANLINE_FREQUENCY_HUD: u32 = 0x011d_b25c;
 /// `Interface::PrintLine` (Xbox PDB), `cdecl(BSStringT by value)`: the
 /// 8-byte string is two stack words and the function destroys it.
 const PRINT_LINE: u32 = 0x0070_3c80;
@@ -1733,7 +1733,7 @@ const SCRIPT_LOG: u32 = 0x005b_5e40;
 const QUEUE_TASK: u32 = 0x0087_a8b0;
 /// The setting object whose value (2 or more) sends the move and turn
 /// commands through the task queue.
-const SETTING_011C3EA4: u32 = 0x011c_3ea4;
+const SETTING_NUM_HW_THREADS: u32 = 0x011c_3ea4;
 /// Task number of "set position" in the queue.
 const TASK_SET_POSITION: u32 = 0x1007;
 /// Task number of "set angle" in the queue.
@@ -1764,7 +1764,7 @@ const ZERO_VECTOR: u32 = 0x011f_426c;
 const MATRIX_MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 /// `NiMatrix3::MakeYRotation` (Xbox PDB), `thiscall(angle)`.
 const MATRIX_MAKE_Y_ROTATION: u32 = 0x0043_f850;
-/// `thiscall(angle)` (`fallout shared/bgsdecalmanager.cpp`): the rotation
+/// `thiscall(angle)` (`bgsdecalmanager`): the rotation
 /// about Z.
 const MATRIX_MAKE_Z_ROTATION: u32 = 0x004a_0c90;
 
@@ -1913,7 +1913,7 @@ fn move_command(
         }
         return true;
     }
-    if setting_value(e, SETTING_011C3EA4) > 1 {
+    if setting_value(e, SETTING_NUM_HW_THREADS) > 1 {
         let queue = typed_call!(
             crate::ai::FAMILY,
             0x0045_37b0,
@@ -2603,7 +2603,7 @@ fn render_option(e: &mut Engine, this_obj: Ptr, text: u32) {
                     )
                     .into_ret()
                     .u32();
-                    e.set_global(GLOBAL_011F91B0, level);
+                    e.set_global(SH_OPTION, level);
                     typed_call!(
                         crate::shader::FAMILY,
                         0x00b5_57d0,
@@ -2619,8 +2619,8 @@ fn render_option(e: &mut Engine, this_obj: Ptr, text: u32) {
                     mask |= 0x80;
                 }
             } else if starts_with_no_case(e, OPTION_SC, text, 2) {
-                let value = e.global::<u8>(GLOBAL_011F9441);
-                e.set_global(GLOBAL_011F9441, (value == 0) as u8);
+                let value = e.global::<u8>(SC_OPTION);
+                e.set_global(SC_OPTION, (value == 0) as u8);
                 mask = typed_call!(
                     crate::forms::FAMILY,
                     0x004b_c3e0,
@@ -2706,7 +2706,7 @@ fn render_option(e: &mut Engine, this_obj: Ptr, text: u32) {
                 )
                 .into_ret()
                 .u32();
-                e.set_global(GLOBAL_011AD828, value);
+                e.set_global(T_OPTION, value);
             } else if starts_with_no_case(e, OPTION_DSH, text, 3) {
                 if !this_obj.is_null() {
                     let list = typed_call!(
@@ -2767,8 +2767,8 @@ fn render_option(e: &mut Engine, this_obj: Ptr, text: u32) {
                 }
                 return;
             } else if starts_with_no_case(e, OPTION_OPT, text, 3) {
-                let value = e.global::<u8>(GLOBAL_011AD80D);
-                e.set_global(GLOBAL_011AD80D, (value == 0) as u8);
+                let value = e.global::<u8>(OPT_OPTION);
+                e.set_global(OPT_OPTION, (value == 0) as u8);
                 mask = typed_call!(
                     crate::forms::FAMILY,
                     0x004b_c3e0,
@@ -2949,11 +2949,11 @@ pub fn fn_005bf9e0(e: &mut Engine, a: ScriptArgs) -> bool {
 /// `011db25c` and hands them to the interface object.
 pub fn fn_005bfaf0(e: &mut Engine, a: ScriptArgs) -> bool {
     let mut defaults = [0u32; 4];
-    for (slot, setting) in
-        defaults
-            .iter_mut()
-            .zip([SETTING_011DB200, SETTING_011DB238, SETTING_011DB25C])
-    {
+    for (slot, setting) in defaults.iter_mut().zip([
+        SETTING_BLUR_RADIUS_HUD,
+        SETTING_BLUR_INTENSITY_HUD,
+        SETTING_SCANLINE_FREQUENCY_HUD,
+    ]) {
         let address = typed_call!(
             crate::game_update::FAMILY,
             0x0040_3e20,
@@ -3678,7 +3678,7 @@ pub fn script_set_at_start_function(e: &mut Engine, a: ScriptArgs) -> bool {
     true
 }
 /// Interface message with icon (`cdecl(text, 0, icon path, sound, float,
-/// 0)`, `fallout/interface/interface.cpp`).
+/// 0)`, `interface`).
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 /// Table of animation group names: entries of `0x24` bytes whose first
 /// word is the name text (the entry of the type, see
@@ -3707,7 +3707,7 @@ const KNOCK_STATE_NAMES: u32 = 0x0118_c6d4;
 /// that carries the sequences: the callee [`CONTROLLER_MANAGER_GET_SEQUENCE_AT`]
 /// is `NiControllerManager::GetSequenceAt` (Xbox PDB); the module
 /// `modelloader` does not identify the class either).
-const TYPE_DESCRIPTOR_011F36AC: u32 = 0x011f_36ac;
+const TYPE_DESCRIPTOR: u32 = 0x011f_36ac;
 /// `cdecl(a, b)`: `_stricmp`.
 const STRING_COMPARE_NO_CASE: u32 = 0x0040_4dc0;
 /// The setting whose string value is the "effect added" message prefix.
@@ -3742,7 +3742,7 @@ const MSG_IS_ANIM_PLAYING: u32 = 0x0103_a784;
 const MSG_COMBAT_IN_CONVERSATION: u32 = 0x0103_a7a0;
 /// `"Actor Effect '%s' not added to %s"`
 const MSG_EFFECT_NOT_ADDED: u32 = 0x0103_a80c;
-/// `"Interface\Icons\Message Icons\glow_message_vaultboy_very_happy.dds"`
+/// `"Interface/Icons/Message Icons/glow_message_vaultboy_very_happy.dds"`
 const TEXT_HAPPY_ICON: u32 = 0x0103_a830;
 /// `"Actor Effect '%s' added to %s"`
 const MSG_EFFECT_ADDED: u32 = 0x0103_a874;
@@ -3941,7 +3941,7 @@ fn deactivate_other_sequences(e: &mut Engine, manager: u32) {
 }
 
 /// Finds the first object of the chain starting at `first` that is of the
-/// type [`TYPE_DESCRIPTOR_011F36AC`], following [`DEREFERENCE_LINK`]; 0 when
+/// type [`TYPE_DESCRIPTOR`], following [`DEREFERENCE_LINK`]; 0 when
 /// none is.
 fn find_sequence_holder_in_chain(e: &mut Engine, first: u32) -> u32 {
     let mut current = first;
@@ -3951,7 +3951,7 @@ fn find_sequence_holder_in_chain(e: &mut Engine, first: u32) -> u32 {
             0x0043_b300,
             crate::draw_f::helpers::is_kind_of(
                 e,
-                crate::word_as(TYPE_DESCRIPTOR_011F36AC),
+                crate::word_as(TYPE_DESCRIPTOR),
                 crate::word_as(current)
             )
         )
@@ -4089,7 +4089,7 @@ pub fn script_play_group_function(e: &mut Engine, a: ScriptArgs) -> bool {
                 0x0065_3270,
                 crate::dispatch::scene::cast_if(
                     e,
-                    crate::word_as(TYPE_DESCRIPTOR_011F36AC),
+                    crate::word_as(TYPE_DESCRIPTOR),
                     crate::word_as(root)
                 )
             )
@@ -4107,7 +4107,7 @@ pub fn script_play_group_function(e: &mut Engine, a: ScriptArgs) -> bool {
                     0x0065_3270,
                     crate::dispatch::scene::cast_if(
                         e,
-                        crate::word_as(TYPE_DESCRIPTOR_011F36AC),
+                        crate::word_as(TYPE_DESCRIPTOR),
                         crate::word_as(root)
                     )
                 )
@@ -4617,7 +4617,7 @@ pub fn script_set_scale_function(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     let scale = f32::from_bits(scale);
-    if setting_value(e, SETTING_011C3EA4) > 1 {
+    if setting_value(e, SETTING_NUM_HW_THREADS) > 1 {
         let queue = typed_call!(
             crate::ai::FAMILY,
             0x0045_37b0,
@@ -5053,11 +5053,7 @@ pub fn fn_005c2500(e: &mut Engine, a: ScriptArgs) -> bool {
         let seconds = f32::from_bits(seconds);
         // `FISTP` with truncation: values outside the 64-bit range give the
         // "integer indefinite" value, whose low word is 0.
-        let whole = if seconds.is_nan() || seconds.abs() >= 9.223_372e18 {
-            0
-        } else {
-            seconds.trunc() as i64 as u32
-        };
+        let whole = crate::pathing::low_word(engine_core::x87::fistp_chop64(f64::from(seconds)));
         let milliseconds = whole.wrapping_mul(1000);
         let audio = typed_call!(
             crate::game_update::FAMILY,

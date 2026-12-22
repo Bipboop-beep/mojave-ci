@@ -435,14 +435,12 @@ fn handle_print_item(
             let mut width = 0x4b0i32;
             if e.mem.u8(WIDE_FLAG) != 0 {
                 let scale: f64 = e.global(WRAP_WIDTH_SCALE);
+                let scaled = (x87_step(f64::from(width)) * scale).value();
                 width = typed_call!(
                     crate::crt::FAMILY,
                     0x00ec_62c0,
-                    crate::crt::math::ftol2_sse(
-                        e,
-                        (x87_step(f64::from(width)) * scale).value()
-                    );
-                    registers f64::from(width) * scale
+                    crate::crt::math::ftol2_sse(e, scaled);
+                    registers scaled
                 )
                 .i32();
             }
@@ -971,14 +969,12 @@ pub fn reset(e: &mut Engine, this: Ptr<DebugText>) {
         0.0
     };
     let bias: f64 = e.global(LINE_HEIGHT_BIAS);
+    let padded = (x87_step(f64::from(line_height)) + bias).value();
     let font_height = typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,
-        crate::crt::math::ftol2_sse(
-            e,
-            (x87_step(f64::from(line_height)) + bias).value()
-        );
-        registers f64::from(line_height) + bias
+        crate::crt::math::ftol2_sse(e, padded);
+        registers padded
     )
     .i32();
     e.set(this, DebugText::iFontHeight, font_height);

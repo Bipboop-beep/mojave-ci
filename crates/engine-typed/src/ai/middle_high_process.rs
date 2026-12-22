@@ -76,14 +76,14 @@ pub(crate) const SET_FORM_TYPE: u32 = 0x004f_15a0;
 /// The task manager singleton pointer (`this` of
 /// `BSTaskManager::TryCancelTask`).
 pub(crate) const TASK_MANAGER: u32 = 0x0120_2d98;
-/// `"D:\_Fallout3\Platforms\Common\Code\Fallout\ai\MiddleHighProcess.cpp"`.
+/// The path of the game's `MiddleHighProcess` source file.
 pub(crate) const SOURCE_FILE: u32 = 0x0108_98c0;
 /// The RTTI type descriptor of `TESNPC`.
 pub(crate) const TYPE_TES_NPC: u32 = 0x0118_3a1c;
 /// The RTTI type descriptor of `TESCreature`.
 pub(crate) const TYPE_TES_CREATURE: u32 = 0x0118_3a00;
 /// `(npc, actor, a, b, c, 1)`: an NPC's default outfit on `actor`
-/// (tesnpc.cpp).
+/// (tesnpc).
 pub(crate) const NPC_INIT_DEFAULT_WORN: u32 = 0x0060_47c0;
 /// The player character singleton pointer.
 pub(crate) const PLAYER: u32 = 0x011d_ea3c;
@@ -169,7 +169,7 @@ pub(crate) const ACTOR_SET_MOVE_MODE: u32 = 0x008b_39f0;
 pub(crate) const TRAVEL_SEARCH_RADIUS: u32 = 0x0103_0020;
 /// 20.0, the radius of travel packages of type 5.
 pub(crate) const TRAVEL_SMALL_RADIUS: u32 = 0x0101_7868;
-/// The two callbacks `ProcessTravel` passes to it (lowprocess.cpp).
+/// The two callbacks `ProcessTravel` passes to it (lowprocess).
 pub(crate) const TRAVEL_SEARCH_CALLBACK_A: u32 = 0x0090_d480;
 pub(crate) const TRAVEL_SEARCH_CALLBACK_B: u32 = 0x0090_d570;
 /// The RTTI type descriptor of `TESFurniture`.
@@ -187,7 +187,7 @@ pub(crate) const SCRIPT_SET_ACTION_FLAG: u32 = 0x005a_c750;
 pub(crate) const TWO_DOUBLE: u32 = 0x0101_1590;
 /// The RTTI type descriptor of `MagicItem`.
 pub(crate) const TYPE_MAGIC_ITEM: u32 = 0x0118_3140;
-/// The callback `SetTargetData` searches references with (lowprocess.cpp).
+/// The callback `SetTargetData` searches references with (lowprocess).
 pub(crate) const ACQUIRE_SEARCH_CALLBACK: u32 = 0x0090_dd80;
 /// `FLT_MAX`, the search radius in cells with `CELL_FLAG`.
 pub(crate) const FLOAT_MAX: u32 = 0x0101_6970;
@@ -9968,15 +9968,15 @@ pub(crate) const SOUND_HANDLE_SET_BYTE_4: u32 = 0x004f15a0;
 /// RTTI descriptor of `MiddleHighProcess`.
 pub(crate) const TYPE_MIDDLE_HIGH_PROCESS: u32 = 0x0118c64c;
 /// Call at 006047C0 (name unconfirmed).
-pub(crate) const NPC_CALL_006047C0: u32 = 0x006047c0;
+pub(crate) const EQUIP_DEFAULT_WORN: u32 = 0x006047c0;
 /// Call at 005B5E40 (name unconfirmed).
-pub(crate) const SCRIPT_LOG_005B5E40: u32 = 0x005b5e40;
+pub(crate) const SCRIPT_LOG: u32 = 0x005b5e40;
 /// Call at 005215A0 (name unconfirmed).
-pub(crate) const WEAPON_FORM_005215A0: u32 = 0x005215a0;
+pub(crate) const WEAPON_WORD_21C: u32 = 0x005215a0;
 /// Call at 00522440 (name unconfirmed).
-pub(crate) const WEAPON_FORM_00522440: u32 = 0x00522440;
+pub(crate) const WEAPON_WORD_220: u32 = 0x00522440;
 /// Call at 00522470 (name unconfirmed).
-pub(crate) const WEAPON_FORM_00522470: u32 = 0x00522470;
+pub(crate) const WEAPON_WORD_224: u32 = 0x00522470;
 /// Log messages of the size log in `GetSaveSize`: with a form, without one.
 pub(crate) const SAVE_SIZE_MESSAGES_GET: (u32, u32) = (0x0101_2cb0, 0x0101_2c78);
 /// Log messages of the size log in `SaveGame`: with a form, without one.
@@ -10621,9 +10621,9 @@ fn precache_sound(e: &mut Engine, fallback: u32, kind: u32, sound: u32) {
 /// 0x101) take the mod-effect flag, `005224c0` none.
 fn precache_weapon_sounds(e: &mut Engine, p: u32, form: u32) {
     for (getter, kind) in [
-        (WEAPON_FORM_005215A0, 0x102u32),
-        (WEAPON_FORM_00522440, 0x102),
-        (WEAPON_FORM_00522470, 0x101),
+        (WEAPON_WORD_21C, 0x102u32),
+        (WEAPON_WORD_220, 0x102),
+        (WEAPON_WORD_224, 0x101),
     ] {
         let flag = weapon_mod_effect_flag(e, p);
         if crate::call_one_of!(e, getter, (form, flag); (crate::forms::FAMILY, 0x0052_15a0, crate::forms::unplaced_a_005::weapons::word_21c_or_240), (crate::forms::FAMILY, 0x0052_2440, crate::forms::unplaced_a_005::weapons::word_220_or_244), (crate::forms::FAMILY, 0x0052_2470, crate::forms::unplaced_a_005::weapons::word_224_or_248)).u32() != 0 {
@@ -11940,7 +11940,7 @@ fn log_missing_get_up(e: &mut Engine, p: u32, actor: u32) {
     )
     .into_ret()
     .u32();
-    e.call(SCRIPT_LOG_005B5E40, &args![MISSING_GET_UP_MESSAGE, name]);
+    e.call(SCRIPT_LOG, &args![MISSING_GET_UP_MESSAGE, name]);
     e.vcall(p, 0x420, &args![actor]);
 }
 
@@ -12734,7 +12734,7 @@ fn log_missing_furniture_animation(e: &mut Engine, p: u32, format: u32) {
     .into_ret()
     .u32();
     let index = u32::from(e.mem.u8(p + 0x144));
-    e.call(SCRIPT_LOG_005B5E40, &args![format, marker, name, index]);
+    e.call(SCRIPT_LOG, &args![format, marker, name, index]);
 }
 
 /// Sets the furniture marker used flag (`TESObjectREFR::SetMarkerUsed`)
@@ -13586,7 +13586,7 @@ fn get_up_start_exit(e: &mut Engine, p: u32, actor: u32, animation: u32, sleepin
     .u32();
     let index = u32::from(e.mem.u8(p + 0x144));
     e.call(
-        SCRIPT_LOG_005B5E40,
+        SCRIPT_LOG,
         &args![MISSING_EXIT_ANIMATION_MESSAGE, index, marker, name, index],
     );
     set_furniture_marker_used(e, p, 0);
@@ -13673,7 +13673,7 @@ fn put_default_outfit_back(e: &mut Engine, p: u32, actor: u32) {
         .u32();
         if npc != 0 {
             e.call(
-                NPC_CALL_006047C0,
+                EQUIP_DEFAULT_WORN,
                 &args![npc, actor, 1u32, keep, 0u32, 1u32],
             );
         }
@@ -14879,7 +14879,7 @@ pub fn middle_high_process_reparent_weapon(
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, actor));
         let actor_name = e.vcall(actor, 0x130, &[]).u32();
         e.call(
-            SCRIPT_LOG_005B5E40,
+            SCRIPT_LOG,
             &args![
                 MISSING_WEAPON_ANIMATION_MESSAGE,
                 kind_name,
@@ -14998,7 +14998,7 @@ pub fn middle_high_process_reparent_weapon(
         )
         .into_ret()
         .u32();
-        e.call(SCRIPT_LOG_005B5E40, &args![MISSING_PRN_MESSAGE, text]);
+        e.call(SCRIPT_LOG, &args![MISSING_PRN_MESSAGE, text]);
     }
 }
 
@@ -15729,7 +15729,7 @@ pub fn middle_high_process_save_game(
         .u32();
         if end > block_size.wrapping_add(0xffff) {
             e.call(
-                SCRIPT_LOG_005B5E40,
+                SCRIPT_LOG,
                 &args![SAVE_BLOCK_TOO_BIG_MESSAGE, SOURCE_FILE, 0x1c11u32],
             );
         }

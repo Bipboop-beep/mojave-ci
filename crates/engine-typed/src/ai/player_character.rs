@@ -600,7 +600,7 @@ const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x00ec_782f;
 /// `ProcessLists` instance (the `this` of `0096d470`).
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// A global pointer whose target is the `this` of `0042ce10`.
-const GLOBAL_OBJECT_0042CE10: u32 = 0x011d_df38;
+const GAME_STATE_TEST_OBJECT: u32 = 0x011d_df38;
 /// `0.0` as a `double` in the exe's constants.
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 /// A `float` constant the constructor stores into the steal-warning timers
@@ -1759,7 +1759,7 @@ pub fn player_character_handle_position_player_request(
         e.set(this, PlayerCharacter::pQueuedTargetLoc, Ptr::NULL);
     }
     if moved {
-        let object = e.global::<u32>(GLOBAL_OBJECT_0042CE10);
+        let object = e.global::<u32>(GAME_STATE_TEST_OBJECT);
         if !typed_call!(
             crate::extra_data::FAMILY,
             0x0042_ce10,
@@ -2339,7 +2339,7 @@ fn position_player_in_frame(
         )
     );
     if e.vcall(this.addr(), 0x1d0, &args![]).u32() == 0 {
-        let object = e.global::<u32>(GLOBAL_OBJECT_0042CE10);
+        let object = e.global::<u32>(GAME_STATE_TEST_OBJECT);
         if !typed_call!(
             crate::extra_data::FAMILY,
             0x0042_ce10,
@@ -2644,7 +2644,7 @@ fn position_player_in_frame(
             0x00b5_fd60,
             crate::lights::queue::drain(e, crate::word_as(tes_object))
         );
-        let object = e.global::<u32>(GLOBAL_OBJECT_0042CE10);
+        let object = e.global::<u32>(GAME_STATE_TEST_OBJECT);
         if !typed_call!(
             crate::extra_data::FAMILY,
             0x0042_ce10,
@@ -2734,7 +2734,7 @@ fn position_player_in_frame(
         0x0045_3550,
         crate::cell_refs::tes::fn_00453550(e, crate::word_as(tes), crate::word_as(fade))
     );
-    let object = e.global::<u32>(GLOBAL_OBJECT_0042CE10);
+    let object = e.global::<u32>(GAME_STATE_TEST_OBJECT);
     if !typed_call!(
         crate::extra_data::FAMILY,
         0x0042_ce10,
@@ -14279,7 +14279,7 @@ fn camera_tail(
             crate::audio::bsaudio::bs_audio_set_listener_underwater(
                 e,
                 crate::word_as(audio),
-                crate::word_as(underwater as u32)
+                crate::word_as(u32::from(underwater))
             )
         );
     }

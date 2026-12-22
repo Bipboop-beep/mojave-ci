@@ -2,19 +2,19 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 /// The `Setting`s at `011db520`, `011db464` and `011db5b4`.
-const SETTING_011DB520: u32 = 0x011d_b520;
-const SETTING_011DB464: u32 = 0x011d_b464;
-const SETTING_011DB5B4: u32 = 0x011d_b5b4;
-const SETTING_011DB4F8: u32 = 0x011d_b4f8;
+const SETTING_DISTORT_VERTICAL_SCALE: u32 = 0x011d_b520;
+const SETTING_DISTORT_HORIZONTAL_SCALE: u32 = 0x011d_b464;
+const SETTING_RACE_SEX_MENU_DISTORT_DURATION: u32 = 0x011d_b5b4;
+const SETTING_DISTORT_MAX_INTERVAL: u32 = 0x011d_b4f8;
 /// The shader constants written: three floats and a colour, and three more floats.
-const CONSTANT_011AE600: u32 = 0x011a_e600;
-const CONSTANT_0120081C: u32 = 0x0120_081c;
-const CONSTANT_011AE604: u32 = 0x011a_e604;
-const CONSTANT_01200820: u32 = 0x0120_0820;
-const CONSTANT_0120082C: u32 = 0x0120_082c;
-const CONSTANT_01200824: u32 = 0x0120_0824;
-const CONSTANT_011AE608: u32 = 0x011a_e608;
-const CONSTANT_01200828: u32 = 0x0120_0828;
+const HORIZONTAL_SCALE: u32 = 0x011a_e600;
+const HORIZONTAL_OFFSET: u32 = 0x0120_081c;
+const VERTICAL_SCALE: u32 = 0x011a_e604;
+const VERTICAL_OFFSET: u32 = 0x0120_0820;
+const SHADER_COLOUR: u32 = 0x0120_082c;
+const LATER_FIRST: u32 = 0x0120_0824;
+const LATER_SECOND: u32 = 0x011a_e608;
+const LATER_THIRD: u32 = 0x0120_0828;
 /// `-1.0` (`float`, `01012054`), `0.001` (`double`, `01016978`), `1.0` (`double`,
 /// `01012070`).
 const MINUS_ONE: u32 = 0x0101_2054;
@@ -33,11 +33,11 @@ fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
     x87_quiet_bits(e.mem.u32(value))
 }
 
-/// Copies the four words at `source` to `CONSTANT_0120082C`.
+/// Copies the four words at `source` to `SHADER_COLOUR`.
 fn store_color(e: &mut Engine, source: u32) {
     for i in 0..4 {
         let word = e.mem.u32(source + 4 * i);
-        e.mem.set_u32(CONSTANT_0120082C + 4 * i, word);
+        e.mem.set_u32(SHADER_COLOUR + 4 * i, word);
     }
 }
 
@@ -56,13 +56,13 @@ pub fn fn_007fe9c0(e: &mut Engine, this: Ptr, first: u32, second: u32, _unused_3
             )
             .into_ret()
             .f64();
-            e.mem.set_u32(CONSTANT_011AE600, x87_store32(value));
-            let bits = setting_bits(e, SETTING_011DB520);
-            e.mem.set_u32(CONSTANT_0120081C, bits);
-            let bits = setting_bits(e, SETTING_011DB464);
-            e.mem.set_u32(CONSTANT_011AE604, bits);
+            e.mem.set_u32(HORIZONTAL_SCALE, x87_store32(value));
+            let bits = setting_bits(e, SETTING_DISTORT_VERTICAL_SCALE);
+            e.mem.set_u32(HORIZONTAL_OFFSET, bits);
+            let bits = setting_bits(e, SETTING_DISTORT_HORIZONTAL_SCALE);
+            e.mem.set_u32(VERTICAL_SCALE, bits);
             let bits = x87_quiet_bits(e.mem.u32(this.addr() + 0x154));
-            e.mem.set_u32(CONSTANT_01200820, bits);
+            e.mem.set_u32(VERTICAL_OFFSET, bits);
             let color = typed_call!(
                 crate::interface::FAMILY,
                 0x007f_eb40,
@@ -76,11 +76,11 @@ pub fn fn_007fe9c0(e: &mut Engine, this: Ptr, first: u32, second: u32, _unused_3
             .u32();
             store_color(e, color);
         } else {
-            e.mem.set_u32(CONSTANT_0120081C, 0);
-            e.mem.set_u32(CONSTANT_011AE604, 0);
+            e.mem.set_u32(HORIZONTAL_OFFSET, 0);
+            e.mem.set_u32(VERTICAL_SCALE, 0);
             let bits = x87_quiet_bits(e.mem.u32(MINUS_ONE));
-            e.mem.set_u32(CONSTANT_01200820, bits);
-            e.mem.set_f32(CONSTANT_011AE600, 1.0);
+            e.mem.set_u32(VERTICAL_OFFSET, bits);
+            e.mem.set_f32(HORIZONTAL_SCALE, 1.0);
             let color = typed_call!(
                 crate::extra_data::FAMILY,
                 0x0041_4430,
@@ -99,17 +99,17 @@ pub fn fn_007fe9c0(e: &mut Engine, this: Ptr, first: u32, second: u32, _unused_3
         }
     });
     if e.mem.u8(this.addr() + 0x158) != 0 && flag {
-        let bits = setting_bits(e, SETTING_011DB520);
-        e.mem.set_u32(CONSTANT_01200824, bits);
-        let bits = setting_bits(e, SETTING_011DB464);
-        e.mem.set_u32(CONSTANT_011AE608, bits);
+        let bits = setting_bits(e, SETTING_DISTORT_VERTICAL_SCALE);
+        e.mem.set_u32(LATER_FIRST, bits);
+        let bits = setting_bits(e, SETTING_DISTORT_HORIZONTAL_SCALE);
+        e.mem.set_u32(LATER_SECOND, bits);
         let bits = x87_quiet_bits(e.mem.u32(this.addr() + 0x160));
-        e.mem.set_u32(CONSTANT_01200828, bits);
+        e.mem.set_u32(LATER_THIRD, bits);
     } else {
-        e.mem.set_u32(CONSTANT_01200824, 0);
-        e.mem.set_u32(CONSTANT_011AE608, 0);
+        e.mem.set_u32(LATER_FIRST, 0);
+        e.mem.set_u32(LATER_SECOND, 0);
         let bits = x87_quiet_bits(e.mem.u32(MINUS_ONE));
-        e.mem.set_u32(CONSTANT_01200828, bits);
+        e.mem.set_u32(LATER_THIRD, bits);
     }
     let object = typed_call!(
         crate::cell_refs::FAMILY,
@@ -149,7 +149,10 @@ pub fn fn_007feb80(e: &mut Engine, this: Ptr, time: u32) {
     let interval = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(SETTING_011DB5B4))
+        crate::game_update::readers::setting_float(
+            e,
+            crate::word_as(SETTING_RACE_SEX_MENU_DISTORT_DURATION)
+        )
     )
     .into_ret()
     .u32();
@@ -187,7 +190,10 @@ pub fn fn_007fec30(e: &mut Engine, this: Ptr, time: u32) {
     let limit = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(SETTING_011DB520))
+        crate::game_update::readers::setting_float(
+            e,
+            crate::word_as(SETTING_DISTORT_VERTICAL_SCALE)
+        )
     )
     .into_ret()
     .u32();
@@ -203,7 +209,10 @@ pub fn fn_007fec30(e: &mut Engine, this: Ptr, time: u32) {
         let range = typed_call!(
             crate::multibound::FAMILY,
             0x0043_d4d0,
-            crate::multibound::getters::setting_value(e, crate::word_as(SETTING_011DB4F8))
+            crate::multibound::getters::setting_value(
+                e,
+                crate::word_as(SETTING_DISTORT_MAX_INTERVAL)
+            )
         )
         .into_ret()
         .u32();

@@ -24,7 +24,7 @@ const REFERENCE_TEST_SLOT: u32 = 0x100;
 const CHARACTER_CONSTRUCT: u32 = 0x008d_1d30;
 /// `Creature::Creature` (Xbox PDB), `thiscall` on the new block.
 const CREATURE_CONSTRUCT: u32 = 0x008d_43a0;
-/// The object [`FN_0043D4D0`] is called on.
+/// The object `0043d4d0` is called on.
 const GAME_MODE_OBJECT: u32 = 0x011c_3ea4;
 /// `cdecl` (`queue, message, three words`), `fallout/misc`: sends a message
 /// to the task queue.

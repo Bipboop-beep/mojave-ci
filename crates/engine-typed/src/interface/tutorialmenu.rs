@@ -42,7 +42,7 @@ const TYPE_MESSAGE: u32 = 0x0118_6130;
 /// `BGSListForm`'s RTTI type descriptor.
 const TYPE_FORM_LIST: u32 = 0x0118_63d4;
 
-/// `"Data\Menus\tutorial_menu.xml"`.
+/// `"Data/Menus/tutorial_menu.xml"`.
 const MENU_FILE: u32 = 0x0107_7ba4;
 /// `"%d/%d"`.
 const PAGE_FORMAT: u32 = 0x0107_3b14;
@@ -102,7 +102,7 @@ fn set_string(e: &mut Engine, tile: u32, trait_id: i32, text: u32) {
 }
 
 // Typed from 007e8890
-/// `TutorialMenu::Create`: builds the menu from `Data\Menus\tutorial_menu.xml`.
+/// `TutorialMenu::Create`: builds the menu from `Data/Menus/tutorial_menu.xml`.
 pub fn tutorial_menu_create(e: &mut Engine, mut start_message: u32, with_buttons: bool) -> bool {
     // The seam at the start (`0x7E88B6`, ADR-0016): JIP LN NVSE's MessageDisabled hook answers
     // true without a menu for a start message a script disabled. While the hook has no user:

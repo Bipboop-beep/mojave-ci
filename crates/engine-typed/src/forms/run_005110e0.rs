@@ -366,8 +366,8 @@ const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_OBJECT_ACTI: u32 = 0x0118_6584;
 /// `004fd3a0` (`thiscall`, no stack words) and `00407840` (`thiscall`, no
 /// stack words): two more getters both `00511120` and `005111e0` read.
-const FORM_004FD3A0: u32 = 0x004f_d3a0;
-const FORM_00407840: u32 = 0x0040_7840;
+const GET_MUZZLE_FLASH_LIGHT: u32 = 0x004f_d3a0;
+const GET_ENCHANT_SHADER: u32 = 0x0040_7840;
 
 /// Casts `form` to `TESObjectACTI` (`__RTDynamicCast(form, 0, TESForm,
 /// TESObjectACTI, 0)`).
@@ -395,7 +395,7 @@ pub fn fn_005111e0(e: &mut Engine, this: Ptr, form: u32) -> bool {
     if other == 0 {
         return true;
     }
-    for getter in [FORM_004FD3A0, FORM_SOUND, FORM_00407840] {
+    for getter in [GET_MUZZLE_FLASH_LIGHT, FORM_SOUND, GET_ENCHANT_SHADER] {
         let mine = crate::call_one_of!(e, getter, (this); (crate::magic::FAMILY, 0x0040_7820, crate::magic::effect_setting::effect_shader), (crate::magic::FAMILY, 0x0040_7840, crate::magic::effect_setting::enchant_effect), (crate::forms::FAMILY, 0x004f_d3a0, crate::forms::fields::read_u32_at_74)).u32();
         if mine != crate::call_one_of!(e, getter, (other); (crate::magic::FAMILY, 0x0040_7820, crate::magic::effect_setting::effect_shader), (crate::magic::FAMILY, 0x0040_7840, crate::magic::effect_setting::enchant_effect), (crate::forms::FAMILY, 0x004f_d3a0, crate::forms::fields::read_u32_at_74)).u32() {
             return true;

@@ -422,7 +422,7 @@ const CALENDAR: u32 = 0x011d_e7b8;
 /// The `ProcessLists` singleton.
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// The object whose float getter (`0084d030`) feeds `Sky::Update`.
-const TIMER_SOURCE_011F6394: u32 = 0x011f_6394;
+const FRAME_TIMER: u32 = 0x011f_6394;
 /// The lock object taken by `0040fbf0` and released by `0040fba0`, and the
 /// byte that says the processing under it is enabled.
 const PROCESS_LOCK: u32 = 0x011f_11a0;
@@ -595,8 +595,8 @@ const FORMAT_SAVE_GAME: u32 = 0x0101_536c;
 /// The log text for a save block longer than 16 bits.
 const FORMAT_BLOCK_TOO_BIG: u32 = 0x0101_5318;
 /// Form pointers the save writes as ids (globals).
-const SAVED_FORM_011E0784: u32 = 0x011e_0784;
-const SAVED_FORM_011E078C: u32 = 0x011e_078c;
+const FIRST_SAVED_FORM: u32 = 0x011e_0784;
+const SECOND_SAVED_FORM: u32 = 0x011e_078c;
 const RTTI_CAST_SOURCE: u32 = 0x0118_3140;
 const RTTI_CAST_TARGET: u32 = 0x0118_3060;
 /// Type descriptors the load casts forms to (source `01183028`, a `TESForm`).
@@ -2711,11 +2711,11 @@ pub fn player_character_reward_karma(e: &mut Engine, this: Ptr<PlayerCharacter>,
     }
 }
 /// Two flags that make `SetFirstPerson` apply the switch at once.
-const CAMERA_SWITCH_FLAG_011F21D0: u32 = 0x011f_21d0;
+const CAMERA_SWITCH_FLAG: u32 = 0x011f_21d0;
 /// The byte that keeps `UpdateTemp1stPerson` from testing the iron sights.
 const IRON_SIGHTS_SKIP_FLAG: u32 = 0x011e_0780;
 /// The global object that `0044ddc0` and `009c8cc0` are called on.
-const OBJECT_011F2250: u32 = 0x011f_2250;
+const VATS_OBJECT: u32 = 0x011f_2250;
 /// `-1.0` (`float`).
 const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
 /// `0.0`, `1.0` and `-1.0` as `double` constants of the exe.
@@ -2736,7 +2736,7 @@ const ZOOM_OUT_SECONDS_SETTING: u32 = 0x011c_de38;
 /// (index 1 to 11).
 const IDLE_NAME_TABLE: u32 = 0x0119_77a4;
 /// Type information used by the dynamic cast `00653270`.
-const CAST_TYPE_011D5BF8: u32 = 0x011d_5bf8;
+const CAST_TARGET_RTTI: u32 = 0x011d_5bf8;
 /// The word handed to `00440460` on the inventory model.
 const INVENTORY_MODEL_ARGUMENT: u32 = 0x011f_426c;
 /// Strings of `CloneInventory3D`: the format of the model path, the idle
@@ -3234,7 +3234,7 @@ fn clone_inventory_3d_create(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool
             0x0065_3270,
             crate::dispatch::scene::cast_if(
                 e,
-                crate::word_as(CAST_TYPE_011D5BF8),
+                crate::word_as(CAST_TARGET_RTTI),
                 crate::word_as(found)
             )
         )
@@ -3258,7 +3258,7 @@ fn clone_inventory_3d_create(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool
             0x0065_3270,
             crate::dispatch::scene::cast_if(
                 e,
-                crate::word_as(CAST_TYPE_011D5BF8),
+                crate::word_as(CAST_TARGET_RTTI),
                 crate::word_as(found)
             )
         )
@@ -3626,7 +3626,7 @@ fn clone_inventory_3d_destroy(e: &mut Engine, this: Ptr<PlayerCharacter>) {
             0x0065_3270,
             crate::dispatch::scene::cast_if(
                 e,
-                crate::word_as(CAST_TYPE_011D5BF8),
+                crate::word_as(CAST_TARGET_RTTI),
                 crate::word_as(found)
             )
         )
@@ -4349,7 +4349,7 @@ pub fn fn_00952290(e: &mut Engine, this: Ptr<PlayerCharacter>) {
         let frame = typed_call!(
             crate::scripts::FAMILY,
             0x0084_d030,
-            crate::scripts::run::float_at_c(e, crate::word_as(TIMER_SOURCE_011F6394))
+            crate::scripts::run::float_at_c(e, crate::word_as(FRAME_TIMER))
         )
         .into_ret()
         .f64();
@@ -5246,7 +5246,7 @@ fn focus_frame_time(e: &mut Engine) -> f64 {
     typed_call!(
         crate::scripts::FAMILY,
         0x0084_d030,
-        crate::scripts::run::float_at_c(e, crate::word_as(TIMER_SOURCE_011F6394))
+        crate::scripts::run::float_at_c(e, crate::word_as(FRAME_TIMER))
     )
     .into_ret()
     .f64()
@@ -6147,7 +6147,7 @@ pub fn fn_00954610(
         0x009c_8950,
         crate::ai::vats::vats_quit_vats_playback(
             e,
-            crate::word_as(OBJECT_011F2250),
+            crate::word_as(VATS_OBJECT),
             crate::word_as(0u32),
             crate::word_as(0u32)
         )
@@ -7411,7 +7411,7 @@ pub fn fn_00955620(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32) {
     // region, the selected scroll and two more.
     let form = e.mem.u32(player + 0x208);
     save_form_id(e, player, form);
-    let form = e.global::<u32>(SAVED_FORM_011E0784);
+    let form = e.global::<u32>(FIRST_SAVED_FORM);
     save_form_id(e, player, form);
     let mut spell_id = 0;
     let selected_spell = e.mem.u32(player + 0x6ec);
@@ -7477,7 +7477,7 @@ pub fn fn_00955620(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32) {
         save_form_id(e, player, form);
     }
     if save_version(e) >= 0x42 {
-        let form = e.global::<u32>(SAVED_FORM_011E078C);
+        let form = e.global::<u32>(SECOND_SAVED_FORM);
         save_form_id(e, player, form);
     }
     if save_version(e) >= 0x57 {
@@ -8336,7 +8336,7 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
         let id = load_id_value(e, player);
         e.mem.set_u32(player + 0x208, id);
         let id = load_id_value(e, player);
-        e.set_global(SAVED_FORM_011E0784, id);
+        e.set_global(FIRST_SAVED_FORM, id);
         typed_call!(
             crate::ai::FAMILY,
             0x0094_c8e0,
@@ -8386,7 +8386,7 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
         }
         if save_version(e) >= 0x42 {
             let id = load_id_value(e, player);
-            e.set_global(SAVED_FORM_011E078C, id);
+            e.set_global(SECOND_SAVED_FORM, id);
         }
         if save_version(e) >= 0x57 {
             let id = load_id_value(e, player);
@@ -8756,10 +8756,10 @@ pub fn fn_00958990(e: &mut Engine, this: Ptr<PlayerCharacter>, first: u32, secon
         let form = load_cast_form(e, id, RTTI_RESOLVE_0208);
         e.mem.set_u32(player + 0x208, form);
     }
-    let id = e.global::<u32>(SAVED_FORM_011E0784);
+    let id = e.global::<u32>(FIRST_SAVED_FORM);
     if id != 0 {
         let form = load_cast_form(e, id, RTTI_LOAD_FORM_0604);
-        e.set_global(SAVED_FORM_011E0784, form);
+        e.set_global(FIRST_SAVED_FORM, form);
     }
     let spell = e.mem.u32(player + 0x6ec);
     e.mem.set_u32(player + 0x6ec, 0);
@@ -8874,10 +8874,10 @@ pub fn fn_00958990(e: &mut Engine, this: Ptr<PlayerCharacter>, first: u32, secon
         }
     }
     if save_version(e) >= 0x42 {
-        let id = e.global::<u32>(SAVED_FORM_011E078C);
+        let id = e.global::<u32>(SECOND_SAVED_FORM);
         if id != 0 {
             let form = load_cast_form(e, id, RTTI_LOAD_FORM_0604);
-            e.set_global(SAVED_FORM_011E078C, form);
+            e.set_global(SECOND_SAVED_FORM, form);
         }
     }
     save_version(e);
@@ -10814,8 +10814,8 @@ pub fn fn_0095c9c0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
             )
         );
     }
-    e.set_global(SAVED_FORM_011E0784, 0u32);
-    e.set_global(SAVED_FORM_011E078C, 0u32);
+    e.set_global(FIRST_SAVED_FORM, 0u32);
+    e.set_global(SECOND_SAVED_FORM, 0u32);
     e.inline_helper()
         .call(0x0095_00a0, &engine_core::args![this]);
     e.mem.set_u8(player + 0x608, 0);
@@ -10851,7 +10851,7 @@ pub fn fn_0095c9c0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     for offset in [0x7c6u32, 0x7c7, 0x5f8, 0x680, 0x64d, 0x64e, 0x64f, 0x650] {
         e.mem.set_u8(player + offset, 0);
     }
-    e.set_global(CAMERA_SWITCH_FLAG_011F21D0, 0u8);
+    e.set_global(CAMERA_SWITCH_FLAG, 0u8);
     e.mem.set_u8(player + 0x7c7, 0);
     let first = setting_float(e, VIEW_OFFSET_SETTING_A);
     e.mem.set_f32(player + 0x670, first);

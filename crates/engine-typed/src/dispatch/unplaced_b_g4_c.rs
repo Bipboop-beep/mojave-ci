@@ -687,6 +687,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00ec_32ba, fn_00ec32ba()),
         entry!(0x00ec_3322, fiopen_wide(Ptr, u32, u32) -> u32),
         entry!(0x00ec_3504, locimp_dtor(Ptr)),
+        entry!(0x00ec_36a6, locale_init() -> Ptr),
         entry!(0x00ec_379c, tolower_ctype(i32, Ptr) -> i32),
         entry!(0x00ec_3909, toupper_ctype(i32, Ptr) -> i32),
         entry!(0x00ec_3a1b, fn_00ec3a1b(u32) -> u32),

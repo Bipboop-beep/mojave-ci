@@ -160,7 +160,13 @@ const FLAGS: [u32; 6] = [
 ];
 
 /// Made-up callees whose answer is a byte or a length.
-const COUNTS: [u32; 5] = [0x009d_2510, 0x0096_11e0, 0x0040_1660, 0x0086_4a60, 0x0057_2d10];
+const COUNTS: [u32; 5] = [
+    0x009d_2510,
+    0x0096_11e0,
+    0x0040_1660,
+    0x0086_4a60,
+    0x0057_2d10,
+];
 
 /// Made-up callees whose answer is a form its caller works on, or 0.
 const FORMS: [u32; 3] = [0x0061_a310, 0x0061_9d00, 0x0048_39c0];

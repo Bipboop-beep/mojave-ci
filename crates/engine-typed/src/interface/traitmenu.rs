@@ -9,11 +9,11 @@ const TRAIT_MENU_ME: u32 = 0x011d_af74;
 /// The player (`PlayerCharacter *`).
 const PLAYER: u32 = 0x011d_ea3c;
 /// User trait ids (`iUT_*` statics of the class; which is which is not confirmed).
-const USER_TRAIT_011DAF5C: u32 = 0x011d_af5c;
-const USER_TRAIT_011DAF64: u32 = 0x011d_af64;
-const USER_TRAIT_011DAF68: u32 = 0x011d_af68;
-const USER_TRAIT_011DAF70: u32 = 0x011d_af70;
-const USER_TRAIT_011DAF78: u32 = 0x011d_af78;
+const CLOSING_TRAIT: u32 = 0x011d_af5c;
+const CURR_POINTS_TRAIT: u32 = 0x011d_af64;
+const MAX_POINTS_TRAIT: u32 = 0x011d_af68;
+const SELECTED_TRAIT: u32 = 0x011d_af70;
+const LISTED_TRAIT: u32 = 0x011d_af78;
 
 /// The player's vtable slot that answers a perk's rank (`(perk, 0)`, a byte).
 const PLAYER_SLOT_PERK_RANK: u32 = 0x4a0;
@@ -32,14 +32,14 @@ const PRINT_FORMATTED: u32 = 0x0040_6d00;
 /// The setting object `0043d4d0` reads.
 const TRAIT_POINTS_OBJECT: u32 = 0x011d_2f94;
 /// The global whose word `00460fb0` is called on.
-const LIST_OWNER_011C3F2C: u32 = 0x011c_3f2c;
+const LIST_OWNER: u32 = 0x011c_3f2c;
 /// cdecl (text): prints a message.
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// `TraitMenu::PerkEffectList` (Xbox PDB static, `BSSimpleArray<EffectItemData,1024>`).
 const PERK_EFFECT_LIST: u32 = 0x011d_aff0;
 
 // Data.
-/// `"Data\Menus\trait_menu.xml"`.
+/// `"Data/Menus/trait_menu.xml"`.
 const MENU_FILE: u32 = 0x0107_7a5c;
 /// `"MENUS: Trait Menu Creation Failed... Are your menu and art resources up to date?"`.
 const CREATION_FAILED_MESSAGE: u32 = 0x0107_7a08;
@@ -289,7 +289,7 @@ fn create_contents(e: &mut Engine, root: u32) -> u32 {
         )
     );
 
-    let owner: u32 = e.global(LIST_OWNER_011C3F2C);
+    let owner: u32 = e.global(LIST_OWNER);
     let mut node = typed_call!(
         crate::forms::FAMILY,
         0x0046_0fb0,
@@ -329,8 +329,8 @@ fn create_contents(e: &mut Engine, root: u32) -> u32 {
         crate::interface::traitmenu::fn_007e7030(e, crate::word_as(Ptr::<()>::new(menu)))
     );
     for (field, trait_global) in [
-        (CURR_POINTS, USER_TRAIT_011DAF64),
-        (MAX_POINTS, USER_TRAIT_011DAF68),
+        (CURR_POINTS, CURR_POINTS_TRAIT),
+        (MAX_POINTS, MAX_POINTS_TRAIT),
     ] {
         let menu: u32 = e.global(TRAIT_MENU_ME);
         let value = e.mem.u32(menu + field);
@@ -789,7 +789,7 @@ pub fn fn_007e7030(e: &mut Engine, this: Ptr) {
                     crate::word_as(0xau32)
                 )
             );
-            let trait_id: u32 = e.global(USER_TRAIT_011DAF78);
+            let trait_id: u32 = e.global(LISTED_TRAIT);
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x0070_0320,
@@ -856,7 +856,7 @@ pub fn fn_007e7740(e: &mut Engine, left: u32, right: u32) -> i32 {
 /// The two items' tiles' trait at `011daf70` (left read first), as the
 /// `double`s the comparison sees.
 fn trait_values(e: &mut Engine, left: u32, right: u32) -> (f64, f64) {
-    let trait_id: u32 = e.global(USER_TRAIT_011DAF70);
+    let trait_id: u32 = e.global(SELECTED_TRAIT);
     let left_tile = e.mem.u32(left);
     let left_value = typed_call!(
         crate::dispatch::FAMILY,
@@ -865,7 +865,7 @@ fn trait_values(e: &mut Engine, left: u32, right: u32) -> (f64, f64) {
     )
     .into_ret()
     .f64();
-    let trait_id: u32 = e.global(USER_TRAIT_011DAF70);
+    let trait_id: u32 = e.global(SELECTED_TRAIT);
     let right_tile = e.mem.u32(right);
     let right_value = typed_call!(
         crate::dispatch::FAMILY,
@@ -905,7 +905,7 @@ pub fn trait_menu_apply_perk_effects(e: &mut Engine, this: Ptr, tile: u32) {
     )
     .into_ret()
     .u32();
-    let trait_id: u32 = e.global(USER_TRAIT_011DAF78);
+    let trait_id: u32 = e.global(LISTED_TRAIT);
     let value = typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_11b0,
@@ -996,7 +996,7 @@ pub fn trait_menu_apply_perk_effects(e: &mut Engine, this: Ptr, tile: u32) {
             e.mem.set_u32(data, magnitude);
             if code != 0xffff_ffff {
                 subtract_previous(e, previous_spell, data);
-                let trait_id: u32 = e.global(USER_TRAIT_011DAF5C);
+                let trait_id: u32 = e.global(CLOSING_TRAIT);
                 if !typed_call!(
                     crate::dispatch::FAMILY,
                     0x00a0_1230,
@@ -1092,9 +1092,9 @@ fn subtract_previous(e: &mut Engine, previous_spell: u32, data: u32) {
         other = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, other));
     }
 }
-const INPUT_011DEA0C: u32 = 0x011d_ea0c;
+const INPUT: u32 = 0x011d_ea0c;
 const AXIS_DEAD_ZONE: u32 = 0x0107_45f8;
-const NEXT_REPEAT_011DB004: u32 = 0x011d_b004;
+const NEXT_REPEAT: u32 = 0x011d_b004;
 
 // Typed from 007e73f0
 /// `TraitMenu::DoGamepad`.
@@ -1135,7 +1135,7 @@ pub fn trait_menu_do_gamepad(e: &mut Engine, this: Ptr, button: u32, _unused_2: 
     {
         return handled;
     }
-    let input = e.global::<u32>(INPUT_011DEA0C);
+    let input = e.global::<u32>(INPUT);
     let device = typed_call!(
         crate::game_update::FAMILY,
         0x0087_7720,
@@ -1183,7 +1183,7 @@ pub fn trait_menu_do_gamepad(e: &mut Engine, this: Ptr, button: u32, _unused_2: 
         )
         .into_ret()
         .u32();
-        if now > e.global::<u32>(NEXT_REPEAT_011DB004) {
+        if now > e.global::<u32>(NEXT_REPEAT) {
             let slider = e.mem.u32(base + 0x48);
             let current = typed_call!(
                 crate::dispatch::FAMILY,
@@ -1261,15 +1261,15 @@ pub fn trait_menu_do_gamepad(e: &mut Engine, this: Ptr, button: u32, _unused_2: 
             )
             .into_ret()
             .u32();
-            let delay = if e.global::<u32>(NEXT_REPEAT_011DB004) != 0 {
+            let delay = if e.global::<u32>(NEXT_REPEAT) != 0 {
                 0x32
             } else {
                 0x1f4
             };
-            e.set_global(NEXT_REPEAT_011DB004, now.wrapping_add(delay));
+            e.set_global(NEXT_REPEAT, now.wrapping_add(delay));
         }
     } else {
-        e.set_global(NEXT_REPEAT_011DB004, 0u32);
+        e.set_global(NEXT_REPEAT, 0u32);
     }
     handled
 }

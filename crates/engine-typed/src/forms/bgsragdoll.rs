@@ -6,16 +6,16 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 const SLOT_ALLOCATE: u32 = 0x04;
 /// `005ef9a0` (unnamed in the engine map; `thiscall`, `RET 8`: first,
 /// count): constructs `LookIK_Head_DATA` elements in place.
-const LOOK_IK_CONSTRUCT_005EF9A0: u32 = 0x005e_f9a0;
+const LOOK_IK_CONSTRUCT: u32 = 0x005e_f9a0;
 /// `005efa80` (unnamed in the engine map; `thiscall`, `RET 8`: capacity,
 /// count): moves the `LookIK_Head_DATA` buffer to a new capacity.
-const LOOK_IK_RESERVE_005EFA80: u32 = 0x005e_fa80;
+const LOOK_IK_RESERVE: u32 = 0x005e_fa80;
 /// `005efbc0` (unnamed in the engine map; `thiscall`, `RET 8`: first,
 /// count): constructs `GrabIK_Arm_DATA` elements in place.
-const GRAB_IK_CONSTRUCT_005EFBC0: u32 = 0x005e_fbc0;
+const GRAB_IK_CONSTRUCT: u32 = 0x005e_fbc0;
 /// `005efc90` (unnamed in the engine map; `thiscall`, `RET 8`: capacity,
 /// count): moves the `GrabIK_Arm_DATA` buffer to a new capacity.
-const GRAB_IK_RESERVE_005EFC90: u32 = 0x005e_fc90;
+const GRAB_IK_RESERVE: u32 = 0x005e_fc90;
 
 /// One `BSSimpleArray` instance's element size and its two element helpers.
 struct ArrayKind {
@@ -26,14 +26,14 @@ struct ArrayKind {
 
 const LOOK_IK: ArrayKind = ArrayKind {
     element: 0x28,
-    construct: LOOK_IK_CONSTRUCT_005EF9A0,
-    reserve: LOOK_IK_RESERVE_005EFA80,
+    construct: LOOK_IK_CONSTRUCT,
+    reserve: LOOK_IK_RESERVE,
 };
 
 const GRAB_IK: ArrayKind = ArrayKind {
     element: 6,
-    construct: GRAB_IK_CONSTRUCT_005EFBC0,
-    reserve: GRAB_IK_RESERVE_005EFC90,
+    construct: GRAB_IK_CONSTRUCT,
+    reserve: GRAB_IK_RESERVE,
 };
 
 /// The shared body of `005efb30` and `005efd40` (`BSSimpleArray`'s

@@ -2,16 +2,16 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 /// The recursion depth counter of [`fn_008d4ab0`].
-const DEPTH_011DFFE4: u32 = 0x011d_ffe4;
+const DEPTH: u32 = 0x011d_ffe4;
 /// RTTI type descriptor `.?AVTESActorBase@@`.
 const TYPE_TES_ACTOR_BASE: u32 = 0x0118_46e8;
 /// RTTI type descriptor `.?AVTESCreature@@`.
 const TYPE_TES_CREATURE: u32 = 0x0118_3a00;
 /// The three name getters [`creature_check_missing_limbs`] uses: the words
 /// at `011c6250`, `011c6258` and `011c61ac`.
-const NAME_008D4CA0: u32 = 0x008d_4ca0;
-const NAME_008D4CB0: u32 = 0x008d_4cb0;
-const NAME_008A30F0: u32 = 0x008a_30f0;
+const FIRST_LIMB_NAME: u32 = 0x008d_4ca0;
+const SECOND_LIMB_NAME: u32 = 0x008d_4cb0;
+const THIRD_LIMB_NAME: u32 = 0x008a_30f0;
 
 // Typed from 008d4ab0
 /// Whether a form or one it leads to passes `004a8b00`.
@@ -27,11 +27,11 @@ pub fn fn_008d4ab0(e: &mut Engine, this: Ptr, form: u32) -> bool {
     )
     .into_ret()
     .u32();
-    let depth: u32 = e.global(DEPTH_011DFFE4);
-    e.set_global(DEPTH_011DFFE4, depth.wrapping_add(1));
+    let depth: u32 = e.global(DEPTH);
+    e.set_global(DEPTH, depth.wrapping_add(1));
     if found != 0 {
         result = true;
-    } else if (e.global::<u32>(DEPTH_011DFFE4) as i32) < 4 {
+    } else if (e.global::<u32>(DEPTH) as i32) < 4 {
         let object = if form != 0 {
             e.vcall(form, 0xc, &args![]).u32()
         } else {
@@ -58,8 +58,8 @@ pub fn fn_008d4ab0(e: &mut Engine, this: Ptr, form: u32) -> bool {
             .bool();
         }
     }
-    let depth: u32 = e.global(DEPTH_011DFFE4);
-    e.set_global(DEPTH_011DFFE4, depth.wrapping_sub(1));
+    let depth: u32 = e.global(DEPTH);
+    e.set_global(DEPTH, depth.wrapping_sub(1));
     result
 }
 
@@ -133,9 +133,9 @@ pub fn creature_check_missing_limbs(e: &mut Engine, this: Ptr) {
     .u32();
     let component = creature + 0x30;
     for (slot, getter) in [
-        (0x38, NAME_008D4CA0),
-        (0x3c, NAME_008D4CB0),
-        (0x40, NAME_008A30F0),
+        (0x38, FIRST_LIMB_NAME),
+        (0x3c, SECOND_LIMB_NAME),
+        (0x40, THIRD_LIMB_NAME),
     ] {
         if e.vcall(component, slot, &args![]).bool() {
             remove_named(e, node, getter);
@@ -144,7 +144,7 @@ pub fn creature_check_missing_limbs(e: &mut Engine, this: Ptr) {
 }
 /// The setting whose `float` value multiplies [`fn_008d4750`]'s result for
 /// a creature whose `0059f3a0` byte is 7.
-const SETTING_011CE484: u32 = 0x011c_e484;
+const SETTING_COMBAT_GIANT_CREATURE_REACH_MULT: u32 = 0x011c_e484;
 
 /// The base object as a `TESCreature` (`__RTDynamicCast(base, 0,
 /// TESActorBase, TESCreature, 0)`), or 0.
@@ -219,7 +219,10 @@ pub fn fn_008d4750(e: &mut Engine, this: Ptr) -> f32 {
             let setting = typed_call!(
                 crate::game_update::FAMILY,
                 0x0040_3e20,
-                crate::game_update::readers::setting_float(e, crate::word_as(SETTING_011CE484))
+                crate::game_update::readers::setting_float(
+                    e,
+                    crate::word_as(SETTING_COMBAT_GIANT_CREATURE_REACH_MULT)
+                )
             )
             .into_ret()
             .u32();

@@ -30,7 +30,7 @@ layout! {
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 /// The player (`PlayerCharacter *`, `011dea3c`) and `004eaf60` on it (a byte).
 const PLAYER: u32 = 0x011d_ea3c;
-const LOOKUP_ARGUMENT_011F36AC: u32 = 0x011f_36ac;
+const LOOKUP_ARGUMENT: u32 = 0x011f_36ac;
 /// `"SpecialIdle_HitEffect"`.
 const HIT_EFFECT_IDLE: u32 = 0x0103_bdb8;
 
@@ -79,7 +79,7 @@ const MINUS_ONE: u32 = 0x0101_2054;
 /// The `double` 2.0 (`01011590`) and 64.0 (`010240c0`).
 const TWO_DOUBLE: u32 = 0x0101_1590;
 const SIXTY_FOUR: u32 = 0x0102_40c0;
-const COMPARE_ARGUMENT_011F426C: u32 = 0x011f_426c;
+const COMPARE_ARGUMENT: u32 = 0x011f_426c;
 const TYPE_BASE_PROCESS: u32 = 0x0118_a6b8;
 const TYPE_MIDDLE_HIGH_PROCESS: u32 = 0x0118_c64c;
 /// The save/load game object (`011de45c`): its write and read (`008579b0`,
@@ -111,11 +111,7 @@ fn held_controller_manager(e: &mut Engine, this: Ptr<MagicModelHitEffect>) -> u3
     typed_call!(
         crate::dispatch::FAMILY,
         0x0065_3270,
-        crate::dispatch::scene::cast_if(
-            e,
-            crate::word_as(LOOKUP_ARGUMENT_011F36AC),
-            crate::word_as(root)
-        )
+        crate::dispatch::scene::cast_if(e, crate::word_as(LOOKUP_ARGUMENT), crate::word_as(root))
     )
     .into_ret()
     .u32()
@@ -453,7 +449,7 @@ pub fn magic_model_hit_effect_update_position(e: &mut Engine, this: Ptr<MagicMod
                             crate::cell_refs::operations::multi_bound_marker_data_differs(
                                 e,
                                 crate::word_as(word),
-                                crate::word_as(COMPARE_ARGUMENT_011F426C)
+                                crate::word_as(COMPARE_ARGUMENT)
                             )
                         )
                         .into_ret()

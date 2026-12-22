@@ -31,7 +31,7 @@ pub(crate) const FURNITURE_MARK_ORIGIN: u32 = 0x011f_426c;
 pub(crate) const MINUS_ONE: u32 = 0x0101_2054;
 /// The `TESSaveLoadGame` singleton pointer.
 pub(crate) const TES_SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-/// `"D:\_Fallout3\Platforms\Common\Code\Fallout\ai\MiddleHighProcess.cpp"`.
+/// The path of the game's `MiddleHighProcess` source file.
 pub(crate) const SOURCE_FILE: u32 = 0x0108_98c0;
 /// The player character singleton pointer.
 pub(crate) const PLAYER: u32 = 0x011d_ea3c;
@@ -180,7 +180,7 @@ fn skip_bytes(e: &mut Engine, count: u32) {
     );
 }
 
-fn dynamic_cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
+fn cast_object(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
     typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,
@@ -207,7 +207,7 @@ fn form_cast(e: &mut Engine, id: u32, target: u32) -> u32 {
     )
     .into_ret()
     .u32();
-    dynamic_cast(e, form, TYPE_TES_FORM, target)
+    cast_object(e, form, TYPE_TES_FORM, target)
 }
 
 /// The start of a save block: with save game blocks, reads the `KOLB` tag
@@ -318,7 +318,7 @@ pub fn middle_high_process_load_game(
     object: u32,
 ) {
     let p = this.addr();
-    let actor = dynamic_cast(e, object, TYPE_MOBILE_OBJECT, TYPE_ACTOR);
+    let actor = cast_object(e, object, TYPE_MOBILE_OBJECT, TYPE_ACTOR);
     typed_call!(
         crate::ai::FAMILY,
         0x0092_e730,
@@ -440,7 +440,7 @@ pub fn middle_high_process_load_game(
     });
     let present = read_value(e, 1) as u8;
     if present == 0 {
-        let actor = dynamic_cast(e, object, TYPE_MOBILE_OBJECT, TYPE_ACTOR);
+        let actor = cast_object(e, object, TYPE_MOBILE_OBJECT, TYPE_ACTOR);
         e.vcall(p, 0x420, &args![actor]);
     } else if flags & 4 == 0 && current_version(e) < 0x2f && read_value(e, 1) as u8 != 0 {
         // A ragdoll record of an old save: made, read and deleted.
@@ -556,7 +556,7 @@ pub fn middle_high_process_init_load_game(
     object: u32,
 ) {
     let p = this.addr();
-    let actor = dynamic_cast(e, object, TYPE_MOBILE_OBJECT, TYPE_ACTOR);
+    let actor = cast_object(e, object, TYPE_MOBILE_OBJECT, TYPE_ACTOR);
     typed_call!(
         crate::ai::FAMILY,
         0x0091_0250,
@@ -741,7 +741,7 @@ pub fn middle_high_process_finish_init_load_game(
             crate::word_as(object)
         )
     );
-    let actor = dynamic_cast(e, object, TYPE_MOBILE_OBJECT, TYPE_ACTOR);
+    let actor = cast_object(e, object, TYPE_MOBILE_OBJECT, TYPE_ACTOR);
     let animation = e.vcall(object, 0x1b8, &args![0u32]).u32();
     let state = e.mem.u8(p + 0x13c) as i8;
     if animation != 0 && state != 0 {
@@ -833,7 +833,7 @@ pub fn middle_high_process_finish_init_load_game(
         .u32();
         if actor_cell == reference_cell {
             let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-            let furniture = dynamic_cast(e, base, TYPE_TES_BOUND_OBJECT, TYPE_TES_FURNITURE);
+            let furniture = cast_object(e, base, TYPE_TES_BOUND_OBJECT, TYPE_TES_FURNITURE);
             let mut markers = 0;
             if furniture != 0 {
                 let model = e.vcall(reference, 0x1d0, &[]).u32();
@@ -1273,7 +1273,7 @@ pub fn middle_high_process_revert(
     object: u32,
 ) {
     let p = this.addr();
-    let actor = dynamic_cast(e, object, TYPE_MOBILE_OBJECT, TYPE_ACTOR);
+    let actor = cast_object(e, object, TYPE_MOBILE_OBJECT, TYPE_ACTOR);
     typed_call!(
         crate::ai::FAMILY,
         0x0092_e9f0,
@@ -1842,7 +1842,7 @@ fn load_cast_form(e: &mut Engine, buffer: u32) -> u32 {
     )
     .into_ret()
     .u32();
-    dynamic_cast(e, form, TYPE_TES_FORM, TYPE_SAVED_FORM_CLASS)
+    cast_object(e, form, TYPE_TES_FORM, TYPE_SAVED_FORM_CLASS)
 }
 
 /// Whether the reference's name contains `"Lily"`.
@@ -3898,7 +3898,7 @@ fn automatic_shot_interval(e: &mut Engine, p: u32, form: u32) -> f32 {
         crate::forms::entry_conditions::tes_object_weap_get_attack_speed(
             e,
             crate::word_as(form),
-            crate::word_as(mod_active as u32)
+            crate::word_as(u32::from(mod_active))
         ); words form, u32::from(mod_active)
     )
     .into_ret()

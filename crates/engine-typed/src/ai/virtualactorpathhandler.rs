@@ -63,7 +63,7 @@ pub fn virtual_actor_path_handler_init(
     start: f32,
     time: f32,
 ) -> u32 {
-    let index = x87_fistp64_chop(X87Ext::load32(start.to_bits())) as u32;
+    let index = crate::pathing::low_word(x87_fistp64_chop(X87Ext::load32(start.to_bits())));
     e.set(this, VirtualActorPathHandler::iCurrentNodeIndex, index);
     e.set(this, VirtualActorPathHandler::fDistanceTraveled, 0.0);
     let path = typed_call!(

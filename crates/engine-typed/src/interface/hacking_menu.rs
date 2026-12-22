@@ -3,13 +3,13 @@ use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 /// `1280.0` (`double`, `0106e960`).
-const SCALE_0106E960: u32 = 0x0106_e960;
+const SCALE: u32 = 0x0106_e960;
 
 // Typed from 007697f0
 /// Unnamed in the engine map.
 pub fn fn_007697f0(e: &mut Engine, this: Ptr) -> f64 {
     let base = this.addr();
-    let scale = f64::from_bits(e.mem.u64(SCALE_0106E960));
+    let scale = f64::from_bits(e.mem.u64(SCALE));
     let scaled = x87_mul(x87_load32(e.mem.u32(base + 0x4ac)), scale);
     let size = typed_call!(
         crate::cell_refs::FAMILY,

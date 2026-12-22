@@ -35,7 +35,7 @@ const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 const COLOUR_SCALE_DOUBLE: u32 = 0x0101_e568;
 /// `0050de20` (`thiscall` on the light form, two words).
-const LIGHT_UPDATE_0050DE20: u32 = 0x0050_de20;
+const LIGHT_UPDATE: u32 = 0x0050_de20;
 
 /// Sets `point` to the light form's colour (the colour word's low, middle
 /// and high bytes as floats, `FILD`/`FSTP`).
@@ -284,7 +284,7 @@ pub fn fn_0081c320(e: &mut Engine, this: Ptr<MagicLight>, seconds: f32) {
     }
     let object = e.get(this, MagicLight::pLightObject);
     e.call(
-        LIGHT_UPDATE_0050DE20,
+        LIGHT_UPDATE,
         &args![object, base.wrapping_add(LIGHT_DATA), 0u32],
     );
 }

@@ -33,7 +33,7 @@ const TYPE_TOPIC: u32 = 0x0118_4720;
 /// Size of a `PackageLocation`.
 const PACKAGE_LOCATION_SIZE: u32 = 0x0c;
 
-/// A topic pointer from a form ID: the form lookup, then `dynamic_cast` from
+/// A topic pointer from a form ID: the form lookup, then the checked cast from
 /// `TESForm` to the topic class.
 fn topic_from_form_id(e: &mut Engine, form_id: u32) -> Ptr {
     let form = typed_call!(

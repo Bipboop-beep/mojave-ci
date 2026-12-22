@@ -302,7 +302,7 @@ fn node_name(e: &mut Engine, node: Ptr) -> Ptr {
 }
 
 /// `__RTDynamicCast(object, 0, source, target, 0)`.
-fn dynamic_cast(e: &mut Engine, object: Ptr, source: u32, target: u32) -> Ptr {
+fn cast_object(e: &mut Engine, object: Ptr, source: u32, target: u32) -> Ptr {
     typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,
@@ -324,7 +324,7 @@ fn requester_npc(e: &mut Engine, requester: Ptr) -> Ptr {
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, requester))
         .into_ret()
         .ptr::<()>();
-    dynamic_cast(e, form, TYPE_TES_BOUND_OBJECT, TYPE_TES_NPC)
+    cast_object(e, form, TYPE_TES_BOUND_OBJECT, TYPE_TES_NPC)
 }
 
 /// `PlayerCharacter::GetBiped(first)`.
@@ -904,7 +904,7 @@ pub fn fn_004abad0(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, item: Ptr, s
         crate::forms::biped::model_of(e, crate::word_as(form))
     ))
     .ptr::<()>();
-    let race = dynamic_cast(e, form, TYPE_TES_FORM, TYPE_TES_RACE);
+    let race = cast_object(e, form, TYPE_TES_FORM, TYPE_TES_RACE);
     let buffer = stack_alloc(e, 0x104);
     let mut replace_item = false;
     if !item.is_null() {
@@ -951,7 +951,7 @@ pub fn fn_004abad0(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, item: Ptr, s
             if fills && e.get(object(this, index), BipedObject::pParent) != form {
                 let current = e.get(object(this, index), BipedObject::pParent);
                 if !current.is_null()
-                    && !dynamic_cast(e, current, TYPE_TES_FORM, TYPE_TES_RACE).is_null()
+                    && !cast_object(e, current, TYPE_TES_FORM, TYPE_TES_RACE).is_null()
                 {
                     typed_call!(
                         crate::cell_refs::FAMILY,
