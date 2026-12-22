@@ -2988,9 +2988,12 @@ mod hkpshapedisplayviewer_scene {
 }
 mod terrain_cast_havok {
     use engine_core::prelude::*;
-    use engine_core::typed::diff::Diff;
+    use engine_core::typed::diff::{Diff, ROUNDING_BY_THREAD};
     use engine_typed::havok::contact_storage::terrain_cast_havok;
     use engine_typed::havok::HAVOK;
+    use std::cell::{Cell, RefCell};
+    use std::rc::Rc;
+
     fn buffers(e: &mut Engine) -> [u32; 8] {
         e.map(0x0100_0000, 0x0030_0000);
         for (p, n) in [
@@ -3125,6 +3128,233 @@ mod terrain_cast_havok {
         })
         .run()
         .assert_same();
+    }
+
+    /// Samples along each side of the random fields.
+    const SAMPLES: u32 = 33;
+
+    fn mix(x: u64) -> u64 {
+        let x = x.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        let x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        x ^ (x >> 31)
+    }
+
+    struct Random(u64);
+
+    impl Random {
+        fn between(&mut self, low: f32, high: f32) -> f32 {
+            self.0 += 1;
+            low + (high - low) * (mix(self.0) >> 40) as f32 / 16_777_216.
+        }
+    }
+
+    /// Hills with bumps, so that neighbouring triangles differ.
+    fn hills(field: u32, x: u32, z: u32) -> f32 {
+        let bump = mix(u64::from(field) << 32 | u64::from(x) << 16 | u64::from(z)) >> 44;
+        (x as f32 * 0.31 + field as f32).sin() * 1.7
+            + (z as f32 * 0.23).cos() * 1.3
+            + bump as f32 / 1_747_626.
+    }
+
+    /// Where the rays of a kind start and end over the field: x and z.
+    fn ends(kind: &str, r: &mut Random) -> [[f32; 2]; 2] {
+        let last = (SAMPLES - 1) as f32;
+        let from = [r.between(0., last), r.between(0., last)];
+        let near = |r: &mut Random, v: f32, by: f32| v + r.between(-by, by);
+        match kind {
+            "any direction" | "scaled" => [from, from.map(|v| near(r, v, 4.))],
+            "steep" => [from, from.map(|v| near(r, v, 0.1))],
+            "vertical" => [from, from],
+            "long" => [from, [r.between(0., last), r.between(0., last)]],
+            "from corner to corner" => {
+                let from = from.map(f32::floor);
+                [from, from.map(|v| near(r, v, 3.).round())]
+            }
+            "from outside" => {
+                let far = |r: &mut Random| r.between(-0.5 * last, 1.5 * last);
+                [[far(r), far(r)], [far(r), far(r)]]
+            }
+            // The last cells before the far side, where the start's cell is found by rounding.
+            "at the sides" => {
+                let side = if r.between(0., 1.) < 0.5 { last } else { 0. };
+                let mut from = from;
+                for v in &mut from {
+                    if r.between(0., 1.) < 0.7 {
+                        *v = near(r, side, 0.02);
+                    }
+                }
+                [from, from.map(|v| near(r, v, 3.))]
+            }
+            "beside the lines" => {
+                let from = from.map(|v| near(r, v.floor(), 0.01));
+                let to = from.map(|v| near(r, v, 3.).floor());
+                [from, to.map(|v| near(r, v, 0.01))]
+            }
+            "almost along the lines" => {
+                let along = r.between(-4., 4.);
+                let x = if r.between(0., 1.) < 0.7 { along } else { 0. };
+                let z = match r.between(0., 3.) as u8 {
+                    0 => along,
+                    1 => -along,
+                    _ => along - x,
+                };
+                [
+                    from,
+                    [near(r, from[0] + x, 5e-5), near(r, from[1] + z, 5e-5)],
+                ]
+            }
+            _ => unreachable!("{kind}"),
+        }
+    }
+
+    /// The hits, bit by bit, and the samples read, in order.
+    type Seen = Rc<RefCell<(Vec<[u32; 7]>, Vec<[u32; 2]>)>>;
+
+    struct World {
+        e: Engine,
+        shape: u32,
+        ray: u32,
+        collector: u32,
+        seen: Seen,
+        field: Rc<Cell<(u32, u8)>>,
+    }
+
+    impl World {
+        fn new() -> World {
+            let mut e = Engine::new_untyped_for_test();
+            let [shape, table, ray, collector, calls, ..] = buffers(&mut e);
+            e.map(0x00fd_f000, 0x1000);
+            for (at, word) in [
+                (0x010c_e358, 0x3800_0000),
+                (0x0104_da48, 0x7f7f_ffee),
+                (0x0104_e148, 0xff7f_ffee),
+                (0x0101_2054, 0xbf80_0000),
+            ] {
+                e.mem.set_u32(at, word);
+            }
+            e.mem.set_f64(0x0101_2070, 1.);
+            values(&mut e, 0x011b_1bd0, &[196_608.; 4]);
+            values(&mut e, 0x010e_c7f0, &[1.; 4]);
+            let (seen, field) = (Seen::default(), Rc::new(Cell::new((0, 0))));
+            e.mem.set_u32(shape, table);
+            e.mem.set_u32(shape + 16, SAMPLES);
+            e.mem.set_u32(shape + 20, SAMPLES);
+            e.mem.set_u32(table + 56, 0x0200_0010);
+            let split = Rc::clone(&field);
+            e.register_double(0x0200_0010, move |e, a| {
+                e.mem.set_u8(a[1], split.get().1);
+                Ret::default()
+            });
+            e.mem.set_u32(table + 52, 0x0200_0020);
+            let (log, from) = (Rc::clone(&seen), Rc::clone(&field));
+            e.register_double(0x0200_0020, move |_, a| {
+                let [x, z] = [a[1], a[2]];
+                assert!(x < SAMPLES && z < SAMPLES, "sample {x} {z}");
+                log.borrow_mut().1.push([x, z]);
+                Ret {
+                    st0: f64::from(hills(from.get().0, x, z)),
+                    ..Ret::default()
+                }
+            });
+            e.mem.set_u32(collector, calls);
+            e.mem.set_u32(calls, 0x0200_0030);
+            let log = Rc::clone(&seen);
+            e.register_double(0x0200_0030, move |e, a| {
+                assert_eq!(a[1], 7);
+                let hit = [0, 4, 8, 12, 16, 20, 32].map(|at| e.mem.u32(a[2] + at));
+                log.borrow_mut().0.push(hit);
+                e.mem.set_u32(a[0] + 4, hit[4]);
+                Ret::default()
+            });
+            World {
+                e,
+                shape,
+                ray,
+                collector,
+                seen,
+                field,
+            }
+        }
+    }
+
+    // The native once walked the field its own way. It missed rays that start within a hundredth of a cell
+    // of the far sides and named another triangle for rays along the lines.
+    #[test]
+    fn random_rays_hit_as_in_the_original() {
+        let kinds = [
+            "any direction",
+            "scaled",
+            "steep",
+            "vertical",
+            "long",
+            "from corner to corner",
+            "from outside",
+            "at the sides",
+            "beside the lines",
+            "almost along the lines",
+        ];
+        let mut worlds = [World::new(), World::new()];
+        for (k, kind) in kinds.into_iter().enumerate() {
+            let mut hits = 0;
+            for case in 0..2_500u64 {
+                let r = &mut Random(mix(case << 8 | k as u64) >> 8);
+                let word = ROUNDING_BY_THREAD[(case % 5) as usize];
+                let flag = (case / 5 % 2) as u32;
+                let field = ((case % 97) as u32, (case / 10 % 2) as u8);
+                let [from, to] = ends(kind, r);
+                let ground = {
+                    let cell = |v: f32| (v.max(0.) as u32).min(SAMPLES - 1);
+                    hills(field.0, cell(from[0]), cell(from[1]))
+                };
+                let mut ray = [
+                    from[0],
+                    ground + r.between(-0.5, 3.),
+                    from[1],
+                    0.,
+                    to[0],
+                    ground - r.between(0., 4.),
+                    to[1],
+                    0.,
+                ];
+                let (scale, bias) = if kind == "scaled" {
+                    ([0.77, 1.1, 1.43, 1.], [0.31, 0., -0.17, 0.])
+                } else {
+                    ([1.; 4], [0.; 4])
+                };
+                for (i, v) in ray.iter_mut().enumerate() {
+                    *v /= scale[i % 4];
+                }
+                let [original, native] = [0, 1].map(|which| {
+                    let world = &mut worlds[which];
+                    *world.seen.borrow_mut() = Default::default();
+                    world.field.set(field);
+                    let (e, shape) = (&mut world.e, world.shape);
+                    values(e, world.ray, &ray);
+                    values(e, shape + 48, &scale);
+                    values(e, shape + 64, &bias);
+                    e.mem.set_f32(world.collector + 4, 1.);
+                    engine_core::x87::set_control_word(word);
+                    let a = args![shape, world.ray, 7u32, flag, 0.1f32, world.collector];
+                    if which == 0 {
+                        e.call(0x00d2_4b50, &a);
+                    } else {
+                        let cast = entry!(
+                            0x00d2_4b50,
+                            terrain_cast_havok::cast(Ptr, Ptr, u32, u8, f32, Ptr)
+                        );
+                        (cast.1)(e, &a);
+                    }
+                    world.seen.take()
+                });
+                assert_eq!(
+                    native, original,
+                    "{kind}, case {case}, word {word:04x}, flag {flag}, field {field:?}: {ray:?}"
+                );
+                hits += usize::from(!original.0.is_empty());
+            }
+            assert!(hits > 250, "{kind}: only {hits} rays hit");
+        }
     }
 }
 mod hkpsavecontactpointsendianutil_utility {
