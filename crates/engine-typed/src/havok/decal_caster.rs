@@ -25,7 +25,6 @@ const ZERO: u32 = 0x0101_2060;
 /// `00cabb00` (Ghidra names it `hkColor::rgbFromChars`, unconfirmed): cdecl, four words.
 const COLOR_FROM_BYTES: u32 = 0x00ca_bb00;
 /// `006233c0` (`run_00623370.rs`): `thiscall`, `RET 4`.
-
 // Typed from 00622d60
 /// `DecalCaster::Init` (engine map name). `thiscall`, `RET 8` (a `float` and a word), the stack
 /// realigned to 16 bytes. Builds a sphere shape of the radius (0x14 bytes from `00aa13e0`,
