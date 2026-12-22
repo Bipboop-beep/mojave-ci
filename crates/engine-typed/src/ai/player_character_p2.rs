@@ -1136,7 +1136,7 @@ pub fn fn_0094cae0(e: &mut Engine, this: Ptr<PlayerCharacter>, cell: Ptr) {
 
         let border_regions = e.mem.u32(player + 0x7b0);
         if border_regions != 0 {
-            e.call(0x005e_03d0, &args![border_regions]);
+            typed_call!(crate::scripts::FAMILY, 0x005e_03d0, crate::scripts::reputation_commands::clear_pointer_array(e, crate::word_as(border_regions)));
             let border_regions = e.mem.u32(player + 0x7b0);
             if border_regions != 0 {
                 e.vcall(border_regions, 0, &args![1u32]);
@@ -1903,7 +1903,7 @@ pub fn player_character_load_3d(e: &mut Engine, this: Ptr<PlayerCharacter>, flag
         };
         if proxy != 0 {
             let out = frame.addr() + 0x40;
-            let built = e.call(0x0070_c440, &args![controller, out]).u32();
+            let built = typed_call!(crate::main_unit::FAMILY, 0x0070_c440, crate::main_unit::activate_pick::fn_0070c440(e, crate::word_as(controller), crate::word_as(out))).into_ret().u32();
             let value = typed_call!(crate::cell_refs::FAMILY, 0x004a_3a20, crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(built))).into_ret().u32();
             e.vcall(proxy, 0xd0, &args![node, 1u32, 0u32, value, 0u32]);
         }
@@ -2877,7 +2877,15 @@ pub fn player_character_resurrect(
         // the built word at `EBP-0x1c` (+0x44).
         let caster = e.with_stack(0x60, |e, frame| {
             let out = frame.addr() + 0x44;
-            e.call(0x0070_c440, &args![controller, out]);
+            typed_call!(
+                crate::main_unit::FAMILY,
+                0x0070_c440,
+                crate::main_unit::activate_pick::fn_0070c440(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(out)
+                )
+            );
             let value = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_3a20,

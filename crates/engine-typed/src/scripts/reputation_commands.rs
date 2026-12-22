@@ -4,20 +4,11 @@
 use engine_core::prelude::*;
 use engine_core::types::NiTArray;
 use engine_core::x87::x87_quiet_bits;
-use engine_core::{args, entry, typed_call, AbiFn};
+use engine_core::{entry, typed_call, AbiFn};
 
 use super::commands::parse_params;
 use super::conditions::set_result;
 use super::script_args::ScriptArgs;
-
-/// `thiscall` (index, value).
-const CHANGE_INTEGER: u32 = 0x0061_5c90;
-/// `thiscall` (index, `float`).
-const CHANGE_FLOAT: u32 = 0x0061_5730;
-/// `thiscall` (index, value).
-const CHANGE_INTEGER_OTHER_WAY: u32 = 0x0061_5fa0;
-/// `thiscall` (index, `float`).
-const CHANGE_FLOAT_OTHER_WAY: u32 = 0x0061_5a00;
 
 /// The parsed object and its index, when the index is 0 or 1.
 fn object_and_index(e: &mut Engine, a: ScriptArgs) -> Option<(u32, i32)> {
@@ -68,7 +59,16 @@ pub fn change_integer(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([object, index, value]) = object_index_value(e, a) else {
         return false;
     };
-    e.call(CHANGE_INTEGER, &args![object, index, value]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0061_5c90,
+        crate::forms::reputation::raise_by_level(
+            e,
+            crate::word_as(object),
+            crate::word_as(index),
+            crate::word_as(value)
+        )
+    );
     true
 }
 
@@ -78,7 +78,16 @@ pub fn change_float(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([object, index, value]) = object_index_value(e, a) else {
         return false;
     };
-    e.call(CHANGE_FLOAT, &args![object, index, x87_quiet_bits(value)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0061_5730,
+        crate::forms::reputation::raise_points(
+            e,
+            crate::word_as(object),
+            crate::word_as(index),
+            crate::word_as(x87_quiet_bits(value))
+        )
+    );
     true
 }
 
@@ -88,7 +97,16 @@ pub fn change_integer_other_way(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([object, index, value]) = object_index_value(e, a) else {
         return false;
     };
-    e.call(CHANGE_INTEGER_OTHER_WAY, &args![object, index, value]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0061_5fa0,
+        crate::forms::reputation::lower_by_level(
+            e,
+            crate::word_as(object),
+            crate::word_as(index),
+            crate::word_as(value)
+        )
+    );
     true
 }
 
@@ -98,9 +116,15 @@ pub fn change_float_other_way(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([object, index, value]) = object_index_value(e, a) else {
         return false;
     };
-    e.call(
-        CHANGE_FLOAT_OTHER_WAY,
-        &args![object, index, x87_quiet_bits(value)],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0061_5a00,
+        crate::forms::reputation::lower_points(
+            e,
+            crate::word_as(object),
+            crate::word_as(index),
+            crate::word_as(x87_quiet_bits(value))
+        )
     );
     true
 }

@@ -33,8 +33,6 @@ const TVM_GETNEXTITEM: u32 = 0x110a;
 const TVM_SELECTITEM: u32 = 0x110b;
 const TVM_GETITEMA: u32 = 0x110c;
 const TVI_LAST: u32 = 0xffff_0002;
-/// `005e03d0` (thiscall): empties a string list.
-const STRING_CLEAR: u32 = 0x005e_03d0;
 /// `00406d00` (cdecl, variable): `sprintf_s`.
 const SPRINTF_S: u32 = 0x0040_6d00;
 /// The window procedure's callback (a function pointer the tree's user installs).
@@ -116,7 +114,11 @@ fn insert_list_strings(e: &mut Engine, this: u32, item: u32, list: u32) {
         insert_item(e, this, item);
         index += 1;
     }
-    e.call(STRING_CLEAR, &args![list]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_03d0,
+        crate::scripts::reputation_commands::clear_pointer_array(e, crate::word_as(list))
+    );
 }
 
 /// The name an object shows: vtable slot 8, then `00559450`, copied (at most 0x3F bytes,

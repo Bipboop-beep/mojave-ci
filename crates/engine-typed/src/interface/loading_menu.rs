@@ -225,8 +225,7 @@ const NI_POINTER_DESTRUCTOR: u32 = 0x0045_cec0;
 /// Decal manager calls that bracket the tile changes.
 const DECAL_BEGIN: u32 = 0x004a_0370;
 const DECAL_END: u32 = 0x004a_03c0;
-/// `NiTPointerList`: remove all, and add (the item is passed by address).
-const POINTER_LIST_CLEAR: u32 = 0x004e_d900;
+/// `NiTPointerList`: adds an item, passed by address.
 const LIST_PUSH: u32 = 0x005a_e3d0;
 const LIST_ADD: u32 = 0x0090_5820;
 const SNPRINTF: u32 = 0x0040_6d00;
@@ -761,7 +760,14 @@ pub fn fn_007887a0(e: &mut Engine, this: Ptr<LoadingMenu>) {
 /// slots at `slots` (offsets from the menu), each passed by address as
 /// `NiTPointerList::AddItem` takes it.
 fn fill_tile_list(e: &mut Engine, this: Ptr<LoadingMenu>, list: u32, slots: &[u32]) {
-    e.call(POINTER_LIST_CLEAR, &args![this.addr() + list]);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(this.addr() + list)
+        )
+    );
     for slot in slots {
         typed_call!(
             crate::scene::FAMILY,

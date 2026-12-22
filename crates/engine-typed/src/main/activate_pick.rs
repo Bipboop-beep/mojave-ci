@@ -43,9 +43,6 @@ const ACTIVATE_PICK_LOCATION: u32 = 0x104;
 /// The argument passed through to `00631d60` (`+0x110`, `bFuzzyActivatePick`).
 const FUZZY_ACTIVATE_PICK: u32 = 0x110;
 
-/// `HUDMainMenu::SetInfoForRef(ref, flag, 0)` (`00775a00`, cdecl).
-const SET_INFO_FOR_REF: u32 = 0x0077_5a00;
-
 fn copy_words(e: &mut Engine, source: u32, destination: u32, count: u32) {
     for i in 0..count {
         let word = e.mem.u32(source + 4 * i);
@@ -165,7 +162,15 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
         }
         let player = e.global::<u32>(PLAYER_SINGLETON);
         let angle = e.vcall(player, 0x2bc, &args![0u32]).f32();
-        e.call(0x004a_0c90, &args![rotation, angle]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_0c90,
+            crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                e,
+                crate::word_as(rotation),
+                crate::word_as(angle)
+            )
+        );
         let player = e.global::<u32>(PLAYER_SINGLETON);
         let looking = typed_call!(
             crate::ai::FAMILY,
@@ -446,9 +451,15 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
                     .into_ret()
                     .u32();
                     let value = x87_quiet(e.mem.f32(setting));
-                    e.call(
+                    typed_call!(
+                        crate::env::FAMILY,
                         0x0063_1ab0,
-                        &args![e.get(this, InterfaceManager::pViewCaster), value, pointer],
+                        crate::env::view::initialize(
+                            e,
+                            crate::word_as(e.get(this, InterfaceManager::pViewCaster)),
+                            crate::word_as(value),
+                            crate::word_as(pointer)
+                        )
                     );
                 }
             }
@@ -514,9 +525,14 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
                         )
                         .into_ret()
                         .u32();
-                        e.call(
+                        typed_call!(
+                            crate::env::FAMILY,
                             0x0063_1ca0,
-                            &args![e.get(this, InterfaceManager::pViewCaster), wanted],
+                            crate::env::view::set_world(
+                                e,
+                                crate::word_as(e.get(this, InterfaceManager::pViewCaster)),
+                                crate::word_as(wanted)
+                            )
                         );
                     }
                 }
@@ -546,9 +562,14 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
                     leaf::word_at_8(e, e.get(this, InterfaceManager::pViewCaster))
                 );
                 if current != pointer {
-                    e.call(
+                    typed_call!(
+                        crate::env::FAMILY,
                         0x0063_1c50,
-                        &args![e.get(this, InterfaceManager::pViewCaster), pointer],
+                        crate::env::view::set_group(
+                            e,
+                            crate::word_as(e.get(this, InterfaceManager::pViewCaster)),
+                            crate::word_as(pointer)
+                        )
                     );
                 }
                 e.set_global(STAGE, 0x23u32);
@@ -731,7 +752,16 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
         copy_words(e, location, this.addr() + ACTIVATE_PICK_LOCATION, 3);
         e.set_global(STAGE, 5u32);
         let no_activate = (e.get(this, InterfaceManager::pActivateRef) == 0) as u32;
-        e.call(SET_INFO_FOR_REF, &args![reference, no_activate, 0u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0077_5a00,
+            crate::interface::hud_main_menu::hud_main_menu_set_info_for_ref(
+                e,
+                crate::word_as(reference),
+                crate::word_as(no_activate),
+                crate::word_as(0u32)
+            )
+        );
     })
 }
 

@@ -10,9 +10,6 @@ use engine_core::{args, entry, typed_call, AbiFn};
 /// (Xbox PDB), returns whether the location has navmesh info.
 const LOCATION_RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
 
-/// `ECX` = triangle record: constructor (constructs the reference in its
-/// first 8 bytes, a `NiPoint3`-style default constructor).
-const TRIANGLE_RECORD_CONSTRUCT: u32 = 0x0062_40d0;
 /// `ECX` = setting object (the radius `nearby_points` searches around a
 /// location).
 const NEARBY_RADIUS_SETTING: u32 = 0x011d_74dc;
@@ -942,7 +939,11 @@ pub fn point_near(e: &mut Engine, location: Ptr, radius: f32, out: Ptr) -> bool 
             return false;
         }
         let start = f.at(-0x3c);
-        e.call(TRIANGLE_RECORD_CONSTRUCT, &args![start]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(start))
+        );
         let start_triangle = e.mem.u16(triangle) as u32;
         let navmesh = typed_call!(
             crate::cell_refs::FAMILY,
@@ -1067,7 +1068,11 @@ pub fn point_near(e: &mut Engine, location: Ptr, radius: f32, out: Ptr) -> bool 
                     continue;
                 }
                 let other = f.at(-0xa4);
-                e.call(TRIANGLE_RECORD_CONSTRUCT, &args![other]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x0062_40d0,
+                    crate::havok::collision_listener::construct_record(e, crate::word_as(other))
+                );
                 let current_navmesh = e.mem.u32(current);
                 if !typed_call!(
                     crate::pathing::FAMILY,
@@ -1123,7 +1128,11 @@ pub fn point_near(e: &mut Engine, location: Ptr, radius: f32, out: Ptr) -> bool 
                     continue;
                 }
                 let next = f.at(-0xb8);
-                e.call(TRIANGLE_RECORD_CONSTRUCT, &args![next]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x0062_40d0,
+                    crate::havok::collision_listener::construct_record(e, crate::word_as(next))
+                );
                 typed_call!(
                     crate::pathing::FAMILY,
                     0x0069_a690,
@@ -1174,7 +1183,11 @@ pub fn point_near(e: &mut Engine, location: Ptr, radius: f32, out: Ptr) -> bool 
             return false;
         }
         let best = f.at(-0xf0);
-        e.call(TRIANGLE_RECORD_CONSTRUCT, &args![best]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(best))
+        );
         let best_point = f.at(-0xe4);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, best_point));
         let mut best_distance = e.global::<f32>(FLOAT_LARGEST);

@@ -1751,7 +1751,11 @@ pub fn player_character_handle_position_player_request(
                 }
             }
         }
-        e.call(0x0086_8d70, &args![1u32]);
+        typed_call!(
+            crate::garbage::FAMILY,
+            0x0086_8d70,
+            crate::garbage::collect::garbage_collector_clear_all(e, crate::word_as(1u32))
+        );
         let request = e.get(this, PlayerCharacter::pQueuedTargetLoc);
         typed_call!(
             crate::draw_f::FAMILY,
@@ -3261,7 +3265,17 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
         let destination_loc = e
             .call(0x006d_cd70, &args![destination_location, destination])
             .u32();
-        let player_loc = e.call(0x006d_cd70, &args![player_location, player]).u32();
+        let player_loc = typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_cd70,
+            crate::pathing::location::new_from_reference(
+                e,
+                crate::word_as(player_location),
+                crate::word_as(player)
+            )
+        )
+        .into_ret()
+        .u32();
         let length = typed_call!(
             crate::pathing::FAMILY,
             0x006d_4eb0,
@@ -5025,7 +5039,15 @@ pub fn player_character_construct(
                 )
             );
             e.with_stack(4, |e, out| {
-                e.call(0x0070_c440, &args![camera_owner, out]);
+                typed_call!(
+                    crate::main_unit::FAMILY,
+                    0x0070_c440,
+                    crate::main_unit::activate_pick::fn_0070c440(
+                        e,
+                        crate::word_as(camera_owner),
+                        crate::word_as(out)
+                    )
+                );
             });
             let block = typed_call!(
                 crate::crt::FAMILY,
@@ -5885,7 +5907,14 @@ pub fn fn_009398d0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     }
     let border_regions = e.get(this, PlayerCharacter::pBorderRegions);
     if !border_regions.is_null() {
-        e.call(0x005e_03d0, &args![border_regions]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005e_03d0,
+            crate::scripts::reputation_commands::clear_pointer_array(
+                e,
+                crate::word_as(border_regions)
+            )
+        );
         let border_regions = e.get(this, PlayerCharacter::pBorderRegions);
         if !border_regions.is_null() {
             e.vcall(border_regions.addr(), 0, &args![1u32]);

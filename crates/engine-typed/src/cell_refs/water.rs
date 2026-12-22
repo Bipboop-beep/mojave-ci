@@ -285,8 +285,6 @@ layout! {
         0x18 fLastPositionZ: f32,
     }
 }
-/// `NiTPointerListBase::RemoveAll` (the engine map's name for the body).
-const LIST_REMOVE_ALL: u32 = 0x004e_d900;
 /// `TESObjectREFR` virtual at +0x1d0 (the Xbox PDB's `Get3D` is at +0x1cc):
 /// the reference's 3D node (`NiAVObject*`), null when it has none.
 const REFERENCE_GET_3D: u32 = 0x1d0;
@@ -901,13 +899,21 @@ pub fn tes_water_system_update_placeable_water(
                 crate::word_as(address_of(this, TESWaterSystem::DepthRefMap))
             )
         );
-        e.call(
-            LIST_REMOVE_ALL,
-            &args![address_of(group, PlaceableWaterGroup::StaticDepthObjects)],
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x004e_d900,
+            crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+                e,
+                crate::word_as(address_of(group, PlaceableWaterGroup::StaticDepthObjects))
+            )
         );
-        e.call(
-            LIST_REMOVE_ALL,
-            &args![address_of(group, PlaceableWaterGroup::DynamicDepthObjects)],
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x004e_d900,
+            crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+                e,
+                crate::word_as(address_of(group, PlaceableWaterGroup::DynamicDepthObjects))
+            )
         );
         let stage = e.get(this, TESWaterSystem::iAccumulationCount);
         if stage.wrapping_add(1) < 0x10 {
@@ -7592,8 +7598,22 @@ fn setup_group_reflections(
     let dynamic_objects = group
         .at(PlaceableWaterGroup::DynamicReflectiveObjects)
         .addr();
-    e.call(LIST_REMOVE_ALL, &args![static_objects]);
-    e.call(LIST_REMOVE_ALL, &args![dynamic_objects]);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(static_objects)
+        )
+    );
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(dynamic_objects)
+        )
+    );
     let references = group.at(PlaceableWaterGroup::PlaceableWaterList).addr();
     let reflected_refs_map = address_of(this, TESWaterSystem::ReflectionRefMap);
     let mut sky_added = false;
@@ -8195,8 +8215,22 @@ fn setup_world_reflections(e: &mut Engine, this: Ptr<TESWaterSystem>, viewer: u3
     {
         set_silhouette_color(e, WORLD_REFLECTION_SORTER);
     }
-    e.call(LIST_REMOVE_ALL, &args![STATIC_WORLD_REFLECTIVE_OBJECTS]);
-    e.call(LIST_REMOVE_ALL, &args![DYNAMIC_WORLD_REFLECTIVE_OBJECTS]);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(STATIC_WORLD_REFLECTIVE_OBJECTS)
+        )
+    );
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(DYNAMIC_WORLD_REFLECTIVE_OBJECTS)
+        )
+    );
     let static_objects = STATIC_WORLD_REFLECTIVE_OBJECTS;
     if setting_flag(e, SETTING_FORCE_HIGH_DETAIL_REFLECTIONS) {
         let player = e.global::<u32>(PLAYER_CHARACTER);
@@ -8340,8 +8374,22 @@ fn setup_sky_reflections(e: &mut Engine, viewer: u32) {
         assign_new_accumulator(e, SKY_REFLECTION_SORTER);
     }
     prepare_accumulator(e, SKY_REFLECTION_SORTER, SKY_REFLECTION_CAMERA);
-    e.call(LIST_REMOVE_ALL, &args![STATIC_SKY_REFLECTIVE_OBJECTS]);
-    e.call(LIST_REMOVE_ALL, &args![DYNAMIC_SKY_REFLECTIVE_OBJECTS]);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(STATIC_SKY_REFLECTIVE_OBJECTS)
+        )
+    );
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(DYNAMIC_SKY_REFLECTIVE_OBJECTS)
+        )
+    );
     let tes = e.global::<u32>(TES_POINTER);
     let sky = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, tes));
     let sky_objects = typed_call!(
@@ -10585,13 +10633,21 @@ pub fn fn_004ed3e0(e: &mut Engine, this: Ptr<PlaceableWaterGroup>) {
             }
         }
     }
-    e.call(
-        LIST_REMOVE_ALL,
-        &args![address_of(this, PlaceableWaterGroup::ObjectInWaterList)],
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(address_of(this, PlaceableWaterGroup::ObjectInWaterList))
+        )
     );
-    e.call(
-        LIST_REMOVE_ALL,
-        &args![address_of(this, PlaceableWaterGroup::ActorsInWaterList)],
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(address_of(this, PlaceableWaterGroup::ActorsInWaterList))
+        )
     );
     let geometry_slot = address_of(this, PlaceableWaterGroup::spWadingWaterGeometry);
     if pointer_in_slot(e, geometry_slot) != 0 {

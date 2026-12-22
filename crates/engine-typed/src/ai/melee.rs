@@ -566,9 +566,26 @@ pub fn path_to_melee_point(e: &mut Engine, p: Ptr, point: u32) {
             0x006e_2420,
             pathing::requests::request_construct(e, path.request)
         );
-        e.call(0x006d_ce10, &args![path.location, point, path.actor]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_ce10,
+            crate::pathing::location::new_at_reference(
+                e,
+                crate::word_as(path.location),
+                crate::word_as(point),
+                crate::word_as(path.actor)
+            )
+        );
         let radius = typed_call!(FAMILY, 0x008b_e1b0, super::actor_p6b::radius(e, path.actor));
-        let valid = e.call(0x006d_ed70, &args![path.location, radius]).bool();
+        let valid = typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_ed70,
+            crate::pathing::location::is_valid_location(
+                e,
+                crate::word_as(path.location),
+                crate::word_as(radius)
+            )
+        );
         if valid && {
             let at = position(e, path.enemy);
             typed_call!(

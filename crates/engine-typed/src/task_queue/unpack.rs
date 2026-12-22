@@ -368,7 +368,17 @@ pub fn task_queue_interface_task_unpack_func(e: &mut Engine, task: Ptr) {
                 )
                 .into_ret()
                 .u32();
-                e.call(0x0054a070, &args![cell, reference, 0u32, 0u32]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_a070,
+                    crate::cell_refs::cell_updates::fn_0054a070(
+                        e,
+                        crate::word_as(cell),
+                        crate::word_as(reference),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
+                );
             }
             typed_call!(
                 crate::dispatch::FAMILY,
@@ -686,7 +696,16 @@ pub fn task_queue_interface_task_unpack_func(e: &mut Engine, task: Ptr) {
         18 => {
             let object = e.mem.u32(task.addr() + 4);
             if object != 0 {
-                let effect = e.call(0x0081b8e0, &args![object]).u32();
+                let effect = typed_call!(
+                    crate::magic::FAMILY,
+                    0x0081_b8e0,
+                    crate::magic::magichiteffect::magic_hit_effect_instantiate_hit_effects(
+                        e,
+                        crate::word_as(object)
+                    )
+                )
+                .into_ret()
+                .u32();
                 typed_call!(
                     crate::task_queue::FAMILY,
                     0x0087_ce80,
@@ -919,7 +938,16 @@ pub fn task_queue_interface_task_unpack_func(e: &mut Engine, task: Ptr) {
             let second = e.mem.u8(task.addr() + 12);
             if object != 0 {
                 if tag == 30 {
-                    e.call(0x0047_aec0, &args![object, first, second]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_aec0,
+                        crate::forms::bgsopencloseform::bgs_open_close_form_set_open_state(
+                            e,
+                            crate::word_as(object),
+                            crate::word_as(first),
+                            crate::word_as(second)
+                        )
+                    );
                 } else {
                     typed_call!(
                         crate::ai::FAMILY,
@@ -936,9 +964,14 @@ pub fn task_queue_interface_task_unpack_func(e: &mut Engine, task: Ptr) {
         }
         31 => unpack_script_task(e, task),
         32 => {
-            e.call(
-                0x00523150,
-                &args![e.mem.u32(task.addr() + 4), e.mem.u32(task.addr() + 8)],
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0052_3150,
+                crate::forms::weapon::fn_00523150(
+                    e,
+                    crate::word_as(e.mem.u32(task.addr() + 4)),
+                    crate::word_as(e.mem.u32(task.addr() + 8))
+                )
             );
         }
         33 => {
@@ -996,7 +1029,17 @@ pub fn task_queue_interface_task_unpack_func(e: &mut Engine, task: Ptr) {
                 let y = e.mem.u32(vector.addr() + 4);
                 let z = e.mem.u32(vector.addr() + 8);
                 if tag == 36 {
-                    e.call(0x0062eb50, &args![value, x, y, z]);
+                    typed_call!(
+                        crate::env::FAMILY,
+                        0x0062_eb50,
+                        crate::env::water_listener::play_splash_effects(
+                            e,
+                            crate::word_as(value),
+                            crate::word_as(x),
+                            crate::word_as(y),
+                            crate::word_as(z)
+                        )
+                    );
                 } else {
                     let water = typed_call!(
                         crate::multibound::FAMILY,
@@ -1008,7 +1051,18 @@ pub fn task_queue_interface_task_unpack_func(e: &mut Engine, task: Ptr) {
                     )
                     .into_ret()
                     .u32();
-                    e.call(0x004e8510, &args![water, x, y, z, value]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004e_8510,
+                        crate::cell_refs::water::tes_water_system_add_ripple(
+                            e,
+                            crate::word_as(water),
+                            crate::word_as(x),
+                            crate::word_as(y),
+                            crate::word_as(z),
+                            crate::word_as(value)
+                        )
+                    );
                 }
             });
         }
@@ -1047,7 +1101,15 @@ pub fn task_queue_interface_task_unpack_func(e: &mut Engine, task: Ptr) {
             .u32();
             if controller != 0 {
                 let position = e.vcall(actor, 0x1f4, &[]).u32();
-                e.call(0x005620e0, &args![controller, position]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_20e0,
+                    crate::cell_refs::object_refr::bhk_character_controller_set_position(
+                        e,
+                        crate::word_as(controller),
+                        crate::word_as(position)
+                    )
+                );
                 let delta = typed_call!(
                     crate::scene::FAMILY,
                     0x0045_8b20,

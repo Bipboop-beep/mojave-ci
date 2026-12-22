@@ -148,7 +148,6 @@ const LOCATION_GET_BEST_NAVMESH_INFO: u32 = 0x006d_d540;
 const LOCATION_GET_NAVMESH: u32 = 0x006d_d610;
 const LOCATION_HAS_NAVMESH_INFO: u32 = 0x006d_d6a0;
 const LOCATION_RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
-const LOCATION_RESOLVE: u32 = 0x006d_e250;
 
 /// `NiPoint3` helpers, thiscall: (out, other) for add and subtract, (out,
 /// scalar) for the scaled copy, (other) for `+=`; the squared lengths and
@@ -180,8 +179,7 @@ const NAVMESH_FIND_EDGE: u32 = 0x0069_7010;
 const NAVMESH_CELL: u32 = 0x0059_bb30;
 const TRIANGLE_HAS_FLAG_0X10: u32 = 0x0069_3b90;
 const TRIANGLE_HANDLE_CENTER: u32 = 0x006a_6eb0;
-/// cdecl helpers of `pathfind` and others.
-const FIND_EDGES: u32 = 0x006d_4120;
+/// cdecl.
 const CHECK_LINE_OF_SIGHT: u32 = 0x006d_7350;
 
 /// Settings: the address of a bool or float setting's value.
@@ -658,9 +656,17 @@ pub fn fn_006ca500(e: &mut Engine, this: Ptr<PathBuilder>, segments: u32) -> boo
                 let node = virtual_node(e, sol, node_index as u32);
                 let next = virtual_node(e, sol, node_index.wrapping_add(1) as u32);
                 let location = node_location(e, node);
-                e.call(LOCATION_RESOLVE, &[location]);
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006d_e250,
+                    crate::pathing::location::resolve_by_position(e, crate::word_as(location))
+                );
                 let location = node_location(e, next);
-                e.call(LOCATION_RESOLVE, &[location]);
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006d_e250,
+                    crate::pathing::location::resolve_by_position(e, crate::word_as(location))
+                );
                 let location = node_location(e, node);
                 let info = call_u32(e, LOCATION_GET_BEST_NAVMESH_INFO, &[location]);
                 let location = node_location(e, next);
@@ -880,7 +886,19 @@ fn add_resolved_location(
         );
         return 1;
     }
-    match e.call(FIND_EDGES, &[location, 10, edges]).i32() {
+    match typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_4120,
+        crate::pathing::pathfind_steps::nearby_points(
+            e,
+            crate::word_as(location),
+            crate::word_as(10),
+            crate::word_as(edges)
+        )
+    )
+    .into_ret()
+    .i32()
+    {
         1 => {
             typed_call!(
                 crate::pathing::FAMILY,
@@ -1130,7 +1148,19 @@ pub fn fn_006cac90(
             );
             return 1;
         }
-        match e.call(FIND_EDGES, &[location, 10, edges]).i32() {
+        match typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_4120,
+            crate::pathing::pathfind_steps::nearby_points(
+                e,
+                crate::word_as(location),
+                crate::word_as(10),
+                crate::word_as(edges)
+            )
+        )
+        .into_ret()
+        .i32()
+        {
             1 => {
                 typed_call!(
                     crate::pathing::FAMILY,
@@ -1219,9 +1249,16 @@ pub fn fn_006cac90(
                         .into_ret()
                         .u32();
                         let local = f.at(-0xa0);
-                        e.call(
-                            LOCATION_CONSTRUCT_FROM_MESH_POINT,
-                            &[local, edge + 0xc, info, triangle],
+                        typed_call!(
+                            crate::pathing::FAMILY,
+                            0x006d_d010,
+                            crate::pathing::location::new_in_triangle(
+                                e,
+                                crate::word_as(local),
+                                crate::word_as(edge + 0xc),
+                                crate::word_as(info),
+                                crate::word_as(triangle)
+                            )
                         );
                         typed_call!(
                             crate::pathing::FAMILY,
@@ -1260,7 +1297,19 @@ pub fn path_builder_build_path_to_valid_nav_mesh_triangle(
 ) -> i32 {
     with_frame(e, 0x180, |e, f| {
         if setting_bool(e, SETTING_USE_RAY_CASTS) {
-            match e.call(FIND_EDGES, &[location, 10, edges]).i32() {
+            match typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_4120,
+                crate::pathing::pathfind_steps::nearby_points(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(10),
+                    crate::word_as(edges)
+                )
+            )
+            .into_ret()
+            .i32()
+            {
                 0 => 2,
                 1 => {
                     typed_call!(
@@ -1771,9 +1820,16 @@ pub fn fn_006cb950(e: &mut Engine, this: Ptr<PathBuilder>, first: u32, last: u32
             .into_ret()
             .u32();
             let local = f.at(-0xc4);
-            e.call(
-                LOCATION_CONSTRUCT_FROM_MESH_POINT,
-                &[local, edge + 0xc, info, triangle],
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_d010,
+                crate::pathing::location::new_in_triangle(
+                    e,
+                    crate::word_as(local),
+                    crate::word_as(edge + 0xc),
+                    crate::word_as(info),
+                    crate::word_as(triangle)
+                )
             );
             typed_call!(
                 crate::pathing::FAMILY,
@@ -2293,9 +2349,16 @@ pub fn fn_006cc5e0(
                 let info = call_u32(e, NAVMESH_GET_INFO, &[navmesh]);
                 let center = call_u32(e, TRIANGLE_HANDLE_CENTER, &[handle, f.at(-0x154)]);
                 let reached_end = f.at(-0xe4);
-                e.call(
-                    LOCATION_CONSTRUCT_FROM_MESH_POINT,
-                    &[reached_end, center, info, triangle],
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006d_d010,
+                    crate::pathing::location::new_in_triangle(
+                        e,
+                        crate::word_as(reached_end),
+                        crate::word_as(center),
+                        crate::word_as(info),
+                        crate::word_as(triangle)
+                    )
                 );
                 if call_u32(e, WORD_AT_1C, &[sol]) == last {
                     let goal_node = virtual_node(e, sol, last);
@@ -2760,7 +2823,11 @@ pub fn fn_006cde50(
 ) -> bool {
     with_frame(e, 0x160, |e, f| {
         let location = node_location(e, node);
-        e.call(LOCATION_RESOLVE, &[location]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_e250,
+            crate::pathing::location::resolve_by_position(e, crate::word_as(location))
+        );
         let holder = f.at(-0x10);
         engine_core::typed_call!(
             crate::extra_data::FAMILY,
@@ -2982,7 +3049,11 @@ fn lift_to_ground(e: &mut Engine, holder: u32, point: u32, height_slot: u32) {
 pub fn fn_006ce2d0(e: &mut Engine, this: Ptr<PathBuilder>, node: u32, next: u32, out: u32) -> bool {
     with_frame(e, 0x168, |e, f| {
         let location = node_location(e, node);
-        e.call(LOCATION_RESOLVE, &[location]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_e250,
+            crate::pathing::location::resolve_by_position(e, crate::word_as(location))
+        );
         let holder = f.at(-0x10);
         engine_core::typed_call!(
             crate::extra_data::FAMILY,

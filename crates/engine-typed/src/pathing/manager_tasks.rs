@@ -28,7 +28,11 @@ pub fn pathing_task_data_process(e: &mut Engine, this: Ptr) {
         )
         .into_ret()
         .u32();
-        let category = e.call(0x0071_7e50, &args![category]).u32();
+        let category = typed_call!(
+            engine_core::typed::shared::FAMILY,
+            0x0071_7e50,
+            engine_core::typed::shared::address_plus_4(e, category)
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,
@@ -373,7 +377,11 @@ pub fn pathing_task_data_process(e: &mut Engine, this: Ptr) {
         )
         .into_ret()
         .u32();
-        let category = e.call(0x0071_7e50, &args![category]).u32();
+        let category = typed_call!(
+            engine_core::typed::shared::FAMILY,
+            0x0071_7e50,
+            engine_core::typed::shared::address_plus_4(e, category)
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,

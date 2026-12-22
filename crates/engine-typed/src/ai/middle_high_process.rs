@@ -9940,8 +9940,6 @@ pub(crate) const AUDIO_GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad7480;
 pub(crate) const COMBAT_NEAR_DISTANCE: u32 = 0x01077e08;
 /// Float game setting, the number of combat rounds.
 pub(crate) const COMBAT_ROUNDS_SETTING: u32 = 0x011cd6cc;
-/// Sets the velocity modifier of the controller `(vector, scale)` (name unconfirmed).
-pub(crate) const CONTROLLER_SET_VELOCITY_MODIFIER: u32 = 0x00c6d4d0;
 /// Text "Equip".
 pub(crate) const EQUIP_NAME: u32 = 0x0104837c;
 /// Callback of the furniture search (this unit `fn_00922960`).
@@ -11532,10 +11530,7 @@ fn knock_by_velocity(e: &mut Engine, actor: u32, point: [u32; 3], strength: f32)
         .into_ret()
         .u32();
         let second_scale = scaled_strength(e, strength, divisor, second);
-        e.call(
-            CONTROLLER_SET_VELOCITY_MODIFIER,
-            &args![controller, offset, x87_quiet(second_scale).to_bits()],
-        );
+        typed_call!(crate::havok::FAMILY, 0x00c6_d4d0, crate::havok::character_controller_steps::bhk_character_controller_set_velocity_modifier(e, crate::word_as(controller), crate::word_as(offset), crate::word_as(x87_quiet(second_scale).to_bits())));
     });
 }
 

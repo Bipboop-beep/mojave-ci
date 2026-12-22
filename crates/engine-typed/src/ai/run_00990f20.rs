@@ -321,7 +321,15 @@ pub fn fn_00991770(e: &mut Engine, this: Ptr<CombatManager>) {
     while index < group_count(e, manager) {
         let group = group_at(e, manager, index);
         if group != 0 {
-            e.call(0x0098_78b0, &args![group, 0u32]);
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0098_78b0,
+                crate::pathing::debug_geometry::fn_009878b0(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(0u32)
+                )
+            );
             let members = member_count(e, group);
             for member_index in 0..members {
                 let member = typed_call!(

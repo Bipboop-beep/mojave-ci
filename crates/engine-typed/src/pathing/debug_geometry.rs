@@ -33,19 +33,10 @@ const BOX_HEIGHT: u32 = 0x0103_2adc;
 /// radius is scaled by (`01016ff0`).
 const RING_STEP: u32 = 0x0104_f2f0;
 const RADIUS_SCALE: u32 = 0x0101_6ff0;
-/// `00990890`, `00988790` (`RET 4`): the group's member count and member.
-const GROUP_MEMBER: u32 = 0x0098_8790;
 /// The member reference's vtable slot (byte offset) with its position.
 const SLOT_POSITION: u32 = 0x1f4;
 /// The root's vtable slot (byte offset) that attaches a child.
 const SLOT_ATTACH: u32 = 0xdc;
-/// `004bc1f0` (unnamed in the engine map; `RET 0xC`): sets an object's
-/// translation from three floats.
-const SET_TRANSLATE_XYZ: u32 = 0x004b_c1f0;
-/// `00988750`, `00988770` (`RET 4`): the count and the elements of a third
-/// list of the group.
-const LIST_COUNT: u32 = 0x0098_8750;
-const LIST_ELEMENT: u32 = 0x0098_8770;
 
 /// The fields of the object `009878b0` runs on (offsets as the code uses
 /// them): the debug root node pointer (+0x158), the arrays at +0x138 and
@@ -297,7 +288,17 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
                 .u32();
                 let mut member = 0u32;
                 while member < count {
-                    let entry = e.call(GROUP_MEMBER, &args![this, member]).u32();
+                    let entry = typed_call!(
+                        crate::ai::FAMILY,
+                        0x0098_8790,
+                        crate::ai::run_00988750::fn_00988790(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(member)
+                        )
+                    )
+                    .into_ret()
+                    .u32();
                     let reference = e.mem.u32(entry);
                     if e.mem.u32(entry + 0x10) == target
                         && typed_call!(
@@ -359,7 +360,17 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
                         let z = x87_quiet_bits(x87_store32(z));
                         let x = x87_quiet_bits(e.mem.u32(at));
                         let y = x87_quiet_bits(e.mem.u32(at + 4));
-                        e.call(SET_TRANSLATE_XYZ, &args![shape, x, y, z]);
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x004b_c1f0,
+                            crate::forms::run_004baf10::fn_004bc1f0(
+                                e,
+                                crate::word_as(shape),
+                                crate::word_as(x),
+                                crate::word_as(y),
+                                crate::word_as(z)
+                            )
+                        );
                         attach(e, base, shape);
                         ring = ring.wrapping_add(1);
                     }
@@ -486,10 +497,26 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
         let mut los_geometry = 0u32;
         if setting_on(e, THIRD_PART_SETTING) && selected != 0 {
             ensure_root(e, base);
-            let count = e.call(LIST_COUNT, &args![this]).u32();
+            let count = typed_call!(
+                crate::ai::FAMILY,
+                0x0098_8750,
+                crate::ai::run_00988750::fn_00988750(e, crate::word_as(this))
+            )
+            .into_ret()
+            .u32();
             let mut index = 0u32;
             while index < count {
-                let element = e.call(LIST_ELEMENT, &args![this, index]).u32();
+                let element = typed_call!(
+                    crate::ai::FAMILY,
+                    0x0098_8770,
+                    crate::ai::run_00988750::fn_00988770(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(index)
+                    )
+                )
+                .into_ret()
+                .u32();
                 if typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, element)) == space {
                     let sphere_colour = ebp - 0xc8;
                     typed_call!(

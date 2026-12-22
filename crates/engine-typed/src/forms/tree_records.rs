@@ -92,7 +92,11 @@ fn read_variants(e: &mut Engine, file: Ptr, list: Ptr) {
     }
     let block = cleared_words(e, size >> 2);
     read_sized(e, file, Ptr::new(block), size);
-    e.call(0x005e_03d0, &args![list]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_03d0,
+        crate::scripts::reputation_commands::clear_pointer_array(e, crate::word_as(list))
+    );
     for offset in (0..size).step_by(4) {
         let entry = block + offset;
         if convert_endian(e, file) {

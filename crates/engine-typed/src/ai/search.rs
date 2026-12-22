@@ -625,7 +625,17 @@ impl Search {
             {
                 let point = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, location));
                 let goal = self.local(0x58c);
-                let goal = e.call(0x006d_ce10, &args![goal, point, attacker]).u32();
+                let goal = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006d_ce10,
+                    crate::pathing::location::new_at_reference(
+                        e,
+                        crate::word_as(goal),
+                        crate::word_as(point),
+                        crate::word_as(attacker)
+                    )
+                )
+                .addr();
                 typed_call!(
                     crate::pathing::FAMILY,
                     0x006d_1bc0,
@@ -813,9 +823,14 @@ impl Search {
             let range = x87_mul(x87_load32(e.mem.u32(first)), x87_m32(e.mem.u32(second)));
             if range > squared {
                 let location = self.local(0x39c);
-                e.call(
+                typed_call!(
+                    crate::pathing::FAMILY,
                     0x006d_d220,
-                    &args![location, self.field(SEARCH_INVESTIGATE_LOCATION)],
+                    crate::pathing::location::new_from_world_location(
+                        e,
+                        crate::word_as(location),
+                        crate::word_as(self.field(SEARCH_INVESTIGATE_LOCATION))
+                    )
                 );
                 let point = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, own));
                 if typed_call!(

@@ -662,7 +662,14 @@ pub fn fn_004e19c0(e: &mut Engine, this: Ptr) {
         )
     );
     for list in [0x011c_7bccu32, 0x011c_7c30, 0x011c_7ce4, 0x011c_7b80] {
-        e.call(0x004e_d900, &args![list]);
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x004e_d900,
+            crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+                e,
+                crate::word_as(list)
+            )
+        );
     }
     let water: u32 = e.global(WATER_OBJECT);
     if water != 0 {

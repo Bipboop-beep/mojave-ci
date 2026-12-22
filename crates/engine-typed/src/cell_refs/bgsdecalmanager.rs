@@ -130,8 +130,6 @@ const DECAL_QUERY_RESULT: u32 = 0x24;
 const DECAL_SIZE: u32 = 0x144;
 /// Slot of the decal's virtual that places it (`Initialize`, Xbox PDB).
 const DECAL_VSLOT_INITIALIZE: u32 = 0x8c;
-/// Empties the list.
-const LIST_REMOVE_ALL: u32 = 0x004e_d900;
 /// Log line (cdecl `printf`-style: format, arguments).
 const LOG: u32 = 0x005b_5e40;
 /// `sprintf_s`-style formatter (cdecl: buffer, size, format, arguments).
@@ -1823,7 +1821,14 @@ fn add_decal_type_2(
                 )
             );
         }
-        e.call(LIST_REMOVE_ALL, &args![list]);
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x004e_d900,
+            crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+                e,
+                crate::word_as(list)
+            )
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_1a30,

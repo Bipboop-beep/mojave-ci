@@ -88,7 +88,17 @@ fn avoid(e: &mut Engine, p: Ptr, actor: Ptr, request: Ptr, base: Ptr, position: 
             ) != 0
             {
                 let location = base.byte_add(0x1c);
-                let made = e.call(0x006d_ce10, &args![location, goal, actor]).u32();
+                let made = typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006d_ce10,
+                    crate::pathing::location::new_at_reference(
+                        e,
+                        crate::word_as(location),
+                        crate::word_as(goal),
+                        crate::word_as(actor)
+                    )
+                )
+                .addr();
                 typed_call!(
                     pathing::FAMILY,
                     0x006d_1bc0,

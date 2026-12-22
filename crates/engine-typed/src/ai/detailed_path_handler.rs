@@ -80,7 +80,6 @@ type H = DetailedActorPathHandler;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 /// `double` 100.0 (`01017a40`).
 const HUNDRED: u32 = 0x0101_7a40;
-const LOCATION_FROM_REFERENCE: u32 = 0x006d_cd70;
 const LOCATION_RESOLVE_NAVMESH: u32 = 0x006d_d6f0;
 /// The reference's name source: `00474cb0` (0 while the guard byte
 /// `011c40c8` is set, else `0044a670` of what the actor's slot 0x130
@@ -782,7 +781,15 @@ pub fn detailed_actor_path_handler_warp_to_next_node(e: &mut Engine, this: Ptr<H
                 crate::word_as(0u32)
             )
         );
-        e.call(LOCATION_FROM_REFERENCE, &args![location, actor]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_cd70,
+            crate::pathing::location::new_from_reference(
+                e,
+                crate::word_as(location),
+                crate::word_as(actor)
+            )
+        );
         e.call(LOCATION_RESOLVE_NAVMESH, &args![location, 0u32]);
         typed_call!(
             crate::extra_data::FAMILY,

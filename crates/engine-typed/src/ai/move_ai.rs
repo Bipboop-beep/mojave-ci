@@ -122,7 +122,6 @@ pub fn build_avoidance(e: &mut Engine, p: Ptr, out: Ptr) {
 
 use super::{actor_pathing, combat_utilities, process_tasks};
 use crate::{crt, interface};
-use engine_core::args;
 
 // As in actor_mover, read the avoid-array pointer (00559450), the
 // space at +12 (0084e3a0) and the position address (006815c0) in place.
@@ -261,9 +260,26 @@ impl MovePlan {
                 limit
             )
         );
-        e.call(0x006d_ce10, &args![path, face, self.actor]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_ce10,
+            crate::pathing::location::new_at_reference(
+                e,
+                crate::word_as(path),
+                crate::word_as(face),
+                crate::word_as(self.actor)
+            )
+        );
         let radius = typed_call!(FAMILY, 0x008b_e1b0, super::actor_p6b::radius(e, self.actor));
-        if e.call(0x006d_ed70, &args![path, radius]).bool() {
+        if typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_ed70,
+            crate::pathing::location::is_valid_location(
+                e,
+                crate::word_as(path),
+                crate::word_as(radius)
+            )
+        ) {
             let position = dest;
             if typed_call!(
                 FAMILY,

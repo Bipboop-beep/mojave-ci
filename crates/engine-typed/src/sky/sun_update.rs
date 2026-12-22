@@ -9,7 +9,7 @@ use engine_core::prelude::*;
 
 use super::pointer_get;
 use super::sun::setting_value;
-use engine_core::{args, entry, layout, typed_call, AbiFn};
+use engine_core::{entry, layout, typed_call, AbiFn};
 
 layout! {
     /// `Sun` (Xbox PDB), 0x2c bytes (`Sky::Initialize` allocates 0x2c).
@@ -49,13 +49,7 @@ const IDENTITY_MATRIX: u32 = 0x011a_9448;
 /// angles (`00544910`, `00544970`; whole numbers) and the degrees-to-radians `double`
 /// (`01023128`).
 const TES: u32 = 0x011d_ea10;
-const CELL_FIRST_ANGLE: u32 = 0x0054_4910;
-const CELL_SECOND_ANGLE: u32 = 0x0054_4970;
 const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
-/// The matrix helpers (`thiscall`): `004a0c90` (one `float`), `NiMatrix3::MakeYRotation`
-/// (`0043f850`, one `float`), `NiMatrix3::operator*` (`0043f8d0`: the result, the other),
-/// the element setter `00642660` (row, column, `float`) and `004769c0` (a column, a point).
-const FIRST_ANGLE_ROTATION: u32 = 0x004a_0c90;
 /// The interior sun angle (`0104f2a8`, a `float`).
 const INTERIOR_ANGLE: u32 = 0x0104_f2a8;
 /// `double`s: 2.0 (`01011590`), 0.5 (`01011588`), 24.0 (`010356d8`), 1.0 (`01012070`).
@@ -111,10 +105,30 @@ fn update_interior_light(e: &mut Engine, base: u32, sky: u32) {
         if cell != 0 {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, turn));
             let to_radians = e.global::<f64>(DEGREES_TO_RADIANS);
-            let first = e.call(CELL_FIRST_ANGLE, &args![cell]).u32();
+            let first = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_4910,
+                crate::cell_refs::cell_lighting::direction_xy(e, crate::word_as(cell))
+            )
+            .into_ret()
+            .u32();
             let angle = x87_store32(x87_mul(f64::from(first), to_radians));
-            e.call(FIRST_ANGLE_ROTATION, &args![matrix, x87_quiet_bits(angle)]);
-            let second = e.call(CELL_SECOND_ANGLE, &args![cell]).u32();
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_0c90,
+                crate::cell_refs::bgsdecalmanager::fn_004a0c90(
+                    e,
+                    crate::word_as(matrix),
+                    crate::word_as(x87_quiet_bits(angle))
+                )
+            );
+            let second = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_4970,
+                crate::cell_refs::cell_lighting::direction_z(e, crate::word_as(cell))
+            )
+            .into_ret()
+            .u32();
             let angle = x87_store32(x87_mul(f64::from(second), to_radians));
             typed_call!(
                 crate::cell_refs::FAMILY,

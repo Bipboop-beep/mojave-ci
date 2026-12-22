@@ -5744,13 +5744,8 @@ fn show_animation_state(e: &mut Engine, animation: u32) {
         }
     }
 }
-/// `PathingLocation::PathingLocation_ov3` (Xbox PDB), `thiscall(reference)`
-/// on a `0x28`-byte object; returns `this`.
-const PATHING_LOCATION_FROM_REFERENCE: u32 = 0x006d_cd70;
 /// `PathingLocation::ResolveNavMeshInfo` (Xbox PDB), `thiscall(flag)`.
 const PATHING_LOCATION_RESOLVE: u32 = 0x006d_d6f0;
-/// `PathingLocation::GetBestNavMeshInfo` (Xbox PDB), `fastcall`.
-const PATHING_LOCATION_BEST: u32 = 0x006d_d540;
 /// The game value index `CalcLowPathToPoint` asks [`GAME_VALUE_OBJECT`] for.
 const GAME_VALUE_TRAVEL_FACTOR: u32 = 0x3a;
 /// `3600.0` (`double`): the divisor of the travel time.
@@ -5859,8 +5854,17 @@ fn print_path_cell(e: &mut Engine, path: u32, index: u32) {
 fn build_leg_start(e: &mut Engine, path: u32, array: u32, index: u32, player: u32, copy: u32) {
     let temporary = e.mem.alloc(0x30);
     let selected = if index == 0 {
-        e.call(PATHING_LOCATION_FROM_REFERENCE, &args![temporary, player])
-            .u32()
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_cd70,
+            crate::pathing::location::new_from_reference(
+                e,
+                crate::word_as(temporary),
+                crate::word_as(player)
+            )
+        )
+        .into_ret()
+        .u32()
     } else {
         let entry = typed_call!(
             crate::pathing::FAMILY,
@@ -5950,7 +5954,13 @@ fn navmesh_path_exists(
         0x005e_04c0,
         crate::scripts::operations::tesscriptfunctions_construct_6(e, crate::word_as(output_b))
     );
-    let to_info = e.call(PATHING_LOCATION_BEST, &args![to]).u32();
+    let to_info = typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_d540,
+        crate::pathing::location::best_info(e, crate::word_as(to))
+    )
+    .into_ret()
+    .u32();
     let to_position = e.mem.alloc(12);
     let to_position = typed_call!(
         crate::scripts::FAMILY,
@@ -5962,7 +5972,13 @@ fn navmesh_path_exists(
         )
     )
     .addr();
-    let from_info = e.call(PATHING_LOCATION_BEST, &args![from]).u32();
+    let from_info = typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_d540,
+        crate::pathing::location::best_info(e, crate::word_as(from))
+    )
+    .into_ret()
+    .u32();
     let from_position = e.mem.alloc(12);
     let from_position = typed_call!(
         crate::scripts::FAMILY,
@@ -6221,9 +6237,25 @@ pub fn script_calc_low_path_to_point_function(e: &mut Engine, a: ScriptArgs) -> 
         )
     );
     let start = e.mem.alloc(0x30);
-    e.call(PATHING_LOCATION_FROM_REFERENCE, &args![start, player]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_cd70,
+        crate::pathing::location::new_from_reference(
+            e,
+            crate::word_as(start),
+            crate::word_as(player)
+        )
+    );
     let goal = e.mem.alloc(0x30);
-    e.call(PATHING_LOCATION_FROM_REFERENCE, &args![goal, reference]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_cd70,
+        crate::pathing::location::new_from_reference(
+            e,
+            crate::word_as(goal),
+            crate::word_as(reference)
+        )
+    );
     if !typed_call!(
         crate::pathing::FAMILY,
         0x006d_4f70,
@@ -6441,7 +6473,15 @@ pub fn script_calc_low_path_to_point_function(e: &mut Engine, a: ScriptArgs) -> 
         // The last leg, to the reference itself.
         print_path_cell(e, path, index);
         build_leg_start(e, path, array, index, player, from);
-        e.call(PATHING_LOCATION_FROM_REFERENCE, &args![to, reference]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_cd70,
+            crate::pathing::location::new_from_reference(
+                e,
+                crate::word_as(to),
+                crate::word_as(reference)
+            )
+        );
         let found = navmesh_path_exists(e, from, to, lock_data, avoid, false);
         if !found {
             if index > 0 {

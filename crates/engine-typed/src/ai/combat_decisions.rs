@@ -7648,7 +7648,7 @@ pub fn cover_safe(
                 != Some(std::cmp::Ordering::Less);
         }
         let location = frame.addr() + 8;
-        e.call(0x006d_ce10, &args![location, point, actor]);
+        typed_call!(crate::pathing::FAMILY, 0x006d_ce10, crate::pathing::location::new_at_reference(e, crate::word_as(location), crate::word_as(point), crate::word_as(actor)));
         let visible = typed_call!(
             crate::pathing::FAMILY,
             0x006d_7490,

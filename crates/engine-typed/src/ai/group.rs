@@ -62,7 +62,11 @@ pub fn destroy(e: &mut Engine, group: Ptr) {
         );
         index += 1;
     }
-    e.call(0x0098_78b0, &args![group, 1u32]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x0098_78b0,
+        crate::pathing::debug_geometry::fn_009878b0(e, crate::word_as(group), crate::word_as(1u32))
+    );
     release_pointer(e, group.byte_add(CombatGroup::spDebugGeometry.off));
     typed_call!(
         super::FAMILY,

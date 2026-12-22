@@ -5,14 +5,6 @@ use engine_core::{args, entry, typed_call, AbiFn};
 
 /// The point `006e6f90` scales (`011a9484`, a `float` triple in `.data`).
 const SCALED_POINT: u32 = 0x011a_9484;
-/// `0062a2b0` (`thiscall`, on the object at `+0x80` plus 0x30) and
-/// `0062a290` (`thiscall`, on the object at `+0x84`): run before each test.
-const RESET_CASTER: u32 = 0x0062_a2b0;
-const RESET_RESULT: u32 = 0x0062_a290;
-/// `004a3da0` and `004a3eb0` (`thiscall` on the object at `+0x80`,
-/// `RET 4`): given the first and the second point of each test.
-const SET_FIRST_POINT: u32 = 0x004a_3da0;
-const SET_SECOND_POINT: u32 = 0x004a_3eb0;
 /// The virtual slot (`+0xc8`) of the object at `+0x7c` that runs a test
 /// with the object at `+0x80`.
 const SLOT_TEST: u32 = 0xc8;
@@ -73,15 +65,39 @@ pub fn fn_006e6f90(e: &mut Engine, this: Ptr, from: Ptr, to: Ptr, out: Ptr) -> b
         let (start, end) = (l(0xc), l(0x1c));
 
         let caster = e.mem.u32(base + 0x80);
-        e.call(RESET_CASTER, &args![caster.wrapping_add(0x30)]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0062_a2b0,
+            crate::havok::ray_collector::reset_pick(e, crate::word_as(caster.wrapping_add(0x30)))
+        );
         let result = e.mem.u32(base + 0x84);
-        e.call(RESET_RESULT, &args![result]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0062_a290,
+            crate::havok::ray_collector::reset_collector(e, crate::word_as(result))
+        );
         let counter = e.mem.u32(base + 0x88).wrapping_add(1);
         e.mem.set_u32(base + 0x88, counter);
         let caster = e.mem.u32(base + 0x80);
-        e.call(SET_FIRST_POINT, &args![caster, start]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3da0,
+            crate::cell_refs::decal_picks::fn_004a3da0(
+                e,
+                crate::word_as(caster),
+                crate::word_as(start)
+            )
+        );
         let caster = e.mem.u32(base + 0x80);
-        e.call(SET_SECOND_POINT, &args![caster, end]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3eb0,
+            crate::cell_refs::decal_picks::fn_004a3eb0(
+                e,
+                crate::word_as(caster),
+                crate::word_as(end)
+            )
+        );
         let caster = e.mem.u32(base + 0x80);
         let world = e.mem.u32(base + 0x7c);
         if e.vcall(world, SLOT_TEST, &args![caster]).bool() {
@@ -118,13 +134,37 @@ pub fn fn_006e6f90(e: &mut Engine, this: Ptr, from: Ptr, to: Ptr, out: Ptr) -> b
         );
         let below = l(0x28);
         let caster = e.mem.u32(base + 0x80);
-        e.call(RESET_CASTER, &args![caster.wrapping_add(0x30)]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0062_a2b0,
+            crate::havok::ray_collector::reset_pick(e, crate::word_as(caster.wrapping_add(0x30)))
+        );
         let result = e.mem.u32(base + 0x84);
-        e.call(RESET_RESULT, &args![result]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0062_a290,
+            crate::havok::ray_collector::reset_collector(e, crate::word_as(result))
+        );
         let caster = e.mem.u32(base + 0x80);
-        e.call(SET_FIRST_POINT, &args![caster, end]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3da0,
+            crate::cell_refs::decal_picks::fn_004a3da0(
+                e,
+                crate::word_as(caster),
+                crate::word_as(end)
+            )
+        );
         let caster = e.mem.u32(base + 0x80);
-        e.call(SET_SECOND_POINT, &args![caster, below]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3eb0,
+            crate::cell_refs::decal_picks::fn_004a3eb0(
+                e,
+                crate::word_as(caster),
+                crate::word_as(below)
+            )
+        );
         let caster = e.mem.u32(base + 0x80);
         let world = e.mem.u32(base + 0x7c);
         if !e.vcall(world, SLOT_TEST, &args![caster]).bool() {

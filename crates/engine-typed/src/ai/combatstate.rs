@@ -3542,7 +3542,16 @@ pub fn fn_0099b8e0(
             crate::pathing::cover_request::cover_request_new(e, crate::word_as(request))
         );
         let pathing_location = local(0x6c);
-        e.call(0x006d_ce10, &args![pathing_location, origin, attacker]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_ce10,
+            crate::pathing::location::new_at_reference(
+                e,
+                crate::word_as(pathing_location),
+                crate::word_as(origin),
+                crate::word_as(attacker)
+            )
+        );
         typed_call!(
             crate::pathing::FAMILY,
             0x006d_3ac0,
@@ -4288,7 +4297,16 @@ pub fn fn_0099c230(e: &mut Engine, this: Ptr<CombatState>, check: CoverCheck) ->
                 reason = 6;
                 continue;
             }
-            e.call(0x006d_d0d0, &args![location, point, cover_location]);
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_d0d0,
+                crate::pathing::location::new_from_location(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(point),
+                    crate::word_as(cover_location)
+                )
+            );
             let radius = typed_call!(
                 crate::ai::FAMILY,
                 0x008b_e1b0,
@@ -4309,9 +4327,15 @@ pub fn fn_0099c230(e: &mut Engine, this: Ptr<CombatState>, check: CoverCheck) ->
                 continue;
             }
             if lean {
-                e.call(
+                typed_call!(
+                    crate::pathing::FAMILY,
                     0x006d_d0d0,
-                    &args![lean_location, lean_point, cover_location],
+                    crate::pathing::location::new_from_location(
+                        e,
+                        crate::word_as(lean_location),
+                        crate::word_as(lean_point),
+                        crate::word_as(cover_location)
+                    )
                 );
                 let radius = typed_call!(
                     crate::ai::FAMILY,
@@ -4685,7 +4709,15 @@ pub fn combat_state_find_best_dodge_location(
         let source = e.vcall(target, 0x1f4, &args![]).u32();
         copy_words(e, target_position, source, 3);
         let from = local(0x7c);
-        e.call(0x006d_cd70, &args![from, attacker]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_cd70,
+            crate::pathing::location::new_from_reference(
+                e,
+                crate::word_as(from),
+                crate::word_as(attacker)
+            )
+        );
         let away = local(0xa4);
         typed_call!(
             crate::pathing::FAMILY,
@@ -5128,7 +5160,15 @@ pub fn fn_0099e840(
             .f64(),
         );
         let from = local(0xa0);
-        e.call(0x006d_cd70, &args![from, attacker]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_cd70,
+            crate::pathing::location::new_from_reference(
+                e,
+                crate::word_as(from),
+                crate::word_as(attacker)
+            )
+        );
         let closest = local(0x2c);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, closest));
         let cell = typed_call!(
@@ -5193,7 +5233,16 @@ pub fn fn_0099e840(
             return false;
         }
         let to = local(0xf0);
-        e.call(0x006d_ce10, &args![to, closest, attacker]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_ce10,
+            crate::pathing::location::new_at_reference(
+                e,
+                crate::word_as(to),
+                crate::word_as(closest),
+                crate::word_as(attacker)
+            )
+        );
         let reach = x87_store32(x87_add(x87_load32(tolerance), x87_load32(tolerance)));
         let reached = local(0x6c);
         typed_call!(

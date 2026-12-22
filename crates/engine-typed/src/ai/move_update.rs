@@ -20,7 +20,6 @@ const DESTINATION_CHECK_INTERVAL: u32 = 0x011c_fad4;
 const SLOT_TYPE: u32 = 0x10;
 const SLOT_HAS_PROCESS: u32 = 0x100;
 const SLOT_POSITION: u32 = 0x1f4;
-const PATHING_LOCATION_NEW_FROM_POINT: u32 = 0x006d_d220;
 const COVER_MODE_BYTE: u32 = 0x011a_5bfc;
 const KIND_TABLE: u32 = 0x011a_5652;
 const HALF: u32 = 0x0101_6248;
@@ -854,9 +853,14 @@ fn update_arrival(e: &mut Engine, f: &MoveFrame) {
 
         if ((x87_step(f64::from(first)) * f64::from(second)).value()) > distance {
             let pathing = f.local(0x15c);
-            e.call(
-                PATHING_LOCATION_NEW_FROM_POINT,
-                &args![pathing, t + DESTINATION],
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_d220,
+                crate::pathing::location::new_from_world_location(
+                    e,
+                    crate::word_as(pathing),
+                    crate::word_as(t + DESTINATION)
+                )
             );
             let location = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, place));
             if typed_call!(

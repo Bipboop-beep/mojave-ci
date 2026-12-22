@@ -46,7 +46,6 @@ const MAP_BUCKETS: u32 = 4;
 const MAP_TABLE: u32 = 8;
 const MAP_COPIES_KEYS: u32 = 0x10;
 const ITEM_KEY: u32 = 4;
-const IDLE_ARRAY_REMOVE_ALL: u32 = 0x005e_03d0;
 const IDLE_FORM_PICK: u32 = 0x005f_f2e0;
 /// The virtual slots: a form's scalar deleting destructor, an idle's init, an actor's process.
 const SLOT_DELETE: u32 = 0x10;
@@ -418,7 +417,11 @@ pub fn release_all(e: &mut Engine, this: u32) {
         }
         index += 1;
     }
-    e.call(IDLE_ARRAY_REMOVE_ALL, &args![array]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_03d0,
+        crate::scripts::reputation_commands::clear_pointer_array(e, crate::word_as(array))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0043_8af0,

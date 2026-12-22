@@ -156,7 +156,15 @@ pub fn fn_009f1600(e: &mut Engine, reference: u32, actor: u32) -> bool {
         }
         let from = ebp - 0x48;
         let to = ebp - 0x74;
-        e.call(0x006d_cd70, &args![from, actor]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_cd70,
+            crate::pathing::location::new_from_reference(
+                e,
+                crate::word_as(from),
+                crate::word_as(actor)
+            )
+        );
         let position = typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_8fa0,
@@ -167,7 +175,16 @@ pub fn fn_009f1600(e: &mut Engine, reference: u32, actor: u32) -> bool {
         )
         .into_ret()
         .u32();
-        e.call(0x006d_ce10, &args![to, position, reference]);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_ce10,
+            crate::pathing::location::new_at_reference(
+                e,
+                crate::word_as(to),
+                crate::word_as(position),
+                crate::word_as(reference)
+            )
+        );
         let found = typed_call!(
             crate::pathing::FAMILY,
             0x006d_62c0,

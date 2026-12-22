@@ -56,7 +56,6 @@ const FOG_PROJECTILE_CONSTRUCT: u32 = 0x0081_9360;
 const DUMMY_OBJECT_REFERENCE: u32 = 0x011d_c774;
 const MARKER_ERROR_NIF: u32 = 0x0107_b6b4;
 const PLAYER: u32 = 0x011d_ea3c;
-const CONTROLLER_FILTER: u32 = 0x0070_c440;
 
 /// Copies three words.
 fn copy_point(e: &mut Engine, to: u32, from: u32) {
@@ -601,8 +600,17 @@ pub fn magic_projectile_check_shot_behind_wall(e: &mut Engine, this: Ptr<MagicPr
         );
         let filter = if e.mem.u32(local(0x110)) != 0 {
             let controller = e.mem.u32(local(0x110));
-            e.call(CONTROLLER_FILTER, &args![controller, local(0x118)])
-                .u32()
+            typed_call!(
+                crate::main_unit::FAMILY,
+                0x0070_c440,
+                crate::main_unit::activate_pick::fn_0070c440(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(local(0x118))
+                )
+            )
+            .into_ret()
+            .u32()
         } else {
             let player = e.mem.u32(PLAYER);
             typed_call!(

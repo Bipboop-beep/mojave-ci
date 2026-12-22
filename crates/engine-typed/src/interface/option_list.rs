@@ -98,7 +98,14 @@ fn delete_option(e: &mut Engine, item: u32) {
 // Typed from 007b45b0
 pub fn clear_options(e: &mut Engine, list: u32) {
     visit_options(e, list, delete_option);
-    e.call(0x004e_d900, &args![list]);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(list)
+        )
+    );
     e.mem.set_u32(list + 32, 0);
 }
 

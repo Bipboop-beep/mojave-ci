@@ -101,8 +101,6 @@ layout! {
         0x24 m_filterInfo: u32,
     }
 }
-/// `NiTPointerListBase::RemoveAll`.
-const LIST_REMOVE_ALL: u32 = 0x004e_d900;
 /// Called on that singleton before the clean-up.
 const PENDING_LOCK_BEGIN: u32 = 0x004a_0370;
 /// Called on that singleton after the clean-up.
@@ -251,7 +249,14 @@ pub fn fn_004a42a0(e: &mut Engine) {
             }
         }
     });
-    e.call(LIST_REMOVE_ALL, &args![list]);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(list)
+        )
+    );
 }
 
 // Typed from 004a4340

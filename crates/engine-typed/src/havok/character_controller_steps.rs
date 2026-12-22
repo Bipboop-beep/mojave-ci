@@ -161,8 +161,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 /// `bhkCharacterProxy::UnMarkRead` (Xbox PDB, `00c89720`) and `UnMarkWrite`
 /// (`00cac110`): thunks through the object's vtable slots 0x94 and 0x98.
 const UN_MARK_READ: u32 = 0x00c8_9720;
-/// `hkpMotion::getMass` (Xbox PDB), result in ST0.
-const GET_MASS: u32 = 0x00c8_6430;
 
 /// The 16-byte vector at `01267e30` (zero in the exe).
 const ZERO_VECTOR: u32 = 0x0126_7e30;
@@ -471,7 +469,16 @@ fn process_constraints(e: &mut Engine, ctl: Ptr<Ctl>, manifold: u32, input: u32,
             }
             4..=6 => {
                 if (e.get(ctl, Ctl::iFlags) >> 16) & 1 == 0 {
-                    let mass = e.call(GET_MASS, &args![body + 0xe0]).f32();
+                    let mass = typed_call!(
+                        crate::havok::FAMILY,
+                        0x00c8_6430,
+                        crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(
+                            e,
+                            crate::word_as(body + 0xe0)
+                        )
+                    )
+                    .into_ret()
+                    .f32();
                     let limit: f32 = e.global(MAX_PUSH_MASS);
                     if limit > mass {
                         copy_words(e, plane + 0x10, f + slot::ZERO, 4);

@@ -157,8 +157,6 @@ const SETTING_UNARMED_TWO: u32 = 0x011d_46d8;
 /// `BGSEntryPoint::HandleEntryPoint` (engine map), cdecl, variable
 /// arguments (entry point, actor, ...).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-/// thiscall on `004b7210`'s object.
-const UPDATE_INTERFACE_3D: u32 = 0x0070_bc20;
 /// `BSAudioManager::GetSoundHandleByName` (engine map): (out, name, flags).
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ae_5680;
 /// `BSAudio::GetSoundHandleByName` (engine map): (out, name, flags).
@@ -222,8 +220,6 @@ const DOUBLE_255: u32 = 0x0101_e568;
 const SPRINTF_S: u32 = 0x0040_6d00;
 /// the text `%i%%`.
 const TEXT_PERCENT_FORMAT: u32 = 0x0107_7674;
-/// `PathingLocation::PathingLocation_ov3` (engine map): (reference).
-const PATHING_LOCATION_CONSTRUCT: u32 = 0x006d_cd70;
 /// the float 128.0 at `0101e704`.
 const FLOAT_128: u32 = 0x0101_e704;
 /// the float `FLT_MAX` at `01016970`.
@@ -1075,7 +1071,11 @@ pub fn vats_menu_close(e: &mut Engine) {
             0x004b_7210,
             crate::game_update::readers::platform_swap_word(e)
         );
-        e.call(UPDATE_INTERFACE_3D, &args![object]);
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x0070_bc20,
+            crate::main_unit::activate_pick::fn_0070bc20(e, crate::word_as(object))
+        );
         let audio = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x0045_3a70,
@@ -5762,9 +5762,25 @@ pub fn fn_007f1290(e: &mut Engine, this: Ptr<VatsMenu>, node: u32) -> f32 {
             let length = to + 0x28;
             let offset = length + 4;
             let player = e.global::<u32>(PLAYER);
-            e.call(PATHING_LOCATION_CONSTRUCT, &args![from, player]);
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_cd70,
+                crate::pathing::location::new_from_reference(
+                    e,
+                    crate::word_as(from),
+                    crate::word_as(player)
+                )
+            );
             let reference = e.global::<u32>(TARGET_REFERENCE);
-            e.call(PATHING_LOCATION_CONSTRUCT, &args![to, reference]);
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_cd70,
+                crate::pathing::location::new_from_reference(
+                    e,
+                    crate::word_as(to),
+                    crate::word_as(reference)
+                )
+            );
             let largest = load_f32(e, FLOAT_LARGEST);
             e.mem.set_f32(length, largest);
             if !typed_call!(
