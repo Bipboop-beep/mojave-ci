@@ -1361,13 +1361,13 @@ fn create_contents(e: &mut Engine, this: Ptr<RaceSexMenu>, mode: i32, by_race: b
     let tile = e.mem.u32(base + 4);
     let kind = e
         .call(GET_FLOAT_TRAIT, &args![tile, TRAIT_STACKING_TYPE])
-        .f32();
-    let kind_matches = kind as f64 == e.global::<f64>(KIND_ONE_DOUBLE) || {
+        .f64();
+    let kind_matches = kind == e.global::<f64>(KIND_ONE_DOUBLE) || {
         let tile = e.mem.u32(base + 4);
         let again = e
             .call(GET_FLOAT_TRAIT, &args![tile, TRAIT_STACKING_TYPE])
-            .f32();
-        again as f64 == e.global::<f64>(KIND_TWO_DOUBLE)
+            .f64();
+        again == e.global::<f64>(KIND_TWO_DOUBLE)
     };
     if kind_matches {
         let depth = e.call(GET_MAXIMUM_DEPTH, &args![]).f32();
@@ -1971,7 +1971,9 @@ fn do_click(e: &mut Engine, this: Ptr<RaceSexMenu>, button: i32, tile: u32, by_r
                     e.call(KILL_EGT_DATA, &args![race]);
                     let player: u32 = e.global(PLAYER);
                     e.call(PLAYER_RACE_CHANGED, &args![player]);
+                    let player: u32 = e.global(PLAYER);
                     e.call(PLAYER_RECALCULATE, &args![player + 0x94, 0u32]);
+                    let player: u32 = e.global(PLAYER);
                     e.call(PLAYER_UPDATE, &args![player]);
                     let object = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, option));
                     let player_base = e.mem.u32(base + 0xd8);
@@ -5551,7 +5553,7 @@ fn limit_face_value(e: &Engine, x: f64, copy: f32) -> f32 {
     };
     let first = lower_or(e);
     let high: f64 = e.global(UPPER_BOUND_DOUBLE);
-    if (first as f64) < high {
+    if f64::from(first) < high {
         quiet_f32(lower_or(e))
     } else {
         x87_copy_f32(e, UPPER_BOUND)
@@ -5570,11 +5572,11 @@ fn refresh_face_of_open_menu(e: &mut Engine) {
 }
 
 /// The `0x1a` case of `SliderRelease` (see there), with the two face
-/// coordinate arrays on the game's stack (`current` at the lower address).
+/// coordinate arrays on the game's stack (`initial` at the lower address).
 fn slider_release_face_value(e: &mut Engine, base: u32, shape: i32) {
     e.with_stack(0x100, |e, arrays| {
-        let current = arrays.addr();
-        let initial = current + 0x80;
+        let initial = arrays.addr();
+        let current = initial + 0x80;
         for array in [current, initial] {
             e.call(
                 EH_VECTOR_CONSTRUCTOR_ITERATOR,
@@ -5594,14 +5596,16 @@ fn slider_release_face_value(e: &mut Engine, base: u32, shape: i32) {
         e.call(GET_FACE_COORD, &args![player_base, base + 0x124]);
         let first = e.call(FACE_COORD_GET, &args![current, 0u32, 0u32]).f32();
         let second = e.call(FACE_COORD_GET, &args![current, 0u32, 1u32]).f32();
-        // 7b4ed2..7b4ee1: FILD, FSUBR float, FSUBR float, FSTP float; each FSUBR rounds with the
-        // running thread's control word.
-        let inner = x87_sub(x87_m32(first.to_bits()), shape as f64);
-        let other = x87_sub(x87_m32(second.to_bits()), inner) as f32;
-        let limited = limit_face_value(e, shape as f64, shape as f32);
-        let shape = e.call(FTOL, &args![limited as f64]).i32();
-        let other = limit_face_value(e, other as f64, other);
-        e.call(FACE_COORD_SET, &args![current, 0u32, 0u32, shape as f32]);
+        let shaped = f64::from(shape);
+        let inner = x87_step(f64::from(first)) - shaped;
+        let other = (x87_step(f64::from(second)) - inner).single();
+        let limited = limit_face_value(e, shaped, x87_step(shaped).single());
+        let shape = e.call(FTOL, &args![f64::from(limited)]).i32();
+        let other = limit_face_value(e, f64::from(other), other);
+        e.call(
+            FACE_COORD_SET,
+            &args![current, 0u32, 0u32, x87_step(f64::from(shape)).single()],
+        );
         e.call(FACE_COORD_SET, &args![current, 0u32, 1u32, other]);
         let player_base = e.mem.u32(base + 0xd8);
         let sex = e.call(GET_SEX, &args![player_base]).u32();
@@ -5673,25 +5677,31 @@ pub fn race_sex_menu_slider_release_facial_hair_by_race(e: &mut Engine, this: Pt
 
 fn slider_release(e: &mut Engine, this: Ptr<RaceSexMenu>, by_race: bool) {
     let base = this.addr();
-    let option = e.mem.u32(base + 0xc4);
+    // The menu's dragged option, read again for each use.
+    let dragged = |e: &Engine| e.mem.u32(base + 0xc4);
+    let dragged_id = |e: &mut Engine| {
+        let option = dragged(e);
+        word_at_four(e, option)
+    };
     if e.call(CURRENT_LIST_INDEX, &args![this]).u32() == 6 {
+        let option = dragged(e);
         e.call(0x007a_f900, &args![this, option]);
-    } else if word_at_four(e, option) == 0x22 || word_at_four(e, option) == 0x23 {
+    } else if dragged_id(e) == 0x22 || dragged_id(e) == 0x23 {
+        let option = dragged(e);
         e.inline_helper()
             .call(0x007a_f770, &engine_core::args![this, option]);
-        let option = e.mem.u32(base + 0xc4);
-        let id = word_at_four(e, option);
+        let id = dragged_id(e);
         e.call(0x007b_18f0, &args![this, id]);
         if e.call(0x007a_dc30, &engine_core::args![this, 8u32]).bool() {
-            let option = e.mem.u32(base + 0xc4);
-            if word_at_four(e, option) == 0x22 {
+            if dragged_id(e) == 0x22 {
                 e.call(0x007b_1e70, &args![this, false, true, false]);
             } else {
                 e.call(0x007b_1e70, &args![this, false, false, true]);
             }
             e.call(0x007a_dc60, &engine_core::args![this, 8u32, false]);
         }
-    } else if word_at_four(e, option) == 0x18 {
+    } else if dragged_id(e) == 0x18 {
+        let option = dragged(e);
         let value = e
             .inline_helper()
             .call(0x007b_3740, &engine_core::args![Ptr::<()>::new(option)])
@@ -5749,16 +5759,15 @@ fn slider_release(e: &mut Engine, this: Ptr<RaceSexMenu>, by_race: bool) {
                 .bool();
         }
         e.call(0x007a_dc60, &engine_core::args![this, 0u32, true]);
-    } else if word_at_four(e, option) == 0x1a {
+    } else if dragged_id(e) == 0x1a {
+        let option = dragged(e);
         let value = e
             .inline_helper()
             .call(0x007b_3740, &engine_core::args![Ptr::<()>::new(option)])
             .i32();
         let scale: f64 = e.global(SHAPE_SCALE_DOUBLE);
         let offset: f64 = e.global(SHAPE_OFFSET_DOUBLE);
-        // 7b4e05..7b4e14: FILD, FMUL double, FADD double, `_ftol2`; each step rounds with the
-        // running thread's control word.
-        let shaped = x87_add(x87_mul(value as f64, scale), offset);
+        let shaped = (x87_step(f64::from(value)) * scale + offset).value();
         let shape = e.call(FTOL, &args![shaped]).i32();
         slider_release_face_value(e, base, shape);
     } else {
@@ -10633,7 +10642,7 @@ mod tests {
         race_sex_menu_slider_release(&mut e, menu);
         let built = calls(&e, EH_VECTOR_CONSTRUCTOR_ITERATOR);
         let (current, initial) = (built[0][0], built[1][0]);
-        assert_eq!(initial, current + 0x80);
+        assert_eq!(current, initial + 0x80);
         assert_eq!(calls(&e, INIT_FACE_GEN_COORD), vec![vec![initial]]);
         assert_eq!(
             calls(&e, GET_FACE_COORD),

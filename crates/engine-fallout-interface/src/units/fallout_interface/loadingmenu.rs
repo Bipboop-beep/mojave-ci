@@ -1987,22 +1987,29 @@ pub fn loading_menu_build_candidate_list(e: &mut Engine, this: Ptr<LoadingMenu>,
     let owner = e.mem.u32(LOAD_SCREEN_OWNER);
     let mut node = e.call(ALL_SCREENS_LIST, &args![owner]).u32();
     while node != 0 {
-        let screen = node_item(e, node);
-        if screen == 0 {
+        if node_item(e, node) == 0 {
             break;
         }
-        let location = e.get(this, LoadingMenu::pLocation).addr();
-        let suits = if flag(e, this, 5) {
+        // The node's item, the flag and the location are read again for each use.
+        let masked = flag(e, this, 5) && {
+            let screen = node_item(e, node);
             e.call(0x0078_ada0, &engine_core::args![screen]).bool()
-        } else if location != 0 {
-            e.call(LOAD_SCREEN_FOR_LOCATION, &args![screen, location])
-                .bool()
-        } else {
-            e.call(LOAD_SCREEN_GENERIC, &args![screen]).bool()
         };
+        let suits = masked
+            || (!flag(e, this, 5)
+                && if e.get(this, LoadingMenu::pLocation).addr() != 0 {
+                    let location = e.get(this, LoadingMenu::pLocation).addr();
+                    let screen = node_item(e, node);
+                    e.call(LOAD_SCREEN_FOR_LOCATION, &args![screen, location])
+                        .bool()
+                } else {
+                    let screen = node_item(e, node);
+                    e.call(LOAD_SCREEN_GENERIC, &args![screen]).bool()
+                });
         if suits {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let index = e.call(CANDIDATE_ADD, &args![list, slot]).u32();
+            let screen = node_item(e, node);
             let kind = e.call(LOAD_SCREEN_TYPE, &args![screen]).u32();
             if (e.mem.u8(MENU_REPLACED) != 0 || overlay_active(e)) && kind != 3 && kind != 0 {
                 e.call(CANDIDATE_REMOVE, &args![list, index, 1u32]);

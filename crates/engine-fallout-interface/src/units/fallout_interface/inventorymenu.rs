@@ -2413,7 +2413,7 @@ fn click_use(e: &mut Engine, this: Ptr<InventoryMenu>) {
                 }
             }
         } else {
-            inventory_menu_select_current_item(e, this);
+            e.call(0x0078_0d60, &args![this]);
             selected = true;
         }
         if selected {
@@ -2571,7 +2571,7 @@ fn click_drop(e: &mut Engine, this: Ptr<InventoryMenu>) {
                     &args![count, 0x0078_0c50u32, 0x7fff_ffffu32],
                 );
             } else {
-                inventory_menu_drop_current_item(e, 1);
+                e.call(0x0078_0c50, &args![1i32]);
             }
         }
         refresh_player(e);

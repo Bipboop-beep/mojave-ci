@@ -706,23 +706,15 @@ pub fn start_menu_create(e: &mut Engine, flag_a: u8, flag_b: u8) -> bool {
 const INTERFACE_SCREEN_WIDTH: u32 = 0x0071_5d40;
 const INTERFACE_SCREEN_HEIGHT: u32 = 0x0071_5da0;
 
-/// [`start_menu_create`], then extend the pause backdrop horizontally on ultrawide displays.
+/// Extends the pause backdrop horizontally on ultrawide displays, once the start menu is made.
 /// The backdrop's height, the blur and the menu layout are unchanged.
 ///
 /// A fix of the `fixes` preset (`bPauseBackdropCovers`,
-/// `crates/host/src/pause_backdrop_covers.rs`): **not 1:1 with FalloutNV.exe**, and neither are
-/// `pause_backdrop_covers_screen` and the `pause_backdrop` module; in the `vanilla` preset nothing
-/// here runs.
-pub fn start_menu_create_covering(e: &mut Engine, flag_a: u8, flag_b: u8) -> bool {
-    let made = start_menu_create(e, flag_a, flag_b);
-    if made {
-        pause_backdrop_covers_screen(e);
-    }
-    made
-}
-
+/// `crates/host/src/pause_backdrop_covers.rs`): **not 1:1 with FalloutNV.exe**, and neither is
+/// the `pause_backdrop` module; in the `vanilla` preset nothing here runs.
+///
 /// The `pause_background` tile of the start menu owns the backdrop mesh.
-fn pause_backdrop_covers_screen(e: &mut Engine) {
+pub fn pause_backdrop_covers_screen(e: &mut Engine) {
     let menu = e.mem.u32(START_MENU);
     if menu == 0 {
         return;
@@ -764,6 +756,7 @@ fn start_menu_create_body(e: &mut Engine, frame: u32, flag_a: u8, flag_b: u8) ->
     let owner = e.global::<u32>(CALLBACK_OWNER);
     if owner != 0 {
         e.call(OWNER_SET_CALLBACK_A, &args![owner, MENU_CALLBACK]);
+        let owner = e.global::<u32>(CALLBACK_OWNER);
         e.call(OWNER_SET_CALLBACK_B, &args![owner, MENU_CALLBACK]);
     }
     if e.call(ELEMENTS_MISSING, &args![ELEMENTS_OBJECT]).bool() {

@@ -3,7 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
-use engine_core::x87::x87_step;
+use engine_core::x87::{x87_step, X87Step};
 
 layout! {
     /// `HUDMainMenu` (Xbox PDB), 0x278 bytes. The offsets used here are
@@ -169,9 +169,9 @@ fn create_float(e: &mut Engine, offset: u32, trait_id: u32, value: f32) {
     hud_set_float(e, current_tile, trait_id, value);
 }
 
-fn create_get_float(e: &mut Engine, offset: u32, trait_id: u32) -> f64 {
+fn create_get_float(e: &mut Engine, offset: u32, trait_id: u32) -> X87Step {
     let current_tile = hud_field(e, offset);
-    e.call(0x00a0_11b0, &args![current_tile, trait_id]).f64()
+    x87_step(e.call(0x00a0_11b0, &args![current_tile, trait_id]).f64())
 }
 
 #[derive(Clone, Copy)]
@@ -189,14 +189,17 @@ fn create_action_points(e: &mut Engine, hud: HudLayout, d: HudDimensions) -> Opt
     hud.lookup(e, 0x114, 0x0106_7858)?;
     // 0076c1c8..0076c1d4: FSUBR double, FADD double, FSTP float; each rounds with the running
     // thread's control word.
-    let left = f64::from(d.screen_width.wrapping_sub(d.bracket_width.wrapping_mul(2)));
-    let inner = x87_sub(left, create_get_float(e, 0x114, 0xfb1));
-    let x = x87_add(inner, e.global::<f64>(0x0101_db88)) as f32;
+    let left = x87_step(f64::from(
+        d.screen_width.wrapping_sub(d.bracket_width.wrapping_mul(2)),
+    ));
+    let inner = left - create_get_float(e, 0x114, 0xfb1);
+    let x = (inner + e.global::<f64>(0x0101_db88)).single();
     create_float(e, 0x114, 0xfa1, x);
-    let y = (f64::from(
+    let y = (x87_step(f64::from(
         d.screen_height
             .wrapping_sub(d.bracket_height.wrapping_mul(2)),
-    ) - create_get_float(e, 0x114, 0xfb0)) as f32;
+    )) - create_get_float(e, 0x114, 0xfb0))
+    .single();
     create_float(e, 0x114, 0xfa2, y);
     create_trait(e, 0x114, 0xfa8, 1);
     hud.render(e, 0xd4, 0x114, 0x0107_3400)?;
@@ -218,7 +221,7 @@ fn create_action_points(e: &mut Engine, hud: HudLayout, d: HudDimensions) -> Opt
     create_brightness(e, 0x58, 0);
     hud.render(e, 0x4c, 0x114, 0x0107_33d0)?;
     create_trait(e, 0x4c, 0xfa1, 0x50);
-    let y = create_get_float(e, 0x58, 0xfa2) as f32;
+    let y = create_get_float(e, 0x58, 0xfa2).single();
     create_float(e, 0x4c, 0xfa2, y);
     create_trait(e, 0x4c, 0xfb9, 7);
     let label = e.call(0x0040_3df0, &args![0x011d_4da4_u32]).u32();
@@ -227,7 +230,7 @@ fn create_action_points(e: &mut Engine, hud: HudLayout, d: HudDimensions) -> Opt
     create_brightness(e, 0x4c, 0);
     hud.render(e, 0x50, 0x114, 0x0107_33f0)?;
     create_trait(e, 0x50, d.original_x, 0x5a);
-    let y = (create_get_float(e, 0x58, 0xfa2) + e.global::<f64>(0x0102_1928)) as f32;
+    let y = (create_get_float(e, 0x58, 0xfa2) + e.global::<f64>(0x0102_1928)).single();
     create_float(e, 0x50, 0xfa2, y);
     let current_tile = hud_field(e, 0x50);
     e.call(
@@ -239,7 +242,7 @@ fn create_action_points(e: &mut Engine, hud: HudLayout, d: HudDimensions) -> Opt
     create_trait(e, 0x50, 0xfb8, 200);
     create_brightness(e, 0x50, 3);
     hud.render(e, 0x54, 0x114, 0x0107_3398)?;
-    let y = (create_get_float(e, 0x58, 0xfa2) + e.global::<f64>(0x0102_1928)) as f32;
+    let y = (create_get_float(e, 0x58, 0xfa2) + e.global::<f64>(0x0102_1928)).single();
     create_float(e, 0x54, 0xfa2, y);
     create_brightness(e, 0x54, 4);
     hud.lookup(e, 0x180, 0x0106_ed0c)?;
@@ -251,11 +254,12 @@ fn create_action_points(e: &mut Engine, hud: HudLayout, d: HudDimensions) -> Opt
         + second
         + third
         + fourth * e.global::<f64>(0x0101_de30)
-        + e.global::<f64>(0x0102_40b0)) as f32;
+        + e.global::<f64>(0x0102_40b0))
+    .single();
     create_float(e, 0x180, 0xfa1, x);
-    let y = (create_get_float(e, 0x114, 0xfa2) + create_get_float(e, 0x50, 0xfa2)) as f32;
+    let y = (create_get_float(e, 0x114, 0xfa2) + create_get_float(e, 0x50, 0xfa2)).single();
     create_float(e, 0x180, 0xfa2, y);
-    let height = create_get_float(e, 0x54, 0xfb0) as f32;
+    let height = create_get_float(e, 0x54, 0xfb0).single();
     create_float(e, 0x180, 0xfb0, height);
     create_trait(e, 0x180, 0xfa3, 0);
     Some(())
@@ -269,10 +273,11 @@ fn create_hit_points(e: &mut Engine, hud: HudLayout, d: HudDimensions) -> Option
         0xfa1,
         d.bracket_width.wrapping_mul(2).wrapping_add(10) as u32,
     );
-    let y = (f64::from(
+    let y = (x87_step(f64::from(
         d.screen_height
             .wrapping_sub(d.bracket_height.wrapping_mul(2)),
-    ) - create_get_float(e, 0x118, 0xfb0)) as f32;
+    )) - create_get_float(e, 0x118, 0xfb0))
+    .single();
     create_float(e, 0x118, 0xfa2, y);
     create_trait(e, 0x118, 0xfa8, 1);
     hud.render(e, 0xd0, 0x118, 0x0107_3374)?;
@@ -317,9 +322,11 @@ fn create_hit_points(e: &mut Engine, hud: HudLayout, d: HudDimensions) -> Option
 
 fn create_radiation_enemy_quest(e: &mut Engine, hud: HudLayout, d: HudDimensions) -> Option<()> {
     hud.lookup(e, 0x11c, 0x0107_32c0)?;
-    let x = (f64::from(d.screen_width.wrapping_sub(d.bracket_width.wrapping_mul(2)))
-        - create_get_float(e, 0x11c, 0xfb1)
-        - e.global::<f64>(0x0102_fc70)) as f32;
+    let x = (x87_step(f64::from(
+        d.screen_width.wrapping_sub(d.bracket_width.wrapping_mul(2)),
+    )) - create_get_float(e, 0x11c, 0xfb1)
+        - e.global::<f64>(0x0102_fc70))
+    .single();
     create_float(e, 0x11c, 0xfa1, x);
     create_trait(e, 0x11c, 0xfa2, d.bracket_height.wrapping_mul(2) as u32);
     hud.child(e, 0x6c, 0x11c, 0x0107_32ac)?;
@@ -336,9 +343,9 @@ fn create_radiation_enemy_quest(e: &mut Engine, hud: HudLayout, d: HudDimensions
     let half_screen = d.screen_width / 2;
     let enemy_width = create_get_float(e, 0x120, 0xfb1);
     let half: f64 = e.global(0x0101_1590);
-    let x = (f64::from(half_screen) - enemy_width / half) as f32;
+    let x = (x87_step(f64::from(half_screen)) - enemy_width / half).single();
     create_float(e, 0x120, 0xfa1, x);
-    let y = (create_get_float(e, 0x118, 0xfa2) + e.global::<f64>(0x0103_5810)) as f32;
+    let y = (create_get_float(e, 0x118, 0xfa2) + e.global::<f64>(0x0103_5810)).single();
     create_float(e, 0x120, 0xfa2, y);
     create_trait(e, 0x120, 0xfa8, 1);
     create_trait(e, 0x120, 0xff4, 2);
@@ -380,10 +387,11 @@ fn create_radiation_enemy_quest(e: &mut Engine, hud: HudLayout, d: HudDimensions
     Some(())
 }
 
-fn create_text_height(e: &mut Engine, text_offset: u32) -> f32 {
-    let font_size = create_get_float(e, text_offset, 0xfba) as f32;
+/// The height of one line of a text tile's font. `copied`: read where the callee answers, else from the local it fills.
+fn create_text_height(e: &mut Engine, text_offset: u32, copied: bool) -> f32 {
+    let font_size = create_get_float(e, text_offset, 0xfba).single();
     let font_raw = create_get_float(e, text_offset, 0xfb9);
-    let font = x87_to_int(e, font_raw);
+    let font = x87_to_int(e, font_raw.value());
     e.with_stack(12, |e, dimensions| {
         let manager = e.call(0x005b_d5b0, &args![]).u32();
         let measured = e
@@ -392,7 +400,8 @@ fn create_text_height(e: &mut Engine, text_offset: u32) -> f32 {
                 &args![manager, dimensions, 0x0107_3198_u32, font, font_size, 0_u32],
             )
             .u32();
-        e.mem.f32(measured + 4)
+        let from = if copied { measured } else { dimensions.addr() };
+        e.mem.f32(from + 4)
     })
 }
 
@@ -408,12 +417,12 @@ fn create_region_reticle_sneak_messages(
         0xfa1,
         d.bracket_width.wrapping_mul(2).wrapping_add(0xf) as u32,
     );
-    let y = (create_get_float(e, 0x118, 0xfa2) - e.global::<f64>(0x0107_31a8)) as f32;
+    let y = (create_get_float(e, 0x118, 0xfa2) - e.global::<f64>(0x0107_31a8)).single();
     create_float(e, 0x128, 0xfa2, y);
     hud.render(e, 0x64, 0x128, 0x0107_31dc)?;
     create_brightness(e, 0x64, 0);
     create_trait(e, 0x64, 0xfa3, 1);
-    let text_height = create_text_height(e, 0x64);
+    let text_height = create_text_height(e, 0x64, false);
     create_float(e, 0x64, 0xfa2, quiet_f32(text_height));
     hud.render(e, 0x68, 0x128, 0x0107_31dc)?;
     create_brightness(e, 0x68, 0);
@@ -423,13 +432,17 @@ fn create_region_reticle_sneak_messages(
     hud.lookup(e, 0x12c, 0x0107_3188)?;
     let center_width = create_get_float(e, 0x12c, 0xfb1);
     let half: f64 = e.global(0x0101_1590);
-    let x =
-        (f64::from(d.screen_width / 2) - center_width / half - e.global::<f64>(0x0102_1928)) as f32;
+    let x = (x87_step(f64::from(d.screen_width / 2))
+        - center_width / half
+        - e.global::<f64>(0x0102_1928))
+    .single();
     create_float(e, 0x12c, 0xfa1, x);
     let center_height = create_get_float(e, 0x12c, 0xfb0);
     let half: f64 = e.global(0x0101_1590);
-    let y = (f64::from(d.screen_height / 2) - center_height / half - e.global::<f64>(0x0102_1928))
-        as f32;
+    let y = (x87_step(f64::from(d.screen_height / 2))
+        - center_height / half
+        - e.global::<f64>(0x0102_1928))
+    .single();
     create_float(e, 0x12c, 0xfa2, y);
     create_trait(e, 0x12c, 0xfa8, 1);
     create_trait(e, 0x12c, 0xfa3, 1);
@@ -489,8 +502,8 @@ fn create_centered_text(
     create_brightness(e, offset, 0);
     let width = create_get_float(e, 0x138, 0xfb1);
     let half: f64 = e.global(0x0101_1590);
-    create_float(e, offset, 0xfa1, (width / half) as f32);
-    let width = create_get_float(e, 0x138, 0xfb1) as f32;
+    create_float(e, offset, 0xfa1, (width / half).single());
+    let width = create_get_float(e, 0x138, 0xfb1).single();
     create_float(e, offset, 0xfba, width);
     create_trait(e, offset, 0xfa2, y);
     if let Some(label_setting) = label {
@@ -507,15 +520,15 @@ fn create_info_subtitles(e: &mut Engine, hud: HudLayout, d: HudDimensions) -> Op
     hud.lookup(e, 0x138, 0x0107_3110)?;
     let center_width = create_get_float(e, 0x138, 0xfb1);
     let half: f64 = e.global(0x0101_1590);
-    let x = (f64::from(d.screen_width / 2) - center_width / half) as f32;
+    let x = (x87_step(f64::from(d.screen_width / 2)) - center_width / half).single();
     create_float(e, 0x138, 0xfa1, x);
     // 0076d764..0076d770: FSUBR double, FSUB double, FSTP float.
-    let top = f64::from(
+    let top = x87_step(f64::from(
         d.screen_height
             .wrapping_sub(d.bracket_height.wrapping_mul(2)),
-    );
-    let inner = x87_sub(top, create_get_float(e, 0x138, 0xfb0));
-    let y = x87_sub(inner, e.global::<f64>(0x0101_db88)) as f32;
+    ));
+    let inner = top - create_get_float(e, 0x138, 0xfb0);
+    let y = (inner - e.global::<f64>(0x0101_db88)).single();
     create_float(e, 0x138, 0xfa2, y);
     create_trait(e, 0x138, 0xfa8, 1);
     hud.child(e, 0x9c, 0x138, 0x0107_30f8)?;
@@ -524,12 +537,12 @@ fn create_info_subtitles(e: &mut Engine, hud: HudLayout, d: HudDimensions) -> Op
     create_brightness(e, 0x9c, 0);
     let width = create_get_float(e, 0x138, 0xfb1);
     let half: f64 = e.global(0x0101_1590);
-    let half_width = (width / half) as f32;
+    let half_width = (width / half).single();
     let trait_id = e.call(0x00a0_1860, &args![0x0106_ec90_u32]).u32();
     create_float(e, 0x9c, trait_id, half_width);
 
     create_centered_text(e, hud, 0xa8, 0, None)?;
-    let height = create_text_height(e, 0xa8);
+    let height = create_text_height(e, 0xa8, true);
     create_float(e, 0xa8, 0x100c, quiet_f32(height));
     create_centered_text(e, hud, 0xac, 0x41, Some(0x011d_2454))?;
     create_centered_text(e, hud, 0xb0, 0x41, Some(0x011d_1f68))?;
@@ -537,7 +550,7 @@ fn create_info_subtitles(e: &mut Engine, hud: HudLayout, d: HudDimensions) -> Op
     create_brightness(e, 0xb4, 0);
     let width = create_get_float(e, 0x138, 0xfb1);
     let half: f64 = e.global(0x0101_1590);
-    create_float(e, 0xb4, 0xfa1, (width / half - 25.0) as f32);
+    create_float(e, 0xb4, 0xfa1, (width / half - 25.0).single());
     create_trait(e, 0xb4, 0xfa2, 0x3c);
     let alpha = quiet_f32(e.mem.f32(0x011d_979c));
     create_float(e, 0xb4, 0xfa9, alpha);
@@ -548,7 +561,7 @@ fn create_info_subtitles(e: &mut Engine, hud: HudLayout, d: HudDimensions) -> Op
     hud.render(e, 0xbc, 0x138, 0x0107_33d0)?;
     create_brightness(e, 0xbc, 0);
     let width = create_get_float(e, 0x138, 0xfb1);
-    create_float(e, 0xbc, 0xfa1, (width - 30.0) as f32);
+    create_float(e, 0xbc, 0xfa1, (width - 30.0).single());
     create_trait(e, 0xbc, 0xfa2, 0x3c);
     let alpha = quiet_f32(e.mem.f32(0x011d_979c));
     create_float(e, 0xbc, 0xfa9, alpha);
@@ -556,7 +569,7 @@ fn create_info_subtitles(e: &mut Engine, hud: HudLayout, d: HudDimensions) -> Op
     create_brightness(e, 0xc0, 0);
     let width = create_get_float(e, 0x138, 0xfb1);
     let half: f64 = e.global(0x0101_1590);
-    create_float(e, 0xc0, 0xfa1, (width / half + 5.0) as f32);
+    create_float(e, 0xc0, 0xfa1, (width / half + 5.0).single());
     create_trait(e, 0xc0, 0xfa2, 0x3c);
     hud.render(e, 0xc4, 0x138, 0x0107_30e0)?;
     create_brightness(e, 0xc4, 2);
@@ -568,20 +581,25 @@ fn create_info_subtitles(e: &mut Engine, hud: HudLayout, d: HudDimensions) -> Op
         e,
         0x13c,
         0xfa1,
-        (f64::from(d.screen_width / 2) - width / half) as f32,
+        (x87_step(f64::from(d.screen_width / 2)) - width / half).single(),
     );
     // 0076dfad: the y read is the info box's (hud+0x138); the height and the
     // write are the subtitle tile's (hud+0x13c).
     let top = create_get_float(e, 0x138, 0xfa2);
     let height = create_get_float(e, 0x13c, 0xfb0);
-    create_float(e, 0x13c, 0xfa2, (top - height - 50.0) as f32);
+    create_float(
+        e,
+        0x13c,
+        0xfa2,
+        (top - height - e.global::<f64>(0x0101_e2c0)).single(),
+    );
     create_trait(e, 0x13c, 0xfa8, 1);
     hud.render(e, 0x98, 0x13c, 0x0107_3220)?;
     create_brightness(e, 0x98, 0);
     let width = create_get_float(e, 0x13c, 0xfb1);
     let half: f64 = e.global(0x0101_1590);
-    create_float(e, 0x98, 0xfa1, (width / half) as f32);
-    let width = create_get_float(e, 0x13c, 0xfb1) as f32;
+    create_float(e, 0x98, 0xfa1, (width / half).single());
+    let width = create_get_float(e, 0x13c, 0xfb1).single();
     create_float(e, 0x98, 0xfba, width);
     Some(())
 }
@@ -592,14 +610,15 @@ fn create_hotkeys_xp_breath_explosives(
     d: HudDimensions,
 ) -> Option<()> {
     hud.lookup(e, 0x140, 0x0107_30cc)?;
-    let x = (create_get_float(e, 0x114, 0xfa1) + e.global::<f64>(0x0101_5a38)) as f32;
+    let x = (create_get_float(e, 0x114, 0xfa1) + e.global::<f64>(0x0101_5a38)).single();
     create_float(e, 0x140, 0xfa1, x);
-    let y = (f64::from(
+    let y = (x87_step(f64::from(
         d.screen_height
             .wrapping_sub(d.bracket_height.wrapping_mul(2)),
-    ) - create_get_float(e, 0x118, 0xfb0)
+    )) - create_get_float(e, 0x118, 0xfb0)
         - create_get_float(e, 0x140, 0xfb0)
-        - e.global::<f64>(0x0102_fc70)) as f32;
+        - e.global::<f64>(0x0102_fc70))
+    .single();
     create_float(e, 0x140, 0xfa2, y);
     create_trait(e, 0x140, 0xfa8, 1);
     hud.render(e, 0xc8, 0x140, 0x0107_30b0)?;
@@ -609,7 +628,7 @@ fn create_hotkeys_xp_breath_explosives(
     hud.render(e, 0xcc, 0x140, 0x0107_3220)?;
     let width = create_get_float(e, 0x140, 0xfb1);
     let half: f64 = e.global(0x0101_1590);
-    create_float(e, 0xcc, 0xfa1, (width / half) as f32);
+    create_float(e, 0xcc, 0xfa1, (width / half).single());
     create_trait(e, 0xcc, 0xfa2, (-0x32_i32) as u32);
     create_trait(e, 0xcc, 0xfa3, 0);
 
@@ -639,7 +658,7 @@ fn create_hotkeys_xp_breath_explosives(
 
     hud.lookup(e, 0x148, 0x0107_304c)?;
     create_trait(e, 0x148, 0xfa1, (d.screen_width / 2) as u32);
-    let y = (create_get_float(e, 0x130, 0xfa2) + e.global::<f64>(0x0107_2310)) as f32;
+    let y = (create_get_float(e, 0x130, 0xfa2) + e.global::<f64>(0x0107_2310)).single();
     create_float(e, 0x148, 0xfa2, y);
     hud.lookup(e, 0x14c, 0x0107_3030)?;
     create_trait(e, 0x14c, 0xfa1, (d.screen_width / 2) as u32);
@@ -650,8 +669,8 @@ fn create_hotkeys_xp_breath_explosives(
     Some(())
 }
 
-fn cripple_scale(e: &Engine, size: f32, numerator: u32) -> f32 {
-    (f64::from(size) * e.global::<f64>(numerator) / e.global::<f64>(0x0101_7a40)) as f32
+fn cripple_scale(e: &Engine, size: f32, numerator: u32) -> X87Step {
+    x87_step(f64::from(size)) * e.global::<f64>(numerator) / e.global::<f64>(0x0101_7a40)
 }
 
 fn create_crippled_part(
@@ -665,9 +684,9 @@ fn create_crippled_part(
 ) -> Option<()> {
     hud.child(e, offset, 0x150, name)?;
     create_float(e, offset, 0xfb8, quiet_f32(size));
-    let scaled_width = cripple_scale(e, size, width);
+    let scaled_width = cripple_scale(e, size, width).single();
     create_float(e, offset, 0xfb1, scaled_width);
-    let scaled_height = cripple_scale(e, size, height);
+    let scaled_height = cripple_scale(e, size, height).single();
     create_float(e, offset, 0xfb0, scaled_height);
     Some(())
 }
@@ -702,58 +721,58 @@ fn create_crippled_limbs(e: &mut Engine, hud: HudLayout, d: HudDimensions) -> Op
         e,
         0xf8,
         0xfa1,
-        (head_x + (head_width - torso_width) / half) as f32,
+        (head_x + (head_width - torso_width) / half).single(),
     );
     let head_y = create_get_float(e, 0xfc, 0xfa2);
     let head_height = create_get_float(e, 0xfc, 0xfb0);
     let torso_height = create_get_float(e, 0xf8, 0xfb0);
     let half: f64 = e.global(0x0101_1590);
-    let offset = f64::from(cripple_scale(e, size, 0x0102_40b8));
+    let offset = cripple_scale(e, size, 0x0102_40b8);
     create_float(
         e,
         0xf8,
         0xfa2,
-        (head_y + (head_height - torso_height) / half + offset) as f32,
+        (head_y + (head_height - torso_height) / half + offset).single(),
     );
 
     create_crippled_part(e, hud, 0x100, 0x0107_2fd8, size, 0x0107_04e8, 0x0102_e430)?;
     let x = create_get_float(e, 0xfc, 0xfa1);
-    let shift = f64::from(cripple_scale(e, size, 0x0107_2fd0));
-    create_float(e, 0x100, 0xfa1, (x + shift) as f32);
+    let shift = cripple_scale(e, size, 0x0107_2fd0);
+    create_float(e, 0x100, 0xfa1, (x + shift).single());
     let y = create_get_float(e, 0xfc, 0xfa2);
-    let shift = f64::from(cripple_scale(e, size, 0x0107_2fc8));
-    create_float(e, 0x100, 0xfa2, (y + shift) as f32);
+    let shift = cripple_scale(e, size, 0x0107_2fc8);
+    create_float(e, 0x100, 0xfa2, (y + shift).single());
 
     create_crippled_part(e, hud, 0x104, 0x0107_2fb8, size, 0x0101_7a40, 0x0107_2fb0)?;
     let x = create_get_float(e, 0x100, 0xfa1);
-    let shift = f64::from(cripple_scale(e, size, 0x0106_6808));
-    create_float(e, 0x104, 0xfa1, (x + shift) as f32);
-    let y = create_get_float(e, 0x100, 0xfa2) as f32;
+    let shift = cripple_scale(e, size, 0x0106_6808);
+    create_float(e, 0x104, 0xfa1, (x + shift).single());
+    let y = create_get_float(e, 0x100, 0xfa2).single();
     create_float(e, 0x104, 0xfa2, y);
 
     create_crippled_part(e, hud, 0x108, 0x0107_2fa0, size, 0x0107_2f98, 0x0107_2f90)?;
     let x = create_get_float(e, 0x100, 0xfa1);
-    let shift = f64::from(cripple_scale(e, size, 0x0107_2f88));
-    create_float(e, 0x108, 0xfa1, (x + shift) as f32);
+    let shift = cripple_scale(e, size, 0x0107_2f88);
+    create_float(e, 0x108, 0xfa1, (x + shift).single());
     let y = create_get_float(e, 0x100, 0xfa2);
-    let shift = f64::from(cripple_scale(e, size, 0x0107_2f80));
-    create_float(e, 0x108, 0xfa2, (y + shift) as f32);
+    let shift = cripple_scale(e, size, 0x0107_2f80);
+    create_float(e, 0x108, 0xfa2, (y + shift).single());
 
     create_crippled_part(e, hud, 0x10c, 0x0107_2f70, size, 0x0107_2f68, 0x0106_ebd0)?;
     let x = create_get_float(e, 0x100, 0xfa1);
-    let shift = f64::from(cripple_scale(e, size, 0x0103_57a8));
-    create_float(e, 0x10c, 0xfa1, (x + shift) as f32);
+    let shift = cripple_scale(e, size, 0x0103_57a8);
+    create_float(e, 0x10c, 0xfa1, (x + shift).single());
     let y = create_get_float(e, 0x100, 0xfa2);
-    let shift = f64::from(cripple_scale(e, size, 0x0107_2fc8));
-    create_float(e, 0x10c, 0xfa2, (y + shift) as f32);
+    let shift = cripple_scale(e, size, 0x0107_2fc8);
+    create_float(e, 0x10c, 0xfa2, (y + shift).single());
 
     create_crippled_part(e, hud, 0x110, 0x0107_2f58, size, 0x0107_2f50, 0x0106_ebd0)?;
     let x = create_get_float(e, 0x100, 0xfa1);
-    let shift = f64::from(cripple_scale(e, size, 0x0107_2f48));
-    create_float(e, 0x110, 0xfa1, (x + shift) as f32);
+    let shift = cripple_scale(e, size, 0x0107_2f48);
+    create_float(e, 0x110, 0xfa1, (x + shift).single());
     let y = create_get_float(e, 0x100, 0xfa2);
-    let shift = f64::from(cripple_scale(e, size, 0x0107_2f40));
-    create_float(e, 0x110, 0xfa2, (y + shift) as f32);
+    let shift = cripple_scale(e, size, 0x0107_2f40);
+    create_float(e, 0x110, 0xfa2, (y + shift).single());
     Some(size)
 }
 
@@ -769,19 +788,19 @@ fn create_ddt_and_hardcore(e: &mut Engine, hud: HudLayout, icon_size: f32) -> Op
             let first_x = create_get_float(e, 0x118, 0xfa1);
             let second_x = create_get_float(e, 0x118, 0xfb1);
             let shift: f64 = e.global(0x0102_0998);
-            create_float(e, offset, 0xfa1, (first_x + second_x + shift) as f32);
+            create_float(e, offset, 0xfa1, (first_x + second_x + shift).single());
             let first_y = create_get_float(e, 0x114, 0xfa2);
             let second_y = create_get_float(e, 0x40, 0xfa2);
             let shift: f64 = e.global(0x0102_40b8);
-            create_float(e, offset, 0xfa2, (first_y + second_y - shift) as f32);
+            create_float(e, offset, 0xfa2, (first_y + second_y - shift).single());
         } else {
             let first_x = create_get_float(e, 0x120, 0xfa1);
             let second_x = create_get_float(e, 0x80, 0xfa1);
             let shift: f64 = e.global(0x0102_f070);
-            create_float(e, offset, 0xfa1, (first_x + second_x - shift) as f32);
+            create_float(e, offset, 0xfa1, (first_x + second_x - shift).single());
             let first_y = create_get_float(e, 0x120, 0xfa2);
             let second_y = create_get_float(e, 0x80, 0xfa2);
-            create_float(e, offset, 0xfa2, (first_y + second_y) as f32);
+            create_float(e, offset, 0xfa2, (first_y + second_y).single());
         }
         create_brightness(e, offset, 0);
         create_trait(e, offset, 0xfa3, visible);
@@ -793,17 +812,17 @@ fn create_ddt_and_hardcore(e: &mut Engine, hud: HudLayout, icon_size: f32) -> Op
     let first_x = create_get_float(e, 0x114, 0xfa1);
     let second_x = create_get_float(e, 0x58, 0xfa1);
     let shift: f64 = e.global(0x0107_2f00);
-    create_float(e, 0x15c, 0xfa1, (first_x + second_x - shift) as f32);
+    create_float(e, 0x15c, 0xfa1, (first_x + second_x - shift).single());
     let first_y = create_get_float(e, 0x114, 0xfa2);
     let second_y = create_get_float(e, 0x58, 0xfa2);
-    create_float(e, 0x15c, 0xfa2, (first_y + second_y) as f32);
+    create_float(e, 0x15c, 0xfa2, (first_y + second_y).single());
     create_brightness(e, 0x15c, 0);
     create_trait(e, 0x15c, 0xfa3, 1);
 
     hud.lookup(e, 0x160, 0x0107_2eec)?;
-    let x = (create_get_float(e, 0x118, 0xfa1) + e.global::<f64>(0x0106_c948)) as f32;
+    let x = (create_get_float(e, 0x118, 0xfa1) + e.global::<f64>(0x0106_c948)).single();
     create_float(e, 0x160, 0xfa1, x);
-    let y = create_get_float(e, 0x118, 0xfa2) as f32;
+    let y = create_get_float(e, 0x118, 0xfa2).single();
     create_float(e, 0x160, 0xfa2, y);
     create_brightness(e, 0x160, 0);
     create_trait(e, 0x160, 0xfa3, 1);
@@ -823,12 +842,11 @@ fn create_ddt_and_hardcore(e: &mut Engine, hud: HudLayout, icon_size: f32) -> Op
         (0x17c, 0x0107_2ee4, &[0x16c, 0x164, 0x168, 0x178][..]),
     ] {
         hud.child(e, offset, 0x160, name)?;
-        let mut x = 0.0;
+        let mut x = x87_step(0.0);
         for &previous in predecessors {
-            x += create_get_float(e, previous, 0xfb1);
-            x += e.global::<f64>(0x0102_0758);
+            x = x + create_get_float(e, previous, 0xfb1) + e.global::<f64>(0x0102_0758);
         }
-        create_float(e, offset, 0xfa1, x as f32);
+        create_float(e, offset, 0xfa1, x.single());
         create_trait(e, offset, 0xfa2, 0);
         if !(e.uio() && uio_skips_zoom(e, offset)) {
             create_float(e, offset, 0xfb8, quiet_f32(icon_size));
@@ -962,7 +980,7 @@ fn create_scene(e: &mut Engine, menu: u32) {
         );
         let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, scene));
         let distance = e.call(0x0084_d030, &args![bound]).f64();
-        let shadow_distance = (distance * e.global::<f64>(0x0102_1928)) as f32;
+        let shadow_distance = (x87_step(distance) * e.global::<f64>(0x0102_1928)).single();
         let scene = typed_call!(
             leaf::FAMILY,
             0x0055_9450,
@@ -1107,7 +1125,8 @@ fn create_hud(e: &mut Engine, checked: bool) -> Ptr {
     }
     set_hud_field(e, 0x210, 0x358);
     let compass = create_get_float(e, 0x40, 0xfb1);
-    let display_width = x87_to_int(e, compass / e.global::<f64>(0x0101_1590)).wrapping_sub(0x23);
+    let display_width =
+        x87_to_int(e, (compass / e.global::<f64>(0x0101_1590)).value()).wrapping_sub(0x23);
     set_hud_field(e, 0x214, display_width as u32);
     set_hud_field(e, 0x218, 0x46);
     hud_trait(e, xml, 0xfa3, 1);
@@ -12808,6 +12827,7 @@ mod tests {
         e.map(0x0100_0000, 0x0080_0000);
         e.map(0x011d_9000, 0x1000);
         e.mem.set_f64(0x0101_1590, 2.0);
+        e.mem.set_f64(0x0101_e2c0, 50.0);
         let menu = e.new_object::<HUDMainMenu>();
         e.mem.set_u32(0x011d_96c0, menu.addr());
         e.register_double(0x00a0_9030, |_, _| Ret {
