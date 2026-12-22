@@ -212,10 +212,7 @@ pub fn hk_geometry_utils_create_capsule_geometry(
                 for side in 0..sides {
                     let q = turn(e, frame + 0x140, z_axis_at, side_angle(side));
                     let rotated = rotate_vector(e, q, ring_vector);
-                    let local = add_lanes(
-                        rotated.map(|v| (x87_step(radius_float) * v).value()),
-                        top_centre,
-                    );
+                    let local = add_lanes(rotated.map(|v| radius_float * v), top_centre);
                     emit(e, local);
                 }
             }
@@ -230,8 +227,7 @@ pub fn hk_geometry_utils_create_capsule_geometry(
                     let q = turn(e, frame + 0xa0, z_axis_at, side_angle(side));
                     let rotated = rotate_vector(e, q, x_axis);
                     let base = add_lanes(axis_length.map(|v| fraction * v), bottom_centre);
-                    let local =
-                        add_lanes(base, rotated.map(|v| (x87_step(radius_float) * v).value()));
+                    let local = add_lanes(base, rotated.map(|v| radius_float * v));
                     emit(e, local);
                 }
             }
@@ -248,10 +244,7 @@ pub fn hk_geometry_utils_create_capsule_geometry(
                 for side in 0..sides {
                     let q = turn(e, frame + 0xa0, z_axis_at, side_angle(side));
                     let rotated = rotate_vector(e, q, ring_vector);
-                    let local = add_lanes(
-                        rotated.map(|v| (x87_step(radius_float) * v).value()),
-                        bottom_centre,
-                    );
+                    let local = add_lanes(rotated.map(|v| radius_float * v), bottom_centre);
                     emit(e, local);
                 }
             }

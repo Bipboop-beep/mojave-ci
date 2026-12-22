@@ -5601,7 +5601,7 @@ pub fn map_menu_update_playing_sounds(e: &mut Engine, this: Ptr<MapMenu>) {
                 .u32();
             let tenths = (remaining % 1000) / 100;
             let seconds = (remaining % 60000) / 1000;
-            let minutes = (x87_step(remaining) / 60000).value();
+            let minutes = remaining / 60000;
             set_play_time_text(
                 e,
                 this,

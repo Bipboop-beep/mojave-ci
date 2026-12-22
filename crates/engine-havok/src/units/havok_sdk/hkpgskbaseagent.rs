@@ -720,8 +720,7 @@ pub fn hkp_gsk_base_agent_get_closest_point(
         if f64::from(e.mem.f32(input.addr() + 8)) > f64::from(gap) {
             let radius_a = x87_quiet(e.mem.f32(shape_a + 0x10));
             let point = lanes(e, out + 0x10);
-            let pulled = [0usize, 1, 2, 3]
-                .map(|i| (x87_step(point[i]) - x87_step(radius_a) * normal[i]).value());
+            let pulled = [0usize, 1, 2, 3].map(|i| point[i] - radius_a * normal[i]);
             set_lanes(e, out + 0x10, pulled);
             let negative_gap = -gap;
             let offset = lanes(e, transform + 0x30);

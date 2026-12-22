@@ -10,7 +10,6 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
-use engine_core::x87::x87_step;
 
 /// `TlsGetValue` import slot and the TLS index of Havok's monitor (timer) stream.
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
@@ -181,9 +180,7 @@ fn closest_points(e: &mut Engine, body_a: u32, body_b: u32, collector: u32) {
                 let end = load_vec(e, s + 0x30);
                 let ones = load_vec(e, ONES);
                 let along: Vec4 = std::array::from_fn(|lane| {
-                    ((x87_step(ones[lane]) - fraction) * start[lane]
-                        + x87_step(fraction) * end[lane])
-                        .value()
+                    (ones[lane] - fraction) * start[lane] + fraction * end[lane]
                 });
                 let body_columns = load_columns(e, transform_b);
                 let point = transform_point(&body_columns, along);

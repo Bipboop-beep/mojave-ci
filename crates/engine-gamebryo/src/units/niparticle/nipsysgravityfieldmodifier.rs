@@ -367,7 +367,7 @@ pub fn ni_p_sys_gravity_field_modifier_update(
         return;
     }
     e.with_stack(0x108, |e, frame| {
-        let at = |x: u32| (x87_step(frame.addr()) + x).value();
+        let at = |x: u32| frame.addr() + x;
         let system = e.get(modifier, NiPSysModifier::m_pkTarget);
         for i in 0..13 {
             let word = e.mem.u32(object.wrapping_add(WORLD_TRANSFORM + 4 * i));

@@ -8417,7 +8417,7 @@ fn second_hit_decal(
     angle: f32,
     random_byte: u8,
 ) {
-    let under = |distance: u32| (x87_step(frame_pointer) - distance).value();
+    let under = |distance: u32| frame_pointer - distance;
     let point = under(0xbc);
     let direction_a = under(0xa4);
     let hit_kind = e.mem.u32(hit + 0x10);

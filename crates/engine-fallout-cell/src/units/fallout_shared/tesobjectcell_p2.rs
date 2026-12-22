@@ -1413,8 +1413,8 @@ fn paint_canopy_mask(
                         0x0054_79c0,
                         &args![
                             this,
-                            (x87_step(neighbour_x) + dx).value(),
-                            (x87_step(neighbour_y) + dy).value(),
+                            neighbour_x + dx,
+                            neighbour_y + dy,
                             slot,
                             index as u32,
                             shade

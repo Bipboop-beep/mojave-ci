@@ -2733,7 +2733,7 @@ pub fn surgery_menu_do_click(e: &mut Engine, this: Ptr, tile: u32, _unused: u32)
             });
             let me = e.global::<u32>(SURGERY_MENU_ME);
             let wound = e.call(0x007e_5720, &args![Ptr::<()>::new(me)]).u32();
-            e.mem.set_u8((x87_step(wound) + 0xc).value(), 1);
+            e.mem.set_u8(wound + 0xc, 1);
         }
         4 => {
             let me = e.global::<u32>(SURGERY_MENU_ME);

@@ -57,7 +57,7 @@ pub fn fn_00ce0110(e: &mut Engine, vector: Ptr) {
 pub fn fn_00ce01c0(e: &mut Engine, vector: Ptr) {
     let at = vector.addr();
     let [x, y, z] = [0, 4, 8].map(|offset| e.mem.f32(at + offset));
-    let squared_sum = (x87_step(z) * z + (x87_step(y) * y + x87_step(x) * x)).value();
+    let squared_sum = z * z + (y * y + x * x);
     let length = x87_quiet(squared_sum.sqrt());
     let limit = e.mem.f64(MINIMUM_LENGTH);
     let below_limit = matches!(

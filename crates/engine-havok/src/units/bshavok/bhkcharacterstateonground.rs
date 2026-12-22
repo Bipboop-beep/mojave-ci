@@ -133,7 +133,7 @@ pub fn bhk_character_state_on_ground_update(e: &mut Engine, this: Ptr, controlle
         let step = x87_quiet(e.mem.f32(c + 0x4e8));
         let vector = lanes(e, vector_at + 0x10);
         let out = lanes(e, c + 0x4f0);
-        let added = [0, 1, 2, 3].map(|i| ((x87_step(scale) * vector[i]) * step + out[i]).value());
+        let added = [0, 1, 2, 3].map(|i| (scale * vector[i]) * step + out[i]);
         set_lanes(e, c + 0x4f0, added);
     }
     e.call(APPLY_VELOCITY_MOD, &args![controller]);

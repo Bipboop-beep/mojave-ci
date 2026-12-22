@@ -168,9 +168,7 @@ pub fn hk_orient_hinged_body_action_apply_action(e: &mut Engine, this: u32, info
     let reference = load_vec(e, this + 0x40);
     let products: Vec4 = std::array::from_fn(|lane| turned_second[lane] * reference[lane]);
     let reach = -x87_quiet(sum3(products));
-    let moved: Vec4 = std::array::from_fn(|lane| {
-        (x87_step(reach) * turned_second[lane] + reference[lane]).value()
-    });
+    let moved: Vec4 = std::array::from_fn(|lane| reach * turned_second[lane] + reference[lane]);
     let squares: Vec4 = moved.map(|lane| lane * lane);
     let sum = sum3(squares);
     let zero: f32 = e.global(ZERO);
