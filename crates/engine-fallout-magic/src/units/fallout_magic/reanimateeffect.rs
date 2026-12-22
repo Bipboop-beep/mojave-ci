@@ -288,8 +288,7 @@ pub fn reanimate_effect_copy(e: &mut Engine, this: Ptr<ReanimateEffect>) -> u32 
             0x0082_65b0,
             &args![Ptr::<()>::new(block), caster, spell, effect],
         )
-        .ptr()
-        .addr()
+        .u32()
     } else {
         0
     };
