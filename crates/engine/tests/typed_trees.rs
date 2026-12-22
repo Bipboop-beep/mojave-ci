@@ -255,7 +255,7 @@ fn tree_families_but_havok(d: Diff) -> Diff {
         .family(&multibound::MULTIBOUND)
         .family(&extra_data::EXTRA_DATA)
         .family_with_doubles(&forms::FORMS)
-        .family(&facegen::FACEGEN)
+        .family_with_doubles(&facegen::FACEGEN)
         .family(&magic::MAGIC)
         .family(&draw_f::DRAW_F)
         .goes_by_address(&[0x0063_3ba0])

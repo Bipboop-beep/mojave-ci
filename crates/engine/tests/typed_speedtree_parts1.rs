@@ -1089,6 +1089,7 @@ fn geometry_storage_construct() {
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b2_e810, false)
     .goes_by_address(&[0x0065_d3a0])
+    .goes_by_address(&[0x0065_7b50])
     .run()
     .assert_same();
 }
@@ -1101,6 +1102,7 @@ fn geometry_storage_destruct() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b2_e9c0, false)
+    .goes_by_address(&[0x0065_7f60])
     .run()
     .assert_same();
 }
@@ -1302,6 +1304,7 @@ fn basic_vectors_resize_bytes() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b0_e200, false)
+    .goes_by_address(&[0x0065_fa30])
     .run()
     .assert_same();
 }
@@ -1314,6 +1317,7 @@ fn basic_vectors_insert_byte() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b0_e3e0, false)
+    .goes_by_address(&[0x0065_fa30])
     .run()
     .assert_same();
 }

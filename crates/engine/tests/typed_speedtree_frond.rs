@@ -756,7 +756,7 @@ fn blade_geometry_reaches_first_interior_and_last_pairs() {
         0x0065_f550,
         0x0066_2820,
     ])
-    .goes_by_address(&[0x0065_d3a0, 0x0065_e000])
+    .goes_by_address(&[0x0065_d3a0, 0x0065_e000, 0x0065_fa30])
     .run()
     .assert_same();
 }
@@ -786,6 +786,7 @@ fn cross_section_rings_and_length_corrected_uvs() {
         0x0066_2820,
     ])
     .goes_by_address(&[0x0065_d3a0, 0x0065_e000, 0x0065_dc90])
+    .goes_by_address(&[0x0065_fa30])
     .run()
     .assert_same();
 }
