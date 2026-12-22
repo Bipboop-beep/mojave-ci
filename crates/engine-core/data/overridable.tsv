@@ -20,7 +20,7 @@
 004a0370	0	NVTF
 004a03c0	0	NVTF
 004ab400	0	JIP
-004bd570	1	ITR
+004bd570	0	ITR
 004bd820	0	JIP
 004bda70	0	JIP
 004bf630	0	JIP
@@ -63,7 +63,7 @@
 006155f0	0	ITR
 00619820	1	nv-rs dialogue topic index
 0061a310	1	JIP, nv-rs dialogue topic index
-0061a380	2	nv-rs dialogue topic index
+0061a380	1	nv-rs dialogue topic index
 0061a5a0	1	nv-rs dialogue topic index
 00623cb0	0	ITR
 00646260	0	JIP
@@ -83,8 +83,8 @@
 0077f420	1	nv-rs crash and leak fixes
 0077f490	1	nv-rs crash and leak fixes
 00780140	1	nv-rs crash and leak fixes
-00780c50	2	nv-rs crash and leak fixes
-00780d60	2	nv-rs crash and leak fixes
+00780c50	1	nv-rs crash and leak fixes
+00780d60	1	nv-rs crash and leak fixes
 007838a0	1	nv-rs mod fit worn question
 0078ac60	0	JIP
 007acb60	0	nv-rs facial hair by race folder
@@ -93,7 +93,7 @@
 007cb7d0	1	nv-rs the pause backdrop covers the screen
 008492b0	1	nv-rs half-loaded actor's level change
 00866770	0	HeapReplacer
-00866d10	1	HeapReplacer
+00866d10	0	HeapReplacer
 00866e00	0	HeapReplacer
 0086ba60	0	HeapReplacer
 0086bae0	0	HeapReplacer
@@ -116,10 +116,10 @@
 00903180	0	kNVSE
 00932a00	0	nv-rs half-loaded actor's level change
 00932b70	1	nv-rs half-loaded actor's level change
-009334b0	2	nv-rs the player keeps the high process
+009334b0	1	nv-rs the player keeps the high process
 0095d3f0	0	xNVSE (the player's reload: a wrap reached through PlayerCharacter's vtable word 0108ae28)
 0095f6c0	1	nv-rs dragged bodies by time
-00960520	3	nv-rs dragged bodies by time
+00960520	1	nv-rs dragged bodies by time
 009613c0	1	nv-rs dragged bodies by time
 00980110	0	ITR
 009801b0	0	ITR
@@ -138,11 +138,11 @@
 00a2e280	0	kNVSE
 00a2f800	0	kNVSE
 00a30540	0	kNVSE
-00a30900	3	kNVSE
+00a30900	0	kNVSE
 00a30c80	0	kNVSE
 00a34ba0	0	kNVSE
-00a34f20	2	kNVSE
-00a35030	1	kNVSE
+00a34f20	0	kNVSE
+00a35030	0	kNVSE
 00a37260	0	kNVSE
 00a39960	0	kNVSE
 00a3fdb0	0	kNVSE

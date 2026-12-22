@@ -99,7 +99,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::NiTPointerMap;
-use engine_core::x87::x87_step;
+use engine_core::x87::{x87_quiet, x87_step};
 
 /// A four-character chunk tag as the record reader compares it (the bytes
 /// in file order, read as a little-endian word).
@@ -1026,7 +1026,10 @@ fn load_chunk(e: &mut Engine, this: Ptr<TESWorldSpace>, file: Ptr, chunk: u32) {
         }
         CHUNK_LOD_WATER_HEIGHT => {
             let bits = read_chunk_word(e, file);
-            e.call(0x0058_4150, &engine_core::args![this, f32::from_bits(bits)]);
+            e.call(
+                0x0058_4150,
+                &engine_core::args![this, x87_quiet(f32::from_bits(bits))],
+            );
         }
         CHUNK_IMPACT_FIRST | CHUNK_IMPACT_SECOND => {
             if e.get(this, TESWorldSpace::pImpactSwap).is_null() {
@@ -1072,9 +1075,9 @@ fn load_chunk(e: &mut Engine, this: Ptr<TESWorldSpace>, file: Ptr, chunk: u32) {
                 if e.call(FILE_NEEDS_SWAP, &args![file]).bool() {
                     e.call(SWAP_PAIR, &args![block]);
                 }
-                let land = e.mem.f32(block.addr());
+                let land = x87_quiet(e.mem.f32(block.addr()));
                 e.set(this, TESWorldSpace::fDefaultLandHeight, land);
-                let water = e.mem.f32(block.addr() + 4);
+                let water = x87_quiet(e.mem.f32(block.addr() + 4));
                 e.set(this, TESWorldSpace::fDefaultWaterHeight, water);
             });
         }
@@ -1121,6 +1124,7 @@ fn load_chunk(e: &mut Engine, this: Ptr<TESWorldSpace>, file: Ptr, chunk: u32) {
 /// `GetChunkData(&word)` into a zeroed local.
 fn read_chunk_word(e: &mut Engine, file: Ptr) -> u32 {
     e.with_stack(4, |e, local| {
+        e.mem.set_u32(local.addr(), 0);
         e.call(FILE_READ_CHUNK_U32, &args![file, local]);
         e.mem.u32(local.addr())
     })
@@ -1149,12 +1153,12 @@ fn load_corner_chunk(e: &mut Engine, this: Ptr<TESWorldSpace>, file: Ptr, chunk:
                 FLOAT_MAX,
             )
         };
-        let own = e.get(this, x_field);
-        let read = e.mem.f32(corner.addr());
+        let own = x87_quiet(e.get(this, x_field));
+        let read = x87_quiet(e.mem.f32(corner.addr()));
         let widened = e.call(combine, &args![own, read]).f32();
         e.set(this, x_field, widened);
-        let own = e.get(this, y_field);
-        let read = e.mem.f32(corner.addr() + 4);
+        let own = x87_quiet(e.get(this, y_field));
+        let read = x87_quiet(e.mem.f32(corner.addr() + 4));
         let widened = e.call(combine, &args![own, read]).f32();
         e.set(this, y_field, widened);
         if e.call(FILE_IS_MASTER, &args![file]).bool() {
@@ -1186,9 +1190,12 @@ fn load_offsets_chunk(e: &mut Engine, this: Ptr<TESWorldSpace>, file: Ptr) {
     let bytes = (count as u64 * 4).min(u32::MAX as u64) as u32;
     let table = e.call(MEMORY_ALLOC, &args![bytes]).ptr();
     e.set(data, OffsetData::pCellFileOffsets, table);
+    // The table is read again from the offset data for each use.
+    let table = e.get(data, OffsetData::pCellFileOffsets);
     e.call(FILE_READ_CHUNK, &args![file, table, 0u32]);
     if e.call(FILE_NEEDS_SWAP, &args![file]).bool() {
         for i in 0..count {
+            let table = e.get(data, OffsetData::pCellFileOffsets);
             swap_dword(e, table.addr() + i * 4);
         }
     }

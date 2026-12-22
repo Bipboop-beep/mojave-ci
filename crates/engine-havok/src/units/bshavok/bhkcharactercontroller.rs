@@ -3143,6 +3143,15 @@ pub fn bhk_character_controller_get_fall_distance(e: &mut Engine, this: Ptr<Ctl>
     })
 }
 
+/// Drops the reference in the `hkRefPtr` at `slot` and clears it, as `00c73170` does in place.
+fn clear_ref_slot(e: &mut Engine, slot: u32) {
+    let object = e.mem.u32(slot);
+    if object != 0 {
+        e.call(0x00c9_05b0, &args![object]);
+    }
+    e.mem.set_u32(slot, 0);
+}
+
 /// Releases an `hkRefPtr` member at `slot` and clears it (`00c6cca0`'s body).
 fn release_ref_slot(e: &mut Engine, slot: u32) {
     e.call(0x00c6_cca0, &engine_core::args![Ptr::<()>::new(slot)]);
@@ -5073,9 +5082,9 @@ fn move_controller(e: &mut Engine, this: Ptr<Ctl>, p: u32, f: u32) -> u32 {
     let flags = e.get(this, Ctl::iFlags);
     e.set(this, Ctl::iFlags, flags & 0xffff_ff3f);
     e.call(0x00c7_0bd0, &engine_core::args![this]);
-    release_ref_slot(e, me + Ctl::spBumpedBody.off);
+    clear_ref_slot(e, me + Ctl::spBumpedBody.off);
     e.set(this, Ctl::fBumpedForce, 0.0);
-    release_ref_slot(e, me + Ctl::spBumpedCharProxy.off);
+    clear_ref_slot(e, me + Ctl::spBumpedCharProxy.off);
     let divisor: f32 = e.global(SPEED_DIVISOR);
     // `FDIV dword` (`00c7333c`).
     let speed = x87_div(x87_load32(e.mem.u32(p + 0x20)), x87_m32(divisor.to_bits())) as f32;
@@ -5128,8 +5137,8 @@ fn move_controller(e: &mut Engine, this: Ptr<Ctl>, p: u32, f: u32) -> u32 {
     e.call(0x00c7_0940, &engine_core::args![this, step]);
     e.set(this, Ctl::eSupportMaterial, 0x24);
     e.set(this, Ctl::eSupportLayer, 0);
-    let turn = e.mem.f32(p + 0xc);
-    let time = e.mem.f32(p);
+    let turn = x87_quiet(e.mem.f32(p + 0xc));
+    let time = x87_quiet(e.mem.f32(p));
     let turned = e
         .call(0x00c6_cc10, &engine_core::args![this, turn, time])
         .f32();
@@ -5492,6 +5501,7 @@ fn keep_manifold(e: &mut Engine, this: Ptr<Ctl>, proxy: u32) {
             if target != 0 {
                 copy_words(e, target, source, 0x1c);
             }
+            let size = e.mem.u32(array + 4);
             e.mem.set_u32(array + 4, size.wrapping_add(1));
         }
         index += 1;

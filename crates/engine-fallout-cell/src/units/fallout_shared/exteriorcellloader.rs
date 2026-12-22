@@ -432,6 +432,7 @@ fn finish_left_tasks(e: &mut Engine, this: Ptr, wait: fn(&mut Engine, Ptr, Ptr))
         e.call(0x0052_8c70, &engine_core::args![stack]);
         while !e.call(0x006e_bde0, &args![stack]).bool() {
             e.with_stack(8, |e, item| {
+                e.mem.set_u32(item.addr() + 4, 0);
                 e.call(0x0052_8cb0, &args![item, 0u32]);
                 let removed = e
                     .call(

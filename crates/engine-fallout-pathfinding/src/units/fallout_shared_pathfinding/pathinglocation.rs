@@ -885,6 +885,25 @@ pub fn fn_006dd6a0(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
 // Resolving
 // ---------------------------------------------------------------------------
 
+/// How many candidates the location's list holds (`0044ddc0`); the list is read again each time.
+fn candidate_count(e: &mut Engine, this: Ptr<PathingLocation>) -> u32 {
+    let list = word(e, this, NAV_MESHES);
+    array_count(e, list)
+}
+
+/// The navmesh info at `index` of the location's candidate list.
+fn candidate_at(e: &mut Engine, this: Ptr<PathingLocation>, index: u32) -> u32 {
+    let list = word(e, this, NAV_MESHES);
+    array_pointer(e, list, index)
+}
+
+/// The setter of the location's chosen-by-position flag and its getter,
+/// `ResolveToClosestNavmeshAndTriangle` and the test of the candidates' neighbours.
+const SET_CHOSEN_BY_POSITION: u32 = 0x006d_cfe0;
+const CHOSEN_BY_POSITION: u32 = 0x006d_d5a0;
+const RESOLVE_TO_CLOSEST: u32 = 0x006d_dc00;
+const NEIGHBOURS_REACH_ALL: u32 = 0x006d_e490;
+
 // Translated from 006dd6f0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `PathingLocation::ResolveNavMeshInfo` (Xbox PDB): decides the location's
 /// navmesh info (and triangle) from its candidate list; `arg` goes to the
@@ -920,17 +939,17 @@ fn resolve_nav_mesh_info(
     if e.call(FLAGS_BLOCK_RESOLVING, &args![this]).bool() {
         return false;
     }
-    let info = word(e, this, NAV_MESH);
-    let list = word(e, this, NAV_MESHES);
-    if info == 0 && list == 0 {
+    if word(e, this, NAV_MESH) == 0 && word(e, this, NAV_MESHES) == 0 {
         return false;
     }
-    if info != 0 {
+    if word(e, this, NAV_MESH) != 0 {
+        let info = word(e, this, NAV_MESH);
         if e.call(INFO_IS_DISABLED, &args![info]).bool() {
             return false;
         }
         if e.get(this, PathingLocation::usTriangle) == NO_TRIANGLE {
             with_mesh_pointer(e, |e, slot| {
+                let info = word(e, this, NAV_MESH);
                 if e.call(INFO_LOAD_NAV_MESH, &args![info, slot]).bool() {
                     let triangle = find_triangle(e, slot, position(this), arg);
                     e.set(this, PathingLocation::usTriangle, triangle);
@@ -943,9 +962,10 @@ fn resolve_nav_mesh_info(
     if e.call(GET_CELL, &args![this]).u32() != 0 {
         let cell = e.call(GET_CELL, &args![this]).u32();
         if e.call(CELL_IS_KIND, &args![cell]).bool() {
-            for index in 0..array_count(e, list) {
+            let mut index = 0u32;
+            while index < candidate_count(e, this) {
                 let taken = with_mesh_pointer(e, |e, slot| {
-                    let candidate = array_pointer(e, list, index);
+                    let candidate = candidate_at(e, this, index);
                     if !e.call(INFO_LOAD_NAV_MESH, &args![candidate, slot]).bool() {
                         return false;
                     }
@@ -957,40 +977,44 @@ fn resolve_nav_mesh_info(
                     if triangle == NO_TRIANGLE {
                         return false;
                     }
-                    let chosen = array_pointer(e, list, index);
+                    let chosen = candidate_at(e, this, index);
                     set_word(e, this, NAV_MESH, chosen);
                     set_word(e, this, NAV_MESHES, 0);
                     e.set(this, PathingLocation::usTriangle, triangle);
-                    path_location_set_chosen_by_position(e, this, 1);
+                    e.call(SET_CHOSEN_BY_POSITION, &args![this, 1]);
                     true
                 });
                 if taken {
                     return true;
                 }
+                index += 1;
             }
             let saved = [
                 word(e, this, LOCATION),
                 word(e, this, LOCATION + 4),
                 word(e, this, LOCATION + 8),
             ];
-            let resolved = path_location_resolve_to_closest_nav_mesh_and_triangle(e, this);
+            let resolved = e.call(RESOLVE_TO_CLOSEST, &args![this]).bool();
             e.set(this, PathingLocation::usTriangle, NO_TRIANGLE);
             for (i, value) in saved.into_iter().enumerate() {
                 set_word(e, this, LOCATION + 4 * i as u32, value);
             }
             if resolved {
-                path_location_set_chosen_by_position(e, this, 1);
+                e.call(SET_CHOSEN_BY_POSITION, &args![this, 1]);
             } else {
-                let flag = fn_006dd5a0(e, this);
-                path_location_set_chosen_by_position(e, this, flag);
+                let flag = e.call(CHOSEN_BY_POSITION, &args![this]).u32();
+                e.call(SET_CHOSEN_BY_POSITION, &args![this, flag]);
             }
             return resolved;
         }
     }
 
     // The first candidate whose bounds contain the position.
-    for index in 0..array_count(e, list) {
-        let candidate = array_pointer(e, list, index);
+    let mut next = 0u32;
+    while next < candidate_count(e, this) {
+        let index = next;
+        next += 1;
+        let candidate = candidate_at(e, this, index);
         if e.call(INFO_IS_DISABLED, &args![candidate]).bool() {
             continue;
         }
@@ -999,16 +1023,17 @@ fn resolve_nav_mesh_info(
             && e.call(BOUNDS_CONTAIN, &args![bounds, position(this)])
                 .bool()
         {
-            let chosen = array_pointer(e, list, index);
+            let chosen = candidate_at(e, this, index);
             set_word(e, this, NAV_MESH, chosen);
             set_word(e, this, NAV_MESHES, 0);
             with_mesh_pointer(e, |e, slot| {
-                if e.call(INFO_LOAD_NAV_MESH, &args![chosen, slot]).bool() {
+                let info = word(e, this, NAV_MESH);
+                if e.call(INFO_LOAD_NAV_MESH, &args![info, slot]).bool() {
                     let triangle = find_triangle(e, slot, position(this), arg);
                     e.set(this, PathingLocation::usTriangle, triangle);
                 }
+                e.call(SET_CHOSEN_BY_POSITION, &args![this, 1]);
             });
-            path_location_set_chosen_by_position(e, this, 1);
             return true;
         }
     }
@@ -1017,8 +1042,11 @@ fn resolve_nav_mesh_info(
     let mut without_bounds = NOT_FOUND;
     let mut closest_distance: f32 = e.global(FLOAT_MAX);
     let mut closest = NOT_FOUND;
-    for index in 0..array_count(e, list) {
-        let candidate = array_pointer(e, list, index);
+    let mut next = 0u32;
+    while next < candidate_count(e, this) {
+        let index = next;
+        next += 1;
+        let candidate = candidate_at(e, this, index);
         if e.call(INFO_IS_DISABLED, &args![candidate]).bool() {
             continue;
         }
@@ -1041,22 +1069,25 @@ fn resolve_nav_mesh_info(
     }
     let far: f64 = e.global(FAR_DISTANCE);
     if (closest_distance as f64) < far {
-        let chosen = array_pointer(e, list, closest);
+        let chosen = candidate_at(e, this, closest);
         set_word(e, this, NAV_MESH, chosen);
         set_word(e, this, NAV_MESHES, 0);
         e.set(this, PathingLocation::usTriangle, NO_TRIANGLE);
-        path_location_set_chosen_by_position(e, this, 1);
+        e.call(SET_CHOSEN_BY_POSITION, &args![this, 1]);
         true
     } else {
         if unresolved_without_candidate && without_bounds == NOT_FOUND {
             return false;
         }
-        let chosen = array_pointer(e, list, without_bounds);
+        let chosen = candidate_at(e, this, without_bounds);
         set_word(e, this, NAV_MESH, chosen);
         set_word(e, this, NAV_MESHES, 0);
-        let neighbours_reach_all = fn_006de490(e, this);
-        path_location_set_chosen_by_position(e, this, neighbours_reach_all as u32);
-        fn_006dd5a0(e, this) != 0
+        let neighbours_reach_all = e.call(NEIGHBOURS_REACH_ALL, &args![this]).bool();
+        e.call(
+            SET_CHOSEN_BY_POSITION,
+            &args![this, u32::from(neighbours_reach_all)],
+        );
+        e.call(CHOSEN_BY_POSITION, &args![this]).u32() != 0
     }
 }
 

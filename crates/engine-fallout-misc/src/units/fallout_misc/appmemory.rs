@@ -187,7 +187,7 @@ pub fn fn_00866a90(e: &mut Engine, this: Ptr, _unused_0: u32, mut level: u32, fl
             }
         }
         1 => {
-            let scrap_heap = scrap_heap_manager_instance(e);
+            let scrap_heap = e.call(0x0086_6d10, &[]).ptr::<()>();
             e.call(0x00aa_5c80, &args![scrap_heap]);
         }
         2 => {

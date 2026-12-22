@@ -436,12 +436,12 @@ pub fn fn_00a2e280(
     second_word: u32,
     second_float: f32,
     other_sequence: Ptr,
-) -> bool {
+) -> u8 {
     if e.mem.u32(source.addr() + 0x44) == 0 {
-        return false;
+        return 0;
     }
     if e.mem.u32(destination.addr() + 0x44) != 0 {
-        return false;
+        return 0;
     }
     e.vcall(
         source.addr(),
@@ -460,7 +460,7 @@ pub fn fn_00a2e280(
             0u32
         ],
     )
-    .bool()
+    .u8()
 }
 
 // Translated from 00a2e2e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1862,11 +1862,11 @@ pub fn fn_00a2f800(
     second_float: f32,
     third_word: u32,
     extra: u32,
-) -> bool {
+) -> u8 {
     if e.mem.u32(sequence.addr() + 0x44) != 0 {
-        return false;
+        return 0;
     }
-    let temp = fn_00a2f170(e, this, sequence, extra);
+    let temp = e.call(0x00a2_f170, &args![this, sequence, extra]).u32();
     e.call(
         SEQUENCE_START_BLEND,
         &args![
@@ -1880,7 +1880,7 @@ pub fn fn_00a2f800(
             0u32
         ],
     )
-    .bool()
+    .u8()
 }
 
 // Translated from 00a2f850 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2107,7 +2107,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
             0x00a2e220,
             ni_controller_manager_update(Ptr<NiControllerManager>, Ptr)
         ),
-        entry!(0x00a2e280, fn_00a2e280(Ptr, Ptr, Ptr, f32, u32, u32, f32, Ptr) -> bool),
+        entry!(0x00a2e280, fn_00a2e280(Ptr, Ptr, Ptr, f32, u32, u32, f32, Ptr) -> u8),
         entry!(
             0x00a2e2e0,
             ni_controller_manager_post_link_object(Ptr<NiControllerManager>, Ptr)
@@ -2242,7 +2242,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         ),
         entry!(
             0x00a2f800,
-            fn_00a2f800(Ptr<NiControllerManager>, Ptr, f32, f32, u32, u32) -> bool
+            fn_00a2f800(Ptr<NiControllerManager>, Ptr, f32, f32, u32, u32) -> u8
         ),
         entry!(
             0x00a2f850,
