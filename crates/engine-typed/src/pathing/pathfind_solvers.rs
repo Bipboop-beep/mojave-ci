@@ -20,7 +20,7 @@
 use super::layout::{
     AStarSearch, CombatCoverLocation, CombatCoverSearchInfo, MaxCostSearch, NavMesh, NavMeshInfo,
     PathingLocation, PathingRequest, PathingRequestCoveredMove, PathingSolution, SearchLocation,
-    SimpleArray, VirtualPathingNode,
+    SimpleArray,
 };
 use super::{double_global, float, real, FAMILY};
 use crate::culling::layout::NiPoint3;
@@ -63,12 +63,6 @@ const NODE_ARRAY_B_DESTRUCT: u32 = 0x006a_bde0;
 const NODE_ARRAY_C_CONSTRUCT: u32 = 0x006d_b290;
 /// `ECX` = array: destructor of the third kind.
 const NODE_ARRAY_C_DESTRUCT: u32 = 0x006d_b350;
-/// `ECX` = virtual node array: reserves a slot, returns its index.
-const VIRTUAL_NODE_ARRAY_ADD_SLOT: u32 = 0x006c_ef10;
-/// `ECX` = virtual node array, stack (index): the address of the 0x30-byte element.
-const VIRTUAL_NODE_ARRAY_ELEMENT: u32 = 0x006e_8f40;
-/// `cdecl (size, block)`: placement `new`, returns the block.
-const PLACEMENT_NEW: u32 = 0x006e_6da0;
 /// `ECX` = virtual node, stack (location): `VirtualPathingNode::SetLocation` (Xbox PDB).
 const VIRTUAL_NODE_SET_LOCATION: u32 = 0x006f_5060;
 /// `ECX` = solution: the number of current pathing nodes (the count of the array at +0x20).
@@ -889,61 +883,6 @@ pub fn fn_006d12a0(
         e.set(solution, PathingSolution::last_loaded_node, 1);
         scope_leave(e, timer);
         true
-    })
-}
-
-// Superseded at 006d1520 by pathfind_solvers_c::append_virtual_node (kept for its callers).
-/// Appends a virtual node for a point to the solution: builds a `PathingLocation` from the
-/// position, cell and worldspace (`PathingLocation_ov7`), resolves its navmesh info, reserves a
-/// slot in the solution's virtual node array (+8), constructs the 0x30-byte node there from the
-/// location and returns the slot's index.
-pub fn fn_006d1520(
-    e: &mut Engine,
-    this: Ptr<PathingSolution>,
-    position: Ptr,
-    cell: u32,
-    worldspace: u32,
-) -> u32 {
-    // The frame the game keeps on its stack: `EBP` at `block + 0x44 + 0x40`.
-    e.with_stack(0x44 + 0x80, |e, block| {
-        let ebp = block.addr() + 0x44 + 0x40;
-        let at = |off: i32| ebp.wrapping_add(off as u32);
-        let location = at(-0x3c);
-        typed_call!(
-            FAMILY,
-            0x006d_cee0,
-            super::location::new_at(
-                e,
-                Ptr::<PathingLocation>::new(location),
-                position.addr(),
-                cell,
-                worldspace
-            )
-        );
-        e.call(LOCATION_RESOLVE_NAVMESH_INFO, &args![location, 0u32]);
-        let array = this.addr() + 8;
-        let index = e.call(VIRTUAL_NODE_ARRAY_ADD_SLOT, &args![array]).u32();
-        let element = e
-            .call(VIRTUAL_NODE_ARRAY_ELEMENT, &args![array, index])
-            .u32();
-        let block = e.call(PLACEMENT_NEW, &args![0x30u32, element]).u32();
-        if block != 0 {
-            typed_call!(
-                FAMILY,
-                0x006f_4d00,
-                super::location::virtual_node_from_location(
-                    e,
-                    Ptr::<VirtualPathingNode>::new(block),
-                    Ptr::<PathingLocation>::new(location)
-                )
-            );
-        }
-        typed_call!(
-            crate::forms::FAMILY,
-            0x004f_f7e0,
-            crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
-        );
-        index
     })
 }
 

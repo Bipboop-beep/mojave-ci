@@ -9,36 +9,24 @@
 //! `FMUL` is the x87 model's, else the plain `f64` product, rounded to a float either way.
 
 use super::copy_point;
-use engine_core::x87::x87_step;
 
 use super::layout::{
-    CombatCoverLocation, CombatCoverSearchInfo, CoverReservationInfo, PathingCoverLocation,
-    PathingLocation, PathingRequest, PathingRequestCoveredMove, SimpleArray,
+    CombatCoverLocation, CoverReservationInfo, PathingCoverLocation, PathingRequest,
+    PathingRequestCoveredMove, SimpleArray,
 };
 use super::FAMILY;
-use crate::native::{float_precision, to_float};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::x87::x87_mul;
 use engine_core::{args, typed_call, Engine};
 
 // Data.
 
 /// The zero vector the game copies into fresh `NiPoint3`s.
 const ZERO_VECTOR: u32 = 0x011f_426c;
-/// The vtable `fn_006d3200` stores in a `PathingCoverLocation`.
-const PATHING_COVER_LOCATION_VTABLE: u32 = 0x0106_cbc0;
-/// `float` `FLT_MAX`: `fn_006d32e0` stores its negation as the time stamp.
-const FLOAT_MAXIMUM: u32 = 0x0106_cb30;
-
 // Callees (cdecl unless noted; `ECX` is the first word otherwise).
 
-/// `cdecl (block)`: frees a block.
-const MEMORY_FREE: u32 = 0x0040_1030;
 /// `ECX` = point: the `NiPoint3` constructor (does nothing).
 const POINT3_DEFAULT_CONSTRUCTOR: u32 = 0x0068_15c0;
-/// `ECX` = array: constructs the `BSSimpleArray<PathingCoverLocation>`.
-const COVER_LOCATION_ARRAY_CONSTRUCT: u32 = 0x006d_ae60;
 /// `cdecl (angle)`, `float` in `ST0`: one of the two trigonometric functions of an angle in
 /// radians; `004e44b0` and `004e44d0` apply the same one.
 /// `cdecl (angle)`, `float` in `ST0`: the other one; `004e4470`, `004e4490` and `005b9e80`
@@ -73,269 +61,6 @@ fn last_node(e: &mut Engine, array: u32) -> u32 {
         0x006b_3160,
         super::search::entry_14(e, Ptr::<SimpleArray>::new(array), count.wrapping_sub(1))
     )
-}
-
-// Superseded at 006d30b0 by pathfind_cover::set_cover_location_point (kept for its callers).
-/// Copies the point at `point` to the covered-move request's `CoverLocation` (+0xC8).
-pub fn fn_006d30b0(e: &mut Engine, this: Ptr, point: Ptr) {
-    copy_words(e, this.addr() + 0xc8, point.addr(), 3);
-}
-
-// Superseded at 006d30e0 by pathfind_cover::set_cover_search_info (kept for its callers).
-/// Stores the covered-move request's `pCombatCoverSearchInfo` (+0x108).
-pub fn fn_006d30e0(e: &mut Engine, this: Ptr<PathingRequestCoveredMove>, info: u32) {
-    e.set(
-        this,
-        PathingRequestCoveredMove::combat_cover_search_info,
-        Ptr::new(info),
-    );
-}
-
-// Superseded at 006d3100 by pathfind_cover::set_cover_location (kept for its callers).
-/// Stores the covered-move request's `pCombatCoverLocation` (+0x104).
-pub fn fn_006d3100(e: &mut Engine, this: Ptr<PathingRequestCoveredMove>, location: u32) {
-    e.set(
-        this,
-        PathingRequestCoveredMove::combat_cover_location,
-        Ptr::new(location),
-    );
-}
-
-// Superseded at 006d3120 by pathfind_cover::clear_cover (kept for its callers).
-/// Clears the covered-move request's `pCombatCoverLocation` and `pCombatCoverSearchInfo`.
-pub fn fn_006d3120(e: &mut Engine, this: Ptr<PathingRequestCoveredMove>) {
-    e.set(
-        this,
-        PathingRequestCoveredMove::combat_cover_location,
-        Ptr::NULL,
-    );
-    e.set(
-        this,
-        PathingRequestCoveredMove::combat_cover_search_info,
-        Ptr::NULL,
-    );
-}
-
-// Superseded at 006d3150 by pathfind_cover::combat_cover_location_new (kept for its callers).
-/// Constructor of the 0x78-byte object `fn_006d2c80` stores in `pCombatCoverLocation` (the Xbox
-/// PDB's `CombatCoverLocation`): clears its flags and location, copies the global zero vector
-/// into `CoverSearchTargetLocation`, constructs the embedded `PathingCoverLocation` (+0x14),
-/// clears the key and sets the time stamp to -1 and constructs the `CoverReservationInfo`
-/// (+0x70). Returns `this`.
-pub fn fn_006d3150(e: &mut Engine, this: Ptr<CombatCoverLocation>) -> Ptr<CombatCoverLocation> {
-    e.set(this, CombatCoverLocation::dirty, 0u8);
-    e.set(this, CombatCoverLocation::reserved, 0u8);
-    e.set(this, CombatCoverLocation::cover_height, 0u8);
-    e.set(this, CombatCoverLocation::location_key, 0);
-    copy_words(e, this.addr() + 8, ZERO_VECTOR, 3);
-    typed_call!(
-        FAMILY,
-        0x006d_3200,
-        super::pathfind_cover_objects::cover_location_new(e, Ptr::new(this.addr() + 0x14))
-    );
-    e.set(this, CombatCoverLocation::cover_location_key, 0);
-    e.set(this, CombatCoverLocation::last_moved_time_stamp, -1);
-    typed_call!(
-        FAMILY,
-        0x006d_3280,
-        cover_reservation_info_new(e, Ptr::new(this.addr() + 0x70))
-    );
-    this
-}
-
-// Superseded at 006d3200 by pathfind_cover_objects::cover_location_new (kept for its callers).
-/// Constructor of the 0x54-byte `PathingCoverLocation`: the `PathingLocation` constructor, the
-/// derived vtable (`0106cbc0`) and three default-constructed points at +0x28, +0x34 and +0x40.
-/// Returns `this`.
-pub fn fn_006d3200(e: &mut Engine, this: Ptr<PathingCoverLocation>) -> Ptr<PathingCoverLocation> {
-    let _: Ptr<PathingLocation> =
-        typed_call!(FAMILY, 0x006d_cbb0, super::location::new(e, this.cast()));
-    e.mem.set_u32(this.addr(), PATHING_COVER_LOCATION_VTABLE);
-    for offset in [0x28u32, 0x34, 0x40] {
-        typed_call!(
-            leaf::FAMILY,
-            0x0068_15c0,
-            leaf::same_word(e, this.addr() + offset)
-        );
-    }
-    this
-}
-
-// Superseded at 006d3280 by pathfind_cover::cover_reservation_info_new (kept for its callers).
-/// Constructor of the six-byte `CoverReservationInfo`: clears its six bytes. Returns `this`.
-pub fn fn_006d3280(e: &mut Engine, this: Ptr<CoverReservationInfo>) -> Ptr<CoverReservationInfo> {
-    for offset in 0..6 {
-        e.mem.set_u8(this.addr() + offset, 0);
-    }
-    this
-}
-
-// Superseded at 006d32c0 by pathfind_cover_objects::cover_location_destruct (kept for its callers).
-/// Destructor of `PathingCoverLocation`: destroys the `PathingLocation` base.
-pub fn fn_006d32c0(e: &mut Engine, this: Ptr<PathingCoverLocation>) {
-    typed_call!(
-        crate::forms::FAMILY,
-        0x004f_f7e0,
-        crate::forms::fields::write_save_game_vtable(e, crate::word_as(this))
-    );
-}
-
-// Superseded at 006d32e0 by pathfind_cover_objects::combat_cover_search_info_new (kept for its callers).
-/// Constructor of the 0x3C-byte object `fn_006d2c80` stores in `pCombatCoverSearchInfo` (the
-/// Xbox PDB's `CombatCoverSearchInfo`): zero vector in `TargetLocation` and `Center`, radius 0,
-/// the time stamp set to -`FLT_MAX` (`00435de0`), the cover location array constructed
-/// (`006dae60`), the key, state and flag cleared. Returns `this`.
-pub fn fn_006d32e0(e: &mut Engine, this: Ptr<CombatCoverSearchInfo>) -> Ptr<CombatCoverSearchInfo> {
-    copy_words(e, this.addr(), ZERO_VECTOR, 3);
-    copy_words(e, this.addr() + 0xc, ZERO_VECTOR, 3);
-    e.set(this, CombatCoverSearchInfo::radius, 0.0f32);
-    let maximum = e.global::<f32>(FLOAT_MAXIMUM);
-    typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0043_5de0,
-        crate::cell_refs::methods::extradataobjects_construct(
-            e,
-            crate::word_as(this.addr() + 0x1c),
-            crate::word_as(-maximum)
-        )
-    );
-    e.call(COVER_LOCATION_ARRAY_CONSTRUCT, &args![this.addr() + 0x20]);
-    e.set(this, CombatCoverSearchInfo::previous_cover_location_key, 0);
-    e.set(this, CombatCoverSearchInfo::previous_cover_state, 0);
-    e.set(this, CombatCoverSearchInfo::used_last_seen_location, 0u8);
-    this
-}
-
-// Superseded at 006d3370 by pathfind_cover_objects::combat_cover_location_scalar_deleting_dtor (kept for its callers).
-/// Scalar deleting destructor of `CombatCoverLocation`: runs `fn_006d33a0` and frees the block
-/// when bit 0 of `flags` is set. Returns `this`.
-pub fn fn_006d3370(
-    e: &mut Engine,
-    this: Ptr<CombatCoverLocation>,
-    flags: u32,
-) -> Ptr<CombatCoverLocation> {
-    typed_call!(FAMILY, 0x006d_33a0, combat_cover_location_destruct(e, this));
-    if flags & 1 != 0 {
-        e.call(MEMORY_FREE, &args![this]);
-    }
-    this
-}
-
-// Superseded at 006d33a0 by pathfind_cover::combat_cover_location_destruct (kept for its callers).
-/// Destructor of `CombatCoverLocation`: destroys the embedded `PathingCoverLocation` (+0x14).
-pub fn fn_006d33a0(e: &mut Engine, this: Ptr<CombatCoverLocation>) {
-    typed_call!(
-        FAMILY,
-        0x006d_32c0,
-        super::pathfind_cover_objects::cover_location_destruct(e, Ptr::new(this.addr() + 0x14))
-    );
-}
-
-// Superseded at 006d33c0 by pathfind_solvers_c::random_point_near_origin (kept for its callers).
-/// Picks a random point near the request's origin and stores it in `out`. First tries
-/// `fn_006d34d0` (a random point on the last triangle of a node path from the origin); if that
-/// gives a point there is nothing more to do. Otherwise `out = origin position + (x, y, 0)`
-/// with `(x, y)` a point on a circle of random radius between `fn_006d2c20` and `fn_006d2c40`
-/// at a random angle, and `out.z` replaced by the origin cell's land height when the cell has
-/// one.
-pub fn fn_006d33c0(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr) {
-    if typed_call!(FAMILY, 0x006d_34d0, fn_006d34d0(e, request, out)) {
-        return;
-    }
-    let angle = typed_call!(
-        crate::cell_refs::FAMILY,
-        0x004a_4240,
-        crate::cell_refs::operations::query_elapsed_time_owner(e)
-    );
-    let maximum = typed_call!(
-        FAMILY,
-        0x006d_2c40,
-        super::pathfind_accessors::max_distance(e, request.cast())
-    );
-    let minimum = typed_call!(
-        FAMILY,
-        0x006d_2c20,
-        super::pathfind_accessors::min_distance(e, request.cast())
-    );
-    let radius = typed_call!(
-        crate::forms::FAMILY,
-        0x0047_6b70,
-        crate::forms::operations::random_float(e, crate::word_as(minimum), crate::word_as(maximum))
-    );
-    // `FMUL` of the callee's `ST0` (a float widened, so the product is exact in an `f64`)
-    // times the radius, stored as a float argument: the x87 model's on the main thread, the
-    // plain product else, rounded to a float either way.
-    let y_scale = typed_call!(crate::cell_refs::FAMILY, 0x004e_44d0, crate::cell_refs::reference_updates::teswater_query_crt_sin(e, crate::word_as(angle)); registers angle).f64();
-    let y = if float_precision() {
-        to_float(x87_mul(y_scale, f64::from(radius)))
-    } else {
-        (x87_step(y_scale) * f64::from(radius)).single()
-    };
-    let x_scale = typed_call!(crate::cell_refs::FAMILY, 0x004e_4490, crate::cell_refs::reference_updates::teswater_query_crt_cos(e, crate::word_as(angle)); registers angle).f64();
-    let x = if float_precision() {
-        to_float(x87_mul(x_scale, f64::from(radius)))
-    } else {
-        (x87_step(x_scale) * f64::from(radius)).single()
-    };
-    e.with_stack(0x3c + 0x80, |e, block| {
-        let ebp = block.addr() + 0x3c + 0x40;
-        let at = |off: i32| ebp.wrapping_add(off as u32);
-        let offset = at(-0x10);
-        typed_call!(
-            leaf::FAMILY,
-            0x0041_6870,
-            leaf::point3_new(e, offset, x, y, 0.0f32)
-        );
-        let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
-        let position = at(-0x28);
-        let position = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-            crate::scripts::FAMILY,
-            0x005c_3420,
-            crate::scripts::quest_commands::copy_position_words(
-                e,
-                crate::word_as(origin),
-                crate::word_as(position)
-            )
-        ))
-        .u32();
-        let sum_result = at(-0x34);
-        let sum = typed_call!(
-            FAMILY,
-            0x0043_9e90,
-            super::point::add(
-                e,
-                Ptr::new(position),
-                Ptr::new(sum_result),
-                Ptr::new(offset)
-            )
-        )
-        .addr();
-        copy_words(e, out.addr(), sum, 3);
-        let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
-        let cell = typed_call!(
-            FAMILY,
-            0x006d_d4f0,
-            super::location::cell(e, Ptr::new(origin))
-        );
-        if cell == 0 {
-            return;
-        }
-        let height = at(-0x18);
-        if (typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0055_47c0,
-            crate::cell_refs::methods::tes_object_cell_get_land_height(
-                e,
-                crate::word_as(cell),
-                crate::word_as(out.addr()),
-                crate::word_as(height)
-            )
-        ) != 0)
-        {
-            let height = e.mem.f32(height);
-            e.mem.set_f32(out.addr() + 8, height);
-        }
-    });
 }
 
 // Typed from 006d34d0

@@ -255,10 +255,6 @@ small; none changes what a player sees.
 - #1391, `crates/engine/tests/typed_interface/arena.rs`:
   `seeded_bytes_are_the_words_written_one_by_one` checks the four blocks' bytes but not where the
   world writes them, so swapping the two 1 MB blocks would pass.
-- #1359, `crates/engine-typed/src/pathing/`: `006d3b40`, `006d4120` and `006d4570` stay
-  unregistered until tests reach their main paths. Also unregistered:
-  13 natives in `obstacle.rs` and 26 in `location.rs` that no test reaches, and about 100 older
-  copies superseded when #1352's layout was kept. Give them tests or delete them.
 - #1359, `crates/engine/tests/typed_pathing.rs`: fixtures that leave paths uncompared.
   `slos_is_goal_node` never runs the request-points loop or the closest-node update.
   `mc_get_node_connections` runs only with a maximum distance of 0, `pov29_walk_arc_fits` only with

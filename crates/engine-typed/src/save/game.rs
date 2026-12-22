@@ -44,8 +44,6 @@ const TEXT_MOVED: u32 = 0x0107_f270;
 const TEXT_CREATED: u32 = 0x0107_f278;
 const REVERT_LOCATION_WARNING: u32 = 0x0107_f280;
 const RENUMBERED_WARNING: u32 = 0x0107_f2e0;
-const CHANGED_ID_CONFLICT_WARNING: u32 = 0x0107_f338;
-
 // ---- Callees outside this file ---------------------------------------------
 
 const STRING_COMPARE_IGNORE_CASE: u32 = 0x0040_4dc0;
@@ -3823,44 +3821,6 @@ pub fn bgssaveloadgame_delete_form(e: &mut Engine, _this: Ptr, form: Ptr) {
     if !form.is_null() {
         e.vcall(form.addr(), FORM_SLOT_DELETE, &args![1u32]);
     }
-}
-
-/// `BGSSaveLoadGame::AddChangedFormID` (Xbox PDB): maps `old_id` to `new_id` in the changed form
-/// id map (`[+0x18]`), with a warning when `old_id` was already mapped (the new value replaces
-/// the old one).
-pub fn bgssaveloadgame_add_changed_form_id(e: &mut Engine, this: Ptr, old_id: u32, new_id: u32) {
-    let map = e
-        .mem
-        .u32(this.addr().wrapping_add(GAME_CHANGED_FORM_ID_MAP));
-    e.with_stack(4, |e, slot| {
-        if (typed_call!(
-            crate::dispatch::FAMILY,
-            0x0085_3130,
-            crate::dispatch::refs::map_lookup(
-                e,
-                crate::word_as(map),
-                crate::word_as(old_id),
-                crate::word_as(slot)
-            )
-        ) != 0)
-        {
-            let existing = e.mem.u32(slot.addr());
-            e.call(
-                SAVE_GAME_WARNING,
-                &args![CHANGED_ID_CONFLICT_WARNING, new_id, old_id, existing],
-            );
-        }
-    });
-    typed_call!(
-        crate::save::FAMILY,
-        0x0084_4700,
-        crate::save::refs::set_at(
-            e,
-            crate::word_as(map),
-            crate::word_as(old_id),
-            crate::word_as(new_id)
-        )
-    );
 }
 
 // Typed from 0084aa90

@@ -2,8 +2,7 @@
 //! `fallout shared/pathfinding`): `Pathing::BuildTeleportDoorPath` and
 //! `ComputeTeleportDoorPathLength`, `Pathing::BuildLowPath` and
 //! `ComputeLowPathDistance`, the navmesh path with its straightening (`fn_006d5490` and its
-//! smoothing), the cover-location search `fn_006d62e0`, and the small helpers they use
-//! (`fn_006d4ce0`, `fn_006d5340`/`53b0`/`5420`, `fn_006d61b0`, `fn_006d61e0`, `fn_006d62c0`).
+//! smoothing), and the cover-location search `fn_006d62e0`.
 //!
 //! The stack frames sit where the translation puts them: each function reserves its locals plus
 //! slack with `e.with_stack` (`locals + 0x80`) and addresses the locals by their `EBP`-relative
@@ -16,10 +15,10 @@
 //! [`float_precision`]. A `float` the exe only moves through the x87 stack is copied plain.
 
 use super::layout::{
-    AStarSearch, NavMesh, NavMeshInfo, NavMeshTriangle, PathingCoverLocation, PathingRequest,
-    PathingSolution, SearchLocation, SimpleArray, TeleportPath,
+    AStarSearch, NavMesh, NavMeshInfo, NavMeshTriangle, PathingCoverLocation, SearchLocation,
+    SimpleArray,
 };
-use super::{float, pathbuilder, real, FAMILY, FLOAT_MAX};
+use super::{float, real, FAMILY};
 use crate::ai;
 use crate::culling::layout::NiPoint3;
 use crate::extra_data;
@@ -33,22 +32,6 @@ use engine_core::{args, typed_call, Engine};
 // Callees and data (the unit-local constants of `Pathfind`)
 // ---------------------------------------------------------------------------
 
-/// Opens the scope timer (`ECX` = the timer, stack: kind, 1, source file name, line).
-const TIMER_SCOPE_CONSTRUCT: u32 = 0x0040_4eb0;
-/// Closes the scope timer (`ECX` = the timer).
-const TIMER_SCOPE_DESTROY: u32 = 0x0040_4ee0;
-/// The timer kind every solver passes.
-const TIMER_SCOPE_KIND: u32 = 0x2d;
-const PATHFIND_SOURCE_FILE_NAME: u32 = 0x0106_cb70;
-
-/// `ECX` = teleport path: `TeleportPath::TeleportPath` (Xbox PDB).
-const TELEPORT_PATH_CONSTRUCT: u32 = 0x006f_48b0;
-/// `ECX` = teleport path: `TeleportPath::ComputeLength` (Xbox PDB), in `ST0`.
-const TELEPORT_PATH_COMPUTE_LENGTH: u32 = 0x006f_49c0;
-/// `ECX` = teleport path, stack (count): reserves room for the path's first array.
-const TELEPORT_PATH_RESERVE_STEPS: u32 = 0x006c_ee30;
-/// `ECX` = teleport path + 0x10, stack (count): reserves room for the path's second array.
-const TELEPORT_PATH_RESERVE_DOORS: u32 = 0x006c_eea0;
 /// `ECX` = `TeleportDoorSearch`: `TeleportDoorSearch::TeleportDoorSearch` (Xbox PDB).
 const TELEPORT_SEARCH_CONSTRUCT: u32 = 0x006f_33b0;
 /// `ECX` = teleport search, stack (from, to, path, argument 4, `float`, argument 6, argument
@@ -108,8 +91,6 @@ const PATH_DEBUG_FLAG: u32 = 0x011d_74ec;
 /// `float` 20.0 and 40.0: values `fn_006d5490` passes the debug hook.
 const DEBUG_VALUE_ODD: u32 = 0x0101_7868;
 const DEBUG_VALUE_FINAL: u32 = 0x0104_ef80;
-/// `ECX` = the request's `spAvoidNodeArray` slot, stack (array): assigns it.
-const AVOID_NODE_ARRAY_ASSIGN: u32 = 0x006d_adb0;
 /// `ECX` = results array (of `PathingCoverLocation`), stack (capacity): reserves room.
 const COVER_RESULTS_RESERVE: u32 = 0x006d_aeb0;
 /// `ECX` = results array, stack (index, location): inserts a copy of the location at the index.
@@ -157,159 +138,10 @@ fn copy_words(e: &mut Engine, destination: u32, source: u32, count: u32) {
     }
 }
 
-/// Opens the scope timer at `timer` for source line `line`.
-fn scope_enter(e: &mut Engine, timer: u32, line: u32) {
-    e.call(
-        TIMER_SCOPE_CONSTRUCT,
-        &args![
-            timer,
-            TIMER_SCOPE_KIND,
-            1u32,
-            PATHFIND_SOURCE_FILE_NAME,
-            line
-        ],
-    );
-}
-
-/// Closes the scope timer at `timer`.
-fn scope_leave(e: &mut Engine, timer: u32) {
-    e.call(TIMER_SCOPE_DESTROY, &args![timer]);
-}
-
 /// The element count of a `BSSimpleArray` (`0044ddc0`), as `fn_006d5490` and its smoothing read
 /// the path's count.
 fn path_size(e: &mut Engine, array: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array))
-}
-
-// Superseded at 006d4ce0 by pathfind_cover_objects::assign_triangle_record (kept for its callers).
-/// Assigns a triangle record: the reference (`0069a690`), then the `u16` at +8 and the byte at
-/// +10 (the three edge marks). Returns `this`.
-pub fn fn_006d4ce0(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
-    typed_call!(
-        FAMILY,
-        0x0069_a690,
-        super::pov::triangle_ref_copy(e, this.cast(), other.cast())
-    );
-    let marks = e.mem.u16(other.addr() + 8);
-    e.mem.set_u16(this.addr() + 8, marks);
-    let mark = e.mem.u8(other.addr() + 10);
-    e.mem.set_u8(this.addr() + 10, mark);
-    this
-}
-
-// Superseded at 006d4d20 by pathfind_solvers_c::build_teleport_door_path (kept for its callers).
-/// `Pathing::BuildTeleportDoorPath` (Xbox PDB): builds a path between two locations through
-/// teleport doors into `path` (a `TeleportPath`, cleared first, both arrays given room for 10
-/// entries). On success the path's start (+0x20) and end (+0x2C) are the two locations'
-/// positions. The scope timer of line 0x582 covers the call. `argument_4`, `argument_5`,
-/// `argument_6` and `argument_7` go to `TeleportDoorSearch::BuildNodePath` unchanged.
-#[allow(clippy::too_many_arguments)]
-pub fn pathing_build_teleport_door_path(
-    e: &mut Engine,
-    from: Ptr,
-    to: Ptr,
-    path: Ptr,
-    argument_4: u32,
-    argument_5: f32,
-    argument_6: u32,
-    argument_7: u32,
-) -> bool {
-    e.with_stack(0x20f0 + 0x80, |e, block| {
-        let ebp = block.addr() + 0x20f0 + 0x40;
-        let at = |off: i32| ebp.wrapping_add(off as u32);
-        let timer = at(-0x20c8);
-        scope_enter(e, timer, 0x582);
-        let search = at(-0x20c4);
-        e.call(TELEPORT_SEARCH_CONSTRUCT, &args![search]);
-        typed_call!(
-            FAMILY,
-            0x006f_4990,
-            super::teleport::teleport_path_clear(e, path.cast())
-        );
-        e.call(TELEPORT_PATH_RESERVE_STEPS, &args![path, 10u32]);
-        e.call(
-            TELEPORT_PATH_RESERVE_DOORS,
-            &args![path.addr() + 0x10, 10u32],
-        );
-        let found = e
-            .call(
-                TELEPORT_SEARCH_BUILD_NODE_PATH,
-                &args![search, from, to, path, argument_4, argument_5, argument_6, argument_7],
-            )
-            .bool();
-        if found {
-            let position = typed_call!(
-                crate::scripts::FAMILY,
-                0x005c_3420,
-                crate::scripts::quest_commands::copy_position_words(
-                    e,
-                    from.cast(),
-                    Ptr::new(at(-0x20d4))
-                )
-            )
-            .addr();
-            copy_words(e, path.addr() + 0x20, position, 3);
-            let position = typed_call!(
-                crate::scripts::FAMILY,
-                0x005c_3420,
-                crate::scripts::quest_commands::copy_position_words(
-                    e,
-                    to.cast(),
-                    Ptr::new(at(-0x20e0))
-                )
-            )
-            .addr();
-            copy_words(e, path.addr() + 0x2c, position, 3);
-        }
-        e.call(TELEPORT_SEARCH_DESTRUCT, &args![search]);
-        scope_leave(e, timer);
-        found
-    })
-}
-
-// Superseded at 006d4eb0 by pathfind_solvers_b::compute_teleport_door_path_length (kept for its callers).
-/// `Pathing::ComputeTeleportDoorPathLength` (Xbox PDB): builds the teleport-door path between
-/// the locations in a local `TeleportPath` (`pathing_build_teleport_door_path` with 0 for its
-/// fourth argument) and returns its length (`TeleportPath::ComputeLength`), or `FLT_MAX` when
-/// there is no path.
-pub fn pathing_compute_teleport_door_path_length(
-    e: &mut Engine,
-    from: Ptr,
-    to: Ptr,
-    distance: f32,
-    argument_a: u32,
-    argument_b: u32,
-) -> f32 {
-    e.with_stack(0x50 + 0x80, |e, block| {
-        let ebp = block.addr() + 0x50 + 0x40;
-        let path = ebp.wrapping_add((-0x44i32) as u32);
-        e.call(TELEPORT_PATH_CONSTRUCT, &args![path]);
-        let result = if typed_call!(
-            FAMILY,
-            0x006d_4d20,
-            super::pathfind_solvers_c::build_teleport_door_path(
-                e,
-                from,
-                to,
-                Ptr::new(path),
-                0,
-                distance,
-                argument_a,
-                argument_b
-            )
-        ) {
-            e.call(TELEPORT_PATH_COMPUTE_LENGTH, &args![path]).f32()
-        } else {
-            e.global::<f32>(FLOAT_MAX)
-        };
-        typed_call!(
-            FAMILY,
-            0x006f_4930,
-            super::teleport::teleport_path_dtor(e, Ptr::<TeleportPath>::new(path))
-        );
-        result
-    })
 }
 
 // Typed from 006d4f70
@@ -551,124 +383,6 @@ fn low_path_step(e: &mut Engine, path: Ptr, infos: u32, index: u32, step: u32) {
     );
     e.mem.set_u8(step, (flag != 0) as u8);
     e.call(PATH_STEP_ADD, &args![path, step]);
-}
-
-// Superseded at 006d5340 by pathfind_solvers_a::solve_base_with_arguments (kept for its callers).
-/// Builds the base solver for a request and solution on the stack (as `fn_006d0b10` does),
-/// calls its method `006c9170` with the two extra words and destroys the solver. Returns what
-/// the method returned.
-pub fn fn_006d5340(
-    e: &mut Engine,
-    request: Ptr<PathingRequest>,
-    solution: Ptr<PathingSolution>,
-    argument_3: u32,
-    argument_4: u32,
-) -> u32 {
-    e.with_stack(0x38 + 0x80, |e, block| {
-        let ebp = block.addr() + 0x38 + 0x40;
-        let solver = ebp.wrapping_add((-0x40i32) as u32);
-        typed_call!(
-            FAMILY,
-            0x006c_8d30,
-            super::pathbuilder::builder_new(
-                e,
-                Ptr::<pathbuilder::PathBuilder>::new(solver),
-                request.cast(),
-                solution.cast()
-            )
-        );
-        let result = typed_call!(
-            FAMILY,
-            0x006c_9170,
-            super::pathbuilder::update_from_node(
-                e,
-                Ptr::<pathbuilder::PathBuilder>::new(solver),
-                argument_3,
-                Ptr::new(argument_4)
-            )
-        ) as u32;
-        typed_call!(
-            FAMILY,
-            0x006d_0b80,
-            super::pathfind_solvers_a::base_solver_destruct(e, Ptr::new(solver))
-        );
-        result
-    })
-}
-
-// Superseded at 006d53b0 by pathfind_solvers_a::solve_base_no_arguments (kept for its callers).
-/// Builds the base solver for a request and solution on the stack, calls its method `006c93d0`
-/// and destroys the solver. Returns what the method returned.
-pub fn fn_006d53b0(
-    e: &mut Engine,
-    request: Ptr<PathingRequest>,
-    solution: Ptr<PathingSolution>,
-) -> u32 {
-    e.with_stack(0x38 + 0x80, |e, block| {
-        let ebp = block.addr() + 0x38 + 0x40;
-        let solver = ebp.wrapping_add((-0x40i32) as u32);
-        typed_call!(
-            FAMILY,
-            0x006c_8d30,
-            super::pathbuilder::builder_new(
-                e,
-                Ptr::<pathbuilder::PathBuilder>::new(solver),
-                request.cast(),
-                solution.cast()
-            )
-        );
-        let result = typed_call!(
-            FAMILY,
-            0x006c_93d0,
-            super::pathbuilder::reset_loaded_range(e, Ptr::<pathbuilder::PathBuilder>::new(solver))
-        );
-        typed_call!(
-            FAMILY,
-            0x006d_0b80,
-            super::pathfind_solvers_a::base_solver_destruct(e, Ptr::new(solver))
-        );
-        result
-    })
-}
-
-// Superseded at 006d5420 by pathfind_solvers_c::base_solver_run_with_word (kept for its callers).
-/// Builds the base solver for a request and solution on the stack, calls its method `006c93f0`
-/// with one extra word and destroys the solver. Returns what the method returned.
-pub fn fn_006d5420(
-    e: &mut Engine,
-    request: Ptr<PathingRequest>,
-    solution: Ptr<PathingSolution>,
-    argument_3: u32,
-) -> u32 {
-    e.with_stack(0x38 + 0x80, |e, block| {
-        let ebp = block.addr() + 0x38 + 0x40;
-        let solver = ebp.wrapping_add((-0x40i32) as u32);
-        typed_call!(
-            FAMILY,
-            0x006c_8d30,
-            super::pathbuilder::builder_new(
-                e,
-                Ptr::<pathbuilder::PathBuilder>::new(solver),
-                request.cast(),
-                solution.cast()
-            )
-        );
-        let result = typed_call!(
-            FAMILY,
-            0x006c_93f0,
-            super::pathbuilder::reset_nodes(
-                e,
-                Ptr::<pathbuilder::PathBuilder>::new(solver),
-                argument_3
-            )
-        ) as u32;
-        typed_call!(
-            FAMILY,
-            0x006d_0b80,
-            super::pathfind_solvers_a::base_solver_destruct(e, Ptr::new(solver))
-        );
-        result
-    })
 }
 
 /// Stores into `out_length` the straight-line distance between the two locations (the length
@@ -1402,64 +1116,6 @@ fn portal_points(e: &mut Engine, entry: u32, first: u32, second: u32) {
     );
 }
 
-// Superseded at 006d61b0 by pathfind_request_fields::store_point (kept for its callers).
-/// Stores a point (three floats) at this + 8.
-pub fn fn_006d61b0(e: &mut Engine, this: Ptr, point: Ptr) {
-    for i in 0..3 {
-        let value = e.mem.f32(point.addr() + 4 * i);
-        e.mem.set_f32(this.addr() + 8 + 4 * i, value);
-    }
-}
-
-// Superseded at 006d61e0 by pathfind_cover_objects::set_avoid_node_array (kept for its callers).
-/// Passes `argument` to `006dadb0` on the member at this + 0x94 (the `spAvoidNodeArray` of a
-/// request).
-pub fn fn_006d61e0(e: &mut Engine, this: Ptr, argument: u32) {
-    e.call(
-        AVOID_NODE_ARRAY_ASSIGN,
-        &args![this.addr() + 0x94, argument],
-    );
-}
-
-// Superseded at 006d6200 by pathfind_solvers_b::compute_low_path_distance (kept for its callers).
-/// `Pathing::ComputeLowPathDistance` (Xbox PDB): builds the low path between two locations
-/// into a local `TeleportPath` (`pathing_build_low_path` with arguments 0 and 1) and stores its
-/// length in `out`, or 0.0 when there is no path. Returns whether there was a path.
-pub fn pathing_compute_low_path_distance(e: &mut Engine, from: Ptr, to: Ptr, out: Ptr) -> bool {
-    e.with_stack(0x50 + 0x80, |e, block| {
-        let ebp = block.addr() + 0x50 + 0x40;
-        let path = ebp.wrapping_add((-0x44i32) as u32);
-        e.call(TELEPORT_PATH_CONSTRUCT, &args![path]);
-        let found = typed_call!(
-            FAMILY,
-            0x006d_4f70,
-            pathing_build_low_path(e, from, to, Ptr::new(path), 0, 1)
-        );
-        let length = if found {
-            e.call(TELEPORT_PATH_COMPUTE_LENGTH, &args![path]).f32()
-        } else {
-            0.0
-        };
-        e.mem.set_f32(out.addr(), length);
-        typed_call!(
-            FAMILY,
-            0x006f_4930,
-            super::teleport::teleport_path_dtor(e, Ptr::<TeleportPath>::new(path))
-        );
-        found
-    })
-}
-
-// Superseded at 006d62c0 by pathfind_request_fields::compute_path (kept for its callers).
-/// Calls `fn_006d5490` with the first three words and two null pointers (no length, no output
-/// path). Returns what it returned.
-pub fn fn_006d62c0(e: &mut Engine, from: Ptr, to: Ptr, request: Ptr) -> bool {
-    typed_call!(
-        FAMILY,
-        0x006d_5490,
-        fn_006d5490(e, from, to, request, Ptr::new(0), Ptr::new(0))
-    )
-}
 // Typed from 006d62e0
 /// Finds cover locations for a `PathingRequestCover` (Xbox PDB) and inserts them, best first,
 /// into the `results` array; returns how many it found.

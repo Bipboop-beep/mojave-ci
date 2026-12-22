@@ -524,6 +524,7 @@ with a check; when it can no longer happen, delete its row.
 | --- | --- |
 | Every x87 step rounds on its own: `x87_step(..)`, then `.single()` or `.value()` | `every_x87_step_rounds` |
 | A merge loses no registration and no test of a native function | `typed_functions_are_registered_and_have_a_differential_test` |
+| A test compares the function that is registered, not a copy of it | `tests_compare_the_registered_function` |
 | A helper that exists is imported, not copied | `no_helper_is_copied_again` (only more copies fail) |
 | A translation calls by address where the exe does | `translations_make_no_new_plain_calls` (only more fail) |
 | A crate's lints pass before its pull request; narrowing goes through a named helper (`to_float`, `low_byte`, ..) | clippy in CI's workspace job, with `clippy::cast_possible_truncation` denied in engine-typed |

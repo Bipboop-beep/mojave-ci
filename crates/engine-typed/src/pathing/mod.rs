@@ -130,7 +130,6 @@ pub mod pathbuilder_rest;
 pub mod pathfind;
 pub mod pathfind_accessors;
 pub mod pathfind_cover;
-pub mod pathfind_dispatch;
 pub mod pathfind_paths;
 pub mod pathfind_points;
 pub mod pathfind_query;
@@ -706,9 +705,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x006c_ec40, builder_path::build_plain_segment(Ptr<pathbuilder::PathBuilder>, u32, u32) -> bool),
         entry!(0x006c_c5a0, builder_path::set_door_flag(u32, bool)),
         entry!(0x006c_c560, builder_path::set_teleport_door(u32, u32)),
-        // Written but not registered until tests drive their main paths (callers reach them by
-        // address): the detailed build 006ca0e0, 006ca500, 006ca850, 006caa40, 006cac90, 006cb050,
-        // 006cb950, 006cc5e0, 006cde50 and 006ce2d0.
         entry!(0x006c_b900, builder_segments::edge_copy(u32, u32) -> u32),
         entry!(0x006c_b6a0, builder_segments::pull_end_onto_edge(Ptr<pathbuilder::PathBuilder>, u32, u32, u32) -> bool),
         entry!(0x006c_b4c0, builder_segments::build_straight_path_using_ray_casts(Ptr<pathbuilder::PathBuilder>, u32, u32, u32) -> i32),

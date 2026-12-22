@@ -1135,7 +1135,7 @@ fn game_0084a9f0() {
 fn game_0084aa30() {
     Diff::new(entry!(
         0x0084aa30,
-        save::game::bgssaveloadgame_add_changed_form_id(Ptr, u32, u32)
+        save::form_id_changes::bgssaveloadgame_add_changed_form_id(Ptr<_>, u32, u32)
     ))
     .family(&leaf::LEAVES)
     .inputs(&[Input::Word])

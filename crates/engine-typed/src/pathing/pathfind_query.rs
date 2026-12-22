@@ -1,6 +1,4 @@
-//! The pathfind unit's query functions (`Pathfind`): the cover request's accessors (`Threat`,
-//! `fActorCrouchHeight` and the five flag bytes), the `PathingCoverLocation` constructor at a navmesh
-//! point and its three-point setter, and the navmesh queries: `Pathing::FindClosestPointOnNavmesh`,
+//! The pathfind unit's navmesh queries (`Pathfind`): `Pathing::FindClosestPointOnNavmesh`,
 //! `Pathing::FindPointOnNavMesh`, `Pathing::CheckLineOfSight` (both forms) and the triangle walk
 //! `Pathing::CheckLineOfSight_ov3` (`fn_006d74c0`).
 //!
@@ -9,7 +7,7 @@
 //! `radius * radius - x * x` stored to a `float`) is written once over [`Real`] and run at the
 //! running thread's precision.
 
-use super::layout::{MeshEdge, NavMesh, PathingCoverLocation, PathingLocation, Point2};
+use super::layout::{MeshEdge, NavMesh, PathingLocation, Point2};
 use super::{float, real, FAMILY};
 use crate::culling::layout::NiPoint3;
 use crate::extra_data;
@@ -22,14 +20,6 @@ use engine_core::{args, typed_call, Engine};
 // Callees and data (the ones already native are called with `typed_call!`)
 // ---------------------------------------------------------------------------
 
-/// The scope timer `Pathing::FindClosestPointOnNavmesh` opens (`ECX` = the timer, stack: kind, 1,
-/// source file name, line); closed by [`TIMER_SCOPE_DESTROY`].
-const TIMER_SCOPE_CONSTRUCT: u32 = 0x0040_4eb0;
-const TIMER_SCOPE_DESTROY: u32 = 0x0040_4ee0;
-/// The timer kind the solver passes.
-const TIMER_SCOPE_KIND: u32 = 0x2d;
-const PATHFIND_SOURCE_FILE_NAME: u32 = 0x0106_cb70;
-
 /// `ECX` = location, stack (flag): `PathingLocation::ResolveNavMeshInfo` (Xbox PDB), returns
 /// whether the location has navmesh info.
 const LOCATION_RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
@@ -41,9 +31,6 @@ const NAVMESH_PROBE_B: u32 = 0x0069_7670;
 /// `cdecl (this, other)`: `fn_006d7a20` of the translated unit — whether the first words of two
 /// `NiPointer` holders differ (`00631820`).
 const HOLDERS_DIFFER: u32 = 0x006d_7a20;
-
-/// The vtable `fn_006d6e50` stores in a `PathingCoverLocation`.
-const PATHING_COVER_LOCATION_VTABLE: u32 = 0x0106_cbc0;
 
 // ---------------------------------------------------------------------------
 // Frame and scope helpers
@@ -66,220 +53,10 @@ fn copy_words(e: &mut Engine, destination: u32, source: u32, count: u32) {
     }
 }
 
-/// Opens the scope timer at `timer` for source line `line`.
-fn scope_enter(e: &mut Engine, timer: u32, line: u32) {
-    e.call(
-        TIMER_SCOPE_CONSTRUCT,
-        &args![
-            timer,
-            TIMER_SCOPE_KIND,
-            1u32,
-            PATHFIND_SOURCE_FILE_NAME,
-            line
-        ],
-    );
-}
-
-/// Closes the scope timer at `timer`.
-fn scope_leave(e: &mut Engine, timer: u32) {
-    e.call(TIMER_SCOPE_DESTROY, &args![timer]);
-}
-
 /// The navmesh pointer held by the `NiPointer` at `holder`.
 #[inline(always)]
 fn holder_mesh(e: &mut Engine, holder: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder))
-}
-
-// Superseded at 006d6d60 by pathfind_request_fields::copy_threat (kept for its callers).
-/// Copies the request's `Threat` (+0xB0, three floats) to `out`; returns `out`.
-pub fn fn_006d6d60(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
-    copy_words(e, out.addr(), this.addr() + 0xb0, 3);
-    out
-}
-
-// Superseded at 006d6d90 by pathfind_request_fields::crouch_height (kept for its callers).
-/// The request's `fActorCrouchHeight` (+0xC0).
-pub fn fn_006d6d90(e: &mut Engine, this: Ptr) -> f32 {
-    e.mem.f32(this.addr() + 0xc0)
-}
-
-// Superseded at 006d6db0 by pathfind_request_fields::can_crouch (kept for its callers).
-/// The request's `bCanCrouch` (+0xCC).
-pub fn fn_006d6db0(e: &mut Engine, this: Ptr) -> u8 {
-    e.mem.u8(this.addr() + 0xcc)
-}
-
-// Superseded at 006d6dd0 by pathfind_los_fields::find_both_sides (kept for its callers).
-/// The request's `bFindBothSides` (+0xCD).
-pub fn fn_006d6dd0(e: &mut Engine, this: Ptr) -> u8 {
-    e.mem.u8(this.addr() + 0xcd)
-}
-
-// Superseded at 006d6df0 by pathfind_los_fields::find_behind_target (kept for its callers).
-/// The request's `bFindBehindTarget` (+0xCE).
-pub fn fn_006d6df0(e: &mut Engine, this: Ptr) -> u8 {
-    e.mem.u8(this.addr() + 0xce)
-}
-
-// Superseded at 006d6e10 by pathfind_los_fields::sort_farthest_first (kept for its callers).
-/// The request's `bSortFarthestFirst` (+0xCF).
-pub fn fn_006d6e10(e: &mut Engine, this: Ptr) -> u8 {
-    e.mem.u8(this.addr() + 0xcf)
-}
-
-// Superseded at 006d6e30 by pathfind_los_fields::hide_cover (kept for its callers).
-/// The request's `bHideCover` (+0xD1).
-pub fn fn_006d6e30(e: &mut Engine, this: Ptr) -> u8 {
-    e.mem.u8(this.addr() + 0xd1)
-}
-
-// Superseded at 006d6e50 by pathfind_cover_objects::cover_location_new_at (kept for its callers).
-/// Constructor of a `PathingCoverLocation` (Xbox PDB) at a navmesh point: the `PathingLocation`
-/// constructor for a position, navmesh info and triangle (`006dd010`), the derived vtable
-/// (`0106cbc0`) and three default-constructed points at +0x28, +0x34 and +0x40. Returns `this`.
-pub fn fn_006d6e50(
-    e: &mut Engine,
-    this: Ptr<PathingCoverLocation>,
-    position: u32,
-    info: u32,
-    triangle: u16,
-) -> Ptr<PathingCoverLocation> {
-    engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(this), crate::word_as(position), crate::word_as(info), crate::word_as(triangle)); words this, position, info, triangle);
-    e.mem.set_u32(this.addr(), PATHING_COVER_LOCATION_VTABLE);
-    for offset in [0x28u32, 0x34, 0x40] {
-        typed_call!(
-            leaf::FAMILY,
-            0x0068_15c0,
-            leaf::same_word(e, this.addr() + offset)
-        );
-    }
-    this
-}
-
-// Superseded at 006d6ee0 by pathfind_cover::set_cover_points (kept for its callers).
-/// Stores the three points of a `PathingCoverLocation` (the left vertex at +0x28, the right vertex
-/// at +0x34 and the edge direction at +0x40) from the three points given.
-pub fn fn_006d6ee0(
-    e: &mut Engine,
-    this: Ptr<PathingCoverLocation>,
-    left: Ptr,
-    right: Ptr,
-    direction: Ptr,
-) {
-    copy_words(e, this.addr() + 0x28, left.addr(), 3);
-    copy_words(e, this.addr() + 0x34, right.addr(), 3);
-    copy_words(e, this.addr() + 0x40, direction.addr(), 3);
-}
-
-// Superseded at 006d6f80 by pathfind_solvers_c::find_closest_point_on_navmesh (kept for its callers).
-/// `Pathing::FindClosestPointOnNavmesh` (Xbox PDB): the point of the navmesh closest to `point` in
-/// a worldspace and cell. A location built from the three that already has navmesh info keeps the
-/// point as it is. Otherwise the location is resolved to the closest navmesh and triangle and
-/// `out` is that triangle's center. Fails when it cannot resolve one. The scope timer of line
-/// 0x906 covers the call.
-pub fn pathing_find_closest_point_on_navmesh(
-    e: &mut Engine,
-    worldspace: u32,
-    cell: u32,
-    point: Ptr,
-    out: Ptr,
-) -> bool {
-    with_frame(e, 0x60, |e, ebp| {
-        let at = |off: i32| ebp.wrapping_add(off as u32);
-        let timer = at(-0x10);
-        scope_enter(e, timer, 0x906);
-        let location = at(-0x38);
-        typed_call!(
-            FAMILY,
-            0x006d_cee0,
-            super::location::new_at(
-                e,
-                Ptr::<PathingLocation>::new(location),
-                point.addr(),
-                cell,
-                worldspace
-            )
-        );
-        if e.call(LOCATION_RESOLVE_NAVMESH_INFO, &args![location, 0u32])
-            .bool()
-            && typed_call!(
-                FAMILY,
-                0x006d_d6a0,
-                super::location::has_triangle(e, Ptr::<PathingLocation>::new(location))
-            )
-        {
-            copy_words(e, out.addr(), point.addr(), 3);
-            typed_call!(
-                crate::forms::FAMILY,
-                0x004f_f7e0,
-                crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
-            );
-            scope_leave(e, timer);
-            return true;
-        }
-        if engine_core::typed_call!(
-            FAMILY,
-            0x006d_dc00,
-            super::location::resolve_closest(e, crate::word_as(location))
-        ) {
-            let holder = at(-0x40);
-            typed_call!(
-                extra_data::FAMILY,
-                0x0042_fb00,
-                extra_data::arrays::navmesh_ptr_null(e, holder)
-            );
-            let triangle = at(-0x3c);
-            if typed_call!(
-                FAMILY,
-                0x006d_d640,
-                super::location::mesh_and_triangle(
-                    e,
-                    Ptr::<PathingLocation>::new(location),
-                    Ptr::new(holder),
-                    Ptr::new(triangle)
-                )
-            ) {
-                let navmesh = holder_mesh(e, holder);
-                let center = typed_call!(
-                    FAMILY,
-                    0x0055_8220,
-                    super::navmesh::center(
-                        e,
-                        Ptr::<NavMesh>::new(navmesh),
-                        Ptr::<NiPoint3>::new(at(-0x50)),
-                        e.mem.u16(triangle)
-                    )
-                )
-                .addr();
-                copy_words(e, out.addr(), center, 3);
-                typed_call!(
-                    extra_data::FAMILY,
-                    0x0042_fa40,
-                    extra_data::arrays::navmesh_ptr_drop(e, holder)
-                );
-                typed_call!(
-                    crate::forms::FAMILY,
-                    0x004f_f7e0,
-                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
-                );
-                scope_leave(e, timer);
-                return true;
-            }
-            typed_call!(
-                extra_data::FAMILY,
-                0x0042_fa40,
-                extra_data::arrays::navmesh_ptr_drop(e, holder)
-            );
-        }
-        typed_call!(
-            crate::forms::FAMILY,
-            0x004f_f7e0,
-            crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
-        );
-        scope_leave(e, timer);
-        false
-    })
 }
 
 // Typed from 006d7110
@@ -472,122 +249,6 @@ fn find_point_on_nav_mesh<R: Real>(
         );
         true
     })
-}
-
-// Superseded at 006d7350 by pathfind_solvers_c::check_line_of_sight (kept for its callers).
-/// `Pathing::CheckLineOfSight` (Xbox PDB): whether there is a line of sight from the location
-/// `from` to the location `to`. A non-null `result` first receives a copy of `from` (it is
-/// updated by the walk). When `to` has no navmesh info the answer is true only if `from` has none
-/// either. Otherwise `fn_006d74c0` walks from `from` towards the position of `to`, given `to`'s
-/// navmesh and triangle when `GetNavMeshAndTriangle` finds them (else no navmesh and triangle
-/// 0xffff).
-pub fn pathing_check_line_of_sight(
-    e: &mut Engine,
-    from: Ptr,
-    to: Ptr,
-    result: Ptr,
-    filter: Ptr,
-) -> bool {
-    with_frame(e, 0x40, |e, ebp| {
-        let at = |off: i32| ebp.wrapping_add(off as u32);
-        if result.addr() != 0 {
-            typed_call!(
-                FAMILY,
-                0x006d_cce0,
-                super::location::assign(e, result.cast(), from.cast())
-            );
-        }
-        if !e
-            .call(LOCATION_RESOLVE_NAVMESH_INFO, &args![to, 0u32])
-            .bool()
-        {
-            return !e
-                .call(LOCATION_RESOLVE_NAVMESH_INFO, &args![from, 0u32])
-                .bool();
-        }
-        let holder = at(-0x14);
-        typed_call!(
-            extra_data::FAMILY,
-            0x0042_fb00,
-            extra_data::arrays::navmesh_ptr_null(e, holder)
-        );
-        let triangle = at(-0x10);
-        let found = if !typed_call!(
-            FAMILY,
-            0x006d_d640,
-            super::location::mesh_and_triangle(e, to.cast(), Ptr::new(holder), Ptr::new(triangle))
-        ) {
-            let position = typed_call!(
-                crate::scripts::FAMILY,
-                0x005c_3420,
-                crate::scripts::quest_commands::copy_position_words(
-                    e,
-                    to.cast(),
-                    Ptr::new(at(-0x24))
-                )
-            )
-            .addr();
-            e.call(
-                0x006d_74c0,
-                &args![
-                    from,
-                    Ptr::<()>::new(position),
-                    0u32,
-                    0xffffu32,
-                    result,
-                    filter
-                ],
-            )
-            .bool()
-        } else {
-            let navmesh = holder_mesh(e, holder);
-            let position = typed_call!(
-                crate::scripts::FAMILY,
-                0x005c_3420,
-                crate::scripts::quest_commands::copy_position_words(
-                    e,
-                    to.cast(),
-                    Ptr::new(at(-0x34))
-                )
-            )
-            .addr();
-            e.call(
-                0x006d_74c0,
-                &args![
-                    from,
-                    Ptr::<()>::new(position),
-                    navmesh,
-                    e.mem.u16(triangle) as u32,
-                    result,
-                    filter
-                ],
-            )
-            .bool()
-        };
-        typed_call!(
-            extra_data::FAMILY,
-            0x0042_fa40,
-            extra_data::arrays::navmesh_ptr_drop(e, holder)
-        );
-        found
-    })
-}
-
-// Superseded at 006d7490 by pathfind_misc::check_line_of_sight (kept for its callers).
-/// `Pathing::CheckLineOfSight_ov2` (Xbox PDB): `fn_006d74c0` with no target navmesh and triangle
-/// 0xffff.
-pub fn pathing_check_line_of_sight_ov2(
-    e: &mut Engine,
-    from: Ptr,
-    to: Ptr,
-    result: Ptr,
-    filter: Ptr,
-) -> bool {
-    e.call(
-        0x006d_74c0,
-        &args![from, to, 0u32, 0xffffu32, result, filter],
-    )
-    .bool()
 }
 
 // Typed from 006d74c0

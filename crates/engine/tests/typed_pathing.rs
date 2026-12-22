@@ -50,13 +50,12 @@ use engine_typed::pathing::{
     obstacle_listeners, obstacle_lists, obstacle_manager, obstacle_maps, obstacle_ops,
     obstacle_space, obstacle_task, obstacle_update, path_arrays, path_holders, pathbuilder,
     pathfind, pathfind_accessors, pathfind_array_deleters, pathfind_array_entries, pathfind_cover,
-    pathfind_cover_arrays, pathfind_cover_objects, pathfind_dispatch, pathfind_los_fields,
-    pathfind_misc, pathfind_paths, pathfind_points, pathfind_query, pathfind_request_fields,
-    pathfind_solvers, pathfind_solvers_a, pathfind_solvers_b, pathfind_solvers_c, point,
-    portal_edge_swap, pov, pov_arrays, pov_search, pov_search_misc, raycast, request, requests,
-    scrap_records, search, search_variants, simple_arrays, slpoint, smoother, smoother_arrays,
-    smoother_pov, solution, task_messages, tasklet, teleport, teleport_door, triangle, vertex_map,
-    virtual_node,
+    pathfind_cover_arrays, pathfind_cover_objects, pathfind_los_fields, pathfind_misc,
+    pathfind_paths, pathfind_points, pathfind_query, pathfind_request_fields, pathfind_solvers,
+    pathfind_solvers_a, pathfind_solvers_b, pathfind_solvers_c, point, portal_edge_swap, pov,
+    pov_arrays, pov_search, pov_search_misc, raycast, request, requests, scrap_records, search,
+    search_variants, simple_arrays, slpoint, smoother, smoother_arrays, smoother_pov, solution,
+    task_messages, tasklet, teleport, teleport_door, triangle, vertex_map, virtual_node,
 };
 
 use std::cell::Cell;
@@ -10395,7 +10394,7 @@ fn candidate_array_ctor() {
 fn candidate_array_dtor() {
     Diff::new(entry!(
         0x006d_b3e0,
-        pathfind_cover_arrays::candidate_array_dtor(Ptr<_>)
+        engine_typed::pathing::pathfind_cover_arrays::candidate_array_dtor(Ptr<_>)
     ))
     .common()
     .plain(0x006d_b3e0)
@@ -10504,7 +10503,7 @@ fn box_corners(case: u32) -> [[u32; 3]; 4] {
 fn boxes_overlap_misc() {
     Diff::new(entry!(
         0x006d_93d0,
-        pathfind_misc::boxes_overlap(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>) -> bool
+        engine_typed::pathing::pathfind_misc::boxes_overlap(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>) -> bool
     ))
     .common()
     .plain(0x006d_93d0)
@@ -10577,7 +10576,7 @@ fn collect_navmeshes_misc() {
 fn collect_own_navmesh() {
     Diff::new(entry!(
         0x006d_8a20,
-        pathfind_misc::collect_own_navmesh(Ptr, f32, Ptr) -> bool
+        engine_typed::pathing::pathfind_misc::collect_own_navmesh(Ptr, f32, Ptr) -> bool
     ))
     .common()
     .plain(0x006d_8a20)
@@ -10653,7 +10652,7 @@ fn log_free(e: &mut Engine) {
 fn tri_fan_array_dtor() {
     Diff::new(entry!(
         0x006d_b4d0,
-        pathfind_array_deleters::tri_fan_array_dtor(Ptr)
+        engine_typed::pathing::pathfind_array_deleters::tri_fan_array_dtor(Ptr)
     ))
     .common()
     .plain(0x006d_b4d0)
@@ -10670,7 +10669,7 @@ fn tri_fan_array_dtor() {
 fn crossed_triangle_scrap_array_dtor() {
     Diff::new(entry!(
         0x006d_b950,
-        pathfind_array_deleters::crossed_triangle_scrap_array_dtor(Ptr)
+        engine_typed::pathing::pathfind_array_deleters::crossed_triangle_scrap_array_dtor(Ptr)
     ))
     .common()
     .plain(0x006d_b950)
@@ -10704,7 +10703,7 @@ fn tri_handle_array_ctor() {
 fn tri_handle_array_dtor() {
     Diff::new(entry!(
         0x006d_ba10,
-        pathfind_array_deleters::tri_handle_array_dtor(Ptr)
+        engine_typed::pathing::pathfind_array_deleters::tri_handle_array_dtor(Ptr)
     ))
     .common()
     .plain(0x006d_ba10)
@@ -11004,7 +11003,7 @@ fn open_edge_count() {
 fn holder_differs_cover_objects() {
     Diff::new(entry!(
         0x006d_7a20,
-        pathfind_cover_objects::holder_differs(Ptr, Ptr) -> bool
+        engine_typed::pathing::pathfind_cover_objects::holder_differs(Ptr, Ptr) -> bool
     ))
     .common()
     .plain(0x006d_7a20)
@@ -14192,7 +14191,7 @@ fn compare_path_points() {
 #[test]
 fn pathing_init_array_entries() {
     for base in BY_THREAD {
-        Diff::new(entry!(0x006d_0870, pathfind_array_entries::pathing_init() -> bool))
+        Diff::new(entry!(0x006d_0870, engine_typed::pathing::pathfind_array_entries::pathing_init() -> bool))
             .common()
             .by(base)
             .plain(0x006d_0870)
@@ -30405,11 +30404,10 @@ fn scope_stubs(e: &mut Engine) {
 /// three words. Every line of the body is reached: the slot, the construct call, the reload of
 /// the buffer, the 3-word copy and the index return.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn bs_simple_array_parent_space_node_add() {
     Diff::new(entry!(
         0x0049_f210,
-        pathfind_dispatch::bs_simple_array_parent_space_node_add(Ptr<_>, Ptr<_>) -> i32
+        engine_typed::pathing::pathfind_array_entries::parent_space_node_add(Ptr<_>, Ptr) -> i32
     ))
     .common()
     .plain(0x0049_f210)
@@ -30468,10 +30466,9 @@ fn pathing_init_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
 /// `float`) runs at the running thread's precision, so the operand classes sweep under both
 /// control words; the three converted angles land in `011a5cf4` on.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn pathing_init_dispatch() {
     for base in BY_THREAD {
-        Diff::new(entry!(0x006d_0870, pathfind_dispatch::pathing_init() -> bool))
+        Diff::new(entry!(0x006d_0870, engine_typed::pathing::pathfind_array_entries::pathing_init() -> bool))
             .common()
             .by(base)
             .plain(0x006d_0870)
@@ -30529,11 +30526,10 @@ fn dispatch_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
 /// do nothing and return false. (Type 0 is the next test; types 3 to 8 hand the request to the
 /// `pathfind_solvers` batch's functions, covered by that module's own tests.)
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn fn_006d0900_unsolved_types() {
     Diff::new(entry!(
         0x006d_0900,
-        pathfind_dispatch::fn_006d0900(Ptr<_>, Ptr<_>) -> bool
+        engine_typed::pathing::pathfind_solvers_a::solve_request(Ptr<_>, Ptr) -> bool
     ))
     .common()
     .plain(0x006d_0900)
@@ -30558,7 +30554,6 @@ fn base_solver_request(e: &mut Engine, kind: u32) -> Vec<u32> {
 /// Type 0 dispatches to `fn_006d0b10`, the base solver (the heavy path: `006c8d30` and
 /// `006c8e10` run native, their callees translated), then `fn_006d0b80`.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn fn_006d0900_type_0() {
     Diff::new(entry!(
         0x006d_0900,
@@ -30576,7 +30571,6 @@ fn fn_006d0900_type_0() {
 /// (native `006c8e10`, the base solver's whole run), destroys it (`fn_006d0b80`) and returns what
 /// the run returned.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn fn_006d0b10() {
     Diff::new(entry!(
         0x006d_0b10,
@@ -30599,33 +30593,35 @@ fn fn_006d0b10() {
 /// (buffer 0), so the drop writes its vtable and clears the size; the case word fills the
 /// solver's other words.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn fn_006d0b80() {
-    Diff::new(entry!(0x006d_0b80, pathfind_dispatch::fn_006d0b80(Ptr<_>)))
-        .common()
-        .family(&EXTRA_DATA)
-        .plain(0x006d_0b80)
-        .inputs(&[Input::Word])
-        .setup(|e, case| {
-            stand_ins(e);
-            e.register_double(0x005e_0540, |e, a| {
-                log(e, 0x5e0540, a[0]);
-                ret(0)
-            });
-            let solver = e.mem.alloc(0x34);
-            for i in 0..0xd_u32 {
-                e.mem
-                    .set_u32(solver + 4 * i, case.word(0).wrapping_mul(i + 1));
-            }
-            let vt = vtable(e);
-            e.mem.set_u32(solver + 0x24, vt);
-            e.mem.set_u32(solver + 0x28, 0);
-            e.mem.set_u32(solver + 0x2c, 0);
-            e.mem.set_u32(solver + 0x30, 0);
-            vec![solver]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x006d_0b80,
+        engine_typed::pathing::pathfind_solvers_a::base_solver_destruct(Ptr)
+    ))
+    .common()
+    .family(&EXTRA_DATA)
+    .plain(0x006d_0b80)
+    .inputs(&[Input::Word])
+    .setup(|e, case| {
+        stand_ins(e);
+        e.register_double(0x005e_0540, |e, a| {
+            log(e, 0x5e0540, a[0]);
+            ret(0)
+        });
+        let solver = e.mem.alloc(0x34);
+        for i in 0..0xd_u32 {
+            e.mem
+                .set_u32(solver + 4 * i, case.word(0).wrapping_mul(i + 1));
+        }
+        let vt = vtable(e);
+        e.mem.set_u32(solver + 0x24, vt);
+        e.mem.set_u32(solver + 0x28, 0);
+        e.mem.set_u32(solver + 0x2c, 0);
+        e.mem.set_u32(solver + 0x30, 0);
+        vec![solver]
+    })
+    .run()
+    .assert_same();
 }
 
 // ---- pathfind_solvers ----
@@ -30925,7 +30921,6 @@ fn fn_006d12a0_flee_fallback() {
 /// construct, the info resolve (flag bit 6), the add-slot, the placement new (0 when the case
 /// word is 0), the node construct and the destructor.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn fn_006d1520_append_virtual_node() {
     Diff::new(entry!(
         0x006d_1520,
@@ -31317,11 +31312,10 @@ fn cover_request_world(e: &mut Engine, w: &World, case: &Case) -> u32 {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn cover_point_30b0() {
     Diff::new(entry!(
         0x006d_30b0,
-        pathfind_cover::fn_006d30b0(Ptr<_>, Ptr<_>)
+        engine_typed::pathing::pathfind_cover::set_cover_location_point(Ptr, Ptr)
     ))
     .common()
     .plain(0x006d_30b0)
@@ -31337,11 +31331,10 @@ fn cover_point_30b0() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn cover_search_info_30e0() {
     Diff::new(entry!(
         0x006d_30e0,
-        pathfind_cover::fn_006d30e0(Ptr<_>, u32)
+        engine_typed::pathing::pathfind_cover::set_cover_search_info(Ptr<_>, u32)
     ))
     .common()
     .plain(0x006d_30e0)
@@ -31357,11 +31350,10 @@ fn cover_search_info_30e0() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn cover_location_ptr_3100() {
     Diff::new(entry!(
         0x006d_3100,
-        pathfind_cover::fn_006d3100(Ptr<_>, u32)
+        engine_typed::pathing::pathfind_cover::set_cover_location(Ptr<_>, u32)
     ))
     .common()
     .plain(0x006d_3100)
@@ -31377,29 +31369,30 @@ fn cover_location_ptr_3100() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn cover_clear_ptrs_3120() {
-    Diff::new(entry!(0x006d_3120, pathfind_cover::fn_006d3120(Ptr<_>)))
-        .common()
-        .plain(0x006d_3120)
-        .inputs(&[Input::Flag])
-        .setup(|e, _| {
-            stand_ins(e);
-            let request = e.mem.alloc(0x10c);
-            e.mem.set_u32(request + 0x104, 0x1234);
-            e.mem.set_u32(request + 0x108, 0x5678);
-            vec![request]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x006d_3120,
+        engine_typed::pathing::pathfind_cover::clear_cover(Ptr<_>)
+    ))
+    .common()
+    .plain(0x006d_3120)
+    .inputs(&[Input::Flag])
+    .setup(|e, _| {
+        stand_ins(e);
+        let request = e.mem.alloc(0x10c);
+        e.mem.set_u32(request + 0x104, 0x1234);
+        e.mem.set_u32(request + 0x108, 0x5678);
+        vec![request]
+    })
+    .run()
+    .assert_same();
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn combat_cover_location_new_3150() {
     Diff::new(entry!(
         0x006d_3150,
-        pathfind_cover::fn_006d3150(Ptr<_>) -> Ptr<_>
+        engine_typed::pathing::pathfind_cover::combat_cover_location_new(Ptr<_>) -> Ptr<_>
     ))
     .common()
     .plain(0x006d_3150)
@@ -31418,11 +31411,10 @@ fn combat_cover_location_new_3150() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn pathing_cover_location_new_3200() {
     Diff::new(entry!(
         0x006d_3200,
-        pathfind_cover::fn_006d3200(Ptr<_>) -> Ptr<_>
+        engine_typed::pathing::pathfind_cover_objects::cover_location_new(Ptr<_>) -> Ptr<_>
     ))
     .common()
     .plain(0x006d_3200)
@@ -31440,11 +31432,10 @@ fn pathing_cover_location_new_3200() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn cover_reservation_info_new_3280() {
     Diff::new(entry!(
         0x006d_3280,
-        pathfind_cover::fn_006d3280(Ptr<_>) -> Ptr<_>
+        engine_typed::pathing::pathfind_cover::cover_reservation_info_new(Ptr<_>) -> Ptr<_>
     ))
     .common()
     .plain(0x006d_3280)
@@ -31461,33 +31452,31 @@ fn cover_reservation_info_new_3280() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn pathing_cover_location_dtor_32c0() {
-    Diff::new(entry!(0x006d_32c0, pathfind_cover::fn_006d32c0(Ptr<_>)))
-        .common()
-        .plain(0x006d_32c0)
-        .inputs(&[Input::Word])
-        .setup(|e, case| {
-            stand_ins(e);
-            e.register_double(RESET_VTABLE, |e, a| {
-                log(e, RESET_VTABLE, a[0]);
-                ret(0)
-            });
-            let this = e.mem.alloc(0x54);
-            e.mem.set_u32(this, case.word(0));
-            vec![this]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x006d_32c0,
+        engine_typed::pathing::pathfind_cover_objects::cover_location_destruct(Ptr<_>)
+    ))
+    .common()
+    .plain(0x006d_32c0)
+    .inputs(&[Input::Word])
+    .setup(|e, case| {
+        stand_ins(e);
+        e.register_double(RESET_VTABLE, |e, a| {
+            log(e, RESET_VTABLE, a[0]);
+            ret(0)
+        });
+        let this = e.mem.alloc(0x54);
+        e.mem.set_u32(this, case.word(0));
+        vec![this]
+    })
+    .run()
+    .assert_same();
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn combat_cover_search_info_new_32e0() {
-    Diff::new(entry!(
-        0x006d_32e0,
-        pathfind_cover::fn_006d32e0(Ptr<_>) -> Ptr<_>
-    ))
+    Diff::new(entry!(0x006d_32e0, engine_typed::pathing::pathfind_cover_objects::combat_cover_search_info_new(Ptr) -> Ptr))
     .common()
     .plain(0x006d_32e0)
     .inputs(&[Input::Flag])
@@ -31509,12 +31498,8 @@ fn combat_cover_search_info_new_32e0() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn combat_cover_location_delete_3370() {
-    Diff::new(entry!(
-        0x006d_3370,
-        pathfind_cover::fn_006d3370(Ptr<_>, u32) -> Ptr<_>
-    ))
+    Diff::new(entry!(0x006d_3370, engine_typed::pathing::pathfind_cover_objects::combat_cover_location_scalar_deleting_dtor(Ptr<_>, u32) -> Ptr<_>))
     .common()
     .plain(0x006d_3370)
     .inputs(&inputs1(&[Input::Of(&[0, 1, 2, 3, u32::MAX])]))
@@ -31536,24 +31521,26 @@ fn combat_cover_location_delete_3370() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn combat_cover_location_dtor_33a0() {
-    Diff::new(entry!(0x006d_33a0, pathfind_cover::fn_006d33a0(Ptr<_>)))
-        .common()
-        .plain(0x006d_33a0)
-        .inputs(&[Input::Word])
-        .setup(|e, case| {
-            stand_ins(e);
-            e.register_double(RESET_VTABLE, |e, a| {
-                log(e, RESET_VTABLE, a[0]);
-                ret(0)
-            });
-            let this = e.mem.alloc(0x78);
-            e.mem.set_u32(this + 0x14, case.word(0));
-            vec![this]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x006d_33a0,
+        engine_typed::pathing::pathfind_cover::combat_cover_location_destruct(Ptr<_>)
+    ))
+    .common()
+    .plain(0x006d_33a0)
+    .inputs(&[Input::Word])
+    .setup(|e, case| {
+        stand_ins(e);
+        e.register_double(RESET_VTABLE, |e, a| {
+            log(e, RESET_VTABLE, a[0]);
+            ret(0)
+        });
+        let this = e.mem.alloc(0x78);
+        e.mem.set_u32(this + 0x14, case.word(0));
+        vec![this]
+    })
+    .run()
+    .assert_same();
 }
 
 /// `fn_006d34d0`: the cases reach the resolve failure (bit 0 clear), the no-mesh-and-triangle
@@ -31595,12 +31582,11 @@ fn cover_path_point_34d0() {
 /// (bit 3) and the land-height store (bit 2); with bits 0 and 1 set `fn_006d34d0` answers the
 /// point and nothing else runs.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn cover_random_point_33c0() {
     for base in BY_THREAD {
         Diff::new(entry!(
             0x006d_33c0,
-            pathfind_cover::fn_006d33c0(Ptr<_>, Ptr<_>)
+            engine_typed::pathing::pathfind_solvers_c::random_point_near_origin(Ptr, Ptr)
         ))
         .family(&engine_typed::extra_data::EXTRA_DATA)
         .common()
@@ -31642,11 +31628,10 @@ fn cover_random_point_33c0() {
 // ---------------------------------------------------------------------------
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn safe_line_origin_assign() {
     Diff::new(entry!(
         0x006d_3ac0,
-        pathfind_points::fn_006d3ac0(Ptr<_>, Ptr<_>)
+        engine_typed::pathing::pathfind_array_entries::set_origin(Ptr, Ptr)
     ))
     .common()
     .plain(0x006d_3ac0)
@@ -31670,11 +31655,10 @@ fn safe_line_origin_assign() {
 // ---------------------------------------------------------------------------
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn safe_line_actor_radius() {
     Diff::new(entry!(
         0x006d_3ae0,
-        pathfind_points::fn_006d3ae0(Ptr<_>, f32)
+        engine_typed::pathing::pathfind_request_fields::set_actor_radius(Ptr<_>, f32)
     ))
     .common()
     .plain(0x006d_3ae0)
@@ -31689,11 +31673,10 @@ fn safe_line_actor_radius() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn safe_line_target_radius() {
     Diff::new(entry!(
         0x006d_3b00,
-        pathfind_points::fn_006d3b00(Ptr<_>, f32)
+        engine_typed::pathing::pathfind_request_fields::set_target_radius(Ptr<_>, f32)
     ))
     .common()
     .plain(0x006d_3b00)
@@ -31712,19 +31695,21 @@ fn safe_line_target_radius() {
 // ---------------------------------------------------------------------------
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn safe_line_destruct() {
-    Diff::new(entry!(0x006d_3b20, pathfind_points::fn_006d3b20(Ptr<_>)))
-        .common()
-        .plain(0x006d_3b20)
-        .inputs(&[Input::Word])
-        .setup(|e, _case| {
-            stand_ins(e);
-            // 006dad70 is translated, not native: stand it in and log the argument.
-            vec![e.mem.alloc(0xb0)]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x006d_3b20,
+        engine_typed::pathing::pathfind_solvers_a::safe_straight_line_destruct(Ptr<_>)
+    ))
+    .common()
+    .plain(0x006d_3b20)
+    .inputs(&[Input::Word])
+    .setup(|e, _case| {
+        stand_ins(e);
+        // 006dad70 is translated, not native: stand it in and log the argument.
+        vec![e.mem.alloc(0xb0)]
+    })
+    .run()
+    .assert_same();
 }
 
 // ---------------------------------------------------------------------------
@@ -31732,11 +31717,10 @@ fn safe_line_destruct() {
 // ---------------------------------------------------------------------------
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn search_point_copy_out() {
     Diff::new(entry!(
         0x006d_3ff0,
-        pathfind_points::fn_006d3ff0(Ptr<_>, Ptr<_>)
+        engine_typed::pathing::pathfind_request_fields::copy_search_point(Ptr, Ptr)
     ))
     .common()
     .plain(0x006d_3ff0)
@@ -31760,12 +31744,8 @@ fn search_point_copy_out() {
 // ---------------------------------------------------------------------------
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn height_band_compare() {
-    Diff::new(entry!(
-        0x006d_4020,
-        pathfind_points::fn_006d4020(Ptr<_>, Ptr<_>) -> i32
-    ))
+    Diff::new(entry!(0x006d_4020, engine_typed::pathing::pathfind_array_entries::compare_path_points(Ptr, Ptr) -> i32))
     .common()
     .plain(0x006d_4020)
     // Two swept floats: the distance at +0x18 and the height at +0x1c of each candidate.
@@ -31794,12 +31774,8 @@ fn height_band_compare() {
 // ---------------------------------------------------------------------------
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn candidate_path_point_construct() {
-    Diff::new(entry!(
-        0x006d_4550,
-        pathfind_points::fn_006d4550(Ptr<_>) -> Ptr<_>
-    ))
+    Diff::new(entry!(0x006d_4550, engine_typed::pathing::pathfind_solvers_a::path_point_construct(Ptr) -> Ptr))
     .common()
     .plain(0x006d_4550)
     .inputs(&[Input::Word])
@@ -32110,12 +32086,8 @@ fn paths_stand_ins(e: &mut Engine) {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn pathfind_paths_triangle_record_assign() {
-    Diff::new(entry!(
-        0x006d_4ce0,
-        pathfind_paths::fn_006d4ce0(Ptr<_>, Ptr<_>) -> Ptr<_>
-    ))
+    Diff::new(entry!(0x006d_4ce0, engine_typed::pathing::pathfind_cover_objects::assign_triangle_record(Ptr, Ptr) -> Ptr))
     .common()
     .plain(0x006d_4ce0)
     .inputs(&[Input::Word, Input::Word])
@@ -32136,7 +32108,6 @@ fn pathfind_paths_triangle_record_assign() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn pathfind_paths_build_teleport_door_path() {
     // Cases reach both outcomes of `TeleportDoorSearch::BuildNodePath`: the positions are
     // copied to the path's start and end only when it found a path.
@@ -32192,7 +32163,6 @@ fn pathfind_paths_build_teleport_door_path() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn pathfind_paths_compute_teleport_door_path_length() {
     // Drives `pathing_build_teleport_door_path` (0x006d4d20, a batch address: its translation
     // runs until the parent registers it) through the same stand-ins. Cases reach the found
@@ -32301,11 +32271,15 @@ fn pathfind_paths_build_low_path() {
 // translation, which needs the 0x005e0540 stand-in above.
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn pathfind_paths_solver_method_5340() {
     Diff::new(entry!(
         0x006d_5340,
-        pathfind_paths::fn_006d5340(Ptr<_>, Ptr<_>, u32, u32) -> u32
+        engine_typed::pathing::pathfind_solvers_a::solve_base_with_arguments(
+            Ptr<_>,
+            Ptr,
+            u32,
+            u32,
+        ) -> u32
     ))
     .common()
     .plain(0x006d_5340)
@@ -32326,11 +32300,10 @@ fn pathfind_paths_solver_method_5340() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn pathfind_paths_solver_method_53b0() {
     Diff::new(entry!(
         0x006d_53b0,
-        pathfind_paths::fn_006d53b0(Ptr<_>, Ptr<_>) -> u32
+        engine_typed::pathing::pathfind_solvers_a::solve_base_no_arguments(Ptr<_>, Ptr) -> u32
     ))
     .common()
     .plain(0x006d_53b0)
@@ -32346,12 +32319,8 @@ fn pathfind_paths_solver_method_53b0() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn pathfind_paths_solver_method_5420() {
-    Diff::new(entry!(
-        0x006d_5420,
-        pathfind_paths::fn_006d5420(Ptr<_>, Ptr<_>, u32) -> u32
-    ))
+    Diff::new(entry!(0x006d_5420, engine_typed::pathing::pathfind_solvers_c::base_solver_run_with_word(Ptr, Ptr, u32) -> u32))
     .common()
     .plain(0x006d_5420)
     .family(&EXTRA_DATA)
@@ -32366,11 +32335,10 @@ fn pathfind_paths_solver_method_5420() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn pathfind_paths_store_point_61b0() {
     Diff::new(entry!(
         0x006d_61b0,
-        pathfind_paths::fn_006d61b0(Ptr<_>, Ptr<_>)
+        engine_typed::pathing::pathfind_request_fields::store_point(Ptr, Ptr)
     ))
     .common()
     .plain(0x006d_61b0)
@@ -32385,11 +32353,10 @@ fn pathfind_paths_store_point_61b0() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn pathfind_paths_avoid_node_assign_61e0() {
     Diff::new(entry!(
         0x006d_61e0,
-        pathfind_paths::fn_006d61e0(Ptr<_>, u32)
+        engine_typed::pathing::pathfind_cover_objects::set_avoid_node_array(Ptr, u32)
     ))
     .common()
     .plain(0x006d_61e0)
@@ -32490,7 +32457,6 @@ fn pathfind_paths_navmesh_path_5490() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn pathfind_paths_compute_low_path_distance() {
     // Like the teleport-door length test: drives `pathing_build_low_path` (batch 0x006d4f70)
     // through the low-path stand-ins; found stores the path length (a case float), not found
@@ -32533,14 +32499,10 @@ fn pathfind_paths_compute_low_path_distance() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn pathfind_paths_62c0() {
     // The wrapper passes two null pointers, so it reaches only the no-length, local-path form of
     // `fn_006d5490` (batch 0x006d5490, run through its translation until registered).
-    Diff::new(entry!(
-        0x006d_62c0,
-        pathfind_paths::fn_006d62c0(Ptr<_>, Ptr<_>, Ptr<_>) -> bool
-    ))
+    Diff::new(entry!(0x006d_62c0, engine_typed::pathing::pathfind_request_fields::compute_path(Ptr, Ptr, Ptr) -> bool))
     .common()
     .plain(0x006d_62c0)
     .inputs(&inputs1(&[
@@ -32731,11 +32693,10 @@ fn cover_request_case(e: &mut Engine, case: &Case) -> u32 {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn query_threat() {
     Diff::new(entry!(
         0x006d_6d60,
-        pathfind_query::fn_006d6d60(Ptr<_>, Ptr<_>) -> Ptr<_>
+        engine_typed::pathing::pathfind_request_fields::copy_threat(Ptr<_>, Ptr) -> Ptr
     ))
     .common()
     .plain(0x006d_6d60)
@@ -32749,11 +32710,10 @@ fn query_threat() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn query_actor_crouch_height() {
     Diff::new(entry!(
         0x006d_6d90,
-        pathfind_query::fn_006d6d90(Ptr<_>) -> f32
+        engine_typed::pathing::pathfind_request_fields::crouch_height(Ptr<_>) -> f32
     ))
     .common()
     .plain(0x006d_6d90)
@@ -32767,12 +32727,11 @@ fn query_actor_crouch_height() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn query_flag_bytes() {
     // The five byte accessors (+0xCC to +0xD1), one comparison each.
     Diff::new(entry!(
         0x006d_6db0,
-        pathfind_query::fn_006d6db0(Ptr<_>) -> u8
+        engine_typed::pathing::pathfind_request_fields::can_crouch(Ptr<_>) -> u8
     ))
     .common()
     .plain(0x006d_6db0)
@@ -32785,7 +32744,7 @@ fn query_flag_bytes() {
     .assert_same();
     Diff::new(entry!(
         0x006d_6dd0,
-        pathfind_query::fn_006d6dd0(Ptr<_>) -> u8
+        engine_typed::pathing::pathfind_los_fields::find_both_sides(Ptr<_>) -> u8
     ))
     .common()
     .plain(0x006d_6dd0)
@@ -32798,7 +32757,7 @@ fn query_flag_bytes() {
     .assert_same();
     Diff::new(entry!(
         0x006d_6df0,
-        pathfind_query::fn_006d6df0(Ptr<_>) -> u8
+        engine_typed::pathing::pathfind_los_fields::find_behind_target(Ptr<_>) -> u8
     ))
     .common()
     .plain(0x006d_6df0)
@@ -32811,7 +32770,7 @@ fn query_flag_bytes() {
     .assert_same();
     Diff::new(entry!(
         0x006d_6e10,
-        pathfind_query::fn_006d6e10(Ptr<_>) -> u8
+        engine_typed::pathing::pathfind_los_fields::sort_farthest_first(Ptr<_>) -> u8
     ))
     .common()
     .plain(0x006d_6e10)
@@ -32824,7 +32783,7 @@ fn query_flag_bytes() {
     .assert_same();
     Diff::new(entry!(
         0x006d_6e30,
-        pathfind_query::fn_006d6e30(Ptr<_>) -> u8
+        engine_typed::pathing::pathfind_los_fields::hide_cover(Ptr<_>) -> u8
     ))
     .common()
     .plain(0x006d_6e30)
@@ -32838,11 +32797,15 @@ fn query_flag_bytes() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn query_cover_location_new() {
     Diff::new(entry!(
         0x006d_6e50,
-        pathfind_query::fn_006d6e50(Ptr<_>, u32, u32, u16) -> Ptr<_>
+        engine_typed::pathing::pathfind_cover_objects::cover_location_new_at(
+            Ptr<_>,
+            u32,
+            u32,
+            u16,
+        ) -> Ptr<_>
     ))
     .common()
     .plain(0x006d_6e50)
@@ -32862,11 +32825,10 @@ fn query_cover_location_new() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn query_cover_location_points() {
     Diff::new(entry!(
         0x006d_6ee0,
-        pathfind_query::fn_006d6ee0(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>)
+        engine_typed::pathing::pathfind_cover::set_cover_points(Ptr<_>, Ptr, Ptr, Ptr)
     ))
     .common()
     .plain(0x006d_6ee0)
@@ -33001,7 +32963,6 @@ fn query_location(e: &mut Engine, case: &Case, i: usize, info: u32, has_info: bo
 /// triangle, and the walk with no target, with the target mesh and triangle the walk ended in,
 /// and with one it did not.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn check_line_of_sight_query() {
     Diff::new(entry!(
         0x006d_7350,
@@ -33042,7 +33003,6 @@ fn check_line_of_sight_query() {
 }
 
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn check_line_of_sight_ov2() {
     Diff::new(entry!(
         0x006d_7490,
@@ -36455,7 +36415,7 @@ fn pb26_build_nav_mesh_info_path_in_space() {
 fn pb26_build_detailed_path() {
     Diff::new(entry!(
         0x006c_a0e0,
-        builder_segments::build_detailed_path(Ptr<_>, u32, i32) -> bool
+        engine_typed::pathing::pathbuilder_rest::fn_006ca0e0(Ptr<_>, u32, i32) -> bool
     ))
     .common()
     // As `plain(0x006c_a0e0)` without its `006a1920` entry: the translation reaches the array
@@ -36481,7 +36441,7 @@ fn pb26_build_detailed_path() {
 fn pb26_split_segments() {
     Diff::new(entry!(
         0x006c_a500,
-        builder_segments::split_segments(Ptr<_>, u32) -> bool
+        engine_typed::pathing::pathbuilder_rest::fn_006ca500(Ptr<_>, u32) -> bool
     ))
     .common()
     // As `plain(0x006c_a500)` without its `006e8f40` entry: the translation reaches the
@@ -36505,7 +36465,7 @@ fn pb26_split_segments() {
 fn pb26_build_segments() {
     Diff::new(entry!(
         0x006c_a850,
-        builder_segments::build_segments(Ptr<_>, u32) -> bool
+        engine_typed::pathing::pathbuilder_rest::fn_006ca850(Ptr<_>, u32) -> bool
     ))
     .common()
     // As `plain(0x006c_a850)` without its `006a1920` entry: the translation reaches the array
@@ -36531,7 +36491,7 @@ fn pb26_build_segments() {
 fn pb26_segment_start_location() {
     Diff::new(entry!(
         0x006c_aa40,
-        builder_segments::segment_start_location(Ptr<_>, i32, u32, u32) -> i32
+        engine_typed::pathing::pathbuilder_rest::fn_006caa40(Ptr<_>, i32, u32, u32) -> i32
     ))
     .common()
     .plain(0x006c_aa40)
@@ -36575,7 +36535,7 @@ fn pb26_node_has_flag_2() {
 fn pb26_segment_end_location() {
     Diff::new(entry!(
         0x006c_ac90,
-        builder_segments::segment_end_location(Ptr<_>, i32, u32, u32) -> i32
+        engine_typed::pathing::pathbuilder_rest::fn_006cac90(Ptr<_>, i32, u32, u32) -> i32
     ))
     .common()
     .plain(0x006c_ac90)
@@ -36732,7 +36692,7 @@ fn pb26_edge_copy() {
 fn pb26_build_segment() {
     Diff::new(entry!(
         0x006c_b950,
-        builder_path::build_segment(Ptr<_>, u32, u32) -> bool
+        engine_typed::pathing::pathbuilder_rest::fn_006cb950(Ptr<_>, u32, u32) -> bool
     ))
     .common()
     .plain(0x006c_b950)
@@ -36795,7 +36755,7 @@ fn pb26_set_door_flag() {
 fn pb26_build_navmesh_part() {
     Diff::new(entry!(
         0x006c_c5e0,
-        builder_path::build_navmesh_part(Ptr<_>, u32, u32, u32, u32) -> i32
+        engine_typed::pathing::pathbuilder_rest::fn_006cc5e0(Ptr<_>, u32, u32, u32, u32) -> i32
     ))
     .common()
     .plain(0x006c_c5e0)
@@ -37052,7 +37012,7 @@ fn pb26_closest_triangle_point() {
 fn pb26_entry_location() {
     Diff::new(entry!(
         0x006c_de50,
-        builder_detail::entry_location(Ptr<_>, u32, u32, u32) -> bool
+        engine_typed::pathing::pathbuilder_rest::fn_006cde50(Ptr<_>, u32, u32, u32) -> bool
     ))
     .common()
     .plain(0x006c_de50)
@@ -37073,7 +37033,7 @@ fn pb26_entry_location() {
 fn pb26_exit_location() {
     Diff::new(entry!(
         0x006c_e2d0,
-        builder_detail::exit_location(Ptr<_>, u32, u32, u32) -> bool
+        engine_typed::pathing::pathbuilder_rest::fn_006ce2d0(Ptr<_>, u32, u32, u32) -> bool
     ))
     .common()
     .plain(0x006c_e2d0)
@@ -40002,9 +39962,8 @@ fn holder_list(e: &mut Engine, mesh: u32) -> u32 {
 
 /// Whether the first words of two holders differ.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn holder_differs() {
-    Diff::new(entry!(0x006d_7a20, pathfind::holder_differs(Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x006d_7a20, engine_typed::pathing::pathfind_cover_objects::holder_differs(Ptr, Ptr) -> bool))
         .common()
         .plain(0x006d_7a20)
         .inputs(&[Input::Word, Input::Word])
@@ -40022,28 +39981,30 @@ fn holder_differs() {
 
 /// The score byte of a LOS map triangle, and its store.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn los_triangle_score() {
-    Diff::new(entry!(0x006d_7ee0, pathfind::los_triangle_score(Ptr, u32) -> u8))
-        .common()
-        .plain(0x006d_7ee0)
-        .inputs(&[Input::Of(&[0, 1, 2, 0x40, 0x100])])
-        .setup(|e, case| {
-            stand_ins(e);
-            let scores = e.mem.alloc(0x110);
-            for i in 0..0x110 {
-                e.mem.set_u8(scores + i, 0x7f);
-            }
-            e.mem.set_u8(scores + 3, 0xfe);
-            e.mem.set_u8(scores + 0x42, 5);
-            let m = batch24b_los_map(e, scores, 0);
-            vec![m, case.word(0)]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x006d_7ee0,
+        engine_typed::pathing::pathfind_los_fields::triangle_score(Ptr<_>, u32) -> u8
+    ))
+    .common()
+    .plain(0x006d_7ee0)
+    .inputs(&[Input::Of(&[0, 1, 2, 0x40, 0x100])])
+    .setup(|e, case| {
+        stand_ins(e);
+        let scores = e.mem.alloc(0x110);
+        for i in 0..0x110 {
+            e.mem.set_u8(scores + i, 0x7f);
+        }
+        e.mem.set_u8(scores + 3, 0xfe);
+        e.mem.set_u8(scores + 0x42, 5);
+        let m = batch24b_los_map(e, scores, 0);
+        vec![m, case.word(0)]
+    })
+    .run()
+    .assert_same();
     Diff::new(entry!(
         0x006d_8970,
-        pathfind::set_los_triangle_score(Ptr, u32, u8)
+        engine_typed::pathing::pathfind_los_fields::set_triangle_score(Ptr<_>, u32, u8)
     ))
     .common()
     .plain(0x006d_8970)
@@ -40060,63 +40021,69 @@ fn los_triangle_score() {
 
 /// Whether the LOS grid map's radius is above zero.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn los_grid_radius_positive() {
     for base in BY_THREAD {
-        Diff::new(entry!(0x006d_7f00, pathfind::los_grid_radius_positive(Ptr) -> bool))
-            .common()
-            .by(base)
-            .plain(0x006d_7f00)
-            .inputs(&[Input::F32])
-            .max_cases(64)
-            .float_sweep(FLOAT_SWEEP)
-            .setup(|e, case| {
-                stand_ins(e);
-                let this = e.mem.alloc(0x50);
-                e.mem.set_u32(this + 0x44, bits(case, 0));
-                vec![this]
-            })
-            .run()
-            .assert_same();
+        Diff::new(entry!(
+            0x006d_7f00,
+            engine_typed::pathing::pathfind_los_fields::radius_above_zero(Ptr<_>) -> bool
+        ))
+        .common()
+        .by(base)
+        .plain(0x006d_7f00)
+        .inputs(&[Input::F32])
+        .max_cases(64)
+        .float_sweep(FLOAT_SWEEP)
+        .setup(|e, case| {
+            stand_ins(e);
+            let this = e.mem.alloc(0x50);
+            e.mem.set_u32(this + 0x44, bits(case, 0));
+            vec![this]
+        })
+        .run()
+        .assert_same();
     }
 }
 
 /// The LOS map's navmesh count and slot address.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn los_navmeshes() {
-    Diff::new(entry!(0x006d_8990, pathfind::los_navmesh_count(Ptr) -> u32))
-        .common()
-        .plain(0x006d_8990)
-        .inputs(&[Input::Of(&[0, 1, 2, 5])])
-        .setup(|e, case| {
-            stand_ins(e);
-            let arr = array(e, 0x9000, case.word(0), 8);
-            let m = batch24b_los_map(e, 0, arr);
-            vec![m]
-        })
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x006d_89b0, pathfind::los_navmesh_slot(Ptr, u32) -> u32))
-        .common()
-        .plain(0x006d_89b0)
-        .inputs(&[Input::Of(&[0, 1, 2, 5])])
-        .setup(|e, case| {
-            stand_ins(e);
-            e.map(0x9000, 0x1000);
-            let arr = array(e, 0x9000, 3, 8);
-            let m = batch24b_los_map(e, 0, arr);
-            vec![m, case.word(0)]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x006d_8990,
+        engine_typed::pathing::pathfind_los_fields::navmesh_count(Ptr<_>) -> u32
+    ))
+    .common()
+    .plain(0x006d_8990)
+    .inputs(&[Input::Of(&[0, 1, 2, 5])])
+    .setup(|e, case| {
+        stand_ins(e);
+        let arr = array(e, 0x9000, case.word(0), 8);
+        let m = batch24b_los_map(e, 0, arr);
+        vec![m]
+    })
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x006d_89b0,
+        engine_typed::pathing::pathfind_misc::navmesh_slot(Ptr<_>, u32) -> Ptr
+    ))
+    .common()
+    .plain(0x006d_89b0)
+    .inputs(&[Input::Of(&[0, 1, 2, 5])])
+    .setup(|e, case| {
+        stand_ins(e);
+        e.map(0x9000, 0x1000);
+        let arr = array(e, 0x9000, 3, 8);
+        let m = batch24b_los_map(e, 0, arr);
+        vec![m, case.word(0)]
+    })
+    .run()
+    .assert_same();
 }
 
 /// An 8-byte score entry: the index word and the score byte.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn score_entry() {
-    Diff::new(entry!(0x006d_89d0, pathfind::score_entry(Ptr, u32, u8) -> Ptr))
+    Diff::new(entry!(0x006d_89d0, engine_typed::pathing::pathfind_misc::fill_score_entry(Ptr, u32, u8) -> Ptr))
         .common()
         .plain(0x006d_89d0)
         .inputs(&[Input::Word, Input::Word])
@@ -40130,12 +40097,8 @@ fn score_entry() {
 
 /// How many of a triangle's three edges have a neighbour.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn edge_neighbour_count() {
-    Diff::new(entry!(
-        0x006d_8910,
-        pathfind::edge_neighbour_count(Ptr<_>, u16) -> u8
-    ))
+    Diff::new(entry!(0x006d_8910, engine_typed::pathing::pathfind_cover_objects::open_edge_count(Ptr, u16) -> u8))
     .common()
     .plain(0x006d_8910)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -40149,12 +40112,16 @@ fn edge_neighbour_count() {
 
 /// Whether two boxes overlap, axis by axis (NaN counts as passing).
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn boxes_overlap() {
     for base in BY_THREAD {
         Diff::new(entry!(
             0x006d_93d0,
-            pathfind::boxes_overlap(Ptr, Ptr, Ptr, Ptr) -> bool
+            engine_typed::pathing::pathfind_misc::boxes_overlap(
+                Ptr<_>,
+                Ptr<_>,
+                Ptr<_>,
+                Ptr<_>,
+            ) -> bool
         ))
         .common()
         .by(base)
@@ -40497,20 +40464,14 @@ fn collect_navmeshes() {
         .run()
         .assert_same();
     }
-    Diff::new(entry!(
-        0x006d_8a00,
-        pathfind::nearby_navmeshes(Ptr, f32, Ptr) -> bool
-    ))
+    Diff::new(entry!(0x006d_8a00, engine_typed::pathing::pathfind_misc::collect_navmeshes(Ptr, f32, Ptr) -> bool))
     .common()
     .plain(0x006d_8a00)
     .inputs(&[Input::Of(&[0, 1]), Input::F32])
     .setup(batch24b_collect_setup)
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x006d_8a20,
-        pathfind::single_navmesh(Ptr, f32, Ptr) -> bool
-    ))
+    Diff::new(entry!(0x006d_8a20, engine_typed::pathing::pathfind_misc::collect_own_navmesh(Ptr, f32, Ptr) -> bool))
     .common()
     .plain(0x006d_8a20)
     .inputs(&[Input::Of(&[0, 1]), Input::F32])
@@ -40521,12 +40482,8 @@ fn collect_navmeshes() {
 
 /// `Pathing::GetNavmeshNormalForLocation`: the world location's triangle normal.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn navmesh_normal_for_location() {
-    Diff::new(entry!(
-        0x006d_9100,
-        pathfind::navmesh_normal_for_location(Ptr, Ptr) -> bool
-    ))
+    Diff::new(entry!(0x006d_9100, engine_typed::pathing::pathfind_solvers_b::get_navmesh_normal_for_location(Ptr, Ptr) -> bool))
     .common()
     .plain(0x006d_9100)
     .inputs(&[Input::Of(&[0, 1])])
@@ -40541,9 +40498,8 @@ fn navmesh_normal_for_location() {
 
 /// Every navmesh of the loaded cells: the TES interior cell or the exterior cells.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn loaded_cells_navmeshes() {
-    Diff::new(entry!(0x006d_91d0, pathfind::loaded_cells_navmeshes(Ptr) -> bool))
+    Diff::new(entry!(0x006d_91d0, engine_typed::pathing::pathfind_solvers_c::fill_navmesh_list(Ptr) -> bool))
         .common()
         .plain(0x006d_91d0)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -40587,13 +40543,9 @@ fn loaded_cells_navmeshes() {
 
 /// The form-designated cell's query forward.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn form_cell_query() {
     for base in BY_THREAD {
-        Diff::new(entry!(
-            0x006d_9350,
-            pathfind::form_cell_query(Ptr, u32, f32, Ptr) -> u32
-        ))
+        Diff::new(entry!(0x006d_9350, engine_typed::pathing::pathfind_solvers_b::query_cell_form(Ptr, u32, f32, Ptr) -> u32))
         .common()
         .by(base)
         .plain(0x006d_9350)
@@ -40691,7 +40643,6 @@ fn no_open_edge_near() {
 /// `Pathing::GetNavMeshZForLocation_ov2`: the navmesh height under the world location (the height
 /// stand-ins answer), or the location's own height when unresolved.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn navmesh_z_for_location() {
     for base in BY_THREAD {
         Diff::new(entry!(
@@ -40928,34 +40879,36 @@ fn profile_pathing() {
 
 /// The cover request's point setter, the base destructor forward and the avoid-node array assign.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn request_helpers() {
-    Diff::new(entry!(0x006d_ad40, pathfind::set_request_point(Ptr, Ptr)))
-        .common()
-        .plain(0x006d_ad40)
-        .inputs(&inputs(&[&P3]))
-        .setup(|e, case| {
-            stand_ins(e);
-            batch24b_globals(e);
-            let this = e.mem.alloc(0xec);
-            vec![this, case_point(e, case, 0)]
-        })
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x006d_ad70, pathfind::request_base_dtor(Ptr)))
-        .common()
-        .plain(0x006d_ad70)
-        .inputs(&[Input::Word])
-        .setup(|e, _| {
-            stand_ins(e);
-            vec![e.mem.alloc(0xb8)]
-        })
-        .run()
-        .assert_same();
     Diff::new(entry!(
-        0x006d_adb0,
-        pathfind::avoid_array_assign(Ptr, u32) -> Ptr
+        0x006d_ad40,
+        engine_typed::pathing::pathfind_misc::copy_point_to_b0(Ptr, Ptr<_>)
     ))
+    .common()
+    .plain(0x006d_ad40)
+    .inputs(&inputs(&[&P3]))
+    .setup(|e, case| {
+        stand_ins(e);
+        batch24b_globals(e);
+        let this = e.mem.alloc(0xec);
+        vec![this, case_point(e, case, 0)]
+    })
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x006d_ad70,
+        engine_typed::pathing::pathfind_solvers_a::request_base_destruct(Ptr)
+    ))
+    .common()
+    .plain(0x006d_ad70)
+    .inputs(&[Input::Word])
+    .setup(|e, _| {
+        stand_ins(e);
+        vec![e.mem.alloc(0xb8)]
+    })
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x006d_adb0, engine_typed::pathing::pathfind_cover_objects::avoid_node_array_assign(Ptr, u32) -> Ptr))
     .common()
     .plain(0x006d_adb0)
     .inputs(&[Input::Of(&[0, 0x5000]), Input::Of(&[0, 0x6000])])
@@ -41028,65 +40981,73 @@ fn batch24b_data(e: &mut Engine, page: u32, tag: u32) {
 /// `BSSimpleArray::Add` for 0x10-byte entries: the slot from `006f31f0`, the entry constructed and
 /// the four words copied.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn door_array_add() {
-    Diff::new(entry!(0x006d_ae00, pathfind::door_array_add(Ptr, Ptr) -> u32))
-        .common()
-        .plain(0x006d_ae00)
-        .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 4]), Input::Of(&[0, 2])])
-        .setup(|e, case| {
-            stand_ins(e);
-            batch24b_array_stubs(e, case);
-            batch24b_data(e, 0x2000, 0x2020_0000);
-            let a = array(
-                e,
-                u32::from(case.word(1) > 0) * 0x2000,
-                case.word(2),
-                case.word(1),
-            );
-            let item = e.mem.alloc(0x10);
-            for i in 0..4u32 {
-                e.mem.set_u32(item + 4 * i, 0x1e00_0000 + i);
-            }
-            vec![a, item]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x006d_ae00,
+        engine_typed::pathing::pathfind_cover_arrays::add_entry_16(Ptr<_>, Ptr) -> u32
+    ))
+    .common()
+    .plain(0x006d_ae00)
+    .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 4]), Input::Of(&[0, 2])])
+    .setup(|e, case| {
+        stand_ins(e);
+        batch24b_array_stubs(e, case);
+        batch24b_data(e, 0x2000, 0x2020_0000);
+        let a = array(
+            e,
+            u32::from(case.word(1) > 0) * 0x2000,
+            case.word(2),
+            case.word(1),
+        );
+        let item = e.mem.alloc(0x10);
+        for i in 0..4u32 {
+            e.mem.set_u32(item + 4 * i, 0x1e00_0000 + i);
+        }
+        vec![a, item]
+    })
+    .run()
+    .assert_same();
 }
 
 /// The cover location array's constructor, destructor and initialization.
 #[test]
 fn cover_array_lifecycle() {
-    Diff::new(entry!(0x006d_ae60, pathfind::cover_array_new(Ptr) -> Ptr))
-        .common()
-        .plain(0x006d_ae60)
-        .inputs(&[Input::Word])
-        .setup(|e, case| {
-            stand_ins(e);
-            batch24b_globals(e);
-            batch24b_array_stubs(e, case);
-            vec![e.mem.alloc(0x20)]
-        })
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x006d_ae90, pathfind::cover_array_clear(Ptr)))
-        .common()
-        .plain(0x006d_ae90)
-        .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 3]), Input::Of(&[0, 8])])
-        .setup(|e, case| {
-            stand_ins(e);
-            batch24b_globals(e);
-            batch24b_array_stubs(e, case);
-            batch24b_data(e, 0x2000, 0x5454_0000);
-            vec![array(
-                e,
-                u32::from(case.word(0) == 1) * 0x2000,
-                case.word(1),
-                case.word(2),
-            )]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x006d_ae60,
+        engine_typed::pathing::pathfind_cover_arrays::cover_location_array_ctor(Ptr<_>) -> Ptr<_>
+    ))
+    .common()
+    .plain(0x006d_ae60)
+    .inputs(&[Input::Word])
+    .setup(|e, case| {
+        stand_ins(e);
+        batch24b_globals(e);
+        batch24b_array_stubs(e, case);
+        vec![e.mem.alloc(0x20)]
+    })
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x006d_ae90,
+        engine_typed::pathing::pathfind_cover_arrays::cover_location_array_dtor(Ptr<_>)
+    ))
+    .common()
+    .plain(0x006d_ae90)
+    .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 3]), Input::Of(&[0, 8])])
+    .setup(|e, case| {
+        stand_ins(e);
+        batch24b_globals(e);
+        batch24b_array_stubs(e, case);
+        batch24b_data(e, 0x2000, 0x5454_0000);
+        vec![array(
+            e,
+            u32::from(case.word(0) == 1) * 0x2000,
+            case.word(1),
+            case.word(2),
+        )]
+    })
+    .run()
+    .assert_same();
     Diff::new(entry!(
         0x006d_c070,
         pathfind::cover_array_init(Ptr, u32, u32)
@@ -41109,34 +41070,40 @@ fn cover_array_lifecycle() {
 /// The cover location array's reserve and its insertion at the end, in the middle, full and not.
 #[test]
 fn cover_array_reserve_insert() {
-    Diff::new(entry!(0x006d_aeb0, pathfind::cover_array_reserve(Ptr, u32)))
-        .common()
-        .plain(0x006d_aeb0)
-        .inputs(&[
-            Input::Of(&[0, 1]),
-            Input::Of(&[0, 2, 3, 4, 8]),
-            Input::Of(&[0, 3]),
-            Input::Of(&[0, 8]),
-        ])
-        .setup(|e, case| {
-            stand_ins(e);
-            batch24b_globals(e);
-            batch24b_array_stubs(e, case);
-            batch24b_data(e, 0x2000, 0x5454_0000);
-            // An array with entries always has a buffer (a null one with a size would fault
-            // in the exe's element destructor), so the data page is used whenever size is
-            // not 0, and the empty-buffer cases keep size 0.
-            let a = array(
-                e,
-                u32::from(case.word(0) == 1 || case.word(2) != 0) * 0x2000,
-                case.word(2),
-                case.word(3),
-            );
-            e.mem.set_u32(a, 0x0106_cbec);
-            vec![a, case.word(1)]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x006d_aeb0,
+        engine_typed::pathing::pathfind_cover_arrays::cover_location_array_set_reserved_size(
+            Ptr<_>,
+            u32,
+        )
+    ))
+    .common()
+    .plain(0x006d_aeb0)
+    .inputs(&[
+        Input::Of(&[0, 1]),
+        Input::Of(&[0, 2, 3, 4, 8]),
+        Input::Of(&[0, 3]),
+        Input::Of(&[0, 8]),
+    ])
+    .setup(|e, case| {
+        stand_ins(e);
+        batch24b_globals(e);
+        batch24b_array_stubs(e, case);
+        batch24b_data(e, 0x2000, 0x5454_0000);
+        // An array with entries always has a buffer (a null one with a size would fault
+        // in the exe's element destructor), so the data page is used whenever size is
+        // not 0, and the empty-buffer cases keep size 0.
+        let a = array(
+            e,
+            u32::from(case.word(0) == 1 || case.word(2) != 0) * 0x2000,
+            case.word(2),
+            case.word(3),
+        );
+        e.mem.set_u32(a, 0x0106_cbec);
+        vec![a, case.word(1)]
+    })
+    .run()
+    .assert_same();
     Diff::new(entry!(
         0x006d_af20,
         pathfind::cover_array_insert(Ptr, u32, Ptr)
@@ -41167,11 +41134,13 @@ fn cover_array_reserve_insert() {
 
 /// The cover location array's allocate and reallocate (0x54-byte entries).
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn cover_array_allocate() {
     Diff::new(entry!(
         0x006d_b060,
-        pathfind::cover_array_allocate(Ptr, u32) -> Ptr
+        engine_typed::pathing::pathfind_cover_arrays::cover_location_array_allocate(
+            Ptr<_>,
+            u32,
+        ) -> Ptr
     ))
     .common()
     .plain(0x006d_b060)
@@ -41185,7 +41154,12 @@ fn cover_array_allocate() {
     .assert_same();
     Diff::new(entry!(
         0x006d_b0b0,
-        pathfind::cover_array_reallocate(Ptr, Ptr, u32) -> u32
+        engine_typed::pathing::pathfind_cover_arrays::cover_location_array_reallocate(
+            Ptr<_>,
+            Ptr,
+            u32,
+        )
+            -> u32
     ))
     .common()
     .plain(0x006d_b0b0)
@@ -41209,29 +41183,32 @@ fn cover_array_allocate() {
 /// The path array's reserve and remove (0x14-byte entries, the dispatch family's clear).
 #[test]
 fn path_array_reserve_remove() {
-    Diff::new(entry!(0x006d_b0d0, pathfind::path_array_reserve(Ptr, u32)))
-        .common()
-        .plain(0x006d_b0d0)
-        .inputs(&[
-            Input::Of(&[0, 1]),
-            Input::Of(&[0, 2, 3, 4, 8]),
-            Input::Of(&[0, 3]),
-            Input::Of(&[0, 8]),
-        ])
-        .setup(|e, case| {
-            stand_ins(e);
-            batch24b_array_stubs(e, case);
-            batch24b_data(e, 0x2000, 0x1414_0000);
-            let a = array(
-                e,
-                u32::from(case.word(0) == 1) * 0x2000,
-                case.word(2),
-                case.word(3),
-            );
-            vec![a, case.word(1)]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x006d_b0d0,
+        engine_typed::pathing::pathfind_cover_arrays::path_array_set_reserved_size(Ptr<_>, u32)
+    ))
+    .common()
+    .plain(0x006d_b0d0)
+    .inputs(&[
+        Input::Of(&[0, 1]),
+        Input::Of(&[0, 2, 3, 4, 8]),
+        Input::Of(&[0, 3]),
+        Input::Of(&[0, 8]),
+    ])
+    .setup(|e, case| {
+        stand_ins(e);
+        batch24b_array_stubs(e, case);
+        batch24b_data(e, 0x2000, 0x1414_0000);
+        let a = array(
+            e,
+            u32::from(case.word(0) == 1) * 0x2000,
+            case.word(2),
+            case.word(3),
+        );
+        vec![a, case.word(1)]
+    })
+    .run()
+    .assert_same();
     Diff::new(entry!(
         0x006d_b140,
         pathfind::path_array_remove(Ptr, u32, u32, bool)
@@ -41260,12 +41237,8 @@ fn path_array_reserve_remove() {
 /// The scrap-heap node array's constructor and destructor, the candidate array's lifecycle and
 /// add, the path point array's add.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn node_candidate_point_arrays() {
-    Diff::new(entry!(
-        0x006d_b290,
-        pathfind::node_array_c_new(Ptr, u32, u32, u32) -> Ptr
-    ))
+    Diff::new(entry!(0x006d_b290, engine_typed::pathing::pathfind_solvers_b::scrap_array_ctor(Ptr, u32, u32, u32) -> Ptr))
     .common()
     .plain(0x006d_b290)
     .inputs(&[
@@ -41281,61 +41254,70 @@ fn node_candidate_point_arrays() {
     })
     .run()
     .assert_same();
-    Diff::new(entry!(0x006d_b350, pathfind::node_array_c_dtor(Ptr)))
-        .common()
-        .plain(0x006d_b350)
-        .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 3]), Input::Of(&[0, 8])])
-        .setup(|e, case| {
-            stand_ins(e);
-            batch24b_globals(e);
-            batch24b_array_stubs(e, case);
-            batch24b_data(e, 0x2000, 0x5454_0000);
-            let a = array(
-                e,
-                u32::from(case.word(0) == 1) * 0x2000,
-                case.word(1),
-                case.word(2),
-            );
-            e.mem.set_u32(a, 0x0106_cc00);
-            vec![a]
-        })
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x006d_b3b0, pathfind::candidate_array_new(Ptr) -> Ptr))
-        .common()
-        .plain(0x006d_b3b0)
-        .inputs(&[Input::Word])
-        .setup(|e, case| {
-            stand_ins(e);
-            batch24b_globals(e);
-            batch24b_array_stubs(e, case);
-            vec![e.mem.alloc(0x20)]
-        })
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x006d_b3e0, pathfind::candidate_array_dtor(Ptr)))
-        .common()
-        .plain(0x006d_b3e0)
-        .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 3]), Input::Of(&[0, 8])])
-        .setup(|e, case| {
-            stand_ins(e);
-            batch24b_globals(e);
-            batch24b_array_stubs(e, case);
-            batch24b_data(e, 0x2000, 0x2020_0000);
-            let a = array(
-                e,
-                u32::from(case.word(0) == 1) * 0x2000,
-                case.word(1),
-                case.word(2),
-            );
-            e.mem.set_u32(a, 0x0106_cc28);
-            vec![a]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x006d_b350,
+        engine_typed::pathing::pathfind_solvers_a::scrap_array_destruct(Ptr)
+    ))
+    .common()
+    .plain(0x006d_b350)
+    .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 3]), Input::Of(&[0, 8])])
+    .setup(|e, case| {
+        stand_ins(e);
+        batch24b_globals(e);
+        batch24b_array_stubs(e, case);
+        batch24b_data(e, 0x2000, 0x5454_0000);
+        let a = array(
+            e,
+            u32::from(case.word(0) == 1) * 0x2000,
+            case.word(1),
+            case.word(2),
+        );
+        e.mem.set_u32(a, 0x0106_cc00);
+        vec![a]
+    })
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x006d_b3b0,
+        engine_typed::pathing::pathfind_cover_arrays::candidate_array_ctor(Ptr<_>) -> Ptr<_>
+    ))
+    .common()
+    .plain(0x006d_b3b0)
+    .inputs(&[Input::Word])
+    .setup(|e, case| {
+        stand_ins(e);
+        batch24b_globals(e);
+        batch24b_array_stubs(e, case);
+        vec![e.mem.alloc(0x20)]
+    })
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x006d_b3e0,
+        engine_typed::pathing::pathfind_cover_arrays::candidate_array_dtor(Ptr<_>)
+    ))
+    .common()
+    .plain(0x006d_b3e0)
+    .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 3]), Input::Of(&[0, 8])])
+    .setup(|e, case| {
+        stand_ins(e);
+        batch24b_globals(e);
+        batch24b_array_stubs(e, case);
+        batch24b_data(e, 0x2000, 0x2020_0000);
+        let a = array(
+            e,
+            u32::from(case.word(0) == 1) * 0x2000,
+            case.word(1),
+            case.word(2),
+        );
+        e.mem.set_u32(a, 0x0106_cc28);
+        vec![a]
+    })
+    .run()
+    .assert_same();
     Diff::new(entry!(
         0x006d_b400,
-        pathfind::candidate_array_add(Ptr, Ptr) -> u32
+        engine_typed::pathing::pathfind_solvers_b::candidate_array_add(Ptr, Ptr) -> u32
     ))
     .common()
     .plain(0x006d_b400)
@@ -41360,7 +41342,7 @@ fn node_candidate_point_arrays() {
     .assert_same();
     Diff::new(entry!(
         0x006d_b450,
-        pathfind::path_point_array_add(Ptr, Ptr) -> u32
+        engine_typed::pathing::pathfind_solvers_a::path_point_array_add(Ptr, Ptr) -> u32
     ))
     .common()
     .plain(0x006d_b450)
@@ -41388,43 +41370,48 @@ fn node_candidate_point_arrays() {
 /// The tri-fan array's lifecycle, the key (float) array's insert, the two scrap-heap constructors
 /// and the triangle handle array's lifecycle.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn tri_fan_key_scrap_arrays() {
-    Diff::new(entry!(0x006d_b4a0, pathfind::tri_fan_array_new(Ptr) -> Ptr))
-        .common()
-        .plain(0x006d_b4a0)
-        .inputs(&[Input::Word])
-        .setup(|e, case| {
-            stand_ins(e);
-            batch24b_globals(e);
-            batch24b_array_stubs(e, case);
-            vec![e.mem.alloc(0x20)]
-        })
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x006d_b4d0, pathfind::tri_fan_array_dtor(Ptr)))
-        .common()
-        .plain(0x006d_b4d0)
-        .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 3]), Input::Of(&[0, 8])])
-        .setup(|e, case| {
-            stand_ins(e);
-            batch24b_globals(e);
-            batch24b_array_stubs(e, case);
-            batch24b_data(e, 0x2000, 0x0c0c_0000);
-            let a = array(
-                e,
-                u32::from(case.word(0) == 1) * 0x2000,
-                case.word(1),
-                case.word(2),
-            );
-            e.mem.set_u32(a, 0x0106_cc3c);
-            vec![a]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x006d_b4a0,
+        engine_typed::pathing::pathfind_cover_arrays::tri_fan_array_ctor(Ptr<_>) -> Ptr<_>
+    ))
+    .common()
+    .plain(0x006d_b4a0)
+    .inputs(&[Input::Word])
+    .setup(|e, case| {
+        stand_ins(e);
+        batch24b_globals(e);
+        batch24b_array_stubs(e, case);
+        vec![e.mem.alloc(0x20)]
+    })
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x006d_b4d0,
+        engine_typed::pathing::pathfind_array_deleters::tri_fan_array_dtor(Ptr)
+    ))
+    .common()
+    .plain(0x006d_b4d0)
+    .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 3]), Input::Of(&[0, 8])])
+    .setup(|e, case| {
+        stand_ins(e);
+        batch24b_globals(e);
+        batch24b_array_stubs(e, case);
+        batch24b_data(e, 0x2000, 0x0c0c_0000);
+        let a = array(
+            e,
+            u32::from(case.word(0) == 1) * 0x2000,
+            case.word(1),
+            case.word(2),
+        );
+        e.mem.set_u32(a, 0x0106_cc3c);
+        vec![a]
+    })
+    .run()
+    .assert_same();
     Diff::new(entry!(
         0x006d_b540,
-        pathfind::key_array_insert(Ptr, u32, Ptr)
+        engine_typed::pathing::pathfind_solvers_c::float_array_insert(Ptr, u32, Ptr)
     ))
     .common()
     .plain(0x006d_b540)
@@ -41444,10 +41431,7 @@ fn tri_fan_key_scrap_arrays() {
     })
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x006d_b7a0,
-        pathfind::float_scrap_array_new(Ptr, u32, u32, u32) -> Ptr
-    ))
+    Diff::new(entry!(0x006d_b7a0, engine_typed::pathing::pathfind_solvers_b::float_scrap_array_ctor(Ptr, u32, u32, u32) -> Ptr))
     .common()
     .plain(0x006d_b7a0)
     .inputs(&[
@@ -41463,10 +41447,7 @@ fn tri_fan_key_scrap_arrays() {
     })
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x006d_b890,
-        pathfind::crossed_triangle_scrap_array_new(Ptr, u32, u32, u32) -> Ptr
-    ))
+    Diff::new(entry!(0x006d_b890, engine_typed::pathing::pathfind_solvers_b::crossed_triangle_scrap_array_ctor(Ptr, u32, u32, u32) -> Ptr))
     .common()
     .plain(0x006d_b890)
     .inputs(&[
@@ -41484,7 +41465,7 @@ fn tri_fan_key_scrap_arrays() {
     .assert_same();
     Diff::new(entry!(
         0x006d_b950,
-        pathfind::crossed_triangle_scrap_array_dtor(Ptr)
+        engine_typed::pathing::pathfind_array_deleters::crossed_triangle_scrap_array_dtor(Ptr)
     ))
     .common()
     .plain(0x006d_b950)
@@ -41505,7 +41486,7 @@ fn tri_fan_key_scrap_arrays() {
     })
     .run()
     .assert_same();
-    Diff::new(entry!(0x006d_b9e0, pathfind::tri_handle_array_new(Ptr) -> Ptr))
+    Diff::new(entry!(0x006d_b9e0, engine_typed::pathing::pathfind_array_deleters::tri_handle_array_ctor(Ptr) -> Ptr))
         .common()
         .plain(0x006d_b9e0)
         .inputs(&[Input::Word])
@@ -41517,26 +41498,29 @@ fn tri_fan_key_scrap_arrays() {
         })
         .run()
         .assert_same();
-    Diff::new(entry!(0x006d_ba10, pathfind::tri_handle_array_dtor(Ptr)))
-        .common()
-        .plain(0x006d_ba10)
-        .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 3]), Input::Of(&[0, 8])])
-        .setup(|e, case| {
-            stand_ins(e);
-            batch24b_globals(e);
-            batch24b_array_stubs(e, case);
-            batch24b_data(e, 0x2000, 0x7777_0000);
-            let a = array(
-                e,
-                u32::from(case.word(0) == 1) * 0x2000,
-                case.word(1),
-                case.word(2),
-            );
-            e.mem.set_u32(a, 0x0106_cca0);
-            vec![a]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x006d_ba10,
+        engine_typed::pathing::pathfind_array_deleters::tri_handle_array_dtor(Ptr)
+    ))
+    .common()
+    .plain(0x006d_ba10)
+    .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 3]), Input::Of(&[0, 8])])
+    .setup(|e, case| {
+        stand_ins(e);
+        batch24b_globals(e);
+        batch24b_array_stubs(e, case);
+        batch24b_data(e, 0x2000, 0x7777_0000);
+        let a = array(
+            e,
+            u32::from(case.word(0) == 1) * 0x2000,
+            case.word(1),
+            case.word(2),
+        );
+        e.mem.set_u32(a, 0x0106_cca0);
+        vec![a]
+    })
+    .run()
+    .assert_same();
 }
 
 /// The array with a buffer stand-in for the scalar-destructor tests.
@@ -41558,13 +41542,9 @@ fn batch24b_scalar_buffer(e: &mut Engine, case: &Case, vt: u32) -> u32 {
 /// The ten scalar deleting destructors (each frees only on bit 0 of the flags) and the two assign
 /// functions, plus the cover location append.
 #[test]
-#[ignore = "superseded by #1352's pathfind layout"]
 fn scalar_dtors_and_assigns() {
     let flags = Input::Of(&[0, 1, 3]);
-    Diff::new(entry!(
-        0x006d_ba80,
-        pathfind::cover_array_scalar_dtor(Ptr, u32) -> Ptr
-    ))
+    Diff::new(entry!(0x006d_ba80, engine_typed::pathing::pathfind_array_deleters::pathing_cover_location_array_delete(Ptr, u32) -> Ptr))
     .common()
     .plain(0x006d_ba80)
     .inputs(&[
@@ -41576,10 +41556,7 @@ fn scalar_dtors_and_assigns() {
     .setup(|e, case| vec![batch24b_scalar_buffer(e, case, 0x0106_cbec), case.word(0)])
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x006d_bab0,
-        pathfind::node_array_scalar_dtor(Ptr, u32) -> Ptr
-    ))
+    Diff::new(entry!(0x006d_bab0, engine_typed::pathing::pathfind_array_deleters::pathing_node_array_delete(Ptr, u32) -> Ptr))
     .common()
     .plain(0x006d_bab0)
     .inputs(&[flags, Input::Word])
@@ -41590,10 +41567,7 @@ fn scalar_dtors_and_assigns() {
     })
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x006d_bae0,
-        pathfind::node_scrap_array_scalar_dtor(Ptr, u32) -> Ptr
-    ))
+    Diff::new(entry!(0x006d_bae0, engine_typed::pathing::pathfind_array_deleters::pathing_node_scrap_array_delete(Ptr, u32) -> Ptr))
     .common()
     .plain(0x006d_bae0)
     .inputs(&[
@@ -41605,10 +41579,7 @@ fn scalar_dtors_and_assigns() {
     .setup(|e, case| vec![batch24b_scalar_buffer(e, case, 0x0106_cc00), case.word(0)])
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x006d_bb10,
-        pathfind::candidate_array_scalar_dtor(Ptr, u32) -> Ptr
-    ))
+    Diff::new(entry!(0x006d_bb10, engine_typed::pathing::pathfind_array_deleters::fast_navmesh_edge_proxy_array_delete(Ptr, u32) -> Ptr))
     .common()
     .plain(0x006d_bb10)
     .inputs(&[
@@ -41620,10 +41591,7 @@ fn scalar_dtors_and_assigns() {
     .setup(|e, case| vec![batch24b_scalar_buffer(e, case, 0x0106_cc28), case.word(0)])
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x006d_bb40,
-        pathfind::candidate_assign(Ptr, Ptr) -> Ptr
-    ))
+    Diff::new(entry!(0x006d_bb40, engine_typed::pathing::pathfind_array_deleters::candidate_entry_assign(Ptr, Ptr) -> Ptr))
     .common()
     .plain(0x006d_bb40)
     .inputs(&[Input::Of(&[0, 1]), Input::Word])
@@ -41641,10 +41609,7 @@ fn scalar_dtors_and_assigns() {
     })
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x006d_bb80,
-        pathfind::tri_fan_array_scalar_dtor(Ptr, u32) -> Ptr
-    ))
+    Diff::new(entry!(0x006d_bb80, engine_typed::pathing::pathfind_array_entries::tri_fan_array_scalar_deleting_dtor(Ptr, u32) -> Ptr))
     .common()
     .plain(0x006d_bb80)
     .inputs(&[
@@ -41656,10 +41621,7 @@ fn scalar_dtors_and_assigns() {
     .setup(|e, case| vec![batch24b_scalar_buffer(e, case, 0x0106_cc3c), case.word(0)])
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x006d_bbb0,
-        pathfind::tri_fan_assign(Ptr, Ptr) -> Ptr
-    ))
+    Diff::new(entry!(0x006d_bbb0, engine_typed::pathing::pathfind_array_entries::assign_tri_fan(Ptr, Ptr) -> Ptr))
     .common()
     .plain(0x006d_bbb0)
     .inputs(&[Input::Word, Input::Word])
@@ -41679,10 +41641,7 @@ fn scalar_dtors_and_assigns() {
     })
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x006d_bc00,
-        pathfind::float_array_scalar_dtor(Ptr, u32) -> Ptr
-    ))
+    Diff::new(entry!(0x006d_bc00, engine_typed::pathing::pathfind_array_entries::float_simple_array_scalar_deleting_dtor(Ptr, u32) -> Ptr))
     .common()
     .plain(0x006d_bc00)
     .inputs(&[flags, Input::Word])
@@ -41693,10 +41652,7 @@ fn scalar_dtors_and_assigns() {
     })
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x006d_bc30,
-        pathfind::float_scrap_array_scalar_dtor(Ptr, u32) -> Ptr
-    ))
+    Diff::new(entry!(0x006d_bc30, engine_typed::pathing::pathfind_array_entries::float_scrap_array_scalar_deleting_dtor(Ptr, u32) -> Ptr))
     .common()
     .plain(0x006d_bc30)
     .inputs(&[flags, Input::Word])
@@ -41707,10 +41663,7 @@ fn scalar_dtors_and_assigns() {
     })
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x006d_bc60,
-        pathfind::crossed_triangle_scalar_dtor(Ptr, u32) -> Ptr
-    ))
+    Diff::new(entry!(0x006d_bc60, engine_typed::pathing::pathfind_array_entries::crossed_triangle_array_scalar_deleting_dtor(Ptr, u32) -> Ptr))
     .common()
     .plain(0x006d_bc60)
     .inputs(&[flags, Input::Word])
@@ -41721,10 +41674,7 @@ fn scalar_dtors_and_assigns() {
     })
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x006d_bc90,
-        pathfind::crossed_triangle_scrap_scalar_dtor(Ptr, u32) -> Ptr
-    ))
+    Diff::new(entry!(0x006d_bc90, engine_typed::pathing::pathfind_array_entries::crossed_triangle_scrap_array_scalar_deleting_dtor(Ptr, u32) -> Ptr))
     .common()
     .plain(0x006d_bc90)
     .inputs(&[
@@ -41736,10 +41686,7 @@ fn scalar_dtors_and_assigns() {
     .setup(|e, case| vec![batch24b_scalar_buffer(e, case, 0x0106_cc78), case.word(0)])
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x006d_bcc0,
-        pathfind::tri_handle_array_scalar_dtor(Ptr, u32) -> Ptr
-    ))
+    Diff::new(entry!(0x006d_bcc0, engine_typed::pathing::pathfind_array_deleters::navmesh_tri_handle_array_delete(Ptr, u32) -> Ptr))
     .common()
     .plain(0x006d_bcc0)
     .inputs(&[
@@ -41751,10 +41698,7 @@ fn scalar_dtors_and_assigns() {
     .setup(|e, case| vec![batch24b_scalar_buffer(e, case, 0x0106_cca0), case.word(0)])
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x006d_bd90,
-        pathfind::cover_locations_add(Ptr, Ptr) -> u32
-    ))
+    Diff::new(entry!(0x006d_bd90, engine_typed::pathing::pathfind_solvers_b::cover_location_array_add(Ptr, Ptr) -> u32))
     .common()
     .plain(0x006d_bd90)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 4]), Input::Of(&[0, 2])])
@@ -56117,7 +56061,7 @@ fn pathfind_request_base_destruct() {
 fn pathfind_path_point_array_add() {
     Diff::new(entry!(
         0x006d_b450,
-        pathfind_solvers_a::path_point_array_add(Ptr, Ptr) -> u32
+        engine_typed::pathing::pathfind_solvers_a::path_point_array_add(Ptr, Ptr) -> u32
     ))
     .common()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -56791,7 +56735,7 @@ fn solver_scrap_array_ctor() {
 fn solver_candidate_array_add() {
     Diff::new(entry!(
         0x006d_b400,
-        pathfind_solvers_b::candidate_array_add(Ptr, Ptr) -> u32
+        engine_typed::pathing::pathfind_solvers_b::candidate_array_add(Ptr, Ptr) -> u32
     ))
     .common()
     .plain(0x006d_b400)

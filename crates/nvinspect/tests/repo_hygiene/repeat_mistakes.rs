@@ -340,7 +340,107 @@ fn copied_helpers(table: &str, files: &[(String, String)]) -> Vec<String> {
 
 /// Tests that excuse a translation's plain Rust call where the exe calls by address. Lower it when
 /// one goes; never raise it.
-const PLAIN_CALL_LISTS: usize = 695;
+const PLAIN_CALL_LISTS: usize = 693;
+
+/// The functions `entry!(0x.., path(..))` names: line, address, module (when the path has one) and name.
+fn entry_functions(code: &str) -> Vec<(usize, u32, Option<&str>, &str)> {
+    const MACRO: &str = "entry!(";
+    let mut found = Vec::new();
+    for (at, _) in code.match_indices(MACRO) {
+        let rest = code[at + MACRO.len()..].trim_start();
+        let Some((address, rest)) = rest.strip_prefix("0x").and_then(|r| r.split_once(',')) else {
+            continue;
+        };
+        let Ok(address) = u32::from_str_radix(&address.replace('_', ""), 16) else {
+            continue;
+        };
+        let rest = rest.trim_start();
+        let end = (rest.bytes().position(|c| !is_ident(c) && c != b':')).unwrap_or(rest.len());
+        let mut path = rest[..end].trim_end_matches(':').rsplit("::");
+        let name = path.next().unwrap_or("");
+        let module = path
+            .next()
+            .filter(|m| !["self", "super", "crate"].contains(m));
+        found.push((code[..at].matches('\n').count() + 1, address, module, name));
+    }
+    found
+}
+
+/// The module a source file is.
+fn module_of(rel: &str) -> &str {
+    let mut parts = rel.trim_end_matches(".rs").rsplit('/');
+    let last = parts.next().unwrap_or("");
+    if last == "mod" || last == "lib" {
+        parts.next().unwrap_or("")
+    } else {
+        last
+    }
+}
+
+/// Tests that compare a function other than the one registered at the address: a copy the game
+/// never runs, so the test says nothing about the one it does.
+fn compares_another(typed: &[(String, String)], tests: &[(String, String)]) -> Vec<String> {
+    let mut registered: BTreeMap<u32, BTreeSet<(String, String)>> = BTreeMap::new();
+    let mut defined: BTreeSet<(String, String)> = BTreeSet::new();
+    for (rel, text) in typed {
+        let code = code_only(text);
+        for (_, address, module, name) in entry_functions(&code) {
+            let module = module.unwrap_or(module_of(rel)).to_string();
+            let functions = registered.entry(address).or_default();
+            functions.insert((module, name.to_string()));
+        }
+        for (at, _) in code.match_indices("fn ") {
+            let name = code[at + 3..].split(|c: char| !c.is_ascii_alphanumeric() && c != '_');
+            let name = name.into_iter().next().unwrap_or("").to_string();
+            defined.insert((module_of(rel).to_string(), name));
+        }
+    }
+    let mut found = Vec::new();
+    for (rel, text) in tests {
+        let code = code_only(text);
+        let entries = entry_functions(&code);
+        let renamed: BTreeMap<&str, &str> = (code.match_indices(" as "))
+            .map(|(at, _)| {
+                let new = code[at + 4..].split(|c: char| !c.is_ascii_alphanumeric() && c != '_');
+                (
+                    new.into_iter().next().unwrap_or(""),
+                    ident_before(&code, at).1,
+                )
+            })
+            .collect();
+        for (line, address, module, name) in entries {
+            let Some(functions) = registered.get(&address) else {
+                continue;
+            };
+            let same = match module {
+                Some(module) => {
+                    let module = renamed.get(module).copied().unwrap_or(module);
+                    let this = (module.to_string(), name.to_string());
+                    // A module that only passes the function on defines none of that name.
+                    functions.contains(&this)
+                        || !defined.contains(&this) && functions.iter().any(|(_, n)| n == name)
+                }
+                None => {
+                    let name = renamed.get(name).copied().unwrap_or(name);
+                    // The test's own function: a reference, not a native one.
+                    code.contains(&format!("fn {name}("))
+                        || functions.iter().any(|(_, n)| n == name)
+                }
+            };
+            if !same {
+                let names: Vec<String> = (functions.iter())
+                    .map(|(m, n)| format!("`{m}::{n}`"))
+                    .collect();
+                found.push(format!(
+                    "{rel}:{line}: `{name}` is not the function registered at {address:08x}: compare {} \
+                     and delete the copy",
+                    names.join(" or ")
+                ));
+            }
+        }
+    }
+    found
+}
 
 fn listed(found: &[String]) -> String {
     format!("{} problem(s):\n{}", found.len(), found.join("\n"))
@@ -429,6 +529,27 @@ fn translations_make_no_new_plain_calls() {
          a function, the translation calls it by address too (`e.call(0x.., &args![..])`), and the \
          test needs no list"
     );
+}
+
+#[test]
+fn tests_compare_the_registered_function() {
+    let files = read(&repo_root(), |rel| {
+        rel.ends_with(".rs")
+            && (rel.starts_with("crates/engine-typed/src/")
+                || rel.starts_with("crates/engine/tests/"))
+    });
+    let (typed, tests): (Vec<_>, Vec<_>) =
+        (files.into_iter()).partition(|(rel, _)| rel.starts_with("crates/engine-typed/"));
+    let entries: usize = (tests.iter())
+        .map(|(_, t)| t.matches("entry!(").count())
+        .sum();
+    assert!(
+        typed.len() > 1000 && entries > 30_000,
+        "{} sources, {entries} entries",
+        typed.len()
+    );
+    let found = compares_another(&typed, &tests);
+    assert!(found.is_empty(), "{}", listed(&found));
 }
 
 mod past_mistakes {
@@ -536,5 +657,56 @@ mod past_mistakes {
         // A native function is no helper.
         let native = format!("{}00cc5f10\n{helper}", typed_marker::PREFIX);
         assert!(copied_helpers("", &[file("a", &native), file("b", &native)]).is_empty());
+    }
+
+    /// `006cb050`: two pull requests converted it, the merge registered one, and the test kept
+    /// comparing the other. 99 more tests did on main on 22 December.
+    #[test]
+    fn a_test_of_an_unregistered_copy_is_found() {
+        let file = |rel: &str, text: &str| (rel.to_string(), text.to_string());
+        let typed = [
+            file(
+                "crates/engine-typed/src/pathing/mod.rs",
+                "entry!(0x006d_7a20, objects::differs(Ptr) -> bool),",
+            ),
+            file(
+                "crates/engine-typed/src/pathing/rest.rs",
+                "pub fn build(e: &mut Engine) {}\nentry!(0x006c_b050, build(Ptr) -> i32),",
+            ),
+            file(
+                "crates/engine-typed/src/pathing/segments.rs",
+                "pub fn build_path(e: &mut Engine) {}",
+            ),
+            file(
+                "crates/engine-typed/src/pathing/objects.rs",
+                "pub fn differs(e: &mut Engine) {}",
+            ),
+            file(
+                "crates/engine-typed/src/pathing/find.rs",
+                "pub fn differs(e: &mut Engine) {}",
+            ),
+        ];
+        let found =
+            |test: &str| compares_another(&typed, &[file("crates/engine/tests/t.rs", test)]);
+        let copy = found("fn t() {\n    Diff::new(entry!(\n        0x006c_b050,\n        segments::build_path(Ptr<_>) -> i32\n    ))\n}");
+        assert_eq!(copy.len(), 1);
+        assert!(
+            copy[0].contains("t.rs:2") && copy[0].contains("`rest::build`"),
+            "{copy:?}"
+        );
+        // A copy with the same name in another module.
+        assert_eq!(
+            found("Diff::new(entry!(0x006d_7a20, find::differs(Ptr) -> bool))").len(),
+            1
+        );
+        for fine in [
+            "Diff::new(entry!(0x006c_b050, engine_typed::pathing::rest::build(Ptr<_>) -> i32))",
+            "Diff::new(entry!(0x006d_7a20, objects::differs(Ptr) -> bool))",
+            "use pathing::objects as o;\nDiff::new(entry!(0x006d_7a20, o::differs(Ptr) -> bool))",
+            "use rest::build as run;\nDiff::new(entry!(0x006c_b050, run(Ptr) -> i32))",
+            "fn reference(e: &mut Engine) {}\nDiff::new(entry!(0x006c_b050, reference(Ptr) -> i32))",
+        ] {
+            assert!(found(fine).is_empty(), "{fine}");
+        }
     }
 }

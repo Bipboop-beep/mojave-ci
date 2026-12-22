@@ -1593,7 +1593,7 @@ fn game_0084a810_queue_sub_buffer() {
 fn game_0084aa30_add_changed_form_id() {
     Diff::new(entry!(
         0x0084aa30,
-        save::game::bgssaveloadgame_add_changed_form_id(Ptr, u32, u32)
+        save::form_id_changes::bgssaveloadgame_add_changed_form_id(Ptr<_>, u32, u32)
     ))
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
