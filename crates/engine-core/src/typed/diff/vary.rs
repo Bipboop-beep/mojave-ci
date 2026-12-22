@@ -367,17 +367,53 @@ impl Diff {
             let is_new = steps.into_iter().filter(|step| seen.insert(*step)).count() > 0;
             if is_new || ended % 4 == 0 {
                 report.varied += 1;
-                report.changes = world.changes.clone();
+                let mut own = Report {
+                    control_words: control_words.clone(),
+                    changes: world.changes.clone(),
+                    ..Report::default()
+                };
                 for word in &control_words {
-                    self.run_case(&world.case, *word, watched, applied, report);
+                    self.run_case(&world.case, *word, watched, applied, &mut own);
                 }
-                report.changes.clear();
+                // The bits of a NaN a changed word made are no difference in the game, and what the calls do with them
+                // after the first is the same difference again.
+                if own.found > 0 && !own.first.first().is_some_and(|d| nan_bits_only(&d.what)) {
+                    report.found += own.found;
+                    report.first.extend(own.first);
+                    report.first.truncate(KEEP_FOUND);
+                }
             }
-            if is_new {
+            // Some that go no new way too: a way behind several conditions is reached by changing one after another.
+            if is_new || random.below(8) == 0 {
                 kept.push(world);
             }
         }
         note(self.addr, n, before, seen.len(), kept.len(), ended, report);
+    }
+}
+
+/// Whether the two sides differ in the bits of a NaN alone.
+fn nan_bits_only(found: &Found) -> bool {
+    let nan = |w: u32| f32::from_bits(w).is_nan();
+    match found {
+        Found::Call {
+            translation: Some((a, one)),
+            typed: Some((b, other)),
+            ..
+        } => {
+            a == b
+                && one.len() == other.len()
+                && one.iter().zip(other).all(|two| match two {
+                    (Word::Plain(x), Word::Plain(y)) => x == y || nan(*x) && nan(*y),
+                    (x, y) => x == y,
+                })
+        }
+        Found::Return { translation, typed } => {
+            (translation.eax, translation.edx) == (typed.eax, typed.edx)
+                && translation.st0.is_nan()
+                && typed.st0.is_nan()
+        }
+        _ => false,
     }
 }
 
