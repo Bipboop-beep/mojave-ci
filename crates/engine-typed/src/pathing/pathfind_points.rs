@@ -19,7 +19,7 @@ use super::layout::{PathingLocation, PathingRequest, PathingRequestSafeStraightL
 use super::{double_global, float_global, FAMILY};
 use crate::native::{float_precision, to_float};
 use engine_core::ptr::Ptr;
-use engine_core::x87::{x87_mul, x87_quiet};
+use engine_core::x87::{x87_add, x87_mul, x87_quiet};
 use engine_core::{args, typed_call, Engine};
 
 // Callees (cdecl unless noted; `ECX` is the first word otherwise).
@@ -154,10 +154,17 @@ pub fn pathing_find_safe_straight_line_path_point(
             )
         );
 
-        // `0.9 * distance + origin radius`: the translation computes it in plain `f64` and
-        // rounds once at the float store, so no per-step x87 rounding here.
+        // `0.9 * distance + origin radius`: the exe rounds the product before the add when the
+        // control word says 24 bits.
         let nine_tenths = double_global(e, NINE_TENTHS);
-        let minimum = to_float(f64::from(distance) * nine_tenths + f64::from(origin_radius));
+        let minimum = if float_precision() {
+            to_float(x87_add(
+                x87_mul(f64::from(distance), nine_tenths),
+                f64::from(origin_radius),
+            ))
+        } else {
+            to_float(f64::from(distance) * nine_tenths + f64::from(origin_radius))
+        };
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0050_7610,

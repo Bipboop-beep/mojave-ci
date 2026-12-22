@@ -3148,7 +3148,8 @@ pub fn bhk_character_controller_get_fall_distance(e: &mut Engine, this: Ptr<Ctl>
 
 /// Releases an `hkRefPtr` member at `slot` and clears it (`00c6cca0`'s body).
 fn release_ref_slot(e: &mut Engine, slot: u32) {
-    e.call(0x00c6_cca0, &engine_core::args![Ptr::<()>::new(slot)]);
+    e.inline_helper()
+        .call(0x00c6_cca0, &engine_core::args![Ptr::<()>::new(slot)]);
 }
 
 /// Frees an `hkArray` (`array`: data, size, capacity-and-flags) as its inlined destructor

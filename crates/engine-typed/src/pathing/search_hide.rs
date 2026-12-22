@@ -738,7 +738,7 @@ pub fn navmesh_search_hide_get_node_connections(
 }
 
 // Typed from 006aa470
-/// `NavMeshSearchHide::IsGoalNode`: cover on a side that faces away from the threat, at least the
+/// `NavMeshSearchHide::IsGoalNode`: cover on a side that faces the threat, at least the
 /// request's distance from it.
 pub fn navmesh_search_hide_is_goal_node(e: &mut Engine, this: Ptr, node: Ptr) -> bool {
     let base = this.addr();

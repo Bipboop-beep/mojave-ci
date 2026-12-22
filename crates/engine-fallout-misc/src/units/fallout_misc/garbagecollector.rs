@@ -564,7 +564,7 @@ pub fn garbage_collector_add_ov6(e: &mut Engine, navmesh_pointer: Ptr) {
 /// animations, biped animations, release 3D objects, destroy queued
 /// references, release navmeshes; or move a flag-clear array into its
 /// flag-set twin. A batch is limited to a count (10, 20 or 5 times 1, or
-/// times 2 when `00878360` says the frame is slow); destroying needs the
+/// times 2 when `00878360` says memory is low); destroying needs the
 /// model loader's lock, which is released afterwards.
 pub fn garbage_collector_update(e: &mut Engine) {
     e.call(0x00867f50, &args![NAME_UPDATE]);

@@ -107,18 +107,10 @@ pub fn scaled(
 /// `NiPoint3::operator*=` (`thiscall(this, scalar)`): each axis in place, x first.
 pub fn scale_by(e: &mut Engine, this: Ptr<NiPoint3>, scalar: f32) -> Ptr<NiPoint3> {
     for f in [NiPoint3::x, NiPoint3::y, NiPoint3::z] {
-        let value = e.get(this, f);
         // FLD axis, FMUL float, FSTP float: rounded as the thread's control word says.
-        let v = if directed_rounding() || !value.is_finite() || !scalar.is_finite() {
-            use engine_core::x87::{x87_load32, x87_m32, x87_mul, x87_store32};
-            f32::from_bits(x87_store32(x87_mul(
-                x87_load32(value.to_bits()),
-                x87_m32(scalar.to_bits()),
-            )))
-        } else {
-            value * scalar
-        };
-        e.set(this, f, v);
+        let value = e.get(this, f).to_bits();
+        let product = engine_core::x87::x87_mul_store32(value, scalar.to_bits());
+        e.set(this, f, f32::from_bits(product));
     }
     this
 }

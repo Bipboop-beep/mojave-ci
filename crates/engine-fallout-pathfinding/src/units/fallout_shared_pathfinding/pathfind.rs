@@ -3310,8 +3310,10 @@ pub fn pathing_find_safe_straight_line_path_point(
             &args![request, destination_radius],
         );
 
-        let minimum =
-            (distance as f64 * e.global::<f64>(NINE_TENTHS) + origin_radius as f64) as f32;
+        let minimum = engine_core::x87::x87_add(
+            engine_core::x87::x87_mul(distance as f64, e.global::<f64>(NINE_TENTHS)),
+            origin_radius as f64,
+        ) as f32;
         e.call(REQUEST_SET_MINIMUM_DISTANCE, &args![request, minimum]);
         let maximum = (distance as f64 + origin_radius as f64) as f32;
         e.call(REQUEST_SET_MAXIMUM_DISTANCE, &args![request, maximum]);
@@ -3709,15 +3711,15 @@ pub fn fn_006d4550(e: &mut Engine, this: Ptr) -> Ptr {
 /// Finds a point for `location` within `radius` and stores it in `out`
 /// (navmesh info, triangle `u16` at +4, edge at +8, position at +0xC).
 ///
-/// A location without navmesh info asks `fn_006d4120` for one point and
-/// copies it. Otherwise it floods the triangles within `radius` of the
+/// A location without navmesh info, a loaded mesh or a triangle asks
+/// `fn_006d4120` for one point and copies it. Otherwise it floods the triangles within `radius` of the
 /// location: starting from the location's own triangle it marks, per
 /// triangle, which of the three edges lie closer than `radius` to the
 /// location (`mark_near_edges`), and follows the marked edges that have a
 /// neighbour to triangles not yet in the visited list. The marked edges
 /// without a neighbour go to a list; the one whose closest point is
-/// nearest to the location (squared length) is the result. Fails when the
-/// location has no triangle or no such edge exists.
+/// nearest to the location (squared length) is the result. Fails when no
+/// such point or edge exists.
 pub fn fn_006d4570(e: &mut Engine, location: Ptr, radius: f32, out: Ptr) -> bool {
     with_frame(e, 0x180, |e, f| {
         e.call(LOCATION_RESOLVE_NAVMESH_INFO, &args![location, 0u32]);

@@ -164,7 +164,7 @@ fn quiet(value: f32) -> f32 {
 /// `NavMeshSearchClosePoint::SetNodeData` (Xbox PDB): fills a new search node
 /// for `triangle` of `mesh`: the mesh and triangle, the triangle's centre
 /// (`00558220`), and the heuristic: the upper bound minus the length
-/// (`00457990`) of the vector from the search's goal point (`+0x208C`) to
+/// (`00457990`) of the vector from the centre of the places to avoid (`+0x208C`) to
 /// the centre, clamped to between 0 and the upper bound (`005330e0`).
 pub fn nav_mesh_search_close_point_set_node_data(
     e: &mut Engine,

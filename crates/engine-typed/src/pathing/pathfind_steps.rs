@@ -811,15 +811,15 @@ pub fn nearby_points(e: &mut Engine, location: Ptr, limit: u32, out: Ptr) -> u32
 /// Finds a point for `location` within `radius` and stores it in `out`
 /// (navmesh info, triangle `u16` at +4, edge at +8, position at +0xC).
 ///
-/// A location without navmesh info asks `nearby_points` for one point and
-/// copies it. Otherwise it floods the triangles within `radius` of the
+/// A location without navmesh info, a loaded mesh or a triangle asks
+/// `nearby_points` for one point and copies it. Otherwise it floods the triangles within `radius` of the
 /// location: starting from the location's own triangle it marks, per
 /// triangle, which of the three edges lie closer than `radius` to the
 /// location (`mark_near_edges`), and follows the marked edges that have a
 /// neighbour to triangles not yet in the visited list. The marked edges
 /// without a neighbour go to a list; the one whose closest point is
-/// nearest to the location (squared length) is the result. Fails when the
-/// location has no triangle or no such edge exists.
+/// nearest to the location (squared length) is the result. Fails when no
+/// such point or edge exists.
 pub fn point_near(e: &mut Engine, location: Ptr, radius: f32, out: Ptr) -> bool {
     with_frame(e, 0x180, |e, f| {
         e.call(LOCATION_RESOLVE_NAVMESH_INFO, &args![location, 0u32]);

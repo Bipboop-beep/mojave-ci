@@ -72,7 +72,7 @@ fn quiet(value: f32) -> f32 {
 
 // Typed from 006a8d20
 /// `NavMeshSearchClosePoint::SetNodeData`. The heuristic is the bound less the distance to the
-/// goal point, kept within `0..=bound`.
+/// centre of the places to avoid, kept within `0..=bound`.
 pub fn nav_mesh_search_close_point_set_node_data(
     e: &mut Engine,
     this: Ptr<NavMeshSearchClosePoint>,

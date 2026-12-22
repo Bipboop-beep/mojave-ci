@@ -303,7 +303,7 @@ pub fn closest_on_segment(
             super::point::subtract(e, point, offset, start)
         );
         let along = dot(e, offset, direction);
-        // FCOMP 0.0; TEST AH,1; JP: to `start` when not above zero (a NaN goes on).
+        // FLDZ; FCOMP the projection; TEST AH,1; JNE goes on (a NaN too), else `start`.
         if along <= 0.0 {
             copy_point(e, start, out);
             return out;

@@ -1969,7 +1969,8 @@ fn release_ref_slot(e: &mut Engine, slot: u32) {
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c6_cca0,
-        fn_00c6cca0(e, Ptr::new(slot))
+        fn_00c6cca0(e, Ptr::new(slot));
+        inline
     );
 }
 

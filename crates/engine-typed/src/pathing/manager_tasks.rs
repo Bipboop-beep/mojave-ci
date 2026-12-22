@@ -388,7 +388,7 @@ pub fn pathing_task_data_process(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 006ea510
-/// The index of a ray cast to a near enough goal, or of a new one with its result slot.
+/// The status of a ray cast to a near enough goal, or 0 for a new one with its result slot.
 pub fn fn_006ea510(e: &mut Engine, this: Ptr, start: Ptr, goal: Ptr, result_out: u32) -> i32 {
     let mut result = 0i32;
     typed_call!(
@@ -600,7 +600,7 @@ pub fn fn_006ea510(e: &mut Engine, this: Ptr, start: Ptr, goal: Ptr, result_out:
 }
 
 // Typed from 006ea780
-/// The index of a ray cast with this navmesh mode and goal, or of a new one with its path. The
+/// The status of a ray cast with this navmesh mode and goal, or 0 for a new one with its path. The
 /// game stores the mode inverted.
 pub fn fn_006ea780(
     e: &mut Engine,

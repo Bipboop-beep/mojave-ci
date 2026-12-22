@@ -658,7 +658,7 @@ pub fn garbage_collector_add_ov6(e: &mut Engine, navmesh_pointer: Ptr) {
 
 // Typed from 00868850
 /// `GarbageCollector::Update`: one kind of garbage a frame, a limited number of it, twice as many
-/// when the frame is slow.
+/// when memory is low.
 pub fn garbage_collector_update(e: &mut Engine) {
     typed_call!(
         crate::garbage::FAMILY,

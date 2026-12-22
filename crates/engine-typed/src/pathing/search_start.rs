@@ -12,13 +12,13 @@ const ZERO_POINT: u32 = 0x011f_426c;
 pub fn fn_006a8b60(
     e: &mut Engine,
     this: Ptr,
-    actor: u32,
+    request: u32,
     start: Ptr,
     results: u32,
     limit: u32,
 ) -> u32 {
     let base = this.addr();
-    e.mem.set_u32(base + 0x2058, actor);
+    e.mem.set_u32(base + 0x2058, request);
     for i in 0..5 {
         let word = e.mem.u32(start.addr() + 4 * i);
         e.mem.set_u32(base + 0x205c + 4 * i, word);
@@ -26,7 +26,7 @@ pub fn fn_006a8b60(
     let high = typed_call!(
         crate::pathing::FAMILY,
         0x006d_2c40,
-        crate::pathing::pathfind_accessors::max_distance(e, crate::word_as(actor))
+        crate::pathing::pathfind_accessors::max_distance(e, crate::word_as(request))
     )
     .into_ret()
     .f64();
@@ -34,7 +34,7 @@ pub fn fn_006a8b60(
     let low = typed_call!(
         crate::pathing::FAMILY,
         0x006d_2c20,
-        crate::pathing::pathfind_accessors::min_distance(e, crate::word_as(actor))
+        crate::pathing::pathfind_accessors::min_distance(e, crate::word_as(request))
     )
     .into_ret()
     .f64();
@@ -50,7 +50,7 @@ pub fn fn_006a8b60(
     e.with_stack(0x48, |e, frame| {
         let frame = frame.addr();
         let node_point = frame;
-        let actor_point = frame + 0xc;
+        let avoid_center = frame + 0xc;
         let location = frame + 0x18;
         let offset = frame + 0x2c;
         let cost = frame + 0x38;
@@ -59,7 +59,7 @@ pub fn fn_006a8b60(
         let object = typed_call!(
             crate::animation::FAMILY,
             0x0048_d150,
-            crate::animation::transform::rotate_of(e, crate::word_as(actor))
+            crate::animation::transform::rotate_of(e, crate::word_as(request))
         )
         .addr();
         typed_call!(
@@ -68,7 +68,7 @@ pub fn fn_006a8b60(
             crate::scripts::quest_commands::copy_position_words(
                 e,
                 crate::word_as(object),
-                crate::word_as(actor_point)
+                crate::word_as(avoid_center)
             )
         );
         for i in 0..3 {
@@ -76,21 +76,21 @@ pub fn fn_006a8b60(
             e.mem.set_u32(base + 0x208c + 4 * i, word);
         }
         e.mem.set_u32(base + 0x2098, 0);
-        let owner = e.mem.u32(base + 0x2058);
+        let request = e.mem.u32(base + 0x2058);
         if typed_call!(
             crate::pathing::FAMILY,
             0x0069_e390,
-            crate::pathing::search::first_word_at_94(e, crate::word_as(owner))
+            crate::pathing::search::first_word_at_94(e, crate::word_as(request))
         )
         .into_ret()
         .u32()
             != 0
         {
-            let owner = e.mem.u32(base + 0x2058);
+            let request = e.mem.u32(base + 0x2058);
             let object = typed_call!(
                 crate::pathing::FAMILY,
                 0x0069_e390,
-                crate::pathing::search::first_word_at_94(e, crate::word_as(owner))
+                crate::pathing::search::first_word_at_94(e, crate::word_as(request))
             )
             .into_ret()
             .u32();
@@ -100,7 +100,7 @@ pub fn fn_006a8b60(
                 crate::pathing::weighted_point::fn_006dc9f0(
                     e,
                     crate::word_as(object),
-                    crate::word_as(actor_point),
+                    crate::word_as(avoid_center),
                     crate::word_as(base + 0x208c)
                 )
             )

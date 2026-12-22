@@ -55,7 +55,7 @@ pub fn fn_006b5d80(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let base = this.addr();
     // Frame locals whose addresses the calls get: the scope object, the
     // version word, the map walk's iterator, key and value, the found info,
-    // the NVCI id, the merge string and its three arrays.
+    // the NVCI id, the held navmesh pointer and the three arrays.
     e.with_stack(0x70, |e, frame| {
         let f = frame.addr();
         let scope = f;
