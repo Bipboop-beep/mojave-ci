@@ -3430,14 +3430,20 @@ fn string_key_compares() {
 #[test]
 fn string_hash() {
     Diff::new(entry!(0x0044_9750, string_map::hash(u32, u32) -> u32))
-        .string_case()
+        // As [`StringCase::string_case`], with the bucket count's reader compared: no call is
+        // left out.
+        .family(&lockfree::LOCKFREE)
+        .family(&leaf::LEAVES)
+        .family(&crt::CRT)
+        .family(&FORMS)
+        .max_calls(MAX_CALLS)
+        .goes_by_address(OTHER_FAMILIES)
         .inputs(&[Input::Of(NAME_INDICES), Input::Of(&[1, 4, 7, 0x8000_0001])])
         .setup(|e, case| {
             let w = world(e, true);
             e.mem.set_u32(w.map + 8, case.word(1));
             vec![w.map, name(e, case.word(0))]
         })
-        .translation_calls_plainly(&[0x0044_ddc0])
         .run()
         .assert_same();
 }

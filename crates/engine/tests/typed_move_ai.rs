@@ -748,6 +748,7 @@ fn engage_target_update_states() {
             0x009a_0260,
             0x00fd_f060,
             0x00fd_f1c0,
+            0x00fd_f1c4,
         ])
         .ignore_calls(&[0x0055_9450])
         .inputs(&[
@@ -861,7 +862,14 @@ fn engage_target_update_states() {
             // The mover fills in the path request and starts it, functions with tests of their own.
             e.register_double(0x009d_bc90, |_, _| 0u32.into_ret());
             e.register_double(0x009d_ba30, |_, _| 1u32.into_ret());
-            e.register_double(0x00fd_f1c0, |_, _| 0u32.into_ret());
+            // `InterlockedIncrement` and `InterlockedDecrement`, for the path request's references.
+            for (import, step) in [(0x00fd_f1c0, 1u32), (0x00fd_f1c4, u32::MAX)] {
+                e.register_double(import, move |e, a| {
+                    let count = e.mem.u32(a[0]).wrapping_add(step);
+                    e.mem.set_u32(a[0], count);
+                    count.into_ret()
+                });
+            }
 
             vec![p]
         })

@@ -8728,9 +8728,7 @@ fn grid_array_set_center_shifts_by_the_difference() {
         0x004b_9f10,
         grid_array::grid_array_set_center(u32, i32, i32) -> bool
     ))
-    .common()
-    .translation_calls_plainly(&[0x0072_6070])
-    .goes_by_address(&[0x0072_6070, 0x0044_ddc0])
+    .grid_common()
     .max_cases(3 * 5 * 5)
     .inputs(&[
         Input::Of(&[1, 2, 3]),
@@ -8746,7 +8744,6 @@ fn grid_array_set_center_shifts_by_the_difference() {
             case.word(2),
         ]
     })
-    .translation_calls_plainly(&[0x0044_ddc0])
     .run()
     .assert_same();
 }
@@ -8780,19 +8777,22 @@ fn grid_array_shift_moves_one_step_at_a_time() {
 
 // ---- The grid cell array (`GridCellArray`) ----------------------------------------------------
 
-const GRID_PLAIN: &[u32] = &[0x0084_e3a0, 0x0072_6070, 0x0044_ddc0];
+const GRID_READERS: &[u32] = &[0x0084_e3a0, 0x0072_6070, 0x0044_ddc0, 0x0055_9450];
 
-/// The grid members' Diff: the common world, with the plain calls of the translations declared.
+/// The grid members' Diff: as [`Common::common`], with the readers' calls compared.
 trait GridDiff {
     fn grid_common(self) -> Diff;
 }
 
 impl GridDiff for Diff {
     fn grid_common(self) -> Diff {
-        self.common()
-            .translation_calls_plainly(GRID_PLAIN)
-            .goes_by_address(GRID_PLAIN)
-            .goes_by_address(&[0x0055_9450])
+        let in_place: Vec<u32> = (IN_PLACE.iter().copied())
+            .filter(|addr| !GRID_READERS.contains(addr))
+            .collect();
+        self.family(&game_update::GAME_UPDATE)
+            .goes_by_address(OTHER_FAMILIES)
+            .ignore_calls(&in_place)
+            .goes_by_address(GRID_READERS)
             // The cell's steps the grid's stand-ins answer.
             .goes_by_address(&[0x0055_35f0, 0x0055_46a0])
     }
@@ -9266,7 +9266,6 @@ fn grid_cell_array_clear_canopy_shadow_mask_texture() {
         vec![g]
     })
     .goes_by_address(&[0x00a7_1c40])
-    .translation_calls_plainly(&[0x0055_9450])
     .run()
     .assert_same();
 }

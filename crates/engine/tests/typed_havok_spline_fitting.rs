@@ -7,7 +7,30 @@ use engine_core::{
 use engine_typed::havok::spline_fitting as havok;
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 fn buffers(e: &mut Engine) -> [u32; 8] {
-    e.map(0x0100_0000, 0x0030_0000);
+    // Only the pages of the constants: each logged call compares every mapped page.
+    for page in [
+        0x0100_0000,
+        0x0101_2000,
+        0x0101_4000,
+        0x0101_6000,
+        0x0101_7000,
+        0x0102_1000,
+        0x0102_9000,
+        0x0104_d000,
+        0x0104_e000,
+        0x0104_f000,
+        0x0107_1000,
+        0x0109_1000,
+        0x0109_5000,
+        0x010c_4000,
+        0x010c_7000,
+        0x010c_d000,
+        0x010d_4000,
+        0x010e_c000,
+        0x011b_6000,
+    ] {
+        e.map(page, 0x1000);
+    }
     for (p, n) in [
         (0x0101_2068, 1.),
         (0x0101_6248, 0.5),
