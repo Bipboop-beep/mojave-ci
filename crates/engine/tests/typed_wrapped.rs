@@ -6,6 +6,7 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input, ROUNDING_BY_THREAD};
 use engine_core::typed::leaf::LEAVES;
 use engine_core::typed::shared::SHARED;
+use engine_typed::wrapped::calendar;
 use engine_typed::FAMILIES;
 
 const WORLD: u32 = 0x0600_0000;
@@ -24,74 +25,86 @@ fn floats<const N: usize>(values: [f32; N]) -> Input {
 }
 
 /// The comparison of the function at `addr`, with every native version beside it.
-fn native(addr: u32) -> Diff {
-    let native = FAMILIES
+fn native(addr: u32) -> (u32, AbiFn) {
+    FAMILIES
         .iter()
         .flat_map(|family| (family.funcs)())
         .find(|(at, _)| *at == addr)
-        .expect("the function has a native version");
-    FAMILIES
-        .iter()
-        .chain([&&LEAVES, &&SHARED])
-        .fold(Diff::new(native), |diff, family| {
-            diff.family_with_doubles(family)
-        })
-        .compares_calls_to_stand_ins()
+        .expect("the function has a native version")
+}
+
+trait Beside {
+    /// With every native version beside the function.
+    fn beside_every_family(self) -> Self;
+}
+
+impl Beside for Diff {
+    fn beside_every_family(self) -> Self {
+        FAMILIES
+            .iter()
+            .chain([&&LEAVES, &&SHARED])
+            .fold(self, |diff, family| diff.family_with_doubles(family))
+            .compares_calls_to_stand_ins()
+    }
 }
 
 #[test]
 fn calendar_passes_time() {
-    native(0x0086_7a40)
-        .control_words(&ROUNDING_BY_THREAD)
-        .max_cases(300)
-        .inputs(&[
-            // Seconds: at the time scale below, minutes, more than one day, several days, and values that quiet.
-            floats([0.137, 1900.3, 7100.7, f32::NAN, f32::from_bits(0x7fa0_1234)]),
-            // The hour: with and without midnight passed, 24 itself, and one that goes back.
-            floats([0.0, 13.37, 23.999_998, 24.0, 47.13, -3.3]),
-            // The day and the month, up to the last ones of a month and of the year (months count from 0).
-            floats([1.0, 27.9, 28.0, 30.1, 31.0]),
-            floats([0.0, 1.0, 10.7, 11.0, 12.0]),
-            floats([30.0, 113.7]),
-            // Whether the last hour was set, and the hour it was.
-            Input::Flag,
-            floats([0.0, 12.9, 13.1, 200.0]),
-            // The calendar's own flag for the days passed.
-            Input::Flag,
-        ])
-        .setup(|e, case| {
-            for page in [WORLD, 0x0101_2000, 0x0103_5000, 0x0118_8000, 0x011d_e000] {
-                e.map(page, PAGE);
-            }
-            e.mem.set_f64(0x0101_2070, 1.0);
-            e.mem.set_f64(0x0101_2640, 3600.0);
-            e.mem.set_f64(0x0103_56d8, 24.0);
-            e.mem.set_f64(0x0103_5710, 12.0);
-            let days: [u16; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-            for (at, days) in (DAYS_IN_MONTH..).step_by(2).zip(days) {
-                e.mem.set_u16(at, days);
-            }
-            let values = [
-                2281.0f32.to_bits(),
-                case.word(3),
-                case.word(2),
-                case.word(1),
-                77.31f32.to_bits(),
-                case.word(4),
-            ];
-            for (n, value) in (0..).zip(values) {
-                let global = GLOBALS + 0x40 * n;
-                e.mem.set_u32(WORLD + 4 * n, global);
-                e.mem.set_u32(global + GLOBAL_VALUE, value);
-            }
-            e.mem.set_u32(WORLD + 0x18, 0x6b6b_6b6b);
-            e.mem.set_u8(WORLD + 0x1c, u8::from(case.word(7) != 0));
-            e.mem.set_u32(LAST_HOUR_SET, 0x6b6b_6b6a | case.word(5));
-            e.mem.set_u32(LAST_HOUR, case.word(6));
-            vec![WORLD, case.word(0)]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x0086_7a40,
+        calendar::fn_00867a40(Ptr<calendar::Calendar>, f32)
+    ))
+    .beside_every_family()
+    .control_words(&ROUNDING_BY_THREAD)
+    .max_cases(300)
+    .inputs(&[
+        // Seconds: at the time scale below, minutes, more than one day, several days, and values that quiet.
+        floats([0.137, 1900.3, 7100.7, f32::NAN, f32::from_bits(0x7fa0_1234)]),
+        // The hour: with and without midnight passed, 24 itself, and one that goes back.
+        floats([0.0, 13.37, 23.999_998, 24.0, 47.13, -3.3]),
+        // The day and the month, up to the last ones of a month and of the year (months count from 0).
+        floats([1.0, 27.9, 28.0, 30.1, 31.0]),
+        floats([0.0, 1.0, 10.7, 11.0, 12.0]),
+        floats([30.0, 113.7]),
+        // Whether the last hour was set, and the hour it was.
+        Input::Flag,
+        floats([0.0, 12.9, 13.1, 200.0]),
+        // The calendar's own flag for the days passed.
+        Input::Flag,
+    ])
+    .setup(|e, case| {
+        for page in [WORLD, 0x0101_2000, 0x0103_5000, 0x0118_8000, 0x011d_e000] {
+            e.map(page, PAGE);
+        }
+        e.mem.set_f64(0x0101_2070, 1.0);
+        e.mem.set_f64(0x0101_2640, 3600.0);
+        e.mem.set_f64(0x0103_56d8, 24.0);
+        e.mem.set_f64(0x0103_5710, 12.0);
+        let days: [u16; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+        for (at, days) in (DAYS_IN_MONTH..).step_by(2).zip(days) {
+            e.mem.set_u16(at, days);
+        }
+        let values = [
+            2281.0f32.to_bits(),
+            case.word(3),
+            case.word(2),
+            case.word(1),
+            77.31f32.to_bits(),
+            case.word(4),
+        ];
+        for (n, value) in (0..).zip(values) {
+            let global = GLOBALS + 0x40 * n;
+            e.mem.set_u32(WORLD + 4 * n, global);
+            e.mem.set_u32(global + GLOBAL_VALUE, value);
+        }
+        e.mem.set_u32(WORLD + 0x18, 0x6b6b_6b6b);
+        e.mem.set_u8(WORLD + 0x1c, u8::from(case.word(7) != 0));
+        e.mem.set_u32(LAST_HOUR_SET, 0x6b6b_6b6a | case.word(5));
+        e.mem.set_u32(LAST_HOUR, case.word(6));
+        vec![WORLD, case.word(0)]
+    })
+    .run()
+    .assert_same();
 }
 
 /// The C runtime's `fopen_s` leaves the handle in its first argument, or 0 when the file does not open.
@@ -100,7 +113,8 @@ fn file_opens_in_the_mode_it_was_made_for() {
     const OPEN: u32 = 0x00ec_9a5e;
     const CLOSE: u32 = 0x00ec_9907;
     const READ_SIZE: u32 = 0x00af_f490;
-    native(0x00af_f300)
+    Diff::new(native(0x00af_f300))
+        .beside_every_family()
         .inputs(&[
             // For reading, for appending, and any other kind.
             Input::Of(&[0, 1, 2]),
@@ -150,7 +164,8 @@ fn script_line_is_too_long() {
     const TEXT: u32 = WORLD + 0x2000;
     const REPORT: u32 = 0x005a_ea90;
     const ISALNUM: u32 = 0x00ec_89e9;
-    native(0x005a_f3f0)
+    Diff::new(native(0x005a_f3f0))
+        .beside_every_family()
         .inputs(&[
             Input::Of(&[0x1fd, 0x1fe, 0x1ff, 0x200, 0x233]),
             // What the line starts with: a letter, blanks, or a quote.
@@ -219,7 +234,8 @@ fn task_map(e: &mut Engine, iterate: u32, count: u32) {
 /// Each task of the map gets its cell's priority when it has another one.
 #[test]
 fn queued_references_get_their_cells_priority() {
-    native(0x0044_6b50)
+    Diff::new(native(0x0044_6b50))
+        .beside_every_family()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             // The cells of the entries: none, the function's own, or another one.
@@ -256,7 +272,8 @@ fn queued_references_get_their_cells_priority() {
 /// The queued models are finished until the map ends (true) or the time is up (false).
 #[test]
 fn queued_models_are_finished_until_the_time_is_up() {
-    native(0x0044_8cc0)
+    Diff::new(native(0x0044_8cc0))
+        .beside_every_family()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             // How many entries the time is enough for.
@@ -287,7 +304,8 @@ fn queued_models_are_finished_until_the_time_is_up() {
 /// An item without an interpolator is left at its first word: the rest of it may lie on a page that is not there.
 #[test]
 fn an_item_without_an_interpolator_is_not_read_on() {
-    native(0x00a3_0900)
+    Diff::new(native(0x00a3_0900))
+        .beside_every_family()
         .inputs(&[Input::Of(&[1, 2, 3])])
         .setup(|e, case| {
             const BLEND: u32 = WORLD + 0x200;

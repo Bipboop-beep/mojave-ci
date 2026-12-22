@@ -27,7 +27,7 @@ mod bsfile;
 mod bsshader;
 mod bsshadermanager;
 mod bsshaderpplightingproperty_passes_2x;
-mod calendar;
+pub mod calendar;
 mod combatcontroller;
 mod combatformulas;
 mod combatgroup;

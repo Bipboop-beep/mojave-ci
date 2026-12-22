@@ -588,17 +588,17 @@ fn create_hotkeys_xp_breath_explosives(e: &mut Engine, hud: HudLayout, d: HudDim
     create_trait(e, 0xcc, 0xfa3, 0);
 
     hud.lookup(e, 0x144, 0x0107_30a8);
-    let x = d
+    let left = d
         .screen_width
         .wrapping_sub(d.bracket_width.wrapping_mul(2))
         .wrapping_sub(0x186);
-    let y = d
+    let top = d
         .screen_height
         .wrapping_sub(d.bracket_height.wrapping_mul(2))
         .wrapping_sub(0x118);
-    create_trait(e, 0x144, 0xfa1, x as u32);
-    create_trait(e, 0x144, 0xfa2, y as u32);
-    create_trait(e, 0x144, 0x1007, y as u32);
+    create_trait(e, 0x144, 0xfa1, left as u32);
+    create_trait(e, 0x144, 0xfa2, top as u32);
+    create_trait(e, 0x144, 0x1007, top as u32);
     for (offset, name) in [
         (0xdc, 0x0107_309c),
         (0xe0, 0x0107_3094),

@@ -951,9 +951,9 @@ fn wake_from_death_pose(e: &mut Engine, this: Ptr<Actor>, node: u32) {
                 crate::word_as(animation),
                 crate::word_as(0x14u32),
                 crate::word_as(0xe0u32),
-                crate::word_as(-1i32),
+                crate::word_as(u32::MAX),
                 crate::word_as(0.0f32),
-                crate::word_as(-1i32)
+                crate::word_as(u32::MAX)
             ); words animation, 0x14u32, 0xe0u32, u32::MAX, 0.0f32, u32::MAX);
         let current = typed_call!(
             crate::animation::FAMILY,

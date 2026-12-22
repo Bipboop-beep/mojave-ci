@@ -46,7 +46,7 @@ const START_MENU_CLASS: u32 = 0x3f5;
 /// The source file name and line the guard is given.
 const SOURCE_FILE_NAME: u32 = 0x0107_6db0;
 const MENU_CALLBACK: u32 = 0x007d_69d0;
-/// The path `"Data\Menus\Options\start_menu.xml"` and its source line.
+/// The path of the start menu's XML file.
 const START_MENU_XML: u32 = 0x0107_6d8c;
 /// The `float` constant (`double` in the exe's data) that `Create`
 /// compares the stacking type with: 6008, 6006 and 102.
@@ -60,7 +60,7 @@ const STACKING_102: u32 = 0x0107_04e8;
 /// `flag_a` is 0, builds the menu elements when none exist, refuses (returns
 /// 0) when another menu that is fading in or out and does not carry
 /// `eDoesNotStack` is in the menus list, otherwise destroys any old start
-/// menu, reads `Data\Menus\Options\start_menu.xml` as the menu, installs it as
+/// menu, reads the start menu's XML file as the menu, installs it as
 /// `StartMenu::pMe` and runs `_Create`. Returns whether the menu was made.
 pub fn start_menu_create(e: &mut Engine, flag_a: u8, flag_b: u8) -> bool {
     e.with_stack(0x64, |e, frame| {

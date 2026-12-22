@@ -166,11 +166,11 @@ const GLYPH_LESS: u32 = 0x0106_3ab4;
 const GLYPH_GREATER: u32 = 0x0106_92d0;
 /// `%s %s?`.
 const CONFIRMATION_FORMAT: u32 = 0x0107_4e34;
-/// `Terminals\BarberInterface01.NIF`.
+/// The barber terminal's model.
 const PROJECTOR_BARBER: u32 = 0x0107_5aac;
-/// `Terminals\PlasticSurgeryInterface01.NIF`.
+/// The plastic surgery terminal's model.
 const PROJECTOR_SURGERY: u32 = 0x0107_5a74;
-/// `Terminals\NV_reflectron_UI.NIF`.
+/// The reflectron's model.
 const PROJECTOR_REFLECTRON: u32 = 0x0107_5a4c;
 /// a one-character string (a space).
 const SPACE_STRING: u32 = 0x0102_0770;

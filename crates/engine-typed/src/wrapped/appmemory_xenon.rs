@@ -6,9 +6,9 @@ const DEFAULT_HEAP_NAME: u32 = 0x0108_24fc;
 const STATIC_HEAP_NAME: u32 = 0x0108_24f0;
 const FILE_HEAP_NAME: u32 = 0x0108_24e4;
 
-/// `new` of `size` bytes, then `construct` on it unless it is null (the
+/// `new` of `size` bytes, then `make` on it unless it is null (the
 /// result, or 0).
-fn new_then(e: &mut Engine, size: u32, construct: impl FnOnce(&mut Engine, u32) -> u32) -> u32 {
+fn new_then(e: &mut Engine, size: u32, make: impl FnOnce(&mut Engine, u32) -> u32) -> u32 {
     let block = typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -19,7 +19,7 @@ fn new_then(e: &mut Engine, size: u32, construct: impl FnOnce(&mut Engine, u32) 
     if block == 0 {
         0
     } else {
-        construct(e, block)
+        make(e, block)
     }
 }
 
