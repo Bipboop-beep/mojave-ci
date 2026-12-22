@@ -141,10 +141,11 @@ fn rounded_once(text: &str) -> Vec<(usize, String)> {
         let signature = lines[start..=line].join(" ");
         let signature = signature.split('{').next().unwrap_or("");
         // `R: Real` rounds every step by its type; only a double beside it does not.
-        if signature.contains("Real>") || signature.contains("Real,") {
-            if !expr.contains("f64") && !expr.contains(".wide()") {
-                continue;
-            }
+        if (signature.contains("Real>") || signature.contains("Real,"))
+            && !expr.contains("f64")
+            && !expr.contains(".wide()")
+        {
+            continue;
         }
         let floats = || {
             let names = float_names(&lines[start..=line]);
@@ -327,7 +328,7 @@ fn helpers(files: &[(String, String)]) -> BTreeMap<String, Vec<(String, usize, S
             let kinds: &mut Vec<BTreeMap<String, String>> =
                 kinds.entry(body.to_string()).or_default();
             let same = |kind: &&mut BTreeMap<String, String>| {
-                (named.iter()).all(|(name, value)| kind.get(name).is_none_or(|v| v == value))
+                (named.iter()).all(|(name, value)| kind.get(name).map_or(true, |v| v == value))
             };
             if let Some(kind) = kinds.iter_mut().find(same) {
                 kind.extend(named);

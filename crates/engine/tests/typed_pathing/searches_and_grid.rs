@@ -300,7 +300,7 @@ fn neighbours(e: &mut Engine, kind: u32, status: u32, request: u32, neighbour: u
         ret(if next == 2 {
             status
         } else {
-            next as u32 - 1 & 1
+            (next as u32 - 1) & 1
         })
     });
 }

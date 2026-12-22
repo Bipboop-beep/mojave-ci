@@ -999,7 +999,7 @@ fn loc_resolve_closest() {
         });
         e.register_double(0x0045_cbc0, move |_, _| {
             ret_f(if mode == 11 {
-                160.0000152587890625
+                160.000_015_258_789_06
             } else {
                 8.000000953674316
             })
