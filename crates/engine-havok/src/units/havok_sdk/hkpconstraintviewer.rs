@@ -8,6 +8,7 @@
 //! at `0126835c`); the `RDTSC` time stamp comes from the host clock.
 
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 
 /// `TlsGetValue` import slot and the TLS index of the profiling stream.
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
@@ -65,15 +66,6 @@ const VTABLE_PROCESS: u32 = 0x010d_21a4;
 const VTABLE_FILTER: u32 = 0x010d_2194;
 const VTABLE_LISTENER: u32 = 0x010d_2184;
 const VTABLE_LISTENER_BASE: u32 = 0x010c_cf7c;
-
-/// Low word of the time-stamp counter (`RDTSC`); the engine has no model of it and the host
-/// clock stands in (only the profiling records take it).
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
 
 /// Appends a 12-byte profiling record `(label, time stamp)` to the thread's stream while its
 /// cursor (+4) is below its limit (+0xC).

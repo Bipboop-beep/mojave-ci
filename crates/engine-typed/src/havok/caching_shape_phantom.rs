@@ -6,11 +6,11 @@
 //! transform maths is the exe's SSE single-precision code, lane by lane in its operand order;
 //! the hit fraction is moved through x87 loads and stores ([`x87_quiet_bits`]).
 
-use super::agents::time_stamp_low;
 use super::blend_controller::enter_scope;
 use super::blend_controller::leave_scope;
 use super::breakable_constraint::store_text;
 use engine_core::ptr::Ptr;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, layout, typed_call, Engine};
 

@@ -2,10 +2,10 @@ use super::hkpgsk_callback::monitor_record;
 use super::hkpgskbaseagent_contact_queries::convert_vertex_ids;
 use super::hkpgskbaseagent_contact_queries::init_gsk_object;
 use super::surface_gap;
-use crate::havok::box_contacts::hkpboxboxagent_link::time_stamp_low;
 use crate::havok::collision_utilities::hkpcharactermovementutil_link::set_lanes;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::typed_call;
 
 fn lanes(e: &Engine, at: u32) -> [f32; 4] {

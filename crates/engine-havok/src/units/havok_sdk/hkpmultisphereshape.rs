@@ -14,6 +14,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::x87::x87_step;
 
 layout! {
@@ -91,14 +92,6 @@ fn copy_vec(e: &mut Engine, from: u32, to: u32) {
 /// `z + (y + x)`, the horizontal sum of `SHUFPS` / `ADDSS`.
 fn sum_lanes(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
-}
-
-/// Low word of the time-stamp counter (`RDTSC`); the host clock stands in.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
 }
 
 /// Appends a profiling record (`label`, time stamp) to the thread's record

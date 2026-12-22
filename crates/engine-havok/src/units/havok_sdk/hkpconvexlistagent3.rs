@@ -2,6 +2,7 @@
 //! FalloutNV.exe 1.4.0.525, translated (docs/ENGINE_CRATE.md).
 
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 
 /// `"hkConvexListAgent3"`, the object name of the statistics report.
 const AGENT_NAME: u32 = 0x010c_eb2c;
@@ -380,14 +381,6 @@ pub fn add_toi(
         )
         .u32()
     })
-}
-
-/// Low word of the time-stamp counter (`RDTSC`); the host clock stands in.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
 }
 
 /// `TlsGetValue` of the profiling index at `0126835c`: the thread's record stream.

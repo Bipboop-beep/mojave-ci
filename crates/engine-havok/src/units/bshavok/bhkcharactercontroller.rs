@@ -19,6 +19,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::x87::rsqrt_estimate;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::x87::x87_step;
 
 /// Offset of the `bhkCharacterListener` base in the controller: the listener callbacks
@@ -4992,15 +4993,6 @@ pub fn bhk_character_controller_move_as_projectile(e: &mut Engine, this: Ptr<Ctl
         );
         e.call(ALL_COLLECTOR_DESTRUCT, &args![collector]);
     });
-}
-
-/// Low word of the time-stamp counter (`RDTSC`); the engine has no model of it and the
-/// host clock stands in (only the profiling records below take it).
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
 }
 
 /// Appends a profiling record (`label`, time stamp) to the thread's record stream

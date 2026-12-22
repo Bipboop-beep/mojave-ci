@@ -1112,9 +1112,11 @@ impl Diff {
         if !changes.is_empty() || vary::searching() {
             e.mem.limit_work(vary::work(branch));
         }
+        let clock = crate::time_stamp::hold();
         x87::set_control_word(word);
         let result = catch_unwind(AssertUnwindSafe(|| e.call(self.addr, &words)));
         let control_word = x87::control_word();
+        drop(clock);
         x87::set_control_word(x87::DEFAULT_CONTROL_WORD);
         e.set_call_hook(None);
         watch.end();

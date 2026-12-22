@@ -21,6 +21,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 use std::cmp::Ordering;
 
 /// Size of a sector.
@@ -100,14 +101,6 @@ pub(super) fn dispatcher_function(e: &Engine, entry: u32, dispatcher: u32, table
 /// The size of an entry (byte at +3).
 pub(super) fn entry_size(e: &Engine, entry: u32) -> u32 {
     u32::from(e.mem.u8(entry + 3))
-}
-
-/// The stand-in for `RDTSC`'s low word: the host clock.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
 }
 
 /// Appends a 12-byte record `(label, time stamp)` to the thread's monitor stream while its

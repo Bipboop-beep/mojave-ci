@@ -1,7 +1,7 @@
 //! Island maintenance, event partitioning and continuous simulation.
-use super::agents::time_stamp_low;
 use super::components::{component_add_word as add_word, component_allocator as heap_allocator};
 use engine_core::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::x87::x87_step;
 layout! {
 

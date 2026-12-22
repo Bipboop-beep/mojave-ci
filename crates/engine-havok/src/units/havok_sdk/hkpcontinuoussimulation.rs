@@ -35,6 +35,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::x87::x87_step;
 
 // Profiling.
@@ -337,14 +338,6 @@ layout! {
 }
 
 // Helpers.
-
-/// Low word of the time-stamp counter (`RDTSC`); the host clock stands in.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
 
 /// The calling thread's profiling record stream (`TlsGetValue` of the slot in
 /// `0126835c`).

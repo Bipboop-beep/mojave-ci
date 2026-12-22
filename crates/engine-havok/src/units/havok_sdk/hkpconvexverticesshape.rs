@@ -15,6 +15,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::x87::rsqrt_estimate;
+use engine_core::time_stamp::time_stamp_low;
 
 /// `m_radius` (+0x10, Xbox PDB), `m_aabbCenter` (+0x30), `m_rotatedVertices` (+0x40: data +0x40,
 /// size +0x44), `m_numVertices` (+0x4c), `m_convexPiece` (+0x50) and `m_planeEquations` (+0x54:
@@ -93,14 +94,6 @@ fn copy_vec(e: &mut Engine, from: u32, to: u32) {
         let word = e.mem.u32(from + 4 * lane);
         e.mem.set_u32(to + 4 * lane, word);
     }
-}
-
-/// Low word of the time-stamp counter (`RDTSC`); the host clock stands in.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
 }
 
 /// Appends a profiling record (`label`, time stamp) to the thread's record stream (`TlsGetValue`

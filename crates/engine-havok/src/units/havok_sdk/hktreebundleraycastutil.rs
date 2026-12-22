@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 
 use crate::x87::rsqrt_estimate;
 
@@ -96,14 +97,6 @@ fn lane_sum(product: Lanes) -> f32 {
 /// The word `index` of the array at `base`.
 fn word_at(base: u32, index: u32) -> u32 {
     base.wrapping_add(index.wrapping_mul(4))
-}
-
-/// The low word of the time-stamp counter (`RDTSC`); the host clock stands in.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
 }
 
 /// Appends a monitor record to the thread's stream while its cursor (`+4`) is below its limit

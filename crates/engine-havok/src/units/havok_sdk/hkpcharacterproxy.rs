@@ -30,6 +30,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::x87::rsqrt_estimate;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::x87::x87_step;
 
 /// `hkMemoryRouter` lookup (`00c85750`, no arguments).
@@ -395,15 +396,6 @@ fn reserve_array(e: &mut Engine, array: u32, needed: i32, element_size: u32) {
         let count = if needed < doubled { doubled } else { needed };
         e.call(ARRAY_RESERVE, &args![allocator, array, count, element_size]);
     }
-}
-
-/// Low word of the time-stamp counter (`RDTSC`); the engine has no model of it and the host
-/// clock stands in.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
 }
 
 /// The thread's monitor stream (`TlsGetValue` of the index at `0126835c`).

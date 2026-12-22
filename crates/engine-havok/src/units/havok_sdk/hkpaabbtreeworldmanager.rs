@@ -30,6 +30,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 
 /// The memory router (`0x00c8_5750`): its word `+0` is the stack allocator's top and its
 /// field `+0x10` the heap allocator.
@@ -184,14 +185,6 @@ fn rcp_estimate(x: f32) -> f32 {
 #[cfg(not(target_arch = "x86_64"))]
 fn rcp_estimate(x: f32) -> f32 {
     engine_core::estimate::rcp(x)
-}
-
-/// The stand-in for `RDTSC`'s low word: the host clock.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
 }
 
 /// The thread's monitor stream (`TlsGetValue` of the index) and its cursor, when the stream

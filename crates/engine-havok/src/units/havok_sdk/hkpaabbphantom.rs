@@ -15,6 +15,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 
 /// The memory router (`0x00c8_5750`): its field `+0x10` is the allocator the block is freed through.
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
@@ -75,14 +76,6 @@ fn copy_vec(e: &mut Engine, from: u32, to: u32) {
         let word = e.mem.u32(from + 4 * lane);
         e.mem.set_u32(to + 4 * lane, word);
     }
-}
-
-/// The stand-in for `RDTSC`'s low word: the host clock.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
 }
 
 /// Appends a 12-byte record `(label, time stamp)` to the thread's monitor stream while its

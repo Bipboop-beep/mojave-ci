@@ -15,7 +15,8 @@ use crate::units::havok_sdk::run_00d6bf60::{
     addps, addss, andps, cmpltps, load_vec, maxps, minps, movmskps, mulps, shufps, store_vec,
     subps, unpckhps, unpcklps, xorps,
 };
-use crate::units::havok_sdk::run_00e53090::{time_stamp, Flags, Fpu};
+use crate::units::havok_sdk::run_00e53090::{Flags, Fpu};
+use engine_core::time_stamp::time_stamp;
 
 // Translated from 00e5cee0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// An empty function (a single `RET`, no arguments).

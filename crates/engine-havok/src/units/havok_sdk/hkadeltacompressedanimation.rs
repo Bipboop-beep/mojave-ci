@@ -23,7 +23,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
-use crate::units::havok_sdk::hkpconvexradiusviewer::time_stamp_low;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::x87::x87_step;
 
 /// `TlsGetValue` import slot and the TLS index of the profiling record stream (`0126835c`).

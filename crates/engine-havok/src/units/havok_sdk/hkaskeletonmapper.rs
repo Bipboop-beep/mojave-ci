@@ -31,6 +31,7 @@ use crate::units::havok_sdk::hkpsphereshape::{
     ZERO_F32,
 };
 use crate::x87::rsqrt_estimate;
+use engine_core::time_stamp::time_stamp_low;
 
 /// The memory router (`0x00c8_5750`): its field `+0` is the bump cursor of the stack-like arena
 /// and its field `+0x10` the allocator, whose virtual functions at `+0xc` (allocate through a size
@@ -152,14 +153,6 @@ fn bump_cursor(e: &mut Engine, bytes: u32) -> u32 {
 fn restore_cursor(e: &mut Engine, start: u32) {
     let router = router(e);
     e.mem.set_u32(router, start);
-}
-
-/// Low word of the time-stamp counter (`RDTSC`); the host clock stands in.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
 }
 
 /// Appends the begin record of a function to the thread's record stream while its cursor (`+4`) is

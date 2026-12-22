@@ -1,5 +1,4 @@
 use crate::havok::animation_and_ragdoll::hkaskeletonmapper_numeric::router_allocator;
-use crate::havok::box_contacts::hkpboxboxagent_link::time_stamp_low;
 use crate::havok::proxy_integration::hkpcharacterproxy_movement::memory_router as router;
 use crate::havok::ragdoll::copy_vec;
 use crate::havok::sdk::mul4 as mul;
@@ -7,6 +6,7 @@ use crate::havok::sdk::sub4 as sub;
 use crate::havok::wind_listener::with_aligned_frame;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::typed_call;
 use engine_core::x87::rsqrt_estimate;
 fn lane_sum(product: Lanes) -> f32 {

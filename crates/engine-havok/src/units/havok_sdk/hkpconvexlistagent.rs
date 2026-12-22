@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 use std::cmp::Ordering;
 
 /// `TlsGetValue` import slot and the TLS index of Havok's monitor (timer) stream.
@@ -26,15 +27,6 @@ const CAST_COLLECTOR_VTABLE: u32 = 0x010c_e80c;
 const FAR_DISTANCE: u32 = 0x0104_da48;
 /// The sign mask (`010c44d0`, four lanes) that `XORPS` negates a vector with.
 const SIGN_MASK: u32 = 0x010c_44d0;
-
-/// Low word of the time-stamp counter (`RDTSC`); the engine has no model of it and the host
-/// clock stands in.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
 
 /// The thread's monitor stream (`TlsGetValue` of the index at `0126835c`).
 fn monitor_stream(e: &mut Engine) -> u32 {

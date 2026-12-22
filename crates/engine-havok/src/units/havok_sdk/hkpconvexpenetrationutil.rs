@@ -23,6 +23,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 
 /// `TlsGetValue` import slot and the TLS index of the Havok monitor stream.
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
@@ -105,14 +106,6 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
             fn_00dfb1e0(Ptr<PenetrationState>, u32, u32, Ptr, f32, u32, u32, u32, u32)
         ),
     ]
-}
-
-/// Low word of the time-stamp counter (`RDTSC`); the host clock stands in.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
 }
 
 /// Appends a 12-byte record `(label, time stamp)` to the thread's monitor stream while its

@@ -21,6 +21,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------------------------
@@ -221,15 +222,6 @@ const ENTITY_SWEPT_TRANSFORM: u32 = 0xf0;
 // ---------------------------------------------------------------------------------------
 // Helpers.
 // ---------------------------------------------------------------------------------------
-
-/// Low word of the time-stamp counter (`RDTSC`). The engine has no model of it: the host
-/// clock stands in (only the profiling records take it).
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
 
 /// Appends a profiling record (`label`, time stamp) to the thread's record stream
 /// (`TlsGetValue` of the index at `0126835c`) while its cursor (`+4`) is below its limit

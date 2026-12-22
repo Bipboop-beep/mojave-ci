@@ -8,7 +8,7 @@
 // The lane helpers are used as the units that need them are converted.
 #![allow(dead_code)]
 
-use super::agents::time_stamp_low;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::Engine;
 
 /// `TlsGetValue` import slot and the TLS index of Havok's monitor (timer) stream.

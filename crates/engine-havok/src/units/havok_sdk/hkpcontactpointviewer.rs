@@ -6,6 +6,7 @@
 
 use crate::prelude::*;
 use crate::x87::rsqrt_estimate;
+use engine_core::time_stamp::time_stamp_low;
 
 type Lanes = [u32; 4];
 
@@ -32,15 +33,6 @@ const HEAD_PLACE: u32 = 0x0101_9de0;
 const HEAD_PLUS: u32 = 0x010c_69c4;
 const HEAD_MINUS: u32 = 0x010c_69c0;
 const VECTOR_ONES: u32 = 0x010e_c7f0;
-
-/// Low word of the time-stamp counter (`RDTSC`); the engine has no model of it and the host
-/// clock stands in (only the profiling records take it).
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
 
 /// Appends a 12-byte profiling record `(label, time stamp)` to the thread's stream while its
 /// cursor (+4) is below its limit (+0xC).

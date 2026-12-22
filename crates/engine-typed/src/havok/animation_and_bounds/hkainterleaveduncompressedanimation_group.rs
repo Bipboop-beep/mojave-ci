@@ -1,10 +1,10 @@
 use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
-use crate::havok::box_contacts::hkpboxboxagent_link::time_stamp_low;
 use crate::havok::bv_tree_agent3::zip_with;
 use crate::havok::wind_listener::with_aligned_frame;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::typed_call;
 const NUM_FLOAT_TRACKS: u32 = 0x14;
 

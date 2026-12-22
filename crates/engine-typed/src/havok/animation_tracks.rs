@@ -3,7 +3,7 @@
 // Entry arguments retain the executable's ABI.
 #![allow(clippy::too_many_arguments)]
 
-use super::agents::{profile_record, time_stamp_low};
+use super::agents::profile_record;
 use super::bv_tree_agent3::zip_with;
 use super::capsule_triangle_agent::copy_vec;
 use super::contacts::shufps;
@@ -12,6 +12,7 @@ use super::height_field_bv_tree::allocator as memory_allocator;
 use super::sdk::{add4, load4, mul4, store4, sub4, Lanes as Vec4};
 use engine_core::estimate::rcp;
 use engine_core::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::x87::x87_step;
 use engine_core::x87::{rsqrt_estimate, x87_quiet, x87_quiet_bits};
 

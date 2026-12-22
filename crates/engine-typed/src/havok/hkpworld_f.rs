@@ -9,6 +9,7 @@
 use super::world::{array_push_word, array_release, bump_array, bump_array_release};
 use super::FAMILY;
 use engine_core::ptr::Ptr;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::{args, typed_call, Engine};
 
 // `hkpWorld` fields read here (Xbox PDB names, PC offsets): the broad phase, its dispatcher, the
@@ -42,16 +43,6 @@ const PROFILE_SECTION_END: u32 = 0x0107_6f38;
 /// The low byte / low word of a word (what a truncating store keeps).
 fn low_byte(value: u32) -> u8 {
     value.to_le_bytes()[0]
-}
-
-/// Low word of the time-stamp counter: the host clock stands in (only the profiling records
-/// read it).
-#[allow(clippy::cast_possible_truncation)]
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
 }
 
 /// Appends a profiling record (`label`, time stamp) to the thread's stream while its cursor

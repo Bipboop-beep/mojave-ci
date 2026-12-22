@@ -14,6 +14,7 @@
 
 use crate::prelude::*;
 use crate::x87::rsqrt_estimate;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::x87::x87_step;
 
 layout! {
@@ -157,14 +158,6 @@ fn minps(dst: f32, src: f32) -> f32 {
 /// constant of four 1.0).
 fn interpolate(ones: Vec4, start: Vec4, end: Vec4, fraction: f32) -> Vec4 {
     std::array::from_fn(|lane| (ones[lane] - fraction) * start[lane] + end[lane] * fraction)
-}
-
-/// Low word of the time-stamp counter (`RDTSC`); the host clock stands in.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
 }
 
 /// Appends a profiling record (`label`, time stamp) to the thread's record

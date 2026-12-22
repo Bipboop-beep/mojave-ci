@@ -15,6 +15,7 @@ use super::hkpsphereshape::{
 };
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::x87::x87_step;
 
 /// The memory router (`00c85750`): its first word is a stack-like cursor the agent bumps by
@@ -51,14 +52,6 @@ const TABLE_ENTRY_18: u32 = 0x00d2_d3e0;
 const TABLE_ENTRY_1C: u32 = 0x00d2_d430;
 const TABLE_ENTRY_20: u32 = 0x00d2_d460;
 const TABLE_ENTRY_24: u32 = 0x00d2_d480;
-
-/// Low word of the time-stamp counter (`RDTSC`); the host clock stands in.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
 
 // Translated from 00d2d430 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `hkBvTreeAgent3::calcStatistics` (engine map): cdecl, four words (the first never read).

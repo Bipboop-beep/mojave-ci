@@ -10,12 +10,12 @@ use crate::units::havok_sdk::hkakeyframehierarchyutility::{
 };
 use crate::units::havok_sdk::hkpboxmotion::{cross, mul};
 use crate::units::havok_sdk::hkpconvexradiusbuilder::{normalising_scale, splat};
-use crate::units::havok_sdk::hkpconvexradiusviewer::time_stamp_low;
 use crate::units::havok_sdk::hkpsphereshape::{
     copy_vec, load_bits, load_vec, profile_record, refined_reciprocal, shufps, store_bits,
     store_vec, sum3, unpckhps, Vec4, HALF_F32, PROFILE_SLOT, THREE_F32, TLS_GET_VALUE, ZERO_F32,
 };
 use crate::x87::rsqrt_estimate;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::x87::x87_step;
 
 /// The CRT square root (`00ec6040`, argument in ST0, answers in ST0).

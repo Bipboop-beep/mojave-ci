@@ -449,14 +449,6 @@ impl Flags {
     }
 }
 
-/// The stand-in for `RDTSC`: the host clock (the exe's uses are profiling time stamps).
-pub(crate) fn time_stamp() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u64)
-        .unwrap_or(0)
-}
-
 // Translated from 00e53090 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Factorial of `n` as a 32-bit integer (cdecl, one `int`): 1 for `n <= 0`, the table
 /// `1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800` for `n` up to 10, and above that

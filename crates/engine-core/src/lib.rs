@@ -99,6 +99,7 @@ pub mod sync_direct;
 pub mod texture_ahead;
 pub mod thread_cpu;
 pub mod thread_host;
+pub mod time_stamp;
 pub mod typed;
 pub mod types;
 pub mod units;

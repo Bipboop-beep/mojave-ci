@@ -17,6 +17,7 @@ use super::maths::{self, Vec4};
 use super::{shapes, FAMILY};
 use crate::native::Real;
 use engine_core::ptr::Ptr;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, sync_direct, typed_call, Engine};
 
@@ -45,16 +46,6 @@ const TRIANGLE_VERTICES: u32 = 0x00d2_0370;
 const CONVEX_VERTICES: u32 = 0x00d5_9060;
 /// The GSK cache in an agent's data block: the two shapes' vertex counts and the entry count.
 const CACHE: u32 = 0xc;
-
-/// The low word of the time stamp counter (`RDTSC`); the host's clock stands in, as in the
-/// translation.
-#[allow(clippy::cast_possible_truncation)]
-pub(super) fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
 
 /// The calling thread's profiling stream.
 fn profile_stream(e: &mut Engine) -> u32 {

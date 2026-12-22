@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 
 /// The memory router (`00c85750`): word +0 is the top of its stack.
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
@@ -49,14 +50,6 @@ fn max_ps(dst: Vec4, src: Vec4) -> Vec4 {
             src[lane]
         }
     })
-}
-
-/// The stand-in for `RDTSC`'s low word: the host clock.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
 }
 
 /// Appends a 12-byte record `(label, time stamp)` to the thread's monitor stream (found with

@@ -17,10 +17,7 @@ fn mark(e: &mut Engine, label: u32) {
     let s = e.call(0x00fd_f044, &args![slot]).u32();
     let cursor = e.mem.u32(s + 4);
     if cursor < e.mem.u32(s + 12) {
-        let tick = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|t| u32::try_from(t.as_nanos() & u128::from(u32::MAX)).unwrap())
-            .unwrap_or_default();
+        let tick = engine_core::time_stamp::time_stamp_low();
         e.mem.set_u32(cursor, label);
         e.mem.set_u32(cursor + 4, tick);
         e.mem.set_u32(s + 4, cursor + 12);

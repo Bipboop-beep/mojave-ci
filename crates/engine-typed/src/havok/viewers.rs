@@ -12,7 +12,6 @@
 //! run at the running thread's precision (`at_precision!`); the copies only quiet a signalling
 //! NaN.
 
-use super::agents::time_stamp_low;
 use super::bounds::load;
 use super::bounds::store;
 use super::bv_tree_agent3::zip_with as zip;
@@ -20,6 +19,7 @@ use super::hkdataobjectdict_a::router_allocator as allocator;
 use super::{agents, FAMILY};
 use crate::native::Real;
 use engine_core::ptr::Ptr;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, sync_direct, typed_call, Engine};
 

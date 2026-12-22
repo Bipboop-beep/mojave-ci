@@ -13,11 +13,11 @@
 //! Floats: the vector maths is SSE (`f32` lane by lane, the exe's operand order); the x87 copies of
 //! the event fields are single moves (`x87_quiet_bits`), which only quiet a signalling NaN.
 
-use super::agents::time_stamp_low;
 use super::bounds::load;
 use super::bv_tree_agent3::zip_with as zip;
 use super::{agents, FAMILY};
 use engine_core::ptr::Ptr;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, sync_direct, typed_call, Engine};
 

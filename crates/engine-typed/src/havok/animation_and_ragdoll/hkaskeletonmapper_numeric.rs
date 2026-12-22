@@ -2,13 +2,13 @@ use crate::havok::animation_and_bounds::hkakeyframehierarchyutility_keyframe_lim
 use crate::havok::animation_tracks::rotate_and_move;
 use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
-use crate::havok::box_contacts::hkpboxboxagent_link::time_stamp_low;
 use crate::havok::bv_tree_agent3::zip_with;
 use crate::havok::caching_shape_phantom::profile_record;
 use crate::havok::capsule_triangle_agent::copy_vec;
 use crate::havok::proxy_integration::hkpcharacterproxy_movement::memory_router as router;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::typed_call;
 const ALIGNED_TOLERANCE: u32 = 0x0101_3ea4;
 

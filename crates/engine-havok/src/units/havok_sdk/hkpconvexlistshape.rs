@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 
 /// The `TlsGetValue` import slot (`kernel32`).
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
@@ -13,14 +14,6 @@ const PROFILE_SLOT_0126835C: u32 = 0x0126_835c;
 const CX_LIST_LABEL: u32 = 0x010d_1094;
 const END_LABEL: u32 = 0x010c_41f8;
 
-/// Low word of the time-stamp counter (`RDTSC`); the host clock stands in.
-fn time_stamp_low_00d5e500() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
-
 /// Appends a profiling record (`label`, time stamp) to the thread's record
 /// stream (`TlsGetValue` of the index at `0126835c`) while its cursor
 /// (`+4`) is below its limit (`+0xc`); a record is 12 bytes.
@@ -30,7 +23,7 @@ fn profile_record_00d5e500(e: &mut Engine, label: u32) {
     let cursor = e.mem.u32(stream + 4);
     if cursor < e.mem.u32(stream + 0xc) {
         e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low_00d5e500());
+        e.mem.set_u32(cursor + 4, time_stamp_low());
         e.mem.set_u32(stream + 4, cursor + 12);
     }
 }

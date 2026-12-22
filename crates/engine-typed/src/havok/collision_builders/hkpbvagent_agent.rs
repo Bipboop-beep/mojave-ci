@@ -1,6 +1,6 @@
-use crate::havok::box_contacts::hkpboxboxagent_link::time_stamp_low;
 use crate::havok::caching_shape_phantom::profile_record;
 use engine_core::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 pub(in crate::havok) fn set_cd_body(
     e: &mut Engine,
     body: u32,

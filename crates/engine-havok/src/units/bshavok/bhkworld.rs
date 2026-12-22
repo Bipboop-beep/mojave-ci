@@ -4,6 +4,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::units::bshavok::bhknicollisionobject::BhkNiCollisionObject;
+use engine_core::time_stamp::time_stamp_low;
 
 const HEAP_ALLOC: u32 = 0x00aa_3e40;
 const HEAP_FREE: u32 = 0x00aa_4060;
@@ -2568,14 +2569,6 @@ const WORLD_DESTRUCTOR_VTABLE: u32 = 0x010c_40b4;
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 const SERIALIZABLE_DESTRUCTOR: u32 = 0x00c8_77b0;
 const REFERENCE_OWNER_NOTIFY: u32 = 0x0055_33f0;
-
-/// Low word of the time-stamp counter (`RDTSC`); the host clock stands in.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
 
 /// Appends a profiling record (`label`, time stamp) to the calling thread's
 /// record stream (`TlsGetValue` of the slot in `0126835c`) while the cursor at

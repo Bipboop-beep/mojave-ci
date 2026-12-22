@@ -10,6 +10,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 
 /// The memory router (`0x00c8_5750`): its field `+0x10` is the allocator new modifiers come from.
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
@@ -27,14 +28,6 @@ const ADD_MODIFIER: u32 = 0x00d2_7960;
 const ONE: u32 = 0x0101_2068;
 /// The size of a modifier block (`0x40`).
 const MODIFIER_SIZE: u32 = 0x40;
-
-/// The stand-in for `RDTSC`'s low word: the host clock.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
 
 /// Appends a 12-byte record `(label, time stamp)` to the thread's monitor stream while its
 /// cursor (`+4`) is below its limit (`+0xc`).

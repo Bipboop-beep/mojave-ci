@@ -68,15 +68,6 @@ const QUERY_CONSTANT: u32 = 0x0101_3ea4;
 
 const PROFILE_END: u32 = 0x010c_41f8;
 
-pub(in crate::havok) fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
-
 // Typed from 00d40280
 pub fn hkp_box_box_agent_process_collision(
     e: &mut Engine,

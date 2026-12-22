@@ -1,5 +1,5 @@
-use crate::havok::box_contacts::hkpboxboxagent_link::time_stamp_low;
 use engine_core::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 
 const LABEL_CAST_RAY_END: u32 = 0x010c_41f8;
 

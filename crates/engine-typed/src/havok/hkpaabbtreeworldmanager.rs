@@ -9,10 +9,10 @@
 
 use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
-use crate::havok::box_contacts::hkpboxboxagent3_vector::time_stamp_low;
 use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::typed_call;
 
 type Vec4 = [f32; 4];

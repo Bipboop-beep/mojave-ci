@@ -11,6 +11,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 
 /// `bhkSerializable::Kill` (engine map name, `00c876a0`).
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
@@ -146,15 +147,6 @@ fn enter_scope(e: &mut Engine) -> (u32, u32) {
 
 fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
     e.mem.set_u32(scope.0 + SCOPE_WORD, scope.1);
-}
-
-/// Low word of the time-stamp counter (`RDTSC`); the engine has no model of it and the
-/// host clock stands in (only the profiling records take it).
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
 }
 
 /// Appends a profiling record (`label`, time stamp) to the thread's record stream

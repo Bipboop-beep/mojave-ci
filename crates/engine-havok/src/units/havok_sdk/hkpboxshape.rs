@@ -12,6 +12,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 
 layout! {
     /// `hkpBoxShape` (Xbox PDB), 0x30 bytes.
@@ -85,14 +86,6 @@ fn move_mask(a: Vec4, b: Vec4, test: impl Fn(f32, f32) -> bool) -> u32 {
     (0..4).fold(0, |mask, lane| {
         mask | (u32::from(test(a[lane], b[lane])) << lane)
     })
-}
-
-/// Low word of the time-stamp counter (`RDTSC`); the host clock stands in.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
 }
 
 /// Appends a profiling record (`label`, time stamp) to the thread's record

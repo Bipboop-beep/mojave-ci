@@ -3,7 +3,6 @@ use super::hkpcharacterproxy_movement::find_pointer;
 use super::hkpcharacterproxy_movement::memory_router;
 use super::hkpcharacterproxy_movement::push_pointer;
 use super::hkpcharacterproxy_movement::reserve_more_if_full;
-use crate::havok::box_contacts::hkpboxboxagent_link::time_stamp_low;
 use crate::havok::convex_list::hkpconvexlistagent_agent::monitor_stream;
 use crate::havok::world_queries::collidable_owner;
 use crate::havok::world_queries::copy_points;
@@ -14,6 +13,7 @@ use crate::havok::world_queries::stack_allocate;
 use crate::havok::world_queries::HkpCharacterProxy;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::typed_call;
 const TOLERANCE: u32 = 0x0101_7d00;
 

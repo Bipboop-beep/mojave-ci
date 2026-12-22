@@ -14,6 +14,7 @@ use super::world::{array_release, router_alloc, router_free};
 use crate::native::Real;
 use engine_core::ptr::Ptr;
 use engine_core::sync_direct;
+use engine_core::time_stamp::time_stamp_low;
 use engine_core::x87::x87_quiet;
 use engine_core::{args, Engine};
 
@@ -133,15 +134,6 @@ fn finish_job_dispatch(e: &mut Engine, queue: u32, notifier: u32, semaphore: u32
         crate::havok::lifecycle::hk_semaphore_acquire(e, crate::word_as(semaphore))
     );
     router_free(e, block, 0x10);
-}
-
-/// The low word of the time stamp counter; the host's clock stands in, as in the translation.
-#[allow(clippy::cast_possible_truncation)]
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
 }
 
 /// A 16-byte profiling record (`label`, time stamp, `second`) while the stream has room.

@@ -9,6 +9,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 
 /// `TlsGetValue` import slot and the TLS index of the profiling stream.
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
@@ -19,15 +20,6 @@ const LABEL_END: u32 = 0x010c_41f8;
 const LABEL_ADD: u32 = 0x010c_ca98;
 const LABEL_REMOVE: u32 = 0x010c_caa4;
 const LABEL_DELETED: u32 = 0x010d_3824;
-
-/// Low word of the time-stamp counter (`RDTSC`); the engine has no model of it and the host
-/// clock stands in (only the profiling records take it).
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
 
 /// Appends a 12-byte profiling record `(label, time stamp)` to the thread's stream while its
 /// cursor (+4) is below its limit (+0xC).

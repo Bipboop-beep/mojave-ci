@@ -17,6 +17,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::units::havok_sdk::run_00cf5070::{PROFILE_SLOT, TLS_GET_VALUE};
+use engine_core::time_stamp::time_stamp_low;
 
 /// The process tag the viewer is registered under (`hkProcessFactory::registerProcess`).
 const PROCESS_TAG: u32 = 0x0126_9010;
@@ -72,14 +73,6 @@ const VTABLE_POST_SIMULATION_LISTENER: u32 = 0x010d_209c;
 const EMPTY_CAPACITY: u32 = 0x8000_0000;
 /// The mask of the capacity bits of an `hkArray`'s capacity-and-flags word.
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
-
-/// Low word of the time-stamp counter (`RDTSC`); the host clock stands in.
-pub(crate) fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
 
 /// Appends a profiling record (`label`, time stamp) to the thread's record stream (`TlsGetValue`
 /// of the index at `0126835c`) while its cursor (`+4`) is below its limit (`+0xC`); a record is 12

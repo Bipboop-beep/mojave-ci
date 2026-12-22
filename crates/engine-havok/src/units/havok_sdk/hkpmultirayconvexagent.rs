@@ -10,6 +10,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 
 /// `TlsGetValue` import slot and the TLS index of Havok's monitor (timer) stream.
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
@@ -77,15 +78,6 @@ fn rotate_direction(columns: &[Vec4; 4], v: Vec4) -> Vec4 {
     std::array::from_fn(|lane| {
         (v[1] * columns[1][lane] + v[0] * columns[0][lane]) + v[2] * columns[2][lane]
     })
-}
-
-/// Low word of the time-stamp counter (`RDTSC`); the engine has no model of it and the host
-/// clock stands in.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
 }
 
 /// Appends a 12-byte timer record `(label, time stamp)` to the thread's monitor stream

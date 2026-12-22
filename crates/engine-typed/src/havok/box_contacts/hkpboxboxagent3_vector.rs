@@ -2,6 +2,7 @@ use super::hkpballgun_geometry::load_vec;
 use super::hkpballgun_geometry::store_vec;
 use crate::havok::capsule_triangle_agent::copy_vec;
 use engine_core::prelude::*;
+use engine_core::time_stamp::time_stamp_low;
 
 const END_LABEL: u32 = 0x010c_41f8;
 
@@ -25,15 +26,6 @@ pub(in crate::havok) fn profile_record(e: &mut Engine, label: u32) {
 const MONITOR_SLOT: u32 = 0x0126_835c;
 
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-pub(in crate::havok) fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes(elapsed.as_nanos().to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 // Typed from 00d3fe90
 pub fn hk_box_box_agent3_process(

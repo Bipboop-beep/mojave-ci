@@ -4,6 +4,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::x87::rsqrt_estimate;
+use engine_core::time_stamp::time_stamp_low;
 use std::cmp::Ordering;
 
 /// A four-lane single-precision vector (one SSE register).
@@ -2002,15 +2003,6 @@ const LABEL_CAST_RAY_START: u32 = 0x010d_51b4;
 const LABEL_CAST_RAY_END: u32 = 0x010c_41f8;
 /// `009c1aa0` (thiscall `(this, source)`): copies a 0x50-byte hit record.
 const COPY_HIT_RECORD: u32 = 0x009c_1aa0;
-
-/// Low word of the time-stamp counter (`RDTSC`); the engine has no model of it and the host
-/// clock stands in.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
 
 /// Appends a 12-byte timer record `(label, time stamp)` to the thread's monitor stream (the
 /// `TlsGetValue` of the index at `0126835c`) while its cursor (+4) is below its limit (+0xC).

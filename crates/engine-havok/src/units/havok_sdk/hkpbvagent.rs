@@ -24,9 +24,8 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
-use crate::units::havok_sdk::run_00cf5070::{
-    profile_record, time_stamp_low, PROFILE_SLOT, TLS_GET_VALUE,
-};
+use crate::units::havok_sdk::run_00cf5070::{profile_record, PROFILE_SLOT, TLS_GET_VALUE};
+use engine_core::time_stamp::time_stamp_low;
 
 /// The float at `0104da48` (bits `7f7fffee`), the "no hit yet" distance of the collectors.
 pub(crate) const LARGE_FLOAT: u32 = 0x0104_da48;

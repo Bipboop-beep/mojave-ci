@@ -15,6 +15,7 @@ use crate::prelude::*;
 use crate::units::havok_sdk::hkpsphereshape::{
     load_vec, maxps, minps, store_bits, store_vec, zip_with,
 };
+use engine_core::time_stamp::time_stamp_low;
 
 /// `TlsGetValue` import slot and the TLS index of the Havok monitor stream.
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
@@ -27,15 +28,6 @@ const LABEL_MAXIMUM_PROJECTION: u32 = 0x010c_e228;
 const MINIMUM_FLOAT: u32 = 0x0104_e148;
 /// The key that ends a walk of the container.
 const NO_KEY: u32 = 0xffff_ffff;
-
-/// Low word of the time-stamp counter (`RDTSC`); the engine has no model of it and the host
-/// clock stands in.
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
 
 /// Appends a 12-byte record `(label, time stamp)` to the thread's monitor stream while its
 /// cursor (+4) is below its limit (+0xC).
