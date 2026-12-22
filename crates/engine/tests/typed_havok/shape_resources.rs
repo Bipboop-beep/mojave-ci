@@ -5188,7 +5188,6 @@ fn shape_split_mesh_parts() {
     ))
     .goes_by_address(&[0x00aa_10f0])
     .goes_by_address(SHAPE_CALLS)
-    .translation_calls_plainly(&[0x00cc_b9a0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)

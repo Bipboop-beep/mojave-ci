@@ -443,6 +443,7 @@ fn actor_p2_trap_weapon_hit_decals() {
     })
     .goes_by_address(&[0x004a_b230])
     .goes_by_address(&[0x005f_bf20])
+    .goes_by_address(&[0x004a_37b0])
     .run()
     .assert_same();
 }
@@ -766,6 +767,7 @@ fn actor_p2_trap_do_trap() {
     .setup(|e, case| trap_world(e, case.word(0)))
     .goes_by_address(&[0x00c6_a350])
     .goes_by_address(&[0x004b_4ec0])
+    .goes_by_address(&[0x004a_3f10, 0x0083_7550])
     .run()
     .assert_same();
 }

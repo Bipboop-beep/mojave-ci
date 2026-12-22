@@ -4649,7 +4649,6 @@ fn mesh_fit_plane() {
 fn mesh_mesh_normalize() {
     Diff::new(entry!(0x00e1_3fa0, mesh_pools::mesh_normalize(Ptr, Ptr, Ptr, f32) -> f32))
         .goes_by_address(MESH_CALLS)
-        .translation_calls_plainly(&[0x00e1_2640])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -4731,7 +4730,6 @@ fn mesh_collapse_edge() {
 fn mesh_triangulator_reset() {
     Diff::new(entry!(0x00e2_75d0, mesh_pools::triangulator_reset(Ptr, u8)))
         .goes_by_address(MESH_CALLS)
-        .translation_calls_plainly(&[0x00e2_3080])
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_triangulator_reset_makes_the_starting_rectangle(e, 1))

@@ -4503,7 +4503,6 @@ fn decision_combat_state_clear_secondary_cover_location() {
         combat_decisions::combat_state_clear_secondary_cover_location(Ptr<CombatState>, u8)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x009a_0d00])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_clear_secondary_cover_location_uses_its_own_field(e))
@@ -4533,6 +4532,7 @@ fn decision_combat_manager_add_pretend_combatant() {
 1=>prepare_a_pretend_combatant_gets_a_group_and_a_controller_with_the_flag(e, 1),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x0098_67d0])
        .run().assert_same();
 }
 
@@ -4703,6 +4703,7 @@ fn decision_combat_manager_add_group_member() {
 3=>prepare_add_group_member_merges_or_builds_a_controller(e, 3),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x0098_67d0, 0x0098_7530])
        .run().assert_same();
 }
 
@@ -4721,6 +4722,7 @@ fn decision_modifier_list_get_save_size() {
         2 => prepare_get_save_size_counts_five_bytes_a_modifier(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -4736,6 +4738,7 @@ fn decision_construct_modifier_collection() {
             1 => prepare_collection_constructor_clears_one_word_per_slot(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0093_7fd0])
         .run()
         .assert_same();
 }
@@ -4839,6 +4842,7 @@ fn decision_combat_manager_add_combatant() {
 3=>prepare_add_combatant_reuses_or_builds_a_controller(e, 3),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x0098_67d0])
        .run().assert_same();
 }
 
@@ -5290,6 +5294,7 @@ fn decision_set_combat_target() {
         3 => prepare_set_target_losing_the_target_and_destructing(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0099_7cf0, 0x009a_4120])
     .run()
     .assert_same();
 }
@@ -5328,6 +5333,7 @@ fn decision_combat_controller_init_load_game() {
         1 => prepare_init_load_game_resolves_actors_and_rejoins_the_group(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0098_67d0])
     .run()
     .assert_same();
 }
@@ -5339,11 +5345,11 @@ fn decision_update_spectator_package() {
         combat_decisions::update_spectator_package(Ptr, Ptr)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x009f_8330])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_expires_drops_and_refreshes_threats(e))
+    .goes_by_address(&[0x009f_6d50])
     .run()
     .assert_same();
 }
@@ -5364,7 +5370,7 @@ fn decision_find_available_cover() {
         ) -> bool
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0099_cb00, 0x0099_cc60, 0x0099_e010])
+    .translation_calls_plainly(&[0x0099_cb00])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5501,7 +5507,6 @@ fn decision_save_combat_state() {
     ))
     .goes_by_address(&[0x009a_5eb0, 0x009a_5f90])
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x009a_2bf0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5518,7 +5523,6 @@ fn decision_load_combat_state() {
     ))
     .goes_by_address(&[0x009a_5f20, 0x009a_5ff0])
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x009a_2ea0, 0x009a_3050, 0x009a_3480, 0x009a_3610])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5598,6 +5602,7 @@ fn decision_update_combat_controller() {
         5 => prepare_update_replans_when_the_plan_timer_fires(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0099_4bd0])
     .run()
     .assert_same();
 }

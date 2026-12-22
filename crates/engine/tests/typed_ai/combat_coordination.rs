@@ -7413,7 +7413,7 @@ fn coordination_combat_state_find_los_location() {
     ))
     .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0099_7400, 0x0099_8980, 0x009a_02a0])
+    .translation_calls_plainly(&[0x0099_7400, 0x0099_8980])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -7661,6 +7661,7 @@ fn coordination_ai_task_manager_process_parallel() {
         5 => prepare_parallel_process_needs_the_setting_a_tasklet_and_actors(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -7854,7 +7855,6 @@ fn coordination_combat_state_update_threat_ratio() {
     .goes_by_address(&[0x0043_5e00])
     .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x009a_1280])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -7892,6 +7892,7 @@ fn coordination_sand_box_actor_package_data_should_pick_new_procedure() {
 10=>prepare_should_pick_new_procedure_branches(e, 10),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x0056_7f80])
        .run().assert_same();
 }
 
@@ -8047,6 +8048,7 @@ fn coordination_sand_box_actor_package_data_init_load_game() {
         2 => prepare_sandbox_load_keeps_a_target_with_a_free_marker(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0056_8260])
     .run()
     .assert_same();
 }
@@ -8064,7 +8066,7 @@ fn coordination_combat_state_find_best_flee_location() {
     ))
     .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0099_7400, 0x0099_b8e0, 0x009a_02a0])
+    .translation_calls_plainly(&[0x0099_7400, 0x0099_b8e0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -8094,6 +8096,7 @@ fn coordination_ai_task_manager_process() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00aa_6360, 0x00aa_6430, 0x00aa_6550, 0x00aa_6540])
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -8144,7 +8147,6 @@ fn coordination_record_better_equipment() {
     ))
     .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x009a_02a0, 0x009a_06c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -8223,7 +8225,6 @@ fn coordination_choose_scored_procedure() {
     .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(&[GET_PROCEDURE_DURATION, ACTIVITY_TIMES])
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x009f_3e20])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -8233,6 +8234,7 @@ fn coordination_choose_scored_procedure() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00aa_5230])
+    .goes_by_address(&[0x0056_8260])
     .run()
     .assert_same();
 }

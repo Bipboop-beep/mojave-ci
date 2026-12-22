@@ -604,6 +604,7 @@ fn grenade_update() {
         .goes_by_address(&[0x00c6_a3d0])
         .goes_by_address(&[0x004e_75d0])
         .goes_by_address(&[0x00ad_8830])
+        .goes_by_address(&[0x0057_5830])
         .run()
         .assert_same();
 }
@@ -701,6 +702,7 @@ fn grenade_impact() {
         vec![this, target_word, 2, 3, 4, 5, 6]
     })
     .goes_by_address(&[0x004b_4d50])
+    .goes_by_address(&[0x0062_b8d0])
     .run()
     .assert_same();
 }
@@ -1010,6 +1012,7 @@ fn ray_test() {
         .goes_by_address(&[0x0052_4ac0])
         .goes_by_address(&[0x0043_9f50])
         .control_words(ROUNDING_BY_THREAD)
+        .goes_by_address(&[0x004a_0c90, 0x004a_3c20, 0x004a_3da0])
         .run()
         .assert_same();
 }

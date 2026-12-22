@@ -681,7 +681,7 @@ impl OnWorld for Diff {
     }
 
     fn queued(self, cases: &'static [u32]) -> Diff {
-        self.family(&AI)
+        self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(BY_ADDRESS)
             .control_words(&[MAIN_THREAD])
@@ -703,7 +703,7 @@ fn actor_p2_equip_reads_the_training_byte_and_a_biped_slot() {
         0x0088_d2d0,
         actor_p2_equip::power_armor_training(Ptr) -> u8
     ))
-    .family(&AI)
+    .family_with_doubles(&AI)
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&SMALL)])
     .setup(|e, case| {
@@ -717,7 +717,7 @@ fn actor_p2_equip_reads_the_training_byte_and_a_biped_slot() {
         0x0088_e0f0,
         actor_p2_equip::biped_slot_entry(Ptr, u32) -> u32
     ))
-    .family(&AI)
+    .family_with_doubles(&AI)
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&SLOTS)])
     .setup(|e, case| {
@@ -826,6 +826,7 @@ fn actor_p2_equip_equips_each_form_type() {
     .goes_by_address(&[0x0051_5040])
     .goes_by_address(&[0x005f_5950])
     .goes_by_address(&[0x0048_0db0, 0x0048_0af0])
+    .goes_by_address(&[0x0094_62c0, 0x0095_e6f0])
     .run()
     .assert_same();
 }
@@ -875,6 +876,7 @@ fn actor_p2_equip_takes_items_off_and_adds_worn_ones() {
     .goes_by_address(&[0x004b_f220])
     .on_world(&UN_EQUIP, false, equip_words)
     .goes_by_address(&[0x00ad_8930, 0x00ad_8da0, 0x00ad_8d10])
+    .goes_by_address(&[0x0095_eb10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -926,6 +928,7 @@ fn actor_p2_equip_puts_on_and_takes_off_furniture_quick() {
     })
     .goes_by_address(&[0x0050_9920, 0x0050_99c0])
     .goes_by_address(&[0x0056_8650])
+    .goes_by_address(&[0x004a_0c90, 0x0055_d520, 0x0056_20e0, 0x0056_8020])
     .run()
     .assert_same();
     Diff::new(entry!(

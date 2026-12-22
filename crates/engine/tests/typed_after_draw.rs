@@ -277,6 +277,7 @@ fn after_draw_projectiles_step() {
             .collect();
         vec![lists(e, &objects), 0x55]
     })
+    .goes_by_address(&[0x009a_e6e0])
     .run()
     .assert_same();
 }

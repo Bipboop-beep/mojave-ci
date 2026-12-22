@@ -3431,7 +3431,6 @@ fn string_key_compares() {
 fn string_hash() {
     Diff::new(entry!(0x0044_9750, string_map::hash(u32, u32) -> u32))
         .string_case()
-        .translation_calls_plainly(&[0x0044_ddc0])
         .inputs(&[Input::Of(NAME_INDICES), Input::Of(&[1, 4, 7, 0x8000_0001])])
         .setup(|e, case| {
             let w = world(e, true);

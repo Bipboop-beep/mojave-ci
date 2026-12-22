@@ -6301,7 +6301,6 @@ fn loader_model_loader_queue_egm_file() {
         model_requests::model_loader_queue_egm_file(Ptr, Ptr, u32, u32, u32)
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0044_83a0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6420,7 +6419,6 @@ fn loader_model_loader_queue_face_gen_file() {
         model_requests::model_loader_queue_face_gen_file(Ptr, u32, u32, u32, u32)
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0044_83a0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6731,7 +6729,6 @@ fn loader_model_loader_queue_tri_file() {
         model_requests::model_loader_queue_tri_file(Ptr, Ptr, u32, u32, u32)
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0044_83a0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {

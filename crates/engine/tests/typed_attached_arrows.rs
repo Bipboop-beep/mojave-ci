@@ -91,6 +91,7 @@ fn delete_attached() {
         e.register_double(0x00ec_43fb, |e, a| e.mem.u32(a[0] + 12).into_ret());
         vec![if mode == 0 { 0 } else { target }, c.word(1)]
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }

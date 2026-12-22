@@ -41,7 +41,7 @@ fn actor_p3_attacks() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0047_4a40])
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(GOES_BY_ADDRESS)
     .inputs(&[Input::Of(&[0x30])])
     .setup(|e, case| {
@@ -116,7 +116,7 @@ fn queued_transition_checks_the_form_before_reading_the_item() {
         actor_p3::actor_pick_animations(Ptr<Actor>, f32, f32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(GOES_BY_ADDRESS)
     // typed_forms_shared covers the getter. Here vanilla must record even its null call.
     .goes_by_address(&[ATTACK_ANIMATION])
@@ -173,7 +173,7 @@ fn actor_p3_animation_groups() {
         actor_p3::actor_pick_animations(Ptr<Actor>, f32, f32)
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(GOES_BY_ADDRESS)
     .inputs(&[Input::Of(&[0x11, 3, 5, 6, 0xb, 0xc])])
     .setup(|e, case| {

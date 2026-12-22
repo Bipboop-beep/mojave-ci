@@ -170,6 +170,7 @@ fn missile_save() {
         stub(e, &[0x0086_5e50]);
         vec![this, projectile_world::buffer(e)]
     })
+    .goes_by_address(&[0x0056_2230])
     .run()
     .assert_same();
 }
@@ -227,6 +228,7 @@ fn missile_finish_load_game() {
         projectile_world::answer(e, this.addr(), 0x1d0, node);
         vec![this.addr(), projectile_world::buffer(e)]
     })
+    .goes_by_address(&[0x0056_27c0])
     .run()
     .assert_same();
 }
@@ -246,6 +248,7 @@ fn missile_revert() {
         e.set(this, MissileProjectile::eImpactResult, 4);
         vec![this.addr(), projectile_world::buffer(e)]
     })
+    .goes_by_address(&[0x0056_29a0])
     .run()
     .assert_same();
 }
@@ -517,6 +520,7 @@ fn impact_handling() {
     .goes_by_address(&[0x0062_8f30])
     .goes_by_address(&[0x004b_5820, 0x009b_7010, 0x00c6_9f50, 0x00c6_a350])
     .goes_by_address(&[0x004b_5260])
+    .goes_by_address(&[0x0057_5830])
     .run()
     .assert_same();
 }

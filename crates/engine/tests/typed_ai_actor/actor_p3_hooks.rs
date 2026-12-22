@@ -103,7 +103,7 @@ fn compare_sites(entry: (u32, AbiFn), expected: &[u32], seed: fn(&mut Engine) ->
     let at = entry.0;
     for mode in [OFF, PASS, REPLACE, ADJUST] {
         Diff::new(entry)
-            .family(&engine_typed::ai::AI)
+            .family_with_doubles(&engine_typed::ai::AI)
             .goes_by_address(GOES_BY_ADDRESS)
             .setup(move |e, _| {
                 quiet(e, at);

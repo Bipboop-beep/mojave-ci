@@ -1001,6 +1001,7 @@ fn actor_p4_life_state_collision_sound() {
     )
     .max_cases(96)
     .goes_by_address(&[0x004b_5260])
+    .goes_by_address(&[0x0083_7550])
     .run()
     .assert_same();
 }
@@ -1043,6 +1044,7 @@ fn actor_p4_life_state_moves() {
     .allow_nan_payloads()
     .goes_by_address(&[0x005f_65d0, 0x0050_99c0])
     .goes_by_address(&[0x00c5_4550])
+    .goes_by_address(&[0x0056_8020, 0x0057_3800, 0x0057_5830])
     .run()
     .assert_same();
     Diff::new(entry!(

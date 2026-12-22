@@ -7149,7 +7149,6 @@ fn mesh_mesh_segregate_vertices_based_on_part_id() {
         entry!(0x00e1_8b70, mesh_geometry::mesh_segregate_vertices_based_on_part_id(Ptr) -> u32),
     )
     .goes_by_address(MESH_CALLS)
-    .translation_calls_plainly(&[0x00e2_3530])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| {
@@ -7218,7 +7217,6 @@ fn mesh_mesh_fix_t_junctions() {
         mesh_geometry::mesh_fix_t_junctions(Ptr, f32, u8)
     ))
     .goes_by_address(MESH_CALLS)
-    .translation_calls_plainly(&[0x00e1_1910])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7608,7 +7606,6 @@ fn mesh_mesh_split_geometry() {
 fn mesh_mesh_cut() {
     Diff::new(entry!(0x00e1_bd30, mesh_geometry::mesh_cut(Ptr, Ptr, Ptr, u8) -> Ptr))
         .goes_by_address(MESH_CALLS)
-        .translation_calls_plainly(&[0x00e1_4a90, 0x00e2_2f90, 0x00e2_3530])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -7708,7 +7705,6 @@ fn mesh_solve_symmetric_eigenvectors() {
 fn mesh_triangulator_insert_edge() {
     Diff::new(entry!(0x00e2_6010, mesh_geometry::triangulator_insert_edge(Ptr, Ptr, i32, i32, i32, i32, u8, u32) -> Ptr))
        .goes_by_address(MESH_CALLS)
-       .translation_calls_plainly(&[0x00e2_5cd0])
 
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)

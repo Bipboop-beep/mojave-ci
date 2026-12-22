@@ -161,6 +161,7 @@ fn intersector_find_all_paths() {
             });
             vec![this, v0, if same_vel { v0 } else { v1 }]
         })
+        .goes_by_address(&[0x0043_90c0])
         .run()
         .assert_same();
 }

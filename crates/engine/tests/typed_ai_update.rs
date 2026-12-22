@@ -676,7 +676,7 @@ trait Common {
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        self.family(&AI)
+        self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
             .family(&engine_typed::sky::SKY)
             .goes_by_address(BY_ADDRESS)

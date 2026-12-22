@@ -622,7 +622,7 @@ fn on_seeds(
 ) -> Diff {
     let mut inputs = vec![Input::Of(seeds)];
     inputs.extend_from_slice(extra);
-    diff.family(&AI)
+    diff.family_with_doubles(&AI)
         .family(&leaf::LEAVES)
         .goes_by_address(BY_ADDRESS)
         .goes_by_address(&[

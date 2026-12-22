@@ -527,7 +527,7 @@ impl OnWorld for Diff {
     fn on_world(self, gates: &'static [u64], extra: &[Input], words: Words) -> Diff {
         let mut inputs = vec![Input::Of(&SEEDS), Input::Of(&INDEX[..gates.len()])];
         inputs.extend_from_slice(extra);
-        self.family(&AI)
+        self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(BY_ADDRESS)
             .ignore_calls(IN_PLACE)

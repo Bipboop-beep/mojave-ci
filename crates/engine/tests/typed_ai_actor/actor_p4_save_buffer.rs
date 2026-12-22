@@ -539,6 +539,7 @@ fn actor_p4_save_buffer_save_and_load() {
     Diff::new(entry!(0x008a_af40, actor_save_buffer::save_game(Ptr, u32)))
         .goes_by_address(&[0x004b_f220])
         .on_world(&[13, 22], |_, w| vec![w.actor, w.buffer])
+        .goes_by_address(&[0x0056_2230])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -568,6 +569,7 @@ fn actor_p4_save_buffer_finish_load_steps() {
     })
     .goes_by_address(&[0x00ca_0cd0])
     .goes_by_address(&[0x005a_e3d0])
+    .goes_by_address(&[0x005f_9e00])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -599,6 +601,7 @@ fn actor_p4_save_buffer_revert() {
         })
         .goes_by_address(&[0x0057_7330])
         .goes_by_address(&[0x0057_b520])
+        .goes_by_address(&[0x0056_29a0, 0x0062_c3c0])
         .run()
         .assert_same();
 }
@@ -622,6 +625,7 @@ fn actor_p4_save_buffer_package_and_factions() {
     ))
     .on_world(&[2, 7, 19, 26], |_, w| vec![w.actor])
     .goes_by_address(&[0x0043_7080])
+    .goes_by_address(&[0x005d_8a70])
     .run()
     .assert_same();
 }

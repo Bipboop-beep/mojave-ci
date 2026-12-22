@@ -67,7 +67,6 @@ impl SoundDiff for Diff {
             .family(&crt::CRT)
             .family(&archives::ARCHIVES)
             .family(&pathing::PATHING)
-            .translation_calls_plainly(&[0x00ec_bd18])
     }
 
     fn seeking(self) -> Self {

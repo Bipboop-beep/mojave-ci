@@ -343,6 +343,7 @@ fn contact_listener_casts_a_ray_for_a_collision_box() {
     .goes_by_address(&[0x004a_3970])
     .goes_by_address(&[0x0052_4ac0])
     .goes_by_address(&[0x0043_9f50])
+    .goes_by_address(&[0x004a_0c90, 0x004a_3c20, 0x004a_3da0])
     .run()
     .assert_same();
 }

@@ -512,6 +512,7 @@ fn fn_00454400_counts_the_reference_list() {
         e.register(0x005a_e380, answer_at_control);
         vec![this]
     })
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -1142,7 +1143,6 @@ fn fn_00452580_follows_the_position_across_the_grid() {
     .family_with_doubles(&CELL_REFS)
     .goes_by_address(loaded_scene::CALLS)
     .goes_by_address(&[0x0055_9450, 0x00a5_fd70])
-    .translation_calls_plainly(&[0x0045_15a0, 0x0045_23c0])
     .goes_by_address(&[0x008d_8520])
     .goes_by_address(&[
         0x0040_6d90,
@@ -1231,7 +1231,7 @@ fn fn_00452ff0_loads_the_grid_array() {
         .family_with_doubles(&CELL_REFS)
         .goes_by_address(loaded_scene::CALLS)
         .goes_by_address(&[0x0045_1570, 0x0055_9450])
-        .translation_calls_plainly(&[0x0045_34f0, 0x0045_1a50])
+        .translation_calls_plainly(&[0x0045_34f0])
         .goes_by_address(&[
             0x0040_4eb0,
             0x0040_4ee0,
@@ -1920,7 +1920,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
     .goes_by_address(&[0x0070_0960])
     .goes_by_address(loaded_scene::CALLS)
     .goes_by_address(&[0x0055_9450, 0x00a5_fd70, 0x00ec_17c0])
-    .translation_calls_plainly(&[0x0045_15a0, 0x0045_23c0, 0x0045_0b80, 0x0045_0dd0])
+    .translation_calls_plainly(&[0x0045_0b80])
     .goes_by_address(&[0x008d_8520])
     .expect_stops(|case| case.word(0) == 1)
     .goes_by_address(&[
@@ -2105,6 +2105,7 @@ fn fn_00454450_leaves_the_interior() {
         .goes_by_address(&[0x0045_0ff0, 0x0058_eeb0])
         .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
         .goes_by_address(&[0x00b5_8070])
+        .goes_by_address(&[0x0057_d0a0])
         .run()
         .assert_same();
 }

@@ -590,7 +590,7 @@ impl Common for Diff {
     fn on_world(self, variants: &'static [u32], extra: &[Input], words: Words) -> Diff {
         let mut inputs = vec![Input::Of(variants)];
         inputs.extend_from_slice(extra);
-        self.family(&AI)
+        self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(BY_ADDRESS)
             .goes_by_address(&[0x0047_02f0])

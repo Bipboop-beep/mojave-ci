@@ -1011,6 +1011,7 @@ fn step_update_3d_model() {
     })
     .goes_by_address(&[0x0061_3fd0, 0x00a6_e8e0])
     .goes_by_address(&[0x004b_5710])
+    .goes_by_address(&[0x0056_7490])
     .run()
     .assert_same();
 }
@@ -1242,6 +1243,7 @@ fn step_fade_update() {
         let w = world(e, case.word(0), false);
         vec![w.process, w.actor]
     })
+    .goes_by_address(&[0x0057_3170, 0x0057_4400])
     .run()
     .assert_same();
 }

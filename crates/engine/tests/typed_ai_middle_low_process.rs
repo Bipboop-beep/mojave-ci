@@ -1148,7 +1148,7 @@ trait InWorld {
 
 impl InWorld for Diff {
     fn in_world(self, seeds: &'static [u32], words: fn(&mut World) -> Vec<u32>) -> Diff {
-        self.family(&AI)
+        self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
             .family(&AI_QUERIES)
             .family(&CRT)
@@ -1157,7 +1157,6 @@ impl InWorld for Diff {
             .goes_by_address(MODIFIER_LIST_OTHERS)
             // The translation of `ModifierList::SaveGame` calls `00937870` plainly (`0093792b`,
             // `00937991`).
-            .translation_calls_plainly(&[0x0093_7870])
             // The form for an id (`004839c0`, the forms family's) stands in on both sides, and so
             // do the pathing, extra data and forms functions under the family's (`UNDER_MEMBERS`).
             .goes_by_address(&[

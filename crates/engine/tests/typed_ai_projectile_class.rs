@@ -55,6 +55,7 @@ fn deleting_destructor() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
+    .goes_by_address(&[0x0055_a430])
     .run()
     .assert_same();
 }
@@ -129,6 +130,7 @@ fn destruct() {
             vec![this]
         })
         .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
+        .goes_by_address(&[0x0055_a430])
         .run()
         .assert_same();
 }
@@ -213,13 +215,16 @@ fn set_nine_flags_diff() {
         .inputs(&[Input::Of(&[0, 4])])
         .setup(|e, case| {
             let this = projectile_world::subclass(e);
+            // The full circle a heading is brought below.
+            e.map(0x0120_3000, 0x1000);
+            e.mem.set_f32(0x0120_31cc, std::f32::consts::TAU);
             e.mem.set_u32(STATE_OWNER + 8, case.word(0));
             const AMOUNT: u32 = 0x64;
             let base = e.mem.alloc(0x100);
             e.mem.set_f32(base + AMOUNT, 1.0);
             e.register_double(0x0041_81e0, move |_, _| ret(base));
             e.register(0x004f_d420, |_, _| ret(1));
-            e.register(0x004f_df60, |_, _| ret(2));
+            e.register(0x004f_df60, |_, _| ret(1));
 
             e.register(0x005d_e0a0, |_, _| Ret::default());
 

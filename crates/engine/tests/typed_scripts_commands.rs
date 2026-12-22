@@ -854,7 +854,6 @@ fn scripts_refraction_command() {
     Diff::new(entry!(0x005d_3f10, commands::fn_005d3f10(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x005b_9b00])
         .goes_by_address(&[0x0040_4010, 0x0040_ebd0, 0x00ec_43fb])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {

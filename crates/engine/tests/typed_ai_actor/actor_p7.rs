@@ -892,6 +892,7 @@ fn actor_p7_alarm_package_paths() {
         }
         words
     })
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -997,6 +998,7 @@ fn actor_p7_steal_alarm_paths() {
     .control_words(&[MAIN_THREAD, OTHER_THREADS])
     .goes_by_address(&[0x0061_a2d0])
     .goes_by_address(&[0x0048_ebc0])
+    .goes_by_address(&[0x0094_fd30])
     .run()
     .assert_same();
 }
@@ -1111,6 +1113,7 @@ fn actor_p7_crimes_seen_by_witnesses() {
         words
     })
     .goes_by_address(&[0x0061_a2d0])
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
     Diff::new(entry!(0x008c_09e0, actor_p7::alarm_crime_4(Ptr<_>, Ptr<_>)))
@@ -1171,6 +1174,7 @@ fn actor_p7_factions_and_the_attack_on_the_player() {
         let form = if case == 1 { 0 } else { w.faction };
         vec![0, 0, form, 0]
     })
+    .goes_by_address(&[0x008a_8230])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1441,6 +1445,7 @@ fn actor_p7_fake_weapon_hit_sound() {
         vec![w.actor, 0x7f80_0001, 0x4120_0000, 2, 3, 0x10, 1]
     })
     .goes_by_address(&[0x004b_5260])
+    .goes_by_address(&[0x0083_7550])
     .run()
     .assert_same();
 }

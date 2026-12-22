@@ -790,6 +790,15 @@ fn cut_limb_paths() {
         .goes_by_address(&[0x00a5_b950, 0x00a5_d2c0])
         .goes_by_address(&[0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
         .goes_by_address(&[0x0062_b8d0])
+        .goes_by_address(&[
+            0x004a_0c90,
+            0x004a_3c20,
+            0x004a_3da0,
+            0x004a_de40,
+            0x0056_ded0,
+            0x0057_4400,
+            0x0057_5830,
+        ])
         .run()
         .assert_same();
 }
@@ -836,6 +845,17 @@ fn cut_limb_cuts() {
         .goes_by_address(&[0x00cb_e240])
         .goes_by_address(&[0x00a5_b950, 0x00a5_d2c0])
         .goes_by_address(&[0x004b_4f00])
+        .goes_by_address(&[
+            0x004a_0c90,
+            0x004a_3c20,
+            0x004a_3da0,
+            0x004a_de40,
+            0x0056_ded0,
+            0x0057_5830,
+            0x0063_2c30,
+            0x0063_2c60,
+            0x0063_2ca0,
+        ])
         .run()
         .assert_same();
 }

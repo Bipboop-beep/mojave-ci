@@ -437,6 +437,7 @@ fn union_bv_copy_clone_create_eq_update_and_io() {
         let arr = alloc_viewer_strings(e, 0, 0, 4);
         vec![u, name, arr]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

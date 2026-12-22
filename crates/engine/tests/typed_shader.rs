@@ -2525,7 +2525,6 @@ fn add_pass() {
             0x00b9_9770,
             0x00b9_9a90,
             0x00b9_9b00,
-            0x00b9_8e20,
         ])
         .float_sweep(0)
         .setup(|_e, c| {
@@ -2558,7 +2557,6 @@ fn register_pass() {
         0x00b9_9770,
         0x00b9_9a90,
         0x00b9_9b00,
-        0x00b9_8e20,
     ])
     .float_sweep(0)
     .setup(|_e, c| {
@@ -2587,7 +2585,6 @@ fn register_alpha() {
         0x00b9_9770,
         0x00b9_9a90,
         0x00b9_9b00,
-        0x00b9_8e20,
     ])
     .float_sweep(0)
     .setup(|e, c| {
@@ -2829,7 +2826,6 @@ fn process_commands() {
         0x00b9_9770,
         0x00b9_9a90,
         0x00b9_9b00,
-        0x00b9_8e20,
     ])
     .float_sweep(FLOAT_SWEEP)
     .setup(|e, c| {
@@ -2880,7 +2876,6 @@ fn register_object() {
         0x00b9_9770,
         0x00b9_9a90,
         0x00b9_9b00,
-        0x00b9_8e20,
     ])
     .float_sweep(0)
     .setup(|e, c| {
@@ -3569,7 +3564,6 @@ fn append_virtual_registers_through_the_typed_slot() {
         0x00b9_9770,
         0x00b9_9a90,
         0x00b9_9b00,
-        0x00b9_8e20,
     ])
     .float_sweep(0)
     .setup(|e, c| {
@@ -3636,7 +3630,6 @@ fn register_object_typed_render_passes() {
         0x00b9_9770,
         0x00b9_9a90,
         0x00b9_9b00,
-        0x00b9_8e20,
         0x00b6_6760,
         0x0040_19d0,
     ])

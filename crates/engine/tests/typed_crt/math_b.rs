@@ -484,7 +484,7 @@ fn mathb_range_exit() {
         math_b::range_exit(u32, u32, f64, u32, u32, f64, f64) -> f64
     ))
     .common()
-    .translation_calls_plainly(&[0x00ed_2737, 0x00ed_2720])
+    .translation_calls_plainly(&[0x00ed_2737])
     .sets_control_word()
     .inputs(&[
         Input::Of(&[0x1d, 5, 0x10]),

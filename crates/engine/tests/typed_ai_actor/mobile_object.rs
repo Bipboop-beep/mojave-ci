@@ -815,6 +815,7 @@ fn mobile_object_construction_and_destruction_leave_the_process_lists() {
     })
     .plain()
     .goes_by_address(&[0x0057_6760])
+    .goes_by_address(&[0x0055_a430])
     .run()
     .assert_same();
     Diff::new(entry!(0x0092_ec40, mobile_object::destructor(Ptr)))
@@ -847,6 +848,7 @@ fn mobile_object_deletion_cleans_up_the_other_mobile_objects() {
         |_, w, case| vec![w.this, case.word(1)],
     )
     .plain()
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
     Diff::new(entry!(0x0092_f140, mobile_object::word_at_d2c(Ptr) -> u32))
@@ -1005,6 +1007,7 @@ fn mobile_object_controller_world_display_and_flags() {
         0x00b6_b910,
     ])
     .goes_by_address(&[0x0054_71e0])
+    .goes_by_address(&[0x0056_20e0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0093_15c0, mobile_object::show_controller(Ptr, u8)))
@@ -1210,6 +1213,7 @@ fn mobile_object_save_and_load() {
     ))
     .in_world(PROCESS_OR_NOT, &[], |_, w, _| vec![w.this, w.buffer])
     .plain()
+    .goes_by_address(&[0x0055_e730])
     .run()
     .assert_same();
     Diff::new(entry!(0x0093_2070, mobile_object::save_game(Ptr, Ptr)))
@@ -1292,6 +1296,7 @@ fn mobile_object_load_steps_demote_by_the_hours_passed() {
         &[Input::Of(&[0, 6])],
         |_, w, case| vec![w.this, case.word(1), w.buffer],
     )
+    .goes_by_address(&[0x0055_f780, 0x0056_20e0])
     .run()
     .assert_same();
     Diff::new(entry!(

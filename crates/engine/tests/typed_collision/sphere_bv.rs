@@ -177,6 +177,7 @@ fn sphere_bv_lifecycle_serialization_and_viewer_strings() {
         let strings = alloc_viewer_strings(e, if c.word(0) == 0 { 0 } else { 8 });
         vec![bv, name, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -288,6 +289,7 @@ fn sphere_bv_tri_test_and_find_intersect() {
             out_n2,
         ]
     })
+    .goes_by_address(&[0x0043_90c0])
     .run()
     .assert_same();
 }

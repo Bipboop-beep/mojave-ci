@@ -4565,7 +4565,6 @@ fn effects_bstempeffectsimpledecal_initialize() {
         effect_updates::bstempeffectsimpledecal_initialize(Ptr<Decal>)
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[0x0068_cb60])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5203,7 +5202,6 @@ fn effects_bstempeffectsimpledecal_clip_mesh() {
         effect_updates::bstempeffectsimpledecal_clip_mesh(Ptr<Decal>, Ptr)
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[0x0068_cb60])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -5366,7 +5364,6 @@ fn effects_bstempeffectsimpledecal_process_geometry() {
         effect_updates::bstempeffectsimpledecal_process_geometry(Ptr<Decal>, Ptr) -> bool
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[0x0068_cb60])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)

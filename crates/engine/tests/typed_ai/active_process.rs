@@ -12079,6 +12079,7 @@ fn actor_process_back_up() {
         5 => prepare_test_process_back_up_sets_the_movement_animation_for_other_actors(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x009e_d350])
     .run()
     .assert_same();
 }
@@ -12331,6 +12332,7 @@ fn actor_init_load_game() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_test_high_process_init_load_game(e))
+    .goes_by_address(&[0x0092_5490])
     .run()
     .assert_same();
 }
@@ -12391,6 +12393,7 @@ fn actor_evaluate_order_acquire_list() {
 _=>unreachable!(),
 })
        .goes_by_address(&[0x0057_85e0, 0x0048_e8a0, 0x0090_5820])
+       .goes_by_address(&[0x0091_b580, 0x0091_b640])
        .run().assert_same();
 }
 
@@ -12429,6 +12432,7 @@ fn actor_save_process_game() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_test_high_process_save_game_ov2_and_load_game_ov2_round_trip(e, 0))
+    .goes_by_address(&[0x0092_6a20, 0x0092_8880])
     .run()
     .assert_same();
 }
@@ -12448,6 +12452,7 @@ fn actor_initialize_loaded_process() {
         1 => prepare_test_high_process_init_load_game_ov2_old_save_and_player_actor(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0092_78d0])
     .run()
     .assert_same();
 }
@@ -12465,6 +12470,7 @@ fn actor_get_save_size() {
             2 => prepare_test_high_process_get_save_size(e, 2),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x005a_e380, 0x0092_4220])
         .run()
         .assert_same();
 }
@@ -12508,6 +12514,7 @@ fn actor_wander_one_hour() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x0050_7610])
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -12596,6 +12603,7 @@ fn actor_process_sleep() {
         12 => prepare_test_high_process_process_sleep_searches_for_beds_by_the_time_global(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0056_8260, 0x005a_e380, 0x0092_2670, 0x0092_c680])
     .run()
     .assert_same();
 }
@@ -12888,6 +12896,7 @@ fn actor_run_detection() {
         7..=10 => prepare_detection_actor_list(e, c.word(0) - 7),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0070_14e0, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -12911,6 +12920,7 @@ fn actor_update_followers() {
         3 => prepare_test_high_process_update_followers_empty_list_and_missing_data(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -12931,6 +12941,7 @@ fn actor_destructor() {
         3 => prepare_test_high_process_destructor_releases_the_ni_pointer_through_its_object(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0091_4610])
     .run()
     .assert_same();
 }
@@ -13014,6 +13025,7 @@ fn actor_follow_one_hour() {
         9 => prepare_test_process_follow_one_hour_sets_the_goal_from_a_live_point(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0096_2620, 0x0096_2720])
     .run()
     .assert_same();
 }
@@ -13029,6 +13041,7 @@ fn actor_revert_process() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_test_high_process_revert_ov2(e))
+    .goes_by_address(&[0x0092_80f0])
     .run()
     .assert_same();
 }
@@ -13048,6 +13061,7 @@ fn actor_load_process_game() {
         1 => prepare_test_high_process_load_game_ov2_old_version_discards_a_field(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0092_7000])
     .run()
     .assert_same();
 }
@@ -13265,6 +13279,7 @@ fn actor_load_game() {
         1 => prepare_test_high_process_load_game_reports_a_missing_block_tag(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0092_4b90])
     .run()
     .assert_same();
 }
@@ -13310,6 +13325,7 @@ fn actor_save_game() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_test_high_process_save_game_and_load_game_round_trip(e, 0))
+    .goes_by_address(&[0x0092_4560])
     .run()
     .assert_same();
 }
@@ -13366,6 +13382,7 @@ fn actor_process_dialogue() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00ad_8ce0])
+    .goes_by_address(&[0x009e_e0a0])
     .run()
     .assert_same();
 }
@@ -13439,6 +13456,7 @@ fn actor_process_activate_one_hour() {
         5 => prepare_test_process_activate_one_hour_early_exits_and_walking(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0057_3170])
     .run()
     .assert_same();
 }
@@ -13490,7 +13508,6 @@ fn actor_evaluate_detection() {
     Diff::new(entry!(0x008f_5480, active_process::evaluate_detection(Ptr, Ptr) -> bool))
         .family_with_doubles(&engine_typed::forms::FORMS)
         .goes_by_address(ACTOR_CALLS)
-        .translation_calls_plainly(&[0x008f_5410])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -13499,6 +13516,7 @@ fn actor_evaluate_detection() {
             1 => prepare_test_high_process_evaluate_detection(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -13564,6 +13582,7 @@ fn actor_process_activate() {
         19 => prepare_test_process_activate_movement_done_with_a_path_package(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0057_3170, 0x0070_14e0])
     .run()
     .assert_same();
 }
@@ -13690,6 +13709,7 @@ fn actor_update() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00ad_8ce0])
+    .goes_by_address(&[0x0062_1b00, 0x0092_9960, 0x0096_2620])
     .run()
     .assert_same();
 }

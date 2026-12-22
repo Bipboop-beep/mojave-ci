@@ -206,6 +206,7 @@ fn actor_p2_frame_process_level() {
         e.mem.set_u32(0x011d_df38, save_load);
         vec![w.actor]
     })
+    .goes_by_address(&[0x0057_4400])
     .run()
     .assert_same();
 }
@@ -322,6 +323,7 @@ fn actor_p2_frame_loaded_animations() {
         vec![w.actor]
     })
     .goes_by_address(&[0x00a6_d220, 0x00a6_d450])
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -593,6 +595,7 @@ fn actor_p2_frame_3d_position() {
     })
     .goes_by_address(&[0x0043_fa80, 0x0056_09b0])
     .goes_by_address(&[0x0052_4ac0, 0x00c8_02d0])
+    .goes_by_address(&[0x004a_0c90, 0x0054_a070])
     .run()
     .assert_same();
 }

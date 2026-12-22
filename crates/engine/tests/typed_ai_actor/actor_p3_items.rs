@@ -35,6 +35,7 @@ fn actor_p3_gold_and_items() {
         ],
     )
     .control_words(&[MAIN_THREAD])
+    .goes_by_address(&[0x004c_ffe0])
     .run()
     .assert_same();
     Diff::new(entry!(

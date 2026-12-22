@@ -236,6 +236,7 @@ fn half_space_lifecycle_serialization_and_viewer() {
         let strings = alloc_viewer_strings(e, 0);
         vec![hs, name, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

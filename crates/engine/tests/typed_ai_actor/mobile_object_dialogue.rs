@@ -1069,6 +1069,7 @@ fn mobile_object_dialogue_callback_finish_and_counts() {
             vec![b.this]
         })
         .goes_by_address(&[0x0061_f440])
+        .goes_by_address(&[0x0055_d520, 0x0061_f170])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_69a0, dialogue::list_count(Ptr<_>) -> u32))
@@ -1154,6 +1155,7 @@ fn mobile_object_dialogue_activator_heading_and_state() {
         set_answer(e, 0x004d_50e0, value.to_bits());
         vec![b.this, 0x1234]
     })
+    .goes_by_address(&[0x004d_50e0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0093_6da0, dialogue::actual_heading(Ptr<_>) -> f32))

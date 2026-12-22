@@ -7888,7 +7888,8 @@ pub fn fn_009a2040(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
         );
     }
     let count = e.call(LOAD_VARIABLE_SIZE, &args![buffer]).u32();
-    e.call(0x009a_3480, &args![Ptr::<()>::new(me + 0x164), count, 1u8]);
+    e.inline_helper()
+        .call(0x009a_3480, &args![Ptr::<()>::new(me + 0x164), count, 1u8]);
     for index in 0..count {
         let entry = e.call(0x0084_4160, &args![me + 0x164, index]).u32();
         e.call(
@@ -7897,7 +7898,8 @@ pub fn fn_009a2040(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
         );
     }
     let count = e.call(LOAD_VARIABLE_SIZE, &args![buffer]).u32();
-    e.call(0x009a_3610, &args![Ptr::<()>::new(me + 0x174), count, 1u8]);
+    e.inline_helper()
+        .call(0x009a_3610, &args![Ptr::<()>::new(me + 0x174), count, 1u8]);
     for index in 0..count {
         let entry = e.call(0x006d_ad90, &args![me + 0x174, index]).u32();
         e.call(

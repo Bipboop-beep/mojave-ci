@@ -3787,7 +3787,6 @@ fn inventory_worn_item_at_slot() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_ddd0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {

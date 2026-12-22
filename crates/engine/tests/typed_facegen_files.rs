@@ -1941,7 +1941,6 @@ fn mesh(e: &mut Engine, at: u32, texture: u32, indices: u32) {
 fn facegen_files_assign_mesh() {
     Diff::new(entry!(0x00ab_46f0, sdk_files::assign_mesh(Ptr, Ptr)))
         .common()
-        .translation_calls_plainly(&[0x00ab_b700, 0x00ab_bae0])
         .local_at(0x0065_ed70, 0, 0x34)
         .local_at(0x0065_edd0, 0, 0x38)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
@@ -2221,7 +2220,6 @@ fn facegen_files_read_tri_file() {
         sdk_files::fff_read_tri_file(Ptr, u32) -> bool
     ))
     .common()
-    .translation_calls_plainly(&[0x00ab_b700, 0x00ab_bae0])
     .local_at(0x0065_ed70, 0, 0x34)
     .local_at(0x0065_edd0, 0, 0x38)
     .inputs(&[

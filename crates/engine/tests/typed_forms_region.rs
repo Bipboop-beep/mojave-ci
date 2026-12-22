@@ -379,13 +379,7 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family(&engine_typed::cell_refs::CELL_REFS)
         .goes_by_address(&[0x0085_3130])
-        .translation_calls_plainly(&[
-            0x00ec_a228,
-            0x00ed_9b1e,
-            0x0040_19d0,
-            0x0053_f1e0,
-            0x0053_a700,
-        ])
+        .translation_calls_plainly(&[0x0040_19d0])
         .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])
         .control_words(&ROUNDING_BY_THREAD)
         .max_cases(4000)

@@ -5948,7 +5948,6 @@ fn selection_start_create_inner() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x007d_74f0])
     .goes_by_address(SELECTION_CALLS)
-    .translation_calls_plainly(&[0x007c_c5f0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
@@ -6056,7 +6055,6 @@ fn selection_terminal_prepare() {
         menu_selection::terminal_prepare(Ptr<HackingMenu>, u32)
     ))
     .goes_by_address(SELECTION_CALLS)
-    .translation_calls_plainly(&[0x0076_ae30, 0x0076_b240])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6358,7 +6356,6 @@ fn selection_terminal_get_char_hit() {
         menu_selection::terminal_get_char_hit(Ptr<HackingMenu>) -> i32
     ))
     .goes_by_address(SELECTION_CALLS)
-    .translation_calls_plainly(&[0x0076_97f0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6632,7 +6629,6 @@ fn selection_measure_grid() {
         menu_selection::measure_grid(Ptr<HackingMenu>, Ptr) -> u32
     ))
     .goes_by_address(SELECTION_CALLS)
-    .translation_calls_plainly(&[0x0076_ae30])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6742,7 +6738,6 @@ fn selection_restore_skill_focus() {
 fn selection_terminal_create() {
     Diff::new(entry!(0x0076_5b80, menu_selection::terminal_create(u32) -> u32))
         .goes_by_address(SELECTION_CALLS)
-        .translation_calls_plainly(&[0x0076_ae30, 0x0076_b240])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -6926,7 +6921,6 @@ fn selection_terminal_do_idle() {
         menu_selection::terminal_do_idle(Ptr<HackingMenu>)
     ))
     .goes_by_address(SELECTION_CALLS)
-    .translation_calls_plainly(&[0x0076_97f0, 0x0076_a670])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -7124,7 +7118,6 @@ fn selection_terminal_do_gamepad() {
         menu_selection::terminal_do_gamepad(Ptr<HackingMenu>, i32, u32) -> bool
     ))
     .goes_by_address(SELECTION_CALLS)
-    .translation_calls_plainly(&[0x0076_97f0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -7272,7 +7265,6 @@ fn selection_terminal_do_click() {
         menu_selection::terminal_do_click(Ptr<HackingMenu>, i32, u32)
     ))
     .goes_by_address(SELECTION_CALLS)
-    .translation_calls_plainly(&[0x0076_97f0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -7295,7 +7287,6 @@ fn selection_highlight_hovered_word() {
         menu_selection::highlight_hovered_word(Ptr<HackingMenu>)
     ))
     .goes_by_address(SELECTION_CALLS)
-    .translation_calls_plainly(&[0x0076_97f0, 0x0076_a670])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)

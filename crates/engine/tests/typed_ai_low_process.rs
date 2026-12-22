@@ -1332,6 +1332,8 @@ impl World {
         e.map(0, 0x1000);
         e.map(CONTROL, 0x5000);
         e.map(BUFFER, 0x1_0000);
+        // The interface manager's global (`011d8a80`): none, so nothing asks it for a menu.
+        e.map(0x011d_8000, 0x1000);
         for &slot in SLOTS {
             e.register_double(VT_FN + slot, move |e, a| {
                 let n = e.mem.u32(SLOT_COUNTS + slot);
@@ -3062,7 +3064,6 @@ impl InWorld for Diff {
             .goes_by_address(MODIFIER_LIST_OTHERS)
             // The translation of `ModifierList::SaveGame` calls `00937870` plainly (`0093792b`,
             // `00937991`).
-            .translation_calls_plainly(&[0x0093_7870])
             .inputs(&[Input::Of(seeds)])
             .setup(move |e, case| {
                 let mut w = World::new(e, case.word(0));
@@ -3680,6 +3681,7 @@ fn acquire_lists_procedures_and_loads() {
         words
     })
     .goes_by_address(&[0x005f_9e00])
+    .goes_by_address(&[0x0060_6540])
     .run()
     .assert_same();
     Diff::new(entry!(0x0091_1f00, low_process::process_sandbox(Ptr, Ptr)))
@@ -4494,6 +4496,7 @@ fn location_callback_and_object_test() {
     })
     .local_at(0x0089_1db0, 5, 4)
     .local_at(0x004c_ffe0, 4, 4)
+    .goes_by_address(&[0x004c_ffe0])
     .run()
     .assert_same();
 }
@@ -4518,6 +4521,7 @@ fn combat_alarm_and_follow() {
         .local_at(0x008b_06d0, 3, 4)
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x0042_5fd0])
+        .goes_by_address(&[0x005d_8a70, 0x007b_3fa0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -4562,6 +4566,7 @@ fn acquire_ambush_and_guard() {
     .goes_by_address(&[0x007b_3fa0])
     .goes_by_address(&[0x0042_5fd0, 0x0046_10d0, 0x0056_9140])
     .goes_by_address(&[0x0041_8460, 0x0048_e8a0])
+    .goes_by_address(&[0x004c_ffe0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0090_8f70, low_process::process_acquire(Ptr, Ptr)))

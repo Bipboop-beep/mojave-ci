@@ -916,6 +916,7 @@ fn actor_p4_melee_pickup_sound_and_eye_vector() {
     })
     .goes_by_address(&[0x0052_4ac0])
     .goes_by_address(&[0x0043_9f50])
+    .goes_by_address(&[0x004a_0c90])
     .run()
     .assert_same();
 }
@@ -956,6 +957,24 @@ fn actor_p4_melee_swing() {
         .goes_by_address(&[0x00ad_8830])
         .control_words(ROUNDING_BY_THREAD)
         .goes_by_address(&[0x004b_4ea0])
+        .goes_by_address(&[
+            0x0045_19d0,
+            0x004a_0c90,
+            0x004a_1060,
+            0x004a_37b0,
+            0x0062_05a0,
+            0x0062_1b00,
+            0x0062_2a70,
+            0x0062_33c0,
+            0x0062_40d0,
+            0x0062_6b30,
+            0x0062_6c50,
+            0x0062_6dd0,
+            0x0062_d350,
+            0x0062_dee0,
+            0x0062_e150,
+            0x0083_7550,
+        ])
         .run()
         .assert_same();
 }

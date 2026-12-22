@@ -560,6 +560,7 @@ fn actor_p2_speed_jump_test_and_stop() {
         actor_p2_speed::play_jump_on_test(Ptr<_>) -> u32
     ))
     .beside_ai(&[0, 0x1000, 0x2000], &[], |w, _| vec![w.actor])
+    .goes_by_address(&[0x0083_8780])
     .run()
     .assert_same();
     Diff::new(entry!(0x0088_4c60, actor_p2_speed::stop_moving(Ptr<_>)))

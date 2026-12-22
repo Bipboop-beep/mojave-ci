@@ -618,7 +618,7 @@ impl Checked for Diff {
         let mut inputs = vec![Input::Of(check.seeds)];
         inputs.extend_from_slice(check.extra);
         let diff = self
-            .family(&AI)
+            .family_with_doubles(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(BY_ADDRESS)
             .max_calls(4000)

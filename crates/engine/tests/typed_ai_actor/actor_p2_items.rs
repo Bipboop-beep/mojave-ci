@@ -513,6 +513,7 @@ fn actor_p2_items_damage_equipment() {
     .goes_by_address(&[0x0047_6ec0])
     .goes_by_address(&[0x004b_d030])
     .goes_by_address(&[0x00a5_9400])
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }

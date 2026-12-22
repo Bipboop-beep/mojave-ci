@@ -1261,6 +1261,7 @@ const RADII: &[u32] = &[0, 0x4248_0000, 0xbf80_0000];
 fn actor_mover_pathing_requests() {
     Diff::new(entry!(0x009d_b090, actor_mover::start_pathing(Ptr, Ptr) -> bool))
         .on_world(&[Input::Of(ALL)], false, |_, w, _| vec![w.mover, w.given])
+        .goes_by_address(&[0x004e_de70, 0x0096_afc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x009d_ba30, actor_mover::request_path(Ptr, Ptr) -> bool))
@@ -1415,6 +1416,7 @@ fn actor_mover_pathing_failures() {
     .assert_same();
     Diff::new(entry!(0x009d_e8b0, actor_mover::unstick(Ptr)))
         .on_mover(ALL, false)
+        .goes_by_address(&[0x0057_3800, 0x0057_5830])
         .run()
         .assert_same();
     Diff::new(entry!(0x009d_f010, actor_mover::move_actor_to_location(Ptr, Ptr) -> bool))
@@ -1604,6 +1606,7 @@ fn combat_move_request() {
             0x006e_2980,
         ])
         .goes_by_address(&[0x0040_1170, 0x0069_e390, 0x0068_38b0])
+        .goes_by_address(&[0x004e_de70, 0x0096_afc0])
         .run()
         .assert_same();
 }
@@ -1680,6 +1683,7 @@ fn engage_optimal_path() {
             0x0069_e390,
             0x0068_38b0,
         ])
+        .goes_by_address(&[0x004e_de70, 0x0050_7610, 0x0096_afc0])
         .run()
         .assert_same();
 }
@@ -1759,6 +1763,7 @@ fn evade_start_wait_fail_and_arrive() {
             0x004f_b070,
         ])
         .goes_by_address(&[0x005a_4320])
+        .goes_by_address(&[0x004e_de70, 0x0050_7610, 0x0096_afc0])
         .run()
         .assert_same();
 }

@@ -951,6 +951,7 @@ fn tes_object_land_initialize_statics_builds_the_shared_blocks() {
         e.register(0x0045_cec0, nothing);
         vec![]
     })
+    .goes_by_address(&[0x0051_0130])
     .run()
     .assert_same();
 }
@@ -2035,7 +2036,6 @@ fn fn_00538c00_builds_a_mopp_object() {
     .goes_by_address(&[0x0062_40d0])
     .family_with_doubles(&CELL_REFS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0054_0bc0])
     .goes_by_address(&[0x0040_1460, 0x0044_edb0, 0x0062_99a0, 0x00c8_5750])
     .goes_by_address(&[0x004a_4840])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -2883,6 +2883,7 @@ fn tes_object_land_load_vertices_into_arrays_reads_the_chunks() {
     })
     .goes_by_address(&[0x0047_39b0])
     .goes_by_address(&[0x0047_23a0, 0x0047_2890, 0x0047_34d0])
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }

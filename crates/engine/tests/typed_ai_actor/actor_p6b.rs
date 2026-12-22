@@ -493,7 +493,7 @@ impl OnWorld for Diff {
         inputs: &[Input],
         words: impl Fn(&mut Engine, &World, &Case) -> Vec<u32> + 'static,
     ) -> Diff {
-        self.family(&AI)
+        self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(BY_ADDRESS)
             .inputs(inputs)
@@ -843,6 +843,7 @@ fn ragdoll_range_rounding_by_thread() {
     })
     .goes_by_address(&[0x00c7_a8d0])
     .goes_by_address(&[0x00c7_47d0])
+    .goes_by_address(&[0x0056_1500])
     .run()
     .assert_same();
 }
@@ -875,6 +876,7 @@ fn actor_p6_ragdoll_update_and_controller_flags() {
         .on_world(&[Input::Of(&[0x011a_9ea4])], |e, _, case| {
             vec![ragdoll(e), case.word(0)]
         })
+        .goes_by_address(&[0x0056_1500])
         .run()
         .assert_same();
     Diff::new(entry!(0x008b_d610, actor_p6b::set_byte_243(Ptr, u8)))
@@ -1118,6 +1120,7 @@ fn actor_p6_vats_rays() {
     )
     .goes_by_address(&[0x004a_3f70, 0x004b_3890])
     .goes_by_address(&[0x0043_9f50])
+    .goes_by_address(&[0x004a_0c90, 0x004a_3c20, 0x004a_3da0, 0x004a_3eb0])
     .run()
     .assert_same();
     // 0: a target, 1: its 3D (2: without a bound), 2: the step count, 3: the hits each cast finds

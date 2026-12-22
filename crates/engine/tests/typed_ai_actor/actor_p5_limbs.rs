@@ -522,7 +522,7 @@ impl OnWorld for Diff {
     fn on_world(self, extra: &[Input], whole: bool, words: Words) -> Diff {
         let mut inputs = vec![Input::Of(&SEEDS)];
         inputs.extend_from_slice(extra);
-        self.family(&AI)
+        self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(BY_ADDRESS)
             .translation_calls_plainly(&[0x008b_42e0])

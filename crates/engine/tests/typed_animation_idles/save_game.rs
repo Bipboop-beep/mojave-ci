@@ -193,6 +193,7 @@ fn saved_controller_size() {
         Input::Of(&[FLAG_VERSION - 1, FLAG_VERSION]),
     ])
     .setup(|e, c| saved_controller(e, c.word(0), c.word(1)))
+    .goes_by_address(&[0x0047_a520])
     .run()
     .assert_same();
 }
@@ -209,6 +210,7 @@ fn saved_controller_writes_presence_and_light() {
         Input::Of(&[FLAG_VERSION - 1, FLAG_VERSION]),
     ])
     .setup(|e, c| saved_controller(e, c.word(0), c.word(1)))
+    .goes_by_address(&[0x0047_a520])
     .run()
     .assert_same();
 }

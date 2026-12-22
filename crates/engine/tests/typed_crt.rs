@@ -2031,7 +2031,6 @@ fn crte_atan2_descriptor(e: &mut Engine) {
 fn crte_acos_sse2_register() {
     Diff::new(entry!(0x00ed_9b00, crt_e::acos_sse2_register(f64) -> f64))
         .common()
-        .translation_calls_plainly(&[0x00ed_9b1e])
         .inputs(&[Input::F64])
         .float_sweep(FLOAT_SWEEP)
         .setup(|e, case| {
@@ -2046,7 +2045,6 @@ fn crte_acos_sse2_register() {
 fn crte_atan_sse2_register() {
     Diff::new(entry!(0x00ed_5d80, crt_e::atan_sse2_register(f64) -> f64))
         .common()
-        .translation_calls_plainly(&[0x00ed_5d9e])
         .inputs(&[Input::F64])
         .float_sweep(FLOAT_SWEEP)
         .setup(|e, case| {
@@ -2061,7 +2059,6 @@ fn crte_atan_sse2_register() {
 fn crte_exp_sse2_register() {
     Diff::new(entry!(0x00ed_bd50, crt_e::exp_sse2_register(f64) -> f64))
         .common()
-        .translation_calls_plainly(&[0x00ed_bd6e])
         .inputs(&[Input::F64])
         .float_sweep(FLOAT_SWEEP)
         .setup(|e, case| {
@@ -2076,7 +2073,6 @@ fn crte_exp_sse2_register() {
 fn crte_log_sse2_register() {
     Diff::new(entry!(0x00ed_bae0, crt_e::log_sse2_register(f64) -> f64))
         .common()
-        .translation_calls_plainly(&[0x00ed_bafe])
         .inputs(&[Input::F64])
         .float_sweep(FLOAT_SWEEP)
         .setup(|e, case| {
@@ -2091,7 +2087,6 @@ fn crte_log_sse2_register() {
 fn crte_log10_sse2_register() {
     Diff::new(entry!(0x00ed_d160, crt_e::log10_sse2_register(f64) -> f64))
         .common()
-        .translation_calls_plainly(&[0x00ed_d17e])
         .inputs(&[Input::F64])
         .float_sweep(FLOAT_SWEEP)
         .setup(|e, case| {
@@ -2210,7 +2205,6 @@ fn crtd_with(
 fn crtd_atan_sse2_stack() {
     Diff::new(entry!(0x00ed_5d98, crt::crt_d::atan_sse2_stack(f64) -> f64))
         .common()
-        .translation_calls_plainly(&[0x00ed_5d9e])
         .inputs(&[Input::F64, Input::Of(GLOBALS)])
         .float_sweep(FLOAT_SWEEP)
         .setup(crtd_with(|_, case| words(case.f64(0)).to_vec()))
@@ -2222,7 +2216,6 @@ fn crtd_atan_sse2_stack() {
 fn crtd_asin_sse2_stack() {
     Diff::new(entry!(0x00ed_7738, crt::crt_d::asin_sse2_stack(f64) -> f64))
         .common()
-        .translation_calls_plainly(&[0x00ed_773e])
         .inputs(&[Input::F64, Input::Of(GLOBALS)])
         .float_sweep(FLOAT_SWEEP)
         .setup(crtd_with(|_, case| words(case.f64(0)).to_vec()))
@@ -2237,7 +2230,6 @@ fn crtd_asin_sse2_register() {
         crt::crt_d::asin_sse2_register(f64) -> f64
     ))
     .common()
-    .translation_calls_plainly(&[0x00ed_773e])
     .inputs(&[Input::F64, Input::Of(GLOBALS)])
     .float_sweep(FLOAT_SWEEP)
     .setup(crtd_with(|_, case| words(case.f64(0)).to_vec()))
@@ -2249,7 +2241,6 @@ fn crtd_asin_sse2_register() {
 fn crtd_acos_sse2_stack() {
     Diff::new(entry!(0x00ed_9b18, crt::crt_d::acos_sse2_stack(f64) -> f64))
         .common()
-        .translation_calls_plainly(&[0x00ed_9b1e])
         .inputs(&[Input::F64, Input::Of(GLOBALS)])
         .float_sweep(FLOAT_SWEEP)
         .setup(crtd_with(|_, case| words(case.f64(0)).to_vec()))
@@ -2261,7 +2252,6 @@ fn crtd_acos_sse2_stack() {
 fn crtd_log_sse2_stack() {
     Diff::new(entry!(0x00ed_baf8, crt::crt_d::log_sse2_stack(f64) -> f64))
         .common()
-        .translation_calls_plainly(&[0x00ed_bafe])
         .inputs(&[Input::F64, Input::Of(GLOBALS)])
         .float_sweep(FLOAT_SWEEP)
         .setup(crtd_with(|_, case| words(case.f64(0)).to_vec()))
@@ -2273,7 +2263,6 @@ fn crtd_log_sse2_stack() {
 fn crtd_exp_sse2_stack() {
     Diff::new(entry!(0x00ed_bd68, crt::crt_d::exp_sse2_stack(f64) -> f64))
         .common()
-        .translation_calls_plainly(&[0x00ed_bd6e])
         .inputs(&[Input::F64, Input::Of(GLOBALS)])
         .float_sweep(FLOAT_SWEEP)
         .setup(crtd_with(|_, case| words(case.f64(0)).to_vec()))
@@ -2654,7 +2643,6 @@ fn crta_trandisp1() {
     Diff::new(entry!(0x00ed_2550, crt_a::trandisp1(u32, f64) -> f64))
         .common()
         .translation(entry!(0x00ed_2550, crta_trandisp1_reference(u32, f64) -> f64).1)
-        .translation_calls_plainly(&[0x00ed_265d])
         .control_words(CRTA_WORDS)
         .inputs(&[
             Input::Of(&[0, 5]),

@@ -1207,7 +1207,7 @@ impl InWorld for Diff {
     }
 
     fn in_world(self, seeds: &'static [u32], words: fn(&mut World) -> Vec<u32>) -> Diff {
-        self.family(&AI)
+        self.family_with_doubles(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(DOUBLED)
             .family(&AI_QUERIES)

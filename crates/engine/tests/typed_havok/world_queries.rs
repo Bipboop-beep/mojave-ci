@@ -6640,7 +6640,6 @@ fn world_initialize_proxy() {
         world_queries::initialize_proxy(Ptr<HkpCharacterProxy>, Ptr)
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00ca_c920])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)

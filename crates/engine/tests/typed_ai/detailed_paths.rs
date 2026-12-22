@@ -2694,6 +2694,7 @@ fn path_get_node_location() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x005c_3420])
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -2790,6 +2791,7 @@ fn path_get_next_node_location() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x005c_3420])
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -2907,6 +2909,7 @@ fn path_handle_door_opening() {
         4 => prepare_door_opening_states(e, 4),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0057_3170])
     .run()
     .assert_same();
 }
@@ -2919,7 +2922,6 @@ fn path_avoid_initial_nodes() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(PATH_CALLS)
-    .translation_calls_plainly(&[0x009e_6870])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -3004,6 +3006,7 @@ fn path_compute_path_passes_through_players_area() {
         1 => prepare_path_through_the_players_cell(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -3172,6 +3175,7 @@ fn path_update_while_player_waits() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x005c_3420])
+    .goes_by_address(&[0x005d_8a70, 0x0071_7e50, 0x009e_8790])
     .run()
     .assert_same();
 }
@@ -3253,6 +3257,7 @@ fn path_init() {
         3 => prepare_init_sets_goal_radius_tether_and_ignored_rotation(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x009e_8000, 0x009e_8790])
     .run()
     .assert_same();
 }
@@ -3274,6 +3279,7 @@ fn path_turn_toward_heading() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x005c_3420, 0x004e_44f0])
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -3294,6 +3300,7 @@ fn path_set_initial_tether() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x005c_3420, 0x0057_5d70])
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -3347,7 +3354,6 @@ fn path_needs_avoidance() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(PATH_CALLS)
     .goes_by_address(&[PROCESS_FLAG_4000])
-    .translation_calls_plainly(&[0x009e_6870])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3369,13 +3375,6 @@ fn path_update() {
         detailed_paths::update(Ptr<H>, f32) -> u32
     ))
     .goes_by_address(PATH_CALLS)
-    .translation_calls_plainly(&[
-        0x009e_1640,
-        0x009e_2660,
-        0x009e_54a0,
-        0x009e_55e0,
-        0x009e_6870,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -3388,6 +3387,7 @@ fn path_update() {
         5 => prepare_update_in_rotate_mode_turns_and_clears_the_delta(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x009e_8000, 0x009e_8790])
     .run()
     .assert_same();
 }

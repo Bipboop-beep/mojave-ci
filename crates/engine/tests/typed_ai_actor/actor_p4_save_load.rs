@@ -649,6 +649,7 @@ fn actor_p4_save_load_size_and_save() {
     .on_world(&[1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13], |_, w| {
         vec![w.actor, w.flags]
     })
+    .goes_by_address(&[0x0055_e730])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -683,6 +684,7 @@ fn actor_p4_save_load_load() {
     .goes_by_address(&[0x0057_7330, 0x004f_5d90, 0x0066_e920])
     .goes_by_address(&[0x0085_7aa0])
     .goes_by_address(&[0x005f_9e00])
+    .goes_by_address(&[0x0055_ec40])
     .run()
     .assert_same();
     // A base that does not start dead, the life state saved only in the extra flags: the life
@@ -726,6 +728,7 @@ fn actor_p4_save_load_revert_and_init_loads() {
         actor_save_load::revert_game(Ptr<_>, u32)
     ))
     .on_world(&[2, 3, 4, 36], |_, w| vec![w.actor, w.flags])
+    .goes_by_address(&[0x0055_f240])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -773,6 +776,7 @@ fn actor_p4_save_load_followers_and_tests() {
         actor_save_load::clear_change_flag_without_animation(Ptr<_>, u32)
     ))
     .on_world(&[1, 2, 4], |_, w| vec![w.actor, w.buffer])
+    .goes_by_address(&[0x0056_2140])
     .run()
     .assert_same();
 }

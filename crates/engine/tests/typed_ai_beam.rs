@@ -79,6 +79,7 @@ fn forward_first() {
 
         vec![this, projectile_world::buffer(e)]
     })
+    .goes_by_address(&[0x0056_27c0])
     .run()
     .assert_same();
 }
@@ -96,6 +97,7 @@ fn forward_second() {
 
         vec![this, projectile_world::buffer(e)]
     })
+    .goes_by_address(&[0x0056_29a0])
     .run()
     .assert_same();
 }

@@ -1263,6 +1263,7 @@ fn process_lists_detection_pass() {
         .inputs(&[Input::Of(&SEEDS)])
         .setup(|e, case| vec![detection_world(e, case.word(0))])
         .goes_by_address(&[0x005a_e3d0])
+        .goes_by_address(&[0x005d_8a70])
         .run()
         .assert_same();
 }
@@ -1342,6 +1343,7 @@ fn detection_reads_the_players_acquire_record() {
         .inputs(&[Input::Of(&DETECTION_CASES)])
         .setup(|e, case| vec![detection_record_world(e, case.word(0))])
         .goes_by_address(&[0x005a_e3d0])
+        .goes_by_address(&[0x005d_8a70])
         .run()
         .assert_same();
 }
@@ -3416,6 +3418,7 @@ fn process_lists_p2_process_slots() {
         vec![lists, reference]
     })
     .goes_by_address(&[0x005a_e3d0])
+    .goes_by_address(&[0x0041_b2a0, 0x0041_b320, 0x0068_38b0])
     .run()
     .assert_same();
 }
@@ -3934,6 +3937,7 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
             seed_effects(e, lists);
             vec![lists, case.word(1), case.word(2)]
         })
+        .goes_by_address(&[0x0062_1b00, 0x0082_16c0])
         .run()
         .assert_same();
 }
@@ -4370,6 +4374,7 @@ fn process_lists_p3_actor_loops() {
             vec![lists]
         })
         .goes_by_address(&[0x004b_f220, 0x004c_8c10])
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
     // 009785d0: slot 0x100 of every level-0 actor's process.
@@ -4978,6 +4983,7 @@ fn process_lists_p3_resting_and_flush() {
             let _ = player;
             vec![lists, case.word(1)]
         })
+        .goes_by_address(&[0x005d_8a70])
         .run()
         .assert_same();
 }
@@ -5069,6 +5075,7 @@ fn process_lists_p3_effect_task_and_shutdown() {
             e.register(0x004e_e920, logged::<0x112>);
             vec![]
         })
+        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
     // 00975c50: the temporary effects shut down.
@@ -5233,6 +5240,7 @@ fn process_lists_p3_greeting() {
         vec![lists, case.word(1), 0x1234, case.word(2)]
     })
     .local_at(0x008a_0d10, 3, 4)
+    .goes_by_address(&[0x005d_8a70])
     .run()
     .assert_same();
 }

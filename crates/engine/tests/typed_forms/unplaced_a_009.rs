@@ -263,7 +263,6 @@ fn calculate_detection_base_exercises_all_branches_and_rounding() {
     .family(&DRAW_F)
     .family(&CRT)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x00ec_9b5d, 0x00ec_9d22, 0x00ed_2720])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1]),       // sign_word positive or 0
@@ -344,7 +343,6 @@ fn calculate_detection_level_writes_three_outputs_across_modes() {
     .family(&DRAW_F)
     .family(&CRT)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x00ec_9b5d, 0x00ec_9d22, 0x00ed_2720])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2]),       // mode: 0 (neither), 1, 2 (== 2.0)

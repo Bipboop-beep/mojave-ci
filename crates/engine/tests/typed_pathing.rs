@@ -45035,7 +45035,7 @@ fn loc_stubs(e: &mut Engine) {
 /// cell references family for the cell's world space.
 fn loc_cell_branch(d: Diff) -> Diff {
     d.cell_refs()
-        .translation_calls_plainly(&[0x006b_7850, 0x006b_78b0])
+        .translation_calls_plainly(&[0x006b_7850])
         .ignore_calls(&[0x006b_78b0])
         .local_at(0x0085_3130, 2, 4)
 }

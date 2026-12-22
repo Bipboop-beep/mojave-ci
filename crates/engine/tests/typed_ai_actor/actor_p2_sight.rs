@@ -798,7 +798,7 @@ fn actor_p2_sight_line_of_sight_and_point() {
         0x0088_b880,
         actor_p2_sight::line_of_sight(Ptr<_>, bool, Ptr<_>, u8, Ptr<_>, u8) -> bool
     ))
-    .family(&engine_typed::cell_refs::CELL_REFS)
+    .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
     .goes_by_address(SIGHT_BY_ADDRESS)
     .goes_by_address(&[0x0063_2ce0])
     .goes_by_address(&[0x005e_0b60])
@@ -830,7 +830,7 @@ fn actor_p2_sight_line_of_sight_and_point() {
         0x0088_c240,
         actor_p2_sight::point_in_sight(Ptr<_>, Ptr<_>, u8, bool) -> bool
     ))
-    .family(&engine_typed::cell_refs::CELL_REFS)
+    .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
     .goes_by_address(SIGHT_BY_ADDRESS)
     .goes_by_address(&[0x0063_2ce0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])

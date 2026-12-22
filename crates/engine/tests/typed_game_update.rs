@@ -8542,7 +8542,7 @@ fn grid_array_set_center_shifts_by_the_difference() {
         grid_array::grid_array_set_center(u32, i32, i32) -> bool
     ))
     .common()
-    .translation_calls_plainly(&[0x0072_6070, 0x0044_ddc0])
+    .translation_calls_plainly(&[0x0072_6070])
     .goes_by_address(&[0x0072_6070, 0x0044_ddc0])
     .max_cases(3 * 5 * 5)
     .inputs(&[
@@ -8704,7 +8704,6 @@ fn grid_cell_array_destructor_chain() {
         grid_cell_array::grid_cell_array_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .grid_common()
-    .translation_calls_plainly(&[0x0055_9450])
     .goes_by_address(&[0x0055_9450, 0x00b6_da10])
     .goes_by_address(&[0x0040_1030, 0x0042_26e0, 0x0045_cec0, 0x0066_b0d0])
     .inputs(&[Input::Of(GRID_SIDES_AND_COORDS), Input::Flag])
@@ -8720,7 +8719,6 @@ fn grid_cell_array_destructor_chain() {
         grid_cell_array::grid_cell_array_destructor_body(u32)
     ))
     .grid_common()
-    .translation_calls_plainly(&[0x0055_9450])
     .goes_by_address(&[0x0055_9450, 0x00b6_da10])
     .goes_by_address(&[0x0040_1030, 0x0042_26e0, 0x0045_cec0, 0x0066_b0d0])
     .inputs(&[Input::Of(GRID_SIDES_AND_COORDS)])
@@ -9063,7 +9061,6 @@ fn grid_cell_array_clear_canopy_shadow_mask_texture() {
         grid_cell_array::grid_cell_array_clear_canopy_shadow_mask_texture(u32)
     ))
     .grid_common()
-    .translation_calls_plainly(&[0x0055_9450])
     .goes_by_address(&[0x0055_9450, 0x00b6_da10])
     .goes_by_address(&[0x0066_b0d0])
     .inputs(&[Input::Flag])

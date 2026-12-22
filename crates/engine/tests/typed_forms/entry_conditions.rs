@@ -969,7 +969,6 @@ fn ni_pointer_invoke_get_bool_setting_value_paths() {
         ],
         false,
     )
-    .translation_calls_plainly(&[0x0060_4310])
     .run()
     .assert_same();
 }

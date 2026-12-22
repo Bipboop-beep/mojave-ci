@@ -474,6 +474,7 @@ fn actor_p5_locomotion_move_delta() {
         e.mem.set_u32(w.actor + 0x68, w.process);
         vec![w.actor, w.out]
     })
+    .goes_by_address(&[0x004a_0c90])
     .run()
     .assert_same();
     Diff::new(entry!(

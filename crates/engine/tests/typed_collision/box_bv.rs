@@ -197,6 +197,7 @@ fn box_bv_lifecycle_stream_normal_and_viewer_strings() {
             arr,
         ]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 

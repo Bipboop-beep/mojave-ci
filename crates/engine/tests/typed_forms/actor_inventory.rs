@@ -6148,7 +6148,6 @@ fn inventory_tesnpc_replace_ref_model() {
         actor_inventory::tesnpc_replace_ref_model(Ptr<TESNPC>, Ptr)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x0060_6540])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6534,7 +6533,7 @@ fn inventory_inventory_changes_load_game() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_ca80, 0x004b_e3d0, 0x004b_fba0, 0x004b_ffb0])
+    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6811,7 +6810,7 @@ fn inventory_visible_stack_count() {
         actor_inventory::visible_stack_count(Ptr<InventoryChanges>, u8) -> i32
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_c780, 0x004b_fba0, 0x004b_ffb0])
+    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6936,13 +6935,7 @@ fn inventory_best_weapon() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0064_6060, 0x0052_2c80, 0x0064_4540])
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[
-        0x004b_d350,
-        0x004b_fba0,
-        0x004b_ffb0,
-        0x004c_8c10,
-        0x004c_8f30,
-    ])
+    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0, 0x004c_8f30])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -6980,7 +6973,7 @@ fn inventory_trim_loaded_stacks() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_e3d0, 0x004b_fba0, 0x004b_ffb0])
+    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -7055,7 +7048,7 @@ fn inventory_add_reference() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(&[0x0056_8bd0])
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_cf60, 0x004b_fba0, 0x004b_ffb0])
+    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -7081,7 +7074,7 @@ fn inventory_copy_container_objects() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_e1a0, 0x004b_fba0, 0x004b_ffb0])
+    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -7122,7 +7115,7 @@ fn inventory_remove_items() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_c550, 0x004b_f800, 0x004b_fba0, 0x004b_ffb0])
+    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)

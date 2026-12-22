@@ -636,6 +636,7 @@ fn movement_location_looking_and_heading() {
         .on_actor(&[0x0bad_0c00])
         .goes_by_address(&[0x0080_fb00, 0x0087_cee0, 0x00c6_e030])
         .goes_by_address(&[0x005d_10f0])
+        .goes_by_address(&[0x0056_20e0, 0x0057_5830])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_1d70, movement::looking(Ptr<_>) -> f64))

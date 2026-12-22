@@ -86,6 +86,7 @@ fn exterior_point() {
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(setup)
+        .goes_by_address(&[0x0043_90c0])
         .run()
         .assert_same();
 }
@@ -152,6 +153,7 @@ fn initialize() {
             }
             vec![package, args[1], cell, args[2]]
         })
+        .goes_by_address(&[0x0043_90c0])
         .run()
         .assert_same();
 }

@@ -28,6 +28,7 @@ fn actor_p3_hits() {
         0x0089_90a0,
         &[Arg::This, Arg::Word, Arg::Float, Arg::Ptr, Arg::Word],
     )
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -217,6 +218,7 @@ fn actor_p3_kill_and_resurrect() {
     Diff::new(entry!(0x008a_03a0, actor_p3::fn_008a03a0(Ptr<Actor>)))
         .in_world(0x008a_03a0, &[Arg::This])
         .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
+        .goes_by_address(&[0x0070_14e0])
         .run()
         .assert_same();
 }
@@ -322,6 +324,7 @@ fn actor_p3_life_state() {
     .goes_by_address(&[0x0061_b320])
     .goes_by_address(&[0x00ad_8ce0, 0x00ad_8830, 0x00ad_89b0, 0x00ad_8b30])
     .goes_by_address(&[0x0057_4900])
+    .goes_by_address(&[0x0061_f170])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -521,7 +524,7 @@ fn weapon_drop_checks_the_process_for_a_drawn_weapon() {
 
     CHECKS.store(0, Ordering::Relaxed);
     Diff::new(entry!(0x0089_f580, actor_p3::fn_0089f580(Ptr<Actor>)))
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(GOES_BY_ADDRESS)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {

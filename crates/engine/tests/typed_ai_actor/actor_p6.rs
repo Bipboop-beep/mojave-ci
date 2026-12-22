@@ -785,7 +785,7 @@ fn over_world(
 
 impl Common for Diff {
     fn on_world(self, extra: &[Input], words: fn(&World, &Case) -> Vec<u32>) -> Diff {
-        over_world(self.family(&AI), extra, words, false)
+        over_world(self.family_with_doubles(&AI), extra, words, false)
     }
 
     fn apart(self, extra: &[Input], words: fn(&World, &Case) -> Vec<u32>) -> Diff {
@@ -937,7 +937,7 @@ fn actor_p6_health_endurance_and_locomotion() {
         0x008b_9ea0,
         actor_p6::endurance_modified(Ptr, u32, f32, f32)
     ))
-    .family(&AI)
+    .family_with_doubles(&AI)
     .family(&leaf::LEAVES)
     .goes_by_address(BY_ADDRESS)
     .control_words(ROUNDING_BY_THREAD)
@@ -1204,6 +1204,7 @@ fn actor_p6_iron_sights() {
     })
     .moves_floats()
     .max_cases(96)
+    .goes_by_address(&[0x0077_1700])
     .run()
     .assert_same();
 }

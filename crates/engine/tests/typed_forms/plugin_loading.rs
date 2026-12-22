@@ -5689,7 +5689,7 @@ fn record_load_record_by_id() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0046_0140, 0x0046_9500])
+    .translation_calls_plainly(&[0x0046_0140])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6637,7 +6637,7 @@ fn record_load_file_records() {
     ))
     .goes_by_address(&[0x0058_57b0, 0x0047_2150])
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0046_0140, 0x0046_9500, 0x0046_9570])
+    .translation_calls_plainly(&[0x0046_0140])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,

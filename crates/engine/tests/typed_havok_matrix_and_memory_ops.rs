@@ -1813,7 +1813,6 @@ mod hkmatrix3_service {
         Diff::new(entry!(0x00cd_4f10, hkmatrix3_service::hk_matrix3_invert(Ptr, f32) -> u32))
             .family(&HAVOK)
             // The translation transposes in place without a separate engine call.
-            .translation_calls_plainly(&[0x00cd_4b60])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Flag])

@@ -1391,6 +1391,7 @@ fn tes_init_models_to_load_walks_the_grid() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x0047_39b0])
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -1743,6 +1744,7 @@ fn fn_00459100_counts_the_save_size() {
             vec![this]
         })
         .goes_by_address(&[0x0086_2110])
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -3059,6 +3061,7 @@ fn tes_save_game_writes_this_class() {
             vec![this]
         })
         .goes_by_address(&[0x0086_2110])
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -3281,6 +3284,7 @@ fn tes_test_cell_logs_and_loads() {
     })
     .goes_by_address(&[0x0045_6520])
     .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
+    .goes_by_address(&[0x0093_db60])
     .run()
     .assert_same();
 }
@@ -3377,6 +3381,7 @@ fn tes_run_cell_test_walks_the_world_spaces() {
         vec![this, 4]
     })
     .goes_by_address(&[0x0047_39b0])
+    .goes_by_address(&[0x0046_19b0, 0x005a_e380])
     .run()
     .assert_same();
 }

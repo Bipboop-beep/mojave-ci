@@ -8154,7 +8154,7 @@ fn records_bgs_destructible_object_form_update_damage_stage_nodes() {
 fn records_snap_nodes() {
     Diff::new(entry!(0x004b_3e60, impact_records::snap_nodes(Ptr, Ptr, f32, u32, bool) -> bool))
         .goes_by_address(RECORDS_CALLS)
-        .translation_calls_plainly(&[0x004b_4500, 0x004b_4910])
+        .translation_calls_plainly(&[0x004b_4500])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
@@ -8251,7 +8251,6 @@ fn records_un_tint_scenegraph() {
 fn records_swap_platform_language_texture_path() {
     Diff::new(entry!(0x004b_7240, impact_records::swap_platform_language_texture_path(Ptr, Ptr, u32) -> bool))
        .goes_by_address(RECORDS_CALLS)
-       .translation_calls_plainly(&[0x004b_75a0])
 
        .inputs(&[Input::Of(&[0,1,2])])
        .max_calls(4096)
@@ -9465,7 +9464,6 @@ fn records_combat_formulas_get_weapon_shots_per_second() {
 fn records_compare_races() {
     Diff::new(entry!(0x0061_31c0, impact_records::compare_races(Ptr, u32) -> bool))
         .goes_by_address(RECORDS_CALLS)
-        .translation_calls_plainly(&[0x0061_37b0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
@@ -9501,16 +9499,6 @@ fn records_compare_races() {
 fn records_copy_race() {
     Diff::new(entry!(0x0061_2c90, impact_records::copy_race(Ptr, u32)))
         .goes_by_address(RECORDS_CALLS)
-        .translation_calls_plainly(&[
-            0x0061_3120,
-            0x0061_3160,
-            0x0061_3970,
-            0x0061_3a20,
-            0x0061_3b20,
-            0x0061_3b60,
-            0x0061_3bb0,
-            0x0061_3c00,
-        ])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -9523,7 +9511,6 @@ fn records_copy_race() {
 fn records_stance_spread() {
     Diff::new(entry!(0x0064_6910, impact_records::stance_spread(Ptr, Ptr, u32, bool, bool, bool, bool) -> f32))
        .goes_by_address(RECORDS_CALLS)
-       .translation_calls_plainly(&[0x0064_6cb0])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3])])
        .max_calls(4096)

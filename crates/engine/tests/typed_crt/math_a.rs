@@ -405,7 +405,6 @@ fn pow_body() {
         math_a::pow_body(u32, f64, u32, f64, f64) -> f64
     ))
     .common()
-    .translation_calls_plainly(&[0x00ec_9d22, 0x00ed_2720])
     .control_words(&[OTHER_THREADS])
     .sets_control_word()
     .inputs(&[
@@ -485,7 +484,6 @@ fn region_acos_and_normalized_vector_use_the_real_crt() {
     Diff::new(entry!(0x004f_6e40, region::float_acos(f32) -> f32))
         .common()
         .family(&FORMS)
-        .translation_calls_plainly(&[0x00ec_a228, 0x00ed_9b1e])
         .control_words(&ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .inputs(&[Input::Of(REGION_ARGUMENTS), Input::Of(ENTRY_GLOBALS)])
@@ -497,7 +495,7 @@ fn region_acos_and_normalized_vector_use_the_real_crt() {
         .family(&FORMS)
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::pathing::PATHING)
-        .translation_calls_plainly(&[0x00ec_a228, 0x00ed_9b1e, 0x0040_19d0])
+        .translation_calls_plainly(&[0x0040_19d0])
         .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])
         .control_words(&ROUNDING_BY_THREAD)
         .allow_nan_payloads()

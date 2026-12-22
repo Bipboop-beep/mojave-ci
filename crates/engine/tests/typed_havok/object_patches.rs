@@ -5176,7 +5176,6 @@ _=>unreachable!(),
 fn patch_hk_job_queue_finish_add_and_get_next_job() {
     Diff::new(entry!(0x00d0_5020, object_patches::hk_job_queue_finish_add_and_get_next_job(Ptr, u32, u32, Ptr, u32) -> u32))
        .goes_by_address(PATCH_CALLS)
-       .translation_calls_plainly(&[0x00d0_44f0])
 
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -5305,7 +5304,6 @@ fn patch_hk_job_queue_add_job_batch() {
 fn patch_get_next_job() {
     Diff::new(entry!(0x00d0_4e80, object_patches::get_next_job(Ptr, u32, Ptr, u32) -> u32))
         .goes_by_address(PATCH_CALLS)
-        .translation_calls_plainly(&[0x00d0_44f0])
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_get_next_job_with_a_finished_job_feeds_it_and_finds_the_next(e))
