@@ -176,9 +176,6 @@ const GET_INTERFACE_MARGIN_B: u32 = 0x0071_7820;
 /// `TESObjectWEAP::GetCurrentAmmo` (engine
 /// map): (actor).
 const GET_CURRENT_AMMO: u32 = 0x0052_5980;
-/// `ActionPoints::GetWeaponAttackActionPoints` (engine map), cdecl (weapon,
-/// 1, 0): ST0.
-const GET_WEAPON_ATTACK_ACTION_POINTS: u32 = 0x0066_dce0;
 /// cdecl (action, 1, float, 0): an action point cost in ST0.
 const ACTION_POINTS_COST: u32 = 0x0066_dca0;
 /// the double `57.2957763671875` (degrees per radian) at `0102f248`.
@@ -225,9 +222,6 @@ const DOUBLE_255: u32 = 0x0101_e568;
 const SPRINTF_S: u32 = 0x0040_6d00;
 /// the text `%i%%`.
 const TEXT_PERCENT_FORMAT: u32 = 0x0107_7674;
-/// `CombatFormulas::GetVATSChanceToHit` (engine map), cdecl, twelve words:
-/// ST0.
-const GET_VATS_CHANCE_TO_HIT: u32 = 0x0064_6f70;
 /// `PathingLocation::PathingLocation_ov3` (engine map): (reference).
 const PATHING_LOCATION_CONSTRUCT: u32 = 0x006d_cd70;
 /// the float 128.0 at `0101e704`.
@@ -2531,9 +2525,11 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
             special = 0;
         }
     }
-    let mut cost = to_float(
-        e.call(GET_WEAPON_ATTACK_ACTION_POINTS, &args![weapon, 1u32, 0u32])
-            .f64(),
+    let mut cost = typed_call!(
+        crate::forms::FAMILY,
+        0x0066_dce0,
+        crate::forms::actionpoints::action_points_get_weapon_attack_action_points(e, crate::word_as(weapon));
+        words weapon; unused 1u32, 0u32
     );
     let mut queued_cost = quiet_f32(cost);
     match special {
@@ -5731,25 +5727,24 @@ pub fn fn_007f1290(e: &mut Engine, this: Ptr<VatsMenu>, node: u32) -> f32 {
         .f64(),
     );
     let reference = e.global::<u32>(TARGET_REFERENCE);
-    let mut chance = to_float(
-        e.call(
-            GET_VATS_CHANCE_TO_HIT,
-            &args![
-                owner,
-                reference,
-                weapon,
-                condition,
-                reach,
-                factor,
-                counted_part,
-                counted_weapon,
-                screen,
-                distance,
-                size,
-                0u32
-            ],
+    let mut chance = typed_call!(
+        crate::forms::FAMILY,
+        0x0064_6f70,
+        crate::forms::combat_formulas::vats_chance_to_hit(
+            e,
+            owner,
+            reference,
+            weapon,
+            crate::word_as(condition),
+            reach.to_bits(),
+            factor,
+            counted_part,
+            counted_weapon,
+            screen,
+            distance,
+            size,
+            0u32
         )
-        .f64(),
     );
     let mut unreachable = false;
     if weapon == 0
@@ -12013,9 +12008,11 @@ fn create_finish(e: &mut Engine, frame: u32, read: u32, menu_object: u32, depth:
             crate::word_as(0x200u32)
         )
     );
-    let cost = to_float(
-        e.call(GET_WEAPON_ATTACK_ACTION_POINTS, &args![weapon, 1u32, 0u32])
-            .f64(),
+    let cost = typed_call!(
+        crate::forms::FAMILY,
+        0x0066_dce0,
+        crate::forms::actionpoints::action_points_get_weapon_attack_action_points(e, crate::word_as(weapon));
+        words weapon; unused 1u32, 0u32
     );
     let menu = vats_menu(e);
     // `FCOMPP; TEST AH,0x41; JNZ`: warned when the cost is above the points.

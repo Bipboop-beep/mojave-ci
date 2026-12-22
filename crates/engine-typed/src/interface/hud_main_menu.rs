@@ -732,12 +732,15 @@ fn set_info_inventory_action(
         )
         .into_ret()
         .u32();
-        let key = low_byte(
-            e.call(
-                0x0070_3be0,
-                &args![binding, 5_u32, if controls { 3_u32 } else { 0_u32 }],
+        let key = typed_call!(
+            crate::interface::FAMILY,
+            0x0070_3be0,
+            crate::interface::interface_cpp::fn_00703be0(
+                e,
+                binding,
+                5_u32,
+                if controls { 3_u32 } else { 0_u32 }
             )
-            .u32(),
         );
         if controls {
             let glyph = match key {
