@@ -681,7 +681,7 @@ fn initialize_in_scope(e: &mut Engine, this: Ptr) {
                             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, actor));
                         let saved =
                             typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, process));
-                        let exploded = fn_009ad610(e, this);
+                        let exploded = e.call(0x009a_d610, &args![this]).u32();
                         let base = e.call(0x0041_81e0, &args![this]).u32();
                         // The exploded reference and 2 were pushed before
                         // this no-argument getter; both belong to slot FC.
@@ -695,15 +695,7 @@ fn initialize_in_scope(e: &mut Engine, this: Ptr) {
                         e.vcall(
                             saved,
                             0xfc,
-                            &[
-                                process,
-                                xyz[0],
-                                xyz[1],
-                                xyz[2],
-                                sound_level,
-                                2,
-                                exploded.addr(),
-                            ],
+                            &[process, xyz[0], xyz[1], xyz[2], sound_level, 2, exploded],
                         );
                     }
                 }

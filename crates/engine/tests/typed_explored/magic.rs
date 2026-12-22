@@ -2,7 +2,6 @@
 //! the constants it reads.
 
 use super::explore::Arg::{Float, Object, Small, Word};
-use super::worlds;
 
 worlds! {
     setting_collection_map_get_viewer_strings: 0x0040_4fd0, [Object(0), Object(1)], floats: false,

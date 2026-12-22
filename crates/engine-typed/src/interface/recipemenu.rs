@@ -43,9 +43,6 @@ const VALUE_CALCULATE: u32 = 0x00a0_9410;
 /// `"_scroll_delta"`, `"_number_of_items"`, `"_current_value"`, `"_SetInCode"`.
 const NUMBER_OF_VISIBLE_ITEMS_TEXT: u32 = 0x0106_f860;
 const NUM_FILTERED_TEXT: u32 = 0x0106_f8d0;
-const ENABLED_TEXT: u32 = 0x0107_0244;
-const HIGHLIGHT_Y_TEXT: u32 = 0x0106_f8c0;
-const SELECTED_HEIGHT_TEXT: u32 = 0x0106_f8ac;
 const CURRENT_VALUE_TEXT: u32 = 0x0107_02d8;
 const SET_IN_CODE_TEXT: u32 = 0x0107_0250;
 /// `0.0` and `1.0` (`double`s).
@@ -85,96 +82,21 @@ fn static_trait(e: &mut Engine, which: StaticTrait) -> u32 {
 }
 
 type ListBoxMethod = fn(&mut Engine, Ptr<ListBox>);
-type ListBoxTest = fn(&mut Engine, Ptr<ListBox>) -> bool;
-type ListBoxCount = fn(&mut Engine, Ptr<ListBox>) -> i32;
 
-/// One of this unit's list box instances: its vtable, its own methods (direct calls by
-/// address) and the function-local statics they keep trait ids in.
+/// One of this unit's list box instances: its own methods, direct calls by address.
 #[derive(Clone, Copy)]
 struct RecipeListBox {
-    vtable: u32,
-    remove_all: ListBoxMethod,
     synchronize: ListBoxMethod,
-    is_enabled: ListBoxTest,
-    update_highlight_box_pos: ListBoxMethod,
     set_total_list_height: ListBoxMethod,
-    num_unfiltered: ListBoxCount,
-    /// `IsEnabled`'s `"_enabled"` id.
-    enabled_trait: StaticTrait,
-    /// `UpdateHighlightBoxPos`'s `"_highlight_y"` (bit 1) and `"_selected_height"` (bit 2)
-    /// ids.
-    highlight_y_trait: StaticTrait,
-    selected_height_trait: StaticTrait,
-    /// `NumUnfiltered`'s `"_num_filtered"` id.
-    num_filtered_trait: StaticTrait,
 }
-
-/// The statics of an instance from its three guard words (each id just below its guard;
-/// `UpdateHighlightBoxPos`'s `"_highlight_y"` 4 below, `"_selected_height"` 8 below), as
-/// the methods' disassembly uses them.
-const fn statics([enabled, highlight, num_filtered]: [u32; 3]) -> [StaticTrait; 4] {
-    [
-        StaticTrait {
-            guard: enabled,
-            bit: 1,
-            cache: enabled - 4,
-            name: ENABLED_TEXT,
-        },
-        StaticTrait {
-            guard: highlight,
-            bit: 1,
-            cache: highlight - 4,
-            name: HIGHLIGHT_Y_TEXT,
-        },
-        StaticTrait {
-            guard: highlight,
-            bit: 2,
-            cache: highlight - 8,
-            name: SELECTED_HEIGHT_TEXT,
-        },
-        StaticTrait {
-            guard: num_filtered,
-            bit: 1,
-            cache: num_filtered - 4,
-            name: NUM_FILTERED_TEXT,
-        },
-    ]
-}
-
-const RECIPE_STATICS: [StaticTrait; 4] = statics([0x011d_8f58, 0x011d_8f64, 0x011d_8f50]);
-const COMPONENT_STATICS: [StaticTrait; 4] = statics([0x011d_8f6c, 0x011d_8f78, 0x011d_8f94]);
 
 /// `ListBox<TESRecipe *>` (vtable `010705d4`).
 const RECIPE_LIST_BOX: RecipeListBox = RecipeListBox {
-    vtable: 0x0107_05d4,
-    remove_all: |e, this| {
-        typed_call!(
-            crate::interface::FAMILY,
-            0x0072_9d80,
-            crate::interface::menu_lists::recipe_remove_all(e, crate::word_as(this))
-        );
-    },
     synchronize: |e, this| {
         typed_call!(
             crate::interface::FAMILY,
             0x0072_bb60,
             crate::interface::menu_lists::recipe_synchronize(e, crate::word_as(this))
-        );
-    },
-    is_enabled: |e, this| {
-        typed_call!(
-            crate::interface::FAMILY,
-            0x0072_bc30,
-            crate::interface::menu_lists::recipe_is_enabled(e, crate::word_as(this))
-        )
-        .into_ret()
-        .bool()
-    },
-    update_highlight_box_pos: |e, this| {
-        typed_call!(
-            crate::interface::FAMILY,
-            0x0072_bce0,
-            crate::interface::menu_lists::recipe_update_highlight_box_pos(e, crate::word_as(this))
         );
     },
     set_total_list_height: |e, this| {
@@ -184,54 +106,14 @@ const RECIPE_LIST_BOX: RecipeListBox = RecipeListBox {
             crate::interface::menu_lists::recipe_set_total_list_height(e, crate::word_as(this))
         );
     },
-    num_unfiltered: |e, this| {
-        typed_call!(
-            crate::interface::FAMILY,
-            0x0072_bab0,
-            crate::interface::menu_lists::recipe_count_unfiltered(e, crate::word_as(this))
-        )
-        .into_ret()
-        .i32()
-    },
-    enabled_trait: RECIPE_STATICS[0],
-    highlight_y_trait: RECIPE_STATICS[1],
-    selected_height_trait: RECIPE_STATICS[2],
-    num_filtered_trait: RECIPE_STATICS[3],
 };
 /// `ListBox<TESRecipeComponent *>` (vtable `01070610`).
 const COMPONENT_LIST_BOX: RecipeListBox = RecipeListBox {
-    vtable: 0x0107_0610,
-    remove_all: |e, this| {
-        typed_call!(
-            crate::interface::FAMILY,
-            0x0072_aba0,
-            crate::interface::menu_lists::recipe_component_remove_all(e, crate::word_as(this))
-        );
-    },
     synchronize: |e, this| {
         typed_call!(
             crate::interface::FAMILY,
             0x0072_c130,
             crate::interface::menu_lists::recipe_component_synchronize(e, crate::word_as(this))
-        );
-    },
-    is_enabled: |e, this| {
-        typed_call!(
-            crate::interface::FAMILY,
-            0x0072_c200,
-            crate::interface::menu_lists::recipe_component_is_enabled(e, crate::word_as(this))
-        )
-        .into_ret()
-        .bool()
-    },
-    update_highlight_box_pos: |e, this| {
-        typed_call!(
-            crate::interface::FAMILY,
-            0x0072_c2b0,
-            crate::interface::menu_lists::recipe_component_update_highlight_box_pos(
-                e,
-                crate::word_as(this)
-            )
         );
     },
     set_total_list_height: |e, this| {
@@ -244,19 +126,6 @@ const COMPONENT_LIST_BOX: RecipeListBox = RecipeListBox {
             )
         );
     },
-    num_unfiltered: |e, this| {
-        typed_call!(
-            crate::interface::FAMILY,
-            0x0072_ccd0,
-            crate::interface::menu_lists::recipe_component_num_unfiltered(e, crate::word_as(this))
-        )
-        .into_ret()
-        .i32()
-    },
-    enabled_trait: COMPONENT_STATICS[0],
-    highlight_y_trait: COMPONENT_STATICS[1],
-    selected_height_trait: COMPONENT_STATICS[2],
-    num_filtered_trait: COMPONENT_STATICS[3],
 };
 
 /// `ListBox<TESRecipe *>::Filter`'s `"_num_filtered"` id.
@@ -951,7 +820,8 @@ fn me(e: &Engine) -> u32 {
 
 /// `pTiles[index]` of the open menu, read the way the code reads it.
 fn me_tile(e: &Engine, offset: u32) -> u32 {
-    e.mem.u32(me(e).wrapping_add(offset))
+    let menu = e.global::<u32>(RECIPE_MENU);
+    e.mem.u32(menu.wrapping_add(offset))
 }
 
 /// The open menu's crafter when it is one the code accepts (vtable +0x100 true), else 0.

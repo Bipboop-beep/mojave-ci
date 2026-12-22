@@ -264,7 +264,7 @@ impl Explore for Diff {
         );
         let seeds: &'static [u32] = Vec::leak(worlds.keys().copied().collect());
         let diff = if said.floats {
-            self.control_words(ROUNDING_BY_THREAD)
+            self.control_words(&ROUNDING_BY_THREAD)
         } else {
             self
         };

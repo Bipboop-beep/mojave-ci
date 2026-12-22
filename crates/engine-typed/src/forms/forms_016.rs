@@ -519,8 +519,6 @@ pub mod bgstalkingactivator {
     /// `BGSTalkingActivator::RadioStationList` (Xbox PDB static): a
     /// `BSSimpleList<TESObjectREFR*>`.
     const RADIO_STATION_LIST: u32 = 0x011c_8264;
-    /// The list's add (`005ae3d0`, thiscall(item address)). NOT converted.
-    const LIST_ADD: u32 = 0x005a_e3d0;
 
     /// The reference virtual giving its position (`+0x1F4`).
     const SLOT_GET_POSITION: u32 = 0x1f4;
@@ -2054,9 +2052,6 @@ pub mod bgstextureusemap {
     /// The PC size of the `BSFile` the function keeps on its stack.
     const BS_FILE_STACK_SIZE: u32 = 0x158;
     const KEY_RTTI: u32 = 0x011f_444c;
-    /// The user count of the record's list (`005ae380`, on `UserList`).
-    /// NOT converted — stays e.call.
-    const LIST_COUNT: u32 = 0x005a_e380;
     /// Format string for one texture entry.
     const TEXTURE_LINE: u32 = 0x0101_f534;
     /// Format string for one user entry.

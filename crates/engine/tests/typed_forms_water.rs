@@ -23,7 +23,7 @@ mod rtti_records;
 
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::{Case, Diff, Input};
+use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf::LEAVES;
 use engine_typed::ai::AI;
 use engine_typed::animation::ANIMATION;
@@ -448,18 +448,9 @@ fn form_with_id(e: &mut Engine, id: u32) -> u32 {
     form
 }
 
-/// A reference-counted object holding `count` references.
-fn ref_object(e: &mut Engine, count: u32) -> u32 {
-    let object = e.mem.alloc(8);
-    e.mem.set_u32(object, REF_VTABLE);
-    e.mem.set_u32(object + 4, count);
-    object
-}
-
 /// What every Diff here shares: the families the unit's calls reach, the in-place bodies left out.
 trait Water {
     fn water(self) -> Diff;
-    fn flag_setter(self) -> Diff;
 }
 
 impl Water for Diff {
@@ -476,48 +467,7 @@ impl Water for Diff {
             .family(&SAVE)
             .ignore_calls(IN_PLACE)
     }
-
-    /// A placeable water flag setter: any object, a byte on, off or all set.
-    fn flag_setter(self) -> Diff {
-        self.water()
-            .inputs(&[Input::Word, Input::Of(&[0, 1, 0xff])])
-            .setup(|e, case| {
-                world(e);
-                placeable_stand_ins(e);
-                vec![case.word(0), case.word(1)]
-            })
-    }
 }
-
-/// A water form for the destructors: temporary or not; the `NiPointer`s at +0x17C and +0x30
-/// holding nothing, the last reference or one of two; its source file list empty or of two files.
-fn destructed_water(e: &mut Engine, case: &Case) -> u32 {
-    world(e);
-    let this = water(e);
-    e.mem.set_u32(this + FLAGS_WORD, case.word(0) * 0x4000);
-    for (field, k) in [(POINTER_17C, 1), (POINTER_30, 2)] {
-        let held = match case.word(k) {
-            0 => 0,
-            count => ref_object(e, count),
-        };
-        e.mem.set_u32(this + field, held);
-    }
-    if case.word(3) != 0 {
-        let node = e.mem.alloc(8);
-        e.mem.set_u32(node, 0x0444_0002);
-        e.mem.set_u32(node + 4, 0);
-        e.mem.set_u32(this + FILE_LIST, 0x0444_0001);
-        e.mem.set_u32(this + FILE_LIST + 4, node);
-    }
-    this
-}
-
-const DESTRUCTED: [Input; 4] = [
-    Input::Of(&[0, 1]),
-    Input::Of(&[0, 1, 2]),
-    Input::Of(&[0, 1, 2]),
-    Input::Of(&[0, 1]),
-];
 
 #[test]
 fn init_values() {

@@ -16,6 +16,7 @@
 //! [`x87_quiet`] / [`x87_quiet_bits`]; the `MULPS` lane keeps the destination operand's NaN
 //! first, then the source's.
 
+use super::bhk_constraint::add_viewer_string;
 use super::bhk_constraint::allocate_havok;
 use super::bhk_constraint::enter_scope;
 use super::bhk_constraint::leave_scope;
@@ -127,40 +128,6 @@ fn swap_transform(e: &mut Engine, cinfo: u32) {
         0x00c8_c020,
         crate::havok::transform_shape::endian(e, crate::word_as(cinfo + 0x10))
     );
-}
-
-/// Appends `text` to the viewer-string list: grows it by its grow-by (`0096ad30`) when the
-/// count (`+0xA`) has reached the capacity (`+8`), then stores at the count's index
-/// (`0096ae90`).
-fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
-    const STRINGS_GROW: u32 = 0x0096_ad30;
-    let index = u32::from(e.mem.u16(list + 0xa));
-    let capacity = u32::from(e.mem.u16(list + 8));
-    if index >= capacity {
-        let grow_by = u32::from(e.mem.u16(list + 0xe));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(list),
-                crate::word_as(grow_by + index)
-            )
-        );
-    }
-    e.with_stack(4, |e, value| {
-        e.mem.set_u32(value.addr(), text);
-        typed_call!(
-            crate::process::FAMILY,
-            0x0096_ae90,
-            crate::process::array::set_element(
-                e,
-                crate::word_as(list),
-                crate::word_as(index),
-                crate::word_as(value)
-            )
-        );
-    });
 }
 
 // Typed from 00cce900
