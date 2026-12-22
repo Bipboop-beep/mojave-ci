@@ -11,6 +11,7 @@
 //! thread's control word), so the lerp rounds as the exe does at either precision.
 
 use super::{forwarding, FAMILY};
+use crate::counted::{fixed_string_release, release};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_add, x87_load32, x87_m32, x87_quiet_bits, x87_store32, x87_sub};
 use engine_core::{args, typed_call, Engine};
@@ -64,7 +65,6 @@ const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 const QUAT_TRANSFORM_LOAD_BINARY: u32 = 0x00a3_8bb0;
 const QUAT_TRANSFORM_SAVE_BINARY: u32 = 0x00a3_8b60;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `NiStream`'s output stream +0x250, whose write function is at +0xC and whose position is +4.
 const STREAM_OUTPUT: u32 = 0x250;
 /// `NiFloatKey::GenInterp` (`00a26b40`, `cdecl (time, keys, type, count, &last index, key size)`,
@@ -88,25 +88,6 @@ fn array_bytes(count: u32, size: u32) -> u32 {
     count.saturating_mul(size).saturating_add(4)
 }
 
-/// Releases a pooled string: `InterlockedDecrement` of its count (`handle - 8`) unless it is the
-/// empty string.
-fn release_fixed_string(e: &mut Engine, handle: u32) {
-    if handle != e.global::<u32>(FIXED_STRING_EMPTY) {
-        e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
-    }
-}
-
-/// Releases a reference-counted object: `InterlockedDecrement` of its count at +4 and, when that
-/// reaches zero, `DeleteThis` (vtable +4).
-fn release_object(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, 4, &args![]);
-    }
-}
-
 /// The inline `NiPointer` assignment of `object` to the pointer at `slot`: nothing when it
 /// already holds it; otherwise the old object released, the new one stored and counted
 /// (`InterlockedIncrement` of its +4).
@@ -116,7 +97,7 @@ fn assign_object(e: &mut Engine, slot: u32, object: u32) {
         return;
     }
     if old != 0 {
-        release_object(e, old);
+        release(e, old);
     }
     e.mem.set_u32(slot, object);
     if object != 0 {
@@ -132,7 +113,7 @@ fn delete_link_array(e: &mut Engine, links: u32) {
     while index as i32 >= 0 {
         let item = links.wrapping_add(index.wrapping_mul(LINK_INFO_SIZE));
         let name = word(e, item.wrapping_add(LINK_NAME));
-        release_fixed_string(e, name);
+        fixed_string_release(e, name);
         index = index.wrapping_sub(1);
     }
     e.call(
@@ -461,7 +442,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, dest: Ptr, cloning: Ptr) {
                 e.call(INTERLOCKED_INCREMENT, &args![name.wrapping_sub(8)]);
             }
             let old = word(e, target_name);
-            release_fixed_string(e, old);
+            fixed_string_release(e, old);
             e.mem.set_u32(target_name, name);
         }
         let target = word(e, dest.wrapping_add(LINKS)).wrapping_add(offset);
@@ -494,7 +475,7 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
     }
     let data = word(e, object.wrapping_add(LERP_DATA));
     if data != 0 {
-        release_object(e, data);
+        release(e, data);
     }
     e.call(BASE_DESTRUCTOR, &args![object]);
 }

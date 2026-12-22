@@ -7,6 +7,7 @@
 //! as the bit operation.
 
 use super::FAMILY;
+use crate::counted::release;
 use crate::image;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
@@ -32,7 +33,6 @@ const TASK_VTABLE: u32 = 0x0106_9674;
 const UPDATE_TASK_CONSTRUCTOR: u32 = 0x00c2_5850;
 /// The imported interlocked increment and decrement, and the critical section's enter and leave.
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 /// The update-task pool's critical section (`01202600`).
@@ -59,14 +59,6 @@ const TASK_AFTER_SLOT: u32 = 0x94;
 /// The `BSStripParticleSystem` and `BSStripPSysData` vtables.
 const STRIP_PARTICLE_SYSTEM_VTABLE: u32 = 0x010b_e35c;
 const STRIP_PSYS_DATA_VTABLE: u32 = 0x010b_e514;
-
-/// The task's reference-counted release: decrement its count at +4, and at 0 delete it through
-/// vtable slot +4.
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object + 4]).u32() == 0 {
-        e.vcall(object, 4, &args![]);
-    }
-}
 
 /// The destructor body the single and the array deletes share: the update-task vtable, the system
 /// released and cleared (then read again, as the exe does), the `NiTask` vtable and its destructor.

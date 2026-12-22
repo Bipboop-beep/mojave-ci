@@ -14,7 +14,8 @@
 //! does ([`engine_core::x87::x87_quiet_bits`]).
 
 use crate::animation::bone_lod::push_viewer_string;
-use crate::native::{float_precision, Real};
+use crate::animation::bspline::normalized;
+use crate::native::float_precision;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
@@ -44,8 +45,6 @@ const RTTI: u32 = 0x011f_3ff4;
 const NAME_HANDLE: u32 = 0x0109_97dc;
 /// The interpolator's fields.
 const LAST_TIME: u32 = 0x8;
-const START_TIME: u32 = 0xc;
-const END_TIME: u32 = 0x10;
 const SPLINE_DATA: u32 = 0x14;
 const BASIS_DATA: u32 = 0x18;
 const POINT3_VALUE: u32 = 0x1c;
@@ -113,13 +112,6 @@ pub fn set_control_handle(e: &mut Engine, this: Ptr, handle: u32, channel: u32) 
 pub fn copy_members(e: &mut Engine, this: Ptr, dest: Ptr, cloning: Ptr) {
     e.call(BASE_COPY_MEMBERS, &args![this, dest, cloning]);
     copy_value_and_handle(e, this.addr(), dest.addr());
-}
-
-/// `(time - start) / (end - start)` at precision `R`, stored as a float's bits.
-fn normalized<R: Real>(e: &Engine, object: u32, time: f32) -> u32 {
-    let start = R::load(e.mem.u32(object.wrapping_add(START_TIME)));
-    let end = R::load(e.mem.u32(object.wrapping_add(END_TIME)));
-    ((R::load(time.to_bits()) - start) / (end - start)).store()
 }
 
 // Typed from 00a50710

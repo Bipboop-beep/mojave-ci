@@ -79,7 +79,7 @@ fn release(e: &mut Engine, object: u32) {
 }
 
 /// Copies the four words of a quaternion.
-fn copy_quaternion(e: &mut Engine, to: u32, from: u32) {
+pub(crate) fn copy_quaternion(e: &mut Engine, to: u32, from: u32) {
     for word in 0..4u32 {
         let value = e.mem.u32(from.wrapping_add(4 * word));
         e.mem.set_u32(to.wrapping_add(4 * word), value);

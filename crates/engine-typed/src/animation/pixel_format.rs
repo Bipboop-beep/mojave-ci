@@ -4,7 +4,7 @@
 //! **Floats.** Colour component scaling in [`create_checkerboard`] runs at the thread's x87
 //! precision ([`Real`]) and truncates via [`fistp_chop64`] to match the exe's `FMUL` + `FISTP`.
 
-use super::{old_animation_converter, FAMILY};
+use super::FAMILY;
 use crate::native::{directed_rounding, float_precision, Main24, Real};
 use engine_core::ptr::Ptr;
 use engine_core::x87::fistp_chop64;
@@ -120,7 +120,7 @@ pub fn release_replacement_data(e: &mut Engine) {
         let slot = REPLACEMENT_DATA.wrapping_add(4 * i);
         let data = e.mem.u32(slot);
         if data != 0 {
-            old_animation_converter::release(e, data);
+            crate::counted::release(e, data);
             e.mem.set_u32(slot, 0);
         }
     }

@@ -8,6 +8,7 @@
 //! by address. No float maths of its own: the times are only moved through the x87 (a signalling
 //! NaN quieted) into the calls that take them. Runs on both threads.
 
+use crate::counted::release;
 use crate::image;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
@@ -52,23 +53,12 @@ const COPY_SEQUENCE: u32 = 0x00a3_d630;
 const REPLACE_ANIM: u32 = 0x00a4_8220;
 /// `InterlockedIncrement` and `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `NiGetViewerString` (`cdecl`, the text) and its count overload (`00a7d510`, `cdecl`,
 /// (name, count)); the viewer-string array's `SetSize` (`0096ad30`) and `SetAt`
 /// (`0096ae90`, (index, address of the string)); `"m_uiNumKeys"`.
 const NI_GET_VIEWER_STRING_COUNT: u32 = 0x00a7_d510;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const NUM_KEYS_NAME_TEXT: u32 = 0x0109_7164;
-
-/// Releases a counted object (count at +4; `DeleteThis`, slot +4, at zero).
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, 4, &args![]);
-    }
-}
 
 /// The entry of a per-key-type table of functions.
 fn key_function(e: &Engine, table: u32, key_type: u32) -> u32 {

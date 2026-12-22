@@ -12,7 +12,7 @@
 //! control words give the same bits.
 
 use super::{point3_interp, single_interp_controller, FAMILY};
-use crate::animation::bspline_comp_transform::push_viewer_string;
+use crate::viewer_strings::push_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 

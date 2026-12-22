@@ -3,6 +3,7 @@
 
 use super::helpers::{allocate_elements, ni_free};
 use super::{color, geometry_data};
+use crate::stream_io::stream_read;
 use engine_core::layout;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -52,26 +53,10 @@ const SLOT_GET_RTTI: u32 = 0x08;
 /// stream's +4, and the input stream's position (+4) and read function (+8).
 const STREAM_VERSION: u32 = 0xd8;
 const STREAM_USER_VERSION: u32 = 0x04;
-const STREAM_INPUT: u32 = 0x24c;
 const BINARY_STREAM_POSITION: u32 = 0x4;
-const BINARY_STREAM_READ: u32 = 0x8;
 /// `NiStream::m_pkOstr` +0x250: the output, write function at +0xc.
 const STREAM_OUTPUT: u32 = 0x250;
 const BINARY_STREAM_WRITE: u32 = 0xc;
-
-/// One read through the stream's read function into `buffer`: the word at `slot` is set to
-/// `component` and passed as the component size; the position advances by the bytes read.
-fn stream_read(e: &mut Engine, stream: u32, buffer: u32, size: u32, component: u32, slot: u32) {
-    let input = e.mem.u32(stream.wrapping_add(STREAM_INPUT));
-    let read = e.mem.u32(input.wrapping_add(BINARY_STREAM_READ));
-    e.mem.set_u32(slot, component);
-    let bytes = e.call(read, &args![input, buffer, size, slot, 1u32]).u32();
-    let position = e.mem.u32(input.wrapping_add(BINARY_STREAM_POSITION));
-    e.mem.set_u32(
-        input.wrapping_add(BINARY_STREAM_POSITION),
-        position.wrapping_add(bytes),
-    );
-}
 
 /// Copies `words` words from `from` to `to`, one at a time.
 fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {

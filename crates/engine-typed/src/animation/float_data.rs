@@ -15,7 +15,9 @@
 
 use super::animation_key;
 use super::FAMILY;
-use crate::animation::bspline_transform::add_viewer_string;
+use crate::counted::release;
+use crate::stream_io::read_word;
+use crate::viewer_strings::push_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
@@ -51,17 +53,13 @@ const FLOAT_KEY_CONTENT: u32 = 0;
 /// `InterlockedIncrement` / `InterlockedDecrement` (import slots) and
 /// `NiRefObject::DeleteThis` (virtual slot +0x04).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-const SLOT_DELETE_THIS: u32 = 0x04;
 
 /// `NiStream::m_pkIstr` (Xbox PDB) +0x24c, and the input stream's
 /// `m_uiAbsoluteCurrentPos` (+4) and `m_pfnRead` (+8, `cdecl`
 /// `(stream, buffer, size, &component size, component count)`, returns the bytes read).
 /// `m_pkOstr` is +0x250 and its `m_pfnWrite` +0xc.
-const STREAM_INPUT: u32 = 0x24c;
 const STREAM_OUTPUT: u32 = 0x250;
 const BINARY_STREAM_POSITION: u32 = 0x4;
-const BINARY_STREAM_READ: u32 = 0x8;
 const BINARY_STREAM_WRITE: u32 = 0xc;
 
 /// `NiFloatData`'s `NiRTTI` record (its first word is the class name; the static initializer
@@ -245,17 +243,6 @@ pub fn ni_float_data_replace_anim(
     }
 }
 
-/// The inline `NiPointer` release: `InterlockedDecrement` of the count at `+4` and, when it
-/// reaches zero, the object's `DeleteThis`.
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, SLOT_DELETE_THIS, &args![]);
-    }
-}
-
 // Typed from 00a3ce20
 /// `NiFloatData::GetSequenceData` (Xbox PDB; `RET 0xC`: start, end, address of the result
 /// pointer). A deep copy (`NiObject::CreateDeepCopy` into a local pointer starting at 0), held
@@ -333,22 +320,6 @@ pub fn ni_float_data_get_sequence_data(
             release(e, held);
         }
     });
-}
-
-/// One 4-byte read through the stream's `m_pfnRead` into `buffer`, the component size word at
-/// `component_size` set to 4 first; advances the position by the bytes read.
-fn read_word(e: &mut Engine, stream: u32, buffer: u32, component_size: u32) {
-    let input = e.mem.u32(stream.wrapping_add(STREAM_INPUT));
-    let read = e.mem.u32(input.wrapping_add(BINARY_STREAM_READ));
-    e.mem.set_u32(component_size, 4);
-    let bytes = e
-        .call(read, &args![input, buffer, 4u32, component_size, 1u32])
-        .u32();
-    let position = e.mem.u32(input.wrapping_add(BINARY_STREAM_POSITION));
-    e.mem.set_u32(
-        input.wrapping_add(BINARY_STREAM_POSITION),
-        position.wrapping_add(bytes),
-    );
 }
 
 // Typed from 00a3cf10
@@ -444,10 +415,10 @@ pub fn ni_float_data_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr)
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let name = e.mem.u32(NI_FLOAT_DATA_RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
-    add_viewer_string(e, strings, text);
+    push_viewer_string(e, strings, text);
     let num_keys = e.mem.u32(this.addr().wrapping_add(NUM_KEYS));
     let text = e
         .call(NI_GET_VIEWER_STRING_VALUE, &args![LABEL_NUM_KEYS, num_keys])
         .u32();
-    add_viewer_string(e, strings, text);
+    push_viewer_string(e, strings, text);
 }

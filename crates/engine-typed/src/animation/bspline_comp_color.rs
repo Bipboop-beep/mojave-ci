@@ -16,7 +16,8 @@ use super::bspline_color;
 use super::bspline_interpolator;
 use super::FAMILY;
 use crate::animation::bone_lod::push_viewer_string;
-use crate::native::{float_precision, Real};
+use crate::animation::bspline::normalized;
+use crate::native::float_precision;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
@@ -30,8 +31,6 @@ const OBJECT_SIZE: u32 = 0x3c;
 const DEFAULT_SCALAR: u32 = 0x0109_9c2c;
 /// The interpolator's fields.
 const LAST_TIME: u32 = 0x8;
-const START_TIME: u32 = 0xc;
-const END_TIME: u32 = 0x10;
 const SPLINE_DATA: u32 = 0x14;
 const BASIS_DATA: u32 = 0x18;
 const COLOR_VALUE: u32 = 0x1c;
@@ -96,13 +95,6 @@ fn transfer_scalars(
         .u32(file.wrapping_add(STREAM_COUNT))
         .wrapping_add(moved);
     e.mem.set_u32(file.wrapping_add(STREAM_COUNT), position);
-}
-
-/// `(time - start) / (end - start)` at precision `R`, stored as a float.
-fn normalized<R: Real>(e: &Engine, this: u32, time: f32) -> u32 {
-    let start = R::load(e.mem.u32(this.wrapping_add(START_TIME)));
-    let end = R::load(e.mem.u32(this.wrapping_add(END_TIME)));
-    ((R::load(time.to_bits()) - start) / (end - start)).store()
 }
 
 // Typed from 00a51210

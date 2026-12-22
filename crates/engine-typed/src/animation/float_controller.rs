@@ -5,6 +5,7 @@
 //! `NiFloatController`'s `m_spFloatData` (+0x38) is a `NiFloatData` whose `m_uiNumKeys` (+0x08),
 //! `m_pkKeys` (+0x0C), `m_eType` (+0x10) and `m_ucKeySize` (+0x14) the key functions read.
 
+use crate::counted::release;
 use engine_core::ptr::Ptr;
 use engine_core::{args, Engine};
 
@@ -22,27 +23,14 @@ const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const CLASS_NAME_POINTER: u32 = 0x011f_4230;
 /// `InterlockedIncrement` / `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// Virtual slots (Xbox PDB names): `NiRefObject::DeleteThis` +0x04,
 /// `NiObject::CreateClone` +0x48, `RegisterStreamables` +0x54, `IsEqual` +0x5C,
 /// `ProcessClone` +0x68, and `NiStream::SaveLinkID` +0x30.
-const SLOT_DELETE_THIS: u32 = 0x04;
 const SLOT_CREATE_CLONE: u32 = 0x48;
 const SLOT_REGISTER_STREAMABLES: u32 = 0x54;
 const SLOT_IS_EQUAL: u32 = 0x5c;
 const SLOT_PROCESS_CLONE: u32 = 0x68;
 const SLOT_SAVE_LINK_ID: u32 = 0x30;
-
-/// The inline `NiPointer` release: `InterlockedDecrement` of the count at `+4` and, when it
-/// reaches zero, the object's `DeleteThis`.
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, SLOT_DELETE_THIS, &args![]);
-    }
-}
 
 /// The inline `NiPointer::operator=` for the float data of `controller`: when `new` differs,
 /// the old one (if set) is released, `new` stored and (if set) counted.

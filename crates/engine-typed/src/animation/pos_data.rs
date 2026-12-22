@@ -10,6 +10,7 @@
 //! NaN quieted) into the calls that take them. Runs on both threads.
 
 use crate::animation::point3_interp::push_viewer_string as add_viewer_string;
+use crate::counted::release;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, Engine};
@@ -42,7 +43,6 @@ const GUARANTEE_KEY_AT_START_AND_END: u32 = 0x00a3_d930;
 const COPY_SEQUENCE: u32 = 0x00a3_d630;
 /// `InterlockedIncrement` and `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// The stream's input (+0x24C: read function at +8, position at +4) and output (+0x250: write
 /// function at +0xC, position at +4).
 const STREAM_INPUT: u32 = 0x24c;
@@ -97,16 +97,6 @@ fn write_word(e: &mut Engine, stream: u32, source: u32, count: u32) {
         .u32();
     let position = e.mem.u32(output.wrapping_add(4)).wrapping_add(done);
     e.mem.set_u32(output.wrapping_add(4), position);
-}
-
-/// Releases a counted object (count at +4; its vtable's delete slot, +4, at zero).
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, 4, &args![]);
-    }
 }
 
 // Typed from 00a49020

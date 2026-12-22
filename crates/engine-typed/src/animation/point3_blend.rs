@@ -7,6 +7,7 @@
 //! floats) and "has a value" byte (+0x3c).
 
 use crate::animation::color_blend::append_viewer_string;
+use crate::animation::point3_interp::copy_point;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_load32;
 use engine_core::{args, Engine};
@@ -23,14 +24,6 @@ const POINT_VALUE: u32 = 0x30;
 const HAS_VALUE: u32 = 0x3c;
 /// An interpolator's `IsPoint3ValueSupported` (vtable +0xb0).
 const SLOT_IS_POINT3_VALUE_SUPPORTED: u32 = 0xb0;
-
-/// Copies the three words of a point.
-fn copy_point(e: &mut Engine, to: u32, from: u32) {
-    for lane in 0..3 {
-        let word = e.mem.u32(from.wrapping_add(4 * lane));
-        e.mem.set_u32(to.wrapping_add(4 * lane), word);
-    }
-}
 
 /// The construction both the factory and the clone inline: the `NiBlendInterpolator` constructor
 /// (`00a36890`), the class's vtable, the "no value" point (as words) and the "has value" byte 0.

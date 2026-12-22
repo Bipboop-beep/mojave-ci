@@ -10,8 +10,11 @@
 //! **Floats.** Nothing here computes with floats: the 4-byte time and the link ids the binary
 //! load reads go into memory as the stream writes them, word for word.
 
-use super::{frustum_fov, path_controller, FAMILY};
+use super::{frustum_fov, FAMILY};
+use crate::animation::controller_sequence::string_length;
+use crate::counted::release;
 use crate::image;
+use crate::stream_io::read_word;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
@@ -67,7 +70,6 @@ const NULL_POINTER_DESTRUCTOR: u32 = 0x00fd_ae10;
 const ATEXIT: u32 = 0x00ec_658f;
 /// `InterlockedIncrement` and `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const STRCPY_S: u32 = 0x00ec_65a6;
 /// The sized delete (`00aa1460`, `cdecl`, (block, size)).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -76,13 +78,8 @@ const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 /// (`00a5d610`, the stream); the base `LinkObject` `00a89af0` (the stream).
 const OBJECT_LINK_OBJECT: u32 = 0x00a8_9af0;
 /// `NiStream`'s input `NiBinaryStream` (+0x24c): its position (+4) and read function (+8).
-const STREAM_INPUT: u32 = 0x24c;
-const STREAM_POSITION: u32 = 0x04;
-const STREAM_READ: u32 = 0x08;
 const NAMES_SET_AT: u32 = 0x0096_ae90;
 const CONTROLLERS_SET_SIZE: u32 = 0x00a4_7770;
-/// `DeleteThis`, the virtual slot a released object's last reference calls.
-const SLOT_DELETE_THIS: u32 = 0x04;
 /// `NiSequenceStreamHelper` vtable and size.
 const SEQUENCE_STREAM_HELPER_VTABLE: u32 = 0x0109_83bc;
 const SEQUENCE_STREAM_HELPER_SIZE: u32 = 0x18;
@@ -106,46 +103,11 @@ fn low_half(word: u32) -> u16 {
     word as u16
 }
 
-/// Releases a counted object (count at +4; `DeleteThis`, slot +4, at zero).
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, SLOT_DELETE_THIS, &args![]);
-    }
-}
-
-/// The inlined `strlen`.
-fn string_length(e: &Engine, text: u32) -> u32 {
-    let mut length = 0u32;
-    while e.mem.u8(text.wrapping_add(length)) != 0 {
-        length = length.wrapping_add(1);
-    }
-    length
-}
-
 /// The 16-bit non-null count of an array, changed by `delta` (wrapping).
 fn count_held(e: &mut Engine, array: u32, delta: u16) {
     let held = e.mem.u16(array.wrapping_add(ARRAY_HELD));
     e.mem
         .set_u16(array.wrapping_add(ARRAY_HELD), held.wrapping_add(delta));
-}
-
-/// One 4-byte read from the stream's input (`NiStream::m_pkIstr` +0x24C, `m_pfnRead` +0x8):
-/// the component size word at `size_word` set to 4, the bytes read added to the position.
-fn read_word(e: &mut Engine, stream: u32, destination: u32, size_word: u32) {
-    let input = e.mem.u32(stream.wrapping_add(STREAM_INPUT));
-    let read = e.mem.u32(input.wrapping_add(STREAM_READ));
-    e.mem.set_u32(size_word, 4);
-    let done = e
-        .call(read, &args![input, destination, 4u32, size_word, 1u32])
-        .u32();
-    let position = e.mem.u32(input.wrapping_add(STREAM_POSITION));
-    e.mem.set_u32(
-        input.wrapping_add(STREAM_POSITION),
-        position.wrapping_add(done),
-    );
 }
 
 // Typed from 00a47470
@@ -662,7 +624,7 @@ pub fn set_name(e: &mut Engine, this: Ptr, text: u32) {
 // Typed from 00a47420
 /// `NiSequence::SetTextKeys`: smart-pointer store into `m_spTextKeys` (`+0x2c`).
 pub fn set_text_keys(e: &mut Engine, this: Ptr, object: u32) {
-    path_controller::assign_counted(e, this.addr().wrapping_add(0x2c), object);
+    crate::counted::assign_pointer(e, this.addr().wrapping_add(0x2c), object);
 }
 
 // Typed from 00a47540

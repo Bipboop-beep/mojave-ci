@@ -21,8 +21,9 @@
 use super::transform::{self, all_unset_at, copy_words, unset_at, ROTATE, SCALE};
 use super::{bip, FAMILY};
 use crate::anim_keys::{self, quaternion};
+use crate::animation::blend::root;
+use crate::dispatch;
 use crate::native::{float_precision, Real};
-use crate::{crt, dispatch};
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
@@ -76,7 +77,7 @@ pub(super) fn accum_item(e: &Engine, this: u32, index: u32) -> u32 {
 }
 
 /// The base item `index`'s interpolator.
-fn interpolator(e: &Engine, this: u32, index: u32) -> u32 {
+pub(crate) fn interpolator(e: &Engine, this: u32, index: u32) -> u32 {
     let array = e.mem.u32(this.wrapping_add(INTERP_ARRAY));
     e.mem.u32(array.wrapping_add(index.wrapping_mul(ITEM_SIZE)))
 }
@@ -478,13 +479,6 @@ fn add_part<R: Real>(e: &Engine, s: &mut Sums<R>, part: [u32; 8], w: R) {
 #[inline(always)]
 fn unset_bits(word: u32) -> bool {
     f64::from(f32::from_bits(word)) == f64::from(f32::MIN)
-}
-
-/// The C runtime's root of a float (`_CIsqrt`, typed), at precision `R`, rounded to a float.
-fn root<R: Real>(e: &mut Engine, value: R) -> R {
-    let wide = value.wide();
-    let answer = typed_call!(crt::FAMILY, 0x00ec_6040, crt::math::ci_sqrt(e, wide));
-    round(R::narrow(answer))
 }
 
 /// [`blend`] at precision `R`.

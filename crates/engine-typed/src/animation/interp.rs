@@ -144,7 +144,7 @@ fn low16(value: u32) -> u16 {
 }
 
 /// Copies the transform value (eight words) to `to`.
-fn copy_transform(e: &mut Engine, this: u32, to: u32) {
+pub(crate) fn copy_transform(e: &mut Engine, this: u32, to: u32) {
     for i in 0..8u32 {
         let word = e.mem.u32(this.wrapping_add(TRANSFORM + 4 * i));
         e.mem.set_u32(to.wrapping_add(4 * i), word);

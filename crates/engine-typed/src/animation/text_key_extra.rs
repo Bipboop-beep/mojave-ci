@@ -12,6 +12,7 @@
 //! ([`engine_core::x87::x87_quiet_bits`]) and compared as x87 loads them
 //! ([`engine_core::x87::x87_load32`]: a NaN is never equal); no float arithmetic happens here.
 
+use crate::animation::controller_sequence::string_length;
 use crate::image;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits};
@@ -159,15 +160,6 @@ fn append_string(e: &mut Engine, strings: Ptr, slot: u32, text: u32) {
         );
     }
     e.call(STRINGS_SET_AT, &args![strings, index, slot]);
-}
-
-/// The inlined `strlen`: the bytes before the terminating 0.
-fn string_length(e: &Engine, text: u32) -> u32 {
-    let mut length = 0u32;
-    while e.mem.u8(text.wrapping_add(length)) != 0 {
-        length = length.wrapping_add(1);
-    }
-    length
 }
 
 // Typed from 00a46b10

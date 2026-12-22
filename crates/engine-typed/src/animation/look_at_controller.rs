@@ -15,6 +15,8 @@
 //! thread's control word does (24-bit on main, 53-bit on the other threads), which is exactly the
 //! exe's arithmetic.
 
+use crate::animation::look_at::{load3, negated, store3};
+use crate::stream_io::stream_transfer;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{
     x87_add, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
@@ -48,7 +50,6 @@ const STREAM_VERSION: u32 = 0xd8;
 const STREAM_INPUT: u32 = 0x24c;
 const STREAM_OUTPUT: u32 = 0x250;
 const STREAM_OLD_FLAGS: u32 = 0x286;
-const BINARY_STREAM_POSITION: u32 = 0x4;
 const BINARY_STREAM_READ: u32 = 0x8;
 const BINARY_STREAM_WRITE: u32 = 0xc;
 const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -68,31 +69,6 @@ const IDENTITY_MATRIX: u32 = 0x011a_9448;
 const MATRIX_TIMES_POINT: u32 = 0x004b_4500;
 const POINT_UNITIZE: u32 = 0x004a_0c10;
 const MATRIX_TRANSPOSE_TIMES: u32 = 0x00a5_88a0;
-
-/// One transfer of `size` bytes in one component through the binary stream at
-/// `stream + side` with its function at `function`: the word at `slot` is set to `size` and
-/// passed as the component size; the position advances by the bytes moved.
-fn stream_transfer(
-    e: &mut Engine,
-    stream: u32,
-    side: u32,
-    function: u32,
-    buffer: u32,
-    size: u32,
-    slot: u32,
-) {
-    let binary = e.mem.u32(stream.wrapping_add(side));
-    let transfer = e.mem.u32(binary.wrapping_add(function));
-    e.mem.set_u32(slot, size);
-    let bytes = e
-        .call(transfer, &args![binary, buffer, size, slot, 1u32])
-        .u32();
-    let position = e.mem.u32(binary.wrapping_add(BINARY_STREAM_POSITION));
-    e.mem.set_u32(
-        binary.wrapping_add(BINARY_STREAM_POSITION),
-        position.wrapping_add(bytes),
-    );
-}
 
 // Typed from 00a4c840
 /// `NiLookAtController::LinkObject` (Xbox PDB): `NiTimeController::LinkObject`, then the
@@ -143,25 +119,6 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     let other_look_at = e.mem.u32(other.addr().wrapping_add(LOOK_AT));
     e.vcall(look_at, SLOT_IS_EQUAL, &args![other_look_at])
         .bool()
-}
-
-/// The x87 values `FLD dword` gives for the floats at `address`, `address + 4` and
-/// `address + 8`.
-fn load3(e: &Engine, address: u32) -> [f64; 3] {
-    [0u32, 4, 8].map(|k| x87_load32(e.mem.u32(address.wrapping_add(k))))
-}
-
-/// Stores the bits of three floats at `address`.
-fn store3(e: &mut Engine, address: u32, bits: [u32; 3]) {
-    for (k, word) in bits.iter().enumerate() {
-        e.mem
-            .set_u32(address.wrapping_add(4 * u32::try_from(k).unwrap()), *word);
-    }
-}
-
-/// `FCHS` of a loaded float, stored back: its quiet bits with the sign flipped.
-fn negated(bits: u32) -> u32 {
-    x87_quiet_bits(bits) ^ 0x8000_0000
 }
 
 // Typed from 00a4c8e0

@@ -13,6 +13,7 @@
 //! (a NaN is never equal, [`super::transform::unset_at`]).
 
 use super::transform::{unset_at, unset_word, ROTATE, ROTATE_X, SCALE};
+use crate::stream_io::{read_bytes, write_bytes};
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, Engine};
@@ -20,12 +21,6 @@ use engine_core::{args, Engine};
 /// `NiStream`'s NIF file version (+0xD8), input binary stream (+0x24C) and output binary stream
 /// (+0x250) (Xbox PDB names, PC offsets).
 const STREAM_VERSION: u32 = 0xd8;
-const STREAM_INPUT: u32 = 0x24c;
-const STREAM_OUTPUT: u32 = 0x250;
-/// A `NiBinaryStream`'s position (+4), read function (+8) and write function (+0xC).
-const STREAM_POSITION: u32 = 0x4;
-const STREAM_READ: u32 = 0x8;
-const STREAM_WRITE: u32 = 0xc;
 /// The first NIF version whose files no longer carry the set flags: 10.1.0.110.
 const VERSION_WITHOUT_FLAGS: u32 = 0x0a01_006e;
 
@@ -45,40 +40,6 @@ const CLASS_NAME_TEXT: u32 = 0x0109_6bbc;
 const TRANSLATE_NAME_TEXT: u32 = 0x0109_6bac;
 const ROTATE_NAME_TEXT: u32 = 0x0109_6ba0;
 const SCALE_NAME_TEXT: u32 = 0x0109_6b94;
-
-/// One transfer of `size` bytes through the stream's input at `stream`: `read` from it into
-/// `destination`, the component-size word at `count` set to `size` first; the input's position
-/// moves on by the bytes read.
-fn read_bytes(e: &mut Engine, stream: u32, destination: u32, size: u32, count: u32) {
-    let input = e.mem.u32(stream.wrapping_add(STREAM_INPUT));
-    let read = e.mem.u32(input.wrapping_add(STREAM_READ));
-    e.mem.set_u32(count, size);
-    let done = e
-        .call(read, &args![input, destination, size, count, 1u32])
-        .u32();
-    let position = e.mem.u32(input.wrapping_add(STREAM_POSITION));
-    e.mem.set_u32(
-        input.wrapping_add(STREAM_POSITION),
-        position.wrapping_add(done),
-    );
-}
-
-/// One transfer of `size` bytes through the stream's output at `stream`: `write` from `source`,
-/// the component-size word at `count` set to `size` first; the output's position moves on by the
-/// bytes written.
-fn write_bytes(e: &mut Engine, stream: u32, source: u32, size: u32, count: u32) {
-    let output = e.mem.u32(stream.wrapping_add(STREAM_OUTPUT));
-    let write = e.mem.u32(output.wrapping_add(STREAM_WRITE));
-    e.mem.set_u32(count, size);
-    let done = e
-        .call(write, &args![output, source, size, count, 1u32])
-        .u32();
-    let position = e.mem.u32(output.wrapping_add(STREAM_POSITION));
-    e.mem.set_u32(
-        output.wrapping_add(STREAM_POSITION),
-        position.wrapping_add(done),
-    );
-}
 
 /// The inlined `Add` of the viewer-string array (`NiTArray`: capacity +0x8, size +0xA, step
 /// +0xE): `text` goes into the stack word at `slot`; when the size has reached the capacity the

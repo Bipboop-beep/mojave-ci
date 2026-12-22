@@ -10,6 +10,7 @@
 //! the AI threads as well as main, but nothing here does float maths: the time `Update` takes is
 //! not read, so every value is an integer, a pointer or a copy.
 
+use crate::counted::{assign_pointer, release};
 use engine_core::ptr::Ptr;
 use engine_core::{args, Engine};
 
@@ -69,9 +70,6 @@ const ARRAY_SET_AT: u32 = 0x00ba_3aa0;
 pub(super) const SMALL_ALLOCATOR: u32 = 0x011f_6238;
 pub(super) const SMALL_ALLOCATE: u32 = 0x00aa_3e40;
 pub(super) const SMALL_FREE: u32 = 0x00aa_4060;
-/// `InterlockedIncrement` / `InterlockedDecrement` (import slots).
-const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `NiGetViewerString` (`00a7d330`), its signed (`00a7d4d0`) and unsigned (`00a7d510`)
 /// overloads, the viewer-string array's grow (`0096ad30`) and store (`0096ae90`), and the names
 /// `"m_iLOD"` (`0109a394`) and `"m_uiNumLODs"` (`0109a388`).
@@ -80,33 +78,6 @@ const NI_GET_VIEWER_STRING_UNSIGNED: u32 = 0x00a7_d510;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const NAME_LOD: u32 = 0x0109_a394;
 const NAME_NUM_LODS: u32 = 0x0109_a388;
-
-/// Releases a reference-counted object (`InterlockedDecrement` of +4, its vtable +4 deleting it
-/// at zero).
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, 4, &args![]);
-    }
-}
-
-/// `*slot = new` as `NiPointer` assignment does: when it changes, the old object is released and
-/// the new one gains a reference.
-fn assign_pointer(e: &mut Engine, slot: u32, new: u32) {
-    let old = e.mem.u32(slot);
-    if old == new {
-        return;
-    }
-    if old != 0 {
-        release(e, old);
-    }
-    e.mem.set_u32(slot, new);
-    if new != 0 {
-        e.call(INTERLOCKED_INCREMENT, &args![new.wrapping_add(4)]);
-    }
-}
 
 /// The element `index` of a pointer array.
 pub(super) fn array_item(e: &Engine, array: u32, index: u32) -> u32 {

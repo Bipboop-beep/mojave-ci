@@ -16,7 +16,9 @@
 //! exe's code does, so they come out the same under either control word.
 
 use super::{controllers, float_blend, forwarding, FAMILY};
+use crate::counted::release;
 use crate::pathing::low_word;
+use crate::stream_io::transfer_word;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{
     x87_add, x87_fistp64_chop, x87_load32, x87_m32, x87_quiet_bits, x87_store32, X87Ext,
@@ -85,59 +87,21 @@ const VERSION_10_1_0_104: u32 = 0x0a01_0068;
 /// read (+8) and write (+0xc) functions.
 const STREAM_INPUT: u32 = 0x24c;
 const STREAM_OUTPUT: u32 = 0x250;
-const BINARY_STREAM_POSITION: u32 = 0x4;
 const BINARY_STREAM_READ: u32 = 0x8;
 const BINARY_STREAM_WRITE: u32 = 0xc;
 /// `InterlockedIncrement` / `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// The destructor body, called by the scalar deleting destructor.
 const DESTRUCTOR: u32 = 0x00a4_f570;
 /// Virtual slots (Xbox PDB names): `NiRefObject::DeleteThis` +0x04, `NiObject::GetRTTI` +0x08,
 /// `NiObject::RegisterStreamables` +0x54, `NiStream::SaveLinkID` +0x30, the interpolator's
 /// `AlwaysUpdate` +0xD4, its float `Update` +0x9C (`(time, target, &value)`) and `Collapse` +0xBC.
-const SLOT_DELETE_THIS: u32 = 0x04;
 const SLOT_GET_RTTI: u32 = 0x08;
 const SLOT_SAVE_LINK_ID: u32 = 0x30;
 const SLOT_REGISTER_STREAMABLES: u32 = 0x54;
 const SLOT_UPDATE_FLOAT: u32 = 0x9c;
 const SLOT_COLLAPSE: u32 = 0xbc;
 const SLOT_ALWAYS_UPDATE: u32 = 0xd4;
-
-/// The inline `NiPointer` release: `InterlockedDecrement` of the count at `+4` and, when it
-/// reaches zero, the object's `DeleteThis`.
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, SLOT_DELETE_THIS, &args![]);
-    }
-}
-
-/// One 4-byte transfer of `buffer` through the binary stream at `slot` of the `NiStream` and its
-/// function at `function`, the component size word at `component_size` set to 4 first; advances
-/// the position by the bytes moved.
-fn transfer_word(
-    e: &mut Engine,
-    stream: u32,
-    slot: u32,
-    function: u32,
-    buffer: u32,
-    component_size: u32,
-) {
-    let binary = e.mem.u32(stream.wrapping_add(slot));
-    let transfer = e.mem.u32(binary.wrapping_add(function));
-    e.mem.set_u32(component_size, 4);
-    let bytes = e
-        .call(transfer, &args![binary, buffer, 4u32, component_size, 1u32])
-        .u32();
-    let position = e.mem.u32(binary.wrapping_add(BINARY_STREAM_POSITION));
-    e.mem.set_u32(
-        binary.wrapping_add(BINARY_STREAM_POSITION),
-        position.wrapping_add(bytes),
-    );
-}
 
 /// `FILD dword` of `word` and, when it is negative, `FADD` of the float 2^32 (the compiler's
 /// unsigned-to-float conversion), stored as a float.

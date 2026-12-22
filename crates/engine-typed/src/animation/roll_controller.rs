@@ -14,6 +14,7 @@
 //! exactly the exe's; the matrix product is a callee.
 
 use super::{controllers, float_controller, FAMILY};
+use crate::animation::rot_accum::copy_words;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_fsincos32, x87_load32, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
@@ -36,14 +37,6 @@ const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// matrix: result, right; answers the result).
 const FLOAT_KEY_GEN_INTERP: u32 = 0x00a2_6b40;
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
-
-/// Copies `words` 4-byte words from `from` to `to`.
-fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
-    for i in 0..words {
-        let value = e.mem.u32(from.wrapping_add(4 * i));
-        e.mem.set_u32(to.wrapping_add(4 * i), value);
-    }
-}
 
 /// The members a new roll controller gets after the `NiTimeController` constructor: no float
 /// data, last key index 0, the class's vtable.

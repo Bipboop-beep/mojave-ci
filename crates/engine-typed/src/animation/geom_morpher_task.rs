@@ -11,6 +11,7 @@
 //!
 //! **Threads.** The animation family is [`Threads::Both`]; this file does no float arithmetic.
 
+use crate::counted::{assign_pointer, release};
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
@@ -27,7 +28,6 @@ const MORPH_CONTROLLER: u32 = 0x0c;
 const MORPH_TARGET: u32 = 0x10;
 /// Virtual slots: `DeleteThis` (`0x04`), the morph controller's `OnPreDisplay` (`0xa8`) and the
 /// task's `Clear` (`0x94`).
-const SLOT_DELETE_THIS: u32 = 0x04;
 const SLOT_ON_PRE_DISPLAY: u32 = 0xa8;
 const SLOT_CLEAR: u32 = 0x94;
 /// `DoTask`'s skip byte, the pool's critical section and the object pool.
@@ -55,33 +55,6 @@ const TASK_ALLOCATE_ARRAY: u32 = 0x00a5_6ce0;
 /// `InterlockedDecrement` (import slots).
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
-const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-
-/// The inline `NiPointer` release: `InterlockedDecrement` of the count at +4 and, when it
-/// reaches zero, the object's `DeleteThis`.
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, SLOT_DELETE_THIS, &args![]);
-    }
-}
-
-/// The inline `NiPointer::operator=` for the pointer at `slot`.
-fn assign_pointer(e: &mut Engine, slot: u32, new: u32) {
-    let old = e.mem.u32(slot);
-    if old != new {
-        if old != 0 {
-            release(e, old);
-        }
-        e.mem.set_u32(slot, new);
-        if new != 0 {
-            e.call(INTERLOCKED_INCREMENT, &args![new.wrapping_add(4)]);
-        }
-    }
-}
 
 // Typed from 00a56bb0
 /// `NiGeomMorpherUpdateTask::DoTask` (Xbox PDB): unless the byte at `011f5b08` is set, the

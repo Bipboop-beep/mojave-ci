@@ -1,6 +1,7 @@
 //! Array emitters from FalloutNV.exe 1.4.0.525. Selection rounds the random
 //! fraction on store and the index multiplication at the current thread precision.
 use super::{data::quiet, volume_emitter, FAMILY};
+use crate::counted::add_ref;
 use crate::native::{float_precision, to_float, Real};
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -89,7 +90,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_DEALLOCATE: u32 = 0x00aa_4060;
 /// The imported `InterlockedIncrement` and `InterlockedDecrement`.
-const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// The null pointer `SetAt` compares with (`012043c0`), its guard (`012043c4`, bit 0) and
 /// the `atexit` registration (`_atexit` `00ec658f` with `00fddce0`).
@@ -129,11 +129,6 @@ const SPECIFIC_OBJECTS_FORMAT: u32 = 0x010c_379c;
 const NODES_FORMAT: u32 = 0x010c_378c;
 
 type Objects = Ptr<NiTArray>;
-
-/// `InterlockedIncrement` of the count at +4.
-fn add_ref(e: &mut Engine, object: u32) {
-    e.call(INTERLOCKED_INCREMENT, &args![object.wrapping_add(4)]);
-}
 
 /// Releases a counted reference held in a local: when set, `InterlockedDecrement` of its
 /// count and its delete slot (+4) at zero.

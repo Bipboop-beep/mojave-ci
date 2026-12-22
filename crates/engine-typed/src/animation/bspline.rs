@@ -451,7 +451,7 @@ fn transform_is_set(e: &Engine, this: u32) -> bool {
 }
 
 /// The transform value's eight words copied to `out` (`REP MOVSD`).
-fn copy_transform(e: &mut Engine, this: u32, out: u32) {
+pub(crate) fn copy_transform(e: &mut Engine, this: u32, out: u32) {
     for i in 0..8u32 {
         let word = e.mem.u32(this.wrapping_add(TRANSFORM + 4 * i));
         e.mem.set_u32(out.wrapping_add(4 * i), word);
@@ -532,7 +532,7 @@ pub fn comp_transform_update(e: &mut Engine, this: Ptr, time: f32, _target: u32,
 }
 
 /// `(time - start) / (end - start)` at precision `R`, as a float's bits.
-fn normalized<R: Real>(e: &Engine, this: u32, time: f32) -> u32 {
+pub(crate) fn normalized<R: Real>(e: &Engine, this: u32, time: f32) -> u32 {
     let start = R::load(e.mem.u32(this.wrapping_add(START_TIME)));
     let end = R::load(e.mem.u32(this.wrapping_add(END_TIME)));
     ((R::load(time.to_bits()) - start) / (end - start)).store()

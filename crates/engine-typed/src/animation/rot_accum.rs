@@ -43,7 +43,7 @@ const QUATERNION_UNIT_INVERSE: u32 = 0x00a6_dc00;
 const QUATERNION_PRODUCT: u32 = 0x00a2_bcf0;
 const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
 
-fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
+pub(crate) fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
     for i in 0..words {
         let value = e.mem.u32(from.wrapping_add(4 * i));
         e.mem.set_u32(to.wrapping_add(4 * i), value);

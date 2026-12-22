@@ -14,9 +14,10 @@
 //! in this family go through `typed_call!`; every other one goes by address.
 
 use super::{
-    float_data, frustum_fov, interp, look_at, path_controller, path_interp, point3_interp,
-    pos_data, transform_controller, transform_data, FAMILY,
+    float_data, frustum_fov, interp, look_at, path_interp, point3_interp, pos_data,
+    transform_controller, transform_data, FAMILY,
 };
+use crate::counted::release;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
@@ -47,11 +48,9 @@ const STREAM_FILE_VERSION: u32 = 0xd8;
 const CONVERSION_END_VERSION: u32 = 0x0a01_0068;
 /// `InterlockedIncrement` / `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// Virtual slots: `DeleteThis` (`0x04`); on the controller `GetInterpolator` (`0xc4`, an
 /// index), `SetInterpolator` (`0xc8`, interpolator and index) and `SetTarget` (`0x98`); on the
 /// interpolator `Collapse` (`0xbc`).
-const SLOT_DELETE_THIS: u32 = 0x04;
 const SLOT_GET_INTERPOLATOR: u32 = 0xc4;
 const SLOT_SET_INTERPOLATOR: u32 = 0xc8;
 const SLOT_SET_TARGET: u32 = 0x98;
@@ -64,17 +63,6 @@ const OLD_PATH_DATA: u32 = 0x40;
 const OLD_PERCENT_DATA: u32 = 0x44;
 /// The path interpolator's 16-bit flags.
 const INTERPOLATOR_FLAGS: u32 = 0x0c;
-
-/// The inline `NiPointer` release: `InterlockedDecrement` of the count at +4 and, when it
-/// reaches zero, the object's `DeleteThis`.
-pub(crate) fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, SLOT_DELETE_THIS, &args![]);
-    }
-}
 
 /// Sets or clears `mask` in the interpolator's 16-bit flags by bit `bit` of the old
 /// controller's flags byte (read again each time, as the exe does).
@@ -322,19 +310,19 @@ pub fn set_float_keys(e: &mut Engine, this: Ptr, keys: u32, count: u32, kind: u3
 // Typed from 00a42310
 /// Smart-pointer store for the `NiLookAtInterpolator` translation interpolator at `+0x38`.
 pub fn set_look_at_translate_interpolator(e: &mut Engine, this: Ptr, object: u32) {
-    path_controller::assign_counted(e, this.addr().wrapping_add(0x38), object);
+    crate::counted::assign_pointer(e, this.addr().wrapping_add(0x38), object);
 }
 
 // Typed from 00a42380
 /// Smart-pointer store for the `NiLookAtInterpolator` roll interpolator at `+0x3c`.
 pub fn set_look_at_roll_interpolator(e: &mut Engine, this: Ptr, object: u32) {
-    path_controller::assign_counted(e, this.addr().wrapping_add(0x3c), object);
+    crate::counted::assign_pointer(e, this.addr().wrapping_add(0x3c), object);
 }
 
 // Typed from 00a423f0
 /// Smart-pointer store for the `NiLookAtInterpolator` scale interpolator at `+0x40`.
 pub fn set_look_at_scale_interpolator(e: &mut Engine, this: Ptr, object: u32) {
-    path_controller::assign_counted(e, this.addr().wrapping_add(0x40), object);
+    crate::counted::assign_pointer(e, this.addr().wrapping_add(0x40), object);
 }
 
 // Typed from 00a42460

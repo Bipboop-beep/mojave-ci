@@ -274,7 +274,7 @@ pub(super) fn float_setting(e: &mut Engine, setting: u32) -> f32 {
 }
 
 /// A `double` constant the code loads from `.rdata`.
-pub(super) fn double_constant(e: &Engine, address: u32) -> f64 {
+pub(crate) fn double_constant(e: &Engine, address: u32) -> f64 {
     e.global::<f64>(address)
 }
 

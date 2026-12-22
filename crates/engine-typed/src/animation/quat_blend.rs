@@ -11,6 +11,7 @@
 
 use super::blend;
 use super::FAMILY;
+use crate::animation::quat_interpolator::copy_quaternion;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_add, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
@@ -42,14 +43,6 @@ const QUATERNION_VALUE: u32 = 0x30;
 /// `(time, target, &quaternion)`).
 const SLOT_IS_QUATERNION_VALUE_SUPPORTED: u32 = 0xac;
 const SLOT_UPDATE_QUATERNION: u32 = 0x98;
-
-/// Copies four words.
-fn copy_quaternion(e: &mut Engine, to: u32, from: u32) {
-    for i in 0..4 {
-        let word = e.mem.u32(from.wrapping_add(4 * i));
-        e.mem.set_u32(to.wrapping_add(4 * i), word);
-    }
-}
 
 /// Appends `text` to a viewer-string array as the exe's inlined `Add` does: when the 16-bit size
 /// (+0xa) has reached the capacity (+0x8) the array grows to the step (+0xe) plus the size

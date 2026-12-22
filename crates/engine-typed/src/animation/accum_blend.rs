@@ -11,6 +11,7 @@
 use super::accum::accum_item;
 use super::transform::{self, all_unset_at, copy_words, unset_word, ROTATE, SCALE};
 use super::FAMILY;
+use crate::animation::accum::interpolator;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
@@ -21,8 +22,6 @@ use engine_core::{args, typed_call, Engine};
 const ARRAY_SIZE: u32 = 0xd;
 const INTERP_COUNT: u32 = 0xe;
 const SINGLE_INDEX: u32 = 0xf;
-const INTERP_ARRAY: u32 = 0x14;
-const ITEM_SIZE: u32 = 0x18;
 const ACCUMULATED: u32 = 0x30;
 const ACCUM_ARRAY: u32 = 0x50;
 const RESET: u32 = 0x54;
@@ -80,12 +79,6 @@ const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 fn byte(e: &Engine, this: u32, offset: u32) -> u8 {
     e.mem.u8(this.wrapping_add(offset))
-}
-
-/// The base item `index`'s interpolator.
-fn interpolator(e: &Engine, this: u32, index: u32) -> u32 {
-    let array = e.mem.u32(this.wrapping_add(INTERP_ARRAY));
-    e.mem.u32(array.wrapping_add(index.wrapping_mul(ITEM_SIZE)))
 }
 
 /// Marks an accumulation item unset: the invalid marker in its last time, last value (the
