@@ -47,6 +47,7 @@ fn actor_p3_gold_and_items() {
     .in_world(0x0089_1e00, &[Arg::This, Arg::Ptr, Arg::Word, Arg::Byte])
     .goes_by_address(&[0x00c6_a270])
     .goes_by_address(&[0x00ad_8930, 0x00ad_8830])
+    .goes_by_address(&[0x0086_7f90])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -58,6 +59,7 @@ fn actor_p3_gold_and_items() {
     .control_words(&[MAIN_THREAD])
     .goes_by_address(&[0x0054_ca90])
     .goes_by_address(&[0x00c6_a270])
+    .goes_by_address(&[0x0086_7f90])
     .run()
     .assert_same();
     Diff::new(entry!(

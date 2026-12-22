@@ -92,10 +92,10 @@ pub fn fn_006a8a80(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Translated from 006a8b60 (decompiled, FalloutNV.exe 1.4.0.525)
-/// No map name: starts a close-point search for `actor` from the nav mesh
+/// No map name: starts a close-point search for `request` from the nav mesh
 /// location `start` (five words: nav mesh, triangle, ...): stores both, a
-/// random float between the actor's `006d2c20` and `006d2c40` values at
-/// `+0x2070`, the zero point at `+0x208c` and, when the actor has a
+/// random float between the request's `006d2c20` and `006d2c40` values at
+/// `+0x2070`, the zero point at `+0x208c` and, when the request has a
 /// `0069e390` object, that object's `006dc9f0` value (else 0) at `+0x2098`;
 /// the start node costs that value less the distance from the start
 /// triangle's centre to `+0x208c` (`006a6eb0`), clamped to `0..value`.
@@ -104,47 +104,47 @@ pub fn fn_006a8a80(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn fn_006a8b60(
     e: &mut Engine,
     this: Ptr,
-    actor: u32,
+    request: u32,
     start: Ptr,
     results: u32,
     limit: u32,
 ) -> u32 {
     let base = this.addr();
-    e.mem.set_u32(base + 0x2058, actor);
+    e.mem.set_u32(base + 0x2058, request);
     for i in 0..5 {
         let word = e.mem.u32(start.addr() + 4 * i);
         e.mem.set_u32(base + 0x205c + 4 * i, word);
     }
-    let high = e.call(ACTOR_VALUE_006D2C40, &args![actor]).f64();
+    let high = e.call(ACTOR_VALUE_006D2C40, &args![request]).f64();
     let high = x87_store32(high);
-    let low = e.call(ACTOR_VALUE_006D2C20, &args![actor]).f64();
+    let low = e.call(ACTOR_VALUE_006D2C20, &args![request]).f64();
     let low = x87_store32(low);
     let random = e.call(RANDOM_FLOAT, &args![low, high]).f64();
     e.mem.set_u32(base + 0x2070, x87_store32(random));
     e.with_stack(0x48, |e, frame| {
         let frame = frame.addr();
         let node_point = frame;
-        let actor_point = frame + 0xc;
+        let origin_point = frame + 0xc;
         let location = frame + 0x18;
         let offset = frame + 0x2c;
         let cost = frame + 0x38;
         let center = frame + 0x3c;
 
-        let object = e.call(ACTOR_OBJECT_0048D150, &args![actor]).u32();
-        e.call(OBJECT_POINT_005C3420, &args![object, actor_point]);
+        let object = e.call(ACTOR_OBJECT_0048D150, &args![request]).u32();
+        e.call(OBJECT_POINT_005C3420, &args![object, origin_point]);
         for i in 0..3 {
             let word = e.global::<u32>(POINT_011F426C + 4 * i);
             e.mem.set_u32(base + 0x208c + 4 * i, word);
         }
         e.mem.set_u32(base + 0x2098, 0);
-        let owner = e.mem.u32(base + 0x2058);
-        if e.call(ACTOR_OBJECT_0069E390, &args![owner]).u32() != 0 {
-            let owner = e.mem.u32(base + 0x2058);
-            let object = e.call(ACTOR_OBJECT_0069E390, &args![owner]).u32();
+        let request = e.mem.u32(base + 0x2058);
+        if e.call(ACTOR_OBJECT_0069E390, &args![request]).u32() != 0 {
+            let request = e.mem.u32(base + 0x2058);
+            let object = e.call(ACTOR_OBJECT_0069E390, &args![request]).u32();
             let value = e
                 .call(
                     OBJECT_VALUE_006DC9F0,
-                    &args![object, actor_point, base + 0x208c],
+                    &args![object, origin_point, base + 0x208c],
                 )
                 .f64();
             e.mem.set_u32(base + 0x2098, x87_store32(value));

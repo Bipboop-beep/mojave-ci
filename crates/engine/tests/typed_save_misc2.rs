@@ -338,6 +338,7 @@ fn memory_00878250_frees_released_objects() {
         vec![c.word(0)]
     })
     .goes_by_address(&[0x00a7_4480])
+    .goes_by_address(&[0x0086_8d70])
     .run()
     .assert_same();
 }

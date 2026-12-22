@@ -82,8 +82,6 @@ const POINT3_NORMALIZE: u32 = 0x004a_0c10;
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
 /// `cdecl (navmesh list)`: fills the list.
 const NAVMESH_LIST_FILL: u32 = 0x006d_91d0;
-/// `ECX` = location: `PathingLocation::ResolveToClosestNavmeshAndTriangle` (Xbox PDB).
-const LOCATION_RESOLVE_CLOSEST: u32 = 0x006d_dc00;
 /// `ECX` = that search, stack (request copy, start node, goal node, path array, node array,
 /// info array): runs it, returns whether it found a path.
 const NAVMESH_SEARCH_RUN: u32 = 0x006a_6b70;
@@ -805,15 +803,27 @@ pub fn fn_006d5490(
             );
         };
 
-        if !e.call(LOCATION_RESOLVE_CLOSEST, &args![from]).bool() {
+        if !engine_core::typed_call!(
+            FAMILY,
+            0x006d_dc00,
+            super::location::resolve_closest(e, crate::word_as(from))
+        ) {
             if wants_length {
                 store_straight_distance(e, ebp, from, to, out_length, [-0x2308, -0x2314, -0x22fc]);
             }
-            let to_resolves = e.call(LOCATION_RESOLVE_CLOSEST, &args![to]).bool();
+            let to_resolves = engine_core::typed_call!(
+                FAMILY,
+                0x006d_dc00,
+                super::location::resolve_closest(e, crate::word_as(to))
+            );
             release_lists(e);
             return !to_resolves;
         }
-        if !e.call(LOCATION_RESOLVE_CLOSEST, &args![to]).bool() {
+        if !engine_core::typed_call!(
+            FAMILY,
+            0x006d_dc00,
+            super::location::resolve_closest(e, crate::word_as(to))
+        ) {
             if wants_length {
                 store_straight_distance(e, ebp, from, to, out_length, [-0x2330, -0x233c, -0x2324]);
             }

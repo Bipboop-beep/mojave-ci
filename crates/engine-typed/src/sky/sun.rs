@@ -187,7 +187,7 @@ enum Coordinate {
 }
 
 /// The value of a setting through `00403e20`.
-fn setting_value(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn setting_value(e: &mut Engine, setting: u32) -> u32 {
     let value = typed_call!(
         game_update::FAMILY,
         0x0040_3e20,

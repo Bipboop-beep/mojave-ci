@@ -60,7 +60,6 @@ const THREE_DOUBLE: u32 = 0x0102_1928;
 const LAST_SEEN: u32 = 0x120;
 const PLAYER_WAIT_PACKAGE: u32 = 0x208;
 
-const PATHING_LOCATION_NEW: u32 = 0x006d_ce10;
 const FIND_POINT_NEAR: u32 = 0x006d_4570;
 const BODY_PART_CONDITION: u32 = 0x0064_6800;
 /// JIP LN NVSE's "AI Z fix" seam in `00881860`: the move direction's height set to 0.
@@ -454,9 +453,15 @@ pub fn move_to_navmesh_point(e: &mut Engine, this: Ptr, force: bool) -> bool {
             )
         );
         if found {
-            e.call(
-                PATHING_LOCATION_NEW,
-                &args![pathing_location, target, actor],
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_ce10,
+                crate::pathing::location::new_at_reference(
+                    e,
+                    crate::word_as(pathing_location),
+                    crate::word_as(target),
+                    crate::word_as(actor)
+                )
             );
             typed_call!(
                 pathing::FAMILY,

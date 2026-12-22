@@ -8,7 +8,7 @@ use crate::culling::layout::NiPoint3;
 use crate::native::{float_precision, to_float, Real};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::x87::x87_step;
+use engine_core::x87::{x87_div, x87_load32, x87_step, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
 /// The `double` of the float 0.001 the crossing test compares with (`01016978`).
@@ -442,8 +442,11 @@ pub fn distance_to_segment(
             );
             return typed_call!(FAMILY, 0x0045_7990, super::point::length(e, d));
         }
-        // One operation on two floats: plain `f32`.
-        let fraction = t / squared;
+        // FDIV, then two stores: rounded as the thread's control word says.
+        let fraction = f32::from_bits(x87_store32(x87_div(
+            x87_load32(t.to_bits()),
+            x87_load32(squared.to_bits()),
+        )));
         let s = typed_call!(
             FAMILY,
             0x004a_3760,
@@ -638,7 +641,7 @@ pub fn segment_within(
             if t >= squared {
                 copy_point(e, b, nearest);
             } else {
-                let fraction = t / squared;
+                let fraction = (x87_step(f64::from(t)) / f64::from(squared)).single();
                 let s = typed_call!(
                     FAMILY,
                     0x004a_3760,
@@ -744,13 +747,13 @@ pub fn sphere_tangents(
         let list = out.byte_add(4).cast::<Tangent>();
         let single = float_precision();
         let mut one = |e: &mut Engine, k: f32, outer: bool| {
-            let k2 = k * k;
+            let k2 = (x87_step(f64::from(k)) * f64::from(k)).single();
             // FLD squared; FLD k2; FCOMPP; TEST AH,0x41; JP: skipped when k2 is above or unordered.
             if !(k2 <= squared) {
                 return;
             }
-            let inv = 1.0 / squared;
-            let rest = squared - k2;
+            let inv = (x87_step(1.0) / f64::from(squared)).single();
+            let rest = (x87_step(f64::from(squared)) - f64::from(k2)).single();
             let w = typed_call!(FAMILY, 0x0040_19b0, super::point::root(e, rest));
             let entry = list.index(count, 0x14);
             // The outer tangent's side is 0 for side 0; the inner one's the other way round.

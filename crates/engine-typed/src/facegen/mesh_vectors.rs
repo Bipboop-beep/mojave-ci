@@ -47,8 +47,7 @@ const INVALID_PARAMETER: u32 = 0x00ec_7c56;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
-/// The allocations of the bytes and quads (`cdecl`: the count and a hint).
-const ALLOCATE_BYTES: u32 = 0x0065_fa30;
+/// The allocation of the quads (`cdecl`: the count and a hint).
 const ALLOCATE_QUADS: u32 = 0x0064_e430;
 /// The triples' and the words' vector bases (`thiscall`: the allocator's word, which the exe
 /// pushes as `this`) and the triples' buy (`thiscall`: the count; answers `AL`).
@@ -448,7 +447,11 @@ pub fn buy_bytes(e: &mut Engine, this: Ptr, count: u32) -> bool {
     if count == 0 {
         return false;
     }
-    let block = e.call(ALLOCATE_BYTES, &args![count, 0u32]).u32();
+    let block = engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_fa30,
+        crate::facegen::byte_vector::allocate(e, crate::word_as(count), crate::word_as(0u32))
+    );
     set_field(e, vector, FIRST, block);
     let first = field(e, vector, FIRST);
     set_field(e, vector, LAST, first);

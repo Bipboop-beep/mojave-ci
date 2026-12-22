@@ -8,10 +8,8 @@
 
 use super::FAMILY;
 use engine_core::ptr::Ptr;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
-/// `GarbageCollector::ClearAll`.
-const GARBAGE_COLLECTOR_CLEAR_ALL: u32 = 0x0086_8d70;
 /// The model loader pointer.
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 /// The `TES` pointer and its texture clean-up.
@@ -23,7 +21,11 @@ const TES: u32 = 0x011d_ea10;
 /// unused textures.
 pub fn memory_level_manager_free_released_objects(e: &mut Engine, face_gen: u8) {
     engine_core::draw_thread::finish_at(e, 0x0087_8250);
-    e.call(GARBAGE_COLLECTOR_CLEAR_ALL, &args![1u32]);
+    engine_core::typed_call!(
+        crate::garbage::FAMILY,
+        0x0086_8d70,
+        crate::garbage::collect::garbage_collector_clear_all(e, crate::word_as(1u32))
+    );
     let object = typed_call!(
         crate::multibound::FAMILY,
         0x0045_0b80,

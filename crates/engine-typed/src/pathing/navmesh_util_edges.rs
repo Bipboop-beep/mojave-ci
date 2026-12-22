@@ -22,8 +22,6 @@ const ELEMENT_16_CONSTRUCTOR: u32 = 0x006d_5320;
 const TES_INSTANCE: u32 = 0x011d_ea10;
 /// The heap.
 const HEAP_ALLOCATE: u32 = 0x0040_1000;
-/// The navmesh map's pause (`006986d0` calls it with the info and the mesh).
-const MAP_PAUSE: u32 = 0x006b_5560;
 /// The info's destructor-ish teardown and the cell registration, and the map insert (`006986d0`).
 const INFO_TEARDOWN: u32 = 0x006d_3100;
 const MAP_INSERT: u32 = 0x006b_6940;
@@ -234,7 +232,15 @@ pub fn fn_006986d0(e: &mut Engine, this: Ptr) -> bool {
             )
             .cast()
         };
-        e.call(MAP_PAUSE, &args![created, this]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006b_5560,
+            crate::pathing::navmesh_info_rebuild::fn_006b5560(
+                e,
+                crate::word_as(created),
+                crate::word_as(this)
+            )
+        );
         e.call(INFO_TEARDOWN, &args![this, created]);
         engine_core::typed_call!(
             crate::io_tasks::FAMILY,
@@ -251,7 +257,15 @@ pub fn fn_006986d0(e: &mut Engine, this: Ptr) -> bool {
         e.call(MAP_INSERT, &args![map, created]);
         true
     } else {
-        e.call(MAP_PAUSE, &args![info, this]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006b_5560,
+            crate::pathing::navmesh_info_rebuild::fn_006b5560(
+                e,
+                crate::word_as(info),
+                crate::word_as(this)
+            )
+        );
         false
     }
 }

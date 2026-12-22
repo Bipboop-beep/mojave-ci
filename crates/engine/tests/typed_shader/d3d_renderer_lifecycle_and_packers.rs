@@ -199,6 +199,7 @@ fn renderer_maps_arrays_and_shutdown() {
             e.mem.set_u32(0x0126_f0dc, 1);
             vec![]
         })
+        .goes_by_address(&[0x004e_d900])
         .run()
         .assert_same();
 }
@@ -420,6 +421,7 @@ fn renderer_transform_draw_and_lifecycle() {
         })
         .goes_by_address(&[0x00e9_1fd0])
         .goes_by_address(&[0x00a6_3520])
+        .goes_by_address(&[0x004e_d900])
         .run()
         .assert_same();
 

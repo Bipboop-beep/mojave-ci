@@ -6,6 +6,10 @@
 //! thread-local flag, stand-ins for the object and array helpers, and array objects
 //! built in guest memory.
 
+#[path = "support/answers.rs"]
+mod answers;
+#[path = "typed_garbage/collect.rs"]
+mod collect;
 #[path = "typed_garbage/deferred.rs"]
 mod deferred;
 use engine as _;
@@ -388,8 +392,6 @@ fn garbage_collector_core() {
         })
         .run()
         .assert_same();
-    // 00867f90: the Add overload (a reference).
-
     // 00868270: the remove.
     Diff::new(entry!(
         0x00868270,

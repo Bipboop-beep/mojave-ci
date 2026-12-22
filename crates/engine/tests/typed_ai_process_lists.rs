@@ -3652,6 +3652,7 @@ fn process_lists_p2_effect_lists() {
         let reference = e.mem.u32(e.mem.u32(lists + 8));
         vec![lists, reference]
     })
+    .goes_by_address(&[0x0086_8490])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3683,6 +3684,7 @@ fn process_lists_p2_effect_lists() {
         }
         vec![lists, owner]
     })
+    .goes_by_address(&[0x0086_8490])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3697,6 +3699,7 @@ fn process_lists_p2_effect_lists() {
         no_nulls(e, lists);
         vec![lists, case.word(1)]
     })
+    .goes_by_address(&[0x0086_8490])
     .run()
     .assert_same();
 }
@@ -5034,6 +5037,7 @@ fn process_lists_p3_effect_task_and_shutdown() {
         .local_at(0x00c4_4c90, 1, 0x20)
         .local_at(0x006a_7af0, 0, 0x14)
         .local_at(0x0097_8cf0, 0, 0x14)
+        .goes_by_address(&[0x0086_8490])
         .run()
         .assert_same();
     // 00974960: a record's effect updated, expired or not.

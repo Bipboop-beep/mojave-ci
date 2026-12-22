@@ -279,6 +279,7 @@ fn facegen_colours_assign() {
         })
         .max_cases(200)
         .goes_by_address(&[0x005c_a4f0, 0x004b_0460])
+        .goes_by_address(&[0x0040_1000])
         .run()
         .assert_same();
 }
@@ -411,6 +412,7 @@ fn facegen_colours_insert() {
     .ignore_calls(&IN_PLACE)
     .inputs(&INSERT_INPUTS)
     .setup(|e, case: &Case| insert_words(e, case.word(0), case.word(1), case.word(3), case.word(2)))
+    .goes_by_address(&[0x0040_1000])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -428,6 +430,7 @@ fn facegen_colours_insert() {
         Input::Of(&[0, 1]),
     ])
     .setup(|e, case: &Case| insert_words(e, case.word(0), case.word(1), case.word(3), case.word(2)))
+    .goes_by_address(&[0x0040_1000])
     .run()
     .assert_same();
 }

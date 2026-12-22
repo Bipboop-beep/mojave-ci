@@ -13,6 +13,10 @@ mod box_world;
 #[path = "typed_havok/capsule_constants.rs"]
 mod capsule_constants;
 
+#[path = "support/answers.rs"]
+mod answers;
+#[path = "typed_havok/character_controller_steps.rs"]
+mod character_controller_steps;
 #[path = "typed_havok/debug_world.rs"]
 mod debug_world;
 #[path = "typed_havok/serializable.rs"]
@@ -2375,6 +2379,7 @@ mod controller_area {
                 let out = e.mem.alloc(0x10);
                 vec![this, c.word(1), out]
             })
+            .goes_by_address(&[0x0070_c440])
             .run()
             .assert_same();
     }
@@ -3190,7 +3195,6 @@ mod controller_area {
     const PUSH_SCALE: u32 = 0x0109_c9e0;
     const LARGE_SIZE_BONUS: u32 = 0x0102_fc70;
     const DOT_BASE: u32 = 0x010c_7160;
-    const SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
     const ROT_MOD_DECAY: u32 = 0x0103_c7c8;
 
     #[test]
@@ -3211,7 +3215,6 @@ mod controller_area {
             Input::Word,
             Input::Word,
         ])
-        .translation_calls_plainly(&[SET_VELOCITY_MODIFIER])
         .setup(|e, c| {
             let case = c.word(0);
             for (address, bits) in [
@@ -3532,6 +3535,7 @@ mod controller_area {
                     }
                     vec![this]
                 })
+                .goes_by_address(&[0x0070_c440])
                 .run()
                 .assert_same();
         }

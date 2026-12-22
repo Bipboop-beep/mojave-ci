@@ -32,14 +32,34 @@ pub fn ray_to_navmesh(
     mode: u8,
 ) -> i32 {
     with_request(e, manager, key, |e, task| {
-        e.call(0x006e_a780, &args![task, start, goal, output, mode])
-            .i32()
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_a780,
+            crate::pathing::manager_tasks::fn_006ea780(
+                e,
+                crate::word_as(task),
+                crate::word_as(start),
+                crate::word_as(goal),
+                crate::word_as(output),
+                crate::word_as(mode)
+            )
+        )
     })
 }
 
 // Typed from 006eb2b0
 pub fn ray_path(e: &mut Engine, manager: Ptr, key: u32, start: Ptr, goal: Ptr, output: u32) -> i32 {
     with_request(e, manager, key, |e, task| {
-        e.call(0x006e_a510, &args![task, start, goal, output]).i32()
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_a510,
+            crate::pathing::manager_tasks::fn_006ea510(
+                e,
+                crate::word_as(task),
+                crate::word_as(start),
+                crate::word_as(goal),
+                crate::word_as(output)
+            )
+        )
     })
 }

@@ -325,6 +325,7 @@ pub fn garbage_collector_add(e: &mut Engine, object: Ptr) {
                 if !object.is_null() {
                     e.vcall(this, 0x10, &args![1u32]);
                 }
+                let model_loader = loader(e);
                 e.call(0x004a_af10, &args![model_loader]);
             } else {
                 add_pointer(e, OBJECT_GARBAGE_FLAG_CLEAR, ARRAY_ADD_POINTER, this);
@@ -478,6 +479,7 @@ pub fn garbage_collector_add_ov4(e: &mut Engine, biped: Ptr) {
             if !biped.is_null() {
                 e.call(0x00418e00, &args![biped, 1]).ptr::<()>();
             }
+            let model_loader = loader(e);
             e.call(0x004a_af10, &args![model_loader]);
         } else {
             add_pointer(e, BIPED_GARBAGE_FLAG_CLEAR, ARRAY_ADD_POINTER, biped.addr());
@@ -562,7 +564,7 @@ pub fn garbage_collector_add_ov6(e: &mut Engine, navmesh_pointer: Ptr) {
 /// animations, biped animations, release 3D objects, destroy queued
 /// references, release navmeshes; or move a flag-clear array into its
 /// flag-set twin. A batch is limited to a count (10, 20 or 5 times 1, or
-/// times 2 when `00878360` says the frame is slow); destroying needs the
+/// times 2 when `00878360` says memory is low); destroying needs the
 /// model loader's lock, which is released afterwards.
 pub fn garbage_collector_update(e: &mut Engine) {
     e.call(0x00867f50, &args![NAME_UPDATE]);

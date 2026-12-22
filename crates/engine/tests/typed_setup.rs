@@ -1506,6 +1506,7 @@ fn setup_world_pass() {
     .goes_by_address(&[0x00a7_4480])
     .goes_by_address(&[0x00c4_9850])
     .goes_by_address(&[0x004e_d8c0])
+    .goes_by_address(&[0x004e_d900])
     .run()
     .assert_same();
 }

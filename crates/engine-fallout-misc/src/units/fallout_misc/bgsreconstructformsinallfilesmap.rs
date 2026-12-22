@@ -918,7 +918,10 @@ pub fn fn_00841460(e: &mut Engine, this: Ptr, cell: u32, form: u32, form_id: u32
         e.call(0x0084_1320, &engine_core::args![Ptr::<()>::new(map), 1u32]);
         e.call(0x0084_1320, &engine_core::args![Ptr::<()>::new(map), data]);
     } else {
-        bgs_reconstruct_forms_map_add_form(e, Ptr::new(map), form, form_id, data);
+        e.call(
+            0x0084_1250,
+            &args![Ptr::<()>::new(map), form, form_id, data],
+        );
     }
 }
 
@@ -943,7 +946,10 @@ pub fn fn_00841580(
         .call(CELL_COORDINATE_KEY, &args![x & 0xffff, y & 0xffff])
         .u32();
     let map = value_or_new(e, this.addr(), key, FORMS_MAP_SIZE, make_forms_map);
-    bgs_reconstruct_forms_map_add_form(e, Ptr::new(map), form, form_id, data);
+    e.call(
+        0x0084_1250,
+        &args![Ptr::<()>::new(map), form, form_id, data],
+    );
 }
 
 // Translated from 00841660 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1088,7 +1094,10 @@ pub fn bgs_reconstruct_cell_blocks_map_add_cell_form(
         && e.call(FORM_TEST_00565450, &args![form]).bool()
     {
         let map = member_or_new(e, t, 0x10, FORMS_MAP_SIZE, make_forms_map);
-        bgs_reconstruct_forms_map_add_form(e, Ptr::new(map), form, form_id, data);
+        e.call(
+            0x0084_1250,
+            &args![Ptr::<()>::new(map), form, form_id, data],
+        );
         return;
     }
     let key = e.call(CELL_BLOCK_KEY, &args![cell]).u32();
@@ -1121,7 +1130,10 @@ pub fn bgs_reconstruct_cell_blocks_map_add_cell_form_ov2(
         && e.call(FORM_TEST_00565450, &args![form]).bool()
     {
         let map = member_or_new(e, t, 0x10, FORMS_MAP_SIZE, make_forms_map);
-        bgs_reconstruct_forms_map_add_form(e, Ptr::new(map), form, form_id, data);
+        e.call(
+            0x0084_1250,
+            &args![Ptr::<()>::new(map), form, form_id, data],
+        );
         return;
     }
     let key = e.call(EXTERIOR_BLOCK_KEY, &args![x, y]).u32();
@@ -1444,7 +1456,7 @@ pub fn bgs_reconstruct_forms_in_file_map_add_form(e: &mut Engine, this: Ptr, for
         let kind = e.vcall(form, 0x8c, &args![]).u32();
         let tag = e.global::<u32>(TAG_BY_FORM_TYPE.wrapping_add(kind.wrapping_mul(0xc)));
         let map = value_or_new(e, this.addr(), tag, FORMS_MAP_SIZE, make_forms_map);
-        bgs_reconstruct_forms_map_add_form(e, Ptr::new(map), form, 0, data);
+        e.call(0x0084_1250, &args![Ptr::<()>::new(map), form, 0u32, data]);
         let count = e.mem.u32(this.addr() + 0x18);
         e.mem.set_u32(this.addr() + 0x18, count.wrapping_add(1));
     }

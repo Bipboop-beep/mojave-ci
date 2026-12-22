@@ -1054,7 +1054,7 @@ fn move_mobile_object() {
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0052_4ac0])
     .goes_by_address(&[0x004b_1480, 0x0057_5d70, 0x0057_b0a0])
-    .goes_by_address(&[0x004a_0c90, 0x0056_20e0, 0x0057_5830])
+    .goes_by_address(&[0x004a_0c90, 0x0056_20e0, 0x0057_5830, 0x006d_cd70])
     .run()
     .assert_same();
 }
@@ -1086,7 +1086,7 @@ fn move_actor() {
     .goes_by_address(&[0x0052_4ac0])
     .goes_by_address(&[0x004b_1480, 0x0057_5d70, 0x0057_b0a0])
     .goes_by_address(&[0x00ad_8830])
-    .goes_by_address(&[0x004a_0c90, 0x0056_20e0, 0x0057_5830])
+    .goes_by_address(&[0x004a_0c90, 0x0056_20e0, 0x0057_5830, 0x006d_cd70])
     .run()
     .assert_same();
 }
@@ -1122,7 +1122,7 @@ fn move_step() {
         .goes_by_address(&[0x0052_4ac0, 0x0055_32a0, 0x00c8_04d0])
         .goes_by_address(&[0x00b4_e030])
         .goes_by_address(&[0x0062_1480])
-        .goes_by_address(&[0x004a_0c90, 0x004a_3f10, 0x0057_5830])
+        .goes_by_address(&[0x004a_0c90, 0x004a_3f10, 0x0057_5830, 0x0070_c440])
         .run()
         .assert_same();
 }
@@ -1707,7 +1707,7 @@ fn move_pass_with_the_step_in_its_slot() {
     ])
     .goes_by_address(&[0x00b4_e030])
     .goes_by_address(&[0x0062_1480])
-    .goes_by_address(&[0x004a_0c90, 0x004a_3f10, 0x0057_5830])
+    .goes_by_address(&[0x004a_0c90, 0x004a_3f10, 0x0057_5830, 0x0070_c440])
     .run()
     .assert_same();
 }

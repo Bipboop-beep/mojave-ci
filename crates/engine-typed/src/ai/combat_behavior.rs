@@ -4990,7 +4990,11 @@ pub fn destruct(e: &mut Engine, this: Ptr, per_group_call: u8) {
         }
         index += FIELD_1;
     }
-    e.call(0x005e_03d0, &args![manager]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_03d0,
+        crate::scripts::reputation_commands::clear_pointer_array(e, crate::word_as(manager))
+    );
     for offset in [FIELD_18, FIELD_14, FIELD_1C] {
         let sub_object = e.mem.u32(manager + offset);
         if sub_object != 0 {
@@ -7736,7 +7740,11 @@ pub fn detailedactorpathhandler_initialize_globals(e: &mut Engine) -> bool {
         super::process_lists::alive_actor_list(e, crate::word_as(ACTOR_LIST_OWNER))
     );
     e.mem.set_u32(CANDIDATES_TIMESTAMP, stamp);
-    e.call(0x005e_03d0, &args![CANDIDATES]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_03d0,
+        crate::scripts::reputation_commands::clear_pointer_array(e, crate::word_as(CANDIDATES))
+    );
     let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::ai::FAMILY,
         0x005a_e380,

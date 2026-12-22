@@ -133,14 +133,7 @@ const GLOBAL_TIMER_OBJECT: u32 = 0x011f_6394;
 /// `PATHFINDING: Actor %s (0x%08x) is using a stale path (the navmesh changed), forcing a failure`.
 const STALE_PATH_FORMAT: u32 = 0x0109_2278;
 
-/// `PathManager::BuildPath` (request copy, queue copy, a flag).
-const BUILD_PATH: u32 = 0x006e_b9d0;
-/// `PathingLocation::ClearTriangleData`, the location at an actor (`PathingLocation_ov3`) and its
-/// nav mesh resolve (`ResolveNavMeshInfo`), and the nav mesh test the load makes.
-const LOCATION_CLEAR_TRIANGLE: u32 = 0x006d_dbe0;
-const LOCATION_FROM_ACTOR: u32 = 0x006d_cd70;
 const LOCATION_RESOLVE_NAV_MESH: u32 = 0x006d_d6f0;
-const LOCATION_NAV_MESH_TEST: u32 = 0x006d_d540;
 /// The request classes' copy constructors not yet native (by type: 3, 4, 7, 8).
 const REQUEST_COPY_3: u32 = 0x006e_5400;
 const REQUEST_COPY_4: u32 = 0x006e_5640;
@@ -599,8 +592,17 @@ fn build_path(e: &mut Engine, mover: u32, raw: u32, flag: bool) -> bool {
     );
     let queue_copy = e.mem.u32(raw + 4);
     let request_copy = e.mem.u32(raw);
-    e.call(BUILD_PATH, &args![manager, request_copy, queue_copy, flag])
-        .bool()
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_b9d0,
+        crate::pathing::manager_tasks::fn_006eb9d0(
+            e,
+            crate::word_as(manager),
+            crate::word_as(request_copy),
+            crate::word_as(queue_copy),
+            crate::word_as(flag)
+        )
+    )
 }
 
 // ---- Construction, destruction, the current data ---------------------------------------------
@@ -803,9 +805,17 @@ fn start_pathing_in_frame(e: &mut Engine, this: Ptr, given: u32, raw: u32) -> bo
     }
 
     let held = request(e, m);
-    e.call(LOCATION_CLEAR_TRIANGLE, &args![origin(held)]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_dbe0,
+        crate::pathing::location::clear_triangle(e, crate::word_as(origin(held)))
+    );
     let held = request(e, m);
-    e.call(LOCATION_CLEAR_TRIANGLE, &args![destination(held)]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_dbe0,
+        crate::pathing::location::clear_triangle(e, crate::word_as(destination(held)))
+    );
     let actor = actor(e, m);
     let held = request(e, m);
     request_set_actor(e, held, actor);
@@ -1426,7 +1436,11 @@ fn path_message_error(e: &mut Engine, this: Ptr, delta_time: f32) {
             if node != 0 {
                 let failed = m.wrapping_add(FAILED_DESTINATION);
                 location_assign(e, failed, node + 4);
-                e.call(LOCATION_CLEAR_TRIANGLE, &args![failed]);
+                engine_core::typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006d_dbe0,
+                    crate::pathing::location::clear_triangle(e, crate::word_as(failed))
+                );
             }
         }
     }
@@ -2724,7 +2738,15 @@ fn unstick_in_frame(e: &mut Engine, this: Ptr, frame: u32) {
             stuck = true;
         }
         let location = frame + 0x1d0;
-        e.call(LOCATION_FROM_ACTOR, &args![location, actor]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_cd70,
+            crate::pathing::location::new_from_reference(
+                e,
+                crate::word_as(location),
+                crate::word_as(actor)
+            )
+        );
         e.call(LOCATION_RESOLVE_NAV_MESH, &args![location, 0u32]);
         if !typed_call!(
             pathing::FAMILY,
@@ -2763,7 +2785,15 @@ fn replace_and_place(e: &mut Engine, this: Ptr, actor: u32, player: u32, frame: 
         )
     );
     let location = frame + 0x4c;
-    e.call(LOCATION_FROM_ACTOR, &args![location, actor]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_cd70,
+        crate::pathing::location::new_from_reference(
+            e,
+            crate::word_as(location),
+            crate::word_as(actor)
+        )
+    );
     request_set_destination(e, request, location);
     typed_call!(
         crate::forms::FAMILY,
@@ -3237,7 +3267,12 @@ fn load_path(e: &mut Engine, m: u32, buffer: Ptr, actor: u32) -> bool {
         let node = path_node(e, path(e, m), index);
         if e.mem.u32(node) & 1 != 0 {
             let node = path_node(e, path(e, m), index);
-            if e.call(LOCATION_NAV_MESH_TEST, &args![node + 4]).u32() == 0 {
+            if engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_d540,
+                crate::pathing::location::best_info(e, crate::word_as(node + 4))
+            ) == 0
+            {
                 let id = word(e, actor + 0xc);
                 let name = e.vcall(actor, 0x130, &[]).u32();
                 e.call(PRINT_LINE, &args![STALE_PATH_FORMAT, name, id]);

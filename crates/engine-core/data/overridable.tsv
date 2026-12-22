@@ -93,7 +93,7 @@
 007cb7d0	1	nv-rs the pause backdrop covers the screen
 008492b0	1	nv-rs half-loaded actor's level change
 00866770	0	HeapReplacer
-00866d10	1	HeapReplacer
+00866d10	0	HeapReplacer
 00866e00	0	HeapReplacer
 0086ba60	0	HeapReplacer
 0086bae0	0	HeapReplacer

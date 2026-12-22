@@ -316,7 +316,6 @@ const TEXTURES_DUMPED_MESSAGE: u32 = 0x0106_fd68;
 /// Run-time type descriptor of the texture class `00456510`'s items are checked against
 /// (`0043b300(descriptor, item)`).
 const TEXTURE_TYPE: u32 = 0x011f_444c;
-const MENU_TEXTURE: u32 = 0x0071_dca0;
 /// `snprintf`, `strlen` and the file's constructor, write and close.
 const SNPRINTF: u32 = 0x0040_6d00;
 /// Writes a line to the console through the console singleton (cdecl: format, arguments).
@@ -382,7 +381,7 @@ pub fn menu_console_dump_textures(e: &mut Engine, this: Ptr<MenuConsole>) {
                 if size != 0 {
                     // `00408d60` (in place): the setting's byte at +4.
                     let include_menu_textures = e.mem.u8(DUMP_MENU_TEXTURES.wrapping_add(4)) != 0;
-                    if include_menu_textures || !e.call(MENU_TEXTURE, &args![this, texture]).bool()
+                    if include_menu_textures || !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::main_unit::FAMILY, 0x0071_dca0, crate::main_unit::debug_text_texture::debug_text_texture_is_menu_texture(e, crate::word_as(this), crate::word_as(texture)))).bool()
                     {
                         let mut position = -1i32;
                         let mut i = 0i32;

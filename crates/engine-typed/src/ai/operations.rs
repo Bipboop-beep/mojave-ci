@@ -1135,7 +1135,11 @@ pub fn middle_high_process_set_animation(e: &mut Engine, this: Ptr, animation: u
             )
         );
         let old = e.mem.u32(p.wrapping_add(ARGUMENT));
-        e.call(0x0086_8330, &args![old]);
+        engine_core::typed_call!(
+            crate::garbage::FAMILY,
+            0x0086_8330,
+            crate::garbage::collect::garbage_collector_add_ov2(e, crate::word_as(old))
+        );
     }
     e.mem.set_u32(p + FIELD_1C0, animation);
 }

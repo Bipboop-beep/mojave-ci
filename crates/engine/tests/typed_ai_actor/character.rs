@@ -1044,6 +1044,7 @@ fn character_biped_trespassing_and_forwarders() {
             }
             vec![w.actor, case.word(1)]
         })
+        .goes_by_address(&[0x0086_8560])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_2a40, character::update_trespassing(Ptr)))

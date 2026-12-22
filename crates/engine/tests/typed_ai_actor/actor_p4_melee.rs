@@ -916,7 +916,7 @@ fn actor_p4_melee_pickup_sound_and_eye_vector() {
     })
     .goes_by_address(&[0x0052_4ac0])
     .goes_by_address(&[0x0043_9f50])
-    .goes_by_address(&[0x004a_0c90])
+    .goes_by_address(&[0x004a_0c90, 0x0070_c410])
     .run()
     .assert_same();
 }
@@ -973,6 +973,7 @@ fn actor_p4_melee_swing() {
             0x0062_d350,
             0x0062_dee0,
             0x0062_e150,
+            0x0070_c440,
             0x0083_7550,
         ])
         .run()

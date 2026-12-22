@@ -1186,6 +1186,7 @@ fn fn_00703490_diff() {
         interface::interface_cpp::fn_00703490()
     ))
     .in_arena(&[], CALLEES, &[])
+    .goes_by_address(&[0x0070_bc20])
     .run()
     .assert_same();
 }
@@ -8124,6 +8125,13 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0062_9006, "havok"),  // JIP collidable query
         (0x0064_570f, "forms"),  // JIP NPC weapon perks
         (0x00e7_4c3c, "render"), // JIP device reset
+        // JIP LN NVSE's hooks in the IK commands, the garbage collector, the task pump and the
+        // character controller.
+        (0x005b_6ca6, "scripts"),
+        (0x0086_80a4, "garbage"),
+        (0x0087_ce34, "task_queue"),
+        (0x00c6_d4e4, "havok"),
+        (0x00c7_2ea3, "havok"),
     ];
     let e = Engine::new_untyped_for_test();
     let mut members = std::collections::HashMap::new();
@@ -13160,6 +13168,7 @@ fn map_menu_calculate_player_marker_space_diff() {
     .goes_by_address(&[0x004b_75a0])
     .in_map_world(&[Arg::MapMenu, Arg::F32, Arg::F32, Arg::F32], &[0, 1], 2000)
     .goes_by_address(&[0x004f_f7e0])
+    .goes_by_address(&[0x006d_cea0, 0x006d_e250])
     .run()
     .assert_same();
 }

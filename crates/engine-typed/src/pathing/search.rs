@@ -11,7 +11,7 @@ use crate::native::{float_precision, Real};
 use crate::{dispatch, lockfree};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::x87::{fistp_chop64, x87_quiet, x87_quiet_bits};
+use engine_core::x87::{fistp_chop64, x87_quiet, x87_quiet_bits, x87_step};
 use engine_core::{args, typed_call, Engine};
 
 /// Assign a path token and retain its reference-counted base at +0x14.
@@ -286,8 +286,9 @@ pub fn is_goal(e: &mut Engine, this: Ptr<AStarSearch>, node: Ptr) -> bool {
                     0x0059_5c80,
                     super::point::length_xy_squared(e, difference)
                 );
-                // One operation on two floats: plain `f32`.
-                let zz = e.get(difference, NiPoint3::z) * e.get(difference, NiPoint3::z);
+                let zz = (x87_step(f64::from(e.get(difference, NiPoint3::z)))
+                    * f64::from(e.get(difference, NiPoint3::z)))
+                .single();
                 let t = f64::from(typed_call!(
                     crate::ai::FAMILY,
                     0x009b_0bd0,

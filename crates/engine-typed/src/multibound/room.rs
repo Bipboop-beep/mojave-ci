@@ -41,7 +41,6 @@ const CULLER_FRUSTUM: u32 = 0xc0;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 /// Members' callees.
-const OCCLUDER_LIST_REMOVE_ALL: u32 = 0x004e_d900;
 const OCCLUDER_NODE_ALLOCATE: u32 = 0x0043_a010;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_FREE_SIZED: u32 = 0x00aa_4150;
@@ -99,9 +98,13 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
         0x00b7_1300,
         crate::draw::own::remove_all(e, crate::word_as(base.wrapping_add(PORTAL_LIST)))
     );
-    e.call(
-        OCCLUDER_LIST_REMOVE_ALL,
-        &args![base.wrapping_add(OCCLUDER_LIST)],
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(base.wrapping_add(OCCLUDER_LIST))
+        )
     );
     typed_call!(
         scene_node::FAMILY,
@@ -136,9 +139,13 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
             Ptr::new(base.wrapping_add(JOINED_MULTI_BOUND_LIST))
         )
     );
-    e.call(
-        OCCLUDER_LIST_REMOVE_ALL,
-        &args![base.wrapping_add(OCCLUDER_LIST)],
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(base.wrapping_add(OCCLUDER_LIST))
+        )
     );
     typed_call!(
         crate::draw::FAMILY,

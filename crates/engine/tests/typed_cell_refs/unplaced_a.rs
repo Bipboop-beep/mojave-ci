@@ -368,7 +368,7 @@ fn ua_init_loaded() {
         extra_data::save_game::init_loaded(u32, u32, u32, u32, u32)
     ))
     .extra_data_case()
-    .family(&engine_typed::save::SAVE)
+    .family_with_doubles(&engine_typed::save::SAVE)
     .family(&engine_typed::interface::INTERFACE)
     .goes_by_address(&[0x0067_77b0])
     .goes_by_address(&[0x0063_f7b0])

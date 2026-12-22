@@ -22,7 +22,6 @@ const LOCATION_RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
 const NAV_HOLDER_CONSTRUCT: u32 = 0x0042_fb00;
 const NAV_HOLDER_RELEASE: u32 = 0x0042_fa40;
 const MAX_COST_SEARCH_FIND_POINT: u32 = 0x006a_b670;
-const LOCATION_SET_POSITION: u32 = 0x006d_d460;
 const MEMORY_ALLOCATE: u32 = 0x0040_1000;
 const LOS_GRID_MAP_FILL_LOS_MAP: u32 = 0x006e_07a0;
 const LOS_GRID_MAP_MERGE_LOS_MAP: u32 = 0x006e_0920;
@@ -58,9 +57,6 @@ const TANGENT_PROBE_DISTANCE: u32 = 0x0103_2adc;
 const TANGENT_PULL_BACK: u32 = 0x0101_8204;
 const TANGENT_MINIMUM_DOT: u32 = 0x0106_cbc8;
 const TANGENT_MINIMUM_LENGTH: u32 = 0x0102_40c0;
-const LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION: u32 = 0x006d_d0d0;
-const LOCATION_CONSTRUCT_FROM_POSITION_AND_CELL: u32 = 0x006d_ce60;
-const LOCATION_CONSTRUCT_FROM_POSITION_AND_WORLDSPACE: u32 = 0x006d_cea0;
 const COVER_REQUEST_CONSTRUCT: u32 = 0x006e_4080;
 const PROFILE_INTERIOR_HALF_WIDTH: u32 = 0x0101_3d84;
 const PROFILE_POINT_SEARCH_RADIUS: u32 = 0x0101_3970;
@@ -97,7 +93,7 @@ const CROSSED_TRIANGLE_SCRAP_ARRAY_VTABLE: u32 = 0x0106_cc78;
 const TRI_HANDLE_ARRAY_VTABLE: u32 = 0x0106_cca0;
 
 /// Copies `count` words from `source` to `destination`.
-fn copy_words(e: &mut Engine, destination: u32, source: u32, count: u32) {
+pub(crate) fn copy_words(e: &mut Engine, destination: u32, source: u32, count: u32) {
     for i in 0..count {
         let word = e.mem.u32(source + 4 * i);
         e.mem.set_u32(destination + 4 * i, word);
@@ -251,7 +247,11 @@ pub fn find_closest_reachable_location(
             0x006d_cc40,
             super::location::copy(e, p(moved).cast(), from.cast())
         );
-        e.call(LOCATION_SET_POSITION, &args![moved, found]);
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_d460,
+            super::location::set_location(e, crate::word_as(moved), crate::word_as(found))
+        );
         let _: Ptr<PathingLocation> = typed_call!(
             FAMILY,
             0x006d_cc40,
@@ -2438,9 +2438,15 @@ pub fn build_first_tangent(
         )
         .addr();
         let first_start = f.wrapping_sub(0x25c);
-        e.call(
-            LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION,
-            &args![first_start, start_side, from_copy],
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_d0d0,
+            super::location::new_from_location(
+                e,
+                crate::word_as(first_start),
+                crate::word_as(start_side),
+                crate::word_as(from_copy)
+            )
         );
         locations.push(first_start);
         let end_side = typed_call!(
@@ -2455,9 +2461,15 @@ pub fn build_first_tangent(
         )
         .addr();
         let first_end = f.wrapping_sub(0xf4);
-        e.call(
-            LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION,
-            &args![first_end, end_side, from_copy],
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_d0d0,
+            super::location::new_from_location(
+                e,
+                crate::word_as(first_end),
+                crate::word_as(end_side),
+                crate::word_as(from_copy)
+            )
         );
         locations.push(first_end);
         if !e
@@ -2489,9 +2501,15 @@ pub fn build_first_tangent(
         )
         .addr();
         let second_start = f.wrapping_sub(0x1d8);
-        e.call(
-            LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION,
-            &args![second_start, start_side, from_copy],
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_d0d0,
+            super::location::new_from_location(
+                e,
+                crate::word_as(second_start),
+                crate::word_as(start_side),
+                crate::word_as(from_copy)
+            )
         );
         locations.push(second_start);
         let end_side = typed_call!(
@@ -2506,9 +2524,15 @@ pub fn build_first_tangent(
         )
         .addr();
         let second_end = f.wrapping_sub(0x20c);
-        e.call(
-            LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION,
-            &args![second_end, end_side, from_copy],
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_d0d0,
+            super::location::new_from_location(
+                e,
+                crate::word_as(second_end),
+                crate::word_as(end_side),
+                crate::word_as(from_copy)
+            )
         );
         locations.push(second_end);
         if !e
@@ -2631,9 +2655,15 @@ pub fn build_first_tangent(
         )
         .addr();
         let low_start = f.wrapping_sub(0x1b0);
-        e.call(
-            LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION,
-            &args![low_start, target_low, to_copy],
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_d0d0,
+            super::location::new_from_location(
+                e,
+                crate::word_as(low_start),
+                crate::word_as(target_low),
+                crate::word_as(to_copy)
+            )
         );
         locations.push(low_start);
         let end_low = typed_call!(
@@ -2648,9 +2678,15 @@ pub fn build_first_tangent(
         )
         .addr();
         let low_end = f.wrapping_sub(0x34);
-        e.call(
-            LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION,
-            &args![low_end, end_low, to_copy],
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_d0d0,
+            super::location::new_from_location(
+                e,
+                crate::word_as(low_end),
+                crate::word_as(end_low),
+                crate::word_as(to_copy)
+            )
         );
         locations.push(low_end);
         if !e
@@ -2674,9 +2710,15 @@ pub fn build_first_tangent(
         )
         .addr();
         let high_start = f.wrapping_sub(0x5c);
-        e.call(
-            LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION,
-            &args![high_start, target_high, to_copy],
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_d0d0,
+            super::location::new_from_location(
+                e,
+                crate::word_as(high_start),
+                crate::word_as(target_high),
+                crate::word_as(to_copy)
+            )
         );
         locations.push(high_start);
         let end_high = typed_call!(
@@ -2691,9 +2733,15 @@ pub fn build_first_tangent(
         )
         .addr();
         let high_end = f.wrapping_sub(0xcc);
-        e.call(
-            LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION,
-            &args![high_end, end_high, to_copy],
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_d0d0,
+            super::location::new_from_location(
+                e,
+                crate::word_as(high_end),
+                crate::word_as(end_high),
+                crate::word_as(to_copy)
+            )
         );
         locations.push(high_end);
         if !e
@@ -2866,9 +2914,15 @@ pub fn first_tangent_back(
         )
         .addr();
         let first_start = f.wrapping_sub(0x134);
-        e.call(
-            LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION,
-            &args![first_start, start_side, copy],
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_d0d0,
+            super::location::new_from_location(
+                e,
+                crate::word_as(first_start),
+                crate::word_as(start_side),
+                crate::word_as(copy)
+            )
         );
         locations.push(first_start);
         let end_side = typed_call!(
@@ -2883,9 +2937,15 @@ pub fn first_tangent_back(
         )
         .addr();
         let first_end = f.wrapping_sub(0x40);
-        e.call(
-            LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION,
-            &args![first_end, end_side, copy],
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_d0d0,
+            super::location::new_from_location(
+                e,
+                crate::word_as(first_end),
+                crate::word_as(end_side),
+                crate::word_as(copy)
+            )
         );
         locations.push(first_end);
         if !e
@@ -2916,9 +2976,15 @@ pub fn first_tangent_back(
         )
         .addr();
         let second_start = f.wrapping_sub(0xb0);
-        e.call(
-            LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION,
-            &args![second_start, start_side, copy],
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_d0d0,
+            super::location::new_from_location(
+                e,
+                crate::word_as(second_start),
+                crate::word_as(start_side),
+                crate::word_as(copy)
+            )
         );
         locations.push(second_start);
         let end_side = typed_call!(
@@ -2933,9 +2999,15 @@ pub fn first_tangent_back(
         )
         .addr();
         let second_end = f.wrapping_sub(0xe4);
-        e.call(
-            LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION,
-            &args![second_end, end_side, copy],
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_d0d0,
+            super::location::new_from_location(
+                e,
+                crate::word_as(second_end),
+                crate::word_as(end_side),
+                crate::word_as(copy)
+            )
         );
         locations.push(second_end);
         if !e
@@ -2998,9 +3070,15 @@ pub fn profile_pathing(e: &mut Engine, cell: Ptr, position: Ptr, mode: u32, coun
             max_y = (min_y as f64 + width) as f32;
         }
         let location = f.wrapping_sub(0x70);
-        e.call(
-            LOCATION_CONSTRUCT_FROM_POSITION_AND_CELL,
-            &args![location, position, cell],
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_ce60,
+            super::location::new_at_cell(
+                e,
+                crate::word_as(location),
+                crate::word_as(position),
+                crate::word_as(cell)
+            )
         );
         if !e
             .call(LOCATION_RESOLVE_NAVMESH_INFO, &args![location, 0u32])
@@ -3207,9 +3285,15 @@ pub fn profile_pathing(e: &mut Engine, cell: Ptr, position: Ptr, mode: u32, coun
                         super::navmesh::entry_12(e, p(points).cast(), index)
                     );
                     let target = f.wrapping_sub(0x1d4);
-                    e.call(
-                        LOCATION_CONSTRUCT_FROM_POSITION_AND_WORLDSPACE,
-                        &args![target, element, worldspace],
+                    engine_core::typed_call!(
+                        FAMILY,
+                        0x006d_cea0,
+                        super::location::new_at_world_space(
+                            e,
+                            crate::word_as(target),
+                            crate::word_as(element),
+                            crate::word_as(worldspace)
+                        )
                     );
                     let request = f.wrapping_sub(0x2cc);
                     e.call(REQUEST_CONSTRUCT, &args![request]);

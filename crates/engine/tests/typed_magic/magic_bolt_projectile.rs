@@ -1153,7 +1153,7 @@ fn controller_setup_runs_the_steps_in_the_bolt_order() {
         .goes_by_address(&[0x00c6_a350])
         .goes_by_address(&[0x0054_71e0])
         .goes_by_address(&[0x00a6_d2d0])
-        .goes_by_address(&[0x0056_20e0])
+        .goes_by_address(&[0x0056_20e0, 0x0070_c440])
         .run()
         .assert_same();
 }
@@ -1407,6 +1407,7 @@ fn collide_finds_targets_with_the_remaining_strength() {
         vec![this, 0, 0, 0, 0, 0x8800, u32::from(flag)]
     })
     .goes_by_address(&[0x00a6_d2d0])
+    .goes_by_address(&[0x0070_c440])
     .run()
     .assert_same();
 }

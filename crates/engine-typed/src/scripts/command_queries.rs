@@ -227,7 +227,6 @@ const SKY_OVERRIDE_WEATHER: u32 = 0x1c;
 const SPRINTF_S: u32 = 0x0040_6d00;
 const START_VECTOR: u32 = 0x011f_426c;
 const STRICMP: u32 = 0x0040_4dc0;
-const STRING_COLLECTOR_CLEAR: u32 = 0x005e_03d0;
 const TES_GET_GRID_CELL_SLOT: u32 = 0x0045_7050;
 const TEXTURE_CLASS: u32 = 0x011f_444c;
 const TEXTURE_SLOTS: u32 = 0x800;
@@ -1105,7 +1104,11 @@ fn print_collected_strings(e: &mut Engine, collector: u32) {
         console_print(e, &args![text]);
         index += 1;
     }
-    e.call(STRING_COLLECTOR_CLEAR, &args![collector]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_03d0,
+        crate::scripts::reputation_commands::clear_pointer_array(e, crate::word_as(collector))
+    );
 }
 
 fn print_line(e: &mut Engine, string: u32) {

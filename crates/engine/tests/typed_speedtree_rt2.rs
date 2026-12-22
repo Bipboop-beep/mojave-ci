@@ -1506,6 +1506,7 @@ fn delete_frond_geometry() {
         }
         vec![tree]
     })
+    .goes_by_address(&[0x0065_7f60])
     .run()
     .assert_same();
 }

@@ -6,8 +6,12 @@
 //! the calls the producers make (the unpacker, the queue's slot +4, the addref the producers call
 //! on their object, the failure path) and the arrays' vtables and allocator helpers.
 
+#[path = "support/answers.rs"]
+mod answers;
 #[path = "typed_task_queue/parallel.rs"]
 mod parallel;
+#[path = "typed_task_queue/unpacked_tasks.rs"]
+mod unpacked_tasks;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -269,7 +273,6 @@ fn task_queue_if_active() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0087_b990])
     .inputs(&[Input::Of(&[0, 1, 1]), Input::Of(&[0, 0, 1])])
     .setup(|e, c| {
         world(e);

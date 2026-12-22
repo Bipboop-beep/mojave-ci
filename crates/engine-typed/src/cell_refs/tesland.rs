@@ -138,7 +138,6 @@ const ADDITIONAL_GEOMETRY_DATA_VTABLE: u32 = 0x0102_e274;
 const PACKED_ADDITIONAL_GEOMETRY_DATA_VTABLE: u32 = 0x0102_e1dc;
 const ADDITIONAL_GEOMETRY_DATA_RTTI: u32 = 0x011f_4a30;
 const PACKED_ADDITIONAL_GEOMETRY_DATA_RTTI: u32 = 0x011f_4aac;
-const MEMBER_CONSTRUCT_AGAIN: u32 = 0x005e_03d0;
 
 const HAVOK_BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
 const HAVOK_REFERENCED_OBJECT_VTABLE: u32 = 0x0102_e378;
@@ -3198,7 +3197,14 @@ pub fn ni_additional_geometry_data_ni_additional_geometry_data(
     e.mem.set_u16(this.wrapping_add(0xc), value);
     e.mem.set_u32(this.wrapping_add(0x10), 0);
     e.mem.set_u32(this.wrapping_add(0x14), 0);
-    e.call(MEMBER_CONSTRUCT_AGAIN, &args![this.wrapping_add(0x1c)]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_03d0,
+        crate::scripts::reputation_commands::clear_pointer_array(
+            e,
+            crate::word_as(this.wrapping_add(0x1c))
+        )
+    );
     e.mem.set_u32(this.wrapping_add(0x18), 0);
     this
 }

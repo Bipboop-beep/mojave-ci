@@ -395,6 +395,7 @@ fn byte_vector_insert_n_matches() {
             }
         }
     })
+    .goes_by_address(&[CHAR_ALLOCATE])
     .run()
     .assert_same();
 }
@@ -569,6 +570,7 @@ fn append_byte_keeps_spare_bytes_and_grows_a_full_vector() {
         vec![vector, value]
     })
     .expect_stops(|case| case.word(0) >= 5)
+    .goes_by_address(&[CHAR_ALLOCATE])
     .run()
     .assert_same();
 }

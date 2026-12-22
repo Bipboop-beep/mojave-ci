@@ -34,6 +34,7 @@ pub mod skytexturemanager;
 pub mod stars;
 pub mod state;
 pub mod sun;
+pub mod sun_update;
 pub mod transition;
 pub mod unplaced_a_006;
 pub mod unplaced_a_009;
@@ -71,6 +72,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(unplaced_a_009::funcs());
     all.extend(state::funcs());
     all.extend(weather_fields::funcs());
+    all.extend(sun_update::funcs());
     all
 }
 

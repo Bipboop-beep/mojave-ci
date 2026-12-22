@@ -71,7 +71,6 @@ const OVERRIDE_SWITCH: u32 = 0x004f_15a0;
 const OVERRIDE_REPORT: u32 = 0x005b_5e40;
 const OVERRIDE_SET_BODY_PART_ENABLED: u32 = 0x005e_4810;
 const OVERRIDE_TOPIC_GET_OWNER: u32 = 0x0061_a310;
-const UNTYPED_FILTER_GET: u32 = 0x0070_c440;
 
 fn vats_setting_bits(e: &mut Engine, setting: u32) -> u32 {
     let slot = typed_call!(
@@ -1343,7 +1342,7 @@ pub fn beam_projectile_finish_load_game(e: &mut Engine, this: Ptr, first: u32, s
                 let node = e.vcall(at, 0x1d0, &[]).u32();
                 projectile_node_filter(e, node, ebp - 0x98)
             };
-            e.call(UNTYPED_FILTER_GET, &args![controller, ebp - 0x10]);
+            engine_core::typed_call!(crate::main_unit::FAMILY, 0x0070_c440, crate::main_unit::activate_pick::fn_0070c440(e, crate::word_as(controller), crate::word_as(ebp - 0x10)));
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_39f0,
@@ -1546,7 +1545,7 @@ pub fn beam_projectile_finish_load_game(e: &mut Engine, this: Ptr, first: u32, s
                         0x0093_06d0,
                         crate::ai::mobile_object::char_controller(e, this)
                     );
-                    e.call(UNTYPED_FILTER_GET, &args![controller, ebp - 0x7c]);
+                    engine_core::typed_call!(crate::main_unit::FAMILY, 0x0070_c440, crate::main_unit::activate_pick::fn_0070c440(e, crate::word_as(controller), crate::word_as(ebp - 0x7c)));
                     typed_call!(
                         crate::magic::FAMILY,
                         0x0081_0f90,

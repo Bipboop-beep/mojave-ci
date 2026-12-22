@@ -2468,6 +2468,7 @@ fn af_00643ff0_follow_radius_fudge() {
         0x0082_56d0,
         0x0044_ddc0,
     ])
+    .goes_by_address(&[0x006c_8980])
     .run()
     .assert_same();
 }
@@ -3325,6 +3326,7 @@ fn cm_0058ba40_destroy_root_path_array_forms() {
         e.mem.set_u32(data + 4, second);
         vec![this]
     })
+    .goes_by_address(&[0x005e_03d0])
     .run()
     .assert_same();
 }

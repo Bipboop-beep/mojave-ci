@@ -2132,6 +2132,7 @@ fn global_data_0084c5a0() {
             vec![0x6000]
         })
         .goes_by_address(&[0x0054_ca90])
+        .goes_by_address(&[0x0086_8d70])
         .run()
         .assert_same();
 }

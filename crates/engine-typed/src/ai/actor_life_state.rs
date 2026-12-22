@@ -958,7 +958,17 @@ fn path_to_spot(e: &mut Engine, base: u32, leader: u32, travelled: u32) {
         0x006e_2b50,
         pathing::requests::set_cant_open_doors(e, Ptr::new(request), 1u8)
     );
-    let made = e.call(0x006d_ce10, &args![location, target, leader]).u32();
+    let made = engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_ce10,
+        crate::pathing::location::new_at_reference(
+            e,
+            crate::word_as(location),
+            crate::word_as(target),
+            crate::word_as(leader)
+        )
+    )
+    .addr();
     typed_call!(
         pathing::FAMILY,
         0x006d_1bc0,

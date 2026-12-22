@@ -66,6 +66,7 @@ use engine_core::{entry, AbiFn};
 
 pub mod animation;
 pub mod apply;
+pub mod byte_vector;
 pub mod colours;
 pub mod controls;
 pub mod coords;
@@ -172,5 +173,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(unplaced_a_008::funcs());
     all.extend(unplaced_a_009::funcs());
     all.extend(vectors::funcs());
+    all.extend(byte_vector::funcs());
     all
 }

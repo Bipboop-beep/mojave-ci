@@ -65,7 +65,6 @@ const SIXTY: u32 = 0x0101_2638;
 const ZERO: u32 = 0x0101_2060;
 const EIGHT: u32 = 0x0102_40b0;
 const LOWEST_FLOAT: u32 = 0x0101_5f5c;
-const CONTROLLER_FILTER: u32 = 0x0070_c440;
 /// `00626cb0` (`RET 4`): sets the collision filter word on the controller's object.
 /// The point helpers `00439ef0` (`RET 8`: a difference into an out point) and `00457990`
 /// (the length, `ST0`).
@@ -815,7 +814,15 @@ pub fn fn_0080feb0(e: &mut Engine, this: Ptr) {
     });
     if changed {
         let layer = e.with_stack(4, |e, filter| {
-            e.call(CONTROLLER_FILTER, &args![controller, filter]);
+            engine_core::typed_call!(
+                crate::main_unit::FAMILY,
+                0x0070_c440,
+                crate::main_unit::activate_pick::fn_0070c440(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(filter)
+                )
+            );
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_3a20,
@@ -1471,7 +1478,15 @@ pub fn fn_00810aa0(
                 0x0093_06d0,
                 crate::ai::mobile_object::char_controller(e, crate::word_as(this))
             );
-            e.call(CONTROLLER_FILTER, &args![controller, filter]);
+            engine_core::typed_call!(
+                crate::main_unit::FAMILY,
+                0x0070_c440,
+                crate::main_unit::activate_pick::fn_0070c440(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(filter)
+                )
+            );
             typed_call!(FAMILY, 0x0081_0f90, fn_00810f90(e, filter, 1));
             let word = e.mem.u32(filter.addr());
             let controller = engine_core::abi::RetVal::into_ret(typed_call!(
@@ -2050,7 +2065,15 @@ pub fn magic_ball_projectile_finish_init_load_game(
             node_layer(e, own_node)
         };
         e.with_stack(4, |e, filter| {
-            e.call(CONTROLLER_FILTER, &args![controller, filter]);
+            engine_core::typed_call!(
+                crate::main_unit::FAMILY,
+                0x0070_c440,
+                crate::main_unit::activate_pick::fn_0070c440(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(filter)
+                )
+            );
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_39f0,

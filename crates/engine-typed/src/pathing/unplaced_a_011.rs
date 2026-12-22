@@ -31,7 +31,6 @@ const LEFT_EDGES: u32 = 0x68;
 const RIGHT_EDGES: u32 = 0x7c;
 const PATH_EDGES: u32 = 0x90;
 const STRAIGHTENED_PATH: u32 = 0xa4;
-const LOCATION_FROM_POINT_AND_LOCATION: u32 = 0x006d_d0d0;
 const SCRAP_ALLOCATE: u32 = 0x00aa_54a0;
 
 /// Function-pointer callbacks passed as addresses.
@@ -2902,9 +2901,17 @@ pub fn apply_obstacle_avoidance(e: &mut Engine, this: Ptr) {
                         0x0069_1750,
                         navmesh::element_28(e, crate::word_as(path), seg)
                     );
-                    let made = e
-                        .call(LOCATION_FROM_POINT_AND_LOCATION, &args![slot, pt, loc])
-                        .u32();
+                    let made = engine_core::typed_call!(
+                        FAMILY,
+                        0x006d_d0d0,
+                        super::location::new_from_location(
+                            e,
+                            crate::word_as(slot),
+                            crate::word_as(pt),
+                            crate::word_as(loc)
+                        )
+                    )
+                    .addr();
                     typed_call!(
                         FAMILY,
                         0x006f_28a0,

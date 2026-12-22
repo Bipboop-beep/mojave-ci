@@ -659,6 +659,7 @@ fn actor_p2_update_scenarios() {
             0x0070_f490,
             0x008d_5cb0,
             0x0095_2290,
+            0x00c6_d4d0,
         ])
         .run()
         .assert_same();

@@ -1447,6 +1447,31 @@ impl Default for ScriptTables {
 #[derive(Default)]
 pub struct PartLockBeforeFaceGen;
 
+/// The way the sun light goes when it is turned to the sky's discs: from the sky, the sun root's
+/// local place (three `float`s' bits) and the disc's brightness (a `float`'s bits); `None` keeps
+/// the exe's vector.
+pub type SunLightTurn = fn(&Engine, u32, &[u32; 3], u32) -> Option<[f32; 3]>;
+
+/// Port-added, not in the original: the seam both versions of `Sun::Update` (`00641830`) ask for
+/// the light's way. The host fills this lock-free slot before starting game threads
+/// (`engine::sky_sun::want_light_from_sky`); empty, the light is the exe's.
+#[derive(Default)]
+pub struct SunLightSeam {
+    turn: std::sync::OnceLock<SunLightTurn>,
+}
+
+impl SunLightSeam {
+    /// Fills the slot; a second call keeps the first function.
+    pub fn set(&self, turn: SunLightTurn) {
+        let _ = self.turn.set(turn);
+    }
+
+    /// The function the host set.
+    pub fn get(&self) -> Option<SunLightTurn> {
+        self.turn.get().copied()
+    }
+}
+
 /// The pad sticks' dead zones as FalloutNV.exe's code reads them.
 ///
 /// JIP LN NVSE's `SetDeadZoneLS` and `SetDeadZoneRS` (`functions_ln/ln_fn_gamepad.h` (JIP LN

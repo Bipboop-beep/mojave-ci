@@ -3016,6 +3016,7 @@ pub fn bgssaveloadgame_add_changed_form_id(
             );
         }
     });
+    let map = e.get(this, BGSSaveLoadGame::pChangedFormIDMap);
     e.call(MAP_SET_AT, &args![map, old_id, new_id]);
 }
 

@@ -12514,7 +12514,7 @@ fn actor_wander_one_hour() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x0050_7610])
-    .goes_by_address(&[0x0055_d520])
+    .goes_by_address(&[0x0055_d520, 0x006d_ce60])
     .run()
     .assert_same();
 }
@@ -12870,6 +12870,8 @@ fn actor_should_wait_for_escort_target() {
         9 => prepare_test_high_process_should_wait_for_escort_target_queue_answers(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x006d_cd70])
+    .goes_by_address(&[0x006e_b9d0])
     .run()
     .assert_same();
 }
@@ -13224,6 +13226,7 @@ fn actor_process_observe_combat() {
         0x009f_8570,
         0x009f_8660,
     ])
+    .goes_by_address(&[0x006d_ce10])
     .run()
     .assert_same();
 }
@@ -13432,6 +13435,7 @@ fn actor_process_ambush_wait() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x0050_76c0])
+    .goes_by_address(&[0x006d_cea0])
     .run()
     .assert_same();
 }

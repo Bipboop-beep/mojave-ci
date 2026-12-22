@@ -256,7 +256,14 @@ pub fn free_shader_data(e: &mut Engine, _this: u32, data: u32) -> u32 {
 
 // Typed from 00c3a180
 pub fn clear_scripts(e: &mut Engine, this: Ptr) {
-    e.call(0x004e_d900, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(this)
+        )
+    );
 }
 
 // Typed from 00c3a1d0

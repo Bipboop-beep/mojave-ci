@@ -1598,6 +1598,7 @@ fn ni_additional_geometry_data_ni_additional_geometry_data_constructs() {
         vec![e.mem.alloc(0x40), case.word(0)]
     })
     .goes_by_address(&[0x00a5_d3a0])
+    .goes_by_address(&[0x005e_03d0])
     .run()
     .assert_same();
 }

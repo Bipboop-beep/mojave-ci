@@ -174,8 +174,6 @@ const MESH_ENABLED_CALL: u32 = 0x0069_aa20;
 const MESH_FIX_PORTALS: u32 = 0x0069_53b0;
 /// `NavMeshGrid::Load` (engine map): `(buffer, size, file)`.
 const GRID_LOAD: u32 = 0x0069_da40;
-/// Copies one `NavMeshGrid` into another.
-const GRID_COPY: u32 = 0x0069_dd50;
 /// `EdgeExtraInfo` loader before version 9: `(info, file, data)`.
 const EDGE_INFO_LOAD_OLD: u32 = 0x0069_d240;
 /// Called with `(info, mesh)` after a mesh found its `NavMeshInfo`.
@@ -1444,7 +1442,15 @@ pub fn copy_into_other(e: &mut Engine, this: Ptr<NavMesh>, target: Ptr) {
         ],
     );
     let target_mesh = other(e);
-    e.call(GRID_COPY, &args![mesh + MESH_GRID, target_mesh + MESH_GRID]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x0069_dd50,
+        crate::pathing::navmesh_grid_copy::fn_0069dd50(
+            e,
+            crate::word_as(mesh + MESH_GRID),
+            crate::word_as(target_mesh + MESH_GRID)
+        )
+    );
     let target_mesh = other(e);
     e.call(
         COPY_OBSTACLES,

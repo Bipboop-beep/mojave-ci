@@ -756,7 +756,7 @@ fn sun_update_body(e: &mut Engine, base: u32, sky: u32, time: f32) {
     let set_begin = e.call(SKY_SUNSET_BEGIN, &args![sky]).f64();
     let set_middle = x87_store32(x87_div(x87_add(set_begin, set_end), two));
     let transition = setting_value(e, TRANSITION_SETTING);
-    let half = x87_store32(x87_mul(x87_m32(transition), e.global::<f64>(HALF)));
+    let half = x87_store32(x87_mul(x87_load32(transition), e.global::<f64>(HALF)));
     let m = x87_m32;
     let rise_low = x87_store32(x87_sub(m(rise_middle), m(half)));
     let rise_high = x87_store32(x87_add(m(rise_middle), m(half)));
@@ -830,7 +830,7 @@ fn sun_update_body(e: &mut Engine, base: u32, sky: u32, time: f32) {
         ));
         let factor = x87_sub(1.0, x87_mul(m(fraction), two));
         let scale = setting_value(e, HEIGHT_SETTING);
-        height = x87_store32(x87_mul(m(scale), factor));
+        height = x87_store32(x87_mul(x87_load32(scale), factor));
     } else if m(set_high) <= h {
         // FCOMPP of set_high against the hour, TEST AH,0x41, JP: below or equal, ordered.
         let numerator = x87_sub(h, m(set_high));
@@ -838,7 +838,7 @@ fn sun_update_body(e: &mut Engine, base: u32, sky: u32, time: f32) {
         let fraction = x87_store32(x87_div(numerator, denominator));
         let factor = x87_sub(x87_mul(m(fraction), two), one);
         let scale = setting_value(e, HEIGHT_SETTING);
-        height = x87_store32(x87_mul(m(scale), factor));
+        height = x87_store32(x87_mul(x87_load32(scale), factor));
     } else if m(rise_low) >= h {
         // FCOMPP of rise_low against the hour, TEST AH,1, JNZ: skipped when below or
         // unordered.
@@ -847,7 +847,7 @@ fn sun_update_body(e: &mut Engine, base: u32, sky: u32, time: f32) {
         let fraction = x87_store32(x87_div(numerator, denominator));
         let factor = x87_sub(x87_mul(m(fraction), two), one);
         let scale = setting_value(e, HEIGHT_SETTING);
-        height = x87_store32(x87_mul(m(scale), factor));
+        height = x87_store32(x87_mul(x87_load32(scale), factor));
     }
     direction[0] = x87_quiet_bits(height);
     direction[1] = x87_store32(e.call(SETTING_FLOAT_IN_ST0, &args![DISTANCE_SETTING]).f64());
@@ -933,7 +933,7 @@ fn update_glare(e: &mut Engine, base: u32, time: f32, direction: [u32; 3]) {
             e.mem.set_u32(ray + 4 * word, direction[word as usize]);
         }
         let scale = setting_value(e, GLARE_STEP_SETTING);
-        let step = x87_store32(x87_mul(m(scale), m(time.to_bits())));
+        let step = x87_store32(x87_mul(x87_load32(scale), m(time.to_bits())));
         e.mem.set_u32(ray + 0xc, step);
         e.call(POINT_UNITIZE, &args![ray]);
         step
@@ -963,7 +963,7 @@ fn update_glare(e: &mut Engine, base: u32, time: f32, direction: [u32; 3]) {
     };
     if goes_down {
         let scale = e.mem.u32(base + 0x20);
-        let lowered = x87_sub(m(scale), m(step));
+        let lowered = x87_sub(x87_load32(scale), m(step));
         let limit = setting_value(e, GLARE_LIMIT_SETTING);
         if m(limit) > lowered {
             let glare = pointer_get(e, base + 0xc);
@@ -973,7 +973,7 @@ fn update_glare(e: &mut Engine, base: u32, time: f32, direction: [u32; 3]) {
             let glare = pointer_get(e, base + 0xc);
             e.call(SET_HIDDEN, &args![glare, 0u32]);
             let scale = e.mem.u32(base + 0x20);
-            let lowered = x87_store32(x87_sub(m(scale), m(step)));
+            let lowered = x87_store32(x87_sub(x87_load32(scale), m(step)));
             e.mem.set_u32(base + 0x20, lowered);
             let scale = copied_float(e, base + 0x20);
             let glare = pointer_get(e, base + 0xc);
@@ -981,7 +981,7 @@ fn update_glare(e: &mut Engine, base: u32, time: f32, direction: [u32; 3]) {
         }
     } else {
         let scale = e.mem.u32(base + 0x20);
-        let raised = x87_add(m(scale), m(step));
+        let raised = x87_add(x87_load32(scale), m(step));
         // FCOMPP of the occlusion against scale + step, TEST AH,0x41, JNP: not above.
         let reaches = m(occlusion) <= raised;
         let takes_occlusion = reaches || {
@@ -993,7 +993,7 @@ fn update_glare(e: &mut Engine, base: u32, time: f32, direction: [u32; 3]) {
             e.mem.set_u32(base + 0x20, x87_quiet_bits(occlusion));
         } else {
             let scale = e.mem.u32(base + 0x20);
-            let raised = x87_store32(x87_add(m(scale), m(step)));
+            let raised = x87_store32(x87_add(x87_load32(scale), m(step)));
             e.mem.set_u32(base + 0x20, raised);
         }
         let glare = pointer_get(e, base + 0xc);
@@ -1073,6 +1073,9 @@ impl LightFromSky {
 pub fn want_light_from_sky(e: &mut Engine, drawing: fn() -> bool) {
     // A second call keeps the first answer (the host calls this once, before the threads start).
     let _ = e.ext_free::<LightFromSky>().drawing.set(drawing);
+    // The native `Update` cannot see this unit: it reaches the same function through its slot.
+    e.ext_free::<engine_core::extend::SunLightSeam>()
+        .set(light_from_sky);
 }
 
 /// `Sky::pMasser` (`+0x30`, Xbox PDB), the moon the game shows.

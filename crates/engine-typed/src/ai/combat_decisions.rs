@@ -495,9 +495,26 @@ fn check_cover_candidate(
         )
     );
     let location = local(0x20c);
-    e.call(0x006d_d0d0, &args![location, point, candidate]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_d0d0,
+        crate::pathing::location::new_from_location(
+            e,
+            crate::word_as(location),
+            crate::word_as(point),
+            crate::word_as(candidate)
+        )
+    );
     let step = x87_store32(engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_2c20, crate::pathing::pathfind_accessors::min_distance(e, crate::word_as(check.request)); registers check.request).f64());
-    if !e.call(0x006d_ed70, &args![location, step]).bool() {
+    if !engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_ed70,
+        crate::pathing::location::is_valid_location(
+            e,
+            crate::word_as(location),
+            crate::word_as(step)
+        )
+    ) {
         e.mem.set_u8(verdict, cover_verdict::INVALID);
         engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -776,9 +793,15 @@ fn check_cover_candidate(
             crate::pathing::max_cost::scrap_node_array_ctor(e, crate::word_as(preferred_steps))
         );
         let preferred_location = local(0x274);
-        e.call(
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
             0x006d_d0d0,
-            &args![preferred_location, local(0x44), check.start],
+            crate::pathing::location::new_from_location(
+                e,
+                crate::word_as(preferred_location),
+                crate::word_as(local(0x44)),
+                crate::word_as(check.start)
+            )
         );
         if engine_core::typed_call!(
             crate::pathing::FAMILY,
@@ -4738,10 +4761,10 @@ pub fn find_available_cover(
         engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_4a50, crate::pathing::covered_move::covered_move_new(e, crate::word_as(request)));
         {let parameters=args![this, request]; e.inline_helper().call(0x0099_d310,&parameters);};
         let start = local(0x15c);
-        e.call(0x006d_cd70, &args![start, state_attacker]);
+        engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_cd70, crate::pathing::location::new_from_reference(e, crate::word_as(start), crate::word_as(state_attacker)));
         engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_3ac0, crate::pathing::pathfind_array_entries::set_origin(e, crate::word_as(request), crate::word_as(start)));
         let goal = local(0x18c);
-        e.call(0x006d_ce10, &args![goal, point, state_attacker]);
+        engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_ce10, crate::pathing::location::new_at_reference(e, crate::word_as(goal), crate::word_as(point), crate::word_as(state_attacker)));
         engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_1bc0, crate::pathing::pathfind_accessors::set_embedded_location(e, crate::word_as(request), crate::word_as(goal)));
         engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_30e0, crate::pathing::pathfind_cover::set_cover_search_info(e, crate::word_as(request), crate::word_as(search_info)));
         engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_3100, crate::pathing::pathfind_cover::set_cover_location(e, crate::word_as(request), crate::word_as(cover)));
@@ -4833,7 +4856,7 @@ pub fn choose_cover_candidate(
         }.u32();
         engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9e90, crate::pathing::point::add(e, crate::word_as(from), crate::word_as(centre), crate::word_as(scaled)));
         let centre_location = local(0x84);
-        e.call(0x006d_d0d0, &args![centre_location, centre, start]);
+        engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_d0d0, crate::pathing::location::new_from_location(e, crate::word_as(centre_location), crate::word_as(centre), crate::word_as(start)));
         let goal_point = local(0x44);
         engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(goal), crate::word_as(goal_point)); registers goal, goal_point);
         let mut preferred = 0u8;

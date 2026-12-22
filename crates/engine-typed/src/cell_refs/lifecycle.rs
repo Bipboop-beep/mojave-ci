@@ -830,7 +830,14 @@ pub fn bgsdecalmanager_construct(e: &mut Engine, this: Ptr, argument: u32) -> Pt
 
 // Typed from 004a47b0
 pub fn bgsdecalmanager_destruct_2(e: &mut Engine, this: Ptr) {
-    e.call(0x004e_d900, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0048_3710,

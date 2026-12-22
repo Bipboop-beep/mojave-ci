@@ -24,9 +24,6 @@ use super::FAMILY;
 // run_00877fc0: the memory-level manager and the memory-freeing scope.
 // ---------------------------------------------------------------------------------------------
 
-/// `LeaveCriticalSection` on `ECX`.
-/// Frees a level (thiscall on the manager: a zero, the level, a pointer to a flag byte).
-const FREE_LEVEL: u32 = 0x0086_6a90;
 /// The base class destructor of a setting.
 /// The vtable installed while a setting is destroyed.
 const SETTING_VTABLE: u32 = 0x0108_39ac;
@@ -164,7 +161,17 @@ pub fn fn_00878080(e: &mut Engine, this: Ptr<MemoryLevelManager>, _unused_1: u32
                     crate::draw_f::memory::memory_manager(e)
                 )
                 .addr();
-                e.call(FREE_LEVEL, &args![manager, 0u32, level, flag.addr()]);
+                engine_core::typed_call!(
+                    crate::main_unit::FAMILY,
+                    0x0086_6a90,
+                    crate::main_unit::app_memory::fn_00866a90(
+                        e,
+                        crate::word_as(manager),
+                        crate::word_as(0u32),
+                        crate::word_as(level),
+                        crate::word_as(flag.addr())
+                    )
+                );
                 level += 1;
             }
         });

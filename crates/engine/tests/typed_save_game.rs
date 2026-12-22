@@ -6,6 +6,10 @@
 //! object, and real map objects (a vtable, a bucket array and item chains) where the code walks
 //! one.
 
+#[path = "support/answers.rs"]
+mod answers;
+#[path = "typed_save/form_id_changes.rs"]
+mod form_id_changes;
 #[path = "typed_save/pending.rs"]
 mod pending;
 

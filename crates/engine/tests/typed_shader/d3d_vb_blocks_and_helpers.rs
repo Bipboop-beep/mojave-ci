@@ -832,6 +832,7 @@ fn renderer_helpers_all_seventeen() {
         }
         vec![]
     })
+    .goes_by_address(&[0x004e_d900])
     .run()
     .assert_same();
 

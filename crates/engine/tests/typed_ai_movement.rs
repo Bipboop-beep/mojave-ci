@@ -675,6 +675,7 @@ fn movement_controller_word_and_process_vectors() {
         let output = e.mem.alloc(4);
         vec![w.actor, output]
     })
+    .goes_by_address(&[0x0070_c440])
     .run()
     .assert_same();
     Diff::new(entry!(

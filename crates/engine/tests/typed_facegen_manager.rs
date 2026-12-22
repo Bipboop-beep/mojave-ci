@@ -67,7 +67,7 @@ trait FaceGenCase {
 impl FaceGenCase for Diff {
     fn face_gen(self) -> Diff {
         self.goes_by_address(BATCH_NATIVES)
-            .family(&facegen::FACEGEN)
+            .family_with_doubles(&facegen::FACEGEN)
             .family_with_doubles(&engine_typed::animation::ANIMATION)
             .family_with_doubles(&engine_typed::scene::SCENE)
             .goes_by_address(MATRIX_VECTOR)
@@ -1216,6 +1216,7 @@ fn manager_construction() {
         other_units(e);
         vec![junk(e, 0xb8)]
     })
+    .goes_by_address(&[0x0065_7b50])
     .run()
     .assert_same();
     // The singleton made: none yet (constructed, or its block failing), or one already.

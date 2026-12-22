@@ -1028,7 +1028,7 @@ fn cleanup_expired_data_diff() {
     .family(&dispatch::DISPATCH)
     .family(&lockfree::LOCKFREE)
     .family(&engine_typed::pathing::PATHING)
-    .family(&engine_typed::save::SAVE)
+    .family_with_doubles(&engine_typed::save::SAVE)
     .family(&engine_typed::extra_data::EXTRA_DATA)
     .goes_by_address(&[0x0040_3d30, 0x0040_1000, 0x0040_1460, 0x0040_1030])
     .family(&engine_typed::interface::INTERFACE)

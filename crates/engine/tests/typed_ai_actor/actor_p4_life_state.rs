@@ -1044,7 +1044,7 @@ fn actor_p4_life_state_moves() {
     .allow_nan_payloads()
     .goes_by_address(&[0x005f_65d0, 0x0050_99c0])
     .goes_by_address(&[0x00c5_4550])
-    .goes_by_address(&[0x0056_8020, 0x0057_3800, 0x0057_5830])
+    .goes_by_address(&[0x0056_8020, 0x0057_3800, 0x0057_5830, 0x006d_ce10])
     .run()
     .assert_same();
     Diff::new(entry!(

@@ -21,8 +21,6 @@ const FLOAT_MAXIMUM: u32 = 0x0106_cb30;
 const COVER_LOCATION_ARRAY_CONSTRUCT: u32 = 0x006d_ae60;
 /// `PathingLocation`'s constructor.
 const LOCATION_CONSTRUCT: u32 = 0x006d_cbb0;
-/// `PathingLocation`'s constructor from a point, navmesh info and triangle.
-const LOCATION_CONSTRUCT_FROM_MESH_POINT: u32 = 0x006d_d010;
 /// `cdecl (block)`: frees a block from the allocator.
 const MEMORY_FREE: u32 = 0x0040_1030;
 
@@ -130,10 +128,7 @@ pub fn cover_location_new_at(
     info: u32,
     triangle: u16,
 ) -> Ptr<PathingCoverLocation> {
-    e.call(
-        LOCATION_CONSTRUCT_FROM_MESH_POINT,
-        &args![this, position, info, triangle],
-    );
+    engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(this), crate::word_as(position), crate::word_as(info), crate::word_as(triangle)); words this, position, info, triangle);
     e.mem.set_u32(this.addr(), PATHING_COVER_LOCATION_VTABLE);
     for offset in [0x28u32, 0x34, 0x40] {
         typed_call!(

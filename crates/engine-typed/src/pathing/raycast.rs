@@ -447,15 +447,7 @@ fn add_edge_nodes(
     );
     let triangle = e.mem.u16(l(0x4c));
     let info = e.mem.u32(l(0x50));
-    e.call(
-        0x006d_d010,
-        &args![
-            Ptr::<PathingLocation>::new(l(0x90)),
-            l(0x68),
-            info,
-            triangle
-        ],
-    );
+    engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(Ptr::<PathingLocation>::new(l(0x90))), crate::word_as(l(0x68)), crate::word_as(info), crate::word_as(triangle)); words Ptr::<PathingLocation>::new(l(0x90)), l(0x68), info, triangle);
     let nodes = path.at(RayCastPath::nodes);
     e.call(
         NODES_ADD,

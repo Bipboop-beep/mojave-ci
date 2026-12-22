@@ -5034,7 +5034,11 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
             crate::render::texture_palette::purge_unused_textures(e)
         );
     }
-    e.call(0x0086_8850, &args![]);
+    engine_core::typed_call!(
+        crate::garbage::FAMILY,
+        0x0086_8850,
+        crate::garbage::collect::garbage_collector_update(e)
+    );
     typed_call!(
         crate::main_unit::FAMILY,
         0x0086_8d10,
@@ -5967,7 +5971,11 @@ pub fn main_update_non_render_safe_ai_tasks(e: &mut Engine, this: Ptr) {
             0x0045_37b0,
             crate::ai::actor_update::current_object(e)
         );
-        e.call(0x0087_a790, &args![object]);
+        engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x0087_a790,
+            crate::main_unit::task_pump::fn_0087a790(e, crate::word_as(object))
+        );
         tail_mark(TailMark::AiQueue);
         typed_call!(
             crate::scene::FAMILY,

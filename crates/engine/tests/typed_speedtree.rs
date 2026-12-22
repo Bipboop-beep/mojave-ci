@@ -2893,6 +2893,7 @@ fn speedtree_add_tex_coords() {
     })
     .goes_by_address(&[0x0060_b410])
     .goes_by_address(&[0x00ec_7ce3])
+    .goes_by_address(&[0x0065_fa30])
     .run()
     .assert_same();
 }

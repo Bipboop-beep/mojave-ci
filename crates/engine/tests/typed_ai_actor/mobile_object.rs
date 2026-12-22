@@ -1009,7 +1009,7 @@ fn mobile_object_controller_world_display_and_flags() {
         0x00b6_b910,
     ])
     .goes_by_address(&[0x0054_71e0])
-    .goes_by_address(&[0x0056_20e0])
+    .goes_by_address(&[0x0056_20e0, 0x0070_c440])
     .run()
     .assert_same();
     Diff::new(entry!(0x0093_15c0, mobile_object::show_controller(Ptr, u8)))

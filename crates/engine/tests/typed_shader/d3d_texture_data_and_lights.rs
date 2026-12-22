@@ -733,6 +733,7 @@ fn light_manager_all_sixteen() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x004e_d900])
         .run()
         .assert_same();
 

@@ -5,6 +5,7 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
+use super::obstacle_manager::queue_operation;
 use super::FAMILY;
 use crate::{ai, distant_terrain};
 
@@ -28,7 +29,6 @@ const MOTION_INFO_TYPE: u32 = 0x0043_b4d0;
 const CHILDREN_COUNT: u32 = 0x0043_b480;
 const CHILDREN_COUNT_SHALLOW: u32 = 0x0045_3470;
 const CHILDREN_AT: u32 = 0x0043_b4a0;
-const OBSTACLE_TASK_ADD_OPERATION: u32 = 0x006c_7a30;
 const NAVMESH_ARRAY_CTOR: u32 = 0x006c_6c60;
 
 /// The `NavMeshObstacleManager` field offsets.
@@ -158,19 +158,6 @@ pub(super) fn map_get(e: &mut Engine, map: u32, key: u32, out: u32) -> bool {
         0x006c_62d0,
         super::ni_pointer_map::map_get(e, Ptr::new(map), key, Ptr::new(out))
     )
-}
-
-/// `ObstacleTaskData::AddOperation` on the task of `nav_mesh_info`.
-fn queue_operation(e: &mut Engine, this: Ptr, nav_mesh_info: u32, obstacle: u32, operation: u32) {
-    let task = typed_call!(
-        FAMILY,
-        0x006c_5ef0,
-        super::obstacle_task::task_for_navmesh(e, this, nav_mesh_info)
-    );
-    e.call(
-        OBSTACLE_TASK_ADD_OPERATION,
-        &args![task, obstacle, operation],
-    );
 }
 
 /// For an obstacle: asks `006c2050` for the navmeshes it overlaps; for each one queues

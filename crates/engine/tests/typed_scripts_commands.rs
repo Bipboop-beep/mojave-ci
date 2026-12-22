@@ -11,6 +11,8 @@
 
 #[path = "typed_scripts_commands/command_conditions.rs"]
 mod command_conditions;
+#[path = "typed_scripts_commands/toggles_factions_and_menus.rs"]
+mod toggles_factions_and_menus;
 
 use engine as _;
 use engine_core::prelude::*;

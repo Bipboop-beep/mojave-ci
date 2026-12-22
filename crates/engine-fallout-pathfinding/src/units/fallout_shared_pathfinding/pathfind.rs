@@ -3460,7 +3460,7 @@ pub fn fn_006d3b40(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr) -> bo
         {
             let minimum = e.call(0x006d_2c20, &args![request]).f32();
             let node_count = e.call(SOLUTION_NODE_COUNT, &args![solution]).u32();
-            let last_index = node_count.wrapping_sub(1) as f32;
+            let last_index = f32::from_bits(x87_store32(f64::from(node_count.wrapping_sub(1))));
             let scratch = f.at(-0x2260);
             if e.call(
                 SOLUTION_QUERY_006E7E70,
@@ -3564,8 +3564,9 @@ pub fn fn_006d4120(e: &mut Engine, location: Ptr, limit: u32, out: Ptr) -> u32 {
         let setting = e
             .call(SETTING_FLOAT_ADDRESS, &args![NEARBY_RADIUS_SETTING])
             .u32();
-        let radius = e.mem.f32(setting);
-        let radius_squared = (radius as f64 * radius as f64) as f32;
+        let radius = x87_load32(e.mem.u32(setting));
+        let radius_squared = x87_quiet(f32::from_bits(x87_store32(x87_mul(radius, radius))));
+        let radius = f32::from_bits(x87_store32(radius));
         let list = f.at(-0x34);
         e.call(NAVMESH_LIST_CONSTRUCT, &args![list]);
         e.call(NEARBY_NAVMESHES_FILL, &args![location, radius, list]);
@@ -3648,7 +3649,7 @@ pub fn fn_006d4120(e: &mut Engine, location: Ptr, limit: u32, out: Ptr) -> u32 {
                     let from_closest = e
                         .call(POINT3_SUBTRACT, &args![center, f.at(-0xc8), closest])
                         .u32();
-                    let fraction = e.global::<f32>(CENTER_FRACTION);
+                    let fraction = x87_quiet(e.global::<f32>(CENTER_FRACTION));
                     let step = e
                         .call(
                             POINT3_TIMES_SCALAR,
@@ -3658,7 +3659,7 @@ pub fn fn_006d4120(e: &mut Engine, location: Ptr, limit: u32, out: Ptr) -> u32 {
                     let moved = e.call(POINT3_ADD, &args![closest, f.at(-0xe0), step]).u32();
                     copy_words(e, candidate + 0xc, moved, 3);
                     e.mem.set_f32(candidate + 0x18, distance);
-                    let height = e.mem.f32(difference + 8);
+                    let height = x87_quiet(e.mem.f32(difference + 8));
                     e.mem.set_f32(candidate + 0x1c, height);
                     e.call(CANDIDATE_ARRAY_ADD, &args![candidates, candidate]);
                 }
@@ -3710,15 +3711,15 @@ pub fn fn_006d4550(e: &mut Engine, this: Ptr) -> Ptr {
 /// Finds a point for `location` within `radius` and stores it in `out`
 /// (navmesh info, triangle `u16` at +4, edge at +8, position at +0xC).
 ///
-/// A location without navmesh info asks `fn_006d4120` for one point and
-/// copies it. Otherwise it floods the triangles within `radius` of the
+/// A location without navmesh info, a loaded mesh or a triangle asks
+/// `fn_006d4120` for one point and copies it. Otherwise it floods the triangles within `radius` of the
 /// location: starting from the location's own triangle it marks, per
 /// triangle, which of the three edges lie closer than `radius` to the
 /// location (`mark_near_edges`), and follows the marked edges that have a
 /// neighbour to triangles not yet in the visited list. The marked edges
 /// without a neighbour go to a list; the one whose closest point is
-/// nearest to the location (squared length) is the result. Fails when the
-/// location has no triangle or no such edge exists.
+/// nearest to the location (squared length) is the result. Fails when no
+/// such point or edge exists.
 pub fn fn_006d4570(e: &mut Engine, location: Ptr, radius: f32, out: Ptr) -> bool {
     with_frame(e, 0x180, |e, f| {
         e.call(LOCATION_RESOLVE_NAVMESH_INFO, &args![location, 0u32]);

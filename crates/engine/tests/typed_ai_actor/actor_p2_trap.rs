@@ -767,7 +767,7 @@ fn actor_p2_trap_do_trap() {
     .setup(|e, case| trap_world(e, case.word(0)))
     .goes_by_address(&[0x00c6_a350])
     .goes_by_address(&[0x004b_4ec0])
-    .goes_by_address(&[0x004a_3f10, 0x0083_7550])
+    .goes_by_address(&[0x004a_3f10, 0x0083_7550, 0x00c6_d4d0])
     .run()
     .assert_same();
 }

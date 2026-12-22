@@ -3050,6 +3050,7 @@ fn path_is_door_in_path() {
         2 => prepare_door_in_path_checks(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x006d_cd70])
     .run()
     .assert_same();
 }
@@ -3302,7 +3303,7 @@ fn path_set_initial_tether() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x005c_3420, 0x0057_5d70])
-    .goes_by_address(&[0x0071_7e50])
+    .goes_by_address(&[0x006d_ce10, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -3323,6 +3324,7 @@ fn path_set_wait_for_updated_path() {
         2 => prepare_wait_for_updated_path(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x006d_cd70, 0x006d_ce10])
     .run()
     .assert_same();
 }

@@ -49,7 +49,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// The process lists (`011e0e80`): `004610f0` its list at +0x70, `005ae3d0` adds (`RET 4`),
 /// `00905330` removes (`RET 4`).
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const COLOR_SET: u32 = 0x0041_4430;
 const SHADER_SET_821620: u32 = 0x0082_1620;
 const SHADER_SET_507780: u32 = 0x0050_7780;
@@ -392,7 +391,15 @@ fn flag_controller_filter(e: &mut Engine, this: Ptr) {
             0x0093_06d0,
             crate::ai::mobile_object::char_controller(e, crate::word_as(this))
         );
-        e.call(CONTROLLER_FILTER, &args![controller, filter]);
+        engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x0070_c440,
+            crate::main_unit::activate_pick::fn_0070c440(
+                e,
+                crate::word_as(controller),
+                crate::word_as(filter)
+            )
+        );
         typed_call!(
             crate::magic::FAMILY,
             0x0081_0f90,
@@ -2514,7 +2521,15 @@ pub fn fn_00813f30(e: &mut Engine, this: Ptr) {
     });
     if changed {
         let layer = e.with_stack(4, |e, filter| {
-            e.call(CONTROLLER_FILTER, &args![controller, filter]);
+            engine_core::typed_call!(
+                crate::main_unit::FAMILY,
+                0x0070_c440,
+                crate::main_unit::activate_pick::fn_0070c440(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(filter)
+                )
+            );
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_3a20,

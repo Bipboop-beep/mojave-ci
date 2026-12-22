@@ -172,7 +172,11 @@ pub fn bgs_camera_path_manager_destroy_root_path_array_forms(e: &mut Engine, thi
         }
         i += 1;
     }
-    e.call(0x005e_03d0, &args![paths]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_03d0,
+        crate::scripts::reputation_commands::clear_pointer_array(e, crate::word_as(paths))
+    );
     e.mem.set_u32(DEFAULT_PATH, 0);
     engine_core::typed_call!(
         crate::forms::FAMILY,

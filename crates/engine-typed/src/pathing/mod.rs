@@ -70,8 +70,10 @@ pub mod builder_segments;
 pub mod circle;
 pub mod cover_request;
 pub mod covered_move;
+pub mod debug_geometry;
 pub mod element_array;
 pub mod geometry;
+pub mod ground_point;
 pub mod info_search;
 pub mod layout;
 pub mod loadsave;
@@ -87,6 +89,7 @@ pub mod manager_lists;
 pub mod manager_messages;
 pub mod manager_result;
 pub mod manager_state;
+pub mod manager_tasks;
 pub mod mark_set;
 pub mod max_cost;
 pub mod mesh_util;
@@ -94,6 +97,10 @@ pub mod message_queue;
 pub mod navmesh;
 pub mod navmesh_arrays;
 pub mod navmesh_bounds;
+pub mod navmesh_grid;
+pub mod navmesh_grid_copy;
+pub mod navmesh_info_load;
+pub mod navmesh_info_rebuild;
 pub mod navmesh_members;
 pub mod navmesh_misc;
 pub mod navmesh_records;
@@ -128,6 +135,7 @@ pub mod pathfind_paths;
 pub mod pathfind_points;
 pub mod pathfind_query;
 pub mod pathfind_solvers;
+pub mod pathfind_steps;
 pub mod pause_control;
 pub mod placement_new;
 pub mod point;
@@ -148,7 +156,10 @@ pub mod requests;
 pub mod routing;
 pub mod scrap_records;
 pub mod search;
+pub mod search_close_point;
 pub mod search_flee;
+pub mod search_hide;
+pub mod search_start;
 pub mod search_variants;
 pub mod simple_arrays;
 pub mod slpoint;
@@ -697,7 +708,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x006c_c560, builder_path::set_teleport_door(u32, u32)),
         // Written but not registered until tests drive their main paths (callers reach them by
         // address): the detailed build 006ca0e0, 006ca500, 006ca850, 006caa40, 006cac90, 006cb050,
-        // 006cb950, 006cc5e0, 006cde50 and 006ce2d0, and 006d3b40, 006d4120 and 006d4570.
+        // 006cb950, 006cc5e0, 006cde50 and 006ce2d0.
         entry!(0x006c_b900, builder_segments::edge_copy(u32, u32) -> u32),
         entry!(0x006c_b6a0, builder_segments::pull_end_onto_edge(Ptr<pathbuilder::PathBuilder>, u32, u32, u32) -> bool),
         entry!(0x006c_b4c0, builder_segments::build_straight_path_using_ray_casts(Ptr<pathbuilder::PathBuilder>, u32, u32, u32) -> i32),
@@ -1831,6 +1842,19 @@ fn funcs() -> Vec<(u32, AbiFn)> {
                 entry!(0x006c_7970, obstacle::obstacle_task_data_scalar_deleting_dtor(Ptr, u32) -> Ptr),
                 entry!(0x006c_79a0, obstacle::obstacle_task_data_dtor(Ptr)),
                 entry!(0x006c_85c0, obstacle::timer_byte(u32) -> u32),
+                entry!(0x006c_7a30, obstacle::add_operation(Ptr, u32, u32) -> bool),
+                entry!(0x006c_7d70, obstacle::operation_new(Ptr, u32, u32, u32) -> Ptr),
+                entry!(0x006c_7e00, obstacle::operation_dtor(Ptr)),
+                entry!(0x006c_7e60, obstacle::compare_operations(u32, u32) -> i32),
+                entry!(0x006c_8150, obstacle::sort_operations(Ptr)),
+                entry!(0x006c_8170, obstacle::process(Ptr)),
+                entry!(0x006c_85e0, obstacle::finish(Ptr) -> bool),
+                entry!(0x006c_8810, obstacle::array_push_operation(Ptr, Ptr) -> u32),
+                entry!(0x006c_8860, obstacle::array_remove(Ptr, u32, bool)),
+                entry!(0x006c_8980, obstacle::array_sort(Ptr, u32)),
+                entry!(0x006c_89e0, obstacle::operation_assign(Ptr, Ptr) -> Ptr),
+                entry!(0x006c_8a30, obstacle::array_clear(Ptr, bool)),
+                entry!(0x006c_8c70, obstacle::array_init(Ptr, u32, u32)),
                 entry!(0x006c_87c0, obstacle::operations_array_ctor(Ptr) -> Ptr),
                 entry!(0x006c_87f0, obstacle::operations_array_dtor(u32)),
                 entry!(0x006c_89b0, obstacle::operations_array_scalar_deleting_dtor(Ptr, u32) -> Ptr),
@@ -1931,13 +1955,38 @@ fn funcs() -> Vec<(u32, AbiFn)> {
                 entry!(0x006d_cbb0, location::new(Ptr<PathingLocation>) -> Ptr<PathingLocation>),
                 entry!(0x006d_cc40, location::copy(Ptr<PathingLocation>, Ptr<PathingLocation>) -> Ptr<PathingLocation>),
                 entry!(0x006d_cce0, location::assign(Ptr<PathingLocation>, Ptr<PathingLocation>) -> Ptr<PathingLocation>),
+                entry!(0x006d_cd70, location::new_from_reference(Ptr<PathingLocation>, Ptr) -> Ptr<PathingLocation>),
+                entry!(0x006d_ce10, location::new_at_reference(Ptr<PathingLocation>, u32, Ptr) -> Ptr<PathingLocation>),
+                entry!(0x006d_ce60, location::new_at_cell(Ptr<PathingLocation>, u32, u32) -> Ptr<PathingLocation>),
+                entry!(0x006d_cea0, location::new_at_world_space(Ptr<PathingLocation>, u32, u32) -> Ptr<PathingLocation>),
                 entry!(0x006d_cee0, location::new_at(Ptr<PathingLocation>, u32, u32, u32) -> Ptr<PathingLocation>),
                 entry!(0x006d_cf20, location::new_in(Ptr<PathingLocation>, Ptr<NiPoint3>, Ptr<NavMeshInfo>) -> Ptr<PathingLocation>),
+                entry!(0x006d_cfe0, location::set_chosen_by_position(Ptr<PathingLocation>, u32)),
+                entry!(0x006d_d010, location::new_in_triangle(Ptr<PathingLocation>, u32, u32, u16) -> Ptr<PathingLocation>),
+                entry!(0x006d_d0d0, location::new_from_location(Ptr<PathingLocation>, u32, Ptr<PathingLocation>) -> Ptr<PathingLocation>),
+                entry!(0x006d_d220, location::new_from_world_location(Ptr<PathingLocation>, u32) -> Ptr<PathingLocation>),
+                entry!(0x006d_d280, location::setup_data(Ptr<PathingLocation>, u32, u32, u32)),
+                entry!(0x006d_d3e0, location::set_info(Ptr<PathingLocation>, u32)),
+                entry!(0x006d_d460, location::set_location(Ptr<PathingLocation>, u32)),
+                entry!(0x006d_d4d0, location::set_triangle(Ptr<PathingLocation>, u16)),
                 entry!(0x006d_d4f0, location::cell(Ptr<PathingLocation>) -> u32),
+                entry!(0x006d_d540, location::best_info(Ptr<PathingLocation>) -> u32),
+                entry!(0x006d_d5a0, location::chosen_by_position(Ptr<PathingLocation>) -> u32),
+                entry!(0x006d_d5c0, location::nav_mesh_infos(Ptr<PathingLocation>, u32) -> bool),
                 entry!(0x006d_d610, location::mesh(Ptr<PathingLocation>, Ptr) -> bool),
                 entry!(0x006d_d640, location::mesh_and_triangle(Ptr<PathingLocation>, Ptr, Ptr) -> bool),
                 entry!(0x006d_d6a0, location::has_triangle(Ptr<PathingLocation>) -> bool),
                 entry!(0x006d_f160, search::first_element(Ptr<SimpleArray>) -> u32),
+                entry!(0x006d_dbe0, location::clear_triangle(Ptr<PathingLocation>)),
+                entry!(0x006d_dc00, location::resolve_closest(Ptr<PathingLocation>) -> bool),
+                entry!(0x006d_e250, location::resolve_by_position(Ptr<PathingLocation>) -> bool),
+                entry!(0x006d_e490, location::neighbours_reach_all(Ptr<PathingLocation>) -> bool),
+                entry!(0x006d_e790, location::print_debug_text(Ptr<PathingLocation>, u32, u32)),
+                entry!(0x006d_ed70, location::is_valid_location(Ptr<PathingLocation>, f32) -> bool),
+                entry!(0x006d_eeb0, location::within(Ptr<PathingLocation>, Ptr<PathingLocation>, f32) -> bool),
+                entry!(0x006d_ef40, location::save_game(Ptr<PathingLocation>, u32)),
+                entry!(0x006d_f010, location::load_game(Ptr<PathingLocation>, u32)),
+                entry!(0x006d_f180, location::scrap_array_new(Ptr) -> Ptr),
                 entry!(0x006d_f200, mark_set::mark_set_init(Ptr, u32, u32)),
                 entry!(0x006d_f230, mark_set::mark_set_write(Ptr, Ptr) -> bool),
                 entry!(0x006d_f440, mark_set::mark_set_read(Ptr, Ptr) -> bool),
@@ -2514,6 +2563,18 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     entries.extend(unplaced_a_011::funcs());
     entries.extend(unplaced_a_012::funcs());
     entries.extend(pathbuilder_rest::funcs());
+    entries.extend(debug_geometry::funcs());
+    entries.extend(ground_point::funcs());
+    entries.extend(manager_tasks::funcs());
+    entries.extend(navmesh_grid::funcs());
+    entries.extend(navmesh_grid_copy::funcs());
+    entries.extend(navmesh_info_load::funcs());
+    entries.extend(navmesh_info_rebuild::funcs());
+    entries.extend(pathfind_steps::funcs());
+    entries.extend(search_close_point::funcs());
+    entries.extend(search_hide::funcs());
+    entries.extend(search_start::funcs());
+    entries.extend(weighted_point::funcs());
     entries
 }
 
@@ -2559,3 +2620,5 @@ pub mod pathfind_solvers_a;
 pub mod pathfind_solvers_b;
 
 pub mod pathfind_solvers_c;
+
+pub mod weighted_point;

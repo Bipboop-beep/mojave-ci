@@ -69,8 +69,6 @@ const CLAMP: u32 = 0x0053_30e0;
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
 /// The global three-word vector the avoid centre and the direction start from (copied as words).
 const DEFAULT_POINT: u32 = 0x011f_426c;
-/// `006dc9f0(array, &point, &out)`: computes the avoid nodes' centre around the point into `out`.
-const AVOID_NODES_CENTER: u32 = 0x006d_c9f0;
 /// `AStarSearch<..>::AddStartNode` (`006a7c90`, `RET 0xC`).
 const ADD_START_NODE: u32 = 0x006a_7c90;
 /// `AStarSearch<..>::Search` (`006a7d60`).
@@ -216,13 +214,15 @@ pub fn flee_build_node_path(
                 0x0069_e390,
                 super::search::first_word_at_94(e, current)
             );
-            e.call(
-                AVOID_NODES_CENTER,
-                &args![
-                    avoid_nodes,
-                    origin_position,
-                    t.wrapping_add(AVOID_NODE_CENTER)
-                ],
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_c9f0,
+                crate::pathing::weighted_point::fn_006dc9f0(
+                    e,
+                    crate::word_as(avoid_nodes),
+                    crate::word_as(origin_position),
+                    crate::word_as(t.wrapping_add(AVOID_NODE_CENTER))
+                )
             );
         }
         let start = start_node.addr();

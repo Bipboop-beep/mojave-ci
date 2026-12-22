@@ -14581,7 +14581,7 @@ fn xs_load_game_buffered() {
         0x004d_1960,
     ])
     .goes_by_address(&[LIST_REMOVE_ITEM])
-    .goes_by_address(&[0x008c_6ca0])
+    .goes_by_address(&[0x0084_aa30, 0x008c_6ca0])
     .run()
     .assert_same();
 }
@@ -14801,7 +14801,7 @@ fn xs_load_game_buffered_jip_arm() {
         0x004d_1960,
     ])
     .goes_by_address(&[LIST_REMOVE_ITEM])
-    .goes_by_address(&[0x008c_6ca0])
+    .goes_by_address(&[0x0084_aa30, 0x008c_6ca0])
     .run()
     .assert_same();
 }
@@ -15098,7 +15098,7 @@ fn xs_load_game_buffered_leveled_creature() {
         0x004d_1960,
     ])
     .goes_by_address(&[LIST_REMOVE_ITEM])
-    .goes_by_address(&[0x008c_6ca0])
+    .goes_by_address(&[0x0084_aa30, 0x008c_6ca0])
     .run()
     .assert_same();
 }

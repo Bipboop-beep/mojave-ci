@@ -176,7 +176,7 @@ pub fn fn_006b5d80(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let base = this.addr();
     // Frame locals whose addresses the calls get: the scope object, the
     // version word, the map walk's iterator, key and value, the found info,
-    // the NVCI id, the merge string and its three arrays.
+    // the NVCI id, the held navmesh pointer and the three arrays.
     e.with_stack(0x70, |e, frame| {
         let f = frame.addr();
         let scope = f;
@@ -184,7 +184,7 @@ pub fn fn_006b5d80(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         let (it, key, value) = (f + 8, f + 0xc, f + 0x10);
         let found = f + 0x14;
         let id = f + 0x18;
-        let name = f + 0x20;
+        let mesh_pointer = f + 0x20;
         let (first, second, third) = (f + 0x30, f + 0x40, f + 0x50);
         e.call(
             SCOPE_ENTER_00404EB0,
@@ -289,8 +289,10 @@ pub fn fn_006b5d80(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     let info_key = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, info));
                     let existing = e.call(FIND_INFO_00693D70, &args![this, info_key]).u32();
                     if existing != 0 {
-                        e.call(STRING_CTOR_0042FB00, &args![name]);
-                        let rename = e.call(INFO_NAME_00690860, &args![existing, name]).u8();
+                        e.call(STRING_CTOR_0042FB00, &args![mesh_pointer]);
+                        let held = e
+                            .call(INFO_NAME_00690860, &args![existing, mesh_pointer])
+                            .u8();
                         e.call(ARRAY_CTOR_0069AEE0, &args![first]);
                         e.call(ARRAY_CTOR_0069AEE0, &args![second]);
                         e.call(ARRAY_CTOR_005E04C0, &args![third]);
@@ -298,10 +300,13 @@ pub fn fn_006b5d80(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         e.call(ARRAY_COPY_TO, &args![existing + 0x34, second]);
                         e.call(ARRAY_COPY_TO, &args![existing + 0x44, third]);
                         e.call(INFO_MERGE_006B5AB0, &args![info, existing]);
-                        if rename != 0 {
-                            let characters =
-                                typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, name));
-                            e.call(INFO_RENAME_005A8040, &args![existing, characters]);
+                        if held != 0 {
+                            let mesh = typed_call!(
+                                leaf::FAMILY,
+                                0x0055_9450,
+                                leaf::word_at_0(e, mesh_pointer)
+                            );
+                            e.call(INFO_RENAME_005A8040, &args![existing, mesh]);
                         }
                         e.call(ARRAY_COPY_TO, &args![first, existing + 0x24]);
                         e.call(ARRAY_COPY_TO, &args![second, existing + 0x34]);
@@ -312,7 +317,7 @@ pub fn fn_006b5d80(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         e.call(ARRAY_DTOR_005E04F0, &args![third]);
                         e.call(ARRAY_DTOR_0069AF10, &args![second]);
                         e.call(ARRAY_DTOR_0069AF10, &args![first]);
-                        e.call(STRING_DTOR_0042FA40, &args![name]);
+                        e.call(STRING_DTOR_0042FA40, &args![mesh_pointer]);
                     } else {
                         let info_key =
                             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, info));

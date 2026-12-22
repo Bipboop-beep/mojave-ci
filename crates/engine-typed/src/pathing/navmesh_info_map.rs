@@ -105,8 +105,6 @@ const TRIANGLE_AT: u32 = 0x0069_3d30;
 const EDGE_LINK_SET: u32 = 0x0069_e090;
 /// `0068f6b0` (`thiscall`, `RET 4`: a halfword index): the address of a navmesh's door entry.
 const DOOR_AT: u32 = 0x0068_f6b0;
-/// `006b5560` (`thiscall`, `RET 4`: the navmesh): rebuilds a `NavMeshInfo` from its navmesh.
-const INFO_REBUILD: u32 = 0x006b_5560;
 /// `00485910` (`tesform`; cdecl: the chunk id, a word): adds a four-byte chunk.
 const FORM_ADD_WORD_DATA: u32 = 0x0048_5910;
 /// `TESForm::__AddChunkData` (`00485990`; cdecl: the chunk id, the data, its size).
@@ -1309,7 +1307,15 @@ pub fn check_map(e: &mut Engine, this: Ptr) {
                 let nav_mesh =
                     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, second_mesh));
                 let info = e.mem.u32(info_slot);
-                e.call(INFO_REBUILD, &args![info, nav_mesh]);
+                engine_core::typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006b_5560,
+                    crate::pathing::navmesh_info_rebuild::fn_006b5560(
+                        e,
+                        crate::word_as(info),
+                        crate::word_as(nav_mesh)
+                    )
+                );
             }
             e.call(NI_POINTER_DESTRUCT, &args![second_mesh]);
             e.call(ARRAY_DTOR, &args![near]);

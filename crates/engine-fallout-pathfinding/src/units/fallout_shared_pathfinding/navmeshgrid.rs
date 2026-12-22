@@ -102,11 +102,11 @@ fn allocation_bytes(cells: u32) -> u32 {
         .unwrap_or(u32::MAX)
 }
 
-/// The 16-bit value at `address`, copied to a local (dc4f, dc52) that is swapped when `swaps`
-/// (the other byte order; dc78, dc7c): the word in the chunk stays as it was.
-fn read_short(e: &mut Engine, address: u32, swaps: bool) -> u16 {
+/// The 16-bit value at `address`, copied to a local (dc4f, dc52) that is swapped when `file`
+/// has the other byte order (asked again for each value; dc78, dc7c): the word in the chunk stays as it was.
+fn read_short(e: &mut Engine, address: u32, file: Ptr) -> u16 {
     let value = e.mem.u16(address);
-    if !swaps {
+    if !e.call(FILE_SWAPS, &args![file]).bool() {
         return value;
     }
     e.with_stack(4, |e, local| {
@@ -114,6 +114,13 @@ fn read_short(e: &mut Engine, address: u32, swaps: bool) -> u16 {
         e.call(SWAP_16, &args![local, 0u32]);
         e.mem.u16(local.addr())
     })
+}
+
+/// The address of cell `index`: the game reads `GridData` for each use.
+fn cell_address(e: &Engine, this: Ptr<NavMeshGrid>, index: u32) -> u32 {
+    e.get(this, NavMeshGrid::GridData)
+        .addr()
+        .wrapping_add(index.wrapping_mul(CELL_SIZE))
 }
 
 // Translated from 0069da40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -171,20 +178,19 @@ pub fn fn_0069da40(
     e.set(this, NavMeshGrid::GridData, Ptr::new(grid));
     let mut cursor = data.wrapping_add(HEADER_SIZE);
     for cell_index in 0..cells {
-        let count = read_short(e, cursor, swaps);
+        // The file's byte order is asked for again for each cell and for its triangles.
+        let count = read_short(e, cursor, file);
         cursor = cursor.wrapping_add(2);
-        let cell = e
-            .get(this, NavMeshGrid::GridData)
-            .addr()
-            .wrapping_add(cell_index.wrapping_mul(CELL_SIZE));
+        let cell = cell_address(e, this, cell_index);
         e.call(CELL_SET_SIZE, &args![cell, u32::from(count), 1u32]);
         if count > 0 {
-            if swaps {
+            if e.call(FILE_SWAPS, &args![file]).bool() {
                 for triangle in 0..count {
                     let address = cursor.wrapping_add(u32::from(triangle) * 2);
                     e.call(SWAP_16, &args![address, 0u32]);
                 }
             }
+            let cell = cell_address(e, this, cell_index);
             let destination = e.call(CELL_ELEMENT_ADDRESS, &args![cell, 0u32]).u32();
             let size = u32::from(count) * 2;
             e.call(COPY, &args![destination, cursor, size]);

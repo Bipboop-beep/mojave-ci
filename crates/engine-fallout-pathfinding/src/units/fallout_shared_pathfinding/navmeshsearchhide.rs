@@ -492,12 +492,14 @@ fn hide_connection(e: &mut Engine, this: u32, ebp: u32, node: u32, connections: 
     {
         0 => {
             let new_node = e.mem.u32(next);
-            navmesh_search_hide_set_node_data(
-                e,
-                Ptr::new(this),
-                Ptr::new(new_node),
-                e.mem.u32(next_navmesh),
-                u32::from(e.mem.u16(next_triangle)),
+            e.call(
+                0x006a_9f60,
+                &args![
+                    Ptr::<()>::new(this),
+                    Ptr::<()>::new(new_node),
+                    e.mem.u32(next_navmesh),
+                    u32::from(e.mem.u16(next_triangle))
+                ],
             );
         }
         1 => {}
@@ -562,8 +564,8 @@ pub fn navmesh_search_hide_get_node_connections(
 /// `NavMeshSearchHide::IsGoalNode` (Xbox PDB; `RET 4`): false unless the
 /// node's triangle (`006a78d0`) has the flag `00690770` tests and its center
 /// (`006a6eb0`) is not nearer the threat than the request's distance
-/// (`00885bd0`; nearer, ordered, is false). The triangle must then face away
-/// from the threat on a side with a value (`006b9790` on its three vertices,
+/// (`00885bd0`; nearer, ordered, is false). The threat must then lie beyond
+/// a side of the triangle with a value (`006b9790` on its three vertices,
 /// `00698030` with 1 for a negative first result, else with 0 for a negative
 /// third). True when the avoid nodes' cost at the center (`006dc990`, 0
 /// without avoid nodes) is not above 0 (ordered).

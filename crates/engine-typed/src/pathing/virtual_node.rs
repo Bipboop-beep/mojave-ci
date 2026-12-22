@@ -37,8 +37,6 @@ image! {
     }
 }
 
-/// Callees by address.
-const LOCATION_SET_FROM: u32 = 0x006d_d3e0;
 const LOCATION_RESOLVE: u32 = 0x006d_d6f0;
 const SAVE_FORM_ID: u32 = 0x0086_5df0;
 const FORM_FOR_ID: u32 = 0x0048_39c0;
@@ -114,7 +112,15 @@ pub fn from_object(e: &mut Engine, this: Ptr, source: u32) -> Ptr {
         0x006d_cbb0,
         super::location::new(e, location_of(node))
     );
-    e.call(LOCATION_SET_FROM, &args![location_of(node).addr(), source]);
+    engine_core::typed_call!(
+        FAMILY,
+        0x006d_d3e0,
+        super::location::set_info(
+            e,
+            crate::word_as(location_of(node).addr()),
+            crate::word_as(source)
+        )
+    );
     e.set(node, VirtualPathingNode::door, 0);
     typed_call!(
         FAMILY,
@@ -152,7 +158,15 @@ pub fn from_object_point_door(
         0x006d_cbb0,
         super::location::new(e, location_of(node))
     );
-    e.call(LOCATION_SET_FROM, &args![location_of(node).addr(), source]);
+    engine_core::typed_call!(
+        FAMILY,
+        0x006d_d3e0,
+        super::location::set_info(
+            e,
+            crate::word_as(location_of(node).addr()),
+            crate::word_as(source)
+        )
+    );
     e.set(node, VirtualPathingNode::door, door);
     typed_call!(
         FAMILY,
@@ -174,7 +188,15 @@ pub fn from_point_object(e: &mut Engine, this: Ptr, point: u32, source: u32) -> 
         0x006d_cbb0,
         super::location::new(e, location_of(node))
     );
-    e.call(LOCATION_SET_FROM, &args![location_of(node).addr(), source]);
+    engine_core::typed_call!(
+        FAMILY,
+        0x006d_d3e0,
+        super::location::set_info(
+            e,
+            crate::word_as(location_of(node).addr()),
+            crate::word_as(source)
+        )
+    );
     e.set(node, VirtualPathingNode::door, 0);
     typed_call!(
         FAMILY,

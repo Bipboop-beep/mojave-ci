@@ -917,7 +917,7 @@ pub fn task_queue_interface_queue_if_active(
     task: Ptr,
 ) {
     if e.global::<u8>(0x011a31f4) == 0 {
-        task_queue_interface_task_unpack_func(e, task);
+        e.call(0x0087_b990, &args![task]);
     } else {
         let queue = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this))
             .into_ret()
@@ -2981,7 +2981,7 @@ mod tests {
                 .iter()
                 .map(|c| c.0)
                 .collect::<Vec<_>>(),
-            [0x0087d160, 0x00552390]
+            [0x0087d160, 0x0087b990, 0x00552390]
         );
     }
     #[test]

@@ -25,8 +25,6 @@ const TELEPORT_DOOR_SEARCH_BUILD_NODE_PATH: u32 = 0x006f_34e0;
 const TELEPORT_DOOR_SEARCH_DESTRUCT: u32 = 0x006f_3460;
 const WORD_ELEMENT: u32 = 0x0087_7a30;
 const FIRST_LINK_ELEMENT: u32 = 0x006a_1420;
-const LOCATION_RESOLVE: u32 = 0x006d_e250;
-const LOCATION_GET_BEST_NAVMESH_INFO: u32 = 0x006d_d540;
 const VIRTUAL_NODE_SLOT: u32 = 0x006e_8f40;
 const PLACEMENT_NEW: u32 = 0x006e_6da0;
 const VIRTUAL_NODE_CONSTRUCT_LOCATION_DOOR: u32 = 0x006f_4da0;
@@ -563,9 +561,15 @@ pub fn build_nav_mesh_info_path_in_space(
             0x006d_cee0,
             super::location::new_at(e, Ptr::new(goal), goal_point, cell, worldspace)
         );
-        if !e.call(LOCATION_RESOLVE, &args![start]).bool()
-            || !e.call(LOCATION_RESOLVE, &args![goal]).bool()
-        {
+        if !engine_core::typed_call!(
+            FAMILY,
+            0x006d_e250,
+            super::location::resolve_by_position(e, crate::word_as(start))
+        ) || !engine_core::typed_call!(
+            FAMILY,
+            0x006d_e250,
+            super::location::resolve_by_position(e, crate::word_as(goal))
+        ) {
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
@@ -590,9 +594,17 @@ pub fn build_nav_mesh_info_path_in_space(
         e.call(INFO_SCRAP_ARRAY_CONSTRUCT, &args![infos, 0x14, 0, heap]);
         let heap = scrap_heap(e, this);
         e.call(DOOR_SCRAP_ARRAY_CONSTRUCT, &args![doors, 0x14, 0, heap]);
-        let goal_info = e.call(LOCATION_GET_BEST_NAVMESH_INFO, &args![goal]).u32();
+        let goal_info = engine_core::typed_call!(
+            FAMILY,
+            0x006d_d540,
+            super::location::best_info(e, crate::word_as(goal))
+        );
         let goal_at = location_point(e, goal, f.at(-0x2144));
-        let start_info = e.call(LOCATION_GET_BEST_NAVMESH_INFO, &args![start]).u32();
+        let start_info = engine_core::typed_call!(
+            FAMILY,
+            0x006d_d540,
+            super::location::best_info(e, crate::word_as(start))
+        );
         let start_at = location_point(e, start, f.at(-0x2150));
         let found = e
             .call(

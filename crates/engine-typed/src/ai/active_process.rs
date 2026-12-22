@@ -704,15 +704,8 @@ const PACKAGE_SLOT_TEST_0X13C: u32 = 0x13c;
 const PACKAGE_SLOT_TEST_0X140: u32 = 0x140;
 const PACKAGE_SLOT_TEST_0X144: u32 = 0x144;
 const PACKAGE_SLOT_TEST_0X22C: u32 = 0x22c;
-const PATHING_LOCATION_BEST_NAV_MESH: u32 = 0x006d_d540;
-const PATHING_LOCATION_FROM_ACTOR: u32 = 0x006d_cd70;
-const PATHING_LOCATION_FROM_TWO: u32 = 0x006d_ce10;
-const PATHING_LOCATION_NEW: u32 = 0x006d_ce60;
-const PATHING_LOCATION_NEW_IN_WORLD: u32 = 0x006d_cea0;
 const PATHING_LOCATION_RESOLVE: u32 = 0x006d_d6f0;
-const PATHING_LOCATION_RESOLVE_CLOSEST: u32 = 0x006d_dc00;
 const PATHING_REQUEST_SIZE: u32 = 0xb0;
-const PATH_MANAGER_BUILD_PATH: u32 = 0x006e_b9d0;
 const PHANTOM_SIZE: u32 = 0x18;
 const PHANTOM_SLOT_0X94: u32 = 0x94;
 const PHANTOM_SLOT_ADD_TO_WORLD: u32 = 0x9c;
@@ -2876,10 +2869,7 @@ fn ambush_find_cover(
                 let world = e
                     .call(PACKAGE_SECOND_LOCATION_WORLD, &args![package, actor])
                     .u32();
-                e.call(
-                    PATHING_LOCATION_NEW_IN_WORLD,
-                    &args![location, position, world],
-                );
+                engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_cea0, crate::pathing::location::new_at_world_space(e, crate::word_as(location), crate::word_as(position), crate::word_as(world)));
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_3ac0, crate::pathing::pathfind_array_entries::set_origin(e, crate::word_as(request), crate::word_as(location)));
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_4340, crate::pathing::cover_request::set_max_height_change(e, crate::word_as(request), crate::word_as(cover_float)));
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_4320, crate::pathing::cover_request::set_max_cover_distance(e, crate::word_as(request), crate::word_as(location_radius)));
@@ -5294,9 +5284,16 @@ fn escort_build_path(
         0x0047_d0b0,
         crate::forms::actor_base_data::path_manager_instance(e)
     );
-    e.call(
-        PATH_MANAGER_BUILD_PATH,
-        &args![manager, request_copy, queue_copy, 1u32],
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_b9d0,
+        crate::pathing::manager_tasks::fn_006eb9d0(
+            e,
+            crate::word_as(manager),
+            crate::word_as(request_copy),
+            crate::word_as(queue_copy),
+            crate::word_as(1u32)
+        )
     );
 }
 
@@ -6923,7 +6920,15 @@ fn flee_request_location(e: &mut Engine, request: Ptr, flee: u32) {
             crate::forms::run_005e::impact_set_id(e, crate::word_as(flee))
         );
         e.with_stack(0x34, |e, location| {
-            e.call(PATHING_LOCATION_FROM_ACTOR, &args![location, target]);
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_cd70,
+                crate::pathing::location::new_from_reference(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(target)
+                )
+            );
             engine_core::typed_call!(
                 crate::pathing::FAMILY,
                 0x006d_1bc0,
@@ -7760,7 +7765,7 @@ fn flee_to_door(
             let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, linked));
             let extra = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_8e50, crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(e, crate::word_as(held)))).u32();
             let owner = engine_core::typed_call!(engine_core::typed::shared::FAMILY, 0x0071_7e50, engine_core::typed::shared::address_plus_4(e, extra));
-            e.call(PATHING_LOCATION_FROM_TWO, &args![location, owner, door]);
+            engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_ce10, crate::pathing::location::new_at_reference(e, crate::word_as(location), crate::word_as(owner), crate::word_as(door)));
             engine_core::typed_call!(
                 crate::pathing::FAMILY,
                 0x006d_1bc0,
@@ -7815,17 +7820,12 @@ fn follow_breadcrumbs(e: &mut Engine, f: &Follow) -> bool {
     }
     e.vcall(actor, ACTOR_SLOT_0X48, &args![0x8000_0000u32]);
     e.with_stack(0x34, |e, location| {
-        e.call(
-            PATHING_LOCATION_FROM_ACTOR,
-            &args![location, f.follow_actor],
-        );
+        engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_cd70, crate::pathing::location::new_from_reference(e, crate::word_as(location), crate::word_as(f.follow_actor)));
         let mut resolved = e
             .call(PATHING_LOCATION_RESOLVE, &args![location, 0u32])
             .bool();
         if !resolved {
-            resolved = e
-                .call(PATHING_LOCATION_RESOLVE_CLOSEST, &args![location])
-                .bool();
+            resolved = engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_dc00, crate::pathing::location::resolve_closest(e, crate::word_as(location)));
         }
         if resolved {
             let mut mode = 0u32;
@@ -7837,9 +7837,7 @@ fn follow_breadcrumbs(e: &mut Engine, f: &Follow) -> bool {
                     mode = 1;
                 }
             }
-            let info = e
-                .call(PATHING_LOCATION_BEST_NAV_MESH, &args![location])
-                .u32();
+            let info = engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_d540, crate::pathing::location::best_info(e, crate::word_as(location)));
             let nav_mesh = if info != 0 {
                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, info))
             } else {
@@ -7876,16 +7874,13 @@ fn follow_breadcrumbs(e: &mut Engine, f: &Follow) -> bool {
                 }
                 if start_over {
                     e.with_stack(0x34, |e, own_location| {
-                        e.call(PATHING_LOCATION_FROM_ACTOR, &args![own_location, actor]);
+                        engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_cd70, crate::pathing::location::new_from_reference(e, crate::word_as(own_location), crate::word_as(actor)));
                         let resolved = e
                             .call(PATHING_LOCATION_RESOLVE, &args![own_location, 0u32])
                             .bool()
-                            || e.call(PATHING_LOCATION_RESOLVE_CLOSEST, &args![own_location])
-                                .bool();
+                            || engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_dc00, crate::pathing::location::resolve_closest(e, crate::word_as(own_location)));
                         if resolved {
-                            let own_info = e
-                                .call(PATHING_LOCATION_BEST_NAV_MESH, &args![own_location])
-                                .u32();
+                            let own_info = engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_d540, crate::pathing::location::best_info(e, crate::word_as(own_location)));
                             let own_mesh = if own_info != 0 {
                                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, own_info))
                             } else {
@@ -13225,9 +13220,17 @@ fn with_close_point_request<R>(
             crate::pathing::requests::close_point_new(e, crate::word_as(request))
         );
         e.with_stack(0x30, |e, location| {
-            let made = e
-                .call(PATHING_LOCATION_NEW, &args![location, target, cell])
-                .u32();
+            let made = engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_ce60,
+                crate::pathing::location::new_at_cell(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(target),
+                    crate::word_as(cell)
+                )
+            )
+            .addr();
             engine_core::typed_call!(
                 crate::pathing::FAMILY,
                 0x006d_3ac0,
@@ -14198,7 +14201,7 @@ pub fn process_observe_combat(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr
                     engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_2b50, crate::pathing::requests::set_cant_open_doors(e, crate::word_as(hide), crate::word_as(flag as u32)); words hide, flag as u32);
                 }
                 let position = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x009f_8300, crate::ai::actor_state::spectatorpackage_initialize_event_center(e, crate::word_as(observe), crate::word_as(point_b)))).u32();
-                let pathing_location = e.call(0x006d_ce10, &args![location, position, actor]).u32();
+                let pathing_location = engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_ce10, crate::pathing::location::new_at_reference(e, crate::word_as(location), crate::word_as(position), crate::word_as(actor))).addr();
                 engine_core::typed_call!(crate::dispatch::FAMILY, 0x008d_bda0, crate::dispatch::forward::pathing_location_forward_to_member(e, crate::word_as(Ptr::<()>::new(hide)), crate::word_as(Ptr::<()>::new(pathing_location))));
                 engine_core::typed_call!(crate::forms::FAMILY, 0x004f_f7e0, crate::forms::fields::write_save_game_vtable(e, crate::word_as(location)));
                 let size = engine_core::typed_call!(crate::forms::FAMILY, 0x0050_7e10, crate::forms::fields::read_f32_at_8c(e, crate::word_as(observe)); registers observe).f64();
@@ -14610,11 +14613,24 @@ pub fn should_wait_for_escort_target(
         crate::pathing::location::world_space(e, crate::word_as(location))
     );
     e.with_stack(0x34, |e, my_location| {
-        e.call(PATHING_LOCATION_FROM_ACTOR, &args![my_location, me]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_cd70,
+            crate::pathing::location::new_from_reference(
+                e,
+                crate::word_as(my_location),
+                crate::word_as(me)
+            )
+        );
         let result = e.with_stack(0x34, |e, escorted_location| {
-            e.call(
-                PATHING_LOCATION_FROM_ACTOR,
-                &args![escorted_location, escorted],
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_cd70,
+                crate::pathing::location::new_from_reference(
+                    e,
+                    crate::word_as(escorted_location),
+                    crate::word_as(escorted)
+                )
             );
             let my_request = typed_call!(
                 leaf::FAMILY,

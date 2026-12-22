@@ -646,7 +646,16 @@ pub fn projectile_check_shot_behind_wall(e: &mut Engine, this: Ptr<Projectile>) 
             crate::dispatch::refs::store_word(e, crate::word_as(filter), 0u32)
         );
         let source = if controller != 0 {
-            e.call(0x0070_c440, &args![controller, at(0x118)]).u32()
+            engine_core::typed_call!(
+                crate::main_unit::FAMILY,
+                0x0070_c440,
+                crate::main_unit::activate_pick::fn_0070c440(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(at(0x118))
+                )
+            )
+            .addr()
         } else {
             let player = e.global::<u32>(PLAYER);
             typed_call!(
@@ -6403,7 +6412,15 @@ fn add_character_controller(
             )
         );
         if reposition {
-            e.call(0x0070_c440, &args![controller, filter_info]);
+            engine_core::typed_call!(
+                crate::main_unit::FAMILY,
+                0x0070_c440,
+                crate::main_unit::activate_pick::fn_0070c440(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(filter_info)
+                )
+            );
             let filter = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_3a20,
@@ -7611,7 +7628,7 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
                 0x0093_06d0,
                 super::mobile_object::char_controller(e, crate::word_as(this))
             );
-            let info = e.call(0x0070_c440, &args![controller, filter_out]).u32();
+            let info = engine_core::typed_call!(crate::main_unit::FAMILY, 0x0070_c440, crate::main_unit::activate_pick::fn_0070c440(e, crate::word_as(controller), crate::word_as(filter_out))).addr();
             let word = e.mem.u32(info);
             e.mem.set_u32(filter, word);
         } else {

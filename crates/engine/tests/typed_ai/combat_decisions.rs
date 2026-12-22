@@ -5379,6 +5379,7 @@ fn decision_find_available_cover() {
         1 => prepare_find_available_cover_asks_the_cover_map_then_searches(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x006d_cd70, 0x006d_ce10])
     .run()
     .assert_same();
 }
@@ -5579,6 +5580,7 @@ fn decision_choose_cover_candidate() {
         })
         .goes_by_address(&[0x005c_3420])
         .goes_by_address(&[0x0050_76c0])
+        .goes_by_address(&[0x006d_d0d0, 0x006d_ed70])
         .run()
         .assert_same();
 }

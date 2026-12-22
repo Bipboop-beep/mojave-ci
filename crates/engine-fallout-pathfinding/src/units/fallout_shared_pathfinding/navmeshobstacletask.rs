@@ -303,7 +303,7 @@ pub fn obstacle_task_data_add_operation(
                         let info_id = e.mem.u32(info);
                         let source = e.mem.u32(task + ObstacleTaskData::spSrcMesh.off);
                         typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words REMOVING_ADD_MESSAGE, info_id, source);
-                        fn_006c8860(e, Ptr::new(operations), index, true);
+                        e.call(0x006c_8860, &args![operations, index, true]);
                         index = index.wrapping_sub(1);
                     } else {
                         none_else = false;
@@ -335,8 +335,8 @@ pub fn obstacle_task_data_add_operation(
         let info = e.mem.u32(task + ObstacleTaskData::pInfo.off);
         if e.call(INFO_LOAD_MESH, &args![info, holder]).bool() {
             e.with_stack(0x10, |e, record| {
-                fn_006c7d70(e, record, obstacle, operation, holder.addr());
-                fn_006c8810(e, Ptr::new(operations), record);
+                e.call(0x006c_7d70, &args![record, obstacle, operation, holder]);
+                e.call(0x006c_8810, &args![operations, record]);
                 // By address: the element destructor `006c8d00` also calls `006c7e00` by address,
                 // so a plain call here would leave the typed side's logged call unmatched.
                 e.call(0x006c_7e00, &args![record]);
@@ -395,8 +395,8 @@ pub fn fn_006c7e00(e: &mut Engine, this: Ptr) {
 // Translation incomplete: 006c7e60 - the exception-unwinding frame (FS:[0], state 0) is not translated
 /// Unnamed (engine map): the comparison function `006c8150` gives `qsort`
 /// (`cdecl`, two element addresses). Elements order by type group (the exe's
-/// jump table): `0x10`/`0x11` before `0x20`/`0x21`, which come before `0x30`,
-/// with `0x40` last; within the first group by the word at
+/// jump table): `0x40` first, then `0x20`/`0x21`, then `0x10`/`0x11`, with
+/// `0x30` last; within the first group by the word at
 /// `obstacle + 8 + 8` (`first - second`); within the second group by the
 /// navmesh sort key `006995c0` of each element (second minus first), zero
 /// when the `spNavMesh` holder is empty. Equal groups `0x30` and `0x40`
@@ -444,10 +444,9 @@ pub fn fn_006c7e60(e: &mut Engine, first: u32, second: u32) -> i32 {
 /// Unnamed (engine map): sorts the task's `Operations` (`+0x24`) with
 /// `006c8980` and the comparison function `006c7e60`.
 pub fn fn_006c8150(e: &mut Engine, this: Ptr<ObstacleTaskData>) {
-    fn_006c8980(
-        e,
-        Ptr::new(this.addr() + ObstacleTaskData::Operations.off),
-        0x006c_7e60,
+    e.call(
+        0x006c_8980,
+        &args![this.addr() + ObstacleTaskData::Operations.off, 0x006c_7e60],
     );
 }
 
@@ -492,15 +491,16 @@ pub fn obstacle_task_data_process(e: &mut Engine, this: Ptr<ObstacleTaskData>) {
             });
             let source = pointer_get(e, source_mesh);
             e.call(MESH_PREPARE_COPY, &args![source, new_mesh]);
-            fn_006c8150(e, this);
+            e.call(0x006c_8150, &args![this]);
             let mut index = 0u32;
             while index < array_size(e, operations) {
                 let element = operation_at(e, operations, index);
-                match operation_group(e.mem.u32(element + 4)) {
+                let group = operation_group(e.mem.u32(element + 4));
+                match group {
                     1 | 2 => {
                         let element = operation_at(e, operations, index);
                         let mesh = pointer_get(e, new_mesh);
-                        let function = if operation_group(e.mem.u32(element + 4)) == 1 {
+                        let function = if group == 1 {
                             NAV_MESH_ADD_OBSTACLE
                         } else {
                             NAV_MESH_REMOVE_OBSTACLE
@@ -537,12 +537,14 @@ pub fn obstacle_task_data_process(e: &mut Engine, this: Ptr<ObstacleTaskData>) {
             let mut index = 0u32;
             while index < array_size(e, swap_second) {
                 let entry = e.call(PORTAL_SWAP_AT, &args![swap_second, index]).u32();
+                let info = e.mem.u32(task + ObstacleTaskData::pInfo.off);
                 e.mem.set_u32(entry, info);
                 index = index.wrapping_add(1);
             }
             let mut index = 0u32;
             while index < array_size(e, swaps) {
                 let entry = e.call(PORTAL_SWAP_AT, &args![swaps, index]).u32();
+                let info = e.mem.u32(task + ObstacleTaskData::pInfo.off);
                 e.mem.set_u32(entry, info);
                 index = index.wrapping_add(1);
             }
@@ -630,14 +632,14 @@ pub fn fn_006c85e0(e: &mut Engine, this: Ptr<ObstacleTaskData>) -> bool {
     if owner != 0 {
         e.with_stack(4, |e, copy| {
             e.call(HOLDER_COPY, &args![copy, new_mesh]);
-            let value = e.mem.u32(copy.addr());
             let state = e.call(OWNER_STATE, &args![owner]).u32();
+            let value = e.mem.u32(copy.addr());
             e.call(OWNER_SET_NEW, &args![state, value]);
         });
         e.with_stack(4, |e, copy| {
             e.call(HOLDER_COPY, &args![copy, source_mesh]);
-            let value = e.mem.u32(copy.addr());
             let state = e.call(OWNER_STATE, &args![owner]).u32();
+            let value = e.mem.u32(copy.addr());
             e.call(OWNER_SET_OLD, &args![state, value]);
         });
     }
@@ -662,7 +664,7 @@ pub fn fn_006c85e0(e: &mut Engine, this: Ptr<ObstacleTaskData>) -> bool {
 /// reserved). Returns `this`.
 pub fn fn_006c87c0(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), OPERATIONS_VTABLE);
-    fn_006c8c70(e, this, 0, 0);
+    e.call(0x006c_8c70, &args![this, 0u32, 0u32]);
     this
 }
 
@@ -672,7 +674,7 @@ pub fn fn_006c87c0(e: &mut Engine, this: Ptr) -> Ptr {
 /// elements and free the buffer).
 pub fn fn_006c87f0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), OPERATIONS_VTABLE);
-    fn_006c8a30(e, this, true);
+    e.call(0x006c_8a30, &args![this, true]);
 }
 
 // Translated from 006c8810 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -686,7 +688,10 @@ pub fn fn_006c8810(e: &mut Engine, this: Ptr, value: Ptr) -> u32 {
     let slot = (index << 4).wrapping_add(buffer);
     e.call(ARRAY_CONSTRUCT_RANGE, &args![this, slot, 1u32]);
     let buffer = e.mem.u32(this.addr() + 4);
-    fn_006c89e0(e, Ptr::new((index << 4).wrapping_add(buffer)), value);
+    e.call(
+        0x006c_89e0,
+        &args![(index << 4).wrapping_add(buffer), value],
+    );
     index
 }
 
@@ -710,8 +715,8 @@ pub fn fn_006c8860(e: &mut Engine, this: Ptr, index: u32, allow_shrink: bool) {
             ARRAY_DESTROY_RANGE,
             &args![array, (index << 4).wrapping_add(old), 1u32],
         );
-        let old = e.mem.u32(array + 4);
         let size = e.mem.u32(array + 8);
+        let old = e.mem.u32(array + 4);
         let after = (index << 4).wrapping_add(old).wrapping_add(0x10);
         e.call(
             ARRAY_MOVE_RANGE,
@@ -733,15 +738,12 @@ pub fn fn_006c8860(e: &mut Engine, this: Ptr, index: u32, allow_shrink: bool) {
         );
         let size = e.mem.u32(array + 8);
         let old = e.mem.u32(array + 4);
+        let next = (index << 4).wrapping_add(old).wrapping_add(0x10);
+        let old = e.mem.u32(array + 4);
         let slot = (index << 4).wrapping_add(old);
         e.call(
             ARRAY_MOVE_RANGE,
-            &args![
-                array,
-                slot,
-                slot.wrapping_add(0x10),
-                size.wrapping_sub(index).wrapping_sub(1)
-            ],
+            &args![array, slot, next, size.wrapping_sub(index).wrapping_sub(1)],
         );
     }
     let size = e.mem.u32(array + 8);
@@ -752,8 +754,8 @@ pub fn fn_006c8860(e: &mut Engine, this: Ptr, index: u32, allow_shrink: bool) {
 /// Unnamed (engine map): `qsort` of the array's elements (`+4`, count at
 /// `+8`, 16 bytes each) with the comparison function `compare`.
 pub fn fn_006c8980(e: &mut Engine, this: Ptr, compare: u32) {
-    let buffer = e.mem.u32(this.addr() + 4);
     let count = e.mem.u32(this.addr() + 8);
+    let buffer = e.mem.u32(this.addr() + 4);
     e.call(QSORT, &args![buffer, count, 0x10u32, compare]);
 }
 
@@ -809,9 +811,9 @@ pub fn fn_006c89e0(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
 /// size becomes 0.
 pub fn fn_006c8a30(e: &mut Engine, this: Ptr, free_buffer: bool) {
     let array = this.addr();
-    let buffer = e.mem.u32(array + 4);
-    if buffer != 0 {
+    if e.mem.u32(array + 4) != 0 {
         let size = e.mem.u32(array + 8);
+        let buffer = e.mem.u32(array + 4);
         e.call(ARRAY_DESTROY_RANGE, &args![array, buffer, size]);
         if free_buffer {
             e.call(ARRAY_FREE_BUFFER, &args![array]);
@@ -1115,12 +1117,13 @@ mod tests {
             .iter()
             .map(|call| (call.0, call.1[0]))
             .collect();
-        // The empty operations array has no buffer, so it calls nothing.
+        // The empty operations array has no buffer, so its clearing calls nothing.
         assert_eq!(
             order,
             vec![
                 (PORTAL_SWAPS_DESTRUCTOR, at + 0x34),
                 (0x006c_87f0, at + 0x24),
+                (0x006c_8a30, at + 0x24),
                 (HOLDER_DESTRUCTOR, at + 0x20),
                 (HOLDER_DESTRUCTOR, at + 0x1c),
                 (TASK_BASE_DESTRUCTOR, at),
@@ -1384,7 +1387,10 @@ mod tests {
         fn_006c8150(&mut e, task);
         assert_eq!(
             calls(&mut e),
-            vec![(QSORT, vec![buffer, 3, 0x10, 0x006c_7e60])]
+            vec![
+                (0x006c_8980, vec![at + 0x24, 0x006c_7e60]),
+                (QSORT, vec![buffer, 3, 0x10, 0x006c_7e60])
+            ]
         );
         fn_006c8980(&mut e, Ptr::new(at + 0x24), 0x1234);
         assert_eq!(calls(&mut e), vec![(QSORT, vec![buffer, 3, 0x10, 0x1234])]);
@@ -1614,7 +1620,7 @@ mod tests {
         assert_eq!(fn_006c87c0(&mut e, array), array);
         assert_eq!(e.mem.u32(a), OPERATIONS_VTABLE);
         assert_eq!(words(&e, a), (0, 0, 0));
-        assert!(calls(&mut e).is_empty());
+        assert_eq!(calls(&mut e), vec![(0x006c_8c70, vec![a, 0, 0])]);
 
         // Reserved only: allocates, constructs nothing.
         fn_006c8c70(&mut e, array, 5, 0);
@@ -1644,6 +1650,7 @@ mod tests {
         assert_eq!(
             calls(&mut e),
             vec![
+                (0x006c_8a30, vec![a, 1]),
                 (ARRAY_DESTROY_RANGE, vec![a, 0x4000, 3]),
                 (ARRAY_FREE_BUFFER, vec![a])
             ]

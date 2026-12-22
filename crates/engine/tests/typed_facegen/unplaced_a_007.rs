@@ -46,7 +46,7 @@ trait UnplacedA007 {
 
 impl UnplacedA007 for Diff {
     fn batch(self) -> Diff {
-        self.family(&facegen::FACEGEN)
+        self.family_with_doubles(&facegen::FACEGEN)
             .family(&leaf::LEAVES)
             .family_with_doubles(&forms::FORMS)
             .family(&pathing::PATHING)

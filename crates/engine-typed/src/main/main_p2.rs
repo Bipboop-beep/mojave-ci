@@ -280,7 +280,11 @@ pub fn fn_00870610(e: &mut Engine, _this: Ptr) {
         );
         tail_mark(TailMark::QueueEndInput);
         let queue = active_task_queue(e);
-        e.call(0x0087_a850, &args![queue]);
+        engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x0087_a850,
+            crate::main_unit::task_pump::fn_0087a850(e, crate::word_as(queue))
+        );
         tail_mark(TailMark::QueueDrain);
         let queue = active_task_queue(e);
         typed_call!(
@@ -4722,7 +4726,11 @@ pub fn fn_008774a0(e: &mut Engine, this: Ptr, call_interface_step: u8) {
         0x006c_09f0,
         crate::pathing::obstacle_manager::clear_all_obstacles(e, crate::word_as(manager))
     );
-    e.call(0x0086_8d70, &args![0u32]);
+    engine_core::typed_call!(
+        crate::garbage::FAMILY,
+        0x0086_8d70,
+        crate::garbage::collect::garbage_collector_clear_all(e, crate::word_as(0u32))
+    );
     engine_core::typed_call!(
         crate::garbage::FAMILY,
         0x00c4_59d0,

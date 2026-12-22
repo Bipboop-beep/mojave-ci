@@ -548,6 +548,7 @@ fn system_desc_packers_formats_and_rt_helpers() {
             }
             vec![adapter]
         })
+        .goes_by_address(&[0x004e_d900])
         .run()
         .assert_same();
 

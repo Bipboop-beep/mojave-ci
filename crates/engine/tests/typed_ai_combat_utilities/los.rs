@@ -825,7 +825,7 @@ fn calculate_los_branches_and_target_hit() {
         vec![attacker, target_arg, from, to, 0, c.word(2)]
     })
     .goes_by_address(&[0x004a_3f70, 0x0055_3ee0])
-    .goes_by_address(&[0x004a_3c20, 0x004a_3da0, 0x004a_3eb0])
+    .goes_by_address(&[0x004a_3c20, 0x004a_3da0, 0x004a_3eb0, 0x0070_c440])
     .run()
     .assert_same();
 }
@@ -946,7 +946,7 @@ fn calculate_projectile_los_straight_and_arc_segments() {
     .goes_by_address(&[0x004b_5820])
     .goes_by_address(&[0x004b_54c0])
     .goes_by_address(&[0x00a7_4410])
-    .goes_by_address(&[0x004a_3c20, 0x004a_3da0, 0x004a_3eb0])
+    .goes_by_address(&[0x004a_3c20, 0x004a_3da0, 0x004a_3eb0, 0x0070_c440])
     .run()
     .assert_same();
 }

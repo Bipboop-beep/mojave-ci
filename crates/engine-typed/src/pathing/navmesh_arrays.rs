@@ -11,8 +11,6 @@ use engine_core::{args, typed_call, Engine};
 
 /// `006e1280(array, first, count)`: builds `count` bytes of the byte array in place.
 const CONSTRUCT_BYTES: u32 = 0x006e_1280;
-/// `00868790(element)`: `GarbageCollector::Add_ov6` (engine map).
-const GARBAGE_COLLECTOR_ADD: u32 = 0x0086_8790;
 
 // Typed from 0069b920
 /// Constructs a door entry (`thiscall(entry)`, [`location::world_location_new`]); returns `this`.
@@ -140,7 +138,11 @@ pub fn remove_at(e: &mut Engine, this: Ptr<SimpleArray>, index: u32) {
         0x0087_7a30,
         leaf::array_element(e, this, index)
     );
-    e.call(GARBAGE_COLLECTOR_ADD, &args![element]);
+    engine_core::typed_call!(
+        crate::garbage::FAMILY,
+        0x0086_8790,
+        crate::garbage::collect::garbage_collector_add_ov6(e, crate::word_as(element))
+    );
     typed_call!(
         extra_data::FAMILY,
         0x0042_f8a0,
@@ -159,7 +161,11 @@ pub fn clear(e: &mut Engine, this: Ptr<SimpleArray>) {
             0x0087_7a30,
             leaf::array_element(e, this, index)
         );
-        e.call(GARBAGE_COLLECTOR_ADD, &args![element]);
+        engine_core::typed_call!(
+            crate::garbage::FAMILY,
+            0x0086_8790,
+            crate::garbage::collect::garbage_collector_add_ov6(e, crate::word_as(element))
+        );
         index = index.wrapping_add(1);
     }
     typed_call!(

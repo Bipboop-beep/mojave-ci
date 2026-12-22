@@ -25,9 +25,6 @@ const SOLUTION_LAST_CURRENT_NODE: u32 = 0x006b_05a0;
 const VIRTUAL_NODE_DOOR: u32 = 0x0055_b980;
 const REQUEST_BYTE_9B: u32 = 0x006a_9560;
 const SOLUTION_CURRENT_NODE_COUNT: u32 = 0x008b_6800;
-const LOCATION_SET_POSITION: u32 = 0x006d_d460;
-const LOCATION_GET_BEST_NAVMESH_INFO: u32 = 0x006d_d540;
-const LOCATION_CONSTRUCT_FROM_MESH_POINT: u32 = 0x006d_d010;
 const EDGE_ARRAY_CONSTRUCT: u32 = 0x006c_f200;
 const APPEND_LOCATION: u32 = 0x006c_f1b0;
 const ARRAY_CLEAR: u32 = 0x0084_54f0;
@@ -382,10 +379,7 @@ pub fn build_segment(e: &mut Engine, this: Ptr<PathBuilder>, first: u32, last: u
                 super::builder_arrays::first_edge(e, Ptr::<SimpleArray>::new(arrays.end_edges))
             );
             let local = f.at(-0xc4);
-            e.call(
-                LOCATION_CONSTRUCT_FROM_MESH_POINT,
-                &[local, edge + EDGE_POINT, info, triangle],
-            );
+            engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(local), crate::word_as(edge + EDGE_POINT), crate::word_as(info), crate::word_as(triangle)); words local, edge + EDGE_POINT, info, triangle);
             e.call(APPEND_LOCATION, &args![arrays.end_locations, local]);
             typed_call!(
                 crate::forms::FAMILY,
@@ -544,7 +538,11 @@ pub fn set_teleport_door(e: &mut Engine, this: u32, door: u32) {
             crate::word_as(door)
         )
     );
-    e.call(LOCATION_SET_POSITION, &args![this + 4, position]);
+    engine_core::typed_call!(
+        FAMILY,
+        0x006d_d460,
+        super::location::set_location(e, crate::word_as(this + 4), crate::word_as(position))
+    );
     let flags = e.mem.u32(this);
     e.mem.set_u32(this, flags | 3);
 }
@@ -861,10 +859,7 @@ pub fn build_navmesh_part(
                 )
                 .addr();
                 let reached_end = f.at(-0xe4);
-                e.call(
-                    LOCATION_CONSTRUCT_FROM_MESH_POINT,
-                    &[reached_end, center, info, triangle],
-                );
+                engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(reached_end), crate::word_as(center), crate::word_as(info), crate::word_as(triangle)); words reached_end, center, info, triangle);
                 if typed_call!(
                     FAMILY,
                     0x0044_1110,
@@ -1124,8 +1119,20 @@ pub fn build_plain_segment(e: &mut Engine, this: Ptr<PathBuilder>, first: u32, l
                 0x006c_ac70,
                 super::builder_segments::node_has_flag_2(e, node)
             ) {
-                let info = e.call(LOCATION_GET_BEST_NAVMESH_INFO, &args![copy]).u32();
-                e.call(LOCATION_SET_POSITION, &args![copy, info + 0x10]);
+                let info = engine_core::typed_call!(
+                    FAMILY,
+                    0x006d_d540,
+                    super::location::best_info(e, crate::word_as(copy))
+                );
+                engine_core::typed_call!(
+                    FAMILY,
+                    0x006d_d460,
+                    super::location::set_location(
+                        e,
+                        crate::word_as(copy),
+                        crate::word_as(info + 0x10)
+                    )
+                );
             }
             typed_call!(
                 FAMILY,

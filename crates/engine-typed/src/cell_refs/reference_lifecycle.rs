@@ -1424,7 +1424,7 @@ pub fn bg_auto_water_generate_placeable_water_for_cell(e: &mut Engine, cell: Ptr
             }
             let water_list = e.mem.u32(GLOBAL_2);
             if water_list != 0 {
-                e.call(0x004e_d900, &engine_core::args![water_list]);
+                engine_core::typed_call!(crate::main_unit::FAMILY, 0x004e_d900, crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(e, crate::word_as(water_list)));
             }
             e.inline_helper().call(0x0049_c930, &args![cell]);
             e.inline_helper().call(0x0049_db60, &args![cell]);

@@ -54,10 +54,13 @@ pub mod conditions_p2b;
 pub mod control;
 pub mod dialogue;
 pub mod expression;
+pub mod faction_commands;
 pub mod fields;
 pub mod gameplay_commands;
+pub mod ik_commands;
 pub mod lanes;
 pub mod lifecycle;
+pub mod menu_commands;
 pub mod messages;
 pub mod methods;
 pub mod numbers;
@@ -70,6 +73,7 @@ pub mod quest_stages;
 pub mod quest_state;
 pub mod race;
 pub mod reference_commands;
+pub mod reputation_commands;
 pub mod run;
 pub mod run_manager;
 pub mod script_args;
@@ -895,5 +899,9 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(command_queries::funcs());
     all.extend(script_functions_p2::funcs());
     all.extend(script_functions_p7::funcs());
+    all.extend(faction_commands::funcs());
+    all.extend(ik_commands::funcs());
+    all.extend(menu_commands::funcs());
+    all.extend(reputation_commands::funcs());
     all
 }
