@@ -838,6 +838,10 @@ pub struct Mem {
     /// The loads and stores this memory still makes ([`Mem::limit_work`]); `None` for any number.
     #[cfg(any(test, feature = "test-support"))]
     work_left: Option<Box<std::sync::atomic::AtomicU64>>,
+    /// The pages written since [`Mem::take_changed`] was last asked; `None` until
+    /// [`Mem::note_changes`].
+    #[cfg(any(test, feature = "test-support"))]
+    changed: Option<Box<Changed>>,
     /// A store diagnostic or the store track is on (the one test every store makes).
     store_diag: bool,
     /// A store diagnostic is on: the write watch, the block check's store mode, the touch census or
@@ -886,6 +890,44 @@ pub struct Mem {
     view_frame: (u32, u32),
     view_path: Vec<u32>,
     view_thread: u32,
+}
+
+/// The pages written since they were last asked for ([`Mem::take_changed`]): a mark per page of the
+/// guest space, and the marked ones.
+#[cfg(any(test, feature = "test-support"))]
+struct Changed {
+    marks: Box<[std::cell::Cell<u64>]>,
+    pages: std::cell::RefCell<Vec<u32>>,
+}
+
+#[cfg(any(test, feature = "test-support"))]
+impl Changed {
+    fn new() -> Changed {
+        Changed {
+            marks: vec![std::cell::Cell::new(0); PAGES.div_ceil(64)].into(),
+            pages: std::cell::RefCell::new(Vec::new()),
+        }
+    }
+
+    /// `[a, a + len)` was written (`len` at least 1).
+    fn note(&self, a: u32, len: u32) {
+        let last = (u64::from(a) + u64::from(len) - 1) >> PAGE_BITS;
+        for p in (a >> PAGE_BITS) as usize..=(last as usize).min(PAGES - 1) {
+            let (mark, bit) = (&self.marks[p / 64], 1u64 << (p % 64));
+            if mark.get() & bit == 0 {
+                mark.set(mark.get() | bit);
+                self.pages.borrow_mut().push((p << PAGE_BITS) as u32);
+            }
+        }
+    }
+
+    fn take(&self) -> Vec<u32> {
+        let pages = self.pages.take();
+        for page in &pages {
+            self.marks[(page >> PAGE_BITS) as usize / 64].set(0);
+        }
+        pages
+    }
 }
 
 /// A number for a table of mapped pages ([`Mem::mapping`]) that no other has had in the process,
@@ -1487,6 +1529,8 @@ impl Mem {
             check_store: false,
             #[cfg(any(test, feature = "test-support"))]
             work_left: None,
+            #[cfg(any(test, feature = "test-support"))]
+            changed: None,
             store_diag: false,
             other_diag: false,
             track: None,
@@ -1534,6 +1578,8 @@ impl Mem {
             check_store: false,
             #[cfg(any(test, feature = "test-support"))]
             work_left: None,
+            #[cfg(any(test, feature = "test-support"))]
+            changed: None,
             store_diag: false,
             other_diag: false,
             track: None,
@@ -1661,6 +1707,30 @@ impl Mem {
         Some(t)
     }
 
+    /// From here on this memory notes the pages it writes ([`Mem::take_changed`]).
+    #[cfg(any(test, feature = "test-support"))]
+    pub(crate) fn note_changes(&mut self) {
+        self.changed = Some(Box::new(Changed::new()));
+        self.store_diag = true;
+    }
+
+    /// The pages written since [`Mem::note_changes`] or the last call of this, in no order: every write
+    /// but the zeroing of a page mapped again, which draws a new [`Mem::mapping_number`]. `None` when they
+    /// aren't noted, or the memory is shared, so that another view may have written.
+    #[cfg(any(test, feature = "test-support"))]
+    pub(crate) fn take_changed(&self) -> Option<Vec<u32>> {
+        if self.is_shared() {
+            return None;
+        }
+        self.changed.as_ref().map(|c| c.take())
+    }
+
+    /// The number of the table of mapped pages as it stands: another one after every change of it.
+    #[cfg(any(test, feature = "test-support"))]
+    pub(crate) fn mapping_number(&self) -> u64 {
+        self.mapping
+    }
+
     /// The store track, when it is on ([`Mem::enable_track`]).
     pub fn track(&self) -> Option<&std::sync::Arc<track::Track>> {
         self.track.as_ref()
@@ -1720,6 +1790,10 @@ impl Mem {
         if self.store_diag {
             if let Some(t) = self.track.as_deref() {
                 t.note_atomic(a);
+            }
+            #[cfg(any(test, feature = "test-support"))]
+            if let Some(c) = &self.changed {
+                c.note(a, 4);
             }
         }
         // SAFETY: four bytes of one mapped page (4-aligned), and the guest space's host block is
@@ -2145,6 +2219,10 @@ impl Mem {
             if let Some(t) = self.track.as_deref() {
                 t.note(addr, len);
             }
+            #[cfg(any(test, feature = "test-support"))]
+            if let Some(c) = &self.changed {
+                c.note(addr, len);
+            }
             if self.store_log.is_some() {
                 self.log_written(addr, len);
             }
@@ -2182,6 +2260,10 @@ impl Mem {
     pub fn store_log_end(&mut self) -> Vec<(u32, Vec<u8>)> {
         let log = self.store_log.take();
         self.store_diag = self.other_diag || self.track.is_some();
+        #[cfg(any(test, feature = "test-support"))]
+        {
+            self.store_diag |= self.changed.is_some();
+        }
         log.map_or_else(Vec::new, |l| {
             l.into_inner()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -3039,6 +3121,10 @@ impl Mem {
         }
         if let Some(t) = self.track.as_deref() {
             t.note(a, N as u32);
+        }
+        #[cfg(any(test, feature = "test-support"))]
+        if let Some(c) = &self.changed {
+            c.note(a, N as u32);
         }
         if let Some(log) = self.store_log.as_deref() {
             lock(log).note(a, &b);
