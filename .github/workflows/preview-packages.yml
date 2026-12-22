@@ -128,6 +128,14 @@ jobs:
       - name: Install the Linux build packages
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev
+      # Compiling engine-typed takes 21.7 GB, more than the runner's memory (see other-systems.yml).
+      - name: Add 16 GB of swap
+        if: runner.os == 'Linux'
+        run: |
+          sudo fallocate -l 16G /mnt/swap-more
+          sudo chmod 600 /mnt/swap-more
+          sudo mkswap /mnt/swap-more
+          sudo swapon /mnt/swap-more
       # The cheap tests first, so the READ MEs' words hold for this very build: play.sh's own
       # test under this system's /bin/sh, the package checker's tests, and the script's refusals
       # of a release package without the game and of a package of both kinds.
