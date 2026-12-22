@@ -827,20 +827,10 @@ fn color_divide() {
 
 /// The property setters' Diffs: a drawn block and a float, or `n` words.
 trait Setter {
-    fn float_setter(self) -> Diff;
     fn words_setter(self, n: usize) -> Diff;
 }
 
 impl Setter for Diff {
-    fn float_setter(self) -> Diff {
-        self.shader()
-            .inputs(&[Input::Of(&[0]), Input::F32])
-            .setup(|e, case| {
-                world(e);
-                vec![block(e, PROPERTY_SIZE), case.f32(1).to_bits()]
-            })
-    }
-
     fn words_setter(self, n: usize) -> Diff {
         const WORDS: Input = Input::Of(&[0, 1, 0x7f80_0001, 0xffff_ffff]);
         let mut inputs = vec![Input::Of(&[0])];

@@ -84,8 +84,6 @@ const PLAIN: u32 = 0;
 const ACTOR: u32 = 1;
 const BASE_FORM: u32 = 2;
 const REFERENCE: u32 = 3;
-const QUEST: u32 = 4;
-const SPELL: u32 = 5;
 const PERK: u32 = 6;
 const DESCRIPTION: u32 = 7;
 const DATA: u32 = 8;
@@ -135,7 +133,6 @@ const REAL_VTABLES: [(u32, &[(u32, u32)]); 9] = [
 const EMPTY_TEXT: u32 = 0x0101_1584;
 const FORM_ENUM_TABLE: u32 = 0x0118_7000;
 const FORM_TABLE_CHECKED: u32 = 0x011c_54b8;
-const BIG_ENDIAN: u32 = 0x011c_54ba;
 const FORM_COUNT: u32 = 0x011c_54bc;
 const FORM_MAP: u32 = 0x011c_54c0;
 const PLAYER: u32 = 0x011d_ea3c;
@@ -164,11 +161,6 @@ const FILE_SWAPPED_AT: u32 = 0x299;
 // A form's fields; the forms' ids in the map: a quest, a spell, a plain form; one id it lacks.
 const FLAGS: u32 = 8;
 const FORM_ID: u32 = 0xc;
-const ID_QUEST: u32 = 0x0000_1c01;
-const ID_SPELL: u32 = 0x0000_1c02;
-const ID_PLAIN: u32 = 0x0000_1c03;
-const ID_MISSING: u32 = 0x0000_1c04;
-const FLAG_TEMPORARY: u32 = 0x4000;
 
 // The perk's fields.
 const PERK_SIZE: u32 = 0x50;
@@ -847,30 +839,6 @@ fn create_entry() {
         .assert_same();
 }
 
-/// `InitItem`'s cases: no id; an id the map holds as the class wanted; one it holds as a plain
-/// form, the owner with an editor id or not; one it lacks.
-const INIT_CASES: &[u32] = &[0, 1, 2, 3, 4];
-
-/// An entry of `kind` whose form word is the id of a case of [`INIT_CASES`], and its owner.
-fn init_item_args(e: &mut Engine, kind: u32, case: u32, wanted: u32) -> Vec<u32> {
-    world(e);
-    form(e, QUEST, ID_QUEST, true);
-    form(e, SPELL, ID_SPELL, true);
-    form(e, PLAIN, ID_PLAIN, true);
-    let (id, named) = match case {
-        0 => (0, 0),
-        1 => (wanted, 0),
-        2 => (ID_PLAIN, 1),
-        3 => (ID_PLAIN, 0),
-        _ => (ID_MISSING, 1),
-    };
-    set_answer(e, A_HAS_EDITOR_ID, named);
-    let n = entry(e, kind, 0, 0);
-    e.mem.set_u32(n + ENTRY_FORM, id);
-    let owner = form(e, PLAIN, 0x0000_0c01, false);
-    vec![n, owner]
-}
-
 #[test]
 fn quest_entry_duplicate() {
     Diff::new(entry!(0x005e_9940, perk::quest_entry_duplicate(u32) -> u32))
@@ -885,28 +853,6 @@ fn quest_entry_duplicate() {
         })
         .run()
         .assert_same();
-}
-
-/// The compares' cases: 0 the same; 1 the other of another kind; 2 the ranks differ; 3 the forms
-/// differ; 4 the stages differ.
-const ENTRY_COMPARE_CASES: &[u32] = &[0, 1, 2, 3, 4];
-
-fn entry_compare_args(e: &mut Engine, kind: u32, case: u32) -> Vec<u32> {
-    world(e);
-    let this = entry(e, kind, 2, 3);
-    let other = entry(e, if case == 1 { (kind + 1) % 3 } else { kind }, 2, 3);
-    for n in [this, other] {
-        e.mem.set_u32(n + ENTRY_FORM, 0x0400_0002);
-        e.mem.set_u32(n + STAGE, 0);
-        e.mem.set_u8(n + STAGE, 10);
-    }
-    match case {
-        2 => e.mem.set_u8(other + RANK, 7),
-        3 => e.mem.set_u32(other + ENTRY_FORM, 0x0400_0003),
-        4 => e.mem.set_u8(other + STAGE, 11),
-        _ => {}
-    }
-    vec![this, other]
 }
 
 /// The entry loads' scripts: `DATA` of the right size; of another; another chunk then `PRKF`;
@@ -965,18 +911,6 @@ fn ability_entry_load() {
         .assert_same();
 }
 
-/// An ability entry, with an ability when `with`, and the actor.
-fn ability_args(e: &mut Engine, with: bool) -> Vec<u32> {
-    world(e);
-    let n = entry(e, ABILITY_ENTRY, 0, 0);
-    if with {
-        let spell = form(e, SPELL, 0x0400_0008, false);
-        e.mem.set_u32(n + ENTRY_FORM, spell);
-    }
-    let actor = e.mem.u32(PLAYER);
-    vec![n, actor, 1]
-}
-
 #[test]
 fn check_condition_filters() {
     // The count asked for; the first filter a base form, a reference; the conditions' answers.
@@ -1022,11 +956,6 @@ fn entry_point_entry_duplicate() {
     .run()
     .assert_same();
 }
-
-/// The entry point compare's cases: 0 the same; 1 another kind; 2 the ranks differ; 3 the entry
-/// point, 4 the function, 5 the count differs; 6 only this one, 7 only the other has data; 8 the
-/// datas differ; 9 a condition differs.
-const ENTRY_POINT_COMPARE_CASES: &[u32] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 /// The entry point load's scripts: 0 `DATA`, `PRKC`, `CTDA`, `EPFT`, `EPFD`, `SCTX`, another; 1
 /// `DATA` of 4 bytes; 2 `CTDA` before any `DATA`; 3 `EPFD` before any `EPFT`; 4 `EPFT` of 2 bytes;
@@ -1187,14 +1116,6 @@ fn compare() {
         })
         .run()
         .assert_same();
-}
-
-/// Two entries for the orders: ranks, priorities, kinds.
-fn order_args(e: &mut Engine, rank: u32, priority: u32, kind: u32) -> Vec<u32> {
-    world(e);
-    let first = entry(e, 1, 1, 1);
-    let second = entry(e, kind, rank, priority);
-    vec![first, second]
 }
 
 #[test]

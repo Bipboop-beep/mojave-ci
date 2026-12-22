@@ -704,8 +704,6 @@ trait Unit {
     fn unit(self) -> Diff;
     /// For a function that calls the in-place bodies `own` itself.
     fn calling(self, own: &[u32]) -> Diff;
-    /// Without `Script::Run`'s family, for a stand-in of it.
-    fn scriptless(self) -> Diff;
 }
 
 impl Unit for Diff {
@@ -714,9 +712,6 @@ impl Unit for Diff {
     }
     fn calling(self, own: &[u32]) -> Diff {
         families(self, true, own)
-    }
-    fn scriptless(self) -> Diff {
-        families(self, false, &[])
     }
 }
 

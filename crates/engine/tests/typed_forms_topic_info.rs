@@ -91,7 +91,6 @@ const RESULT_SCRIPTS: u32 = 0x011c_bf60;
 const RESULT_SCRIPTS_INFO: u32 = 0x011c_bf40;
 const CURRENT_TOPIC: u32 = 0x011c_beb0;
 const VALUE_HOLDER: u32 = 0x011d_0dc8;
-const PLAYER: u32 = 0x011d_ea3c;
 const CONDITION_VTABLE_WORD: u32 = 0x0118_7020;
 const CONDITION_FUNCTION_WORD: u32 = 0x0118_7344;
 /// `TESForm`'s globals: the form count, the checked table, the form map.

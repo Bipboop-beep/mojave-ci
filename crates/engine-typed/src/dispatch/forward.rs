@@ -823,7 +823,6 @@ pub fn bgsautowater_forward(e: &mut Engine, this: Ptr, value: u8) {
 pub fn bgsautowater_forward_2(e: &mut Engine, this: Ptr, value: u16) {
     const ARGUMENT_3: u32 = 0xf000;
     const ARGUMENT_4: u32 = 0xc;
-    const BGSAUTOWATER_FORWARD_2_TARGET: u32 = 0x0043_9360;
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_9360,
@@ -841,7 +840,6 @@ pub fn bgsautowater_forward_2(e: &mut Engine, this: Ptr, value: u16) {
 pub fn bgsautowater_forward_3(e: &mut Engine, this: Ptr, value: u16) {
     const ARGUMENT_3: u32 = 0x380;
     const ARGUMENT_4: u32 = 7;
-    const BGSAUTOWATER_FORWARD_3_TARGET: u32 = 0x0043_9360;
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_9360,
@@ -859,7 +857,6 @@ pub fn bgsautowater_forward_3(e: &mut Engine, this: Ptr, value: u16) {
 pub fn bgsautowater_forward_4(e: &mut Engine, this: Ptr, value: u16) {
     const ARGUMENT_3: u32 = 0x70;
     const ARGUMENT_4: u32 = 4;
-    const BGSAUTOWATER_FORWARD_4_TARGET: u32 = 0x0043_9360;
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_9360,
@@ -877,7 +874,6 @@ pub fn bgsautowater_forward_4(e: &mut Engine, this: Ptr, value: u16) {
 pub fn bgsautowater_forward_5(e: &mut Engine, this: Ptr, value: u16) {
     const ARGUMENT_3: u32 = 0xc00;
     const ARGUMENT_4: u32 = 0xa;
-    const BGSAUTOWATER_FORWARD_5_TARGET: u32 = 0x0043_9360;
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_9360,
@@ -909,7 +905,6 @@ pub fn bgsautowater_forward_6(e: &mut Engine, this: Ptr, value: u8) {
 
 // Typed from 0049f830
 pub fn bgsautowater_forward_7(e: &mut Engine, first: u32, second: u32) -> bool {
-    const BGSAUTOWATER_FORWARD_7_TARGET: u32 = 0x0043_90c0;
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_90c0,
@@ -1193,7 +1188,6 @@ pub fn renderer_forward_setting_bool_value(e: &mut Engine) -> u32 {
 
 // Typed from 004dd130
 pub fn renderer_forward_powf(e: &mut Engine, base: f32, exponent: f32) -> f32 {
-    const RENDERER_FORWARD_POWF_TARGET: u32 = 0x004d_d150;
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004d_d150,
@@ -2994,7 +2988,6 @@ pub fn bgs_entry_point_perk_entry_remove_perk_entry(
 
 // Typed from 005ec1f0
 pub fn bgsquestobjective_forward(e: &mut Engine, this: Ptr) {
-    const BGSQUESTOBJECTIVE_FORWARD_TARGET: u32 = 0x005e_c460;
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x005e_c460,
@@ -3457,7 +3450,6 @@ pub fn tesidlemanager_forward(e: &mut Engine, this: Ptr) {
 
 // Typed from 00600d70
 pub fn tesidlemanager_forward_2(e: &mut Engine, this: Ptr) {
-    const TESIDLEMANAGER_FORWARD_2_TARGET: u32 = 0x0060_0d90;
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0060_0d90,
@@ -3610,7 +3602,6 @@ pub fn testopicinfo_forward_to_member_string_set(e: &mut Engine, this: Ptr, text
 
 // Typed from 0061e760
 pub fn spellitem_forward(e: &mut Engine, this: Ptr, wrapper: Ptr) -> Ptr {
-    const SPELLITEM_FORWARD_TARGET: u32 = 0x0061_e780;
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0061_e780,
@@ -4145,7 +4136,6 @@ pub fn forward_to_member_9(e: &mut Engine, this: Ptr) {
 
 // Typed from 008373f0
 pub fn forward_16(e: &mut Engine, this: Ptr) {
-    const FORWARD_16_TARGET: u32 = 0x0083_7410;
     engine_core::typed_call!(
         crate::audio::FAMILY,
         0x0083_7410,
@@ -4597,7 +4587,6 @@ pub fn middlehighprocess_forward_to_member_controller_set_value_450(
     value: u32,
 ) {
     const OFFSET: u32 = 0x450;
-    const MIDDLEHIGHPROCESS_FORWARD_TO_MEMBER_CONTROLLER_SET_VALUE_450_TARGET: u32 = 0x004a_3f10;
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_3f10,
@@ -4987,7 +4976,6 @@ pub fn combatactions_forward_to_member_list_remove_3(e: &mut Engine, this: Ptr, 
 
 // Typed from 0097c470
 pub fn combatactions_forward(e: &mut Engine, this: Ptr) {
-    const COMBATACTIONS_FORWARD_TARGET: u32 = 0x0097_9c80;
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0097_9c80,

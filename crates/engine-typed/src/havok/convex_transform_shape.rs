@@ -133,7 +133,6 @@ fn swap_transform(e: &mut Engine, cinfo: u32) {
 /// count (`+0xA`) has reached the capacity (`+8`), then stores at the count's index
 /// (`0096ae90`).
 fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
-    const STRINGS_GROW: u32 = 0x0096_ad30;
     let index = u32::from(e.mem.u16(list + 0xa));
     let capacity = u32::from(e.mem.u16(list + 8));
     if index >= capacity {

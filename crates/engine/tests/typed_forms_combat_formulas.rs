@@ -65,7 +65,6 @@ const VT_FN: u32 = 0x00ff_4000;
 const PLAIN: u32 = 0;
 const ACTOR: u32 = 1;
 const OWNER: u32 = 2;
-const REFERENCE: u32 = 3;
 const CLASSES: u32 = 4;
 
 // The type descriptors the casts name.
@@ -75,7 +74,6 @@ const TYPE_REFERENCE: u32 = 0x0118_41cc;
 
 // The exe's globals.
 const PLAYER: u32 = 0x011d_ea3c;
-const VATS_MODE: u32 = 0x011f_2250;
 const MELEE_SCALE: u32 = 0x011f_6394;
 const WEAPON_TYPE_ANIMATIONS: u32 = 0x0118_a838;
 const JAM_SETTINGS: u32 = 0x0119_b26c;
@@ -682,12 +680,6 @@ fn bits(case: &Case, i: usize) -> u32 {
     case.words()[i]
 }
 
-/// The setup of the combat style's getters of one field each: a style whose floats are `first`.
-fn style_of_floats(e: &mut Engine, case: &Case) -> Vec<u32> {
-    world(e);
-    vec![style(e, case.f32(0), case.f32(0))]
-}
-
 #[test]
 fn power_attack_roll() {
     // The style's chance: 0, 100 and over, and between (the roll decides).
@@ -777,12 +769,6 @@ fn weapon_flags() {
         .setup(weapon_of_kind)
         .run()
         .assert_same();
-}
-
-/// The setup of one float scaled by a setting: the float, swept.
-fn one_float(e: &mut Engine, case: &Case) -> Vec<u32> {
-    world(e);
-    vec![bits(case, 0)]
 }
 
 #[test]
@@ -901,10 +887,4 @@ fn vats_chance_to_hit() {
     })
     .run()
     .assert_same();
-}
-
-/// The setup of a setting picked from a table of ten by index, in range and out.
-fn one_word(e: &mut Engine, case: &Case) -> Vec<u32> {
-    world(e);
-    vec![case.word(0)]
 }

@@ -2,7 +2,6 @@
 //! the constants it reads.
 
 use super::explore::Arg::{Object, Of, Word};
-use super::worlds;
 
 worlds! {
     fn_006ca0e0: 0x006c_a0e0, [Object(0), Word, Word], floats: true,

@@ -2,7 +2,6 @@
 //! the constants it reads.
 
 use super::explore::Arg::{Float, Object, Of, Small, Word};
-use super::worlds;
 
 worlds! {
     caravan_menu_prepare_game_menu: 0x0073_ea90, [Object(0)], floats: true,

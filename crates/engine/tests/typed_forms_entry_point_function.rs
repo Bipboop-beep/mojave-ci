@@ -908,19 +908,6 @@ fn create_data() {
         .assert_same();
 }
 
-/// A `this` for the constructors and destructors: `0x6b` bytes, with a label for the activate
-/// choice's destructor when `labelled`.
-fn data_block(e: &mut Engine, labelled: bool) -> u32 {
-    let d = block(e, DATA_SIZE);
-    e.mem.set_u32(d + 4, 0);
-    if labelled {
-        let label = heap_block(e, 4);
-        e.mem.set_cstr(label, b"abc");
-        e.mem.set_u32(d + 4, label);
-    }
-    d
-}
-
 /// A duplicate's source of `class`. Its inputs: the allocation failing (then the store to the
 /// null copy stops), the source's values.
 fn duplicate(e: &mut Engine, case: &Case, class: u32) -> Vec<u32> {

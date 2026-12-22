@@ -104,7 +104,6 @@ pub fn save_load_copy_done(e: &mut Engine, first: u32, second: u32) {
 /// empties the map.
 // Typed from 008528d0
 pub fn map_delete_values_and_empty(e: &mut Engine, this: Ptr) {
-    const EMPTY_MAP: u32 = 0x0043_8af0;
     let first = typed_call!(
         crate::scene::FAMILY,
         0x004b_9ba0,
@@ -286,8 +285,6 @@ pub fn combat_controller_update(e: &mut Engine, this: Ptr) {
     const GROUP_TARGET_FOR_ACTOR: u32 = 0x0098_6c60;
     const USE_DISTANCE_FOR_MOVEMENT: u32 = 0x0097_ee90;
     const CHECK_GROUP_MOVEMENT_STATE: u32 = 0x0097_eee0;
-    const GET_DISTANCE_SQUARED: u32 = 0x0052_7a40;
-    const BUILD_LOCATION_PROCEDURE: u32 = 0x009d_69f0;
     const SET_ACTION_PROCEDURE: u32 = 0x0098_0110;
     const SET_MOVEMENT_PROCEDURE: u32 = 0x0098_01b0;
     const ZERO_DOUBLE: u32 = 0x0101_2060;

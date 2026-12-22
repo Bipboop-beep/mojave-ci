@@ -2,7 +2,6 @@
 //! the constants it reads.
 
 use super::explore::Arg::{Float, Object, Of, Small, Word};
-use super::worlds;
 
 worlds! {
     combat_action_move_start_movement_procedure: 0x0097_bed0, [Word, Word], floats: true,

@@ -2,7 +2,6 @@
 //! the constants it reads.
 
 use super::explore::Arg::Word;
-use super::worlds;
 
 worlds! {
     script_speak_sound_function: 0x005b_c5f0, [Word], floats: true,

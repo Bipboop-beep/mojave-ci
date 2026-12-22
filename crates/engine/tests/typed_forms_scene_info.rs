@@ -569,22 +569,10 @@ impl Unit for Diff {
 
 /// The set-ups the getters and the maps' constructors and destructors share.
 trait Fixture {
-    fn geometry_getter(self) -> Diff;
     fn map_constructor(self) -> Diff;
-    fn map_body(self) -> Diff;
-    fn map_deleting(self) -> Diff;
 }
 
 impl Fixture for Diff {
-    /// A geometry data getter on data with each set of bits and a vertex count.
-    fn geometry_getter(self) -> Diff {
-        self.unit()
-            .inputs(&[Input::Of(&[0, 7, 0xf])])
-            .setup(|e, case| {
-                world(e);
-                vec![geometry_data(e, case.word(0), 0x1_2345)]
-            })
-    }
     /// A map constructor on a fresh block with each bucket count.
     fn map_constructor(self) -> Diff {
         self.unit()
@@ -592,22 +580,6 @@ impl Fixture for Diff {
             .setup(|e, case| {
                 world(e);
                 vec![map(e, 0, false), case.word(0)]
-            })
-    }
-    /// A map destructor body on a built map.
-    fn map_body(self) -> Diff {
-        self.unit().setup(|e, _| {
-            world(e);
-            vec![map(e, 5, true)]
-        })
-    }
-    /// A map's deleting destructor on a built map with each pair of flag bits.
-    fn map_deleting(self) -> Diff {
-        self.unit()
-            .inputs(&[Input::Of(&[0, 1, 2, 3])])
-            .setup(|e, case| {
-                world(e);
-                vec![map(e, 5, true), case.word(0)]
             })
     }
 }
