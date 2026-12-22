@@ -25,7 +25,7 @@ const DATA_GIVEN: u32 = CTRL + 4;
 const REGIONS_GIVEN: u32 = CTRL + 8;
 const OPEN_ANSWER: u32 = CTRL + 0xc;
 /// The regions' data (0x41c4 bytes each, zeroed) and their reserved megabytes.
-const DATA: u32 = 0x0542_0000;
+pub(super) const DATA: u32 = 0x0542_0000;
 const DATA_SIZE: u32 = 0x4200;
 const BASE: u32 = 0x0560_0000;
 const REGION: u32 = 0x10_0000;
@@ -110,6 +110,14 @@ pub(super) fn heap_world(e: &mut Engine) {
     });
     logged(e, 0x00fd_f10c, 0xf10c);
     logged(e, 0x00fd_f1a4, 0xf1a4);
+}
+
+/// [`heap_world`] with room for 16 regions, as `__sbh_heap_init` leaves the heap.
+pub(super) fn ready_heap_world(e: &mut Engine) {
+    heap_world(e);
+    e.mem.set_u32(HEADER_LIST, HEADERS);
+    e.mem.set_u32(HEADER_SCAN, HEADERS);
+    e.mem.set_u32(HEADER_SIZE, 0x10);
 }
 
 fn alloc(e: &mut Engine, size: u32) -> u32 {

@@ -34,6 +34,7 @@ mod combatgroup;
 mod combatprocedureswitchweapon;
 mod companionwheelmenu;
 mod containermenu;
+pub mod crt;
 mod explosion;
 mod exteriorcellloader;
 mod extradatalist;
@@ -217,6 +218,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(combatprocedureswitchweapon::funcs());
     funcs.extend(companionwheelmenu::funcs());
     funcs.extend(containermenu::funcs());
+    funcs.extend(crt::funcs());
     funcs.extend(explosion::funcs());
     funcs.extend(exteriorcellloader::funcs());
     funcs.extend(extradatalist::funcs());

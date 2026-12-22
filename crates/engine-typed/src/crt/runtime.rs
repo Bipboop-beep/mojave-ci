@@ -5,7 +5,7 @@
 //! `crt0dat.c`, `onexit.c`, `invarg.c`, `dosmap.c`, `time64.c`). `_dosmaperr`, `operator new` and
 //! `__freea` are `crt_c.rs`, `crt_a.rs` and `crt_e.rs`'s.
 //!
-//! The `_malloc` body (`00ecd1c7`) stays translated: HeapReplacer overrides it
+//! The `_malloc` body (`00ecd1c7`) is in `wrapped/crt.rs`: HeapReplacer overrides it
 //! (`overridable.tsv`), and a family on by default may not hold an overridable address (a
 //! registration over it would send the whole family by address for the run). Its callers reach it
 //! by address.

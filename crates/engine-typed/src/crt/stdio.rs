@@ -6,7 +6,7 @@
 //! base (+8), the flags (+0xc), the handle (+0x10), the buffer size (+0x18), a temporary file's
 //! name (+0x1c) and, outside the static `_iob` table, its own critical section (+0x20).
 //!
-//! `fclose` (`00ec9907`) stays translated: it is overridable (`data/overridable.tsv`: ModLimitFix,
+//! `fclose` (`00ec9907`) is in `wrapped/crt.rs`: it is overridable (`data/overridable.tsv`: ModLimitFix,
 //! and nv-rs's direct file access, a row of the fixes preset, registers over it), and a
 //! registration over a member turns the whole family's direct calls off for the run. `free`
 //! (`00ecd291`, HeapReplacer's) is called by address. The structured exception frames of `fprintf`,
@@ -49,13 +49,13 @@ const EMFILE: u32 = 0x18;
 const EACCES: u32 = 0xd;
 
 /// `errno` (`00ec85e3`) set to `code`.
-pub(super) fn set_errno(e: &mut Engine, code: u32) {
+pub(crate) fn set_errno(e: &mut Engine, code: u32) {
     let slot: Ptr = typed_call!(FAMILY, 0x00ec_85e3, math::errno(e));
     e.mem.set_u32(slot.addr(), code);
 }
 
 /// `errno` set to `EINVAL` and the invalid-parameter report with five zeros, as each refusal does.
-pub(super) fn refuse(e: &mut Engine) {
+pub(crate) fn refuse(e: &mut Engine) {
     set_errno(e, EINVAL);
     typed_call!(
         FAMILY,
