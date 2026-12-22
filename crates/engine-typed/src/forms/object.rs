@@ -1,7 +1,7 @@
 //! `TESObject`'s unit (the Xbox PDB's `tesobject` source unit, `0050e820` to `0050fdf0`): the
 //! `TESObject` base, `TESBoundObject` (its `OBND` box and `Clone3D`), `TESBoundAnimObject` and
 //! `TESBoundTreeObject`, each as the exe does it, but `TESObject::IsMarker` (`0050f9e0`), which JIP LN
-//! NVSE rewrites: it stays translated.
+//! NVSE rewrites: it is the wrapped family's.
 //!
 //! `TESObject` (0x24 bytes): the 0x18-byte form, then its list node (the parent list at +0x18, the
 //! previous and next objects at +0x1c and +0x20). `TESBoundObject` adds the `OBND` box at +0x24: two

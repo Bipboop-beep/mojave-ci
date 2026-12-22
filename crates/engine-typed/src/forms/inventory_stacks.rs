@@ -303,70 +303,6 @@ fn entry_number(e: &mut Engine, entry: u32) -> i32 {
     e.get(Ptr::<ItemChange>::new(entry), ItemChange::count)
 }
 
-fn find_object_by_kind(
-    e: &mut Engine,
-    this: Ptr<InventoryChanges>,
-    count: u32,
-    matches: &mut dyn FnMut(&mut Engine, u32) -> bool,
-) -> u32 {
-    let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
-    let mut node = engine_core::typed_call!(
-        engine_core::typed::shared::FAMILY,
-        0x0071_7e50,
-        engine_core::typed::shared::address_plus_4(e, container)
-    );
-    let mut found = 0u32;
-    while node != 0 && found == 0 && node_item(e, node) != 0 {
-        let object = node_item(e, node);
-        found = e.mem.u32(object + 4);
-        if found != 0 && matches(e, found) {
-            let entry = typed_call!(crate::dispatch::FAMILY, 0x004b_fba0, crate::dispatch::refs::entry_for(e,crate::word_as(this),crate::word_as(found),crate::word_as(1),crate::word_as(0)); inline);
-            let object_count = {
-                let object = node_item(e, node);
-                e.mem.u32(object)
-            };
-            if entry == 0 {
-                e.mem.set_u32(count, object_count);
-            } else {
-                let total = entry_number(e, entry).wrapping_add(object_count as i32);
-                if total != 0 {
-                    e.mem.set_u32(count, total as u32);
-                }
-            }
-        } else {
-            found = 0;
-        }
-        node = node_next(e, node);
-    }
-    let mut node = e.get(this, InventoryChanges::changes).addr();
-    while node != 0 && found == 0 && node_item(e, node) != 0 {
-        let item = node_item(e, node);
-        found = e.mem.u32(item + 8);
-        if found != 0 && matches(e, found) {
-            let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
-            if !engine_core::typed_call!(
-                crate::forms::FAMILY,
-                0x0048_1eb0,
-                crate::forms::record_values::tescontainer_test_offset(
-                    e,
-                    crate::word_as(container),
-                    crate::word_as(found)
-                )
-            ) {
-                let item = node_item(e, node);
-                let number = entry_number(e, item);
-                if number > 0 {
-                    e.mem.set_u32(count, number as u32);
-                }
-            }
-        } else {
-            found = 0;
-        }
-        node = node_next(e, node);
-    }
-    found
-}
-
 pub(crate) fn float_to_int(e: &mut Engine, value: f64) -> i32 {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -1979,9 +1915,13 @@ pub fn find_form_type(
     form_type: u32,
     count: u32,
 ) -> u32 {
-    find_object_by_kind(e, this, count, &mut |e, form| {
-        super::record_streams::component_form_type_of(e, form) == form_type
-    })
+    crate::wrapped::inventorychanges::find_object_by_kind(
+        e,
+        this.cast(),
+        count,
+        true,
+        &mut |e, form| super::record_streams::component_form_type_of(e, form) == form_type,
+    )
 }
 
 // Typed from 004c6d40

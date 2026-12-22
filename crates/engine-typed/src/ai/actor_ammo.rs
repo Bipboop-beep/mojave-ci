@@ -22,7 +22,7 @@
 //! the other families' typed functions are typed calls too (the leaves, the package flags and the
 //! package's creation, the extra data's combat style and dismemberment, the animation groups'
 //! types, the settings, the player's animations, the C runtime's `_ftol2`). `ShouldUseAmmo`
-//! (`008a8dd0`) stays translated and is called by address everywhere: a built-in extender
+//! (`008a8dd0`) is the wrapped family's and is called by address everywhere: a built-in extender
 //! overrides it at its entry (JIP LN's RemoveAmmo, `overridable.tsv`), and a family holding it would
 //! go by address while that runs. The reload keeps its caller's mark around that call
 //! (`0x8A86B0`). Every slot is called through the slot, every other callee by address, as the exe

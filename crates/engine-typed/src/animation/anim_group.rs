@@ -5,7 +5,7 @@
 //! float per stage of the group's sections), its notes (16 bytes each: a time, a priority, a weight
 //! and a word), its blend frames, parent name and speed; the file name's prefixes; the bone
 //! priorities a sequence gives. The note text parser that fills a group when it loads
-//! (`005f3a20`) stays translated (load time only), as does `00493800` (kNVSE's).
+//! (`005f3a20`) runs at load time only; `00493800` (kNVSE's) is the wrapped family's.
 
 use super::FAMILY;
 use crate::native::{float_precision, Real};

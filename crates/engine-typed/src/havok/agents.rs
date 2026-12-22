@@ -49,7 +49,7 @@ const CACHE: u32 = 0xc;
 /// The low word of the time stamp counter (`RDTSC`); the host's clock stands in, as in the
 /// translation.
 #[allow(clippy::cast_possible_truncation)]
-pub(super) fn time_stamp_low() -> u32 {
+pub(crate) fn time_stamp_low() -> u32 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|elapsed| elapsed.as_nanos() as u32)
