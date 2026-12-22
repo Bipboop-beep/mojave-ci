@@ -63,7 +63,7 @@ trait FaceGenCase {
 impl FaceGenCase for Diff {
     fn face_gen(self) -> Diff {
         self.goes_by_address(BATCH_NATIVES)
-            .family(&facegen::FACEGEN)
+            .family_with_doubles(&facegen::FACEGEN)
             .family_with_doubles(&engine_typed::animation::ANIMATION)
             .family_with_doubles(&engine_typed::scene::SCENE)
             .goes_by_address(MATRIX_VECTOR)

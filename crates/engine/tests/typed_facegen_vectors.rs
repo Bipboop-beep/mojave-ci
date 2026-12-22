@@ -23,7 +23,7 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
 
-use engine_typed::facegen::{self, vectors};
+use engine_typed::facegen::{self, byte_vector, vectors};
 use engine_typed::{scene, scripts};
 
 /// Natives of other families this file's typed code reaches with `typed_call!`; their own
@@ -1723,4 +1723,54 @@ fn facegen_vectors_resizes() {
     })
     .run()
     .assert_same();
+}
+
+// ---- The byte vector's constructor, release and allocation ------------------------------------
+
+#[test]
+fn facegen_vectors_byte_vector_made_and_released() {
+    Diff::new(entry!(0x0065_7b50, byte_vector::construct(Ptr) -> Ptr))
+        .goes_by_address(BATCH_NATIVES)
+        .vectors()
+        .inputs(&[Input::Of(&[0, 0x6b6b_6b6b])])
+        .setup(|e, case: &Case| {
+            world(e);
+            let this = e.mem.alloc(0x18);
+            for k in 0..6 {
+                e.mem.set_u32(this + 4 * k, case.word(0));
+            }
+            vec![this]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0065_7f60, byte_vector::release(Ptr)))
+        .goes_by_address(BATCH_NATIVES)
+        .vectors()
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag])
+        .setup(|e, case: &Case| {
+            world(e);
+            let (size, capacity) = STATES[case.word(0) as usize];
+            let this = if case.word(1) != 0 {
+                byte_vector(e, size, capacity)
+            } else {
+                raw_state(e, case.word(0), 1)
+            };
+            vec![this]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn facegen_vectors_bytes_allocated() {
+    Diff::new(entry!(0x0065_fa30, byte_vector::allocate(u32, u32) -> u32))
+        .goes_by_address(BATCH_NATIVES)
+        .vectors()
+        .inputs(&[Input::Word, Input::Of(&[0, 0x0700_0001])])
+        .setup(|e, case: &Case| {
+            small_new_world(e);
+            case.words()
+        })
+        .run()
+        .assert_same();
 }

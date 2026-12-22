@@ -23,8 +23,8 @@ use engine_core::typed::{Family, Threads};
 use engine_typed::facegen::{self, streambuf};
 
 /// The face family's functions of other units this test doubles: the character allocation
-/// (`0065f7a0`), the string's append of copies (`00aadeb0`) and its fill (`00ad0360`).
-const STOOD_IN: [u32; 3] = [0x0065_f7a0, 0x00aa_deb0, 0x00ad_0360];
+/// (`0065f7a0`) and its byte twin (`0065fa30`), the string's append of copies (`00aadeb0`) and its fill (`00ad0360`).
+const STOOD_IN: [u32; 4] = [0x0065_f7a0, 0x0065_fa30, 0x00aa_deb0, 0x00ad_0360];
 
 /// The face family but [`STOOD_IN`], under the family's id.
 static FACE: Family = Family {

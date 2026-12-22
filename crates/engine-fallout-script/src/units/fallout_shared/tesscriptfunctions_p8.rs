@@ -1784,8 +1784,9 @@ pub fn fn_005ddc90(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 /// The commands of `005ddd10` to `005ddf10`: parse an object, an index and a
-/// value word (an integer or the bits of a `float`); an index of 0 or 1 calls
-/// `setter(object, index, value)`, anything else makes the command fail.
+/// value word (an integer or the bits of a `float`, which its setter gets
+/// through `FLD`/`FSTP`: a signalling NaN is quieted); an index of 0 or 1
+/// calls `setter(object, index, value)`, anything else makes the command fail.
 fn set_by_index(e: &mut Engine, a: ScriptArgs, setter: u32) -> bool {
     let Some([object, index, value]) = parse_params(e, a, [0, 0, 0]) else {
         return false;
@@ -1793,6 +1794,12 @@ fn set_by_index(e: &mut Engine, a: ScriptArgs, setter: u32) -> bool {
     if !(0..=1).contains(&(index as i32)) {
         return false;
     }
+    let is_float = !matches!(setter, OBJECT_SET_INT_00615C90 | OBJECT_SET_INT_00615FA0);
+    let value = if is_float {
+        engine_core::x87::x87_quiet_bits(value)
+    } else {
+        value
+    };
     e.call(setter, &args![object, index, value]);
     true
 }

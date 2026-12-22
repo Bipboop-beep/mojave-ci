@@ -19,8 +19,8 @@
 //! constructor and destructor iterators, `memmove_s`, the throws), with the words the exe passes.
 //! The reallocation of the 6-byte `_Insert_n` walks the old elements with an empty loop; here it
 //! is left out (the walk ends only on whole elements, as the vector holds). The byte vector's
-//! constructor (`00657b50`), release (`00657f60`) and `_Allocate` (`0065fa30`) stay translations:
-//! the SpeedTree tests' file fixture doubles them while this family is on.
+//! constructor (`00657b50`), release (`00657f60`) and `_Allocate` (`0065fa30`) are
+//! [`super::byte_vector`]'s.
 //!
 //! No float maths: the floats of the 0x1c-byte morphs are copied through the x87 stack
 //! (`FLD`/`FSTP`), which quiets a signalling NaN ([`x87_quiet_bits`]).
@@ -70,10 +70,6 @@ const EH_VECTOR_COPY: u32 = 0x00ec_aebb;
 const EH_VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 const EH_VECTOR_DESTRUCT: u32 = 0x00ec_5fce;
 const BYTE_VECTOR_DESTRUCT: u32 = 0x0065_f060;
-/// The bytes' `_Allocate` (`0065fa30`, `cdecl`: count, hint), which the SpeedTree tests' file
-/// fixture doubles under this family (so it stays a translation, as do the byte vector's
-/// constructor `00657b50` and release `00657f60` that fixture doubles too).
-const ALLOCATE_BYTE_ELEMENTS: u32 = 0x0065_fa30;
 /// The face-gen memory manager's free (`00aa4060`, `thiscall` on `011f6238`: the block).
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -431,9 +427,18 @@ pub fn erase_a(
 
 // Typed from 0065f7a0
 /// The byte allocator's `allocate(count)` (`thiscall`, one word; `this` is not read): `_Allocate`
-/// (`0065fa30`, by address) with the count.
+/// (`0065fa30`) with the count.
 pub fn allocate_bytes(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
-    e.call(ALLOCATE_BYTE_ELEMENTS, &args![count, 0u32]).u32()
+    allocate_byte_elements(e, count)
+}
+
+/// The bytes' `_Allocate` (`0065fa30`, `cdecl`: count, hint) with no hint.
+fn allocate_byte_elements(e: &mut Engine, count: u32) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x0065_fa30,
+        super::byte_vector::allocate(e, count, 0u32)
+    )
 }
 
 // Typed from 0065f7c0
@@ -2373,7 +2378,7 @@ fn destroy_planes(e: &mut Engine, morph: u32) {
 const REALLOCATE_BYTES: Reallocate = Reallocate {
     size: 1,
     maximum: 0xffff_ffff,
-    allocate: |e, count| e.call(ALLOCATE_BYTE_ELEMENTS, &args![count, 0u32]).u32(),
+    allocate: allocate_byte_elements,
     copy_before: copy_bytes,
     fill: |e, destination, count, value, _allocator| {
         e.call(FILL_BYTES, &args![destination, count, value]);
