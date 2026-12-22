@@ -94,8 +94,7 @@ const CLONE_DATA_TABLE: u32 = 0x011f_426c;
 const SCALE_ZERO_MESSAGE: u32 = 0x0102_97d0;
 const SCALE_INVALID_MESSAGE: u32 = 0x0102_9798;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-/// A model holder's constructor, destructor and set.
-const HOLDER_CONSTRUCT: u32 = 0x0063_3c90;
+/// A model holder's destructor and set.
 const PROCESS_SIZE: u32 = 0x1c;
 /// The scene graph's clone.
 /// The scaled model name: its buffer (0x108 bytes, 0x104 of them written), `"%s%i"` and
@@ -635,7 +634,11 @@ fn clone_scaled(
         scaled_model_file_name(e, this, reference, name)
     );
     let model = e.mem.alloc(4);
-    e.call(HOLDER_CONSTRUCT, &args![model, 0u32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(e, Ptr::new(model), Ptr::NULL)
+    );
     let loader = e.mem.u32(MODEL_LOADER);
     typed_call!(
         crate::cell_refs::FAMILY,
@@ -954,9 +957,17 @@ pub fn release_model(e: &mut Engine, this: u32, _unused: u32) -> bool {
         crate::cell_refs::tes_p2::fn_0045a5e0(e, crate::word_as(loader), crate::word_as(model))
     );
     let node = e.vcall(this, SLOT_MODEL_NODE, &args![0u32]).u32();
-    e.call(0x00a5_a040, &args![node]);
+    typed_call!(
+        scene::FAMILY,
+        0x00a5_a040,
+        scene::properties::update_properties(e, Ptr::new(node))
+    );
     e.with_stack(12, |e, origin| {
-        e.call(0x0043_d410, &args![origin, 0.0f32, 0u32, 0u32]);
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0043_d410,
+            crate::game_update::frame::update_data_new(e, origin.addr(), 0.0f32, 0u8, 0u8)
+        );
         typed_call!(
             scene::FAMILY,
             0x00a5_9c60,
@@ -1194,7 +1205,11 @@ pub fn release_form_model(e: &mut Engine, this: u32, reference: u32) {
                 )
             );
             let model = e.mem.alloc(4);
-            e.call(HOLDER_CONSTRUCT, &args![model, 0u32]);
+            typed_call!(
+                crate::animation::FAMILY,
+                0x0063_3c90,
+                crate::animation::queued::pointer_init(e, Ptr::new(model), Ptr::NULL)
+            );
             let mut held = false;
             if typed_call!(
                 crate::cell_refs::FAMILY,

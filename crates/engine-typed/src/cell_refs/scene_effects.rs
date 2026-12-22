@@ -9,6 +9,7 @@ use super::refr_animation::process_of;
 use super::{node_next, node_next as cell_node_next};
 use crate::anim_keys::narrow;
 use crate::cell_refs::reference_queries::component_reference_extra_list as reference_extra_list;
+use crate::forms::record_values::list_contains_value;
 use crate::geometry::low_half;
 use crate::shader::lighting::idx;
 use engine_core::prelude::*;
@@ -1996,22 +1997,6 @@ fn list_and_sound(e: &mut Engine, form: Ptr, instance: Ptr) -> Ptr {
         play_sound(e, GET_FIELD_1C, form);
     }
     instance
-}
-
-fn list_contains(e: &mut Engine, list: u32, value: u32) -> bool {
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), value);
-        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-            crate::forms::FAMILY,
-            0x005f_65d0,
-            crate::forms::record_values::list_contains(
-                e,
-                crate::word_as(list),
-                crate::word_as(slot)
-            )
-        ))
-        .bool()
-    })
 }
 
 fn list_head(e: &mut Engine) -> u32 {
@@ -6249,7 +6234,7 @@ pub fn tes_object_cell_add_reference(
                 e,
                 crate::word_as(reference.cast::<()>())
             )
-        ) && !list_contains(e, KIND_LIST_A, reference.addr())
+        ) && !list_contains_value(e, KIND_LIST_A, reference.addr())
         {
             push_front_value(e, KIND_LIST_A, reference.addr());
         }
@@ -6257,7 +6242,7 @@ pub fn tes_object_cell_add_reference(
             crate::ai::FAMILY,
             0x0088_5a30,
             crate::ai::actor_p2_speed::form_flag_20000000(e, crate::word_as(reference))
-        ) && !list_contains(e, KIND_LIST_B, reference.addr())
+        ) && !list_contains_value(e, KIND_LIST_B, reference.addr())
         {
             push_front_value(e, KIND_LIST_B, reference.addr());
         }

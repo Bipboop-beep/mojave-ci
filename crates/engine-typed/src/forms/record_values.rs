@@ -4283,6 +4283,19 @@ pub fn list_contains(e: &mut Engine, this: Ptr, wanted: Ptr) -> bool {
     node != 0
 }
 
+/// Whether `list` holds the word `value`, whose address the game passes (`005f65d0`).
+pub(crate) fn list_contains_value(e: &mut Engine, list: u32, value: u32) -> bool {
+    e.with_stack(4, |e, slot| {
+        e.mem.set_u32(slot.addr(), value);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            list_contains(e, crate::word_as(list), crate::word_as(slot))
+        ))
+        .bool()
+    })
+}
+
 // Typed from 005fbdd0
 pub fn tescreature_update_offset(e: &mut Engine, this: Ptr, biped: u32) {
     const FIELD_150: u32 = 0x150;

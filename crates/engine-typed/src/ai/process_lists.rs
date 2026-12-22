@@ -43,6 +43,7 @@ use super::{
     actor_ammo, actor_core_packages, actor_p2_frame, actor_p3, actor_p6b, actor_reactions,
     mobile_object, movement, movement_step, word_as, FAMILY,
 };
+use crate::forms::record_values::list_contains_value;
 use crate::{cell_refs, dispatch, extra_data, process, scene};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
@@ -1854,22 +1855,6 @@ fn list_remove_value(e: &mut Engine, list: u32, value: u32) {
             )
         );
     });
-}
-/// Whether `list` holds `value` (same convention).
-fn list_contains_value(e: &mut Engine, list: u32, value: u32) -> bool {
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), value);
-        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-            crate::forms::FAMILY,
-            0x005f_65d0,
-            crate::forms::record_values::list_contains(
-                e,
-                crate::word_as(list),
-                crate::word_as(slot.addr())
-            )
-        ))
-        .bool()
-    })
 }
 fn lock_enter(e: &mut Engine, lock: u32) {
     typed_call!(
