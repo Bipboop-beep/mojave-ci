@@ -62,12 +62,12 @@ fn recipe_menu_create_fills_the_menu_it_read() {
             e.register_double(0x00a0_11b0, move |_, a| Ret {
                 st0: match a[1] {
                     0xfa7 => [1.0, 6006.0, 102.0, f64::NAN][stacking as usize],
-                    _ => 0.1 + f64::from(a[0] & 0xff),
+                    _ => f64::from(0.1 + (a[0] & 0xff) as f32),
                 },
                 ..Ret::default()
             });
             e.register_double(0x00a0_1530, |_, _| Ret {
-                st0: 1.0 / 3.0,
+                st0: f64::from(1.0f32 / 3.0),
                 ..Ret::default()
             });
             e.register_double(0x0040_3df0, |_, a| answer(a[0] ^ 0x7000_0000));

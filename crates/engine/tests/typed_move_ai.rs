@@ -870,7 +870,7 @@ fn move_update_states() {
             Input::Flag,
             // iLocation: 0, 1, 0xf, and 2, the one that searches for cover on the way
             Input::Of(&[0, 1, 0xf, 2]),
-            // the mover's path failed: the move ends there and none of its other steps run
+            // moving: the mover's path failed, so the move ends there and none of its other steps run
             Input::Flag,
         ])
         .setup(|e, c| {
@@ -878,12 +878,15 @@ fn move_update_states() {
                 0x0101_2000,
                 0x0101_6000,
                 0x0101_d000,
+                0x0102_3000,
+                0x0103_2000,
                 0x0104_e000,
                 0x0106_b000,
                 0x0106_c000,
                 0x0109_1000,
                 0x0119_e000,
                 0x011a_0000,
+                0x011a_4000,
                 0x011a_5000,
                 0x011c_3000,
                 0x011c_e000,
@@ -896,6 +899,10 @@ fn move_update_states() {
             }
             e.mem.set_f32(0x011f_1bf0, 10.0);
             e.mem.set_f64(0x0101_db88, 30.0);
+            // How far it searches for cover on the way, the first time and after that.
+            e.mem.set_f32(0x0102_31a0, 500.0);
+            e.mem.set_f32(0x0103_2adc, 250.0);
+            e.mem.set_f32(0x0101_62c0, 2.0);
             e.mem.set_f64(0x0106_cd60, 16384.0);
 
             let p = e.mem.alloc(0x100);
@@ -934,7 +941,8 @@ fn move_update_states() {
             e.mem.set_u32(attacker + 0x68, process);
             e.mem.set_u32(target, vt);
             e.mem.set_u32(attacker + 0x190, mover);
-            e.mem.set_u8(mover + 0x70, c.word(3) as u8);
+            let moves = c.word(0) == 1 && c.word(3) == 0;
+            e.mem.set_u8(mover + 0x70, u8::from(!moves));
             e.mem.set_u32(p + 4, controller);
             e.mem.set_u32(p + 0x10, c.word(0));
             e.mem.set_u32(p + 0x3c, c.word(2));
