@@ -1,4 +1,5 @@
 //! Queries on the global array of screen faders.
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 
@@ -100,11 +101,11 @@ fn advance(e: &mut Engine, fader: Ptr<Fader>, increasing: bool, limit: f64) {
     let step = (x87_step(f64::from(seconds)) / f64::from(e.get(fader, Fader::duration))).value();
     let opacity = f64::from(e.get(fader, Fader::opacity));
     // Compare after rounding. An unordered result must survive either limit.
-    let next = if increasing {
+    let next = to_float(if increasing {
         (x87_step(opacity) + step).value()
     } else {
         (x87_step(opacity) - step).value()
-    } as f32;
+    });
     let value = if increasing && f64::from(next) > limit {
         1.0
     } else if !increasing && f64::from(next) < limit {

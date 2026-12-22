@@ -1,6 +1,8 @@
+use crate::crt::low_half;
 use crate::interface::character_menus::node_item;
 use crate::interface::hud_main_menu::fistp_i64_low;
 use crate::interface::menu_lists::node_next as next_node;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleList, BSStringT, NiColorA, NiTPointerList};
 use engine_core::x87::x87_step;
@@ -1251,7 +1253,7 @@ pub fn loading_menu_create_impl(e: &mut Engine, this: Ptr<LoadingMenu>, location
             0x0070_6e10,
             crate::interface::interface_cpp_p2::interface_get_real_screen_height(e)
         ) as f64;
-        set_tile_value(e, model_tile, 0x1004, (width / height) as f32, 1);
+        set_tile_value(e, model_tile, 0x1004, to_float(width / height), 1);
         typed_call!(
             crate::dispatch::FAMILY,
             0x00a2_0cc0,
@@ -1428,7 +1430,7 @@ pub fn loading_menu_update(e: &mut Engine, this: Ptr<LoadingMenu>) {
         }
         fade = clamp_unit(e, fade);
         if e.get(this, LoadingMenu::m_SlideCount) % 2 == 0 {
-            fade = (1.0 - fade as f64) as f32;
+            fade = to_float(1.0 - fade as f64);
         }
         let incoming = clamp_unit(e, fade);
         let fade_a = tile(e, this, SLOT_FADE_A);
@@ -1439,7 +1441,7 @@ pub fn loading_menu_update(e: &mut Engine, this: Ptr<LoadingMenu>) {
             );
             set_tile_int(e, fade_a, 0xfa9, alpha);
         }
-        let outgoing = clamp_unit(e, (1.0 - fade as f64) as f32);
+        let outgoing = clamp_unit(e, to_float(1.0 - fade as f64));
         let fade_b = tile(e, this, SLOT_FADE_B);
         if fade_b != 0 {
             let alpha = float_to_int(
@@ -1775,7 +1777,7 @@ fn swap_load_screen(e: &mut Engine, this: Ptr<LoadingMenu>) {
 /// Toggles bit `bit` of the state word (`usFlags`).
 pub fn fn_0078a1c0(e: &mut Engine, this: Ptr<LoadingMenu>, bit: u32) {
     let flags = e.get(this, LoadingMenu::usFlags);
-    let toggled = flags ^ (1u32 << (bit & 31)) as u16;
+    let toggled = flags ^ low_half(1u32 << (bit & 31));
     e.set(this, LoadingMenu::usFlags, toggled);
 }
 
@@ -2664,7 +2666,7 @@ pub fn loading_menu_calc_load_screen_type_text_window_faces(
     )
     .into_ret()
     .f32();
-    let max_right = (screen_width as f64 - inset as f64) as f32;
+    let max_right = to_float(screen_width as f64 - inset as f64);
     let inset = typed_call!(
         crate::interface::FAMILY,
         0x0071_7820,
@@ -2672,7 +2674,7 @@ pub fn loading_menu_calc_load_screen_type_text_window_faces(
     )
     .into_ret()
     .f32();
-    let max_bottom = (screen_height as f64 - inset as f64) as f32;
+    let max_bottom = to_float(screen_height as f64 - inset as f64);
     let design_width: f64 = e.global(DESIGN_WIDTH);
     let design_height: f64 = e.global(DESIGN_HEIGHT);
     let left =
@@ -2701,7 +2703,7 @@ pub fn loading_menu_calc_load_screen_type_text_window_faces(
     .into_ret()
     .f32();
     let result = float_to_int(e, value as f64);
-    e.set(this, LoadingMenu::faceLeft, result.cast_signed());
+    e.set(this, LoadingMenu::faceLeft, crate::crt::signed(result));
     let inset = typed_call!(
         crate::interface::FAMILY,
         0x0071_7820,
@@ -2717,8 +2719,8 @@ pub fn loading_menu_calc_load_screen_type_text_window_faces(
     .into_ret()
     .f32();
     let result = float_to_int(e, value as f64);
-    e.set(this, LoadingMenu::faceTop, result.cast_signed());
-    let sum = (e.get(this, LoadingMenu::faceLeft) as f64 + width as f64) as f32;
+    e.set(this, LoadingMenu::faceTop, crate::crt::signed(result));
+    let sum = to_float(e.get(this, LoadingMenu::faceLeft) as f64 + width as f64);
     let value = typed_call!(
         crate::draw_f::FAMILY,
         0x0040_ebd0,
@@ -2727,8 +2729,8 @@ pub fn loading_menu_calc_load_screen_type_text_window_faces(
     .into_ret()
     .f32();
     let result = float_to_int(e, value as f64);
-    e.set(this, LoadingMenu::faceRight, result.cast_signed());
-    let sum = (e.get(this, LoadingMenu::faceTop) as f64 + height as f64) as f32;
+    e.set(this, LoadingMenu::faceRight, crate::crt::signed(result));
+    let sum = to_float(e.get(this, LoadingMenu::faceTop) as f64 + height as f64);
     let value = typed_call!(
         crate::draw_f::FAMILY,
         0x0040_ebd0,
@@ -2737,7 +2739,7 @@ pub fn loading_menu_calc_load_screen_type_text_window_faces(
     .into_ret()
     .f32();
     let result = float_to_int(e, value as f64);
-    e.set(this, LoadingMenu::faceBottom, result.cast_signed());
+    e.set(this, LoadingMenu::faceBottom, crate::crt::signed(result));
 }
 
 // Typed from 0078bc80
@@ -2793,7 +2795,7 @@ pub fn loading_menu_init_stats_tiles_settings(e: &mut Engine, this: Ptr<LoadingM
     }
     let area_height = tile_value(e, tile(e, this, SLOT_STATS_AREA), 0xfb0);
     let count = data_word(e, data, 0x54);
-    let step = (area_height as f64 / count as f64) as f32;
+    let step = to_float(area_height as f64 / count as f64);
     let mut y = 0.0f32;
     let mut row = 1u32;
     e.with_stack(8, |e, iterators| {
@@ -2839,7 +2841,7 @@ pub fn loading_menu_init_stats_tiles_settings(e: &mut Engine, this: Ptr<LoadingM
                 if shown {
                     set_tile_value(e, child_a, 0xfa2, y, 1);
                     set_tile_value(e, child_b, 0xfa2, y, 1);
-                    y = (y as f64 + step as f64) as f32;
+                    y = to_float(y as f64 + step as f64);
                     add_needs_update(e, child_a);
                     add_needs_update(e, child_b);
                     row += 1;
@@ -2958,13 +2960,13 @@ pub fn fn_0078c210(e: &mut Engine, this: Ptr<LoadingMenu>, data: u32) {
                 set_tile_value(e, item, 0xfa1, face_left(e, this) as f32, 1);
                 let right = face_right(e, this);
                 let x = tile_value(e, item, 0xfa1);
-                set_tile_value(e, item, 0xfb1, (right as f64 - x as f64) as f32, 1);
+                set_tile_value(e, item, 0xfb1, to_float(right as f64 - x as f64), 1);
                 let own_width = tile_value(e, item, 0xfb1);
                 set_tile_value(e, item, 0xfba, own_width, 1);
                 set_tile_value(e, item, 0xfa2, face_top(e, this) as f32, 1);
                 let bottom = face_bottom(e, this);
                 let y = tile_value(e, item, 0xfa2);
-                set_tile_value(e, item, 0xfb0, (bottom as f64 - y as f64) as f32, 1);
+                set_tile_value(e, item, 0xfb0, to_float(bottom as f64 - y as f64), 1);
                 return;
             }
             if item == tile(e, this, SLOT_XP_TEXT) {
@@ -3068,7 +3070,7 @@ fn place_tip_tile(e: &mut Engine, this: Ptr<LoadingMenu>, data: u32, item: u32) 
     set_tile_value(e, item, 0xfa2, face_top(e, this) as f32, 1);
     let bottom = face_bottom(e, this);
     let y = tile_value(e, item, 0xfa2);
-    set_tile_value(e, item, 0xfb0, (bottom as f64 - y as f64) as f32, 1);
+    set_tile_value(e, item, 0xfb0, to_float(bottom as f64 - y as f64), 1);
     let height = tile_value(e, item, 0xfb0);
     set_tile_value(e, item, 0xfbb, height, 1);
     let rotation = data_float(e, data, 0x14);
@@ -3237,7 +3239,7 @@ pub fn fn_0078ce10(e: &mut Engine, this: Ptr<LoadingMenu>, item: u32, value: f32
         return;
     }
     if item == tile(e, this, SLOT_FADE_IMAGE) {
-        value = (1.0 - value as f64) as f32;
+        value = to_float(1.0 - value as f64);
     }
     let scale: f64 = e.global(BYTE_SCALE);
     set_tile_value(e, item, 0xfa9, (x87_step(value as f64) * scale).single(), 1);

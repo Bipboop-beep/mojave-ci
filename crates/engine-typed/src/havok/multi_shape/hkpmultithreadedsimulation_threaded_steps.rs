@@ -462,7 +462,7 @@ pub fn finish_mt_step(e: &mut Engine, this: Ptr, queue: u32, pool: u32) -> u32 {
             0x00dd_7d00,
             crate::havok::world_simulation::hk_algorithm_quick_sort_recursive_hkp_simulation_island(
                 e,
-                islands.wrapping_add(start.cast_unsigned().wrapping_mul(4)),
+                islands.wrapping_add(crate::crt::unsigned(start).wrapping_mul(4)),
                 0i32,
                 count - 1,
                 0x00d0_2220u32

@@ -331,8 +331,6 @@ const TWO_FLOAT: u32 = 0x0101_62c0;
 const POINT_SUBTRACT: u32 = 0x0043_9ef0;
 const SETTING_BOUNCE: u32 = 0x011c_e1dc;
 const SETTING_IMPALE: u32 = 0x011c_e1e8;
-/// `00631070` (unnamed, `teswaterlistener`): `cdecl`, one float; a float in `ST0`.
-
 /// `Projectile` limb-cut state (`cut_limb`): the function-local `static float` at
 /// `0x011f2018` and its guard bit (bit 0 of `0x011f201c`).
 const STATIC_FLOAT: u32 = 0x011f_2018;

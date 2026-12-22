@@ -954,7 +954,7 @@ pub fn condition_item_save(e: &mut Engine, this: Ptr) {
             let is_form = typed_call!(
                 crate::forms::FAMILY,
                 0x0068_22a0,
-                crate::forms::parameters::form_parameter(e, data, index.cast_unsigned())
+                crate::forms::parameters::form_parameter(e, data, crate::crt::unsigned(index))
             );
             if is_form != 0 {
                 #[allow(clippy::cast_sign_loss)]

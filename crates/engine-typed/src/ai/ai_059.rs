@@ -3,7 +3,7 @@
 //! Source units (engine-fallout-ai/src/units/fallout_ai/):
 //! - muzzleflash.rs:    `009bb8a0` MuzzleFlash::UpdateLight
 //! - patrolpackage.rs:  `009f2c30` HandleDeletedReference, `009f2ea0` SetNextReferenceForPatrol,
-//!                      `009f33d0` SaveGame, `009f34e0` LoadGame
+//!   `009f33d0` SaveGame, `009f34e0` LoadGame
 //! - playermover.rs:    `009e9e50` PlayerMover::Update
 //! - run_006f23d0.rs:   `006f2510`, `006f2630`, `006f2750` BSScrapArray constructors
 //! - run_008443f0.rs:   `00844590`, `00844690` NiTMapBase constructors
@@ -27,6 +27,8 @@
 //! (Xbox PDB names) and need verification against the PC code before this is committed.
 
 use super::FAMILY;
+use crate::crt::low_byte;
+use crate::native::to_float;
 use crate::word_as;
 
 use engine_core::typed::leaf;
@@ -330,7 +332,7 @@ pub fn patrol_actor_package_data_set_next_reference_for_patrol(
             }
         }
     }
-    if apply as u8 == 0 {
+    if low_byte(apply) == 0 {
         e.mem
             .set_u32(this.addr() + PATROL_I_CURRENT_REFERENCE, next);
         return result;
@@ -573,14 +575,14 @@ fn copy_point_words(e: &mut Engine, from: u32, to: u32) {
 /// the result in ST0 as a double.
 fn sideways_part(e: &mut Engine, half_pi: f64, angle: f32, forward: f32) -> f64 {
     // `FSUBR qword` (`009ea12c`/`009ea174`), `FMUL dword` (`009ea144`/`009ea18c`).
-    let complement = x87_sub(half_pi, x87_load32(angle.to_bits())) as f32;
+    let complement = to_float(x87_sub(half_pi, x87_load32(angle.to_bits())));
     let sine = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_4470,
         crate::cell_refs::operations::teswater_query_2(e, crate::word_as(complement.to_bits()))
     ))
     .f64();
-    let product = x87_mul(sine, x87_m32(forward.to_bits())) as f32;
+    let product = to_float(x87_mul(sine, x87_m32(forward.to_bits())));
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::pathing::FAMILY,
         0x0040_8840,
@@ -743,26 +745,28 @@ pub fn player_mover_update(e: &mut Engine, this: Ptr, seconds: f32) {
                 {
                     let side_x = e.mem.f32(side + NI_POINT3_X);
                     // `FLD`, `FDIV dword`, `FSTP dword` (`009ea035`..`009ea04d`).
-                    let unit_x =
-                        x87_div(x87_load32(side_x.to_bits()), x87_m32(side_length.to_bits()))
-                            as f32;
+                    let unit_x = to_float(x87_div(
+                        x87_load32(side_x.to_bits()),
+                        x87_m32(side_length.to_bits()),
+                    ));
                     let side_y = e.mem.f32(side + NI_POINT3_Y);
-                    let unit_y =
-                        x87_div(x87_load32(side_y.to_bits()), x87_m32(side_length.to_bits()))
-                            as f32;
+                    let unit_y = to_float(x87_div(
+                        x87_load32(side_y.to_bits()),
+                        x87_m32(side_length.to_bits()),
+                    ));
                     e.mem.set_f32(
                         vector + NI_POINT3_X,
-                        x87_mul(
+                        to_float(x87_mul(
                             x87_load32(unit_x.to_bits()),
                             x87_m32(vector_length.to_bits()),
-                        ) as f32,
+                        )),
                     );
                     e.mem.set_f32(
                         vector + NI_POINT3_Y,
-                        x87_mul(
+                        to_float(x87_mul(
                             x87_load32(unit_y.to_bits()),
                             x87_m32(vector_length.to_bits()),
-                        ) as f32,
+                        )),
                     );
                 }
             }
@@ -790,13 +794,13 @@ pub fn player_mover_update(e: &mut Engine, this: Ptr, seconds: f32) {
                     ))
                     .f64();
                     // `FMUL qword` (`009ea106`) on the scale `GetScale` left in ST0.
-                    let scaled = x87_mul(scale, distance) as f32;
+                    let scaled = to_float(x87_mul(scale, distance));
                     let quarter_pi: f64 = e.global(QUARTER_PI_DOUBLE);
                     // `FDIV dword`, `FMUL qword` (`009ea10f`, `009ea112`): one chain.
-                    let angle = x87_mul(
+                    let angle = to_float(x87_mul(
                         x87_div(x87_load32(scaled.to_bits()), x87_m32(forward.to_bits())),
                         quarter_pi,
-                    ) as f32;
+                    ));
                     let half_pi: f64 = e.global(HALF_PI_DOUBLE);
                     let mode = e.mem.u32(this.addr() + PLAYER_MOVER_MOVE_MODE);
                     if mode & 4 != 0 {
@@ -805,7 +809,7 @@ pub fn player_mover_update(e: &mut Engine, this: Ptr, seconds: f32) {
                         // `FCHS`, `FADD dword` (`009ea159`).
                         e.mem.set_f32(
                             vector + NI_POINT3_X,
-                            x87_add(-sideways, x87_m32(x.to_bits())) as f32,
+                            to_float(x87_add(-sideways, x87_m32(x.to_bits()))),
                         );
                     } else if mode & 8 != 0 {
                         let sideways = sideways_part(e, half_pi, angle, forward);
@@ -813,7 +817,7 @@ pub fn player_mover_update(e: &mut Engine, this: Ptr, seconds: f32) {
                         // `FADD dword` (`009ea1a1`).
                         e.mem.set_f32(
                             vector + NI_POINT3_X,
-                            x87_add(sideways, x87_m32(x.to_bits())) as f32,
+                            to_float(x87_add(sideways, x87_m32(x.to_bits()))),
                         );
                     }
                     // Kept as e.call: x87 word-in/f64-out mismatch with the typed form.
@@ -830,7 +834,7 @@ pub fn player_mover_update(e: &mut Engine, this: Ptr, seconds: f32) {
                     // `FMUL dword` (`009ea1b6`).
                     e.mem.set_f32(
                         vector + NI_POINT3_Y,
-                        x87_mul(cosine, x87_m32(forward.to_bits())) as f32,
+                        to_float(x87_mul(cosine, x87_m32(forward.to_bits()))),
                     );
                 }
             }
@@ -913,7 +917,7 @@ pub fn player_mover_update(e: &mut Engine, this: Ptr, seconds: f32) {
                             // `FADD qword` (`009ea2bf`).
                             .set_f32(
                                 position + 8,
-                                x87_add(x87_load32(height.to_bits()), thirty_two) as f32,
+                                to_float(x87_add(x87_load32(height.to_bits()), thirty_two)),
                             );
                         e.vcall(player, PLAYER_SLOT_2A8, &args![position]);
                     }

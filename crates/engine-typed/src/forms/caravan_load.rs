@@ -3,6 +3,7 @@ use super::{
     bgs_constructible_object::read_chunk_word, components, form_components, inventory_updates,
     lifecycle, operations, plugin_loading, records, tesform, FAMILY,
 };
+use crate::crt::low_byte;
 use crate::{ai, cell_refs, interface, magic};
 use engine_core::prelude::*;
 use engine_core::typed::leaf;
@@ -85,12 +86,11 @@ fn load_record(
     kind: u8,
     mut handle_chunk: impl FnMut(&mut Engine, u32),
 ) -> bool {
-    if typed_call!(
+    if low_byte(typed_call!(
         FAMILY,
         0x0047_2660,
         operations::tes_file_get_tes_form(e, file)
-    ) as u8
-        != kind
+    )) != kind
     {
         return false;
     }

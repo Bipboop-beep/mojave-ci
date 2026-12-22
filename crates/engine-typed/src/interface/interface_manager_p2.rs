@@ -1,6 +1,7 @@
 use crate::interface::hud_main_menu::fistp_i64_low;
 use crate::interface::inventory_dialog::terminal_node_item as list_item_word;
 use crate::interface::menu_lists::node_next as list_next;
+use crate::native::to_float;
 use engine_core::prelude::*;
 
 use engine_core::x87::x87_step;
@@ -1022,7 +1023,7 @@ pub fn system_color_get_color(e: &mut Engine, this: Ptr<SystemColor>, color: Ptr
             let byte = e.mem.u32(bytes[channel as usize]);
             e.mem.set_f32(
                 color.addr() + 4 * channel,
-                (byte as f64 * scale as f64) as f32,
+                to_float(byte as f64 * scale as f64),
             );
         }
     });
@@ -1431,7 +1432,7 @@ pub fn fn_00719790(
             )
             .into_ret()
             .u32();
-            let actor_value = st0(e.vcall(player + 0xA4, 0xC, &args![weapon])) as f32;
+            let actor_value = to_float(st0(e.vcall(player + 0xA4, 0xC, &args![weapon])));
             if object != 0
                 && typed_call!(
                     crate::dispatch::FAMILY,
@@ -1486,7 +1487,7 @@ pub fn fn_00719790(
     } else {
         (x87_step(step) + current as f64).value()
     };
-    e.set_global(FADE_LEVEL, moved as f32);
+    e.set_global(FADE_LEVEL, to_float(moved));
     clamp_float_at(e, FADE_LEVEL, lower, upper);
     let current: f32 = e.global(FADE_LEVEL);
     if upper <= current {

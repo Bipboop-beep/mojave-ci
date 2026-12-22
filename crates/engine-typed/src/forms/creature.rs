@@ -1,5 +1,6 @@
 //! Creature level scaling, model damage checks and sound inheritance.
 use super::{actor_base_data, fields, methods, operations, run_005e, FAMILY};
+use crate::crt::{low_byte, low_half, low_word};
 use crate::{cell_refs, crt, game_update, main_unit, scripts};
 use engine_core::prelude::*;
 use engine_core::typed::leaf;
@@ -98,14 +99,14 @@ pub fn attack_damage(e: &mut Engine, damage: Ptr) -> u16 {
     };
     let amount = bonus(e, 0x011c_b58c, level);
     let extra = typed_call!(crt::FAMILY, 0x00ec_62c0, crt::math::ftol2_sse(e, amount));
-    base.wrapping_add(extra as u16)
+    base.wrapping_add(low_half(low_word(extra)))
 }
 
 // Typed from 005f8e90
 pub fn health(e: &mut Engine, part: Ptr) -> u32 {
     let level = scaling_level(e, part.addr().wrapping_sub(0x80)).unwrap_or(1);
     let base = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, part));
-    u32::from((base as u16).wrapping_mul(level as u16))
+    u32::from(crate::crt::low_half(base).wrapping_mul(level as u16))
 }
 
 // Typed from 005f8f10
@@ -122,7 +123,9 @@ pub fn fatigue(e: &mut Engine, data: Ptr) -> u16 {
 pub fn combat_skill(e: &mut Engine, creature: Ptr) -> u8 {
     let skill = e.mem.u8(creature.addr() + 0x12d);
     match scaling_level(e, creature.addr() + 0x30) {
-        Some(level) => skill.wrapping_add(fistp_chop(bonus(e, 0x011c_b5b4, level)) as u8),
+        Some(level) => {
+            skill.wrapping_add(low_byte(fistp_chop(bonus(e, 0x011c_b5b4, level)) as u32))
+        }
         None => skill,
     }
 }

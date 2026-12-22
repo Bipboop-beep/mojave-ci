@@ -1,6 +1,7 @@
 use crate::ai::actor_magic::node_value as list_item;
 use crate::ai::actor_update::list_next;
 use crate::ai::player_character_p2::list_is_empty;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -1448,7 +1449,7 @@ pub fn vats_update_melee_attack(e: &mut Engine, this: Ptr<Vats>, command: Ptr<Va
                 )
                 .into_ret()
                 .u32();
-                value = (value as f64 * e.mem.f32(factor) as f64) as f32;
+                value = to_float(value as f64 * e.mem.f32(factor) as f64);
             } else {
                 let weapon = typed_call!(
                     crate::ai::FAMILY,
@@ -1475,7 +1476,7 @@ pub fn vats_update_melee_attack(e: &mut Engine, this: Ptr<Vats>, command: Ptr<Va
                     )
                     .into_ret()
                     .u32();
-                    value = (value as f64 * e.mem.f32(factor) as f64) as f32;
+                    value = to_float(value as f64 * e.mem.f32(factor) as f64);
                 }
             }
             reach = value;
@@ -2083,7 +2084,7 @@ pub fn fn_009c9ae0(e: &mut Engine, this: Ptr<Vats>, actor: u32) {
     .f32();
     let z = e.mem.f32(bound_centre + 8);
     e.mem
-        .set_f32(bound_centre + 8, (lift as f64 + z as f64) as f32);
+        .set_f32(bound_centre + 8, to_float(lift as f64 + z as f64));
 
     let setting_z = setting_float(e, SETTING_VATS_LIGHT_COLOR_B);
     let setting_y = setting_float(e, SETTING_VATS_LIGHT_COLOR_G);
@@ -3593,61 +3594,59 @@ fn start_camera_shot(e: &mut Engine, this: Ptr<Vats>, head: u32) {
                 )
             );
         }
-        1 => {
-            if typed_call!(
-                crate::ai::FAMILY,
-                0x009c_8640,
-                crate::ai::methods::vats_get_step(e, crate::word_as(Ptr::<()>::new(camera)))
-            )
-            .into_ret()
-            .u32()
-                == 0
-            {
-                let first = e.get(this, Vats::pFirstProjectile).addr();
-                let second = e.get(this, Vats::pLastProjectile).addr();
-                if first != 0 {
-                    let object = e.vcall(first, 0x1d0, &args![]).u32();
-                    typed_call!(
-                        crate::forms::FAMILY,
-                        0x0058_cbc0,
-                        crate::forms::component_queries::update_pointer_set(
-                            e,
-                            crate::word_as(camera),
-                            crate::word_as(object)
-                        )
-                    );
-                } else if second != 0 {
-                    let object = e.vcall(second, 0x1d0, &args![]).u32();
-                    typed_call!(
-                        crate::forms::FAMILY,
-                        0x0058_cbc0,
-                        crate::forms::component_queries::update_pointer_set(
-                            e,
-                            crate::word_as(camera),
-                            crate::word_as(object)
-                        )
-                    );
-                } else if preferred != 0 {
-                    typed_call!(
-                        crate::forms::FAMILY,
-                        0x0058_ccf0,
-                        crate::forms::component_queries::update_pointer_set_2(
-                            e,
-                            crate::word_as(camera),
-                            crate::word_as(preferred)
-                        )
-                    );
-                } else {
-                    typed_call!(
-                        crate::forms::FAMILY,
-                        0x0058_ccf0,
-                        crate::forms::component_queries::update_pointer_set_2(
-                            e,
-                            crate::word_as(camera),
-                            crate::word_as(default_node)
-                        )
-                    );
-                }
+        1 if typed_call!(
+            crate::ai::FAMILY,
+            0x009c_8640,
+            crate::ai::methods::vats_get_step(e, crate::word_as(Ptr::<()>::new(camera)))
+        )
+        .into_ret()
+        .u32()
+            == 0 =>
+        {
+            let first = e.get(this, Vats::pFirstProjectile).addr();
+            let second = e.get(this, Vats::pLastProjectile).addr();
+            if first != 0 {
+                let object = e.vcall(first, 0x1d0, &args![]).u32();
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0058_cbc0,
+                    crate::forms::component_queries::update_pointer_set(
+                        e,
+                        crate::word_as(camera),
+                        crate::word_as(object)
+                    )
+                );
+            } else if second != 0 {
+                let object = e.vcall(second, 0x1d0, &args![]).u32();
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0058_cbc0,
+                    crate::forms::component_queries::update_pointer_set(
+                        e,
+                        crate::word_as(camera),
+                        crate::word_as(object)
+                    )
+                );
+            } else if preferred != 0 {
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0058_ccf0,
+                    crate::forms::component_queries::update_pointer_set_2(
+                        e,
+                        crate::word_as(camera),
+                        crate::word_as(preferred)
+                    )
+                );
+            } else {
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0058_ccf0,
+                    crate::forms::component_queries::update_pointer_set_2(
+                        e,
+                        crate::word_as(camera),
+                        crate::word_as(default_node)
+                    )
+                );
             }
         }
         _ => {}
@@ -3691,43 +3690,41 @@ fn start_camera_shot(e: &mut Engine, this: Ptr<Vats>, head: u32) {
                 )
             );
         }
-        1 => {
-            if typed_call!(
-                crate::ai::FAMILY,
-                0x009c_8660,
-                crate::ai::methods::vats_get_step_2(e, crate::word_as(Ptr::<()>::new(camera)))
-            )
-            .into_ret()
-            .u32()
-                == 0
-            {
-                let first = e.get(this, Vats::pFirstProjectile).addr();
-                let second = e.get(this, Vats::pLastProjectile).addr();
-                if first != 0 {
-                    start_reference_action(e, camera, first, first);
-                } else if second != 0 {
-                    start_reference_action(e, camera, first, second);
-                } else if preferred != 0 {
-                    typed_call!(
-                        crate::forms::FAMILY,
-                        0x0058_ccf0,
-                        crate::forms::component_queries::update_pointer_set_2(
-                            e,
-                            crate::word_as(camera),
-                            crate::word_as(preferred)
-                        )
-                    );
-                } else {
-                    typed_call!(
-                        crate::forms::FAMILY,
-                        0x0058_ccf0,
-                        crate::forms::component_queries::update_pointer_set_2(
-                            e,
-                            crate::word_as(camera),
-                            crate::word_as(default_node)
-                        )
-                    );
-                }
+        1 if typed_call!(
+            crate::ai::FAMILY,
+            0x009c_8660,
+            crate::ai::methods::vats_get_step_2(e, crate::word_as(Ptr::<()>::new(camera)))
+        )
+        .into_ret()
+        .u32()
+            == 0 =>
+        {
+            let first = e.get(this, Vats::pFirstProjectile).addr();
+            let second = e.get(this, Vats::pLastProjectile).addr();
+            if first != 0 {
+                start_reference_action(e, camera, first, first);
+            } else if second != 0 {
+                start_reference_action(e, camera, first, second);
+            } else if preferred != 0 {
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0058_ccf0,
+                    crate::forms::component_queries::update_pointer_set_2(
+                        e,
+                        crate::word_as(camera),
+                        crate::word_as(preferred)
+                    )
+                );
+            } else {
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0058_ccf0,
+                    crate::forms::component_queries::update_pointer_set_2(
+                        e,
+                        crate::word_as(camera),
+                        crate::word_as(default_node)
+                    )
+                );
             }
         }
         _ => {}
@@ -3946,7 +3943,7 @@ fn update_camera_timing(e: &mut Engine, this: Ptr<Vats>) {
         }
         let mut blend = f32::from_bits(x87_quiet_bits(e.mem.u32(SLOW_MOTION_BLEND)));
         if x87_compare(blend as f64, e.global::<f64>(HALF_DOUBLE)) & 0x41 == 0 {
-            blend = (1.0 - blend as f64) as f32;
+            blend = to_float(1.0 - blend as f64);
         }
         let factor_pointer = typed_call!(
             crate::game_update::FAMILY,
@@ -3956,7 +3953,7 @@ fn update_camera_timing(e: &mut Engine, this: Ptr<Vats>) {
         .into_ret()
         .u32();
         let factor = e.mem.f32(factor_pointer) as f64;
-        let strength = (blend as f64 * factor) as f32;
+        let strength = to_float(blend as f64 * factor);
         let transition = e.get(this, Vats::pTransitionImagespaceMod);
         typed_call!(
             crate::sky::FAMILY,

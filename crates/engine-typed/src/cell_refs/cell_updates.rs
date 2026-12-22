@@ -5,6 +5,7 @@ use crate::cell_refs::scene_effects::base_form;
 use crate::cell_refs::scene_effects::cell_node_item as node_item;
 use crate::cell_refs::scene_effects::is_actor;
 use crate::cell_refs::scene_effects::reference_position;
+use crate::crt::low_word;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -364,7 +365,8 @@ pub fn fn_005497c0(
         let room_slot = block;
         let position_ptr = block.byte_add(4);
         for (i, word) in position.iter().enumerate() {
-            e.mem.set_u32(position_ptr.addr() + 4 * i as u32, *word);
+            e.mem
+                .set_u32(position_ptr.addr() + 4 * low_word(i as u64), *word);
         }
         typed_call!(
             crate::animation::FAMILY,

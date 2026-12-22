@@ -1,8 +1,10 @@
 use super::inventory_changes::{list_item, list_next};
+use crate::crt::low_byte;
 use crate::forms::actor_inventory::entry_number;
 use crate::forms::actor_inventory::reference_base_form;
 use crate::forms::actor_inventory::with_item_slot;
 use crate::forms::inventory_changes::delete_item_change;
+use crate::native::to_float;
 use engine_core::prelude::*;
 
 use engine_core::x87::x87_step;
@@ -195,6 +197,7 @@ fn changes_hold_entry(e: &mut Engine, this: Ptr<InventoryChanges>, entry: u32) -
 
 // Typed from 004cffe0
 /// `InventoryChanges::ContainerHasObjects`.
+#[allow(clippy::too_many_arguments)]
 pub fn inventory_changes_container_has_objects(
     e: &mut Engine,
     this: Ptr<InventoryChanges>,
@@ -966,7 +969,7 @@ pub fn fn_004ce380(
         )
         .into_ret()
         .i32();
-        total = ((value.wrapping_mul(remaining) as f64) + (total as f64)) as f32;
+        total = to_float((value.wrapping_mul(remaining) as f64) + (total as f64));
         if entry != 0 && e.mem.u32(entry) != 0 && {
             let head = e.mem.u32(entry);
             typed_call!(
@@ -1247,7 +1250,7 @@ pub fn fn_004ce380(
         )
         .into_ret()
         .i32();
-        total = ((value.wrapping_mul(entry_number(e, entry)) as f64) + (total as f64)) as f32;
+        total = to_float((value.wrapping_mul(entry_number(e, entry)) as f64) + (total as f64));
         let mut in_container = 0i32;
         let container = typed_call!(
             crate::dispatch::FAMILY,
@@ -1546,7 +1549,7 @@ fn heavy_weapon_adjusted(e: &mut Engine, weight: f32) -> f32 {
     if (weight as f64) >= limit {
         let player = e.global::<u32>(PLAYER_GLOBAL);
         let factor = entry_point_float(e, ENTRY_POINT_WEAPON_WEIGHT, player, 1.0);
-        return (weight as f64 * factor as f64) as f32;
+        return to_float(weight as f64 * factor as f64);
     }
     weight
 }
@@ -1636,7 +1639,7 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
                 weight = 0.0;
             }
             if light_items && weight <= limit {
-                weight = (weight as f64 * factor as f64) as f32;
+                weight = to_float(weight as f64 * factor as f64);
             }
             let object = list_item(e, node);
             let count = e.mem.u32(object) as i32;
@@ -1710,10 +1713,10 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
             }
             if weight as f64 > e.global::<f64>(ZERO_DOUBLE) {
                 if light_items && weight <= limit {
-                    weight = (weight as f64 * factor as f64) as f32;
+                    weight = to_float(weight as f64 * factor as f64);
                 }
                 if light_items && mod_weight <= limit {
-                    mod_weight = (mod_weight as f64 * factor as f64) as f32;
+                    mod_weight = to_float(mod_weight as f64 * factor as f64);
                 }
                 let armor = if form_type_of(e, form) == FORM_TYPE_ARMOR {
                     form
@@ -1792,20 +1795,20 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
                         + x87_step(modded as f64) * mod_weight as f64)
                         .single();
                 } else if is_weapon {
-                    weight = (count as f64 * weight as f64) as f32;
+                    weight = to_float(count as f64 * weight as f64);
                 }
                 if actor != 0
                     && armor != 0
                     && e.inline_helper().call(0x004b_ddd0, &args![entry, 0]).bool()
                     && count > 0
                 {
-                    total = (total as f64 + weight as f64) as f32;
+                    total = to_float(total as f64 + weight as f64);
                     count -= 1;
                 }
                 if count > 0 && !is_weapon {
                     total = (x87_step(count as f64) * weight as f64 + total as f64).single();
                 } else if count != 0 {
-                    total = (total as f64 + weight as f64) as f32;
+                    total = to_float(total as f64 + weight as f64);
                 }
             }
         }
@@ -1817,7 +1820,7 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
         let sub_object = actor + 0xa4;
         let previous = e.get(this, InventoryChanges::fpreviousContainerWeight);
         let current = e.get(this, InventoryChanges::fcontainerweight);
-        let difference = (current as f64 - previous as f64) as f32;
+        let difference = to_float(current as f64 - previous as f64);
         engine_core::typed_call!(crate::ai::FAMILY, 0x008b_a2f0, crate::ai::actor_p6::surprised_message(e, crate::word_as(sub_object), crate::word_as(0x2eu32), crate::word_as(previous.to_bits())); words sub_object, 0x2eu32, previous.to_bits() ; unused difference.to_bits(), 0u32);
     }
     e.get(this, InventoryChanges::fcontainerweight)
@@ -2193,7 +2196,7 @@ pub fn inventory_changes_get_repair_item_group(
             None
         };
         let accepted = match jip {
-            Some(answer) => answer as u8 != 0,
+            Some(answer) => low_byte(answer) != 0,
             None => {
                 engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,

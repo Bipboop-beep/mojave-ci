@@ -1,5 +1,7 @@
 //! Navigation and layout of character creation options.
 use super::FAMILY;
+use crate::crt::low_word;
+use crate::native::to_float;
 use crate::{dispatch, scene};
 use engine_core::x87::x87_step;
 use engine_core::{args, entry, typed::leaf, typed_call, AbiFn, Engine, Ptr};
@@ -237,7 +239,7 @@ fn position_remaining(e: &mut Engine, list: u32, cursor: u32) {
             let start = trait_value(e, tile, 0xfa2);
             let tile = e.mem.u32(above);
             let height = trait_value(e, tile, 0xfb0);
-            (f64::from(height) + f64::from(start)) as f32
+            to_float(f64::from(height) + f64::from(start))
         };
         let widget = e.mem.u32(item);
         typed_call!(
@@ -376,11 +378,11 @@ pub fn add_option(
     };
     let tile = e.mem.u32(base + 20);
     let number = f64::from(trait_value(e, tile, 0x1004));
-    let index = typed_call!(
+    let index = low_word(typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,
         crate::crt::math::ftol2_sse(e, number)
-    ) as i32;
+    )) as i32;
     e.mem.set_u32(item + 4, id);
     let menu = e.mem.u32(0x011d_a634);
     let root = e.mem.u32(menu + 120);

@@ -6,6 +6,8 @@ use crate::ai::detailed_paths::door_filter_hit;
 use crate::ai::detailed_paths::mover_of;
 use crate::ai::detailed_paths::path_of;
 use crate::ai::detailed_paths::request_of;
+use crate::crt::low_half;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::types::NiPoint3;
 use engine_core::x87::x87_step;
@@ -269,13 +271,15 @@ pub fn detailed_actor_path_handler_check_goal_reached(e: &mut Engine, this: Ptr<
         )
         .addr();
         copy_point(e, difference.addr(), offset);
-        let distance = typed_call!(
-            crate::pathing::FAMILY,
-            0x0059_5c80,
-            crate::pathing::point::length_xy_squared(e, crate::word_as(difference))
-        )
-        .into_ret()
-        .f64() as f32;
+        let distance = to_float(
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0059_5c80,
+                crate::pathing::point::length_xy_squared(e, crate::word_as(difference))
+            )
+            .into_ret()
+            .f64(),
+        );
         let radius = e.get(this, H::fGoalRadiusSqr);
         let within = distance <= radius;
         if !within {
@@ -321,13 +325,15 @@ pub fn detailed_actor_path_handler_check_goal_reached(e: &mut Engine, this: Ptr<
                     )
                 );
                 e.mem.set_f32(to_actor.addr() + 8, 0.0);
-                let dot = typed_call!(
-                    leaf::FAMILY,
-                    0x004b_6190,
-                    leaf::point3_dot(e, along, to_actor)
-                )
-                .into_ret()
-                .f64() as f32;
+                let dot = to_float(
+                    typed_call!(
+                        leaf::FAMILY,
+                        0x004b_6190,
+                        leaf::point3_dot(e, along, to_actor)
+                    )
+                    .into_ret()
+                    .f64(),
+                );
                 if dot as f64 >= double(e, ZERO_DOUBLE)
                     && e.get(this, H::fAvoidanceDetectionValue) as f64 == double(e, ZERO_DOUBLE)
                     && e.get(this, H::fBlockTime) as f64 == double(e, ZERO_DOUBLE)
@@ -403,32 +409,38 @@ pub fn detailed_actor_path_handler_check_goal_reached(e: &mut Engine, this: Ptr<
             e.call(LOG_MESSAGE, &args![GOAL_Z_MESSAGE, name, z_abs]);
             2
         } else {
-            let height = typed_call!(
-                crate::ai::FAMILY,
-                0x0088_53a0,
-                crate::ai::actor_update::height(e, crate::word_as(actor))
-            )
-            .into_ret()
-            .f64() as f32;
-            let request = request_of(e, this);
-            let allowed = typed_call!(
-                crate::forms::FAMILY,
-                0x0051_b860,
-                crate::forms::fallout_shared::float_70(e, crate::word_as(request))
-            )
-            .into_ret()
-            .f64() as f32;
-            let limit = typed_call!(
-                crate::draw_f::FAMILY,
-                0x0040_ebd0,
-                crate::draw_f::helpers::float_min(
-                    e,
-                    crate::word_as(allowed.to_bits()),
-                    crate::word_as(height.to_bits())
+            let height = to_float(
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0088_53a0,
+                    crate::ai::actor_update::height(e, crate::word_as(actor))
                 )
-            )
-            .into_ret()
-            .f64() as f32;
+                .into_ret()
+                .f64(),
+            );
+            let request = request_of(e, this);
+            let allowed = to_float(
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0051_b860,
+                    crate::forms::fallout_shared::float_70(e, crate::word_as(request))
+                )
+                .into_ret()
+                .f64(),
+            );
+            let limit = to_float(
+                typed_call!(
+                    crate::draw_f::FAMILY,
+                    0x0040_ebd0,
+                    crate::draw_f::helpers::float_min(
+                        e,
+                        crate::word_as(allowed.to_bits()),
+                        crate::word_as(height.to_bits())
+                    )
+                )
+                .into_ret()
+                .f64(),
+            );
             let z_abs = height_difference(e);
             if limit as f64 >= z_abs {
                 5
@@ -573,7 +585,7 @@ fn check_goal_while_updating_end(e: &mut Engine, this: Ptr<H>) -> u32 {
                 )
                 .into_ret()
                 .u32();
-                e.set(mover, ActorMover::iNextNode, next as u16);
+                e.set(mover, ActorMover::iNextNode, low_half(next));
                 0
             }
             _ => {
@@ -641,13 +653,15 @@ pub fn detailed_actor_path_handler_warp_to_next_node(e: &mut Engine, this: Ptr<H
             )
         )
         .addr();
-        let distance = typed_call!(
-            crate::pathing::FAMILY,
-            0x0058_9850,
-            crate::pathing::point::length_2d(e, crate::word_as(offset))
-        )
-        .into_ret()
-        .f64() as f32;
+        let distance = to_float(
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0058_9850,
+                crate::pathing::point::length_2d(e, crate::word_as(offset))
+            )
+            .into_ret()
+            .f64(),
+        );
         let mut end_limit = 0.0f32;
         let path = path_of(e, this);
         if typed_call!(
@@ -681,7 +695,7 @@ pub fn detailed_actor_path_handler_warp_to_next_node(e: &mut Engine, this: Ptr<H
             return false;
         }
         if tether_distance > distance {
-            let further = (tether_distance as f64 - distance as f64) as f32;
+            let further = to_float(tether_distance as f64 - distance as f64);
             typed_call!(
                 crate::ai::FAMILY,
                 0x009e_3c00,
@@ -704,13 +718,15 @@ pub fn detailed_actor_path_handler_warp_to_next_node(e: &mut Engine, this: Ptr<H
             )
         )
         .addr();
-        let distance = typed_call!(
-            crate::pathing::FAMILY,
-            0x0058_9850,
-            crate::pathing::point::length_2d(e, crate::word_as(offset))
-        )
-        .into_ret()
-        .f64() as f32;
+        let distance = to_float(
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0058_9850,
+                crate::pathing::point::length_2d(e, crate::word_as(offset))
+            )
+            .into_ret()
+            .f64(),
+        );
         let path = path_of(e, this);
         let end = typed_call!(
             crate::pathing::FAMILY,
@@ -744,13 +760,15 @@ pub fn detailed_actor_path_handler_warp_to_next_node(e: &mut Engine, this: Ptr<H
             )
         )
         .addr();
-        let end_distance = typed_call!(
-            crate::pathing::FAMILY,
-            0x0058_9850,
-            crate::pathing::point::length_2d(e, crate::word_as(offset))
-        )
-        .into_ret()
-        .f64() as f32;
+        let end_distance = to_float(
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0058_9850,
+                crate::pathing::point::length_2d(e, crate::word_as(offset))
+            )
+            .into_ret()
+            .f64(),
+        );
         if min_distance > distance || end_limit > end_distance {
             return false;
         }

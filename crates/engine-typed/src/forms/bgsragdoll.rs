@@ -1,3 +1,4 @@
+use crate::crt::low_word;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -309,7 +310,7 @@ pub fn bgs_ragdoll_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         )
                     );
                     for (index, offset) in [0x40u32, 0x90, 0xd0, 0xf4, 0x118].iter().enumerate() {
-                        let byte = e.mem.u8(d + 8 + index as u32);
+                        let byte = e.mem.u8(d + 8 + low_word(index as u64));
                         e.mem.set_u8(base + offset, byte);
                     }
                 });
@@ -557,11 +558,11 @@ pub fn bgs_ragdoll_save(e: &mut Engine, this: Ptr) {
             let size = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, base + array))
                 .into_ret()
                 .u16();
-            e.mem.set_u16(data.addr() + 2 * i as u32, size);
+            e.mem.set_u16(data.addr() + 2 * low_word(i as u64), size);
         }
         for (i, field) in [0x40u32, 0x90, 0xd0, 0xf4, 0x118].into_iter().enumerate() {
             let byte = e.mem.u8(base + field);
-            e.mem.set_u8(data.addr() + 8 + i as u32, byte);
+            e.mem.set_u8(data.addr() + 8 + low_word(i as u64), byte);
         }
         if typed_call!(
             crate::forms::FAMILY,

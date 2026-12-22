@@ -1,7 +1,9 @@
+use crate::crt::low_byte;
 use crate::interface::caravan_menu::array_size as array_count;
 use crate::interface::hud_main_menu::x87_to_int as float_to_int;
 use crate::interface::loading_menu::setting_string as setting_text;
 use crate::interface::menu_selection::option_in as array_item;
+use crate::native::to_float;
 use engine_core::abi::TailWords;
 use engine_core::prelude::*;
 
@@ -1154,7 +1156,7 @@ pub fn start_menu_populate_options_list_box(e: &mut Engine, this: Ptr<StartMenu>
         (0x40, TRAIT_1008),
     ] {
         if modes & mask != 0 {
-            let value = tile_value(e, menu_tile, trait_id) as f32;
+            let value = to_float(tile_value(e, menu_tile, trait_id));
             widest = typed_call!(
                 crate::draw_f::FAMILY,
                 0x0040_4010,
@@ -1539,7 +1541,7 @@ pub fn fn_007d52a0(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
                                 crate::word_as(controls_object),
                                 crate::word_as(action),
                                 crate::word_as(0u32),
-                                crate::word_as(key as u8)
+                                crate::word_as(low_byte(key))
                             )
                         )
                         .into_ret()
@@ -1595,7 +1597,7 @@ pub fn fn_007d52a0(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
                                 crate::word_as(controls_object),
                                 crate::word_as(action),
                                 crate::word_as(1u32),
-                                crate::word_as(button as u8)
+                                crate::word_as(low_byte(button as u32))
                             )
                         )
                         .into_ret()
@@ -1682,7 +1684,7 @@ pub fn fn_007d52a0(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
                                 crate::word_as(controls_object),
                                 crate::word_as(action),
                                 crate::word_as(2u32),
-                                crate::word_as(button as u8)
+                                crate::word_as(low_byte(button as u32))
                             )
                         )
                         .into_ret()
@@ -1738,7 +1740,7 @@ pub fn fn_007d52a0(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
                                     crate::word_as(controls_object),
                                     crate::word_as(action),
                                     crate::word_as(2u32),
-                                    crate::word_as(source as u8)
+                                    crate::word_as(low_byte(source as u32))
                                 )
                             )
                             .into_ret()
@@ -1996,7 +1998,7 @@ pub fn fn_007d5830(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
                 > zero;
         if !fading && !global_positive {
             let title = tile_of(e, this, TILE_MAIN_TITLE);
-            let alpha = tile_value(e, title, TRAIT_0FA9) as f32;
+            let alpha = to_float(tile_value(e, title, TRAIT_0FA9));
             let one: f64 = e.global(COMPARE_ONE);
             if f64::from(alpha) == zero {
                 e.inline_helper().call(
@@ -2315,7 +2317,7 @@ pub fn start_menu_save_load_idle(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
         )
         .into_ret()
         .ptr::<()>();
-        let scroll = tile_value(e, scroll_bar, current_value) as f32;
+        let scroll = to_float(tile_value(e, scroll_bar, current_value));
         let threshold = e.get(this, StartMenu::fSaveLoadThreshold);
         if threshold < scroll {
             let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(

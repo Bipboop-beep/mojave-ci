@@ -1,3 +1,4 @@
+use crate::crt::low_word;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -87,7 +88,7 @@ pub fn grid_cell_array_ctor(e: &mut Engine, this: Ptr<GridCellArray>) -> Ptr<Gri
     let request = if bytes >> 32 != 0 {
         u32::MAX
     } else {
-        bytes as u32
+        low_word(bytes)
     };
     let cells = typed_call!(
         crate::crt::FAMILY,

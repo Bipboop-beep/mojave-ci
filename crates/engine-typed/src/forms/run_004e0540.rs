@@ -1,3 +1,4 @@
+use crate::crt::{low_half, low_word};
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -1201,6 +1202,7 @@ fn water_update(e: &mut Engine, this: Ptr, camera: u32) {
 // Typed from 004e2050
 /// `cdecl(float a, double b)`, result in ST0: `b` when `a >= b` or the two are unordered, otherwise
 /// `a`.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn fn_004e2050(_e: &mut Engine, a: f32, b: f64) -> f64 {
     let first = x87_load32(a.to_bits());
     if !(first < b) {
@@ -1213,6 +1215,7 @@ pub fn fn_004e2050(_e: &mut Engine, a: f32, b: f64) -> f64 {
 // Typed from 004e2080
 /// `cdecl(float a, double b)`, result in ST0: `b` when `a <= b` or the two are unordered, otherwise
 /// `a`.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn fn_004e2080(_e: &mut Engine, a: f32, b: f64) -> f64 {
     let first = x87_load32(a.to_bits());
     if !(first > b) {
@@ -1226,7 +1229,7 @@ pub fn fn_004e2080(_e: &mut Engine, a: f32, b: f64) -> f64 {
 /// multiplication overflows) with each entry built by `006815c0` (the vector constructor
 /// `00401050`), or null when the allocation fails.
 fn new_splatter_array(e: &mut Engine, count: u32, size: u32) -> u32 {
-    let bytes = count.checked_mul(size).unwrap_or(u32::MAX);
+    let bytes = count.saturating_mul(size);
     let block = typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -1379,7 +1382,8 @@ fn splatter_quad(
 fn splatter_triangles(e: &mut Engine, indices: u32, quad: u32, base: u32) {
     let at = indices.wrapping_add(quad.wrapping_mul(6).wrapping_mul(2));
     for (offset, step) in [(0u32, 0u32), (2, 2), (4, 1), (6, 1), (8, 2), (0xa, 3)] {
-        e.mem.set_u16(at + offset, base.wrapping_add(step) as u16);
+        e.mem
+            .set_u16(at + offset, low_half(base.wrapping_add(step)));
     }
 }
 
@@ -1405,7 +1409,7 @@ pub fn fn_004e08a0(e: &mut Engine, count: u32) -> u32 {
     };
     let vertices = new_splatter_array(e, count << 2, 0xc);
     let coordinates = new_splatter_array(e, count << 2, 8);
-    let index_bytes = count.wrapping_mul(6).checked_mul(2).unwrap_or(u32::MAX);
+    let index_bytes = count.wrapping_mul(6).saturating_mul(2);
     let indices = typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -1419,7 +1423,7 @@ pub fn fn_004e08a0(e: &mut Engine, count: u32) -> u32 {
     if e.global::<u8>(THIRD_TEXTURE_ENABLED) != 0 {
         second_vertices = new_splatter_array(e, count << 2, 0xc);
         second_coordinates = new_splatter_array(e, count << 2, 8);
-        let index_bytes = count.wrapping_mul(6).checked_mul(2).unwrap_or(u32::MAX);
+        let index_bytes = count.wrapping_mul(6).saturating_mul(2);
         second_indices = typed_call!(
             crate::crt::FAMILY,
             0x0040_1000,
@@ -1518,7 +1522,7 @@ pub fn fn_004e08a0(e: &mut Engine, count: u32) -> u32 {
             .into_iter()
             .enumerate()
             {
-                let k = k as u32;
+                let k = low_word(k as u64);
                 let local = ebp - 0x1fc - 0x10 * k;
                 let sum = ebp - 0x204 - 0x10 * k;
                 let made = typed_call!(
@@ -1557,7 +1561,7 @@ pub fn fn_004e08a0(e: &mut Engine, count: u32) -> u32 {
                     .into_iter()
                     .enumerate()
                 {
-                    let k = k as u32;
+                    let k = low_word(k as u64);
                     let local = ebp - 0x23c - 8 * k;
                     let made = typed_call!(
                         crate::dispatch::FAMILY,
@@ -1667,7 +1671,7 @@ fn add_splatter_shape(e: &mut Engine, node: u32, count: u32, set: [u32; 3], text
             crate::scene::unplaced_a_004::splatter_set_property_texture(
                 e,
                 crate::word_as(property),
-                crate::word_as(slot as u32),
+                crate::word_as(low_word(slot as u64)),
                 crate::word_as(texture)
             )
         );

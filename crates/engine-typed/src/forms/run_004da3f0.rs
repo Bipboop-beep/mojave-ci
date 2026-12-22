@@ -18,7 +18,7 @@ pub fn fn_004da3f0(e: &mut Engine, this: Ptr) {
         )
     );
     let count = u32::from(e.mem.u8(base));
-    let size = count.checked_mul(0x1c).unwrap_or(u32::MAX);
+    let size = count.saturating_mul(0x1c);
     let block = typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,

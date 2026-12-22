@@ -258,6 +258,7 @@ fn water_group_call(e: &mut Engine, queued: u32, direct: u32, water: u32, target
 // Typed from 0062e970
 /// Handles an object entering water, applying the timer, model and speed
 /// gates before emitting the splash and ripple and restarting the timer.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn splash_enter_water(e: &mut Engine, this: Ptr, object: u32, water_height: f32) {
     if object == 0 {
         return;
@@ -411,6 +412,7 @@ const SPLASH_SOUNDS: [(u32, u32, u32, u32); 3] = [
 /// positive volume and a player cell whose water type is not dangerous,
 /// starts the splash effect (`00689210`, a rotation from `004a4240`); then
 /// adds a ripple.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn play_splash_effects(e: &mut Engine, strength: f32, x: f32, y: f32, z: f32) {
     e.with_stack(0x70, |e, frame| {
         let base = frame.addr() + 0x70;
@@ -1379,6 +1381,7 @@ pub fn carry_out_removal(e: &mut Engine, this: Ptr, removal: u32) {
 /// table at the body's cell, `00630120`) and returns whether the body's top
 /// (`00458700` term 2) is not above level plus setting `011d1248`, else the
 /// object's layer 0x88 test. False without a body or object.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn water_test(
     e: &mut Engine,
     this: Ptr,
@@ -1544,6 +1547,7 @@ pub fn water_test(
 /// `011d0478`, `011d0cf0`, `011d0ee8`) and angular velocity (`011d0580`);
 /// then, without the layer, sets it, splashes and returns 1; finally
 /// `0084d310(body map, body, 1)`. Returns 0 otherwise.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn buoyancy_of(
     e: &mut Engine,
     this: Ptr,

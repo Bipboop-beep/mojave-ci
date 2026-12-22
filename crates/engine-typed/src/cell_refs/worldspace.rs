@@ -1,6 +1,8 @@
 use crate::cell_refs::cell_walks::node_is_end as list_is_empty;
 use crate::cell_refs::node_item as list_item;
 use crate::cell_refs::node_next as list_next;
+use crate::crt::low_byte;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -143,7 +145,7 @@ pub fn fn_00586340(e: &mut Engine, this: Ptr<TESWorldSpace>, which: i32) -> bool
     if !(0..6).contains(&which) {
         return true;
     }
-    let bit = (1u32 << which) as u8 as u16;
+    let bit = low_byte(1u32 << which) as u16;
     e.get(this, TESWorldSpace::sParentUseFlags) & bit != 0
 }
 
@@ -643,17 +645,20 @@ pub fn tes_world_space_adjust_map_marker_coord(
         let minimum_y = e.get(this, TESWorldSpace::MinimumCoords_y) as f64;
         let maximum_y = e.get(this, TESWorldSpace::MaximumCoords_y) as f64;
         let half = e.global::<f32>(FLOAT_HALF);
-        let factor = if to_map == 0 {
+        let factor = to_float(if to_map == 0 {
             scale
         } else {
             (x87_step(1.0) / scale).value()
-        } as f32;
+        });
         e.with_stack(12, |e, middle| {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, middle));
             let m = middle.addr();
-            e.mem.set_u32(m, ((minimum_x + maximum_x) as f32).to_bits());
             e.mem
-                .set_u32(m + 4, ((minimum_y + maximum_y) as f32).to_bits());
+                .set_u32(m, crate::native::to_float(minimum_x + maximum_x).to_bits());
+            e.mem.set_u32(
+                m + 4,
+                crate::native::to_float(minimum_y + maximum_y).to_bits(),
+            );
             e.mem.set_u32(m + 8, 0);
             typed_call!(
                 crate::pathing::FAMILY,

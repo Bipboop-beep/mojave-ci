@@ -36609,7 +36609,13 @@ fn pb26_segment_end_location() {
 fn pb26_build_path_to_valid_triangle() {
     Diff::new(entry!(
         0x006c_b050,
-        builder_segments::build_path_to_valid_nav_mesh_triangle(Ptr<_>, u32, u32, bool, u32) -> i32
+        engine_typed::pathing::pathbuilder_rest::path_builder_build_path_to_valid_nav_mesh_triangle(
+            Ptr<_>,
+            u32,
+            u32,
+            bool,
+            u32
+        ) -> i32
     ))
     .common()
     .plain(0x006c_b050)
@@ -48850,11 +48856,6 @@ fn b28_build_pov_list() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .common()
     .plain(0x0069_e3b0)
-    .translation_calls_plainly(&[0x0069_ef80, 0x006a_1aa0, 0x006a_1a50])
-    // The translation's `contains_key` (`fn_006a1460`) reaches the find `006a1aa0` by address,
-    // which the PLAIN entry above takes out of the typed side's log only: ignore it on both sides,
-    // or the logs part where `collect_vertices` calls `0069e3b0`'s `contains_key`.
-    .ignore_calls(&[0x006a_1aa0, 0x006a_1a50])
     .inputs(&[Input::Flag, Input::F32])
     .setup(|e, case| {
         stand_ins(e);
@@ -49552,10 +49553,6 @@ fn b28_run_pov_search() {
         .common()
         .by(base)
         .plain(0x0069_f010)
-        // As in `b28_build_pov_list`: the callee `0069e3b0`'s `contains_key` reaches `006a1aa0`
-        // by address on the translation side only there.
-        .ignore_calls(&[0x006a_1aa0, 0x006a_1a50])
-        .translation_calls_plainly(&[0x0069_ef80, 0x006a_1aa0, 0x006a_1a50])
         .inputs(&[Input::Flag, Input::F32, Input::Word])
         .float_sweep(FLOAT_SWEEP)
         .setup(|e, case| {

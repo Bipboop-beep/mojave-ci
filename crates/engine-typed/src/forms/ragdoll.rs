@@ -1,5 +1,6 @@
 //! BGSRagdoll inverse-kinematics records. Each group owns a name array
 //! followed by a parallel array of fixed-size records.
+use crate::crt::low_word;
 use engine_core::prelude::*;
 use engine_core::typed::leaf;
 use engine_core::x87::{x87_load32, x87_quiet_bits};
@@ -273,7 +274,8 @@ pub fn reset(e: &mut Engine, base: u32) {
             6 => 0,
             _ => x87_quiet_bits(e.global::<u32>(addr)),
         };
-        e.mem.set_u32(base + 0x44 + index as u32 * 4, bits);
+        e.mem
+            .set_u32(base + 0x44 + low_word(index as u64) * 4, bits);
     }
     empty(e, base + 0x80);
     release_group(e, base + 0xb0);

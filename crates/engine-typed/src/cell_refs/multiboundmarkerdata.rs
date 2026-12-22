@@ -1,3 +1,4 @@
+use crate::crt::{low_half, low_word};
 use engine_core::prelude::*;
 use engine_core::types::NiPoint3;
 #[allow(unused_imports)]
@@ -57,7 +58,7 @@ pub fn ni_alpha_property_update_flags(
     let flags = e.mem.u16(this.addr() + 0x18);
     // The executable promotes the u16 argument to a 32-bit register, shifts
     // with x86's five-bit count mask, then truncates when storing the flags.
-    let value = (u32::from(value) << (shift & 0x1f)) as u16;
+    let value = low_half(u32::from(value) << (shift & 0x1f));
     e.mem.set_u16(this.addr() + 0x18, (flags & !mask) | value);
 }
 
@@ -280,7 +281,7 @@ pub fn multi_bound_marker_data_intersects_cell(
                             for i in 0..3 {
                                 e.inline_helper().call(
                                     0x0043_9f50,
-                                    &engine_core::args![orientation, i as u32, axes[i]],
+                                    &engine_core::args![orientation, low_word(i as u64), axes[i]],
                                 );
                                 typed_call!(crate::pathing::FAMILY, 0x0043_9180, crate::pathing::point::scale_by(e, crate::word_as(axes[i].cast::<()>()), crate::word_as(scales[i])));
                             }
@@ -297,7 +298,7 @@ pub fn multi_bound_marker_data_intersects_cell(
                                 }
                                 write_vector(
                                     e,
-                                    Ptr::new(corner_vectors.addr() + index as u32 * 0x0c),
+                                    Ptr::new(corner_vectors.addr() + low_word(index as u64) * 0x0c),
                                     read_vector(e, current),
                                 );
                             }
@@ -309,7 +310,7 @@ pub fn multi_bound_marker_data_intersects_cell(
                             for face in FACE_VERTICES {
                                 let start = read_vector(
                                     e,
-                                    Ptr::new(corner_vectors.addr() + face[0] as u32 * 0x0c),
+                                    Ptr::new(corner_vectors.addr() + low_word(face[0] as u64) * 0x0c),
                                 );
                                 let intersects = e.with_stack(0x18, |e, points| {
                                     let first = points;
@@ -318,7 +319,7 @@ pub fn multi_bound_marker_data_intersects_cell(
                                     for &vertex in face.iter().skip(1) {
                                         let end = read_vector(
                                             e,
-                                            Ptr::new(corner_vectors.addr() + vertex as u32 * 0x0c),
+                                            Ptr::new(corner_vectors.addr() + low_word(vertex as u64) * 0x0c),
                                         );
                                         write_vector(e, second, end);
                                         if engine_core::typed_call!(crate::forms::FAMILY, 0x004b_1e80, crate::forms::global_functions::fn_004b1e80(e, crate::word_as(bounds), crate::word_as(first), crate::word_as(second), crate::word_as(output)))

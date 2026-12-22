@@ -1,3 +1,5 @@
+use crate::crt::{low_byte, low_half};
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -730,12 +732,16 @@ fn set_info_inventory_action(
         )
         .into_ret()
         .u32();
-        let key = e
-            .call(
-                0x0070_3be0,
-                &args![binding, 5_u32, if controls { 3_u32 } else { 0_u32 }],
+        let key = typed_call!(
+            crate::interface::FAMILY,
+            0x0070_3be0,
+            crate::interface::interface_cpp::fn_00703be0(
+                e,
+                binding,
+                5_u32,
+                if controls { 3_u32 } else { 0_u32 }
             )
-            .u32() as u8;
+        );
         if controls {
             let glyph = match key {
                 8 => Some(0x11),
@@ -1033,7 +1039,7 @@ fn set_info_item_details(
             );
             mask |= 0xfc;
         } else {
-            let value = quiet_f32(
+            let value = quiet_f32(to_float(
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004b_d400,
@@ -1043,8 +1049,8 @@ fn set_info_item_details(
                     )
                 )
                 .into_ret()
-                .f64() as f32,
-            );
+                .f64(),
+            ));
             let zero: f64 = e.global(0x0101_2060);
             if f64::from(value).partial_cmp(&zero) != Some(core::cmp::Ordering::Greater) {
                 typed_call!(
@@ -1081,7 +1087,7 @@ fn set_info_item_details(
             let mut weight = if form_type == 0x28 {
                 let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
                 let mod_active = e.call(0x004b_da70, &args![item, 4_u32]).bool();
-                quiet_f32(
+                quiet_f32(to_float(
                     typed_call!(
                         crate::forms::FAMILY,
                         0x004b_e380,
@@ -1092,8 +1098,8 @@ fn set_info_item_details(
                         )
                     )
                     .into_ret()
-                    .f64() as f32,
-                )
+                    .f64(),
+                ))
             } else {
                 let player = current_player(e);
                 let uses_weight = typed_call!(
@@ -1104,7 +1110,7 @@ fn set_info_item_details(
                 .into_ret()
                 .bool();
                 let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
-                quiet_f32(
+                quiet_f32(to_float(
                     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::forms::FAMILY,
                         0x0048_ebc0,
@@ -1114,8 +1120,8 @@ fn set_info_item_details(
                             crate::word_as(uses_weight)
                         )
                     ))
-                    .f64() as f32,
-                )
+                    .f64(),
+                ))
             };
             if form_type == 0x28 && f64::from(weight) >= e.global::<f64>(0x0102_0758) {
                 e.with_stack(4, |e, factor| {
@@ -1529,13 +1535,14 @@ pub fn hud_main_menu_update_enemy_health(e: &mut Engine, this: Ptr<HUDMainMenu>,
     let maximum = e.vcall(actor_values, 0, &args![0x10_u32]).i32() as f32;
     let current = e.vcall(actor_values, 8, &args![0x10_u32]).i32() as f32;
     let player: Ptr = Ptr::new(e.mem.u32(0x011d_ea3c));
-    let threshold = e
-        .inline_helper()
-        .call(0x0077_00f0, &engine_core::args![player, enemy])
-        .f64() as f32;
+    let threshold = to_float(
+        e.inline_helper()
+            .call(0x0077_00f0, &engine_core::args![player, enemy])
+            .f64(),
+    );
     let zero: f64 = e.global(0x0101_2060);
     let ratio = if f64::from(maximum) > zero {
-        (f64::from(current) / f64::from(maximum)) as f32
+        to_float(f64::from(current) / f64::from(maximum))
     } else {
         0.0
     };
@@ -1980,13 +1987,19 @@ pub fn hud_main_menu_set_menu_mode(e: &mut Engine, requested_mode: i32) {
         }
     }
     let meter_tile = hud_tile(e, 0x47);
-    let value = typed_call!(
-        crate::dispatch::FAMILY,
-        0x00a0_11b0,
-        crate::dispatch::tile::get_float(e, crate::word_as(meter_tile), crate::word_as(0x1007_u32))
-    )
-    .into_ret()
-    .f64() as f32;
+    let value = to_float(
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_11b0,
+            crate::dispatch::tile::get_float(
+                e,
+                crate::word_as(meter_tile),
+                crate::word_as(0x1007_u32)
+            )
+        )
+        .into_ret()
+        .f64(),
+    );
     let value = if mode == 6 {
         (x87_step(f64::from(value)) - e.global::<f64>(0x0107_3488)).single()
     } else {
@@ -2114,7 +2127,7 @@ pub fn hud_main_menu_heading_between_locations(e: &mut Engine, from: Ptr, to: Pt
         let y = e.mem.f32(relative.addr() + 4);
         let mut radians = 0.0_f32;
         if y != 0.0 {
-            let ratio = (f64::from(x) / f64::from(y)) as f32;
+            let ratio = to_float(f64::from(x) / f64::from(y));
             radians = typed_call!(
                 crate::forms::FAMILY,
                 0x004b_1460,
@@ -2325,8 +2338,13 @@ pub fn hud_main_menu_update_meter(
         position = position.wrapping_sub(displayed_width / 2);
     }
     position = position.wrapping_add(x_offset);
-    hud_trait(e, target.addr(), 0xfb1, displayed_width.cast_unsigned());
-    hud_trait(e, target.addr(), 0xfa1, position.cast_unsigned());
+    hud_trait(
+        e,
+        target.addr(),
+        0xfb1,
+        crate::crt::unsigned(displayed_width),
+    );
+    hud_trait(e, target.addr(), 0xfa1, crate::crt::unsigned(position));
 }
 
 // Typed from 00774b00
@@ -2493,7 +2511,7 @@ pub fn hud_main_menu_update_meter_ov2(
             e,
             child,
             0xfa1,
-            first_x.wrapping_add(first_width).cast_unsigned(),
+            crate::crt::unsigned(first_x.wrapping_add(first_width)),
         );
         if !typed_call!(
             crate::dispatch::FAMILY,
@@ -2526,10 +2544,10 @@ pub fn hud_main_menu_update_meter_ov2(
     if first_width == 0 && second_width < image_width.wrapping_mul(minimum_images) {
         second_width = image_width.wrapping_mul(minimum_images);
     }
-    hud_trait(e, first.addr(), 0xfb1, first_width.cast_unsigned());
-    hud_trait(e, first.addr(), 0xfa1, first_x.cast_unsigned());
+    hud_trait(e, first.addr(), 0xfb1, crate::crt::unsigned(first_width));
+    hud_trait(e, first.addr(), 0xfa1, crate::crt::unsigned(first_x));
     hud_trait(e, second.addr(), 0xfb1, second_width as u32);
-    hud_trait(e, second.addr(), 0xfa1, second_x.cast_unsigned());
+    hud_trait(e, second.addr(), 0xfa1, crate::crt::unsigned(second_x));
     if !typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_7ed0,
@@ -2677,7 +2695,7 @@ pub fn hud_main_menu_show_subtitle(
                     )
                     .into_ret()
                     .u32();
-                    let fallback = (f64::from(e.mem.f32(rate_setting)) * f64::from(length)) as f32;
+                    let fallback = to_float(f64::from(e.mem.f32(rate_setting)) * f64::from(length));
                     e.mem.set_f32(subtitle + 0x108, fallback);
                 }
                 let priority = if force_priority != 0 {
@@ -2766,13 +2784,15 @@ pub fn fn_00775230(e: &mut Engine, this: Ptr<HUDMainMenu>) -> Ptr {
                 )
             )
             .addr();
-            let distance = typed_call!(
-                crate::pathing::FAMILY,
-                0x004a_7290,
-                crate::pathing::point::length_squared(e, crate::word_as(vector))
-            )
-            .into_ret()
-            .f64() as f32;
+            let distance = to_float(
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x004a_7290,
+                    crate::pathing::point::length_squared(e, crate::word_as(vector))
+                )
+                .into_ret()
+                .f64(),
+            );
             let in_range = if selected == 0 {
                 let threshold: f32 = quiet_f32(e.global(0x0101_3d84));
                 let threshold = typed_call!(
@@ -3261,10 +3281,10 @@ pub fn fn_00773e90(
         (x87_step(f64::from(alpha)) + change).single()
     };
     e.mem.set_f32(0x011d_9b04, next);
-    if next >= e.global::<f64>(0x0101_e568) as f32 {
+    if next >= to_float(e.global::<f64>(0x0101_e568)) {
         e.mem.set_u8(0x011d_9afc, 1);
     }
-    if next <= e.global::<f64>(0x0102_e430) as f32 {
+    if next <= to_float(e.global::<f64>(0x0102_e430)) {
         e.mem.set_u8(0x011d_9afc, 0);
     }
     let minimum: f32 = e.global(0x0101_e704);
@@ -3412,7 +3432,7 @@ pub fn hud_main_menu_update_radiation_meter(e: &mut Engine, _this: Ptr<HUDMainMe
             let meter = hud_tile(e, 0x13);
             difference = hud_float(e, meter, 0x1009);
             difference_position =
-                radiation_bar_position(e, (f64::from(raw) - f64::from(difference)) as f32);
+                radiation_bar_position(e, to_float(f64::from(raw) - f64::from(difference)));
         }
         if (pending && transition) || pending_gauge || status {
             display_text = true;
@@ -3841,7 +3861,7 @@ pub fn fn_007721c0(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         .u8() as f32;
         let player = e.mem.u32(0x011d_ea3c);
         let total = inventory_count_for(e, player, weapon);
-        reserve = (f64::from(total) - f64::from(loaded)) as f32;
+        reserve = to_float(f64::from(total) - f64::from(loaded));
     } else {
         let player = e.mem.u32(0x011d_ea3c);
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
@@ -3936,7 +3956,7 @@ pub fn fn_007721c0(e: &mut Engine, this: Ptr<HUDMainMenu>) {
                 let ammo = e.call(0x0052_5980, &args![weapon, player]).u32();
                 let player = e.mem.u32(0x011d_ea3c);
                 let count = inventory_count_for(e, player, ammo);
-                reserve = (f64::from(count) - f64::from(loaded)) as f32;
+                reserve = to_float(f64::from(count) - f64::from(loaded));
             }
         } else if typed_call!(
             crate::forms::FAMILY,
@@ -4088,7 +4108,7 @@ pub fn fn_007721c0(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         )
         .into_ret()
         .i32() as f32;
-        let ratio = (f64::from(health) / f64::from(maximum)) as f32;
+        let ratio = to_float(f64::from(health) / f64::from(maximum));
         let ratio = typed_call!(
             crate::draw_f::FAMILY,
             0x0040_4010,
@@ -4182,7 +4202,7 @@ pub fn hud_main_menu_update_status_mode_ui(
         )
         .into_ret()
         .u32();
-        (f64::from(e.mem.f32(ptr)) + 1.0) as f32
+        to_float(f64::from(e.mem.f32(ptr)) + 1.0)
     };
     // GetActorValue takes only the id; the word the exe pushes before it
     // (00773cf2, 00773dc0, 00773dff, 00773e3e) is 00773e90's blink flag.
@@ -5208,7 +5228,7 @@ pub fn hud_main_menu_set_info_for_ref(
         let location = e.vcall(target, 0x1f4, &args![]).u32();
         let player = current_player(e);
         let player_location = e.vcall(player, 0x1f4, &args![]).u32();
-        _target_heading = quiet_f32(
+        _target_heading = quiet_f32(to_float(
             typed_call!(
                 crate::interface::FAMILY,
                 0x0077_2840,
@@ -5219,8 +5239,8 @@ pub fn hud_main_menu_set_info_for_ref(
                 )
             )
             .into_ret()
-            .f64() as f32,
-        );
+            .f64(),
+        ));
     }
     let highlighted_target = if hud_field(e, 0x21c) == 0 {
         false
@@ -5406,13 +5426,15 @@ pub fn hud_main_menu_set_info_for_ref(
             )
             .into_ret()
             .u32();
-            let count = typed_call!(
-                crate::extra_data::FAMILY,
-                0x0041_8770,
-                crate::extra_data::access::count(e, crate::word_as(extra))
-            )
-            .into_ret()
-            .u32() as u16 as i16;
+            let count = low_half(
+                typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0041_8770,
+                    crate::extra_data::access::count(e, crate::word_as(extra))
+                )
+                .into_ret()
+                .u32(),
+            ) as i16;
             let mut displayed = true;
             if count == 1 {
                 if actor {
@@ -5497,13 +5519,15 @@ pub fn hud_main_menu_set_info_for_ref(
                 )
                 .into_ret()
                 .u32();
-                let count = typed_call!(
-                    crate::extra_data::FAMILY,
-                    0x0041_8770,
-                    crate::extra_data::access::count(e, crate::word_as(extra))
-                )
-                .into_ret()
-                .u32() as u16 as i16;
+                let count = low_half(
+                    typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0041_8770,
+                        crate::extra_data::access::count(e, crate::word_as(extra))
+                    )
+                    .into_ret()
+                    .u32(),
+                ) as i16;
                 e.with_stack(0x104, |e, buffer| {
                     e.call(
                         0x0040_6d00,
@@ -5640,13 +5664,15 @@ pub fn fn_00778930(e: &mut Engine, object: Ptr) -> i32 {
     )
     .into_ret()
     .u32();
-    typed_call!(
-        crate::extra_data::FAMILY,
-        0x0041_8770,
-        crate::extra_data::access::count(e, crate::word_as(extra_list))
-    )
-    .into_ret()
-    .i32() as i16 as i32
+    low_half(
+        typed_call!(
+            crate::extra_data::FAMILY,
+            0x0041_8770,
+            crate::extra_data::access::count(e, crate::word_as(extra_list))
+        )
+        .into_ret()
+        .i32() as u32,
+    ) as i16 as i32
 }
 
 // Typed from 00778990
@@ -5669,8 +5695,8 @@ pub fn hud_main_menu_display_water_radiation(
         e.mem.set_f32(multiplier.addr(), 1.0);
         let player = current_player(e);
         e.call(0x005e_58f0, &args![0x1a_u32, player, multiplier]);
-        let resistance = (f64::from(resistance) * f64::from(e.mem.f32(multiplier.addr()))) as f32;
-        let amount = (f64::from(radiation) * f64::from(resistance)) as f32;
+        let resistance = to_float(f64::from(resistance) * f64::from(e.mem.f32(multiplier.addr())));
+        let amount = to_float(f64::from(radiation) * f64::from(resistance));
         let zero: f64 = e.global(0x0101_2060);
         let one: f64 = e.global(0x0101_2070);
         let displayed = if f64::from(amount) > zero && f64::from(amount) < one {
@@ -6047,8 +6073,9 @@ fn quest_popup_start(e: &mut Engine, this: Ptr<HUDMainMenu>) {
                 )
                 .into_ret()
                 .i32();
-                let top = -(f64::from(e.mem.f32(dimensions.addr() + 4))
-                    + e.global::<f64>(0x0101_5a38)) as f32;
+                let top = to_float(
+                    -(f64::from(e.mem.f32(dimensions.addr() + 4)) + e.global::<f64>(0x0101_5a38)),
+                );
                 hud_set_float(e, tile, 0xfa2, top);
                 let width = typed_call!(
                     crate::interface::FAMILY,
@@ -6097,8 +6124,9 @@ fn quest_popup_start(e: &mut Engine, this: Ptr<HUDMainMenu>) {
                         }
                     };
                     let half_width = text_width / 2;
-                    let x = (f64::from(available_width.wrapping_sub(half_width))
-                        * f64::from(factor)) as f32;
+                    let x = to_float(
+                        f64::from(available_width.wrapping_sub(half_width)) * f64::from(factor),
+                    );
                     hud_set_float(e, tile, 0xfa1, x);
                     hud_trait(e, tile, 0xfb7, alignment);
                     justification_factor = factor;
@@ -6125,7 +6153,10 @@ fn quest_popup_start(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         .into_ret()
         .u32();
         // 0077ac49..0077ac57: FMUL double, FADD double, FSTP float.
-        let duration = x87_add(seconds_to_ms(e, e.mem.u32(timing_setting)), f64::from(now)) as f32;
+        let duration = to_float(x87_add(
+            seconds_to_ms(e, e.mem.u32(timing_setting)),
+            f64::from(now),
+        ));
         hud_set_float(e, tile, 0x1005, duration);
         e.inline_helper()
             .call(0x0077_4800, &engine_core::args![Ptr::<()>::new(tile), 0u32]);
@@ -6177,7 +6208,7 @@ fn quest_popup_text(
         for index in 0..0x104_u32 {
             let letter = i32::from(e.mem.u8(title.addr() + index) as i8);
             let upper = typed_call!(crate::crt::FAMILY, 0x00ec_a7f4, crate::crt::string::toupper(e, crate::word_as(letter))).into_ret().u32();
-            e.mem.set_u8(title.addr() + index, upper as u8);
+            e.mem.set_u8(title.addr() + index, low_byte(upper));
         }
         let length = typed_call!(crate::forms::FAMILY, 0x0044_a670, crate::forms::debug_string::text_length(e, crate::word_as(title))).into_ret().i32();
         let mut wrap = 32_i32;
@@ -6243,7 +6274,7 @@ fn quest_popup_text(
                 typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(glyph_tile), crate::word_as(0xfc4_u32), crate::word_as(character), crate::word_as(1_u32)));
                 hud_trait(e, glyph_tile, 0xfa3, 1);
                 hud_trait(e, glyph_tile, 0xfa9, 0);
-                hud_trait(e, glyph_tile, 0xfa1, left.cast_unsigned());
+                hud_trait(e, glyph_tile, 0xfa1, crate::crt::unsigned(left));
                 let scale = typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(glyph_tile), crate::word_as(0xfba_u32))).into_ret().f32();
                 let tile_font = typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(glyph_tile), crate::word_as(0xfb9_u32))).into_ret().f64();
                 let tile_font = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, tile_font)).into_ret().i32();
@@ -6266,10 +6297,10 @@ fn quest_popup_text(
                 let duration_setting = typed_call!(crate::game_update::FAMILY, 0x0040_3e20, crate::game_update::readers::setting_float(e, crate::word_as(0x011d_4d14_u32))).into_ret().u32();
                 // 0077b0a5..0077b0b3 and, below, 0077b0fc..0077b10d: FMUL double, FADD double,
                 // then FSTP float and FSTP double.
-                let end = x87_add(
+                let end = to_float(x87_add(
                     seconds_to_ms(e, e.mem.u32(duration_setting)),
                     f64::from(now),
-                ) as f32;
+                ));
                 hud_set_float(e, glyph_tile, 0x1005, end);
                 let duration_setting = typed_call!(crate::game_update::FAMILY, 0x0040_3e20, crate::game_update::readers::setting_float(e, crate::word_as(0x011d_4d14_u32))).into_ret().u32();
                 let reported_end = x87_add(
@@ -6544,7 +6575,12 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
             hud_trait(e, marker_tile, 0xfb9, 7);
             hud_trait(e, marker_tile, 0xfa3, 1);
             hud_trait(e, marker_tile, 0xfa9, 0);
-            hud_trait(e, marker_tile, 0xfba, (screen_width / 3).cast_unsigned());
+            hud_trait(
+                e,
+                marker_tile,
+                0xfba,
+                crate::crt::unsigned(screen_width / 3),
+            );
             e.with_stack(0x104, |e, name| {
                 e.call(0x0040_6d00, &args![name, 0x104_u32, 0x0107_3744_u32, 0_u32]);
                 engine_core::typed_call!(
@@ -7126,7 +7162,7 @@ pub fn hud_main_menu_handle_cinematic_fade(e: &mut Engine, _this: Ptr<HUDMainMen
                     .into_ret()
                     .f64();
                     let start_alpha = if alpha > e.global::<f64>(0x0107_37c0) {
-                        alpha as f32
+                        to_float(alpha)
                     } else {
                         e.global::<f32>(0x0105_478c)
                     };
@@ -9226,6 +9262,7 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
 
 // Typed from 0077eaf0
 /// `HUDMainMenu::ShowCrippledGuy`.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn hud_main_menu_show_crippled_guy(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     let mut face = 0_i32;
     let player = e.mem.u32(0x011d_ea3c);
@@ -9412,7 +9449,7 @@ pub fn hud_main_menu_create_3d_camera(e: &mut Engine, _this: Ptr<HUDMainMenu>) -
         .u32();
         let ratio = e.mem.f32(setting);
         e.mem.set_f32(frustum.addr() + 0x10, ratio);
-        let factor = (f64::from(view_angle) / f64::from(ratio)) as f32;
+        let factor = to_float(f64::from(view_angle) / f64::from(ratio));
         typed_call!(
             crate::forms::FAMILY,
             0x0050_7700,
@@ -9440,7 +9477,7 @@ pub fn hud_main_menu_create_3d_camera(e: &mut Engine, _this: Ptr<HUDMainMenu>) -
         )
         .into_ret()
         .i32();
-        let aspect = (f64::from(width) / f64::from(height)) as f32;
+        let aspect = to_float(f64::from(width) / f64::from(height));
         let scale = e.global::<f32>(0x0101_6264);
         let setting = typed_call!(
             crate::game_update::FAMILY,
@@ -9971,17 +10008,17 @@ pub fn fn_0077f700(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         x = random_x;
         y = random_y;
         let shake = e.mem.f32(this.addr() + 0x274);
-        x = (f64::from(x) * f64::from(shake)) as f32;
+        x = to_float(f64::from(x) * f64::from(shake));
         let shake = e.mem.f32(this.addr() + 0x274);
-        y = (f64::from(y) * f64::from(shake)) as f32;
+        y = to_float(f64::from(y) * f64::from(shake));
     }
 
     if e.mem.u8(0x011d_9e91) != 0 {
         let tile = e.mem.u32(this.addr() + 4);
-        let value = (f64::from(e.mem.f32(0x011d_9e98)) + f64::from(x)) as f32;
+        let value = to_float(f64::from(e.mem.f32(0x011d_9e98)) + f64::from(x));
         hud_set_float(e, tile, 0xfa1, value);
         let tile = e.mem.u32(this.addr() + 4);
-        let value = (f64::from(e.mem.f32(0x011d_9e94)) + f64::from(y)) as f32;
+        let value = to_float(f64::from(e.mem.f32(0x011d_9e94)) + f64::from(y));
         hud_set_float(e, tile, 0xfa2, value);
     }
     let shake = e.mem.f32(this.addr() + 0x274);

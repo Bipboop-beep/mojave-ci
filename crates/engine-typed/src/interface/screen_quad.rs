@@ -52,14 +52,13 @@ pub(super) fn attach(e: &mut Engine, object: Ptr, property: Ptr) {
 }
 
 pub(super) fn new_node(e: &mut Engine) -> Ptr {
-    let node = allocated(e, 0xac, |e, block| {
+    allocated(e, 0xac, |e, block| {
         typed_call!(
             scene::FAMILY,
             0x00a5_ecb0,
             scene::node::node_new(e, block, 0)
         )
-    });
-    node
+    })
 }
 pub(super) fn alpha_property(e: &mut Engine) -> Ptr {
     let property = allocated(e, 0x1c, |e, block| {
@@ -77,15 +76,14 @@ pub(super) fn alpha_property(e: &mut Engine) -> Ptr {
     property
 }
 pub(super) fn tile_shader(e: &mut Engine) -> Ptr {
-    let property = allocated(e, 0xb0, |e, block| {
+    allocated(e, 0xb0, |e, block| {
         typed_call!(
             shader::FAMILY,
             0x00bb_7c30,
             shader::tile_property::construct(e, block.cast(), 0)
         )
         .cast()
-    });
-    property
+    })
 }
 pub(super) fn fixed(e: &mut Engine, slot: Ptr, path: Ptr) -> Ptr {
     typed_call!(
@@ -104,7 +102,7 @@ pub(super) fn release(e: &mut Engine, slot: Ptr) {
 }
 
 pub(super) fn shape(e: &mut Engine, mesh: &Quad) -> Ptr {
-    let shape = allocated(e, 0xc4, |e, block| {
+    allocated(e, 0xc4, |e, block| {
         typed_call!(
             nimain::FAMILY,
             0x00a7_4410,
@@ -122,8 +120,7 @@ pub(super) fn shape(e: &mut Engine, mesh: &Quad) -> Ptr {
                 mesh.indices.addr()
             )
         )
-    });
-    shape
+    })
 }
 pub(super) fn compute_bound(e: &mut Engine, shape: Ptr, mesh: &Quad) {
     let bound = typed_call!(

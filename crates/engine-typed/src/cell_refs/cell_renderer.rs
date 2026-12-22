@@ -1,3 +1,4 @@
+use crate::crt::low_byte;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -652,12 +653,11 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
         .ptr::<()>()
         .addr();
         if caps != 0
-            && engine_core::typed_call!(
+            && low_byte(engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x004d_cda0,
                 crate::dispatch::forward::renderer_forward_setting_bool_value(e)
-            ) as u8
-                != 0
+            )) != 0
         {
             let flags = e.mem.u32(caps.wrapping_add(CAPS_FLAGS_OFFSET));
             found = u8::from(flags & 0x1_0000 != 0);
@@ -714,7 +714,7 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
                     crate::cell_refs::components::renderer_query_i_n_patches(e)
                 ) > 1,
             );
-            e.set_global(RENDER_TARGET_ADJUST_FLAG, (patches & many) as u8);
+            e.set_global(RENDER_TARGET_ADJUST_FLAG, low_byte(patches & many));
         } else {
             e.set_global(SHADER_MANAGER_WORD_B, 0u32);
             e.set_global(SHADER_MANAGER_WORD_A, 0u32);
@@ -741,12 +741,11 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
                     crate::word_as(0u32)
                 )
             );
-            if engine_core::typed_call!(
+            if low_byte(engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x004d_cda0,
                 crate::dispatch::forward::renderer_forward_setting_bool_value(e)
-            ) as u8
-                == 0
+            )) == 0
             {
                 found = 1;
             }

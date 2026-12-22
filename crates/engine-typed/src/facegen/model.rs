@@ -140,8 +140,6 @@ const GEOMETRY_DATA_POINTER: u32 = 0xb8;
 const TRI_MORPHS: u32 = 0xd8;
 const TRI_MORPH: u32 = 0x0066_2890;
 const TRI_MORPH_VERTICES: u32 = 0x1c;
-/// Constructor and destructor of the vector base shared by all five members.
-
 /// The texture data's size and its load's timer kind and line; `LoadModelMesh`'s.
 const TEXTURE_DATA_SIZE: u32 = 0xc;
 const TEXTURE_TIMER: (u32, u32) = (0x39, 0x1c0);

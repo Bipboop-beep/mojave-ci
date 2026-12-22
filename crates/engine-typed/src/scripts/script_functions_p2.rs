@@ -1,4 +1,6 @@
 use super::script_args::ScriptArgs;
+use crate::crt::{low_byte, low_half};
+use crate::native::to_float;
 use crate::scripts::commands::echo_enabled;
 use crate::scripts::quest_commands::set_reference_angle;
 use engine_core::prelude::*;
@@ -1323,13 +1325,15 @@ pub fn fn_005bdf20(e: &mut Engine, a: ScriptArgs) -> bool {
         } else {
             let mut change = amount;
             if !actor_value_has_flag(e, actor_value, 0x200) {
-                change = (-typed_call!(
-                    crate::pathing::FAMILY,
-                    0x0040_8840,
-                    crate::pathing::point::abs(e, crate::word_as(amount))
-                )
-                .into_ret()
-                .f64()) as f32;
+                change = to_float(
+                    -typed_call!(
+                        crate::pathing::FAMILY,
+                        0x0040_8840,
+                        crate::pathing::point::abs(e, crate::word_as(amount))
+                    )
+                    .into_ret()
+                    .f64(),
+                );
             }
             e.vcall(actor, 0x3ac, &args![actor_value, change, 0u32]);
         }
@@ -1352,13 +1356,15 @@ pub fn script_restore_actor_value_function(e: &mut Engine, a: ScriptArgs) -> boo
             let change = if actor_value_has_flag(e, actor_value, 0x200) {
                 -amount
             } else {
-                typed_call!(
-                    crate::pathing::FAMILY,
-                    0x0040_8840,
-                    crate::pathing::point::abs(e, crate::word_as(amount))
+                to_float(
+                    typed_call!(
+                        crate::pathing::FAMILY,
+                        0x0040_8840,
+                        crate::pathing::point::abs(e, crate::word_as(amount))
+                    )
+                    .into_ret()
+                    .f64(),
                 )
-                .into_ret()
-                .f64() as f32
             };
             typed_call!(
                 crate::ai::FAMILY,
@@ -1851,7 +1857,7 @@ fn get_axis_command(e: &mut Engine, a: ScriptArgs, condition: u32) -> bool {
     let Some([axis]) = a.parse_into(e, [0]) else {
         return false;
     };
-    let axis = axis as u8 as i8 as i32;
+    let axis = low_byte(axis) as i8 as i32;
     e.call(condition, &args![a.this_obj, axis, 0u32, a.result])
         .bool()
 }
@@ -2126,13 +2132,15 @@ pub fn fn_005beb00(e: &mut Engine, a: ScriptArgs) -> bool {
                     }
                 }
                 5 => {
-                    let number = typed_call!(
-                        crate::crt::FAMILY,
-                        0x00ec_a573,
-                        crate::crt::str2::atof(e, crate::word_as(value_text))
-                    )
-                    .into_ret()
-                    .f64() as f32;
+                    let number = to_float(
+                        typed_call!(
+                            crate::crt::FAMILY,
+                            0x00ec_a573,
+                            crate::crt::str2::atof(e, crate::word_as(value_text))
+                        )
+                        .into_ret()
+                        .f64(),
+                    );
                     typed_call!(
                         crate::cell_refs::FAMILY,
                         0x004e_d780,
@@ -2378,13 +2386,15 @@ pub fn fn_005bee90(e: &mut Engine, a: ScriptArgs) -> bool {
                     }
                 }
                 5 => {
-                    let number = typed_call!(
-                        crate::crt::FAMILY,
-                        0x00ec_a573,
-                        crate::crt::str2::atof(e, crate::word_as(value_text))
-                    )
-                    .into_ret()
-                    .f64() as f32;
+                    let number = to_float(
+                        typed_call!(
+                            crate::crt::FAMILY,
+                            0x00ec_a573,
+                            crate::crt::str2::atof(e, crate::word_as(value_text))
+                        )
+                        .into_ret()
+                        .f64(),
+                    );
                     typed_call!(
                         crate::cell_refs::FAMILY,
                         0x004e_d780,
@@ -2909,7 +2919,7 @@ pub fn fn_005bf9e0(e: &mut Engine, a: ScriptArgs) -> bool {
         let near = e.mem.f32(frustum + 0x10);
         if e.mem.f32(frustum + 0x14) != distance {
             e.mem.set_f32(frustum + 0x14, distance);
-            let ratio = (distance as f64 / near as f64) as f32;
+            let ratio = to_float(distance as f64 / near as f64);
             typed_call!(
                 crate::forms::FAMILY,
                 0x0050_7700,
@@ -3467,7 +3477,7 @@ pub fn script_rotate_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([axis, degrees]) = a.parse_into(e, [0, 0]) else {
         return false;
     };
-    let axis = axis as u8;
+    let axis = low_byte(axis);
     if a.this_obj.is_null() {
         return true;
     }
@@ -3553,7 +3563,7 @@ pub fn script_set_pos_function(e: &mut Engine, a: ScriptArgs) -> bool {
             e.inline_helper()
                 .call(0x005c_0740, &args![reference, u32::from(axis), value]);
         },
-        axis as u8,
+        low_byte(axis),
         f32::from_bits(amount),
     )
 }
@@ -3598,7 +3608,7 @@ pub fn script_set_angle_function(e: &mut Engine, a: ScriptArgs) -> bool {
                 )
             );
         },
-        axis as u8,
+        low_byte(axis),
         f32::from_bits(amount),
     )
 }
@@ -3635,7 +3645,7 @@ pub fn script_set_at_start_function(e: &mut Engine, a: ScriptArgs) -> bool {
     {
         let out = e.mem.alloc(12);
         let angles = e.vcall(object, 0x16c, &args![out]).u32();
-        let angle = e.mem.f32(angles + 4 * index as u32);
+        let angle = e.mem.f32(angles + 4 * crate::crt::low_word(index as u64));
         crate::call_one_of!(e, make_rotation, (rotation, angle); (crate::cell_refs::FAMILY, 0x0043_f850, crate::cell_refs::model_requests::ni_matrix3_make_y_rotation), (crate::cell_refs::FAMILY, 0x004a_0c90, crate::cell_refs::bgsdecalmanager::fn_004a0c90), (crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation));
         let product_out = e.mem.alloc(0x24);
         let product = typed_call!(
@@ -5408,7 +5418,7 @@ fn print_global_variables(e: &mut Engine) {
                     )
                     .into_ret()
                     .f64();
-                    let integer = truncate_to_int(e, value) as u16 as i16 as i32;
+                    let integer = low_half(truncate_to_int(e, value)) as i16 as i32;
                     let name = e.vcall(global, 0x130, &args![]).u32();
                     console_print(e, &args![MSG_GLOBAL_INTEGER, name, integer]);
                 }

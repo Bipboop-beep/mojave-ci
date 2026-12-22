@@ -1,4 +1,5 @@
 use crate::forms::media::fcom;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -325,7 +326,7 @@ pub fn fn_005082b0(
                 )
             {
                 let inverse = (x87_step(1.0) / f64::from(decay_span)).value();
-                let range = (f64::from(upper) - f64::from(lower)) as f32;
+                let range = to_float(f64::from(upper) - f64::from(lower));
                 let curve = typed_call!(
                     crate::pathing::FAMILY,
                     0x0040_8840,
@@ -346,7 +347,7 @@ pub fn fn_005082b0(
             .into_ret()
             .u32();
             let drop = (x87_step(f64::from(ticks)) * f64::from(step) * f64::from(factor)).single();
-            let lowered = (f64::from(value) - f64::from(drop)) as f32;
+            let lowered = to_float(f64::from(value) - f64::from(drop));
             value = typed_call!(
                 crate::draw_f::FAMILY,
                 0x0040_4010,
@@ -392,7 +393,7 @@ pub fn fn_005082b0(
         == 0
     {
         let rate = (x87_step(f64::from(step)) / f64::from(decay_span)).value();
-        let range = (f64::from(upper) - f64::from(lower)) as f32;
+        let range = to_float(f64::from(upper) - f64::from(lower));
         let curve = typed_call!(
             crate::pathing::FAMILY,
             0x0040_8840,

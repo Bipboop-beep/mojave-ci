@@ -1,5 +1,6 @@
 //! Pick result initialization and collision layer masks for ray collectors.
 use super::FAMILY;
+use crate::crt::low_word;
 use engine_core::{typed_call, Engine, Ptr};
 
 // Typed from 0062a290
@@ -75,7 +76,7 @@ pub fn configure_layer(e: &mut Engine, this: Ptr, layer: i32, source: Ptr) {
     typed_call!(
         FAMILY,
         0x0062_a430,
-        store_layer_mask(e, target, mask as u32, (mask >> 32) as u32)
+        store_layer_mask(e, target, low_word(mask), (mask >> 32) as u32)
     );
 }
 

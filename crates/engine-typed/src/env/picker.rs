@@ -1,5 +1,6 @@
 //! ViewCaster hit selection, shape rays and ground overrides.
 //! The translation omits the exception frame and stack cookie.
+use crate::native::to_float;
 use engine_core::{prelude::*, typed::leaf};
 const VIEW_CASTER_FILE: u32 = 0x0104_e588;
 const SWITCH_OBJECT: u32 = 0x011c_c628;
@@ -114,27 +115,25 @@ fn counts_as_ground(e: &mut Engine, filter: u32, current_reference: u32, group: 
                     counts = false;
                 }
             }
-            29 => {
-                if e.vcall(current_reference, ACTOR_SLOT_100, &args![]).bool() {
-                    let process = typed_call!(
-                        leaf::FAMILY,
-                        0x008d_8520,
-                        leaf::word_at_68(e, current_reference)
-                    );
-                    let controller = typed_call!(
-                        crate::ai::FAMILY,
-                        0x0093_06d0,
-                        crate::ai::mobile_object::char_controller(e, Ptr::new(current_reference))
-                    );
-                    if process != 0
-                        && controller != 0
-                        && typed_call!(crate::env::FAMILY,0x0063_2d00,crate::env::cast::controller_state(e,Ptr::new(controller));inline)
-                            == 1
-                    {
-                        let state = e.vcall(process, ACTOR_SLOT_4BC, &args![]).u32();
-                        if state == 9 || state == 4 {
-                            counts = false;
-                        }
+            29 if e.vcall(current_reference, ACTOR_SLOT_100, &args![]).bool() => {
+                let process = typed_call!(
+                    leaf::FAMILY,
+                    0x008d_8520,
+                    leaf::word_at_68(e, current_reference)
+                );
+                let controller = typed_call!(
+                    crate::ai::FAMILY,
+                    0x0093_06d0,
+                    crate::ai::mobile_object::char_controller(e, Ptr::new(current_reference))
+                );
+                if process != 0
+                    && controller != 0
+                    && typed_call!(crate::env::FAMILY,0x0063_2d00,crate::env::cast::controller_state(e,Ptr::new(controller));inline)
+                        == 1
+                {
+                    let state = e.vcall(process, ACTOR_SLOT_4BC, &args![]).u32();
+                    if state == 9 || state == 4 {
+                        counts = false;
                     }
                 }
             }
@@ -612,7 +611,7 @@ let cast=Cast{top,this,world};
         }
 
         // The nearest hit's distance is scaled by the range.
-        best_distance = (f64::from(best_distance) * f64::from(range)) as f32;
+        best_distance = to_float(f64::from(best_distance) * f64::from(range));
         e.set_global(STEP_NUMBER, 0xdb5u32);
         let results = typed_call!(crate::scripts::FAMILY,0x0050_0940,crate::scripts::run::plus_18(e,Ptr::new(picker)));
         if typed_call!(crate::facegen::FAMILY,0x0044_edb0,crate::facegen::keyframe::word_at_10(e,Ptr::new(results))) > 0 {

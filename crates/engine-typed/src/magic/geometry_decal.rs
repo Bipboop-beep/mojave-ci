@@ -1,3 +1,4 @@
+use crate::crt::{low_byte, low_half};
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -73,6 +74,7 @@ const DEPTH_LIMIT: u32 = 0x0101_ffa0;
 
 // Typed from 00683900
 /// The `BSTempEffectGeometryDecal` constructor.
+#[allow(clippy::too_many_arguments)]
 pub fn fn_00683900(
     e: &mut Engine,
     this: Ptr<BSTempEffectGeometryDecal>,
@@ -174,6 +176,7 @@ pub fn fn_00683900(
 
 // Typed from 00683a70
 /// Unnamed: whether triangle `triangle` reaches the decal's unit square.
+#[allow(clippy::too_many_arguments)]
 pub fn fn_00683a70(
     e: &mut Engine,
     _unused_this: Ptr,
@@ -190,7 +193,7 @@ pub fn fn_00683a70(
     let mut flags: u32 = 0;
     for corner in 0..3u32 {
         let mut count: u32 = 0;
-        let slot = if strips as u8 != 0 {
+        let slot = if low_byte(strips) != 0 {
             triangle.wrapping_add(corner)
         } else {
             triangle.wrapping_mul(3).wrapping_add(corner)
@@ -198,7 +201,7 @@ pub fn fn_00683a70(
         let mut index = e
             .mem
             .u16(indices.wrapping_add(slot.wrapping_mul(2)))
-            .wrapping_add(base as u16);
+            .wrapping_add(low_half(base));
         if remap != 0 {
             index = e.mem.u16(remap.wrapping_add(u32::from(index) * 2));
         }
@@ -356,7 +359,7 @@ pub(crate) fn save_block_end(e: &mut Engine, placeholder: u32, line: u32, file: 
         e.call(PRINT_WARNING, &args![BLOCK_TOO_LARGE, file, line]);
     }
     e.mem
-        .set_u16(placeholder, now.wrapping_sub(placeholder) as u16);
+        .set_u16(placeholder, low_half(now.wrapping_sub(placeholder)));
 }
 
 /// The wrong-header warning of a loaded block: with a record of the form
@@ -753,10 +756,7 @@ pub fn fn_00687d90(
             let bones = typed_call!(
                 crate::crt::FAMILY,
                 0x0040_1000,
-                crate::crt::crt_a::operator_new(
-                    e,
-                    crate::word_as(bone_count.checked_mul(4).unwrap_or(u32::MAX))
-                )
+                crate::crt::crt_a::operator_new(e, crate::word_as(bone_count.saturating_mul(4)))
             )
             .into_ret()
             .u32();
@@ -783,10 +783,7 @@ pub fn fn_00687d90(
             let partitions = typed_call!(
                 crate::crt::FAMILY,
                 0x0040_1000,
-                crate::crt::crt_a::operator_new(
-                    e,
-                    crate::word_as(count.checked_mul(4).unwrap_or(u32::MAX))
-                )
+                crate::crt::crt_a::operator_new(e, crate::word_as(count.saturating_mul(4)))
             )
             .into_ret()
             .u32();
@@ -1079,7 +1076,7 @@ const DEBUG_BREAK: u32 = 0x00fd_f0c8;
 /// `MemoryManager` allocation of `count * size` bytes with the compiler's
 /// overflow check (0xFFFFFFFF on overflow).
 fn allocate_array(e: &mut Engine, count: u32, size: u32) -> u32 {
-    let bytes = count.checked_mul(size).unwrap_or(u32::MAX);
+    let bytes = count.saturating_mul(size);
     typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -1404,11 +1401,7 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
             )
         );
         // The new partitions: a count word, then `used` 0x2C-byte partitions.
-        let bytes = used
-            .checked_mul(0x2c)
-            .unwrap_or(u32::MAX)
-            .checked_add(4)
-            .unwrap_or(u32::MAX);
+        let bytes = used.saturating_mul(0x2c).saturating_add(4);
         let block = typed_call!(
             crate::crt::FAMILY,
             0x0040_1000,
@@ -2465,11 +2458,7 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
                 crate::word_as(vertex_count << 2)
             )
         );
-        let bytes = used
-            .checked_mul(0x2c)
-            .unwrap_or(u32::MAX)
-            .checked_add(4)
-            .unwrap_or(u32::MAX);
+        let bytes = used.saturating_mul(0x2c).saturating_add(4);
         let block = typed_call!(
             crate::crt::FAMILY,
             0x0040_1000,
@@ -2780,7 +2769,7 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
                     let corner = |e: &mut Engine, k: u32| {
                         e.mem
                             .u16(triangles.wrapping_add(slot_of(k) * 2))
-                            .wrapping_add(vertex_base as u16)
+                            .wrapping_add(low_half(vertex_base))
                     };
                     let a = corner(e, 0);
                     let b = corner(e, 1);
@@ -2812,7 +2801,7 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
                         let mut k: i32 = 0;
                         while k < 3 {
                             let slot = e.mem.u16(triangles.wrapping_add(slot_of(k as u32) * 2));
-                            let global = u32::from(slot.wrapping_add(vertex_base as u16));
+                            let global = u32::from(slot.wrapping_add(low_half(vertex_base)));
                             if e.mem.u32(remap + global * 4) == 0xffff_ffff {
                                 e.mem.set_u32(remap + global * 4, u32::from(new_count));
                                 e.mem

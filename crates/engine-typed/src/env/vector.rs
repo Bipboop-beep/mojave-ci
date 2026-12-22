@@ -1,4 +1,5 @@
 //! Four-lane collision vectors with three spatial components.
+use crate::crt::low_word;
 use crate::{cell_refs, dispatch};
 use engine_core::{prelude::*, sse, typed::leaf, x87::rsqrt_estimate};
 
@@ -59,7 +60,7 @@ pub fn normalize(e: &mut Engine, vector: Ptr) {
         let values = lanes(e, vector);
         for (i, (factor, value)) in factors.into_iter().zip(values).enumerate() {
             e.mem.set_f32(
-                vector.addr().wrapping_add(i as u32 * 4),
+                vector.addr().wrapping_add(low_word(i as u64) * 4),
                 sse::mul(factor, value),
             );
         }

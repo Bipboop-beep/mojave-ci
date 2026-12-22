@@ -1,3 +1,4 @@
+use crate::crt::low_word;
 use crate::interface::caravan_menu_play::float_trait as tile_float;
 use crate::interface::character_menus::quiet_f32;
 use crate::interface::control::component_gamepad_in_use as gamepad_in_use;
@@ -5,6 +6,7 @@ use crate::interface::hud_main_menu::x87_to_int as ftol;
 use crate::interface::interface_manager::tile_set_float;
 use crate::interface::map_menu_updates::map_tile as tile;
 use crate::interface::menu_lists::node_item as node_part;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -174,9 +176,6 @@ const GET_INTERFACE_MARGIN_B: u32 = 0x0071_7820;
 /// `TESObjectWEAP::GetCurrentAmmo` (engine
 /// map): (actor).
 const GET_CURRENT_AMMO: u32 = 0x0052_5980;
-/// `ActionPoints::GetWeaponAttackActionPoints` (engine map), cdecl (weapon,
-/// 1, 0): ST0.
-const GET_WEAPON_ATTACK_ACTION_POINTS: u32 = 0x0066_dce0;
 /// cdecl (action, 1, float, 0): an action point cost in ST0.
 const ACTION_POINTS_COST: u32 = 0x0066_dca0;
 /// the double `57.2957763671875` (degrees per radian) at `0102f248`.
@@ -223,9 +222,6 @@ const DOUBLE_255: u32 = 0x0101_e568;
 const SPRINTF_S: u32 = 0x0040_6d00;
 /// the text `%i%%`.
 const TEXT_PERCENT_FORMAT: u32 = 0x0107_7674;
-/// `CombatFormulas::GetVATSChanceToHit` (engine map), cdecl, twelve words:
-/// ST0.
-const GET_VATS_CHANCE_TO_HIT: u32 = 0x0064_6f70;
 /// `PathingLocation::PathingLocation_ov3` (engine map): (reference).
 const PATHING_LOCATION_CONSTRUCT: u32 = 0x006d_cd70;
 /// the float 128.0 at `0101e704`.
@@ -572,14 +568,14 @@ pub fn fn_007eb7f0(e: &mut Engine, point: u32) -> f32 {
         return 0.0;
     }
     // The unbiased exponent; the exe keeps it as a signed 16-bit word.
-    let exponent = (bits >> 23).cast_signed() - 0x7f;
+    let exponent = crate::crt::signed(bits >> 23) - 0x7f;
     let mut mantissa = bits & 0x007f_ffff;
     if exponent & 1 != 0 {
         mantissa |= 0x0080_0000;
     }
     let table = e.global::<u32>(SQRT_TABLE);
     let entry = e.mem.u32(table.wrapping_add((mantissa >> 16) * 4));
-    let result = ((exponent >> 1) + 0x7f).cast_unsigned() << 23 | entry;
+    let result = crate::crt::unsigned((exponent >> 1) + 0x7f) << 23 | entry;
     quiet_f32(f32::from_bits(result))
 }
 
@@ -734,16 +730,18 @@ pub fn fn_007eb920(e: &mut Engine, form: u32) {
                 e.set_global::<u8>(SPECIAL_ONE_SHOWN, 1);
                 hide_special_button(e, 0xa4);
                 e.set_global::<u8>(SPECIAL_TWO_SHOWN, 0);
-                let factor = typed_call!(
-                    crate::ai::FAMILY,
-                    0x008d_9140,
-                    crate::ai::fields::high_process_get_package_end_timer_value(
-                        e,
-                        crate::word_as(form)
+                let factor = to_float(
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x008d_9140,
+                        crate::ai::fields::high_process_get_package_end_timer_value(
+                            e,
+                            crate::word_as(form)
+                        )
                     )
-                )
-                .into_ret()
-                .f64() as f32;
+                    .into_ret()
+                    .f64(),
+                );
                 e.set_global::<f32>(SPECIAL_ONE_FACTOR, factor);
                 let cost = e
                     .inline_helper()
@@ -1689,17 +1687,19 @@ fn target_damage_threshold(e: &mut Engine, player: u32, target: u32) -> f32 {
     };
     match jip {
         Some(bits) => f32::from_bits(bits),
-        None => typed_call!(
-            crate::interface::FAMILY,
-            0x0077_00f0,
-            crate::interface::control::hudmainmenu_update_offset(
-                e,
-                crate::word_as(player),
-                crate::word_as(target)
+        None => to_float(
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0077_00f0,
+                crate::interface::control::hudmainmenu_update_offset(
+                    e,
+                    crate::word_as(player),
+                    crate::word_as(target)
+                )
             )
-        )
-        .into_ret()
-        .f64() as f32,
+            .into_ret()
+            .f64(),
+        ),
     }
 }
 
@@ -1866,7 +1866,7 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
         let mut ratio = 0.0f32;
         // `TEST AH,0x41; JNZ`: divides when above 0.0.
         if base as f64 > double_zero(e) {
-            ratio = (health as f64 / base as f64) as f32;
+            ratio = to_float(health as f64 / base as f64);
         }
         let reference = e.global::<u32>(TARGET_REFERENCE);
         let last = if e.vcall(reference, 0x22c, &args![0u32]).bool() {
@@ -1874,7 +1874,7 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
         } else {
             2
         };
-        let ghost = (ratio as f64 - load_f32(e, m + 0xfc) as f64) as f32;
+        let ghost = to_float(ratio as f64 - load_f32(e, m + 0xfc) as f64);
         let meter = e.mem.u32(m + 0x90);
         let meter_ghost = e.mem.u32(m + 0x98);
         typed_call!(
@@ -2062,7 +2062,7 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
         )
         .into_ret()
         .i32();
-        ratio = (health as f64 / ratio as f64) as f32;
+        ratio = to_float(health as f64 / ratio as f64);
     }
     let meter = e.mem.u32(m + 0x70);
     typed_call!(
@@ -2172,13 +2172,15 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
             e.mem.set_u8(m + 0xfa, 1);
         }
     }
-    let frame = typed_call!(
-        crate::scripts::FAMILY,
-        0x0084_d030,
-        crate::scripts::run::float_at_c(e, crate::word_as(TIMER))
-    )
-    .into_ret()
-    .f64() as f32;
+    let frame = to_float(
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0084_d030,
+            crate::scripts::run::float_at_c(e, crate::word_as(TIMER))
+        )
+        .into_ret()
+        .f64(),
+    );
     let player = e.global::<u32>(PLAYER);
     typed_call!(
         crate::ai::FAMILY,
@@ -2337,13 +2339,15 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
         0x0096_4260,
         crate::game_update::aim::update_auto_aim_actor(e, crate::word_as(player))
     );
-    let frame = typed_call!(
-        crate::scripts::FAMILY,
-        0x0084_d030,
-        crate::scripts::run::float_at_c(e, crate::word_as(TIMER))
-    )
-    .into_ret()
-    .f64() as f32;
+    let frame = to_float(
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0084_d030,
+            crate::scripts::run::float_at_c(e, crate::word_as(TIMER))
+        )
+        .into_ret()
+        .f64(),
+    );
     let player = e.global::<u32>(PLAYER);
     typed_call!(
         crate::ai::FAMILY,
@@ -2521,9 +2525,12 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
             special = 0;
         }
     }
-    let mut cost = e
-        .call(GET_WEAPON_ATTACK_ACTION_POINTS, &args![weapon, 1u32, 0u32])
-        .f64() as f32;
+    let mut cost = typed_call!(
+        crate::forms::FAMILY,
+        0x0066_dce0,
+        crate::forms::actionpoints::action_points_get_weapon_attack_action_points(e, crate::word_as(weapon));
+        words weapon; unused 1u32, 0u32
+    );
     let mut queued_cost = quiet_f32(cost);
     match special {
         2 => cost = load_f32(e, SPECIAL_ONE_COST),
@@ -2575,7 +2582,7 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
         && points < queued_cost as f64
         && e.global::<u32>(QUEUED_SPECIAL) != 0
     {
-        let share = (queued_cost as f64 / base_points) as f32;
+        let share = to_float(queued_cost as f64 / base_points);
         let (bar, ghost) = (e.mem.u32(m + 0x4c), e.mem.u32(m + 0x50));
         typed_call!(
             crate::interface::FAMILY,
@@ -2591,7 +2598,7 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
             )
         );
     } else {
-        let full = (points / base_points) as f32;
+        let full = to_float(points / base_points);
         let left = ((x87_step(points) - queued_cost as f64) / base_points).single();
         let (bar, ghost) = (e.mem.u32(m + 0x4c), e.mem.u32(m + 0x50));
         typed_call!(
@@ -3112,17 +3119,19 @@ fn do_idle_queue_attack(
         .bool()
     {
         let hundred = load_f32(e, FLOAT_HUNDRED).to_bits();
-        let roll = typed_call!(
-            crate::forms::FAMILY,
-            0x0047_6b70,
-            crate::forms::operations::random_float(
-                e,
-                crate::word_as(0.0f32.to_bits()),
-                crate::word_as(hundred)
+        let roll = to_float(
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0047_6b70,
+                crate::forms::operations::random_float(
+                    e,
+                    crate::word_as(0.0f32.to_bits()),
+                    crate::word_as(hundred)
+                )
             )
-        )
-        .into_ret()
-        .f64() as f32;
+            .into_ret()
+            .f64(),
+        );
         let mut count = 0i32;
         let mut last = 0xffff_ffffu32;
         let reference = e.global::<u32>(TARGET_REFERENCE);
@@ -3277,17 +3286,19 @@ fn do_idle_queue_attack(
         * e.global::<f64>(DOUBLE_HUNDRED))
     .single();
     let hundred = load_f32(e, FLOAT_HUNDRED).to_bits();
-    let roll = typed_call!(
-        crate::forms::FAMILY,
-        0x0047_6b70,
-        crate::forms::operations::random_float(
-            e,
-            crate::word_as(0.0f32.to_bits()),
-            crate::word_as(hundred)
+    let roll = to_float(
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_6b70,
+            crate::forms::operations::random_float(
+                e,
+                crate::word_as(0.0f32.to_bits()),
+                crate::word_as(hundred)
+            )
         )
-    )
-    .into_ret()
-    .f64() as f32;
+        .into_ret()
+        .f64(),
+    );
     // `FCOMPP; TEST AH,1; JNZ`: the palm when its chance is not below the roll.
     if e.global::<u8>(PALM_ATTACK_FLAG) != 0 && action == 0 && palm as f64 >= roll as f64 {
         e.mem.set_u8(command + 0x7, 1);
@@ -4153,7 +4164,7 @@ pub fn vats_menu_update_queued_action_list(
             if equipped != 0 {
                 typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, equipped));
             }
-            let points = (load_f32(e, m + 0xe0) as f64 + refund as f64) as f32;
+            let points = to_float(load_f32(e, m + 0xe0) as f64 + refund as f64);
             e.mem.set_f32(m + 0xe0, points);
         }
         // `FCOMPP; TEST AH,5; JP`: capped when the base is below.
@@ -4314,7 +4325,8 @@ pub fn vats_menu_update_queued_action_list(
             } else {
                 0
             };
-            let points = (load_f32(e, m + 0xe0) as f64 - load_f32(e, command + 0x20) as f64) as f32;
+            let points =
+                to_float(load_f32(e, m + 0xe0) as f64 - load_f32(e, command + 0x20) as f64);
             e.mem.set_f32(m + 0xe0, points);
             let action = e.mem.u32(command);
             if !typed_call!(
@@ -4626,17 +4638,19 @@ fn headings_from_player(e: &mut Engine, first: u32, second: u32) -> (f32, f32) {
         for (index, target) in [first, second].into_iter().enumerate() {
             let reference = e.mem.u32(target);
             let other = e.vcall(reference, 0x1f4, &[]).u32();
-            headings[index] = typed_call!(
-                crate::interface::FAMILY,
-                0x0077_2840,
-                crate::interface::hud_main_menu::hud_main_menu_heading_between_locations(
-                    e,
-                    crate::word_as(local),
-                    crate::word_as(other)
+            headings[index] = to_float(
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0077_2840,
+                    crate::interface::hud_main_menu::hud_main_menu_heading_between_locations(
+                        e,
+                        crate::word_as(local),
+                        crate::word_as(other)
+                    )
                 )
-            )
-            .into_ret()
-            .f64() as f32;
+                .into_ret()
+                .f64(),
+            );
         }
         (headings[0], headings[1])
     })
@@ -4660,40 +4674,46 @@ pub fn fn_007f0380(e: &mut Engine, first: u32, second: u32) -> i32 {
         for (index, target) in [first, second].into_iter().enumerate() {
             let reference = e.mem.u32(target);
             let other = e.vcall(reference, 0x1f4, &[]).u32();
-            headings[index] = typed_call!(
-                crate::interface::FAMILY,
-                0x0077_2840,
-                crate::interface::hud_main_menu::hud_main_menu_heading_between_locations(
-                    e,
-                    crate::word_as(local),
-                    crate::word_as(other)
+            headings[index] = to_float(
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0077_2840,
+                    crate::interface::hud_main_menu::hud_main_menu_heading_between_locations(
+                        e,
+                        crate::word_as(local),
+                        crate::word_as(other)
+                    )
                 )
-            )
-            .into_ret()
-            .f64() as f32;
+                .into_ret()
+                .f64(),
+            );
         }
         let mut distances = [0.0f32; 2];
         for (index, heading) in headings.into_iter().enumerate() {
-            let difference = (facing as f64 - heading as f64) as f32;
-            let wrapped = typed_call!(
-                crate::pathing::FAMILY,
-                0x0040_8840,
-                crate::pathing::point::abs(e, crate::word_as(difference))
-            )
-            .into_ret()
-            .f64() as f32;
+            let difference = to_float(facing as f64 - heading as f64);
+            let wrapped = to_float(
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0040_8840,
+                    crate::pathing::point::abs(e, crate::word_as(difference))
+                )
+                .into_ret()
+                .f64(),
+            );
             let folded = if above(wrapped as f64, e.global::<f64>(DOUBLE_180)) {
                 (x87_step(e.global::<f64>(DOUBLE_360)) - wrapped as f64).value()
             } else {
                 wrapped as f64
             };
-            distances[index] = typed_call!(
-                crate::pathing::FAMILY,
-                0x0040_8840,
-                crate::pathing::point::abs(e, crate::word_as(folded as f32))
-            )
-            .into_ret()
-            .f64() as f32;
+            distances[index] = to_float(
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0040_8840,
+                    crate::pathing::point::abs(e, crate::word_as(to_float(folded)))
+                )
+                .into_ret()
+                .f64(),
+            );
         }
         let [first, second] = distances;
         if above(second as f64, first as f64) {
@@ -5029,13 +5049,19 @@ pub fn vats_menu_update_chance_to_hit(e: &mut Engine, this: Ptr<VatsMenu>) {
     let mut node = e.mem.u32(target_node).wrapping_add(8);
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let meter = node_meter(e, node);
-        let value = typed_call!(
-            crate::dispatch::FAMILY,
-            0x00a0_11b0,
-            crate::dispatch::tile::get_float(e, crate::word_as(meter), crate::word_as(0xfa9u32))
-        )
-        .into_ret()
-        .f64() as f32;
+        let value = to_float(
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_11b0,
+                crate::dispatch::tile::get_float(
+                    e,
+                    crate::word_as(meter),
+                    crate::word_as(0xfa9u32)
+                )
+            )
+            .into_ret()
+            .f64(),
+        );
         let part = node_part(e, node);
         if e.mem.u8(part + 0x2c) != 0 {
             let part = node_part(e, node);
@@ -5173,17 +5199,19 @@ pub fn vats_menu_update_chance_to_hit(e: &mut Engine, this: Ptr<VatsMenu>) {
             if above(end, double_zero(e)) {
                 let time = load_f32(e, FLOAT_HALF);
                 let meter = node_meter(e, node);
-                let current = typed_call!(
-                    crate::dispatch::FAMILY,
-                    0x00a0_11b0,
-                    crate::dispatch::tile::get_float(
-                        e,
-                        crate::word_as(meter),
-                        crate::word_as(0xfa9u32)
+                let current = to_float(
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a0_11b0,
+                        crate::dispatch::tile::get_float(
+                            e,
+                            crate::word_as(meter),
+                            crate::word_as(0xfa9u32)
+                        )
                     )
-                )
-                .into_ret()
-                .f64() as f32;
+                    .into_ret()
+                    .f64(),
+                );
                 add_meter_fade(e, node, current, 0.0, time, 0);
             }
         }
@@ -5362,7 +5390,7 @@ pub fn fn_007f0ea0(e: &mut Engine, this: Ptr<VatsMenu>) {
                             )
                             .into_ret()
                             .u32();
-                            let lower = meter_float(e, other, id) as f32;
+                            let lower = to_float(meter_float(e, other, id));
                             let id = typed_call!(
                                 crate::dispatch::FAMILY,
                                 0x00a0_0940,
@@ -5646,13 +5674,19 @@ pub fn fn_007f1290(e: &mut Engine, this: Ptr<VatsMenu>, node: u32) -> f32 {
     }
     let factor = if weapon != 0 {
         let player = e.global::<u32>(PLAYER);
-        typed_call!(
-            crate::ai::FAMILY,
-            0x008b_0dd0,
-            crate::ai::actor_reactions::gun_skill(e, crate::word_as(player), crate::word_as(3u32))
+        to_float(
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008b_0dd0,
+                crate::ai::actor_reactions::gun_skill(
+                    e,
+                    crate::word_as(player),
+                    crate::word_as(3u32)
+                )
+            )
+            .into_ret()
+            .f64(),
         )
-        .into_ret()
-        .f64() as f32
     } else {
         1.0
     };
@@ -5660,54 +5694,58 @@ pub fn fn_007f1290(e: &mut Engine, this: Ptr<VatsMenu>, node: u32) -> f32 {
     let owner = if player != 0 { player + 0xa4 } else { 0 };
     let player = e.global::<u32>(PLAYER);
     let reference = e.global::<u32>(TARGET_REFERENCE);
-    let distance = typed_call!(
-        crate::ai::FAMILY,
-        0x009a_64d0,
-        crate::ai::combat_utilities::facing::get_distance_between_facing_actors(
-            e,
-            crate::word_as(player),
-            crate::word_as(reference),
-            crate::word_as(0u32)
+    let distance = to_float(
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009a_64d0,
+            crate::ai::combat_utilities::facing::get_distance_between_facing_actors(
+                e,
+                crate::word_as(player),
+                crate::word_as(reference),
+                crate::word_as(0u32)
+            )
         )
-    )
-    .into_ret()
-    .f64() as f32;
+        .into_ret()
+        .f64(),
+    );
     let screen = load_f32(e, part + 0x24);
     let not_destructible = e.mem.u32(target_item + 4) != 2;
     let counted_weapon = if not_destructible { target_weapon } else { 0 };
     let counted_part = if not_destructible { body_part } else { 0 };
     let player = e.global::<u32>(PLAYER);
-    let reach = typed_call!(
-        crate::ai::FAMILY,
-        0x009a_69c0,
-        crate::ai::combat_utilities::facing::get_weapon_reach(
-            e,
-            crate::word_as(player),
-            crate::word_as(weapon)
+    let reach = to_float(
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009a_69c0,
+            crate::ai::combat_utilities::facing::get_weapon_reach(
+                e,
+                crate::word_as(player),
+                crate::word_as(weapon)
+            )
         )
-    )
-    .into_ret()
-    .f64() as f32;
+        .into_ret()
+        .f64(),
+    );
     let reference = e.global::<u32>(TARGET_REFERENCE);
-    let mut chance = e
-        .call(
-            GET_VATS_CHANCE_TO_HIT,
-            &args![
-                owner,
-                reference,
-                weapon,
-                condition,
-                reach,
-                factor,
-                counted_part,
-                counted_weapon,
-                screen,
-                distance,
-                size,
-                0u32
-            ],
+    let mut chance = typed_call!(
+        crate::forms::FAMILY,
+        0x0064_6f70,
+        crate::forms::combat_formulas::vats_chance_to_hit(
+            e,
+            owner,
+            reference,
+            weapon,
+            crate::word_as(condition),
+            reach.to_bits(),
+            factor,
+            counted_part,
+            counted_weapon,
+            screen,
+            distance,
+            size,
+            0u32
         )
-        .f64() as f32;
+    );
     let mut unreachable = false;
     if weapon == 0
         || typed_call!(
@@ -5762,13 +5800,15 @@ pub fn fn_007f1290(e: &mut Engine, this: Ptr<VatsMenu>, node: u32) -> f32 {
                 )
             )
             .addr();
-            let straight = typed_call!(
-                crate::pathing::FAMILY,
-                0x0045_7990,
-                crate::pathing::point::length(e, crate::word_as(difference))
-            )
-            .into_ret()
-            .f64() as f32;
+            let straight = to_float(
+                typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0045_7990,
+                    crate::pathing::point::length(e, crate::word_as(difference))
+                )
+                .into_ret()
+                .f64(),
+            );
             let doubled = (x87_step(straight as f64) * e.global::<f64>(DOUBLE_TWO)).value();
             // `FCOMPP; TEST AH,0x41; JNZ`: unreachable when the path is longer.
             let far = above(load_f32(e, length) as f64, doubled);
@@ -5866,28 +5906,32 @@ pub fn fn_007f1290(e: &mut Engine, this: Ptr<VatsMenu>, node: u32) -> f32 {
 /// takes its floats as bit patterns): the meter fraction clamped to
 /// `0..=1`.
 fn clamp_unit(e: &mut Engine, value: f32) -> f32 {
-    let low = typed_call!(
-        crate::draw_f::FAMILY,
-        0x0040_4010,
-        crate::draw_f::helpers::float_max(
-            e,
-            crate::word_as(0.0f32.to_bits()),
-            crate::word_as(quiet_f32(value).to_bits())
+    let low = to_float(
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_4010,
+            crate::draw_f::helpers::float_max(
+                e,
+                crate::word_as(0.0f32.to_bits()),
+                crate::word_as(quiet_f32(value).to_bits())
+            )
         )
-    )
-    .into_ret()
-    .f64() as f32;
-    typed_call!(
-        crate::draw_f::FAMILY,
-        0x0040_ebd0,
-        crate::draw_f::helpers::float_min(
-            e,
-            crate::word_as(1.0f32.to_bits()),
-            crate::word_as(low.to_bits())
+        .into_ret()
+        .f64(),
+    );
+    to_float(
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_ebd0,
+            crate::draw_f::helpers::float_min(
+                e,
+                crate::word_as(1.0f32.to_bits()),
+                crate::word_as(low.to_bits())
+            )
         )
+        .into_ret()
+        .f64(),
     )
-    .into_ret()
-    .f64() as f32
 }
 
 /// Sets the `_LimbName` text of the meter of `part` (`Tile::AddUserTrait`
@@ -5950,29 +5994,33 @@ fn set_meter_percent(e: &mut Engine, part: u32, fraction: f32) {
 /// converted to floats (`FILD` then a float push).
 fn clamp_to_screen(e: &mut Engine, value: f32, low: u32, high: u32) -> f32 {
     let high = e.global::<i32>(high) as f32;
-    let limited = typed_call!(
-        crate::draw_f::FAMILY,
-        0x0040_ebd0,
-        crate::draw_f::helpers::float_min(
-            e,
-            crate::word_as(high.to_bits()),
-            crate::word_as(quiet_f32(value).to_bits())
+    let limited = to_float(
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_ebd0,
+            crate::draw_f::helpers::float_min(
+                e,
+                crate::word_as(high.to_bits()),
+                crate::word_as(quiet_f32(value).to_bits())
+            )
         )
-    )
-    .into_ret()
-    .f64() as f32;
+        .into_ret()
+        .f64(),
+    );
     let low = e.global::<i32>(low) as f32;
-    typed_call!(
-        crate::draw_f::FAMILY,
-        0x0040_4010,
-        crate::draw_f::helpers::float_max(
-            e,
-            crate::word_as(low.to_bits()),
-            crate::word_as(limited.to_bits())
+    to_float(
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_4010,
+            crate::draw_f::helpers::float_max(
+                e,
+                crate::word_as(low.to_bits()),
+                crate::word_as(limited.to_bits())
+            )
         )
+        .into_ret()
+        .f64(),
     )
-    .into_ret()
-    .f64() as f32
 }
 
 /// Moves the point `point` (two floats) away from `middle`: the direction
@@ -5997,13 +6045,15 @@ fn push_from_middle(e: &mut Engine, point: u32, middle: u32, limits: u32, scratc
     )
     .into_ret()
     .u32();
-    let length = typed_call!(
-        crate::cell_refs::FAMILY,
-        0x004e_7560,
-        crate::cell_refs::reference_updates::teswater_unitize(e, crate::word_as(difference))
-    )
-    .into_ret()
-    .f64() as f32;
+    let length = to_float(
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_7560,
+            crate::cell_refs::reference_updates::teswater_unitize(e, crate::word_as(difference))
+        )
+        .into_ret()
+        .f64(),
+    );
     let difference = typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_8880,
@@ -6502,17 +6552,19 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
                 );
                 let time = load_f32(e, FLOAT_HALF);
                 let meter = e.mem.u32(part + 0x30);
-                let current = typed_call!(
-                    crate::dispatch::FAMILY,
-                    0x00a0_11b0,
-                    crate::dispatch::tile::get_float(
-                        e,
-                        crate::word_as(meter),
-                        crate::word_as(0xfa9u32)
+                let current = to_float(
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a0_11b0,
+                        crate::dispatch::tile::get_float(
+                            e,
+                            crate::word_as(meter),
+                            crate::word_as(0xfa9u32)
+                        )
                     )
-                )
-                .into_ret()
-                .f64() as f32;
+                    .into_ret()
+                    .f64(),
+                );
                 let meter = e.mem.u32(part + 0x30);
                 typed_call!(
                     crate::dispatch::FAMILY,
@@ -6690,33 +6742,37 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
                     let other = node_part(e, other_node);
                     for (point, owner) in [(first, part), (second, other)] {
                         let meter = e.mem.u32(owner + 0x30);
-                        let x = typed_call!(
-                            crate::dispatch::FAMILY,
-                            0x00a0_11b0,
-                            crate::dispatch::tile::get_float(
-                                e,
-                                crate::word_as(meter),
-                                crate::word_as(0xfa1u32)
+                        let x = to_float(
+                            typed_call!(
+                                crate::dispatch::FAMILY,
+                                0x00a0_11b0,
+                                crate::dispatch::tile::get_float(
+                                    e,
+                                    crate::word_as(meter),
+                                    crate::word_as(0xfa1u32)
+                                )
                             )
-                        )
-                        .into_ret()
-                        .f64() as f32;
+                            .into_ret()
+                            .f64(),
+                        );
                         e.mem.set_f32(point, x);
                         let meter = e.mem.u32(owner + 0x30);
-                        let y = typed_call!(
-                            crate::dispatch::FAMILY,
-                            0x00a0_11b0,
-                            crate::dispatch::tile::get_float(
-                                e,
-                                crate::word_as(meter),
-                                crate::word_as(0xfa2u32)
+                        let y = to_float(
+                            typed_call!(
+                                crate::dispatch::FAMILY,
+                                0x00a0_11b0,
+                                crate::dispatch::tile::get_float(
+                                    e,
+                                    crate::word_as(meter),
+                                    crate::word_as(0xfa2u32)
+                                )
                             )
-                        )
-                        .into_ret()
-                        .f64() as f32;
+                            .into_ret()
+                            .f64(),
+                        );
                         e.mem.set_f32(point + 4, y);
                     }
-                    let gap_x = (load_f32(e, first) as f64 - load_f32(e, second) as f64) as f32;
+                    let gap_x = to_float(load_f32(e, first) as f64 - load_f32(e, second) as f64);
                     let gap_x = typed_call!(
                         crate::pathing::FAMILY,
                         0x0040_8840,
@@ -6727,8 +6783,9 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
                     // `FCOMPP; TEST AH,0x41; JNZ`: overlapping when the
                     // limit is above the gap, both ways.
                     let overlapping = above(load_f32(e, limits) as f64, gap_x) && {
-                        let gap_y =
-                            (load_f32(e, first + 4) as f64 - load_f32(e, second + 4) as f64) as f32;
+                        let gap_y = to_float(
+                            load_f32(e, first + 4) as f64 - load_f32(e, second + 4) as f64,
+                        );
                         let gap_y = typed_call!(
                             crate::pathing::FAMILY,
                             0x0040_8840,
@@ -6761,7 +6818,7 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
                             let b = load_f32(e, second + axis);
                             // `FCOMPP; TEST AH,5; JP`: the second when below.
                             let lower = if (b as f64) < a as f64 { b } else { a };
-                            let gap = (a as f64 - b as f64) as f32;
+                            let gap = to_float(a as f64 - b as f64);
                             let gap = typed_call!(
                                 crate::pathing::FAMILY,
                                 0x0040_8840,
@@ -6856,32 +6913,36 @@ fn clip_capacity(
 
 /// `FLOAT_MAX(0.0, value)` (the float pushed as bits).
 fn not_negative(e: &mut Engine, value: f32) -> f32 {
-    typed_call!(
-        crate::draw_f::FAMILY,
-        0x0040_4010,
-        crate::draw_f::helpers::float_max(
-            e,
-            crate::word_as(0.0f32.to_bits()),
-            crate::word_as(quiet_f32(value).to_bits())
+    to_float(
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_4010,
+            crate::draw_f::helpers::float_max(
+                e,
+                crate::word_as(0.0f32.to_bits()),
+                crate::word_as(quiet_f32(value).to_bits())
+            )
         )
+        .into_ret()
+        .f64(),
     )
-    .into_ret()
-    .f64() as f32
 }
 
 /// `FLOAT_MIN(a, b)` (the floats pushed as bits).
 fn float_min(e: &mut Engine, a: f32, b: f32) -> f32 {
-    typed_call!(
-        crate::draw_f::FAMILY,
-        0x0040_ebd0,
-        crate::draw_f::helpers::float_min(
-            e,
-            crate::word_as(quiet_f32(a).to_bits()),
-            crate::word_as(quiet_f32(b).to_bits())
+    to_float(
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_ebd0,
+            crate::draw_f::helpers::float_min(
+                e,
+                crate::word_as(quiet_f32(a).to_bits()),
+                crate::word_as(quiet_f32(b).to_bits())
+            )
         )
+        .into_ret()
+        .f64(),
     )
-    .into_ret()
-    .f64() as f32
 }
 
 // Typed from 007f28d0
@@ -6969,7 +7030,7 @@ pub fn vats_menu_update_ammo(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
             )
             .into_ret()
             .i32();
-            total = (count as f64 - clip as f64) as f32;
+            total = to_float(count as f64 - clip as f64);
         } else if rock_it {
             total = 0.0;
             clip = quiet_f32(rock_it_ammo);
@@ -7062,7 +7123,7 @@ pub fn vats_menu_update_ammo(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
             };
             clip = loaded as f32;
             if no_regeneration {
-                total = (count as f64 - clip as f64) as f32;
+                total = to_float(count as f64 - clip as f64);
             }
         }
         e.mem.set_f32(m + 0xe8, quiet_f32(clip));
@@ -7076,7 +7137,7 @@ pub fn vats_menu_update_ammo(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
                 3..=6 => {
                     let command = node_part(e, node);
                     let shots = e.mem.u8(command + 8) as f64;
-                    let left = (load_f32(e, m + 0xf0) as f64 - shots) as f32;
+                    let left = to_float(load_f32(e, m + 0xf0) as f64 - shots);
                     let left = not_negative(e, left);
                     e.mem.set_f32(m + 0xf0, left);
                     // `TEST AH,0x44; JP`: reloads when the clip is empty.
@@ -7088,7 +7149,7 @@ pub fn vats_menu_update_ammo(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
                         let capacity = clip_capacity(e, rock_it, rock_it_ammo, equipped, weapon);
                         let ammo = load_f32(e, m + 0xec);
                         let taken = float_min(e, ammo, capacity) as f64;
-                        let reserve = (load_f32(e, m + 0xf4) as f64 - taken) as f32;
+                        let reserve = to_float(load_f32(e, m + 0xf4) as f64 - taken);
                         e.mem.set_f32(m + 0xf4, reserve);
                         let reserve = load_f32(e, m + 0xf4);
                         let reserve = not_negative(e, reserve);
@@ -7113,7 +7174,7 @@ pub fn vats_menu_update_ammo(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
                     let capacity = clip_capacity(e, rock_it, rock_it_ammo, equipped, weapon);
                     let ammo = load_f32(e, m + 0xec);
                     let taken = float_min(e, ammo, capacity) as f64;
-                    let reserve = (load_f32(e, m + 0xf4) as f64 - taken) as f32;
+                    let reserve = to_float(load_f32(e, m + 0xf4) as f64 - taken);
                     e.mem.set_f32(m + 0xf4, reserve);
                 }
                 _ => {}
@@ -7290,13 +7351,15 @@ fn stick_select(e: &mut Engine, this: Ptr<VatsMenu>, node: u32) -> u32 {
     let time = load_f32(e, FLOAT_POINT_TWO);
     let full = load_f32(e, FLOAT_255);
     let meter = e.mem.u32(e.mem.u32(m + 0x100) + 0x30);
-    let current = typed_call!(
-        crate::dispatch::FAMILY,
-        0x00a0_11b0,
-        crate::dispatch::tile::get_float(e, crate::word_as(meter), crate::word_as(0xfa9u32))
-    )
-    .into_ret()
-    .f64() as f32;
+    let current = to_float(
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_11b0,
+            crate::dispatch::tile::get_float(e, crate::word_as(meter), crate::word_as(0xfa9u32))
+        )
+        .into_ret()
+        .f64(),
+    );
     let meter = e.mem.u32(e.mem.u32(m + 0x100) + 0x30);
     typed_call!(
         crate::dispatch::FAMILY,
@@ -7533,32 +7596,38 @@ pub fn fn_007f3070(e: &mut Engine, this: Ptr<VatsMenu>) {
                     let value = e.mem.u32(result + 4 * word);
                     e.mem.set_u32(direction + 4 * word, value);
                 }
-                let distance = typed_call!(
-                    crate::pathing::FAMILY,
-                    0x0045_7990,
-                    crate::pathing::point::length(e, crate::word_as(direction))
-                )
-                .into_ret()
-                .f64() as f32;
+                let distance = to_float(
+                    typed_call!(
+                        crate::pathing::FAMILY,
+                        0x0045_7990,
+                        crate::pathing::point::length(e, crate::word_as(direction))
+                    )
+                    .into_ret()
+                    .f64(),
+                );
                 typed_call!(
                     crate::dispatch::FAMILY,
                     0x004a_0c10,
                     crate::dispatch::math::normalize(e, crate::word_as(direction))
                 );
-                let dot = typed_call!(
-                    leaf::FAMILY,
-                    0x004b_6190,
-                    leaf::point3_dot(e, stick, direction)
-                )
-                .into_ret()
-                .f64() as f32;
-                let angle = typed_call!(
-                    crate::forms::FAMILY,
-                    0x004f_6e40,
-                    crate::forms::region::float_acos(e, crate::word_as(dot))
-                )
-                .into_ret()
-                .f64() as f32;
+                let dot = to_float(
+                    typed_call!(
+                        leaf::FAMILY,
+                        0x004b_6190,
+                        leaf::point3_dot(e, stick, direction)
+                    )
+                    .into_ret()
+                    .f64(),
+                );
+                let angle = to_float(
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x004f_6e40,
+                        crate::forms::region::float_acos(e, crate::word_as(dot))
+                    )
+                    .into_ret()
+                    .f64(),
+                );
                 let angle = (x87_step(angle as f64) * e.global::<f64>(DOUBLE_DEGREES)).single();
                 let same = same_value_node(e, this, node);
                 let part = node_part(e, node);
@@ -8085,7 +8154,7 @@ fn scan(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
                 if e.mem.u8(part + 0x2d) != 0 {
                     count = count.wrapping_add(1);
                     let part = node_part(e, node);
-                    sum = (sum as f64 + load_f32(e, part + 0x28) as f64) as f32;
+                    sum = to_float(sum as f64 + load_f32(e, part + 0x28) as f64);
                 }
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             }
@@ -8115,7 +8184,7 @@ fn scan(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
                         if at_most(load_f32(e, part + 0x28) as f64, double_zero(e)) {
                             let average = (x87_step(sum as f64) / count as f64).value();
                             let part = node_part(e, node);
-                            e.mem.set_f32(part + 0x28, average as f32);
+                            e.mem.set_f32(part + 0x28, to_float(average));
                         }
                         let part = node_part(e, node);
                         e.mem.set_u8(part + 0x2d, 1);
@@ -8394,13 +8463,15 @@ fn scan(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
 /// `damage - Actor::DifficultyLevelAdjustHealthModifier(-damage of the
 /// command (`009b4fe0`), player)` on the target reference, as a float.
 fn subtract_adjusted_damage(e: &mut Engine, damage: f32, command: u32) -> f32 {
-    let raw = typed_call!(
-        crate::ai::FAMILY,
-        0x009b_4fe0,
-        crate::ai::combat_groups::hitdata_update_frame_bytes(e, crate::word_as(command))
-    )
-    .into_ret()
-    .f64() as f32;
+    let raw = to_float(
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009b_4fe0,
+            crate::ai::combat_groups::hitdata_update_frame_bytes(e, crate::word_as(command))
+        )
+        .into_ret()
+        .f64(),
+    );
     let player = e.global::<u32>(PLAYER);
     let reference = e.global::<u32>(TARGET_REFERENCE);
     let adjusted = typed_call!(
@@ -8504,7 +8575,7 @@ pub fn fn_007f48e0(e: &mut Engine, this: Ptr<VatsMenu>) -> f32 {
             } else {
                 let owner = e.global::<u32>(TARGET_REFERENCE) + 0xa4;
                 let base = e.vcall(owner, 0x00, &args![0x10u32]).i32();
-                (damage as f64 / base as f64) as f32
+                to_float(damage as f64 / base as f64)
             }
         };
         typed_call!(
@@ -8551,7 +8622,8 @@ pub fn fn_007f4c50(e: &mut Engine, _this: Ptr<VatsMenu>, left: u8) {
                 {
                     let reference = node_reference(e, node);
                     let other = e.vcall(reference, 0x1f4, &[]).u32();
-                    let heading = typed_call!(
+                    let heading = to_float(
+                        typed_call!(
                         crate::interface::FAMILY,
                         0x0077_2840,
                         crate::interface::hud_main_menu::hud_main_menu_heading_between_locations(
@@ -8560,9 +8632,10 @@ pub fn fn_007f4c50(e: &mut Engine, _this: Ptr<VatsMenu>, left: u8) {
                             crate::word_as(other)
                         )
                     )
-                    .into_ret()
-                    .f64() as f32;
-                    let mut difference = (facing as f64 - heading as f64) as f32;
+                        .into_ret()
+                        .f64(),
+                    );
+                    let mut difference = to_float(facing as f64 - heading as f64);
                     difference = if above(difference as f64, e.global::<f64>(DOUBLE_180)) {
                         (x87_step(difference as f64) - e.global::<f64>(DOUBLE_360)).single()
                     } else {
@@ -8747,7 +8820,8 @@ pub fn fn_007f51b0(e: &mut Engine, _this: Ptr<VatsMenu>, matrix: u32) {
         ];
         for (index, values) in rows.iter().enumerate() {
             for (column, value) in values.iter().enumerate() {
-                e.mem.set_f32(row + 4 * column as u32, *value as f32);
+                e.mem
+                    .set_f32(row + 4 * low_word(column as u64), to_float(*value));
             }
             typed_call!(
                 crate::scripts::FAMILY,
@@ -8755,7 +8829,7 @@ pub fn fn_007f51b0(e: &mut Engine, _this: Ptr<VatsMenu>, matrix: u32) {
                 crate::scripts::command_queries::write_element_vector(
                     e,
                     crate::word_as(matrix),
-                    crate::word_as(index as u32),
+                    crate::word_as(low_word(index as u64)),
                     crate::word_as(row)
                 )
             );
@@ -9121,6 +9195,7 @@ fn vats_target_seam(e: &mut Engine, reference: u32, seen: bool) -> bool {
 
 // Typed from 007f52c0
 /// cdecl: builds the target list when it is empty.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn fn_007f52c0(e: &mut Engine) -> bool {
     if !typed_call!(
         leaf::FAMILY,
@@ -9182,7 +9257,7 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
             }
             let player = e.global::<u32>(PLAYER);
             let reference = e.mem.u32(entry);
-            let distance = typed_call!(crate::refr_3d::FAMILY, 0x0057_23b0, crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(e, crate::word_as(reference), crate::word_as(player), crate::word_as(0u32), crate::word_as(0u32))).into_ret().f64() as f32;
+            let distance = to_float(typed_call!(crate::refr_3d::FAMILY, 0x0057_23b0, crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(e, crate::word_as(reference), crate::word_as(player), crate::word_as(0u32), crate::word_as(0u32))).into_ret().f64());
             // `TEST AH,5; JNP`: too near below 2.0, too far beyond the
             // setting.
             let in_range = !((distance as f64) < e.global::<f64>(DOUBLE_TWO))
@@ -9339,7 +9414,7 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
         let in_worldspace = typed_call!(crate::cell_refs::FAMILY, 0x0057_5d70, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(player))).into_ret().u32() != 0;
         let radius = |e: &mut Engine| {
             let multiplier = setting_float(e, SETTING_SNEAK_EXTERIOR_MULT) as f64;
-            (multiplier * setting_float(e, SETTING_SNEAK_MAX_DISTANCE) as f64) as f32
+            to_float(multiplier * setting_float(e, SETTING_SNEAK_MAX_DISTANCE) as f64)
         };
         let first_radius = radius(e);
         let player = e.global::<u32>(PLAYER);
@@ -9376,7 +9451,7 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
             let player = e.global::<u32>(PLAYER);
             let reference = node_part(e, node);
-            let distance = typed_call!(crate::refr_3d::FAMILY, 0x0057_23b0, crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(e, crate::word_as(reference), crate::word_as(player), crate::word_as(0u32), crate::word_as(0u32))).into_ret().f64() as f32;
+            let distance = to_float(typed_call!(crate::refr_3d::FAMILY, 0x0057_23b0, crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(e, crate::word_as(reference), crate::word_as(player), crate::word_as(0u32), crate::word_as(0u32))).into_ret().f64());
             let take = !{
                 let reference = node_part(e, node);
                 e.vcall(reference, 0x100, &[]).bool()
@@ -9512,12 +9587,12 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
             let camera = typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(holder))).into_ret().u32();
             let direction = typed_call!(crate::draw::FAMILY, 0x0045_bba0, crate::draw::packet::rotation_column_0(e, crate::word_as(camera), crate::word_as(direction_out))).into_ret().u32();
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3eb0, crate::cell_refs::decal_picks::fn_004a3eb0(e, crate::word_as(ray.input), crate::word_as(direction)));
-            let length = if interior {
+            let length = to_float(if interior {
                 setting_float(e, SETTING_SNEAK_MAX_DISTANCE) as f64
             } else {
                 let multiplier = setting_float(e, SETTING_SNEAK_EXTERIOR_MULT) as f64;
                 (x87_step(multiplier) * setting_float(e, SETTING_SNEAK_MAX_DISTANCE) as f64).value()
-            } as f32;
+            });
             let holder = engine_core::typed_call!(crate::game_update::FAMILY, 0x0045_c670, crate::game_update::readers::world_root(e));
             let camera = typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(holder))).into_ret().u32();
             let direction = typed_call!(crate::draw::FAMILY, 0x0045_bba0, crate::draw::packet::rotation_column_0(e, crate::word_as(camera), crate::word_as(frame_slot(frame, 0x9e4)))).into_ret().u32();
@@ -10240,7 +10315,7 @@ pub fn list_box_unsigned_int_add_item(
             .into_ret()
             .f64();
             // FSTP float [ESP]: the count rounded to a float.
-            let visible = visible as f32;
+            let visible = to_float(visible);
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x00a0_9080,
@@ -10434,18 +10509,20 @@ fn spawn_perk_companion(
         e.mem.set_u32(origin + 4 * word, value);
     }
     for column in 0..3u32 {
-        let value = typed_call!(
-            crate::scene::FAMILY,
-            0x004b_55c0,
-            crate::scene::unplaced_a_004::matrix3_element(
-                e,
-                crate::word_as(rotation),
-                crate::word_as(column),
-                crate::word_as(1u32)
+        let value = to_float(
+            typed_call!(
+                crate::scene::FAMILY,
+                0x004b_55c0,
+                crate::scene::unplaced_a_004::matrix3_element(
+                    e,
+                    crate::word_as(rotation),
+                    crate::word_as(column),
+                    crate::word_as(1u32)
+                )
             )
-        )
-        .into_ret()
-        .f64() as f32;
+            .into_ret()
+            .f64(),
+        );
         e.mem.set_f32(position + 4 * column, value);
     }
     let distance = load_f32(e, FLOAT_COMPANION_DISTANCE).to_bits();
@@ -10778,12 +10855,14 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
         0x004b_7210,
         crate::game_update::readers::platform_swap_word(e)
     );
-    let depth = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x00a0_1530,
-        crate::dispatch::tile_graph::get_maximum_depth(e)
-    ))
-    .f64() as f32;
+    let depth = to_float(
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1530,
+            crate::dispatch::tile_graph::get_maximum_depth(e)
+        ))
+        .f64(),
+    );
     let path = typed_call!(
         crate::cell_refs::FAMILY,
         0x0058_6150,
@@ -10871,17 +10950,19 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
     e.mem.set_f32(fortune, 0.0);
     let player = e.global::<u32>(PLAYER);
     e.call(HANDLE_ENTRY_POINT, &args![0x29u32, player, fortune]);
-    let roll = typed_call!(
-        crate::forms::FAMILY,
-        0x0047_6b70,
-        crate::forms::operations::random_float(
-            e,
-            crate::word_as(0.0f32.to_bits()),
-            crate::word_as(1.0f32.to_bits())
+    let roll = to_float(
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_6b70,
+            crate::forms::operations::random_float(
+                e,
+                crate::word_as(0.0f32.to_bits()),
+                crate::word_as(1.0f32.to_bits())
+            )
         )
-    )
-    .into_ret()
-    .f64() as f32;
+        .into_ret()
+        .f64(),
+    );
     let threshold = (x87_step(1.0)
         - x87_step(load_f32(e, fortune) as f64) * e.global::<f64>(DOUBLE_HALF))
     .single();
@@ -10973,25 +11054,29 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
         }
         let reference = node_reference(e, node);
         let other = e.vcall(reference, 0x1f4, &[]).u32();
-        let heading = typed_call!(
-            crate::interface::FAMILY,
-            0x0077_2840,
-            crate::interface::hud_main_menu::hud_main_menu_heading_between_locations(
-                e,
-                crate::word_as(position),
-                crate::word_as(other)
+        let heading = to_float(
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0077_2840,
+                crate::interface::hud_main_menu::hud_main_menu_heading_between_locations(
+                    e,
+                    crate::word_as(position),
+                    crate::word_as(other)
+                )
             )
-        )
-        .into_ret()
-        .f64() as f32;
-        let difference = (facing as f64 - heading as f64) as f32;
-        let angle = typed_call!(
-            crate::pathing::FAMILY,
-            0x0040_8840,
-            crate::pathing::point::abs(e, crate::word_as(difference))
-        )
-        .into_ret()
-        .f64() as f32;
+            .into_ret()
+            .f64(),
+        );
+        let difference = to_float(facing as f64 - heading as f64);
+        let angle = to_float(
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0040_8840,
+                crate::pathing::point::abs(e, crate::word_as(difference))
+            )
+            .into_ret()
+            .f64(),
+        );
         let reference = node_reference(e, node);
         let other = e.vcall(reference, 0x1f4, &[]).u32();
         let offset = typed_call!(
@@ -11028,18 +11113,20 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
             .single();
         let item = node_part(e, node);
         e.mem.set_f32(item + 0x14, desire);
-        let folded = if above(angle as f64, half_turn) {
+        let folded = to_float(if above(angle as f64, half_turn) {
             (x87_step(e.global::<f64>(DOUBLE_360)) - angle as f64).value()
         } else {
             angle as f64
-        } as f32;
-        let to_player = typed_call!(
-            crate::pathing::FAMILY,
-            0x0040_8840,
-            crate::pathing::point::abs(e, crate::word_as(folded))
-        )
-        .into_ret()
-        .f64() as f32;
+        });
+        let to_player = to_float(
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0040_8840,
+                crate::pathing::point::abs(e, crate::word_as(folded))
+            )
+            .into_ret()
+            .f64(),
+        );
         let item = node_part(e, node);
         e.mem.set_f32(item + 0x18, to_player);
         let item = node_part(e, node);
@@ -11246,7 +11333,7 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
     let value = (x87_step(left) - tile_float(e, root, 0xfb1) + e.global::<f64>(DOUBLE_30)).single();
     tile_set_float(e, root, 0xfa1, value);
     let top = height.wrapping_sub(margin_y.wrapping_mul(2)) as f64;
-    let value = (top - tile_float(e, root, 0xfb0)) as f32;
+    let value = to_float(top - tile_float(e, root, 0xfb0));
     tile_set_float(e, root, 0xfa2, value);
     typed_call!(
         crate::dispatch::FAMILY,
@@ -11304,7 +11391,7 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
     }
     menu_set_int(e, 0x60, 0xfa1, 0x50);
     let tile = menu_tile(e, 0x5c);
-    let value = tile_float(e, tile, 0xfa2) as f32;
+    let value = to_float(tile_float(e, tile, 0xfa2));
     let tile = menu_tile(e, 0x60);
     tile_set_float(e, tile, 0xfa2, value);
     menu_set_int(e, 0x60, 0xfb9, 7);
@@ -11365,31 +11452,33 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
     tile_set_float(e, tile, 0xfa2, value);
     menu_brightness(e, 0x68, 4);
     let owner = e.global::<u32>(PLAYER) + 0xa4;
-    let points = e.vcall(owner, 0x0c, &args![0xcu32]).f64() as f32;
+    let points = to_float(e.vcall(owner, 0x0c, &args![0xcu32]).f64());
     let owner = e.global::<u32>(PLAYER) + 0xa4;
-    let base = e.vcall(owner, 0x20, &args![0xcu32]).f64() as f32;
-    let larger = typed_call!(
-        crate::draw_f::FAMILY,
-        0x0040_4010,
-        crate::draw_f::helpers::float_max(
-            e,
-            crate::word_as(base.to_bits()),
-            crate::word_as(points.to_bits())
+    let base = to_float(e.vcall(owner, 0x20, &args![0xcu32]).f64());
+    let larger = to_float(
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_4010,
+            crate::draw_f::helpers::float_max(
+                e,
+                crate::word_as(base.to_bits()),
+                crate::word_as(points.to_bits())
+            )
         )
-    )
-    .into_ret()
-    .f64() as f32;
+        .into_ret()
+        .f64(),
+    );
     let base_points = not_negative(e, larger);
     let menu = vats_menu(e);
     e.mem.set_f32(menu + 0xe4, base_points);
     let owner = e.global::<u32>(PLAYER) + 0xa4;
-    let points = e.vcall(owner, 0x0c, &args![0xcu32]).f64() as f32;
+    let points = to_float(e.vcall(owner, 0x0c, &args![0xcu32]).f64());
     let points = not_negative(e, points);
     let menu = vats_menu(e);
     e.mem.set_f32(menu + 0xe0, points);
     for offset in [0x4c, 0x50] {
         let menu = vats_menu(e);
-        let ratio = (load_f32(e, menu + 0xe0) as f64 / load_f32(e, menu + 0xe4) as f64) as f32;
+        let ratio = to_float(load_f32(e, menu + 0xe0) as f64 / load_f32(e, menu + 0xe4) as f64);
         let tile = menu_tile(e, offset);
         typed_call!(
             crate::interface::FAMILY,
@@ -11439,7 +11528,7 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
         )
     );
     let top = height.wrapping_sub(margin_y.wrapping_mul(2)) as f64;
-    let value = (top - tile_float(e, root, 0xfb0)) as f32;
+    let value = to_float(top - tile_float(e, root, 0xfb0));
     tile_set_float(e, root, 0xfa2, value);
     typed_call!(
         crate::dispatch::FAMILY,
@@ -11605,7 +11694,7 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
     if !render_into(e, 0x88, root, TEXT_TEMPLATE_WARNING_BACKGROUND) {
         return false;
     }
-    let value = tile_float(e, root, 0xfb1) as f32;
+    let value = to_float(tile_float(e, root, 0xfb1));
     let tile = menu_tile(e, 0x88);
     tile_set_float(e, tile, 0xfb1, value);
     let value = (x87_step(tile_float(e, root, 0xfb0)) + e.global::<f64>(DOUBLE_FIVE)).single();
@@ -11764,13 +11853,15 @@ fn create_finish(e: &mut Engine, frame: u32, read: u32, menu_object: u32, depth:
         0x0040_37b0,
         crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(string))
     );
-    let hour = typed_call!(
-        crate::save::FAMILY,
-        0x0086_7da0,
-        crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
-    )
-    .into_ret()
-    .f64() as f32;
+    let hour = to_float(
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_7da0,
+            crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
+        )
+        .into_ret()
+        .f64(),
+    );
     let hours = i8::from_le_bytes([ftol(e, hour as f64).to_le_bytes()[0]]);
     let fraction = ((x87_step(hour as f64) - hours as f64) * e.global::<f64>(DOUBLE_60)).value();
     ftol(e, fraction);
@@ -11917,9 +12008,12 @@ fn create_finish(e: &mut Engine, frame: u32, read: u32, menu_object: u32, depth:
             crate::word_as(0x200u32)
         )
     );
-    let cost = e
-        .call(GET_WEAPON_ATTACK_ACTION_POINTS, &args![weapon, 1u32, 0u32])
-        .f64() as f32;
+    let cost = typed_call!(
+        crate::forms::FAMILY,
+        0x0066_dce0,
+        crate::forms::actionpoints::action_points_get_weapon_attack_action_points(e, crate::word_as(weapon));
+        words weapon; unused 1u32, 0u32
+    );
     let menu = vats_menu(e);
     // `FCOMPP; TEST AH,0x41; JNZ`: warned when the cost is above the points.
     if above(cost as f64, load_f32(e, menu + 0xe0) as f64) {

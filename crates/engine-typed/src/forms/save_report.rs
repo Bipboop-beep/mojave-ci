@@ -21,8 +21,8 @@ struct Totals {
 impl Totals {
     fn read(e: &Engine, at: u32) -> Self {
         Self {
-            count: e.mem.u32(at).cast_signed(),
-            bytes: e.mem.u32(at + 4).cast_signed(),
+            count: crate::crt::signed(e.mem.u32(at)),
+            bytes: crate::crt::signed(e.mem.u32(at + 4)),
             minimum: e.mem.u16(at + 8),
             maximum: e.mem.u16(at + 10),
         }
@@ -38,10 +38,12 @@ impl Totals {
         if self.minimum < old.minimum {
             e.mem.set_u16(at + 8, self.minimum);
         }
+        e.mem.set_u32(
+            at + 4,
+            crate::crt::unsigned(old.bytes.wrapping_add(self.bytes)),
+        );
         e.mem
-            .set_u32(at + 4, old.bytes.wrapping_add(self.bytes).cast_unsigned());
-        e.mem
-            .set_u32(at, old.count.wrapping_add(self.count).cast_unsigned());
+            .set_u32(at, crate::crt::unsigned(old.count.wrapping_add(self.count)));
     }
 }
 

@@ -1,4 +1,5 @@
 use super::caravan_menu::CaravanMenu;
+use crate::crt::low_word;
 use crate::interface::caravan_menu::array_element;
 use crate::interface::caravan_menu::array_size;
 use crate::interface::caravan_menu::card_track;
@@ -1832,13 +1833,13 @@ pub fn caravan_menu_prepare_game_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
         for (index, name) in HAND_SEQUENCES.into_iter().enumerate() {
             let manager = word_at(e, menu, manager_offset);
             let sequence = sequence_by_name(e, manager, name);
-            let offset = HAND_ANIMATIONS + hand * 0x18 + 4 * index as u32;
+            let offset = HAND_ANIMATIONS + hand * 0x18 + 4 * low_word(index as u64);
             e.mem.set_u32(menu + offset, sequence);
         }
         for (index, name) in START_SEQUENCES.into_iter().enumerate() {
             let manager = word_at(e, menu, manager_offset);
             let sequence = sequence_by_name(e, manager, name);
-            let offset = START_ANIMATIONS_OFFSET + (hand << 5) + 4 * index as u32;
+            let offset = START_ANIMATIONS_OFFSET + (hand << 5) + 4 * low_word(index as u64);
             e.mem.set_u32(menu + offset, sequence);
         }
         let manager = word_at(e, menu, manager_offset);
@@ -2825,7 +2826,7 @@ fn joker_moves(
                     crate::interface::caravan_menu::fn_00752cb0(
                         e,
                         crate::word_as(this),
-                        crate::word_as(other as u32),
+                        crate::word_as(low_word(other as u64)),
                         crate::word_as(joker_value)
                     )
                 )
@@ -2841,7 +2842,7 @@ fn joker_moves(
                     crate::interface::caravan_menu::fn_00752d40(
                         e,
                         crate::word_as(this),
-                        crate::word_as(other as u32),
+                        crate::word_as(low_word(other as u64)),
                         crate::word_as(first)
                     )
                 )
@@ -2880,7 +2881,7 @@ fn joker_moves(
         }
         let mut leads = [0i32; 3];
         for (pair, lead) in leads.iter_mut().enumerate() {
-            let pair = pair as u32;
+            let pair = low_word(pair as u64);
             *lead = total(e, pair + 3)
                 .wrapping_sub(sums[pair as usize + 3])
                 .wrapping_sub(total(e, pair))

@@ -1,3 +1,5 @@
+use crate::crt::{low_byte, low_word};
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::types::{NiPoint3, NiTPointerList};
 use engine_core::x87::x87_step;
@@ -1376,7 +1378,13 @@ fn add_decal_type_1(
             let ticks = e.mem.u64(end).wrapping_sub(e.mem.u64(start));
             let microseconds = (x87_step(ticks as i64 as f64) / ticks_per_microsecond).value();
             let buffer = e.mem.alloc(0x100);
-            let mut words = vec![buffer, 0xff, TEXT_TICKS, ticks as u32, (ticks >> 32) as u32];
+            let mut words = vec![
+                buffer,
+                0xff,
+                TEXT_TICKS,
+                low_word(ticks),
+                (ticks >> 32) as u32,
+            ];
             microseconds.put(&mut words);
             e.call(FORMAT, &words);
             typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words buffer, 0u32);
@@ -1446,7 +1454,7 @@ fn distance_to_bound(e: &mut Engine, f: u32, bound_source: u32) -> f32 {
     )
     .into_ret()
     .f32();
-    (length as f64 - radius as f64) as f32
+    to_float(length as f64 - radius as f64)
 }
 
 /// Type 2 of `AddDecal`.
@@ -3215,7 +3223,7 @@ pub fn fn_004a2d50(e: &mut Engine, this: Ptr<BGSDecalEmitter>) {
             .f32();
             let value = e.mem.f32(ray_end + 4 * axis);
             e.mem
-                .set_f32(ray_end + 4 * axis, (jitter as f64 + value as f64) as f32);
+                .set_f32(ray_end + 4 * axis, to_float(jitter as f64 + value as f64));
         }
         let pointer = typed_call!(
             crate::game_update::FAMILY,
@@ -3243,7 +3251,7 @@ pub fn fn_004a2d50(e: &mut Engine, this: Ptr<BGSDecalEmitter>) {
         let lowered = ((x87_step(end_time) / time) * drop).single();
         let z = e.mem.f32(ray_end + 8);
         e.mem
-            .set_f32(ray_end + 8, (z as f64 + lowered as f64) as f32);
+            .set_f32(ray_end + 8, to_float(z as f64 + lowered as f64));
 
         let draw = typed_call!(
             crate::multibound::FAMILY,
@@ -3671,13 +3679,15 @@ fn emit_decal(
     )
     .into_ret()
     .f32();
-    let byte = typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_62c0,
-        crate::crt::math::ftol2_sse(e, rounded as f64)
-    )
-    .into_ret()
-    .u32() as u8;
+    let byte = low_byte(
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_62c0,
+            crate::crt::math::ftol2_sse(e, rounded as f64)
+        )
+        .into_ret()
+        .u32(),
+    );
     e.mem.set_u8(placement + 0x70, byte);
     e.mem.set_u32(placement + 0x28, object);
     e.mem.set_u32(placement + 0x30, impact_object);

@@ -1,5 +1,6 @@
 use crate::ai::high_process_state::setting_float as setting;
 use crate::ai::player_character::truncate as ftol;
+use crate::native::to_float;
 use engine_core::prelude::*;
 
 use engine_core::x87::x87_step;
@@ -236,13 +237,15 @@ fn never(e: &Engine) -> u32 {
 
 /// The combat clock as pushed through the x87 stack.
 fn now_bits(e: &mut Engine) -> u32 {
-    let now = typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0043_5dd0,
-        crate::cell_refs::fields::extradataobjects_read_hit_clock(e)
-    )
-    .into_ret()
-    .f64() as f32;
+    let now = to_float(
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_5dd0,
+            crate::cell_refs::fields::extradataobjects_read_hit_clock(e)
+        )
+        .into_ret()
+        .f64(),
+    );
     x87_quiet_bits(now.to_bits())
 }
 
@@ -355,6 +358,7 @@ pub fn fn_009887b0(
 
 /// The main path of [`fn_009887b0`] (the target's level is stale).
 #[allow(clippy::too_many_arguments)]
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 fn update_target(
     e: &mut Engine,
     this: Ptr<CombatGroup>,

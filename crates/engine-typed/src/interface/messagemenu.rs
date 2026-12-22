@@ -1,7 +1,9 @@
+use crate::crt::low_byte;
 use crate::interface::character_menus::node_item as item_of;
 use crate::interface::hotkeys_wheel::through_x87 as fld_fstp;
 use crate::interface::loading_menu::set_tile_int as set_int;
 use crate::interface::loading_menu::tile_value as get_float;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::types::BSStringT;
 use engine_core::x87::x87_step;
@@ -1013,7 +1015,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
             } else {
                 e.global::<f32>(HUNDRED_FLOAT)
             };
-            title_width = (title_width as f64 + extra as f64) as f32;
+            title_width = to_float(title_width as f64 + extra as f64);
         } else {
             let title_tile = tile_of(e, menu_object(e), 1);
             set_int(e, title_tile, TRAIT_VISIBLE, 0);
@@ -1195,7 +1197,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
                         .i32();
                     }
                     let height = get_float(e, line_tile, TRAIT_HEIGHT);
-                    button_heights = (height as f64 + button_heights as f64) as f32;
+                    button_heights = to_float(height as f64 + button_heights as f64);
                 }
                 position = typed_call!(
                     crate::forms::FAMILY,
@@ -1719,7 +1721,7 @@ pub fn message_menu_do_click(e: &mut Engine, this: Ptr<MessageMenu>, id: i32, ti
         )
         .into_ret()
         .u32();
-        e.mem.set_u8(singleton + 0xe4, value as u8);
+        e.mem.set_u8(singleton + 0xe4, low_byte(value));
         e.set_global(CHECK_FOR_DELETION, 1u8);
         if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::interface::FAMILY,

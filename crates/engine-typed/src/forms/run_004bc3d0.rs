@@ -1,3 +1,4 @@
+use crate::crt::low_word;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -30,7 +31,7 @@ pub fn fn_004bc450(e: &mut Engine, this: Ptr<SceneObject>, source: Ptr) {
     ];
     let target = this.addr() + 0x28;
     for (index, word) in words.into_iter().enumerate() {
-        e.mem.set_u32(target + 4 * index as u32, word);
+        e.mem.set_u32(target + 4 * low_word(index as u64), word);
     }
     typed_call!(
         crate::forms::FAMILY,

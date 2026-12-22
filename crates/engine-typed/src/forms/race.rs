@@ -1,3 +1,4 @@
+use crate::crt::low_byte;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -542,7 +543,7 @@ fn load_form_list(e: &mut Engine, this: Ptr, file: Ptr, target: u32, message: u3
         return;
     }
     // `MUL`/`SETO`/`NEG`/`OR`: all ones when the byte count overflows.
-    let bytes = count.checked_mul(4).unwrap_or(u32::MAX);
+    let bytes = count.saturating_mul(4);
     let array = typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -808,6 +809,7 @@ fn reset_indexed_part(
 
 /// Any other chunk: a model or texture chunk of the part the last `INDX`
 /// named.
+#[allow(clippy::too_many_arguments)]
 fn load_indexed_part(
     e: &mut Engine,
     race: u32,
@@ -1611,13 +1613,14 @@ pub fn fn_00611e50(e: &mut Engine, this: Ptr) {
         0x0048_bb70,
         crate::forms::reactions::save_records(e, crate::word_as(base + 0x40))
     );
-    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0040_1500,
-        crate::forms::fields::read_byte_order_flag(e)
-    ))
-    .u32() as u8
-        != 0
+    if low_byte(
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1500,
+            crate::forms::fields::read_byte_order_flag(e)
+        ))
+        .u32(),
+    ) != 0
     {
         e.inline_helper().call(0x0061_1db0, &args![base + 0x50]);
     }
@@ -1631,13 +1634,14 @@ pub fn fn_00611e50(e: &mut Engine, this: Ptr) {
             crate::word_as(0x24u32)
         )
     );
-    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0040_1500,
-        crate::forms::fields::read_byte_order_flag(e)
-    ))
-    .u32() as u8
-        != 0
+    if low_byte(
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1500,
+            crate::forms::fields::read_byte_order_flag(e)
+        ))
+        .u32(),
+    ) != 0
     {
         e.inline_helper().call(0x0061_1db0, &args![base + 0x50]);
     }

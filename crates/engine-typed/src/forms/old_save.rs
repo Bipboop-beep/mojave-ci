@@ -1,5 +1,6 @@
 //! Old-format save blocks shared by reaction and spell components.
 use super::{operations, record_streams, tesform, FAMILY};
+use crate::crt::low_half;
 use crate::{game_update, multibound, scene};
 use engine_core::{prelude::*, typed::leaf};
 pub(super) const MARKER: u32 = 0x424c_4f4b;
@@ -155,7 +156,8 @@ pub(super) fn write_block(
             if end > size_slot.wrapping_add(0xffff) {
                 e.call(0x005b_5e40, &args![0x0101_5318u32, source, line]);
             }
-            e.mem.set_u16(size_slot, end.wrapping_sub(size_slot) as u16);
+            e.mem
+                .set_u16(size_slot, low_half(end.wrapping_sub(size_slot)));
         }
     });
 }

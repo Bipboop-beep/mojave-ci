@@ -424,7 +424,7 @@ pub fn init_skills(e: &mut Engine, menu: Ptr) {
             0x0040_6d70,
             magic::effect_item_list::value_has_flag(e, skill, 0x2000u32)
         ) {
-            add_skill(e, menu, skill.cast_unsigned());
+            add_skill(e, menu, crate::crt::unsigned(skill));
         }
         index = index.wrapping_add(1);
     }

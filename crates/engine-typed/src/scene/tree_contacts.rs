@@ -7,6 +7,7 @@ use super::tree_model::{hold, release_pointer};
 use super::tree_node::{model_pointer, BSTreeNode};
 use super::trees::{self, pointer, SLOT_LEAF_NODE};
 use super::FAMILY;
+use crate::crt::low_byte;
 use crate::havok::maths::{load, store};
 use crate::{ai, collision, dispatch, extra_data, havok, pathing, slot_target, speedtree};
 use engine_core::ptr::Ptr;
@@ -472,11 +473,11 @@ impl Contact {
             crate::cell_refs::methods::bgsdecalmanager_get(e, crate::word_as(shape))
         ) {
             0 => 0,
-            wrapper => engine_core::typed_call!(
+            wrapper => low_byte(engine_core::typed_call!(
                 crate::havok::FAMILY,
                 0x0062_05a0,
                 crate::havok::zone_target::material_index(e, crate::word_as(wrapper))
-            ) as u8,
+            )),
         }
     }
 }

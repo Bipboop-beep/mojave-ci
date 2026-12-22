@@ -1,3 +1,4 @@
+use crate::crt::low_byte;
 use crate::forms::bgsbodypartdata::component;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
@@ -990,7 +991,7 @@ pub fn tes_object_weap_get_form_clip_rounds(e: &mut Engine, this: Ptr, with_mod:
         .f64();
         // `FISTP` with the rounding mode forced to truncation (004fe190); the low byte
         // (004fe196) of the integer indefinite for a value out of range is 0.
-        let bonus = engine_core::x87::fistp_chop(effect) as u8 as i32;
+        let bonus = low_byte(engine_core::x87::fistp_chop(effect) as u32) as i32;
         let rounds = typed_call!(
             crate::dispatch::FAMILY,
             0x0040_1170,

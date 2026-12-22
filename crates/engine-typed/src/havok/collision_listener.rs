@@ -8,6 +8,7 @@
 //! values at the thread's precision; single operations on two floats are the same at either
 //! precision.
 
+use crate::crt::low_byte;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::{x87_load32, x87_quiet_bits, x87_store32};
@@ -719,18 +720,18 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
             e.mem
                 .set_u32(sound.wrapping_add(0x10), x87_quiet_bits(level));
             let first_entity = e.mem.u32(event);
-            let first_material = engine_core::typed_call!(
+            let first_material = low_byte(engine_core::typed_call!(
                 crate::env::FAMILY,
                 0x0062_b150,
                 crate::env::material::contact_material(e, Ptr::new(first_entity), Ptr::new(sound))
-            ) as u8;
+            ));
             e.mem.set_u8(sound.wrapping_add(0x14), first_material);
             let second_entity = e.mem.u32(event.wrapping_add(4));
-            let second_material = engine_core::typed_call!(
+            let second_material = low_byte(engine_core::typed_call!(
                 crate::env::FAMILY,
                 0x0062_b150,
                 crate::env::material::contact_material(e, Ptr::new(second_entity), Ptr::new(sound))
-            ) as u8;
+            ));
             e.mem.set_u8(sound.wrapping_add(0x15), second_material);
             e.mem.set_u32(sound.wrapping_add(0x1c), 0);
             e.mem.set_u32(sound.wrapping_add(0x20), 0);

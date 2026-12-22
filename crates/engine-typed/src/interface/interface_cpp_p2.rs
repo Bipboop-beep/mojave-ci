@@ -472,7 +472,7 @@ pub fn fn_007062a0(e: &mut Engine, a: u32, b: u32, c: u8, d: u8) {
         engine_core::typed_call!(
             crate::interface::FAMILY,
             0x0075_3420,
-            crate::interface::skills::create(e, a.cast_signed(), b.cast_signed(), c, d)
+            crate::interface::skills::create(e, crate::crt::signed(a), crate::crt::signed(b), c, d)
         );
     }
 }

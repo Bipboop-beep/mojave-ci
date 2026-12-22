@@ -53,8 +53,6 @@ const PROXY_LOCK: u32 = 0x00a2_9680;
 const EMPTY_ELEMENT: u32 = 0x011c_5f38;
 const EMPTY_ELEMENT_GUARD: u32 = 0x011c_5f3c;
 const EMPTY_ELEMENT_DESTRUCTOR: u32 = 0x00fc_90c0;
-/// Whether the `NiPointer` at `this` differs from the one at its argument (`thiscall`, true in `AL`).
-
 /// `operator delete` of `this` when bit 0 of `flags` is set; `this`.
 fn delete_if_flagged(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     if flags & 1 != 0 {

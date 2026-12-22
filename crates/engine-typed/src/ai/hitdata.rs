@@ -1,3 +1,4 @@
+use crate::crt::low_byte;
 use engine_core::prelude::*;
 
 #[allow(unused_imports)]
@@ -716,7 +717,7 @@ pub fn hit_data_initialize_hit_data_ov3(
     if hit.is_null() {
         return;
     }
-    let power_attack = power_attack as u8;
+    let power_attack = low_byte(power_attack);
     e.set(hit, HitData::pAggressor, aggressor);
     e.set(hit, HitData::pTarget, target);
     let mut weapon = 0;

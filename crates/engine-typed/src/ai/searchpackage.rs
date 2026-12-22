@@ -1,4 +1,5 @@
 use crate::ai::combatstate::copy_words;
+use crate::crt::low_word;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -30,6 +31,7 @@ fn pushed_float(e: &Engine, address: u32) -> u32 {
 
 // Typed from 009f6830
 /// Unnamed in the engine map: searches cover.
+#[allow(clippy::too_many_arguments)]
 pub fn fn_009f6830(
     e: &mut Engine,
     this: Ptr,
@@ -52,7 +54,7 @@ pub fn fn_009f6830(
             start_x, start_y, start_z, point_x, point_y, point_z, cell, world,
         ];
         for (i, word) in stack.iter().enumerate() {
-            e.mem.set_u32(words + 4 * i as u32, *word);
+            e.mem.set_u32(words + 4 * low_word(i as u64), *word);
         }
         let start = typed_call!(
             crate::pathing::FAMILY,

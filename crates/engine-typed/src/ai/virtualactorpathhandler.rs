@@ -185,6 +185,7 @@ fn copy_point(e: &mut Engine, to: u32, from: u32) {
 
 // Typed from 009ea8a0
 /// `VirtualActorPathHandler::Update`: moves the actor along the path without simulating it.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn virtual_actor_path_handler_update(
     e: &mut Engine,
     this: Ptr<VirtualActorPathHandler>,

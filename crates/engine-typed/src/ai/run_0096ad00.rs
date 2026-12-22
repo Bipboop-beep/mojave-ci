@@ -1,3 +1,4 @@
+use crate::crt::low_half;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -10,7 +11,7 @@ pub fn fn_0096ad30(e: &mut Engine, this: Ptr, new_capacity: u32) {
         return;
     }
     if new_capacity < u32::from(e.mem.u16(base + 0xa)) {
-        let mut index = new_capacity as u16;
+        let mut index = low_half(new_capacity);
         while u32::from(index) < u32::from(e.mem.u16(base + 0xa)) {
             let elements = e.mem.u32(base + 4);
             if e.mem.u32(elements + u32::from(index) * 4) != 0 {
@@ -20,10 +21,10 @@ pub fn fn_0096ad30(e: &mut Engine, this: Ptr, new_capacity: u32) {
             }
             index = index.wrapping_add(1);
         }
-        e.mem.set_u16(base + 0xa, new_capacity as u16);
+        e.mem.set_u16(base + 0xa, low_half(new_capacity));
     }
     let old = e.mem.u32(base + 4);
-    e.mem.set_u16(base + 8, new_capacity as u16);
+    e.mem.set_u16(base + 8, low_half(new_capacity));
     if new_capacity > 0 {
         let capacity = u32::from(e.mem.u16(base + 8));
         let block = typed_call!(

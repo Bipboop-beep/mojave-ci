@@ -2,6 +2,7 @@
 use super::record_loaders::location_id;
 use super::save_maps::temporary;
 use super::{components, models, operations, record_streams, save_maps::scoped, FAMILY};
+use crate::crt::low_word;
 use crate::{ai, ai_queries, cell_refs, dispatch, game_update, interface, multibound, save, sky};
 use engine_core::{prelude::*, typed::leaf};
 const PROCESS_LISTS: u32 = 0x011e_0e80;
@@ -20,7 +21,7 @@ pub fn create_buffer(e: &mut Engine, game: Ptr, size: u32) -> Ptr {
 }
 
 fn write(e: &mut Engine, game: Ptr, file: Ptr, bytes: &[u8]) {
-    let size = bytes.len() as u32;
+    let size = low_word(bytes.len() as u64);
     temporary(e, size, |e, cell| {
         e.mem.write(cell.addr(), bytes);
         typed_call!(

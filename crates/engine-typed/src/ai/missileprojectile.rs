@@ -293,6 +293,7 @@ pub fn missile_projectile_update_projectile(e: &mut Engine, this: Ptr, time: f32
 
 /// The moving part of [`missile_projectile_update_projectile`] (from
 /// `009b8298` to `009b87a1`).
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 fn update_moving(e: &mut Engine, this: Ptr, time_bits: u32, zero: f64) {
     let base = this.addr();
     let movement = typed_call!(

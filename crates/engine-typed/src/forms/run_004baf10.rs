@@ -1,3 +1,5 @@
+use crate::crt::low_word;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -310,11 +312,11 @@ pub fn fn_004baf10(e: &mut Engine, this: Ptr) {
 
     // The grid's size in world units and its corner.
     let side = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
-    let size = ((side << 12) as f64) as f32;
+    let size = to_float((side << 12) as f64);
     let two = e.global::<f64>(TWO);
     let corner = (x87_step(e.global::<f64>(CENTRE_2048)) - x87_step(size as f64) / two).single();
-    let origin_y = (e.mem.f32(this + 0x18) as f64 + corner as f64) as f32;
-    let origin_x = (e.mem.f32(this + 0x14) as f64 + corner as f64) as f32;
+    let origin_y = to_float(e.mem.f32(this + 0x18) as f64 + corner as f64);
+    let origin_x = to_float(e.mem.f32(this + 0x14) as f64 + corner as f64);
     let origin = typed_call!(
         crate::dispatch::FAMILY,
         0x0045_2dc0,
@@ -403,7 +405,7 @@ pub fn fn_004baf10(e: &mut Engine, this: Ptr) {
     )
     .addr();
     for (i, index) in [1u16, 0, 2, 3].into_iter().enumerate() {
-        e.mem.set_u16(indices + 2 * i as u32, index);
+        e.mem.set_u16(indices + 2 * low_word(i as u64), index);
     }
     let strip_lengths = typed_call!(
         crate::dispatch::FAMILY,

@@ -7,6 +7,7 @@ use super::{
     save_writer::{measuring, position, stats_ptr, write_bytes},
     FAMILY,
 };
+use crate::crt::{low_byte, low_half, low_word};
 use crate::{ai, cell_refs, crt, dispatch, facegen, magic, main_unit, save};
 use engine_core::x87::x87_step;
 use engine_core::{prelude::*, save_picture, typed::leaf, x87::x87_store32};
@@ -51,11 +52,11 @@ fn play_time(e: &mut Engine, player: u32) -> u32 {
     )
 }
 fn player_rank(e: &mut Engine, player: u32) -> u16 {
-    typed_call!(
+    low_half(typed_call!(
         ai::FAMILY,
         0x0087_f9f0,
         ai::actor_core_values::base_calculated_level(e, Ptr::new(player))
-    ) as u16
+    ))
 }
 fn next_number(e: &mut Engine, game: Ptr) -> u32 {
     typed_call!(
@@ -174,11 +175,11 @@ fn capture_save_picture(e: &mut Engine, game: Ptr, frame: Ptr) -> Picture {
         let aspect = f32::from_bits(x87_store32(
             (x87_step(f64::from(width)) / f64::from(height)).value(),
         ));
-        let rows = typed_call!(
+        let rows = low_word(typed_call!(
             crt::FAMILY,
             0x00ec_62c0,
             crt::math::ftol2_sse(e, f64::from(aspect))
-        ) as u32;
+        ));
         let size = rows.wrapping_mul(256 * 256 * 3).wrapping_add(8);
         e.mem.set_u32(frame.addr() + 0x24, size);
         return Picture {
@@ -313,7 +314,7 @@ pub fn write_header(e: &mut Engine, game: Ptr, file: Ptr, name: Ptr) {
             0x0055_d520,
             crate::cell_refs::object_refr::fn_0055d520(e, crate::word_as(player))
         );
-        let name_size = label_length(e, player_name).wrapping_add(1) as u8;
+        let name_size = low_byte(label_length(e, player_name).wrapping_add(1));
         e.mem.set_u8(frame.addr(), name_size);
         let rank = player_rank(e, player);
         e.mem.set_u16(frame.addr() + 2, rank);
@@ -322,7 +323,7 @@ pub fn write_header(e: &mut Engine, game: Ptr, file: Ptr, name: Ptr) {
         let location = location_text(e, player, text, false);
         e.mem.set_u8(frame.addr() + 1, 0);
         if location != 0 {
-            let count = label_length(e, location).wrapping_add(1) as u8;
+            let count = low_byte(label_length(e, location).wrapping_add(1));
             e.mem.set_u8(frame.addr() + 1, count);
         }
         date_fields(e, frame);

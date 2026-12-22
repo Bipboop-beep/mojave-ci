@@ -2428,7 +2428,7 @@ fn pov_at(e: &mut Engine, lists: u32, list: u32, index: u32) -> u32 {
 /// The radius float of the request (`0069ef80` on `pRequest`), stored.
 fn request_radius(e: &mut Engine, this: u32) -> u32 {
     let request = e.mem.u32(this + REQUEST);
-    x87_store32(fn_0069ef80(e, Ptr::<()>::new(request)))
+    x87_store32(e.call(0x0069_ef80, &args![Ptr::<()>::new(request)]).f64())
 }
 
 /// The first loop of `0069e3b0` over one triangle: the vertices `fill`

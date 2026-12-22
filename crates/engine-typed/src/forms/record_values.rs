@@ -3,6 +3,7 @@ use super::components::{
     component_setting_value, component_talking_actor_extra,
 };
 use super::file_records::component_reference_3d;
+use crate::crt::low_half;
 use crate::forms::actor_inventory::container_list_head as component_list_head;
 use crate::native::{float_precision, Main24, Real};
 use engine_core::x87::x87_quiet_bits;
@@ -1787,7 +1788,7 @@ pub fn misc_stat_manager_mod_val(e: &mut Engine, id: i32, amount: i32) {
                 crate::word_as(amount),
                 crate::word_as(0u32),
                 crate::word_as(0u32),
-                crate::word_as(u32::from(id as u16)),
+                crate::word_as(u32::from(low_half(id as u32))),
                 crate::word_as(0u32),
                 crate::word_as(0u32)
             )

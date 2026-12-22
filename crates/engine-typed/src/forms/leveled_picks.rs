@@ -1,3 +1,4 @@
+use crate::crt::low_half;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -660,7 +661,7 @@ pub fn fn_0050bd60(
                 )
             );
             picked = e.mem.u32(inner_form);
-            number = (u32::from(number).wrapping_mul(u32::from(e.mem.u16(inner_count)))) as u16;
+            number = low_half(u32::from(number).wrapping_mul(u32::from(e.mem.u16(inner_count))));
         });
     }
     e.mem.set_u32(form, picked);
@@ -727,7 +728,7 @@ pub fn fn_0050c1d0(e: &mut Engine, this: Ptr, actor: u32) -> u32 {
             let value = e.vcall(actor + 0xa4, 8, &args![owner]).u32();
             let forms = e
                 .inline_helper()
-                .call(0x0050_c000, &args![this, index as u32, value as u16])
+                .call(0x0050_c000, &args![this, index as u32, low_half(value)])
                 .u32();
             let mut node = forms;
             while node != 0 {

@@ -1,3 +1,4 @@
+use crate::crt::{low_byte, low_half, low_word};
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -45,6 +46,7 @@ const TYPE_TES_OBJECT_WEAP: u32 = 0x0118_3998;
 
 // Typed from 0067cb70
 /// A `TESUseWeaponPackageData` constructor from the record's data.
+#[allow(clippy::too_many_arguments)]
 pub fn fn_0067cb70(
     e: &mut Engine,
     this: Ptr<TESUseWeaponPackageData>,
@@ -77,7 +79,7 @@ pub fn fn_0067cb70(
     e.set(
         this,
         TESUseWeaponPackageData::sVolleyShotsMin,
-        volley_shots as u16,
+        low_half(volley_shots),
     );
     e.set(
         this,
@@ -175,9 +177,10 @@ pub fn fn_0067cc20(
     e.set(this, TESUseWeaponPackageData::pTargetLocation, 0);
     e.set(this, TESUseWeaponPackageData::pWeapon, 0);
     for (i, offset) in FLAG_BYTES[..4].iter().enumerate() {
-        e.mem.set_u8(this.addr() + offset, (flags >> (8 * i)) as u8);
+        e.mem
+            .set_u8(this.addr() + offset, low_byte(flags >> (8 * i)));
     }
-    e.set(this, TESUseWeaponPackageData::bVolleyFire, fire as u8);
+    e.set(this, TESUseWeaponPackageData::bVolleyFire, low_byte(fire));
     let burst = (fire >> 16) as u16;
     e.set(
         this,
@@ -185,7 +188,11 @@ pub fn fn_0067cc20(
         u8::from(burst == 0),
     );
     e.set(this, TESUseWeaponPackageData::sBurstCount, burst);
-    e.set(this, TESUseWeaponPackageData::sVolleyShotsMin, shots as u16);
+    e.set(
+        this,
+        TESUseWeaponPackageData::sVolleyShotsMin,
+        low_half(shots),
+    );
     e.set(
         this,
         TESUseWeaponPackageData::sVolleyShotsMax,
@@ -301,11 +308,11 @@ pub fn tes_use_weapon_package_data_save(e: &mut Engine, this: Ptr<TESUseWeaponPa
         );
         for (i, offset) in FLAG_BYTES.iter().enumerate() {
             let value = e.mem.u8(this.addr() + offset);
-            e.mem.set_u8(record + i as u32, value);
+            e.mem.set_u8(record + low_word(i as u64), value);
         }
         for (i, offset) in COUNTS.iter().enumerate() {
             let value = e.mem.u16(this.addr() + offset);
-            e.mem.set_u16(record + 6 + 2 * i as u32, value);
+            e.mem.set_u16(record + 6 + 2 * low_word(i as u64), value);
         }
         let wait_min = x87_quiet_bits(e.get(this, TESUseWeaponPackageData::fVolleyWaitMin));
         e.mem.set_u32(record + 0xc, wait_min);

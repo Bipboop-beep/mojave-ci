@@ -1,3 +1,4 @@
+use crate::crt::low_byte;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -46,13 +47,13 @@ pub fn fn_004d94a0(e: &mut Engine, this: Ptr<RagDollData>, file: Ptr) -> u8 {
         )
         .into_ret()
         .u32();
-        e.set(this, RagDollData::iBoneCount, (size / BONE_SIZE) as u8);
+        e.set(this, RagDollData::iBoneCount, low_byte(size / BONE_SIZE));
         let count = u32::from(e.get(this, RagDollData::iBoneCount));
         // `DIV` by the count: a count of 0 faults, as Rust's `%` panics.
         let remainder = size % count;
         if remainder == 0 {
             let count = u32::from(e.get(this, RagDollData::iBoneCount));
-            let bytes = count.checked_mul(BONE_SIZE).unwrap_or(u32::MAX);
+            let bytes = count.saturating_mul(BONE_SIZE);
             let block = typed_call!(
                 crate::crt::FAMILY,
                 0x0040_1000,
@@ -338,7 +339,7 @@ fn bone_at(e: &Engine, this: Ptr<RagDollData>, index: u32) -> u32 {
 /// overflows, as the compiler's `MUL`/`SETO` makes it), each constructed
 /// (`00401050` with `0055a400`); 0 when the allocation fails.
 fn allocate_bones(e: &mut Engine, count: u32) -> u32 {
-    let bytes = count.checked_mul(BONE_SIZE).unwrap_or(u32::MAX);
+    let bytes = count.saturating_mul(BONE_SIZE);
     let block = typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -539,10 +540,10 @@ pub fn rag_doll_data_update_rag_doll_data_from_node(
                 .u32()
             })
         };
-        if flag as u8 != 0 {
+        if low_byte(flag) != 0 {
             let id = read_id(e);
             let bone = bone_at(e, this, e.mem.u32(placed.addr()));
-            e.mem.set_u8(bone, id as u8);
+            e.mem.set_u8(bone, low_byte(id));
         } else {
             let bone = bone_at(e, this, e.mem.u32(placed.addr()));
             let saved = i32::from(e.mem.u8(bone) as i8);
@@ -608,7 +609,7 @@ pub fn rag_doll_data_update_rag_doll_data_from_node(
                     crate::word_as(this),
                     crate::word_as(Ptr::<()>::new(object)),
                     crate::word_as(placed),
-                    crate::word_as(u32::from(flag as u8))
+                    crate::word_as(u32::from(low_byte(flag)))
                 )
             )
             .into_ret()

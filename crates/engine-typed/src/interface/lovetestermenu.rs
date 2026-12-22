@@ -1,3 +1,4 @@
+use crate::crt::low_word;
 use crate::interface::caravan_menu::array_size;
 use engine_core::abi::TailWords;
 use engine_core::prelude::*;
@@ -1695,9 +1696,9 @@ pub fn love_tester_menu_actor_value_button(e: &mut Engine, words: TailWords) -> 
     e.mem.set_u32(button + 0x24, words[4]);
     let count = words[5] as i32;
     let extra = (count.max(0) as usize).min(words.len().saturating_sub(6));
-    e.with_stack(4 * extra.max(1) as u32, |e, items| {
+    e.with_stack(4 * low_word(extra.max(1) as u64), |e, items| {
         for (i, word) in words[6..6 + extra].iter().enumerate() {
-            e.mem.set_u32(items.addr() + 4 * i as u32, *word);
+            e.mem.set_u32(items.addr() + 4 * low_word(i as u64), *word);
         }
         for i in 0..count {
             // The exe reads the argument words in place; past the given words it reads

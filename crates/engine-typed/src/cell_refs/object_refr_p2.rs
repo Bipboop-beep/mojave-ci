@@ -1,5 +1,7 @@
 use crate::cell_refs::object_refr::extra_list;
 use crate::cell_refs::scene_effects::jip_ash_pile_test;
+use crate::crt::low_byte;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 #[allow(unused_imports)]
@@ -427,7 +429,7 @@ fn marker_heading(e: &mut Engine, this: u32, entry: u32) -> f32 {
     )
     .into_ret()
     .u32();
-    (f64::from(e.mem.f32(rotation + 8)) + f64::from(own)) as f32
+    to_float(f64::from(e.mem.f32(rotation + 8)) + f64::from(own))
 }
 
 // Typed from 00568500
@@ -804,7 +806,7 @@ pub fn tes_object_refr_get_closest_free_marker(
                     crate::cell_refs::fields::tesobjectrefr_write_u8_at_e(
                         e,
                         crate::word_as(Ptr::<()>::new(mark)),
-                        crate::word_as(kind as u8)
+                        crate::word_as(low_byte(kind))
                     )
                 );
                 typed_call!(
@@ -1620,7 +1622,7 @@ pub fn tes_object_refr_draw_activate_ref_link(e: &mut Engine, this: Ptr<TESObjec
                 )
                 .into_ret()
                 .f32();
-                let factor = (1.0f64 / f64::from(scale)) as f32;
+                let factor = to_float(1.0f64 / f64::from(scale));
                 let scaled = typed_call!(
                     crate::dispatch::FAMILY,
                     0x0045_bb20,

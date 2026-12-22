@@ -4,6 +4,7 @@ use super::{
     save_maps::{self, scoped, temporary},
     save_report, save_sections, FAMILY,
 };
+use crate::crt::low_word;
 use crate::{ai, dispatch, draw};
 use engine_core::{prelude::*, typed::leaf};
 
@@ -256,7 +257,7 @@ fn write_body(e: &mut Engine, game: Ptr, file: Ptr, frame: Ptr) {
     if !measuring(e, game) {
         // NV_SAVE_PICTURE_LATER finishes its readback while the body is written.
         if let Some(picture) = engine_core::save_picture::take(e) {
-            let size = picture.bytes.len() as u32;
+            let size = low_word(picture.bytes.len() as u64);
             temporary(e, size.max(1), |e, block| {
                 e.mem.write(block.addr(), &picture.bytes);
                 seek(e, file, picture.offset);

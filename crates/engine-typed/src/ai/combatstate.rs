@@ -2,6 +2,8 @@ use super::combat_coordination::{
     CombatCoverSearchInfo, CombatLocation, CombatLocationTarget, CombatState,
 };
 use crate::ai::combat_coordination::constant_bits;
+use crate::crt::low_byte;
+use crate::native::to_float;
 
 use crate::ai::combat_coordination::location_target as current_location_target;
 use crate::ai::combat_coordination::member;
@@ -408,8 +410,8 @@ pub fn fn_00997cf0(e: &mut Engine, this: Ptr<CombatState>) {
             .into_ret()
             .bool()
             {
-                first = (first as f64 + first as f64) as f32;
-                second = (second as f64 + second as f64) as f32;
+                first = to_float(first as f64 + first as f64);
+                second = to_float(second as f64 + second as f64);
             }
             let margin: f64 = e.global(TWO_HUNDRED_FIFTY_SIX_DOUBLE);
             if (maximum as f64) < (x87_step(second as f64) + margin).value() {
@@ -1672,7 +1674,7 @@ pub fn fn_009993c0(e: &mut Engine, this: Ptr<CombatState>) {
                         )
                         .into_ret()
                         .u32();
-                        e.mem.set_f32(slot + 4, health as f32);
+                        e.mem.set_f32(slot + 4, to_float(health));
                     }
                 }
                 0x29 => {
@@ -2215,7 +2217,7 @@ fn rate_weapons(e: &mut Engine, this: Ptr<CombatState>, frame: Ptr, context: Wea
                 let scale = setting_value_address(e, 0x011c_e4ac);
                 let scaled =
                     (x87_step(e.mem.f32(maximum) as f64) * e.mem.f32(scale) as f64).value();
-                e.mem.set_f32(maximum, scaled as f32);
+                e.mem.set_f32(maximum, to_float(scaled));
             }
             let range = e.mem.f32(maximum) as f64;
             let dps = e.mem.f32(entry + 8);
@@ -3358,7 +3360,7 @@ pub fn fn_0099b8e0(
             )
         );
         let scale = setting_value_address(e, 0x011c_e3f0);
-        let scaled = (e.mem.f32(range) as f64 * e.mem.f32(scale) as f64) as f32;
+        let scaled = to_float(e.mem.f32(range) as f64 * e.mem.f32(scale) as f64);
         e.mem.set_f32(range, scaled);
         let upper = x87_quiet_bits(e.mem.u32(maximum));
         let lower = x87_quiet_bits(e.mem.u32(range));
@@ -4040,7 +4042,7 @@ impl engine_core::abi::Arg for CoverCheck {
             maximum_distance: f32::from_bits(w[10]),
             state: w[11],
             distance: w[12],
-            flag_d1: w[13] as u8,
+            flag_d1: low_byte(w[13]),
         }
     }
     fn put(self, out: &mut Vec<u32>) {
@@ -4954,8 +4956,9 @@ pub fn combat_state_find_best_dodge_location(
                 continue;
             }
             copy_words(e, points + count.wrapping_mul(0xc), point, 3);
-            e.mem.set_u8(slot_of + index, count as u8);
-            e.mem.set_u8(direction_of.wrapping_add(count), index as u8);
+            e.mem.set_u8(slot_of + index, low_byte(count));
+            e.mem
+                .set_u8(direction_of.wrapping_add(count), low_byte(index));
             count += 1;
             typed_call!(
                 crate::forms::FAMILY,
@@ -5046,6 +5049,7 @@ const RANGE_LOCATION_FRAME: u32 = 0x118;
 // Typed from 0099e840
 /// Unnamed in the engine map.
 #[allow(clippy::too_many_arguments)]
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn fn_0099e840(
     e: &mut Engine,
     this: Ptr<CombatState>,
