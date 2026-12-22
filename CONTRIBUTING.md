@@ -61,7 +61,11 @@ Update documentation only when a documented rule, interface, behavior or
 architecture changes. Replace obsolete text. New documents require explicit
 approval and a lasting need that an existing section cannot meet.
 
-The technical lead approves changes to principles, architecture decisions
-and vanilla exceptions. Only authorized maintainers merge or publish.
+The owner, [5omeOtherGuy](https://github.com/5omeOtherGuy), appoints the
+NVCI lead and decides changes to project principles and publication.
+The NVCI lead handles technical decisions, including architecture and
+vanilla exceptions, within those principles. Maintainers can find the
+current assignment in the NVCI project in Linear. Contributors can reach
+the lead through a GitHub issue or PR. Merge or publish only with authority.
 After integration, link the merged PR or verified commit from the Linear
 issue and close it once its criteria are met.

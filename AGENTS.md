@@ -8,7 +8,7 @@
 - Never create documentation files without explicit approval.
 - Never append session summaries, progress logs, handovers or implementation histories.
 - Prefer executable tests. Explain surprising constraints beside the code.
-- Track progress in Linear. Link the PR or verified commit.
-- Obtain technical lead approval for new architecture decisions, principle changes and vanilla deviations.
+- Maintainers track work in Linear and link the PR or verified commit. External contributors can use GitHub alone.
+- Follow CONTRIBUTING.md for authority over principles, architecture and vanilla deviations.
 - Require independent review of the final revision, including agent policy changes.
 - Merge or publish only with explicit authority.

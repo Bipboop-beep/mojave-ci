@@ -1,8 +1,7 @@
 # Target architecture
 
-This is the intended structure. Introduce a module when it has real work and
-tests. Split out a crate only when a concrete dependency or testing boundary
-justifies it.
+This sketch illustrates the modular monolith. Choose boundaries as the
+code takes shape. Prefer modules and use separate crates where useful.
 
 ```text
                   Platform and application
@@ -26,15 +25,13 @@ private. Subsystems exchange typed data through narrow interfaces.
 ## Ownership and timing
 
 Simulation owns authoritative state. Use native Rust ownership and stable
-identifiers. Keep legacy widths and file layouts at the compatibility
-boundary. Test memory growth with live data above 4 GiB before claiming
-the old limit is gone.
+identifiers. Keep legacy data widths at format and compatibility boundaries.
+Verify that legacy addressing no longer limits live game data.
 
-Workers can prepare independent work such as asset decoding. Apply results
-in a defined order. Presentation reads snapshots. Vary worker counts and
-display rates in comparisons. Check simulation timing, script order and
-quest outcomes against the reference. Measure frame-time distributions,
-long stalls, input latency, loading and memory on the same workload.
+Parallelize independent work where it helps. Preserve simulation timing,
+script order and quest outcomes. Compare the same workload with the
+original. Choose measurements and any quantitative targets from observed
+behavior on representative systems.
 
 ## Compatibility
 
@@ -46,9 +43,9 @@ explicitly. Loading alone is insufficient. Verify behavior after saving,
 exiting and reloading.
 
 Native xNVSE integration, individual community fixes and a compatibility
-layer for legacy 32-bit plugins remain open questions. None is required
-for an unmodded session. A compatibility feature must leave the default
-rules intact unless an exception is approved.
+layer for legacy 32-bit plugins remain open options. Evaluate what each
+provides, its origin and its effect on existing profiles. Providing an
+interface and changing default gameplay are separate decisions.
 
 ## Architecture decisions
 
@@ -64,8 +61,8 @@ available. Keep routine implementation choices in code and review.
 
 ## Vanilla deviations
 
-Apply the [vanilla rule](README.md#what-stays-vanilla). Reproduce the issue,
-compare the smallest correction with the original, test affected saves and
+Apply the [vanilla rule](README.md#what-stays-vanilla). Describe the need,
+compare the proposed change with the original, test affected saves and
 mods, and obtain technical lead approval. Review the combined effect before
 each release. Record only approved changes to observable behavior.
 
