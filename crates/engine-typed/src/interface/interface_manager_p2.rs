@@ -1,3 +1,4 @@
+use crate::interface::hud_main_menu::fistp_i64_low;
 use crate::interface::inventory_dialog::terminal_node_item as list_item_word;
 use crate::interface::menu_lists::node_next as list_next;
 use crate::native::to_float;
@@ -997,12 +998,6 @@ fn clamp_float(e: &mut Engine, value: f32, min: f32, max: f32) -> f32 {
     })
 }
 
-/// `FISTP` with truncation to a 64-bit integer, the low word kept (a value
-/// out of range or not a number gives `0x8000000000000000`).
-fn truncate_low_word(value: f64) -> u32 {
-    crate::pathing::low_word(engine_core::x87::fistp_chop64(value))
-}
-
 // Typed from 007193b0
 /// `SystemColor::GetColor`, the overload that fills a color.
 pub fn system_color_get_color(e: &mut Engine, this: Ptr<SystemColor>, color: Ptr) {
@@ -1052,7 +1047,7 @@ pub fn system_color_set_color(e: &mut Engine, this: Ptr<SystemColor>, color: Ptr
             )
         )
         .into_ret());
-        channels[channel as usize] = truncate_low_word(rounded);
+        channels[channel as usize] = fistp_i64_low(rounded);
     }
     let packed = typed_call!(
         crate::interface::FAMILY,

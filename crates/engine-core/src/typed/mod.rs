@@ -41,8 +41,8 @@ use std::sync::{Mutex, OnceLock};
 #[cfg(any(test, feature = "test-support"))]
 pub mod diff;
 pub mod leaf;
-pub mod shared;
 pub mod moved;
+pub mod shared;
 
 /// One per-engine flag word: a bit for each family ([`FamilyId`]).
 pub(crate) type FamilyBits = u64;

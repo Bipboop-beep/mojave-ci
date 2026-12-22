@@ -1690,7 +1690,8 @@ fn quiet_f32(value: f32) -> f32 {
     )
 }
 
-fn fistp_i64_low(value: f64) -> u32 {
+/// `FISTP` truncating to 64 bits, the low word kept (`0` when the value does not fit).
+pub(crate) fn fistp_i64_low(value: f64) -> u32 {
     crate::pathing::low_word(engine_core::x87::fistp_chop64(value))
 }
 

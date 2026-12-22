@@ -8908,7 +8908,8 @@ fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     }
     e.mem.set_u8(menu + BYTE_E86, 0);
     let package = ebp - 0x31c;
-    e.call(0x0074_fdc0, &engine_core::args![this, package]).u32();
+    e.call(0x0074_fdc0, &engine_core::args![this, package])
+        .u32();
     if e.call(0x0074_0f10, &engine_core::args![this, CAF_TRACK_SETUP])
         .bool()
     {

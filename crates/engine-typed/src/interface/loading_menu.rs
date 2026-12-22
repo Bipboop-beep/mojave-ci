@@ -1,5 +1,6 @@
 use crate::crt::low_half;
 use crate::interface::character_menus::node_item;
+use crate::interface::hud_main_menu::fistp_i64_low;
 use crate::interface::menu_lists::node_next as next_node;
 use crate::native::to_float;
 use engine_core::prelude::*;
@@ -2262,7 +2263,7 @@ pub fn fn_0078abd0(e: &mut Engine, this: Ptr<LoadingMenu>) {
     };
     let time = now(e);
     let milliseconds =
-        truncate_to_i64_low((x87_step(interval as f64) * e.global::<f64>(MS_PER_SECOND)).value());
+        fistp_i64_low((x87_step(interval as f64) * e.global::<f64>(MS_PER_SECOND)).value());
     e.set(
         this,
         LoadingMenu::uiNextBackgroundSwap,
@@ -2446,14 +2447,6 @@ pub fn fn_0078b3f0(e: &mut Engine, this: Ptr<LoadingMenu>, item: u32, show: u8) 
 }
 
 // ----- second half: helpers -----
-
-/// `FISTP` with the truncating rounding mode the compiler sets (control word
-/// `| 0xc00`) into 64 bits, returning the low word the code
-/// keeps: `0` (the low word of the indefinite `0x8000000000000000`) when the
-/// value does not fit.
-fn truncate_to_i64_low(value: f64) -> u32 {
-    crate::pathing::low_word(engine_core::x87::fistp_chop64(value))
-}
 
 /// Walks the `NiTPointerList` at `list` the way the game's loops do: the
 /// head from `NiPointer` getter `00559450`, then the step `0057cbe0`, which
@@ -3010,7 +3003,7 @@ pub fn fn_0078c210(e: &mut Engine, this: Ptr<LoadingMenu>, data: u32) {
                 set_tile_value(e, item, 0xfb0, size[1], 1);
             } else if item == tile(e, this, SLOT_SCALED) {
                 let first = tile_value(e, item, 0x1005);
-                let first_number = truncate_to_i64_low(first as f64);
+                let first_number = fistp_i64_low(first as f64);
                 let first_width = e.with_stack(0x104, |e, buffer| {
                     e.call(SNPRINTF, &args![buffer, 0x104u32, INT_FORMAT, first_number]);
                     let wrap = tile_value(e, item, 0xfba);
@@ -3019,7 +3012,7 @@ pub fn fn_0078c210(e: &mut Engine, this: Ptr<LoadingMenu>, data: u32) {
                 });
                 set_tile_value(e, item, 0xfa1, first_width, 1);
                 let second = tile_value(e, item, 0x1006);
-                let second_number = truncate_to_i64_low(second as f64);
+                let second_number = fistp_i64_low(second as f64);
                 let second_width = e.with_stack(0x104, |e, buffer| {
                     e.call(
                         SNPRINTF,
@@ -3169,7 +3162,7 @@ pub fn fn_0078cc50(e: &mut Engine, this: Ptr<LoadingMenu>) {
             );
             let ticks = now(e);
             let duration: f32 = e.global(FADE_DURATION);
-            let end = truncate_to_i64_low((x87_step(ticks as f64) + duration as f64).value());
+            let end = fistp_i64_low((x87_step(ticks as f64) + duration as f64).value());
             e.set(this, LoadingMenu::uiFadeInComplete, end);
         } else {
             let ticks = now(e);
