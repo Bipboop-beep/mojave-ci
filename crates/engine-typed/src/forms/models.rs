@@ -154,7 +154,7 @@ pub fn decode_textures(e: &mut Engine, list: Ptr, buffer: u32, count: u32, form:
 pub fn load_textures(e: &mut Engine, list: Ptr, file: u32, form: u32, name: u32) {
     let file = Ptr::new(file);
     let bytes = size_of_chunk(e, file);
-    if bytes == 0 || !bytes.is_multiple_of(0x18) {
+    if bytes == 0 || bytes % 0x18 != 0 {
         return;
     }
     let buffer = e.mem.alloc(bytes);
