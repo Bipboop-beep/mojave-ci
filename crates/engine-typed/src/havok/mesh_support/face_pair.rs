@@ -28,25 +28,30 @@ pub fn closest_pair(e: &mut Engine, a: u32, b: u32, out: u32, first: u32, second
             let cos = f64::from(dot);
             let u = stored((x87_step(x) - x87_step(cos) * y).value());
             let v = stored((x87_step(y) - x87_step(cos) * x).value());
-            let (w, score) = match (u > eps, v > eps) {
-                (true, true) => {
-                    let flip = v > u;
-                    let ratio = f64::from(if flip { u / v } else { v / u });
-                    let den = 1. + ratio;
-                    let big = stored(1. / den);
-                    let small = stored((x87_step(ratio) * f64::from(big)).value());
-                    let w = if flip { [small, big] } else { [big, small] };
-                    let norm = 1. + 2. * ratio * cos + ratio * ratio;
-                    let separation = if flip {
-                        (x87_step(y) + x87_step(ratio) * x).value()
-                    } else {
-                        (x87_step(x) + x87_step(ratio) * y).value()
-                    };
-                    (w, stored(separation * separation / norm))
-                }
-                (true, false) => ([1., 0.], stored((x87_step(x) * x).value())),
-                (false, true) => ([0., 1.], stored((x87_step(y) * y).value())),
-                _ => ([0.5, 0.5], stored((-x87_step(x) * x).value())),
+            let (w, score) = if u > eps && v > eps {
+                // The larger of the two starts; a tie or a NaN takes the second.
+                let second = !(v < u);
+                let (near, ratio) = if second { (y, u / v) } else { (x, v / u) };
+                let ratio = f64::from(ratio);
+                let den = (x87_step(cos) * ratio + 1.).value();
+                let big = stored((x87_step(1.) / den).value());
+                let small = stored((x87_step(ratio) * f64::from(big)).value());
+                let along = f64::from(stored((x87_step(near) / den).value()));
+                let across = f64::from(stored((x87_step(along) * ratio).value()));
+                let (w, kept, other) = if second {
+                    ([small, big], along, across)
+                } else {
+                    ([big, small], across, along)
+                };
+                let sum = f64::from(stored((x87_step(cos) * kept + other).value()));
+                let rest = (x87_step(1.) - x87_step(cos) * cos) * kept * kept;
+                (w, stored((rest + x87_step(sum) * sum).value()))
+            } else if u > eps && y > 0. {
+                ([1., 0.], stored((x87_step(x) * x).value()))
+            } else if !(u > eps) && x > f64::from(eps) {
+                ([0., 1.], stored((x87_step(y) * y).value()))
+            } else {
+                ([0.5, 0.5], stored((-x87_step(cos) * cos).value()))
             };
             if score < best {
                 best = score;

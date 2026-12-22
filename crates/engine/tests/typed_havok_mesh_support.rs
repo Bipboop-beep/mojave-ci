@@ -11,7 +11,6 @@ mod triangles {
     #[test]
     fn without_triangles_gives_minus_one() {
         Diff::new(entry!(0x00e3_c340, triangles::without_triangles_gives_minus_one(Ptr) -> i32))
-            .goes_by_address(&[0x00ce_b8d0])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -307,7 +306,6 @@ mod triangle_index {
 
                 args![this, case.word(0) as i32].to_vec()
             })
-            .goes_by_address(&[0x00ce_b8d0])
             .run()
             .assert_same();
     }
@@ -344,7 +342,6 @@ mod padding {
         Diff::new(entry!(0x00e3_1800, padding::appends_zero_bytes(i32, Ptr)))
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 3, 5])])
-            .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 let allocator = e.mem.alloc(0x10);
@@ -372,7 +369,6 @@ mod padding {
             0x00e3_1850,
             padding::pads_to_the_alignment(u32, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -410,7 +406,6 @@ mod padding {
             0x00e3_18a0,
             padding::pads_with_the_table_mask(u32, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 4, 5])])
         .setup(|e, case| {
@@ -534,7 +529,6 @@ mod tree_paths {
     #[test]
     fn path_to_a_node_stays_in_the_array() {
         Diff::new(entry!(0x00e3_ed00, tree_paths::path_to_a_node_stays_in_the_array(Ptr, u32, u32) -> u32))
-            .goes_by_address(&[0x00c8_5750, 0x00c9_0940, 0x00e3_ed00])
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
             .setup(|e, case| {
@@ -693,7 +687,6 @@ mod release_arrays {
             0x00e3_a360,
             release_arrays::releases_the_objects_and_the_array(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -745,7 +738,6 @@ mod release_arrays {
             0x00e3_a3d0,
             release_arrays::releases_the_leading_pointers(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -796,7 +788,6 @@ mod release_arrays {
             0x00e3_ad80,
             release_arrays::releases_everything_in_order(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -975,11 +966,9 @@ mod array_cleanup {
             0x00e3_dc50,
             array_cleanup::destroys_the_elements_and_frees_every_array(Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00df_d440, 0x00df_d380])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00cb_0c00])
         .setup(|e, case| {
             let log: Log = Rc::new(RefCell::new(Vec::new()));
             let vtable = e.mem.alloc(0x20);
@@ -1065,21 +1054,45 @@ mod face_pair {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00ec_6040])
+        .control_words(&engine_core::typed::diff::ROUNDING_BY_THREAD)
+        .inputs(&[engine_core::typed::diff::Input::Of(&[
+            0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+        ])])
         .setup(|e, case| {
             let [a, b, c, d, u, _, _, _] = buffers(e);
-            e.mem.set_u32(a + 16, 1);
-            e.mem.set_u32(b + 16, 2);
+            e.mem.set_u32(a + 16, 2);
+            e.mem.set_u32(b + 16, 3);
             e.mem.set_u32(d, a + 0xf70);
             e.mem.set_u32(u, b + 0xfc0);
-            e.mem.set_f32(a + 0xf70, 1.);
-            e.mem.set_f32(b + 0xfc0, 1.);
-            e.mem.set_f32(a + 0xfb0, 2. + case.word(0) as f32);
-            e.mem.set_f32(b + 0x1000, 1.);
+            // The normals' angle and the two distances: every branch, and values that round at 24 bits.
+            let (cos, x, y) = [
+                (1.0f32, 3.0f32, 1.0f32), // the same normal
+                (0.3, 1.1, 0.7),          // both positive, the first larger
+                (0.3, 0.7, 1.1),          // the second larger
+                (-0.41, 0.9, 0.9),        // a tie
+                (0.9, 1.3, 0.2),          // only the first, the second distance positive
+                (0.1, 1.3, -0.2),         // only the first, the second distance negative
+                (0.9, 0.2, 1.3),          // only the second, the first distance positive
+                (0.1, -0.2, 1.3),         // only the second, the first distance negative
+                (0.7, -0.3, -0.6),        // neither
+                (-0.75, 1.1, 0.7),        // turned too far away: skipped
+                (0.3, f32::NAN, 0.7),
+                (0.3, 1.1, f32::NAN),
+            ][case.word(0) as usize];
+            let sin = (1.0 - cos * cos).max(0.0).sqrt();
+            for (face, normal, distance) in [
+                (a + 0xf70, [1.0, 0.0, 0.0], x),
+                (a + 0xfc0, [0.6, 0.0, 0.8], x + 0.37),
+                (b + 0xfc0, [cos, sin, 0.0], y),
+                (b + 0x1010, [0.28, 0.96, 0.0], y * 1.7),
+            ] {
+                for (lane, value) in (0u32..).zip(normal) {
+                    e.mem.set_f32(face + 4 * lane, value);
+                }
+                e.mem.set_f32(face + 0x40, distance);
+            }
             args![a, b, c, d, u].to_vec()
         })
-        .goes_by_address(&[0x00ed_2808, 0x00ed_2795])
         .run()
         .assert_same();
     }
@@ -1204,7 +1217,6 @@ mod vertex_slots {
                 args![s.this, 1i32, 3u32 - case.word(0), array].to_vec()
             }
         })
-        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .run()
         .assert_same();
     }
@@ -1226,7 +1238,6 @@ mod vertex_slots {
             s.e.mem.set_u32(s.storage[1] + 0x40 + 12 + 0xa0, second);
             args![s.this, 1i32, 3u32, 6.0f32 + case.word(0) as f32, 1.0f32].to_vec()
         })
-        .goes_by_address(&[0x00e3_a520, 0x00c8_5750])
         .run()
         .assert_same();
     }
@@ -1399,7 +1410,6 @@ mod flagged_entries {
             0x00e3_1900,
             flagged_entries::does_nothing_without_a_flag_or_entries(Ptr)
         ))
-        .goes_by_address(&[0x00e3_1740, 0x00e3_1780])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -1650,7 +1660,6 @@ mod chunk_keys {
             0x00e3_d250,
             chunk_keys::chunk_box_without_a_second_tag_only_builds_the_box(Ptr, u32, u32)
         ))
-        .goes_by_address(&[0x00e3_cd20])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1681,7 +1690,6 @@ mod contact_frame {
             0x00e2_b070,
             contact_frame::build_contact_frame(Ptr, Ptr, u32, Ptr)
         ))
-        .goes_by_address(&[0x00d1_bb50])
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .allow_nan_payloads()
         .max_calls(2000)
@@ -1697,7 +1705,6 @@ mod contact_frame {
             0x00e2_b510,
             contact_frame::build_alternate_frame(Ptr, Ptr, u32, Ptr)
         ))
-        .goes_by_address(&[0x00d1_bb50])
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .allow_nan_payloads()
         .max_calls(2000)
@@ -1759,7 +1766,6 @@ mod cleared_elements {
             0x00e3_a1e0,
             cleared_elements::appends_cleared_elements(Ptr, i32)
         ))
-        .goes_by_address(&[0x00e3_9e50, 0x00c8_5750, 0x00c9_0940])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -1827,7 +1833,6 @@ mod append_values {
         ))
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00e3_1800])
         .setup(|e, case| {
             e.register_double(0x00e3_1800, |e, a| {
                 let size = e.mem.u32(a[1] + 4);
@@ -1855,7 +1860,6 @@ mod append_values {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00e3_1800])
         .setup(|e, case| {
             e.register_double(0x00e3_1800, |e, a| {
                 let size = e.mem.u32(a[1] + 4);
@@ -2020,7 +2024,6 @@ mod ray_packets {
             0x00e2_c8a0,
             ray_packets::cast_float(u32, u32, u32, u32, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00e4e3f0])
         .stack_bytes(16)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -2034,7 +2037,6 @@ mod ray_packets {
             e.register_double(0x00e4e3f0, |_, _| Ret::default());
             args![a, b, c, d, u, 0u32, 1u32 - case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00e2_bbd0])
         .run()
         .assert_same();
     }
@@ -2045,7 +2047,6 @@ mod ray_packets {
             0x00e2_cc30,
             ray_packets::cast_packed(u32, u32, u32, u32, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00e4e3f0])
         .local_at(0x00e2_c100, 17, 4)
         .local_at(0x00e2_c100, 15, 4)
         .stack_bytes(16)
@@ -2061,7 +2062,6 @@ mod ray_packets {
             e.register_double(0x00e4e3f0, |_, _| Ret::default());
             args![a, b, c, d, u, 0u32, 1u32 - case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00e2_c100])
         .run()
         .assert_same();
     }
@@ -2349,7 +2349,6 @@ mod shape_bounds {
             0x00e3_d3f0,
             shape_bounds::whole_shape_writes_the_transposed_points_and_the_box(Ptr, u32, u32) -> u32
         ))
-        .goes_by_address(&[0x00d5_9710, 0x00c7_f640])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2452,7 +2451,6 @@ mod heap_sort {
             };
             args![base, count, 0u32].to_vec()
         })
-        .goes_by_address(&[0x00e3_eec0])
         .run()
         .assert_same();
     }
@@ -2611,7 +2609,6 @@ mod transpose_vertex_pairs {
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Flag])
-            .goes_by_address(&[0x00e6_7fd0])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.mem.set_f64(0x010e_b190, -1e-6);
@@ -2734,7 +2731,6 @@ mod grown_bounds {
             0x00e3_c270,
             grown_bounds::builds_the_grown_bounds(Ptr, Ptr, f32, Ptr)
         ))
-        .goes_by_address(&[0x00c7_f640])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2817,7 +2813,6 @@ mod initial_faces {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
-        .goes_by_address(&[0x00e2_cfe0])
         .setup(|e, case| {
             let offset = case.word(0) as f32;
             e.map(0x0100_0000, 0x0030_0000);
@@ -2979,7 +2974,6 @@ mod transforms {
             0x00e4_01d0,
             transforms::identity_rotation_only_translates_the_position(Ptr, i32, u32)
         ))
-        .goes_by_address(&[0x00c6_6320])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2999,7 +2993,6 @@ mod transforms {
     #[test]
     fn copy_constructor_allocates_and_copies_both_arrays() {
         Diff::new(entry!(0x00e4_02e0, transforms::copy_constructor_allocates_and_copies_both_arrays(Ptr, u32) -> u32))
-            .goes_by_address(&[0x00c8_5750, 0x00e2_f500])
             .allow_nan_payloads()
             .max_calls(2000)
 
@@ -3052,7 +3045,6 @@ mod aabb_query {
             0x00e3_d380,
             aabb_query::aabb_call_gets_centre_and_extent(Ptr, u32, f32, u32)
         ))
-        .goes_by_address(&[0x00d2_6230])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
