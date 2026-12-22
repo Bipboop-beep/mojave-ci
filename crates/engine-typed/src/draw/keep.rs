@@ -2681,22 +2681,39 @@ mod tests {
         );
     }
 
-    /// Every accessor notes what it reads while a record is built, but not in the set-up's own locals; no
-    /// accessor takes a build for an open packet (review of #1108).
+    /// No accessor takes a build for an open packet (review of #1108). The count of open packets is the whole
+    /// process's and other tests open packets on their own threads, so the check runs in a process of its own.
+    #[test]
+    fn a_build_is_no_open_packet() {
+        const CHILD: &str = "NV_TEST_BUILD_ALONE";
+        if std::env::var_os(CHILD).is_none() {
+            let out = std::process::Command::new(std::env::current_exe().expect("the test binary"))
+                .args(["draw::keep::tests::a_build_is_no_open_packet", "--exact"])
+                .env(CHILD, "1")
+                .output()
+                .expect("the child");
+            let said = String::from_utf8_lossy(&out.stdout);
+            assert!(
+                out.status.success() && said.contains("1 passed"),
+                "{said}{}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            return;
+        }
+        capture::check_packets_open_for_tests();
+        assert!(!capture::active(), "a packet open before the build");
+        capture::keep_reads_begin(0, 0);
+        assert!(!capture::active(), "a build counted as an open packet");
+        capture::keep_reads_end();
+        assert!(!capture::active(), "a packet open after the build");
+    }
+
+    /// Every accessor notes what it reads while a record is built, but not in the set-up's own locals.
     #[test]
     fn the_accessors_note_their_reads_for_a_build() {
         let mut e = Engine::new();
         let block = e.mem.alloc(0x40);
         capture::keep_reads_begin(block + 0x30, block + 0x40);
-        capture::check_packets_open_for_tests();
-        // A build alone is no open packet: `active()` answers false at some moment while it lasts (other tests'
-        // packets come and go on their own threads; with the build counted as a packet it never would).
-        let alone = (0..100_000).any(|_| {
-            let no = !capture::active();
-            std::thread::yield_now();
-            no
-        });
-        assert!(alone, "a build counted as an open packet");
         let _ = capture::word(&e, block, 0);
         let _ = capture::span(&e, block, 8, 0x10);
         capture::image(&mut e, block, 0x10, 0x18, |_, _| ());
