@@ -1,3 +1,4 @@
+use crate::interface::roulette_menu::release_model;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -53,7 +54,6 @@ const CASINO: u32 = 0x011d_a9ac;
 const MACHINE_MODEL: u32 = 0x011d_a9fc;
 const CAMERA: u32 = 0x011d_a9d0;
 const PLAYER: u32 = 0x011d_ea3c;
-const MODEL_LOADER: u32 = 0x011c_3b3c;
 /// The menu's vtable (`010764dc`).
 const SLOT_MENU_VTABLE: u32 = 0x0107_64dc;
 const NI_POINTER_DESTROY: u32 = 0x0045_cec0;
@@ -79,16 +79,6 @@ fn casino_model_path(e: &mut Engine, index: u32) -> u32 {
     .into_ret()
     .u32();
     e.vcall(model, 0x14, &args![]).u32()
-}
-
-/// `0045a5e0(path)` on the loader at `011c3b3c`.
-fn release_model(e: &mut Engine, path: u32) {
-    let loader = e.global::<u32>(MODEL_LOADER);
-    typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0045_a5e0,
-        crate::cell_refs::tes_p2::fn_0045a5e0(e, crate::word_as(loader), crate::word_as(path))
-    );
 }
 
 // Typed from 007c0870

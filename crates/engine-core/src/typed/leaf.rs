@@ -16,8 +16,8 @@ use crate::abi::{AbiFn, OneWord};
 use crate::ptr::Ptr;
 use crate::units::crt::{set_x87_control_word, x87_control_word};
 use crate::x87::{
-    x87_add, x87_fld_constant, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32,
-    x87_sub, X87Constant, X87Ext,
+    x87_add, x87_fld_constant, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
+    X87Constant, X87Ext,
 };
 use crate::Engine;
 

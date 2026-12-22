@@ -781,8 +781,6 @@ const COMPARE_POINTERS: u32 = 0x009a_3830;
 /// `0044a670` (length), `00406f60` (format into a `BSString`).
 const FORMAT: u32 = 0x0040_6d00;
 const FORMAT_STRING_OBJECT: u32 = 0x0040_6f60;
-/// `00464f30` (`cdecl`, two words): the error item's data.
-const ERROR_ITEM: u32 = 0x0046_4f30;
 
 /// `"Recipe menu called with NULL vendor!  Oh, noes!"`, the menu file, the creation
 /// failure message, `"CM_list_template"`, `"HelpCrafting"`, the missing category text,
@@ -2270,7 +2268,7 @@ fn show_recipe(e: &mut Engine, this: Ptr, crafter: u32, selected: &mut u32) {
                     }
                 }
             } else {
-                let error_text = e.call(ERROR_ITEM, &args![ERROR_WITH_CAST_TEXT, 0u32]).u32();
+                let error_text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, ERROR_WITH_CAST_TEXT); words ERROR_WITH_CAST_TEXT; unused 0u32);
                 let item = node_item(e, node);
                 typed_call!(
                     crate::interface::FAMILY,
