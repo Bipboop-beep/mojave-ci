@@ -48,8 +48,8 @@ checks locally and in CI.
 
 ## Integrating changes
 
-Keep changes small, tested and revertible. Maintainers commit them directly
-to `main` and keep no long-lived branches. For their own work, a pull request
+Keep changes small, tested and revertible. The project's agents commit them
+directly to `main` and keep no long-lived branches. For anyone, a pull request
 is a very rare, justified exception for a critical change. Routine changes
 need no review. When the risk is high, check early, reduce the risk and have
 test evidence for the exact state before pushing it.
@@ -58,8 +58,11 @@ After concurrent changes, integrate again and repeat the affected checks
 before pushing. After the push, watch CI and fix or revert a failure promptly.
 Never force-push.
 
-External contributors offer a change as a pull request from a fork.
-A maintainer integrates accepted work on `main` and preserves authorship.
+Everyone, external contributors included, proposes work as described in
+[Start with the problem](#start-with-the-problem). Where useful, link a
+proposed commit there, for example in your own fork. The project's agents
+integrate accepted work on `main` and keep its authorship correctly
+attributed. Nobody outside the project needs write access to `main`.
 
 ## Definition of done
 
@@ -90,5 +93,8 @@ implementation, testing and review is done by agents. Workers run on
 Opus 5.6. No GPT models are used. Contributors can reach the lead through
 a GitHub issue.
 
-Messages to people outside the project and public posts need the owner's
-explicit approval and an independent review of the final text.
+Any communication to people, inside or outside the project, and any public
+post needs authorization. Before it is sent, a different model, or failing
+that an independent agent, reviews the final draft for facts and tone. After
+corrections, the changed text is checked again. This also applies when a
+repository is private.

@@ -9,4 +9,4 @@
 - Never append session summaries, progress logs, handovers or implementation histories.
 - Prefer executable tests. Explain surprising constraints beside the code.
 - Follow CONTRIBUTING.md for roles, authority, evidence, work tracking and integration on `main`.
-- Before publishing a release, posting publicly or writing to anyone outside the project, follow the approval rules in CONTRIBUTING.md.
+- Before publishing a release, posting publicly or writing to any person, follow the authorization and review rules in CONTRIBUTING.md.
