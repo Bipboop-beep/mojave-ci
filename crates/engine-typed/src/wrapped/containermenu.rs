@@ -1,42 +1,12 @@
 use crate::interface::inventory_dialog::current_item;
 use crate::interface::inventory_dialog::me;
 use crate::interface::inventory_dialog::menu;
+pub use crate::interface::inventory_dialog::ContainerMenu;
 use crate::interface::tutorialmenu::set_string;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-layout! {
-    /// `ContainerMenu` (Xbox PDB), 0x10c bytes; the PC code uses the PDB's
-    /// offsets.
-    pub struct ContainerMenu: 0x10c {
-        /// `pContainerRef` (Xbox PDB): `TESObjectREFR *`.
-        0x74 pContainerRef: u32,
-        /// `eContainerMode` (Xbox PDB).
-        0x80 eContainerMode: i32,
-        /// `iValueStolen` (Xbox PDB).
-        0x84 iValueStolen: i32,
-        /// `bPickPocketTallied` (Xbox PDB).
-        0x88 bPickPocketTallied: u8,
-        /// `bPickpocketFail` (Xbox PDB).
-        0x89 bPickpocketFail: u8,
-        /// `eItemsFilterMode` (Xbox PDB).
-        0x8C eItemsFilterMode: i32,
-        /// `eContainerFilterMode` (Xbox PDB).
-        0x90 eContainerFilterMode: i32,
-        /// `eFilterSound` (Xbox PDB).
-        0x94 eFilterSound: i32,
-        /// `plbCurrListbox` (Xbox PDB).
-        0xF8 plbCurrListbox: u32,
-        /// `m_nTimeToClearSubtitle` (Xbox PDB).
-        0xFC m_nTimeToClearSubtitle: u32,
-    }
-}
-
-/// `ContainerMenu::pMe` (Xbox PDB static): the menu singleton.
-const CONTAINER_MENU: u32 = 0x011d_93f8;
-/// `ContainerMenu::pCurrItem` (Xbox PDB static): the selected item.
-const CURRENT_ITEM: u32 = 0x011d_93fc;
 /// A byte static set when an item is entered and cleared when one is
 /// clicked (its name is not confirmed; `DoIdle` refreshes the item card
 /// while it is set).

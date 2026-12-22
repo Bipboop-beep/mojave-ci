@@ -80,11 +80,11 @@ layout! {
 pub type Ctl = BhkCharacterController;
 
 /// Four floats at `a`, bit for bit.
-pub(super) fn load4(e: &Engine, a: u32) -> [f32; 4] {
+pub(crate) fn load4(e: &Engine, a: u32) -> [f32; 4] {
     [0, 4, 8, 12].map(|o| e.mem.f32(a.wrapping_add(o)))
 }
 
-pub(super) fn store4(e: &mut Engine, a: u32, v: [f32; 4]) {
+pub(crate) fn store4(e: &mut Engine, a: u32, v: [f32; 4]) {
     for (lane, value) in v.into_iter().enumerate() {
         e.mem
             .set_f32(a.wrapping_add(4 * crate::crt::small(lane)), value);
@@ -92,7 +92,7 @@ pub(super) fn store4(e: &mut Engine, a: u32, v: [f32; 4]) {
 }
 
 /// `n` words from `src` to `dst` (`MOVAPS`/`MOV` copies).
-pub(super) fn copy_words(e: &mut Engine, dst: u32, src: u32, n: u32) {
+pub(crate) fn copy_words(e: &mut Engine, dst: u32, src: u32, n: u32) {
     for i in 0..n {
         let w = e.mem.u32(src.wrapping_add(4 * i));
         e.mem.set_u32(dst.wrapping_add(4 * i), w);

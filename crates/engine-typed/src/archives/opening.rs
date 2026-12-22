@@ -108,7 +108,7 @@ const FOUND: u32 = 0;
 const OPENED: u32 = 0x104;
 const TEMPORARY: u32 = 0x208;
 
-pub(super) fn allocate(e: &mut Engine, size: u32) -> u32 {
+pub(crate) fn allocate(e: &mut Engine, size: u32) -> u32 {
     e.call(MEMORY_MANAGER_ALLOCATE, &args![MEMORY_MANAGER, size])
         .u32()
 }

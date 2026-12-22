@@ -1,7 +1,7 @@
 use crate::ai::combat_decisions::action_vcall;
 use crate::ai::combat_decisions::movement_vcall;
+pub use crate::ai::combat_decisions::CombatController;
 use engine_core::prelude::*;
-use engine_core::types::{BSSimpleArray, NiPoint3};
 
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -14,101 +14,6 @@ layout! {
         0x00 fStartTime: f32,
         /// The delay.
         0x04 fDelay: f32,
-    }
-}
-
-layout! {
-    /// `CombatController` (Xbox PDB), 0x188 bytes on PC. Field names from the
-    /// Xbox PDB, offsets 0x10 lower than the PDB's (see the module notes).
-    pub struct CombatController: 0x188 {
-        /// `pCombatGroup` (Xbox PDB): `CombatGroup*`.
-        0x80 pCombatGroup: Ptr,
-        /// `pActionProcedure` (Xbox PDB): `CombatProcedure*`.
-        0x84 pActionProcedure: Ptr,
-        /// `pMovementProcedure` (Xbox PDB): `CombatProcedure*`.
-        0x88 pMovementProcedure: Ptr,
-        /// `BackgroundProcedures` (Xbox PDB):
-        /// `BSSimpleArray<CombatProcedure *, 1024>`.
-        0x8c BackgroundProcedures: Inline<BSSimpleArray>,
-        /// `pCombatState` (Xbox PDB): `CombatState*`.
-        0x9c pCombatState: Ptr,
-        /// `pCombatPlan` (Xbox PDB): `CombatPlan*`.
-        0xa0 pCombatPlan: Ptr,
-        /// `pCombatPlannerData` (Xbox PDB): `CombatPlannerData*`.
-        0xa4 pCombatPlannerData: Ptr,
-        /// `pCurrentAction` (Xbox PDB): `CombatAction*`.
-        0xa8 pCurrentAction: Ptr,
-        /// `pCurrentGoal` (Xbox PDB): `CombatGoal*`.
-        0xac pCurrentGoal: Ptr,
-        /// `iCurrentActionValue` (Xbox PDB).
-        0xb0 iCurrentActionValue: i32,
-        /// `PlanTimer` (Xbox PDB): a `CombatTimer`.
-        0xb4 PlanTimer: Inline<CombatTimer>,
-        /// `pAttacker` (Xbox PDB): `Actor*`.
-        0xbc pAttacker: Ptr,
-        /// `pTarget` (Xbox PDB): `Actor*`.
-        0xc0 pTarget: Ptr,
-        /// `bForceCombat` (Xbox PDB).
-        0xc4 bForceCombat: bool,
-        /// `bUpdatedDetection` (Xbox PDB).
-        0xc5 bUpdatedDetection: bool,
-        /// `cUseIronSights` (Xbox PDB): a signed byte, -1 after construction.
-        0xc6 cUseIronSights: i8,
-        /// `bForceSneak` (Xbox PDB).
-        0xc7 bForceSneak: bool,
-        /// `iMoveMode` (Xbox PDB).
-        0xc8 iMoveMode: u32,
-        /// `fAttackerHeight` (Xbox PDB).
-        0xcc fAttackerHeight: f32,
-        /// `fAttackerSneakHeight` (Xbox PDB).
-        0xd0 fAttackerSneakHeight: f32,
-        /// `bAttackerCanSneak` (Xbox PDB): the byte `008eea60` returns.
-        0xd4 bAttackerCanSneak: u8,
-        /// `bAttackerCanMove` (Xbox PDB).
-        0xd5 bAttackerCanMove: bool,
-        /// `fWalkSpeedMult` (Xbox PDB).
-        0xd8 fWalkSpeedMult: f32,
-        /// `fRunSpeedMult` (Xbox PDB).
-        0xdc fRunSpeedMult: f32,
-        /// `fCombatPosition` (Xbox PDB).
-        0xe0 fCombatPosition: f32,
-        /// `bFirstUpdate` (Xbox PDB): set once the attacker information
-        /// has been initialised (`0097d990`).
-        0xe4 bFirstUpdate: bool,
-        /// `spDebugGeometry` (Xbox PDB): `NiPointer<NiNode>`.
-        0xe8 spDebugGeometry: Ptr,
-        /// `spCellDebugGeometry` (Xbox PDB): `NiPointer<NiNode>`.
-        0xec spCellDebugGeometry: Ptr,
-        /// `pCurrentWeapon` (Xbox PDB): `TESObjectWEAP*`.
-        0xf0 pCurrentWeapon: Ptr,
-        /// `pCurrentCombatStyle` (Xbox PDB): `TESCombatStyle*`.
-        0xf4 pCurrentCombatStyle: Ptr,
-        /// `bDestructing` (Xbox PDB).
-        0xf8 bDestructing: bool,
-        /// `bDeterminedPowerAttackDeltas` (Xbox PDB).
-        0xf9 bDeterminedPowerAttackDeltas: bool,
-        /// `fPowerAttackRanges` (Xbox PDB): five floats.
-        0xfc fPowerAttackRanges: f32,
-        /// `fPowerAttackHitTimes` (Xbox PDB): five floats.
-        0x110 fPowerAttackHitTimes: f32,
-        /// `bHasForwardAttacks` (Xbox PDB).
-        0x124 bHasForwardAttacks: bool,
-        /// `bStopCombat` (Xbox PDB).
-        0x125 bStopCombat: bool,
-        /// `bStoppingCombat` (Xbox PDB).
-        0x126 bStoppingCombat: bool,
-        /// `LookAtTarget` (Xbox PDB): two `NiPoint3`.
-        0x128 LookAtTarget: Inline<NiPoint3>,
-        /// `cLookAtTargetPriority` (Xbox PDB): two bytes.
-        0x140 cLookAtTargetPriority: u8,
-        /// `cIgnoreLookAtTarget` (Xbox PDB).
-        0x142 cIgnoreLookAtTarget: u8,
-        /// `eLowState` (Xbox PDB).
-        0x144 eLowState: u32,
-        /// `fLowMovementDelta` (Xbox PDB).
-        0x148 fLowMovementDelta: f32,
-        /// `FailedCombatProcedures` (Xbox PDB): 0x3c bytes.
-        0x14c FailedCombatProcedures: u32,
     }
 }
 

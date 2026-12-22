@@ -138,9 +138,6 @@ layout! {
     }
 }
 
-/// The player character pointer global.
-const PLAYER_POINTER: u32 = 0x011d_ea3c;
-
 // Typed from 008bca90
 /// `Actor::SetPlayerTeammate`: stores the flag and tells the player about a follower who joins or leaves.
 pub fn actor_set_player_teammate(e: &mut Engine, this: Ptr<Actor>, flag: u8) {

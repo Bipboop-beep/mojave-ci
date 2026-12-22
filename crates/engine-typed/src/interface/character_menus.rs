@@ -3411,7 +3411,7 @@ fn with_fixed_string<R>(e: &mut Engine, name: u32, body: impl FnOnce(&mut Engine
     })
 }
 
-pub(super) fn word_at_four(e: &mut Engine, object: u32) -> u32 {
+pub(crate) fn word_at_four(e: &mut Engine, object: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, object))
 }
 

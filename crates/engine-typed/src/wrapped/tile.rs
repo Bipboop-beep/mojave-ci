@@ -2,7 +2,6 @@ use crate::dispatch::tile::deallocate;
 use crate::dispatch::tile_graph::allocate;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, BSStringT, NiTPointerList};
-use engine_core::units::platform::MEMORY_MANAGER;
 use engine_core::x87::x87_quiet;
 
 #[allow(unused_imports)]
@@ -49,10 +48,6 @@ layout! {
     }
 }
 
-/// `MemoryManager::Allocate(size)` and `Deallocate(block)` (methods of the
-/// singleton at [`MEMORY_MANAGER`]).
-const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 /// `Tile::Value::CalculateValue(bool)` (Xbox PDB).
 const VALUE_CALCULATE_VALUE: u32 = 0x00a0_9410;
 

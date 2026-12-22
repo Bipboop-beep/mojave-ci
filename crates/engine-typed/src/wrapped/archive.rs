@@ -58,10 +58,6 @@ layout! {
     }
 }
 
-/// The memory manager (`011f6238`) and its allocate (`00aa3e40`, thiscall:
-/// size) and deallocate (`00aa4060`, thiscall: block).
-const MEMORY_MANAGER: u32 = 0x011f_6238;
-const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 /// A byte `00af4490` sets; `FileFinder` and `00afb190` read it too.
 const SEARCH_PATHS_DISABLED: u32 = 0x011a_cdf9;
 /// A `char[0x104]` path `00af43a0` fills.

@@ -10,71 +10,22 @@ use crate::ai::hitdata::set_flag;
 use crate::ai::hitdata::setting_bits;
 use crate::ai::hitdata::target_actor_value;
 use crate::ai::hitdata::weapon_or_default;
+pub use crate::ai::hitdata::HitData;
 use engine_core::prelude::*;
 
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-layout! {
-    /// `HitData` (Xbox PDB), 0x64 bytes on PC as on the Xbox (the offsets below are the ones the
-    /// PC code uses).
-    pub struct HitData: 0x64 {
-        /// `pAggressor` (Xbox PDB): `Actor *`.
-        0x00 pAggressor: u32,
-        /// `pTarget` (Xbox PDB): `Actor *`.
-        0x04 pTarget: u32,
-        /// `pSourceRef` (Xbox PDB): `TESObjectREFR *` (the explosion, for explosion hits).
-        0x08 pSourceRef: u32,
-        /// `eAttackSkill` (Xbox PDB): `ActorValue::Index`.
-        0x0C eAttackSkill: u32,
-        /// `eDamageLimb` (Xbox PDB): `BGSBodyPart::LIMB_ENUM`.
-        0x10 eDamageLimb: u32,
-        /// `fHealthDamage` (Xbox PDB).
-        0x14 fHealthDamage: u32,
-        /// `fTotalDamage` (Xbox PDB).
-        0x18 fTotalDamage: u32,
-        /// `fFatigueDamage` (Xbox PDB).
-        0x1C fFatigueDamage: u32,
-        /// `fTargetedLimbDamage` (Xbox PDB).
-        0x20 fTargetedLimbDamage: u32,
-        /// `fPercentBlocked` (Xbox PDB).
-        0x24 fPercentBlocked: u32,
-        /// `fArmorDamage` (Xbox PDB).
-        0x28 fArmorDamage: u32,
-        /// `fDamageToWeapon` (Xbox PDB).
-        0x2C fDamageToWeapon: u32,
-        /// `pWeapon` (Xbox PDB): `TESObjectWEAP *`.
-        0x30 pWeapon: u32,
-        /// `fWeaponHealth` (Xbox PDB).
-        0x34 fWeaponHealth: u32,
-        /// `pCriticalEffect` (Xbox PDB): `SpellItem *`.
-        0x50 pCriticalEffect: u32,
-        /// `pVATSCommand` (Xbox PDB): `VATS_COMMAND *`.
-        0x54 pVATSCommand: u32,
-        /// `uiFlags` (Xbox PDB).
-        0x58 uiFlags: u32,
-        /// `fBonusMult` (Xbox PDB).
-        0x5C fBonusMult: u32,
-        /// `iRefCount` (Xbox PDB).
-        0x60 iRefCount: u32,
-    }
-}
 /// `BGSEntryPoint::HandleEntryPoint` (`005e58f0`, `cdecl`, five words here).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-/// The default weapon (the unarmed weapon form) at `011ca278`.
-const DEFAULT_WEAPON: u32 = 0x011c_a278;
 /// The player character.
 const PLAYER: u32 = 0x011d_ea3c;
-/// `0.0` (`double`).
-const ZERO: u32 = 0x0101_2060;
 /// `1.0` (`double`).
 const ONE: u32 = 0x0101_2070;
 /// `100.0` (`double`).
 const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
 /// `100.0` (`float`).
 const HUNDRED_FLOAT: u32 = 0x0101_6410;
-/// `0.05` (`double`, the `float` 0.05 widened).
-const FIVE_HUNDREDTHS: u32 = 0x0103_c7c8;
 
 /// The weapon's current ammunition's effect list for the aggressor
 /// (`TESObjectWEAP::GetCurrentAmmo(weapon, aggressor)`, `00525980`, then `00923000` on it), or

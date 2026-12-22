@@ -1,82 +1,15 @@
-use super::inventorychanges::{list_item, list_next};
+use crate::ai::actor_update::list_next;
+use crate::forms::tesform::list_item;
 use crate::interface::loading_menu::flag;
 use crate::interface::loading_menu::overlay_active;
+pub use crate::interface::loading_menu::LoadingMenu;
 use engine_core::prelude::*;
-use engine_core::types::{BSSimpleList, BSStringT, NiColorA, NiTPointerList};
 
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-layout! {
-    /// `LoadingMenu` (Xbox PDB), 0x5c0 bytes on the Xbox (the PC size was
-    /// not confirmed; the last field used ends at 0x5c0). Offsets checked
-    /// against the PC code.
-    pub struct LoadingMenu: 0x5c0 {
-        /// Vtable (slot `0x00` `~Menu`, `0x04` `AttachTileByID`, `0x34`
-        /// `GetClass`).
-        0x00 vtable: u32,
-        /// `pMenu` (Xbox PDB): `TileMenu*`.
-        0x04 pMenu: Ptr,
-        /// `rLoadScreenTypeTextWindowFaces` (Xbox PDB), a `tagRECT`: `left`.
-        0xC0 faceLeft: i32,
-        /// `top` of the same rectangle.
-        0xC4 faceTop: i32,
-        /// `right` of the same rectangle.
-        0xC8 faceRight: i32,
-        /// `bottom` of the same rectangle.
-        0xCC faceBottom: i32,
-        /// `StatsTilesList` (Xbox PDB): `NiTPointerList<Tile*>`.
-        0xD0 StatsTilesList: Inline<NiTPointerList>,
-        /// `ObjectiveTilesList` (Xbox PDB).
-        0xDC ObjectiveTilesList: Inline<NiTPointerList>,
-        /// `XPProgressTilesList` (Xbox PDB).
-        0xE8 XPProgressTilesList: Inline<NiTPointerList>,
-        /// `TipTilesList` (Xbox PDB).
-        0xF4 TipTilesList: Inline<NiTPointerList>,
-        /// `TipTilesList02` (Xbox PDB).
-        0x100 TipTilesList02: Inline<NiTPointerList>,
-        /// `strBuffer` (Xbox PDB): `BSStringT<char>`.
-        0x1B8 strBuffer: Inline<BSStringT>,
-        /// `SaveBackgroundColor` (Xbox PDB): `NiColorA`.
-        0x1C0 SaveBackgroundColor: Inline<NiColorA>,
-        /// `LoadScreens` (Xbox PDB): `BSSimpleList<TESLoadScreen*>`.
-        0x1D0 LoadScreens: Inline<BSSimpleList>,
-        /// `pNextLoadScreen` (Xbox PDB): the list node after the current one.
-        0x1D8 pNextLoadScreen: Ptr,
-        /// `pCurrentLoadScreen` (Xbox PDB): `TESLoadScreen*`.
-        0x1DC pCurrentLoadScreen: Ptr,
-        /// `uiNextBackgroundSwap` (Xbox PDB): tick count of the next swap.
-        0x1E0 uiNextBackgroundSwap: u32,
-        /// `uiFadeInComplete` (Xbox PDB).
-        0x1E4 uiFadeInComplete: u32,
-        /// `pLocation` (Xbox PDB): `TESForm*` the screen list was built for.
-        0x1E8 pLocation: Ptr,
-        /// `pSlide1TSP` (Xbox PDB): `TileShaderProperty*`.
-        0x1EC pSlide1TSP: Ptr,
-        /// `pSlide2TSP` (Xbox PDB).
-        0x1F0 pSlide2TSP: Ptr,
-        /// `m_nHoldTextureIndex` (Xbox PDB).
-        0x21C m_nHoldTextureIndex: u32,
-        /// `usFlags` (Xbox PDB): bits are tested and set through `00458110`
-        /// and `00458080` (bit number as argument). Bits seen: 0 the list has
-        /// one screen only, 1 slide toggle, 2 audio made multi-threaded,
-        /// 3 re-show, 4 fade state, 5 overlay mode, 6 tips enabled,
-        /// 7 first screen pending, 8 single screen, 9 interior location.
-        0x222 usFlags: u16,
-        /// `m_TileCrossFadeStartTime` (Xbox PDB).
-        0x5B4 m_TileCrossFadeStartTime: u32,
-        /// `m_SlideCount` (Xbox PDB).
-        0x5B8 m_SlideCount: u32,
-        /// `m_DelayedTipMatteUpdate` (Xbox PDB): bits 0 and 1 ask `Update`
-        /// to copy a tip tile's values to its matte tile.
-        0x5BC m_DelayedTipMatteUpdate: u32,
-    }
-}
-
 /// Byte cleared by the destructor and tested by `00788ab0` and `_Create`.
 pub(crate) const MENU_REPLACED: u32 = 0x011d_8907;
-/// Word: object tested with `00678ce0` (byte at `+2`) for overlay mode.
-const OVERLAY_OWNER: u32 = 0x011d_ea0c;
 /// Word: pointer to the object that holds the list of all load screens at
 /// `+0x128`.
 const LOAD_SCREEN_OWNER: u32 = 0x011c_3f2c;

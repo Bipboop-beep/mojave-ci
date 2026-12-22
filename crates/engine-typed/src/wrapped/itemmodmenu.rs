@@ -1,4 +1,4 @@
-use super::inventorychanges::list_item;
+use crate::forms::tesform::list_item;
 use crate::interface::item_mod_menu::mod_item;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
@@ -10,10 +10,6 @@ const MODDING_UNEQUIPPED: u32 = 0x011d_9f40;
 /// Offset of `lbItemModList` (Xbox PDB).
 const MOD_LIST: u32 = 0x60;
 
-/// The item being modified, an `ItemChange *` static (the Xbox PDB's one
-/// `ItemChange *` static of the class is `pBrokenItem`; that this is it is
-/// not confirmed).
-const MOD_ITEM: u32 = 0x011d_9f58;
 /// The player (`PlayerCharacter *` global).
 const PLAYER: u32 = 0x011d_ea3c;
 const ENABLED_ALPHA: u32 = 0x0101_e568;

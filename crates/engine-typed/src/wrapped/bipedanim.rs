@@ -1,45 +1,12 @@
 use crate::cell_refs::biped_anim::object;
 use crate::cell_refs::biped_anim::player_biped;
+pub use crate::cell_refs::biped_anim::{BipedAnim, BipedObject};
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
-layout! {
-    /// `BIPOBJECT` (Xbox PDB), 16 bytes: one biped slot.
-    pub struct BipedObject: 0x10 {
-        /// `pParent` (Xbox PDB): the form (`TESForm*`) filling the slot.
-        0x00 pParent: Ptr,
-        /// `pPart` (Xbox PDB): the model (`TESModel*`) of the part.
-        0x04 pPart: Ptr,
-        /// `pPartClone` (Xbox PDB): the loaded clone (`NiAVObject*`).
-        0x08 pPartClone: Ptr,
-        /// `bSkinned` (Xbox PDB).
-        0x0C bSkinned: bool,
-    }
-}
-
-layout! {
-    /// `BipedAnim` (Xbox PDB), 0x2b4 bytes: the root node at +0, the five
-    /// bones at +4 (8 bytes each, [`bone`]), the 20 slots at +0x2c (16 bytes
-    /// each, [`object`]), the 20 buffered slots at +0x16c ([`buffered`]), the
-    /// weapon offset and the requester.
-    pub struct BipedAnim: 0x2b4 {
-        /// `root` (Xbox PDB): the skeleton's `NiNode*`.
-        0x000 root: Ptr,
-        /// `m_fWeaponOffset` (Xbox PDB).
-        0x2ac m_fWeaponOffset: f32,
-        /// `m_pRequester` (Xbox PDB): the `TESObjectREFR*` (an actor) the
-        /// parts are loaded for.
-        0x2b0 m_pRequester: Ptr,
-    }
-}
-
-pub(crate) const OBJECTS_OFFSET: u32 = 0x2c;
 /// The slot of the weapon.
 pub(crate) const WEAPON_SLOT: u32 = 5;
-
-/// The global holding the player character (`011dea3c`).
-pub(crate) const PLAYER: u32 = 0x011d_ea3c;
 
 /// The form type (`TESForm::cFormType`) `004ab400` and `004ab750` require
 /// (a weapon form) and the one `LoadBipedParts` requires of the requester's

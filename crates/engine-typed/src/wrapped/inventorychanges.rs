@@ -1,24 +1,12 @@
 use crate::ai::actor_update::list_next;
 use crate::forms::actor_inventory::list_head;
+pub use crate::forms::actor_inventory::ItemChange;
 use crate::forms::inventory_changes::with_scope_guard;
 use crate::forms::tesform::list_item;
 use engine_core::prelude::*;
 
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
-
-layout! {
-    /// `ItemChange` (Xbox PDB), 0xC bytes: one stack of an item in an
-    /// inventory.
-    pub struct ItemChange: 0x0C {
-        /// `pExtraObjectList` (Xbox PDB): `BSSimpleList<ExtraDataList *>*`.
-        0x00 pExtraObjectList: Ptr,
-        /// `iNumber` (Xbox PDB).
-        0x04 iNumber: i32,
-        /// `pContainerObj` (Xbox PDB): `TESBoundObject*`.
-        0x08 pContainerObj: Ptr,
-    }
-}
 
 layout! {
     /// `InventoryChanges` (Xbox PDB), 0x14 bytes: the changes of one
@@ -37,9 +25,6 @@ layout! {
     }
 }
 pub(crate) const WEAPON_MOD_OBJECT: u32 = 0x350;
-
-/// The source path string the game's logging passes.
-pub(crate) const SOURCE_FILE_NAME: u32 = 0x0102_0778;
 
 /// The item's form (`pContainerObj`).
 fn container_object(e: &mut Engine, this: Ptr<ItemChange>) -> u32 {

@@ -193,7 +193,7 @@ fn list_first(form: u32) -> u32 {
 }
 
 /// The item (a file) of a list node.
-pub(super) fn list_item(e: &mut Engine, node: u32) -> u32 {
+pub(crate) fn list_item(e: &mut Engine, node: u32) -> u32 {
     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     e.mem.u32(slot)
 }

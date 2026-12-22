@@ -1,5 +1,5 @@
-use super::bsfacegenmanager::pointer_get;
 use crate::ai::playercharacter_p4::array_count;
+use crate::animation::queued::pointer_get;
 use engine_core::prelude::*;
 use engine_core::types::NiPoint3;
 
