@@ -1274,9 +1274,8 @@ impl Common for Diff {
         if let Some((_, more)) = PLAIN.iter().find(|(f, _)| *f == function) {
             callees.extend_from_slice(more);
         }
-        let self_ = if function == 0x0069_6a50 { self } else { self };
         callees.retain(|c| *c != function);
-        let mut d = self_.translation_calls_plainly(&callees);
+        let mut d = self.translation_calls_plainly(&callees);
         if MAIN_WORD_DIFFERS.contains(&function) {
             d = d.control_words(&[0x027f]);
         }
