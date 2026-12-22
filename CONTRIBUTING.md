@@ -17,18 +17,21 @@ GitHub Releases. Avoid parallel roadmaps and session logs.
 
 ## Build and checks
 
-Git is enough for the current documentation tree. There is no Rust workspace
-to build yet. Check the changes you intend to submit.
+Git and Python 3 are enough for the current documentation tree. There is no
+Rust workspace to build yet. Check the changes you intend to submit.
 
 ```sh
-git diff --check
-git diff --cached --check
-git diff-tree --root --check -r HEAD
+scripts/check
 ```
 
-Open changed links and check headings and tables. When the Rust workspace
-lands, add the tested toolchain and exact build commands here in the same
-change. Use locked dependencies and run the same checks locally and in CI.
+It finds whitespace errors in uncommitted changes and in commits that are not
+on `origin/main` yet, and broken relative links and heading anchors in tracked
+Markdown files. CI runs the same script on pushes to `main` and on pull
+requests. Open changed external links and check headings and tables yourself.
+
+When the Rust workspace lands, add the tested toolchain and exact build
+commands here in the same change. Use locked dependencies and run the same
+checks locally and in CI.
 
 ## Engineering rules
 

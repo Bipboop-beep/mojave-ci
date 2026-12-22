@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Check whitespace and relative documentation links.
+
+Usage: scripts/check [BASE]
+
+Looks for whitespace errors in uncommitted changes and in every commit in
+BASE..HEAD (BASE defaults to origin/main). When BASE is unknown or the range
+is empty, checks HEAD alone. Then checks that each relative link in the
+tracked Markdown files leads to a tracked file and, with a #anchor, to one of
+its headings. Headings are the "#" style that this repository uses.
+"""
+
+import os
+import posixpath
+import re
+import subprocess
+import sys
+from urllib.parse import unquote, urlsplit
+
+FENCE = re.compile(r"^[ \t>]*(`{3,}|~{3,})[^`\n]*\n.*?(?:^[ \t>]*\1[`~]*[ \t]*$|\Z)", re.M | re.S)
+CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)\1(?!`)", re.S)
+HEADING = re.compile(r"^ {0,3}#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$", re.M)
+# [text](target), ![alt](target) and [label]: target
+LINK = re.compile(
+    r"(?:\]\(\s*|^ {0,3}\[[^\]^][^\]]*\]:\s*)(?:<([^>\n]*)>|((?:[^()\s<]|\([^()\s]*\))+))", re.M
+)
+
+
+def git(*args):
+    return subprocess.run(["git", *args], capture_output=True, text=True)
+
+
+def whitespace_errors(base):
+    listed = git("rev-list", "--reverse", f"{base}..HEAD")
+    commits = listed.stdout.split()
+    if listed.returncode:
+        print(f"{base} is not a known commit, checking HEAD alone")
+    print(f"whitespace: uncommitted changes and {len(commits) or 1} commit(s)")
+    checks = [("uncommitted changes", ["diff"]), ("staged changes", ["diff", "--cached"])]
+    # A merge is compared with its first parent, git would otherwise skip it.
+    tree = ["diff-tree", "--root", "-r", "--no-commit-id", "--diff-merges=first-parent"]
+    checks += [(f"commit {c}", [*tree, c]) for c in commits or ["HEAD"]]
+    for name, (command, *args) in checks:
+        result = git(command, "--check", *args)
+        if result.returncode:
+            yield f"{name}: whitespace errors\n{result.stdout}{result.stderr}".rstrip()
+
+
+def read(path):
+    with open(path, encoding="utf-8") as file:
+        return FENCE.sub("", file.read())
+
+
+def anchors(path):
+    """GitHub's rule: lowercase, drop punctuation, hyphens for spaces, number repeats."""
+    found = set()
+    for text in HEADING.findall(read(path)):
+        text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
+        text = re.sub(r"(?<!\w)(_+)(.+?)\1(?!\w)", r"\2", text)
+        slug = anchor = re.sub(r"[^\w\- ]", "", text.lower()).replace(" ", "-")
+        repeat = 0
+        while anchor in found:
+            repeat += 1
+            anchor = f"{slug}-{repeat}"
+        found.add(anchor)
+    return found
+
+
+def link_errors():
+    tracked = {f for f in git("ls-files", "-z").stdout.split("\0") if os.path.isfile(f)}
+    documents = sorted(f for f in tracked if f.endswith(".md"))
+    print(f"links: {len(documents)} Markdown file(s)")
+    for document in documents:
+        for match in LINK.finditer(CODE_SPAN.sub("", read(document))):
+            link = match[1] or match[2] or ""
+            url = urlsplit(link)
+            if url.scheme or url.netloc:
+                continue
+            path, anchor = unquote(url.path), unquote(url.fragment)
+            # A leading slash means the repository root on GitHub.
+            folder = "" if path.startswith("/") else posixpath.dirname(document)
+            target = posixpath.normpath(posixpath.join(folder, path.lstrip("/"))) if path else document
+            if target not in tracked:
+                yield f"{document}: link to {link}: no tracked file {target}"
+            elif anchor and not (target.endswith(".md") and anchor in anchors(target)):
+                yield f"{document}: link to {link}: no heading #{anchor} in {target}"
+
+
+def main():
+    if len(sys.argv) > 2 or sys.argv[1:2] in (["-h"], ["--help"]):
+        sys.exit(__doc__)
+    os.chdir(git("rev-parse", "--show-toplevel").stdout.rstrip("\n"))
+    base = sys.argv[1] if len(sys.argv) == 2 else "origin/main"
+    errors = [*whitespace_errors(base), *link_errors()]
+    print("\n".join(errors) if errors else "ok")
+    sys.exit(bool(errors))
+
+
+main()
