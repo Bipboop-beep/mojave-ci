@@ -5385,9 +5385,8 @@ fn virtual_node_from_location() {
         if case.word(0) == 0 {
             e.mem.set_u32(w.location + 0x10, 0);
         }
-        // `006dd6f0` is `location::resolve_info` already, so it runs for real on both sides: with
-        // the info set and a triangle present it answers true, and the success bit is added to the
-        // flags present after resolution.
+        // `006dd6f0` runs for real on both sides: with the info set and a triangle present it answers
+        // true, and the success bit is added to the flags present after resolution.
         vec![virtual_node_storage(e), w.location]
     })
     .run()
@@ -45768,15 +45767,15 @@ fn loc_nav_mesh_infos() {
 
 #[test]
 fn loc_resolve_info() {
+    use engine_typed::wrapped::pathinglocation::path_location_resolve_nav_mesh_info;
     Diff::new(entry!(
         0x006d_d6f0,
-        location::resolve_info(Ptr<_>, u32) -> bool
+        path_location_resolve_nav_mesh_info(Ptr<_>, u32) -> bool
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     // The bounds' emptiness test `0076b610` is the scene family's: the bounds tests run it.
     .goes_by_address(&[0x0076_b610])
-    .translation_calls_plainly(&[0x006d_cfe0])
     .plain(0x006d_d6f0)
     .by(loc_mesh_branch)
     .family(&EXTRA_DATA)
