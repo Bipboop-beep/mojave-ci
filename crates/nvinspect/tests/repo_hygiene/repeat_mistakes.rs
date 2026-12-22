@@ -1,6 +1,7 @@
 //! Checks for mistakes that kept coming back, each with the past case that proves it.
 //!
-//! There is no exception list: a finding is fixed.
+//! There is no exception list: a finding is fixed. What was already common (copied helpers) fails only
+//! when a change adds more.
 
 use super::*;
 
@@ -241,6 +242,71 @@ fn kept_unrounded(text: &str) -> Vec<(usize, String)> {
     found
 }
 
+/// The helpers of typed code (functions with no address of their own), without comments and spacing,
+/// and where each is.
+fn helpers(files: &[(String, String)]) -> BTreeMap<String, Vec<(String, usize, String)>> {
+    let mut out: BTreeMap<String, Vec<_>> = BTreeMap::new();
+    for (rel, text) in files {
+        let code = code_only(text);
+        let lines: Vec<&str> = code.lines().collect();
+        let raw: Vec<&str> = text.lines().collect();
+        let tests = test_module_lines(&lines);
+        let marked: BTreeSet<usize> = (raw.iter().enumerate())
+            .filter(|(_, l)| l.trim_start().starts_with(typed_marker::PREFIX))
+            .filter_map(|(i, _)| marked_fn_line(&lines, i))
+            .collect();
+        for (i, line) in lines.iter().enumerate() {
+            if !starts_fn(line) || tests[i] || marked.contains(&i) {
+                continue;
+            }
+            let body = lines[i..=block_end(&lines, i)].join(" ");
+            let body = body.split_whitespace().collect::<Vec<_>>().join(" ");
+            let body = &body[body.find("fn ").unwrap_or(0)..];
+            if body.len() < 60 || !body.contains('{') {
+                continue;
+            }
+            let name = body[3..].split(['(', '<']).next().unwrap_or("").to_string();
+            let place = (rel.clone(), i + 1, name);
+            out.entry(body.to_string()).or_default().push(place);
+        }
+    }
+    out
+}
+
+/// FNV-1a, to name a helper's text in the table.
+fn fingerprint(text: &str) -> String {
+    let hash = (text.bytes()).fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    });
+    format!("{hash:016x}")
+}
+
+/// Helpers with more copies than `table` (fingerprint, copies, name) allows.
+fn copied_helpers(table: &str, files: &[(String, String)]) -> Vec<String> {
+    let allowed: BTreeMap<&str, usize> = (table.lines())
+        .filter_map(|l| {
+            let mut cells = l.split('\t');
+            Some((cells.next()?, cells.next()?.parse().ok()?))
+        })
+        .collect();
+    let mut found = Vec::new();
+    for (body, places) in helpers(files) {
+        let allowed = allowed.get(fingerprint(&body).as_str()).copied();
+        if places.len() > allowed.unwrap_or(1) {
+            let (file, line, name) = &places[0];
+            let others: Vec<String> = (places[1..].iter())
+                .map(|(f, l, _)| format!("{f}:{l}"))
+                .collect();
+            found.push(format!(
+                "`{name}` is copied: import the one at {file}:{line} (make it `pub(crate)`) or move it \
+                 to the family's shared module, and delete the new copy among {}",
+                others.join(", ")
+            ));
+        }
+    }
+    found
+}
+
 fn listed(found: &[String]) -> String {
     format!("{} problem(s):\n{}", found.len(), found.join("\n"))
 }
@@ -268,6 +334,38 @@ fn every_x87_step_rounds() {
         })
         .collect();
     assert!(found.is_empty(), "{}", listed(&found));
+}
+
+#[test]
+fn no_helper_is_copied_again() {
+    let root = repo_root();
+    let table = fs::read_to_string(root.join("crates/nvinspect/data/copied_helpers.tsv"))
+        .expect("the table of copied helpers");
+    let files = read(&root, |rel| {
+        rel.starts_with("crates/engine-typed/src/") && rel.ends_with(".rs")
+    });
+    assert!(files.len() > 1000, "only {} typed sources", files.len());
+    let found = copied_helpers(&table, &files);
+    assert!(found.is_empty(), "{}", listed(&found));
+}
+
+/// Prints the table of copied helpers, for a change that removes copies.
+#[test]
+#[ignore = "prints crates/nvinspect/data/copied_helpers.tsv"]
+fn print_copied_helpers() {
+    let files = read(&repo_root(), |rel| {
+        rel.starts_with("crates/engine-typed/src/") && rel.ends_with(".rs")
+    });
+    for (body, places) in helpers(&files) {
+        if places.len() > 1 {
+            println!(
+                "row\t{}\t{}\t{}",
+                fingerprint(&body),
+                places.len(),
+                places[0].2
+            );
+        }
+    }
 }
 
 mod past_mistakes {
@@ -334,5 +432,32 @@ mod past_mistakes {
         ] {
             assert_eq!(rounding(text), [0usize; 0], "{text}");
         }
+    }
+
+    /// `store_float`, asked to be merged in the review of #69 and copied thirty times by then.
+    #[test]
+    fn a_new_copy_of_a_helper_is_found() {
+        let helper = "fn store_float(v: f64) -> u32 {\n    crate::native::to_float(v).to_bits() // bits\n}\n";
+        let file = |name: &str, text: &str| {
+            (
+                format!("crates/engine-typed/src/{name}.rs"),
+                text.to_string(),
+            )
+        };
+        let two = [
+            file("a", helper),
+            file("b", &format!("pub(crate) {helper}")),
+        ];
+        let found = copied_helpers("", &two);
+        assert_eq!(found.len(), 1);
+        assert!(found[0].contains("src/a.rs:1"), "{found:?}");
+        let body = helpers(&two).into_keys().next().expect("the helper");
+        let table = format!("{}\t2\tstore_float\n", fingerprint(&body));
+        assert!(copied_helpers(&table, &two).is_empty());
+        let three = [two[0].clone(), two[1].clone(), file("c", helper)];
+        assert_eq!(copied_helpers(&table, &three).len(), 1);
+        // A native function is no helper.
+        let native = format!("{}00cc5f10\n{helper}", typed_marker::PREFIX);
+        assert!(copied_helpers("", &[file("a", &native), file("b", &native)]).is_empty());
     }
 }

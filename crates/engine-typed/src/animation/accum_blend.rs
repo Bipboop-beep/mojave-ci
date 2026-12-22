@@ -8,6 +8,7 @@
 //! ([`engine_core::x87::x87_load32`]). The rest copies words or calls; the transform algebra
 //! (`NiQuatTransform::HierApply`) is this family's ([`super::transform`]) and is called directly.
 
+use super::accum::accum_item;
 use super::transform::{self, all_unset_at, copy_words, unset_word, ROTATE, SCALE};
 use super::FAMILY;
 use engine_core::ptr::Ptr;
@@ -79,13 +80,6 @@ const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 fn byte(e: &Engine, this: u32, offset: u32) -> u8 {
     e.mem.u8(this.wrapping_add(offset))
-}
-
-/// The accumulation item of base item `index`.
-fn accum_item(e: &Engine, this: u32, index: u32) -> u32 {
-    e.mem
-        .u32(this.wrapping_add(ACCUM_ARRAY))
-        .wrapping_add(index.wrapping_mul(ACCUM_ITEM_SIZE))
 }
 
 /// The base item `index`'s interpolator.

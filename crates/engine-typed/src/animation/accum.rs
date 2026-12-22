@@ -69,7 +69,7 @@ fn byte(e: &Engine, this: u32, offset: u32) -> u8 {
 }
 
 /// The accumulation item of base item `index`.
-fn accum_item(e: &Engine, this: u32, index: u32) -> u32 {
+pub(super) fn accum_item(e: &Engine, this: u32, index: u32) -> u32 {
     e.mem
         .u32(this.wrapping_add(ACCUM_ARRAY))
         .wrapping_add(index.wrapping_mul(ACCUM_ITEM_SIZE))
