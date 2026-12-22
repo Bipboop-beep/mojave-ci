@@ -40,15 +40,10 @@ What those pages don't say yet:
 ## 3. Native code
 
 Nearly all of the 47,770 functions are native; `native-batches -- summary` counts what is left and
-[NATIVE-BATCHES.md](NATIVE-BATCHES.md) names the batches that hold it. The rest is spread over
-nearly every crate, most of it in pathfinding, the misc and forms crates and the scripts. The
-conversion goes on in the fork [phase-1ne/nv-rs](https://github.com/phase-1ne/nv-rs); its open
-pull requests say which functions are taken.
-
-Natives for the pathfinding functions, among them `006d3b40`, `006d4120` and `006d4570`, are
-written and land next; the others are being converted. One clean-up is left as
-well: `x87_step` rounds a float after each x87 step, and a few natives still work a chain of steps
-out in one go, which on the main thread can differ by one unit in the last place.
+[NATIVE-BATCHES.md](NATIVE-BATCHES.md) names the batches that hold it. Every function left is one
+that a fix or a built-in extender may replace (`crates/engine-core/data/overridable.tsv`), so its
+native version has to stay reachable by address. They are being converted in the fork
+[phase-1ne/nv-rs](https://github.com/phase-1ne/nv-rs).
 
 **What the batches taught.** Take every call address from the executable's CALL at that site, and
 check it is a function start. A test world needs the executable's real shapes: a stand-in for a

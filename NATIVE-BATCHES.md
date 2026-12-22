@@ -34,7 +34,7 @@ when a folder ends with fewer than 30; a crate's last few can be fewer than 30).
   the batch and the file: change that batch's files here to where its functions are now, then run
   it again.
 
-At the last refresh: 47,770 translated functions, 47,513 of them native, 257 left, in 628 batches (521 done).
+At the last refresh: 47,770 translated functions, 47,633 of them native, 137 left, in 628 batches (542 done).
 
 | Crate | Translated | Native | Left | Batches | Done |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -42,20 +42,20 @@ At the last refresh: 47,770 translated functions, 47,513 of them native, 257 lef
 | [`engine-core`](#engine-core) | 840 | 838 | 2 | 13 | 12 |
 | [`engine-fallout-ai`](#engine-fallout-ai) | 4,856 | 4,833 | 23 | 67 | 53 |
 | [`engine-fallout-cell`](#engine-fallout-cell) | 4,173 | 4,161 | 12 | 50 | 41 |
-| [`engine-fallout-env`](#engine-fallout-env) | 1,134 | 1,133 | 1 | 17 | 16 |
-| [`engine-fallout-facegen`](#engine-fallout-facegen) | 949 | 945 | 4 | 15 | 12 |
+| [`engine-fallout-env`](#engine-fallout-env) | 1,134 | 1,134 | 0 | 17 | 17 |
+| [`engine-fallout-facegen`](#engine-fallout-facegen) | 949 | 948 | 1 | 15 | 14 |
 | [`engine-fallout-forms`](#engine-fallout-forms) | 4,811 | 4,781 | 30 | 61 | 40 |
 | [`engine-fallout-interface`](#engine-fallout-interface) | 2,718 | 2,699 | 19 | 34 | 24 |
 | [`engine-fallout-magic`](#engine-fallout-magic) | 1,153 | 1,153 | 0 | 17 | 17 |
-| [`engine-fallout-misc`](#engine-fallout-misc) | 1,275 | 1,242 | 33 | 18 | 10 |
-| [`engine-fallout-pathfinding`](#engine-fallout-pathfinding) | 1,792 | 1,731 | 61 | 23 | 16 |
-| [`engine-fallout-script`](#engine-fallout-script) | 1,553 | 1,525 | 28 | 24 | 13 |
+| [`engine-fallout-misc`](#engine-fallout-misc) | 1,275 | 1,270 | 5 | 18 | 15 |
+| [`engine-fallout-pathfinding`](#engine-fallout-pathfinding) | 1,792 | 1,791 | 1 | 23 | 22 |
+| [`engine-fallout-script`](#engine-fallout-script) | 1,553 | 1,549 | 4 | 24 | 20 |
 | [`engine-fallout-unplaced-a`](#engine-fallout-unplaced-a) | 1,070 | 1,070 | 0 | 12 | 12 |
 | [`engine-fallout-unplaced-b`](#engine-fallout-unplaced-b) | 2,269 | 2,259 | 10 | 34 | 28 |
 | [`engine-gamebryo`](#engine-gamebryo) | 5,149 | 5,140 | 9 | 64 | 59 |
-| [`engine-havok`](#engine-havok) | 9,022 | 9,017 | 5 | 116 | 115 |
+| [`engine-havok`](#engine-havok) | 9,022 | 9,021 | 1 | 116 | 115 |
 | [`engine-speedtree`](#engine-speedtree) | 732 | 732 | 0 | 8 | 8 |
-| All | 47,770 | 47,513 | 257 | 628 | 521 |
+| All | 47,770 | 47,633 | 137 | 628 | 542 |
 
 ## Start here
 
@@ -305,7 +305,7 @@ Files are under `crates/engine-fallout-env/src/`.
 | env-012 | `units/fallout_shared_region_system/run_004f15a0.rs`, `run_004f1ed0.rs`, `run_004f2480.rs`, `run_004f32e0.rs`, `run_004f3610.rs`, `run_004f4280.rs`, `run_004f5040.rs`, `run_004f5d90.rs`, `run_004f5e80.rs`, `run_004f6de0.rs`, `run_004f7030.rs`, `tesregion.rs`, `tesregiondata.rs`, `tesregiondatagrass.rs`, `tesregiondataimposter.rs`, `tesregiondatalandscape.rs`, `tesregiondatalist.rs` | done (0 / 92) | 0 |  |
 | env-013 | `units/fallout_shared_region_system/tesregiondatamanager.rs`, `tesregiondatamap.rs`, `tesregiondatasound.rs`, `tesregiondataweather.rs`, `tesregiongrassobject.rs`, `tesregiongrassobjectlist.rs`, `tesregionlist.rs`, `tesregionpoint.rs`, `tesregionpointlist.rs` | done (0 / 65) | 0 |  |
 | env-014 | `units/fallout_shared_sky/sky.rs` | done (0 / 63) | 0 |  |
-| env-015 | `units/fallout_shared_sky/atmosphere.rs`, `clouds.rs`, `moon.rs`, `precipitation.rs`, `run_00633b40.rs`, `run_006366b0.rs`, `run_006368f0.rs`, `run_00639ce0.rs`, `run_0063f790.rs`, `run_0063fb70.rs`, `run_006404b0.rs`, `skyobject.rs`, `skytexturemanager.rs`, `stars.rs`, `sun.rs` | 1 / 98 | 0 |  |
+| env-015 | `units/fallout_shared_sky/atmosphere.rs`, `clouds.rs`, `moon.rs`, `precipitation.rs`, `run_00633b40.rs`, `run_006366b0.rs`, `run_006368f0.rs`, `run_00639ce0.rs`, `run_0063f790.rs`, `run_0063fb70.rs`, `run_006404b0.rs`, `skyobject.rs`, `skytexturemanager.rs`, `stars.rs`, `sun.rs` | done (0 / 98) | 0 |  |
 | env-016 | `units/fallout_shared_speedtree/bstreenode.rs` | done (0 / 42) | 0 |  |
 | env-017 | `units/fallout_shared_speedtree/bstreemanager.rs`, `bstreemodel.rs`, `run_006662a0.rs`, `run_0066b0b0.rs`, `units/unplaced/run_006271b0.rs`, `run_00664440.rs` | done (0 / 64) | 0 |  |
 
@@ -323,11 +323,11 @@ Files are under `crates/engine-fallout-facegen/src/`.
 | facegen-006 | `units/facegen/run_00aba3c0.rs` 00ac1600-00ac3fe0, `run_00ac68e0.rs`, `trifileio.rs` | done (0 / 80) | 0 |  |
 | facegen-007 | `units/facegen/assert.rs`, `binaryfile.rs`, `egmfileio.rs`, `egtfileio_sdk.rs`, `fanctlfile.rs`, `lasterror.rs`, `run_00aaf9a0.rs`, `run_00aafa80.rs`, `run_00aafbe0.rs`, `run_00ab0a80.rs`, `run_00ab0d50.rs`, `run_00ab2e70.rs`, `run_00ab3370.rs`, `run_00ab46f0.rs`, `run_00ab9bc0.rs`, `run_00ab9eb0.rs`, `run_00ac6220.rs` | done (0 / 88) | 0 |  |
 | facegen-008 | `units/fallout_shared_facegen/bsfacegenmanager.rs` 00486b50-00653520 | 1 / 67 | 1 |  |
-| facegen-009 | `units/fallout_shared_facegen/bsfacegenmanager.rs` 00653620-00659ae0 | 2 / 67 | 0 |  |
+| facegen-009 | `units/fallout_shared_facegen/bsfacegenmanager.rs` 00653620-00659ae0 | done (0 / 67) | 0 |  |
 | facegen-010 | `units/fallout_shared_facegen/bsfacegenmodel.rs` | done (0 / 35) | 0 |  |
 | facegen-011 | `units/fallout_shared_facegen/bsfacegenninode.rs` | done (0 / 31) | 0 |  |
 | facegen-012 | `units/fallout_shared_facegen/run_0064dc30.rs` | done (0 / 35) | 0 |  |
-| facegen-013 | `units/fallout_shared_facegen/run_0065f2b0.rs` | 1 / 61 | 0 |  |
+| facegen-013 | `units/fallout_shared_facegen/run_0065f2b0.rs` | done (0 / 61) | 0 |  |
 | facegen-014 | `units/fallout_shared_facegen/bsfacegenimage.rs`, `bsfacegenkeyframe.rs`, `bsfacegenmorph.rs`, `bsfacegenmorphdata.rs`, `run_0064d880.rs`, `run_0064dbd0.rs`, `run_0064fcd0.rs`, `run_00658f30.rs`, `run_00659230.rs`, `run_006592c0.rs`, `run_006599d0.rs`, `run_00659ab0.rs`, `run_00662760.rs`, `run_00662890.rs` | done (0 / 99) | 0 |  |
 | facegen-015 | `units/unplaced/run_00649ba0.rs` | done (0 / 43) | 0 |  |
 
@@ -473,21 +473,21 @@ Files are under `crates/engine-fallout-misc/src/`.
 | misc-001 | `units/fallout_audio/falloutaudiomedia.rs` | done (0 / 34) | 0 |  |
 | misc-002 | `units/fallout_audio/falloutradio.rs` | done (0 / 73) | 0 |  |
 | misc-003 | `units/d3dx9/d3dxmath.rs`, `units/fallout_audio/falloutaudio.rs`, `impactmixer.rs`, `run_0082f140.rs`, `run_0082f760.rs`, `run_00831e00.rs`, `run_00831eb0.rs`, `run_008373f0.rs`, `run_008374e0.rs` | done (0 / 85) | 0 |  |
-| misc-004 | `units/fallout_misc/bgsreconstructformsinallfilesmap.rs` | 5 / 98 | 0 |  |
-| misc-005 | `units/fallout_debug/bssenddebugpage.rs`, `debugtextmanager.rs`, `debugtextscriptprofiler.rs`, `debugtexttexture.rs`, `units/fallout_misc/appmemory.rs`, `appmemory_xenon.rs`, `bgschangeflags.rs`, `bgsloadformbuffer.rs`, `bgsloadgamebuffer.rs`, `bgsloadgamesubbuffer.rs`, `bgsmovieplayer.rs`, `bgssaveformbuffer.rs` | 6 / 93 | 3 |  |
-| misc-006 | `units/fallout_misc/bgssaveloadgame.rs` | 2 / 92 | 1 |  |
-| misc-007 | `units/fallout_misc/bgssavegamebuffer.rs`, `bgssaveloadchangesmap.rs`, `bgssaveloaddefines.rs`, `bgssaveloadfile.rs`, `bgssaveloadformidmap.rs`, `bgssaveloadglobaldata.rs` | 1 / 98 | 0 |  |
+| misc-004 | `units/fallout_misc/bgsreconstructformsinallfilesmap.rs` | done (0 / 98) | 0 |  |
+| misc-005 | `units/fallout_debug/bssenddebugpage.rs`, `debugtextmanager.rs`, `debugtextscriptprofiler.rs`, `debugtexttexture.rs`, `units/fallout_misc/appmemory.rs`, `appmemory_xenon.rs`, `bgschangeflags.rs`, `bgsloadformbuffer.rs`, `bgsloadgamebuffer.rs`, `bgsloadgamesubbuffer.rs`, `bgsmovieplayer.rs`, `bgssaveformbuffer.rs` | 3 / 93 | 3 |  |
+| misc-006 | `units/fallout_misc/bgssaveloadgame.rs` | 1 / 92 | 1 |  |
+| misc-007 | `units/fallout_misc/bgssavegamebuffer.rs`, `bgssaveloadchangesmap.rs`, `bgssaveloaddefines.rs`, `bgssaveloadfile.rs`, `bgssaveloadformidmap.rs`, `bgssaveloadglobaldata.rs` | done (0 / 98) | 0 |  |
 | misc-008 | `units/fallout_misc/bgssaveloadmanager.rs` | done (0 / 58) | 0 |  |
 | misc-009 | `units/fallout_misc/bgssaveloadreferencesmap.rs` | done (0 / 30) | 0 |  |
 | misc-010 | `units/fallout_misc/bgssaveloadstructs.rs` | done (0 / 32) | 0 |  |
-| misc-011 | `units/fallout_misc/garbagecollector.rs` | 10 / 31 | 0 |  |
+| misc-011 | `units/fallout_misc/garbagecollector.rs` | done (0 / 31) | 0 |  |
 | misc-012 | `units/fallout_misc/main.rs` 0086a480-0086c790 | done (0 / 55) | 0 |  |
 | misc-013 | `units/fallout_misc/main.rs` 0086c850-0086ff70 | done (0 / 54) | 0 |  |
 | misc-014 | `units/fallout_misc/main_p2.rs` | done (0 / 74) | 0 |  |
 | misc-015 | `units/fallout_misc/bgssaveloadheader.rs`, `bgssaveloadhistory.rs`, `bgssaveloadinitialdata.rs`, `bgsunloadedformbuffer.rs`, `calendar.rs`, `memorylevelmanager.rs`, `memorymanagerfile.rs`, `run_00840f70.rs`, `run_00841120.rs`, `run_00845230.rs`, `run_008467b0.rs`, `run_00846b60.rs`, `run_00846de0.rs`, `run_00847d00.rs`, `run_00847db0.rs`, `run_0084bb50.rs`, `run_0084e320.rs`, `run_00865980.rs`, `run_008660b0.rs`, `run_008661e0.rs`, `run_00866690.rs`, `run_00867510.rs` | 1 / 99 | 1 |  |
 | misc-016 | `units/fallout_misc/run_00869600.rs` | done (0 / 36) | 0 |  |
-| misc-017 | `units/fallout_misc/taskqueueinterface.rs` | 1 / 70 | 0 |  |
-| misc-018 | `units/fallout_misc/run_00867de0.rs`, `run_008693c0.rs`, `run_00877fc0.rs`, `run_008782b0.rs`, `run_00878860.rs`, `run_008798e0.rs`, `run_0087a6b0.rs`, `run_0087a8b0.rs`, `scenegraph.rs`, `screenshot.rs`, `seendata.rs`, `units/fallout_shared_settings/xgamesetting.rs`, `units/remotelog/socket.rs`, `units/unplaced/run_0070bbe0.rs`, `units/xapilib/closehandle.rs`, `getfilesizeex.rs`, `xcontent.rs` | 7 / 88 | 0 |  |
+| misc-017 | `units/fallout_misc/taskqueueinterface.rs` | done (0 / 70) | 0 |  |
+| misc-018 | `units/fallout_misc/run_00867de0.rs`, `run_008693c0.rs`, `run_00877fc0.rs`, `run_008782b0.rs`, `run_00878860.rs`, `run_008798e0.rs`, `run_0087a6b0.rs`, `run_0087a8b0.rs`, `scenegraph.rs`, `screenshot.rs`, `seendata.rs`, `units/fallout_shared_settings/xgamesetting.rs`, `units/remotelog/socket.rs`, `units/unplaced/run_0070bbe0.rs`, `units/xapilib/closehandle.rs`, `getfilesizeex.rs`, `xcontent.rs` | done (0 / 88) | 0 |  |
 
 ## engine-fallout-pathfinding
 
@@ -506,18 +506,18 @@ Files are under `crates/engine-fallout-pathfinding/src/`.
 | pathfinding-009 | `units/fallout_shared_pathfinding/navmeshrender.rs` | done (0 / 35) | 0 |  |
 | pathfinding-010 | `units/fallout_shared_pathfinding/navmeshsearch.rs` | done (0 / 38) | 0 |  |
 | pathfinding-011 | `units/fallout_shared_pathfinding/pathbuilder.rs` | done (0 / 73) | 0 |  |
-| pathfinding-012 | `units/fallout_shared_pathfinding/pathfind.rs` 0049f210-006d74c0 | 3 / 64 | 0 |  |
+| pathfinding-012 | `units/fallout_shared_pathfinding/pathfind.rs` 0049f210-006d74c0 | done (0 / 64) | 0 |  |
 | pathfinding-013 | `units/fallout_shared_pathfinding/pathfind.rs` 006d7a20-006dc070 | done (0 / 64) | 0 |  |
-| pathfinding-014 | `units/fallout_shared_pathfinding/navmeshbounds.rs`, `navmeshgrid.rs`, `navmeshinfo.rs`, `navmeshinfosearch.rs`, `navmeshmath.rs`, `navmeshobstacletask.rs`, `navmeshportal.rs`, `navmeshsearchclosepoint.rs`, `navmeshsearchflee.rs`, `navmeshsearchhide.rs`, `navmeshsearchlos.rs`, `navmeshsearchmaxcost.rs`, `navmeshsearchmultiplegoals.rs`, `navmeshsearchslpoint.rs`, `pathingdebuggeometry.rs` | 22 / 84 | 0 | #1161, #1142, #1154 |
+| pathfinding-014 | `units/fallout_shared_pathfinding/navmeshbounds.rs`, `navmeshgrid.rs`, `navmeshinfo.rs`, `navmeshinfosearch.rs`, `navmeshmath.rs`, `navmeshobstacletask.rs`, `navmeshportal.rs`, `navmeshsearchclosepoint.rs`, `navmeshsearchflee.rs`, `navmeshsearchhide.rs`, `navmeshsearchlos.rs`, `navmeshsearchmaxcost.rs`, `navmeshsearchmultiplegoals.rs`, `navmeshsearchslpoint.rs`, `pathingdebuggeometry.rs` | done (0 / 84) | 0 | #1161, #1142, #1154 |
 | pathfinding-015 | `units/fallout_shared_pathfinding/pathinglosgridmap.rs` | done (0 / 37) | 0 | #1158 |
 | pathfinding-016 | `units/fallout_shared_pathfinding/pathingrequest.rs` | done (0 / 34) | 0 |  |
-| pathfinding-017 | `units/fallout_shared_pathfinding/pathinglocation.rs`, `pathinglosmap.rs`, `pathingrequestclosepoint.rs`, `pathingrequestcover.rs`, `pathingrequestcoveredmove.rs`, `pathingrequestflee.rs`, `pathingrequesthide.rs`, `pathingrequestoptimallocation.rs` | 26 / 89 | 1 | #1156, #1152 |
+| pathfinding-017 | `units/fallout_shared_pathfinding/pathinglocation.rs`, `pathinglosmap.rs`, `pathingrequestclosepoint.rs`, `pathingrequestcover.rs`, `pathingrequestcoveredmove.rs`, `pathingrequestflee.rs`, `pathingrequesthide.rs`, `pathingrequestoptimallocation.rs` | 1 / 89 | 1 | #1156, #1152 |
 | pathfinding-018 | `units/fallout_shared_pathfinding/pathingsolution.rs` | done (0 / 52) | 0 |  |
-| pathfinding-019 | `units/fallout_shared_pathfinding/pathmanager.rs` | 4 / 40 | 0 | #1229 |
+| pathfinding-019 | `units/fallout_shared_pathfinding/pathmanager.rs` | done (0 / 40) | 0 | #1229 |
 | pathfinding-020 | `units/fallout_shared_pathfinding/pathsmootherpov.rs` | done (0 / 63) | 0 |  |
-| pathfinding-021 | `units/fallout_shared_pathfinding/pathingsearchraycast.rs`, `pathsmoother.rs`, `run_00692290.rs`, `run_006927d0.rs`, `run_0069d0f0.rs`, `run_0069dd50.rs`, `run_0069e090.rs`, `run_006a68b0.rs`, `run_006a8a30.rs`, `run_006ac010.rs`, `run_006ad180.rs`, `run_006b4850.rs`, `run_006b5560.rs`, `run_006b5cd0.rs`, `run_006b9790.rs` | 4 / 96 | 0 |  |
-| pathfinding-022 | `units/fallout_shared_pathfinding/run_006bab00.rs`, `run_006bc870.rs`, `run_006bfd40.rs`, `run_006c00d0.rs`, `run_006c75c0.rs`, `run_006c7850.rs`, `run_006c8a90.rs`, `run_006c8d00.rs`, `run_006cfe30.rs`, `run_006d03a0.rs`, `run_006dbde0.rs`, `run_006dc100.rs`, `run_006dc890.rs`, `run_006dc9f0.rs`, `run_006df200.rs`, `run_006e1280.rs`, `run_006e2210.rs`, `run_006e3c90.rs`, `run_006e3e70.rs` | 1 / 100 | 0 |  |
-| pathfinding-023 | `units/fallout_shared_pathfinding/run_006e6da0.rs`, `run_006e6f90.rs`, `run_006e7620.rs`, `run_006f31f0.rs`, `teleportdoorsearch.rs`, `teleportpath.rs`, `virtualpathingnode.rs`, `units/unplaced/run_006f50b0.rs` | 1 / 58 | 0 |  |
+| pathfinding-021 | `units/fallout_shared_pathfinding/pathingsearchraycast.rs`, `pathsmoother.rs`, `run_00692290.rs`, `run_006927d0.rs`, `run_0069d0f0.rs`, `run_0069dd50.rs`, `run_0069e090.rs`, `run_006a68b0.rs`, `run_006a8a30.rs`, `run_006ac010.rs`, `run_006ad180.rs`, `run_006b4850.rs`, `run_006b5560.rs`, `run_006b5cd0.rs`, `run_006b9790.rs` | done (0 / 96) | 0 |  |
+| pathfinding-022 | `units/fallout_shared_pathfinding/run_006bab00.rs`, `run_006bc870.rs`, `run_006bfd40.rs`, `run_006c00d0.rs`, `run_006c75c0.rs`, `run_006c7850.rs`, `run_006c8a90.rs`, `run_006c8d00.rs`, `run_006cfe30.rs`, `run_006d03a0.rs`, `run_006dbde0.rs`, `run_006dc100.rs`, `run_006dc890.rs`, `run_006dc9f0.rs`, `run_006df200.rs`, `run_006e1280.rs`, `run_006e2210.rs`, `run_006e3c90.rs`, `run_006e3e70.rs` | done (0 / 100) | 0 |  |
+| pathfinding-023 | `units/fallout_shared_pathfinding/run_006e6da0.rs`, `run_006e6f90.rs`, `run_006e7620.rs`, `run_006f31f0.rs`, `teleportdoorsearch.rs`, `teleportpath.rs`, `virtualpathingnode.rs`, `units/unplaced/run_006f50b0.rs` | done (0 / 58) | 0 |  |
 
 ## engine-fallout-script
 
@@ -532,22 +532,22 @@ Files are under `crates/engine-fallout-script/src/`.
 | script-005 | `units/fallout_shared/tesconditionfunctions_p2.rs` 005a4520-005a60f0 | done (0 / 58) | 0 |  |
 | script-006 | `units/fallout_shared/tesscript.rs` | done (0 / 61) | 0 |  |
 | script-007 | `units/fallout_shared/tesscriptcompiler.rs` | 1 / 34 | 1 |  |
-| script-008 | `units/fallout_shared/tesscriptfunctions.rs` 005b4b20-005b9540 | 2 / 81 | 1 |  |
-| script-009 | `units/fallout_shared/tesscriptfunctions.rs` 005b9640-005df5d0 | 3 / 80 | 0 |  |
+| script-008 | `units/fallout_shared/tesscriptfunctions.rs` 005b4b20-005b9540 | 1 / 81 | 1 |  |
+| script-009 | `units/fallout_shared/tesscriptfunctions.rs` 005b9640-005df5d0 | done (0 / 80) | 0 |  |
 | script-010 | `units/fallout_shared/tesscriptfunctions_p2.rs` 005bc430-005bfbb0 | done (0 / 60) | 0 |  |
 | script-011 | `units/fallout_shared/tesscriptfunctions_p2.rs` 005bfbd0-005c4210 | done (0 / 59) | 0 |  |
 | script-012 | `units/fallout_shared/tesscriptfunctions_p3.rs` 005c42d0-005c6f50 | 1 / 58 | 1 |  |
-| script-013 | `units/fallout_shared/tesscriptfunctions_p3.rs` 005c6fb0-005c83f0 | 2 / 57 | 0 |  |
+| script-013 | `units/fallout_shared/tesscriptfunctions_p3.rs` 005c6fb0-005c83f0 | done (0 / 57) | 0 |  |
 | script-014 | `units/fallout_shared/tesscriptfunctions_p4.rs` | done (0 / 90) | 0 |  |
-| script-015 | `units/fallout_shared/tesscriptfunctions_p5.rs` 005cd990-005cf860 | 6 / 60 | 0 |  |
-| script-016 | `units/fallout_shared/tesscriptfunctions_p5.rs` 005cfc50-005d2130 | 2 / 60 | 0 |  |
+| script-015 | `units/fallout_shared/tesscriptfunctions_p5.rs` 005cd990-005cf860 | done (0 / 60) | 0 |  |
+| script-016 | `units/fallout_shared/tesscriptfunctions_p5.rs` 005cfc50-005d2130 | done (0 / 60) | 0 |  |
 | script-017 | `units/fallout_shared/tesscriptfunctions_p6.rs` 005d21e0-005d4af0 | 1 / 60 | 1 |  |
-| script-018 | `units/fallout_shared/tesscriptfunctions_p6.rs` 005d4b40-005d7c20 | 2 / 60 | 0 |  |
+| script-018 | `units/fallout_shared/tesscriptfunctions_p6.rs` 005d4b40-005d7c20 | done (0 / 60) | 0 |  |
 | script-019 | `units/fallout_shared/tesscriptfunctions_p7.rs` 005d7d30-005d97b0 | done (0 / 59) | 0 |  |
 | script-020 | `units/fallout_shared/tesscriptfunctions_p7.rs` 005d9810-005db7b0 | done (0 / 60) | 0 |  |
-| script-021 | `units/fallout_shared/tesscriptfunctions_p8.rs` 005db810-005de080 | 7 / 59 | 0 |  |
+| script-021 | `units/fallout_shared/tesscriptfunctions_p8.rs` 005db810-005de080 | done (0 / 59) | 0 |  |
 | script-022 | `units/fallout_shared/tesscriptfunctions_p8.rs` 005de0a0-005e02e0 | done (0 / 58) | 0 |  |
-| script-023 | `units/fallout_shared/tesscriptfunctions_p9.rs` | 1 / 32 | 0 |  |
+| script-023 | `units/fallout_shared/tesscriptfunctions_p9.rs` | done (0 / 32) | 0 |  |
 | script-024 | `units/fallout_shared/foscriptfunctions.rs`, `run_005b4550.rs`, `run_0060f240.rs`, `run_0060f3a0.rs`, `run_0060f4a0.rs`, `run_0060f5f0.rs`, `run_0060ff70.rs`, `run_00610210.rs`, `run_00681220.rs`, `run_00681600.rs`, `tescondition.rs`, `tesconditionitem.rs`, `tesquest.rs`, `tesqueststage.rs`, `tesquesttarget.rs`, `tesscriptrunmanager.rs`, `tesscriptvariable.rs`, `units/unplaced/run_005c8a50.rs` | done (0 / 86) | 0 |  |
 
 ## engine-fallout-unplaced-a
@@ -689,7 +689,7 @@ Files are under `crates/engine-havok/src/`.
 | --- | --- | --- | ---: | --- |
 | havok-001 | `units/bshavok/bhkaabbphantom.rs`, `bhkacousticspacephantomcallbackshape.rs`, `bhkaction.rs`, `bhkangulardashpotaction.rs`, `bhkavoidbox.rs`, `bhkballandsocketconstraint.rs`, `bhkballsocketconstraintchain.rs`, `bhkbinaryaction.rs`, `bhkblendcollisionobject.rs` | done (0 / 96) | 0 |  |
 | havok-002 | `units/bshavok/bhkblendcollisionobjectaddrotation.rs`, `bhkblendcontroller.rs`, `bhkboxshape.rs`, `bhkbreakableconstraint.rs`, `bhkbvtreeshape.rs`, `bhkcachingshapephantom.rs` | done (0 / 86) | 0 |  |
-| havok-003 | `units/bshavok/bhkcharactercontroller.rs` | 5 / 95 | 1 |  |
+| havok-003 | `units/bshavok/bhkcharactercontroller.rs` | 1 / 95 | 1 |  |
 | havok-004 | `units/bshavok/bhkconstraint.rs` | done (0 / 31) | 0 |  |
 | havok-005 | `units/bshavok/bhkcapsuleshape.rs`, `bhkcharacterlistener.rs`, `bhkcharacterpointcollector.rs`, `bhkcharacterproxy.rs`, `bhkcharacterstateclimbing.rs`, `bhkcharacterstateinair.rs`, `bhkcharacterstatejumping.rs`, `bhkcharacterstateonground.rs`, `bhkcharacterstateprojectile.rs`, `bhkcharacterstateswimming.rs`, `bhkcharcontrollershape.rs`, `bhkcollisionbox.rs`, `bhkcollisionfilter.rs`, `bhkcollisionobject.rs`, `bhkconstraintchain.rs`, `bhkconstraintmanager.rs` | done (0 / 98) | 0 |  |
 | havok-006 | `units/bshavok/bhkconvexlistshape.rs`, `bhkconvexshape.rs`, `bhkconvexsweepshape.rs`, `bhkconvextransformshape.rs`, `bhkconvexverticesshape.rs`, `bhkcylindershape.rs` | done (0 / 97) | 0 |  |
