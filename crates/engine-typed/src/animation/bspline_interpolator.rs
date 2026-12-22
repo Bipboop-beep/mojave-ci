@@ -11,8 +11,9 @@
 //! ([`engine_core::x87::x87_quiet_bits`]), and a float compared as the x87 loads it
 //! ([`engine_core::x87::x87_load32`]). Nothing here does float arithmetic.
 
-use crate::animation::bspline_comp_transform::push_viewer_string;
+use crate::counted::{add_ref, assign_pointer, release};
 use crate::image;
+use crate::viewer_strings::push_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
@@ -62,11 +63,6 @@ const INTERPOLATOR_LOAD_BINARY: u32 = 0x00a8_8a40;
 /// The base member copy `CopyMembers` runs first (`00aa1000`; `thiscall` on the source: clone,
 /// cloning process).
 const BASE_COPY_MEMBERS: u32 = 0x00aa_1000;
-/// `InterlockedIncrement` and `InterlockedDecrement` (import slots).
-const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-/// `NiRefObject::DeleteThis`, virtual slot 4.
-const SLOT_DELETE_THIS: u32 = 0x04;
 /// The base `RegisterStreamables` (`00a81fe0`) and `IsEqual` (`00ba87d0`); `thiscall`, one word each.
 const BASE_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
 /// `NiInterpolator::GetViewerStrings` (`00a570b0`; `thiscall`, one word).
@@ -103,36 +99,6 @@ const STREAM_WRITE: u32 = 0xc;
 fn low16(value: u32) -> u16 {
     let bytes = value.to_le_bytes();
     u16::from_le_bytes([bytes[0], bytes[1]])
-}
-
-/// The inline `NiPointer` reference: `InterlockedIncrement` of the count at +4.
-fn add_ref(e: &mut Engine, object: u32) {
-    e.call(INTERLOCKED_INCREMENT, &args![object.wrapping_add(4)]);
-}
-
-/// The inline `NiPointer` release: `InterlockedDecrement` of the count at +4 and, when it
-/// reaches zero, the object's `DeleteThis` (virtual slot 4).
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, SLOT_DELETE_THIS, &args![]);
-    }
-}
-
-/// The inline `NiPointer::operator=` for the pointer stored at `slot`.
-fn assign_pointer(e: &mut Engine, slot: u32, new: u32) {
-    let old = e.mem.u32(slot);
-    if old != new {
-        if old != 0 {
-            release(e, old);
-        }
-        e.mem.set_u32(slot, new);
-        if new != 0 {
-            add_ref(e, new);
-        }
-    }
 }
 
 /// One 4-byte read into `destination` through the stream's input object (`NiStream` +0x24C; read

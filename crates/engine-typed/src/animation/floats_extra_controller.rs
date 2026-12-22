@@ -13,7 +13,8 @@
 //! through the x87 are quieted as its loads do.
 
 use super::{controllers, FAMILY};
-use crate::animation::bspline_transform::add_viewer_string;
+use crate::stream_io::transfer_word;
+use crate::viewer_strings::push_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
@@ -64,7 +65,6 @@ const VERSION_10_1_0_104: u32 = 0x0a01_0068;
 /// position (+4), read (+8) and write (+0xc) functions.
 const STREAM_INPUT: u32 = 0x24c;
 const STREAM_OUTPUT: u32 = 0x250;
-const BINARY_STREAM_POSITION: u32 = 0x4;
 const BINARY_STREAM_READ: u32 = 0x8;
 const BINARY_STREAM_WRITE: u32 = 0xc;
 /// `NiGetViewerString` (`00a7d330`) and `NiGetViewerString_ov7` (`00a7d4d0`).
@@ -76,30 +76,6 @@ const FIXED_STRING_EMPTY: u32 = 0x0109_b220;
 /// `InterlockedIncrement` and `InterlockedDecrement` (import slots, one word: the address).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-
-/// One 4-byte transfer of `buffer` through the binary stream at `slot` of the `NiStream` and its
-/// function at `function`, the component size word at `component_size` set to 4 first; advances
-/// the position by the bytes moved.
-fn transfer_word(
-    e: &mut Engine,
-    stream: u32,
-    slot: u32,
-    function: u32,
-    buffer: u32,
-    component_size: u32,
-) {
-    let binary = e.mem.u32(stream.wrapping_add(slot));
-    let transfer = e.mem.u32(binary.wrapping_add(function));
-    e.mem.set_u32(component_size, 4);
-    let bytes = e
-        .call(transfer, &args![binary, buffer, 4u32, component_size, 1u32])
-        .u32();
-    let position = e.mem.u32(binary.wrapping_add(BINARY_STREAM_POSITION));
-    e.mem.set_u32(
-        binary.wrapping_add(BINARY_STREAM_POSITION),
-        position.wrapping_add(bytes),
-    );
-}
 
 /// The constructor `CreateObject` and `CreateClone` inline: `NiExtraDataController`'s
 /// constructor, the vtable, index -1 and the controller ID set to the empty string's handle
@@ -402,10 +378,10 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     );
     let name = e.mem.u32(RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
-    add_viewer_string(e, strings, text);
+    push_viewer_string(e, strings, text);
     let index = e.mem.u32(this.addr().wrapping_add(FLOATS_INDEX));
     let text = e
         .call(NI_GET_VIEWER_STRING_INT, &args![LABEL_FLOATS_INDEX, index])
         .u32();
-    add_viewer_string(e, strings, text);
+    push_viewer_string(e, strings, text);
 }

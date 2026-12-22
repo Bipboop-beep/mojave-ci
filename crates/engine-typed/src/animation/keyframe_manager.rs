@@ -13,6 +13,9 @@
 //! **Floats.** This unit does no float arithmetic: it only moves words and pointers, so no x87
 //! helper is needed. The one float-shaped value is the string hash, an integer.
 
+use crate::counted::release;
+use crate::stream_io::stream_read;
+use crate::viewer_strings::add_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
@@ -58,26 +61,9 @@ const SEQUENCE_ADD: u32 = 0x00a4_7a20;
 /// `InterlockedIncrement` / `InterlockedDecrement` (import slots) and `DeleteThis` (virtual
 /// slot 1).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-const SLOT_DELETE_THIS: u32 = 0x04;
 /// `NiStream::m_uiNifFileVersion` +0xd8 and `m_pkIstr` +0x24c (Xbox PDB names, PC offsets),
 /// and the binary stream's position (+4) and read function (+8).
 const STREAM_VERSION: u32 = 0xd8;
-const STREAM_INPUT: u32 = 0x24c;
-const BINARY_STREAM_POSITION: u32 = 0x4;
-const BINARY_STREAM_READ: u32 = 0x8;
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
-
-/// The inline `NiPointer` release: `InterlockedDecrement` of the count at +4 and, when it
-/// reaches zero, the object's `DeleteThis`.
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, SLOT_DELETE_THIS, &args![]);
-    }
-}
 
 /// Adds `sequence` to the manager's map under its name (+8): the map's `SetAt` with the
 /// sequence passed by value as a counted `NiPointer` (counted here, released by the callee).
@@ -526,40 +512,6 @@ pub fn ni_keyframe_manager_create_object(e: &mut Engine) -> u32 {
     created.addr()
 }
 
-/// One read of `size` bytes through the stream's input stream into `buffer`: the word at
-/// `slot` is set to `component` and passed as the component size; the position advances.
-fn stream_read(e: &mut Engine, stream: u32, buffer: u32, size: u32, component: u32, slot: u32) {
-    let input = e.mem.u32(stream.wrapping_add(STREAM_INPUT));
-    let read = e.mem.u32(input.wrapping_add(BINARY_STREAM_READ));
-    e.mem.set_u32(slot, component);
-    let bytes = e.call(read, &args![input, buffer, size, slot, 1u32]).u32();
-    let position = e.mem.u32(input.wrapping_add(BINARY_STREAM_POSITION));
-    e.mem.set_u32(
-        input.wrapping_add(BINARY_STREAM_POSITION),
-        position.wrapping_add(bytes),
-    );
-}
-
-/// The array append the compiler inlined with the value in the stack word `slot`: grows the
-/// array (16-bit size +0xA, capacity +8, grow-by +0xE) when full, then `SetAt` at the old
-/// size with the slot's address.
-fn append(e: &mut Engine, array: u32, slot: u32) {
-    let size = u32::from(e.mem.u16(array.wrapping_add(0xa)));
-    if size >= u32::from(e.mem.u16(array.wrapping_add(8))) {
-        let step = u32::from(e.mem.u16(array.wrapping_add(0xe)));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(array),
-                crate::word_as(step.wrapping_add(size))
-            )
-        );
-    }
-    e.call(ARRAY_SET_AT, &args![array, size, slot]);
-}
-
 /// The inline `NiTPrimitiveArray::SetAtGrow` of `value` at the array's size (data +4, 16-bit
 /// size +0xA, capacity +8, used count +0xC, grow-by +0xE).
 #[allow(clippy::cast_possible_truncation)] // the exe's 16-bit size store.
@@ -678,10 +630,10 @@ pub fn ni_keyframe_manager_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                         0
                     };
                     e.mem.set_u32(OLD_LINKS, table);
-                    append(e, table.wrapping_add(0x10), at(0x18));
+                    add_viewer_string(e, table.wrapping_add(0x10), at(0x18));
                     stream_read(e, stream, at(0x30), 4, 4, at(0x28));
                     let table = e.mem.u32(OLD_LINKS);
-                    append(e, table, at(0x30));
+                    add_viewer_string(e, table, at(0x30));
                     typed_call!(
                         crate::nimain::FAMILY,
                         0x00a6_45b0,
@@ -689,7 +641,7 @@ pub fn ni_keyframe_manager_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                     );
                     stream_read(e, stream, at(0x10), 4, 4, at(0x28));
                     let table = e.mem.u32(OLD_LINKS);
-                    append(e, table.wrapping_add(0x20), at(0x10));
+                    add_viewer_string(e, table.wrapping_add(0x20), at(0x10));
                     while e.mem.u32(at(0x10)) != 0 {
                         let left = e.mem.u32(at(0x10)).wrapping_sub(1);
                         e.mem.set_u32(at(0x10), left);

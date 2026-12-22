@@ -17,6 +17,7 @@
 //! same words come out on main and on the AI threads.
 
 use super::{controllers, forwarding, FAMILY};
+use crate::stream_io::{read_bytes, write_bytes};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
@@ -74,47 +75,9 @@ const CTLR_ID_FORMATS: [u32; 5] = [
 ];
 /// The stream's input (+0x24c) and output (+0x250) stream, their position (+4) and read/write
 /// function (+8, +0xc), and the stream's file version (+0xd8).
-const STREAM_INPUT: u32 = 0x24c;
-const STREAM_OUTPUT: u32 = 0x250;
-const STREAM_POSITION: u32 = 4;
-const STREAM_READ: u32 = 8;
-const STREAM_WRITE: u32 = 0xc;
 const STREAM_FILE_VERSION: u32 = 0xd8;
 /// The class's `NiRTTI` record, whose first word is the class name.
 const RTTI: u32 = 0x011f_3f20;
-
-/// One `m_pfnRead` call of the stream's input, as `NiStreamLoadBinary` is inlined: the component
-/// size word set to `size`, the read function run, and the input's position advanced by the
-/// bytes it answered.
-fn stream_read(e: &mut Engine, stream: u32, buffer: u32, size: u32, size_word: u32) {
-    let input = e.mem.u32(stream.wrapping_add(STREAM_INPUT));
-    let read = e.mem.u32(input.wrapping_add(STREAM_READ));
-    e.mem.set_u32(size_word, size);
-    let count = e
-        .call(read, &args![input, buffer, size, size_word, 1u32])
-        .u32();
-    let position = e.mem.u32(input.wrapping_add(STREAM_POSITION));
-    e.mem.set_u32(
-        input.wrapping_add(STREAM_POSITION),
-        position.wrapping_add(count),
-    );
-}
-
-/// One `m_pfnWrite` call of the stream's output: the component size word set to `size`, the
-/// write function run, and the output's position advanced by the bytes it answered.
-fn stream_write(e: &mut Engine, stream: u32, buffer: u32, size: u32, size_word: u32) {
-    let output = e.mem.u32(stream.wrapping_add(STREAM_OUTPUT));
-    let write = e.mem.u32(output.wrapping_add(STREAM_WRITE));
-    e.mem.set_u32(size_word, size);
-    let count = e
-        .call(write, &args![output, buffer, size, size_word, 1u32])
-        .u32();
-    let position = e.mem.u32(output.wrapping_add(STREAM_POSITION));
-    e.mem.set_u32(
-        output.wrapping_add(STREAM_POSITION),
-        position.wrapping_add(count),
-    );
-}
 
 // Typed from 00a461a0
 /// `NiTextureTransformController::SetTarget` (`thiscall`, the target): a new target forgets the
@@ -651,12 +614,12 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
         let member = locals.addr().wrapping_add(4);
         let slot = locals.addr().wrapping_add(8);
         e.mem.set_u32(slot, stream);
-        stream_read(e, stream, slot, 1, size_word);
+        read_bytes(e, stream, slot, 1, size_word);
         let shader = e.mem.u8(slot) != 0;
         e.mem
             .set_u8(this.addr().wrapping_add(SHADER_MAP), u8::from(shader));
-        stream_read(e, stream, this.addr().wrapping_add(MAP_INDEX), 4, size_word);
-        stream_read(e, stream, member, 4, size_word);
+        read_bytes(e, stream, this.addr().wrapping_add(MAP_INDEX), 4, size_word);
+        read_bytes(e, stream, member, 4, size_word);
         let member = e.mem.u32(member);
         e.mem.set_u32(this.addr().wrapping_add(MEMBER), member);
     });
@@ -686,9 +649,9 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
         let size_word = argument.wrapping_add(4);
         e.mem.set_u32(argument, stream);
         e.mem.set_u8(argument, shader);
-        stream_write(e, stream, argument, 1, size_word);
-        stream_write(e, stream, this.addr().wrapping_add(MAP_INDEX), 4, size_word);
-        stream_write(e, stream, this.addr().wrapping_add(MEMBER), 4, size_word);
+        write_bytes(e, stream, argument, 1, size_word);
+        write_bytes(e, stream, this.addr().wrapping_add(MAP_INDEX), 4, size_word);
+        write_bytes(e, stream, this.addr().wrapping_add(MEMBER), 4, size_word);
     });
 }
 

@@ -13,6 +13,7 @@ use super::anim_group::at as a_field;
 use super::helpers::{float_setting, pointer_get as ni_pointer_get};
 use super::{queued, FAMILY};
 use crate::ai_queries;
+use crate::animation::helpers::double_constant;
 use crate::dispatch;
 use crate::image;
 use engine_core::ptr::Ptr;
@@ -801,11 +802,6 @@ fn group_type(e: &mut Engine, group: u16) -> u32 {
         0x005f_2440,
         crate::animation::anim_group::type_of(e, crate::word_as(group))
     )
-}
-
-/// A `double` constant the code loads from `.rdata`.
-fn double_constant(e: &Engine, address: u32) -> f64 {
-    e.global::<f64>(address)
 }
 
 /// The type-table column `column` of the animation group type `group_type`.

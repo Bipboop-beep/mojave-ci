@@ -16,6 +16,8 @@
 //! address.
 
 use super::{controllers, forwarding, point3_interp, FAMILY};
+use crate::counted::release;
+use crate::stream_io::stream_transfer;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
@@ -43,7 +45,6 @@ const SLOT_GET_RTTI: u32 = 0x08;
 const SLOT_ALWAYS_UPDATE: u32 = 0xd4;
 const SLOT_UPDATE_POINT3: u32 = 0x94;
 const SLOT_COLLAPSE: u32 = 0xbc;
-const SLOT_DELETE_THIS: u32 = 0x04;
 
 /// Callees that stay by address: the parent's `GetViewerStrings` (`00a57d10`),
 /// `NiGetViewerString` (`00a7d330`), the viewer-string array's grow (`0096ad30`) and store
@@ -59,7 +60,6 @@ const INTERP_CONTROLLER_CONSTRUCT: u32 = 0x00a3_8e00;
 const DYNAMIC_CAST: u32 = 0x0065_3290;
 const LIGHT_SET_DIFFUSE: u32 = 0x004b_c2e0;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 /// The class's `NiRTTI` record's name pointer (`011f3fa8`) and its vtable and size
 /// (`01098dd4`, `0x3c` bytes); and the `NiPoint3InterpController` vtable the constructor stores
@@ -79,45 +79,8 @@ const STREAM_VERSION: u32 = 0xd8;
 const STREAM_INPUT: u32 = 0x24c;
 const STREAM_OUTPUT: u32 = 0x250;
 const STREAM_OLD_FLAGS: u32 = 0x286;
-const BINARY_STREAM_POSITION: u32 = 0x4;
 const BINARY_STREAM_READ: u32 = 0x8;
 const BINARY_STREAM_WRITE: u32 = 0xc;
-
-/// The inline `NiPointer` release: `InterlockedDecrement` of the count at +4 and, when it
-/// reaches zero, the object's `DeleteThis`.
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, SLOT_DELETE_THIS, &[]);
-    }
-}
-
-/// One transfer of `size` bytes in one component through the binary stream at
-/// `stream + side` (input or output) with its function at `function`: the word at `slot` is
-/// set to `size` and passed as the component size; the position advances by the bytes moved.
-fn stream_transfer(
-    e: &mut Engine,
-    stream: u32,
-    side: u32,
-    function: u32,
-    buffer: u32,
-    size: u32,
-    slot: u32,
-) {
-    let binary = e.mem.u32(stream.wrapping_add(side));
-    let transfer = e.mem.u32(binary.wrapping_add(function));
-    e.mem.set_u32(slot, size);
-    let bytes = e
-        .call(transfer, &args![binary, buffer, size, slot, 1u32])
-        .u32();
-    let position = e.mem.u32(binary.wrapping_add(BINARY_STREAM_POSITION));
-    e.mem.set_u32(
-        binary.wrapping_add(BINARY_STREAM_POSITION),
-        position.wrapping_add(bytes),
-    );
-}
 
 /// A color channel as the exe's compares clamp it: below 0 gives 0, above 1 gives 1,
 /// anything else (NaN included) is kept as loaded, quieted by the x87 load/store.

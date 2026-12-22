@@ -6,6 +6,7 @@ use super::particle_meshes_data::release;
 use super::particles_data::append_viewer_string;
 use super::persistent_src_texture_renderer_data::stream_transfer;
 use super::viewer_strings;
+pub(crate) use crate::counted::add_ref;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
@@ -44,11 +45,6 @@ pub(crate) fn low_u16(word: u32) -> u16 {
 pub(super) const POOL_LOCK: u32 = 0x011c_5f80;
 pub(super) const POOL_LOCK_COUNT: u32 = 0x011c_5f84;
 pub(super) const POOL_FREE_LIST: u32 = 0x011c_5f58;
-
-/// `InterlockedIncrement` of a counted object's reference count at +4.
-pub(crate) fn add_ref(e: &mut Engine, object: u32) {
-    e.call(INTERLOCKED_INCREMENT, &args![object.wrapping_add(4)]);
-}
 
 /// The handle of the empty `NiFixedString`.
 pub(crate) fn empty_fixed_string(e: &Engine) -> u32 {

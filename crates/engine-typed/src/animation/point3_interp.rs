@@ -10,6 +10,7 @@
 //! (count at +4): assigning it releases the old object and keeps the new one, through the
 //! interlocked operations.
 
+use crate::counted::release;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits};
 use engine_core::{args, Engine};
@@ -35,13 +36,11 @@ const KEY_TYPE: u32 = 0x10;
 const KEY_SIZE: u32 = 0x14;
 /// Vtable slots: an object's delete (4), the data's register streamables (+0x54) and equality
 /// (+0x5c), the stream's save link id (+0x30).
-const DELETE_SLOT: u32 = 4;
 const SLOT_REGISTER_STREAMABLES: u32 = 0x54;
 const SLOT_DATA_IS_EQUAL: u32 = 0x5c;
 const SLOT_SAVE_LINK_ID: u32 = 0x30;
 /// `InterlockedIncrement` and `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `NiKeyBasedInterpolator`'s constructor and destructor (`00a3ca10`, `00a3ca30`).
 const KEY_BASED_CONSTRUCT: u32 = 0x00a3_ca10;
 const KEY_BASED_DESTRUCT: u32 = 0x00a3_ca30;
@@ -61,17 +60,6 @@ const VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
 const POINT_VIEWER_STRING: u32 = 0x00a5_9af0;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
-/// Releases a reference to `object` (non-null): the count at +4 one less, and at zero its vtable's
-/// delete slot (4).
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, DELETE_SLOT, &args![]);
-    }
-}
-
 /// `m_spPoint3Data = data` as the `NiPointer` assignment does: when it changes, the old object is
 /// released and the new one gains a reference.
 fn set_data(e: &mut Engine, this: u32, data: u32) {
@@ -89,7 +77,7 @@ fn set_data(e: &mut Engine, this: u32, data: u32) {
 }
 
 /// Copies the three words of a point.
-fn copy_point(e: &mut Engine, to: u32, from: u32) {
+pub(crate) fn copy_point(e: &mut Engine, to: u32, from: u32) {
     for lane in 0..3u32 {
         let word = e.mem.u32(from.wrapping_add(4 * lane));
         e.mem.set_u32(to.wrapping_add(4 * lane), word);

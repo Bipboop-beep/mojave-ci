@@ -13,7 +13,8 @@
 //! translation's are.
 
 use super::{forwarding, FAMILY};
-use crate::animation::bspline_transform::add_viewer_string;
+use crate::counted::release;
+use crate::viewer_strings::push_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
@@ -46,7 +47,6 @@ const BASE_GET_SEQUENCE_INTERPOLATOR: u32 = 0x00a5_7050;
 const BASE_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
 /// `InterlockedIncrement` and `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// The color comparisons: equal (`004a4cc0`) and differs (`004a4c90`).
 /// `NiColorKey::GenInterp` (`00a296c0`).
 const COLOR_KEY_GEN_INTERP: u32 = 0x00a2_96c0;
@@ -60,7 +60,6 @@ const COLOR_DATA_GET_SEQUENCE_DATA: u32 = 0x00a3_d270;
 const NI_GET_VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
 /// The vtable slots: an object's delete (4), its register streamables (+0x54), its is equal
 /// (+0x5c), and the stream's save link id (+0x30).
-const SLOT_DELETE: u32 = 4;
 const SLOT_REGISTER_STREAMABLES: u32 = 0x54;
 const SLOT_IS_EQUAL: u32 = 0x5c;
 const SLOT_SAVE_LINK_ID: u32 = 0x30;
@@ -70,17 +69,6 @@ fn copy_color(e: &mut Engine, to: u32, from: u32) {
     for offset in [0u32, 4, 8, 12] {
         let word = e.mem.u32(from.wrapping_add(offset));
         e.mem.set_u32(to.wrapping_add(offset), word);
-    }
-}
-
-/// Releases a reference-counted object: one off the count at +4, and at zero its vtable's delete
-/// slot (4) runs.
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, SLOT_DELETE, &args![]);
     }
 }
 
@@ -563,19 +551,19 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(BASE_GET_VIEWER_STRINGS, &args![this, strings]);
     let name = e.mem.u32(RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
-    add_viewer_string(e, strings, text);
+    push_viewer_string(e, strings, text);
     let text = e
         .call(
             COLOR_GET_VIEWER_STRING,
             &args![base.wrapping_add(COLOR_VALUE), NAME_COLOR_VALUE],
         )
         .u32();
-    add_viewer_string(e, strings, text);
+    push_viewer_string(e, strings, text);
     let data = e.mem.u32(base.wrapping_add(COLOR_DATA));
     let text = e
         .call(NI_GET_VIEWER_STRING_POINTER, &args![NAME_COLOR_DATA, data])
         .u32();
-    add_viewer_string(e, strings, text);
+    push_viewer_string(e, strings, text);
 }
 
 // Typed from 00a489f0
@@ -639,5 +627,5 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a6_4620,
         crate::nimain::stream::resolve_link_id(e, stream.cast())
     );
-    super::path_controller::assign_counted(e, this.addr().wrapping_add(COLOR_DATA), object);
+    crate::counted::assign_pointer(e, this.addr().wrapping_add(COLOR_DATA), object);
 }

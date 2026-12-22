@@ -16,6 +16,10 @@
 //! the x87 is quieted as the exe's `FLD`/`FSTP` does ([`engine_core::x87::x87_quiet`],
 //! [`engine_core::x87::x87_quiet_bits`]); there is no arithmetic of its own in this unit.
 
+use crate::counted::{
+    add_ref, assign_fixed_string, assign_pointer, assign_pointer_from, fixed_string_release,
+    release,
+};
 use engine_core::ptr::Ptr;
 use engine_core::types::NiTArray;
 use engine_core::x87::x87_quiet;
@@ -93,7 +97,6 @@ const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 const TABLE_ALLOCATE: u32 = 0x00aa_1070;
 const MEMSET: u32 = 0x00ec_61c0;
 const ATEXIT: u32 = 0x00ec_658f;
-const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const FIXED_STRING_FROM_CHARS: u32 = 0x00a5_b690;
 const TIME_CONTROLLER_REGISTER_STREAMABLES: u32 = 0x00a6_d0f0;
@@ -105,7 +108,6 @@ const SEQUENCE_COPY_BLEND_POSE: u32 = 0x00a3_2fa0;
 const MAP_GET_AT: u32 = 0x0085_3130;
 
 /// Virtual slots.
-const SLOT_DELETE_THIS: u32 = 0x04;
 const SLOT_REGISTER_STREAMABLES: u32 = 0x54;
 const SLOT_IS_EQUAL: u32 = 0x5c;
 const SLOT_PROCESS_CLONE: u32 = 0x68;
@@ -116,76 +118,6 @@ const SLOT_IS_KEYS_EQUAL: u32 = 0x08;
 const SLOT_DELETE_ITEM: u32 = 0x08;
 const SLOT_NEW_ITEM: u32 = 0x04;
 const SLOT_SAVE_LINK_ID: u32 = 0x30;
-
-/// `InterlockedIncrement` of an object's reference count at `+4`.
-fn add_ref(e: &mut Engine, object: u32) {
-    e.call(INTERLOCKED_INCREMENT, &args![object + 4]);
-}
-
-/// The inline `NiPointer` release: `InterlockedDecrement` of the count at `+4` and, when it
-/// reaches zero, the object's `DeleteThis` (virtual slot 4).
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object + 4]).u32() == 0 {
-        e.vcall(object, SLOT_DELETE_THIS, &args![]);
-    }
-}
-
-/// The inline `NiPointer::operator=` for the pointer stored at `slot`: when the new pointer
-/// differs from the old one (if set) the old is released, the new is stored and (if set) counted.
-fn assign_pointer(e: &mut Engine, slot: u32, new: u32) {
-    let old = e.mem.u32(slot);
-    if old != new {
-        if old != 0 {
-            release(e, old);
-        }
-        e.mem.set_u32(slot, new);
-        if new != 0 {
-            add_ref(e, new);
-        }
-    }
-}
-
-/// [`assign_pointer`] for a new pointer the exe reads again from `source` after releasing the old
-/// one (an assignment from a reference).
-fn assign_pointer_from(e: &mut Engine, slot: u32, source: u32) {
-    let old = e.mem.u32(slot);
-    if old != e.mem.u32(source) {
-        if old != 0 {
-            release(e, old);
-        }
-        let new = e.mem.u32(source);
-        e.mem.set_u32(slot, new);
-        if new != 0 {
-            add_ref(e, new);
-        }
-    }
-}
-
-/// `InterlockedIncrement` of a pooled string's count (`handle - 8`) unless it is the empty string.
-fn fixed_string_add_ref(e: &mut Engine, handle: u32) {
-    if handle != e.global::<u32>(EMPTY_FIXED_STRING) {
-        e.call(INTERLOCKED_INCREMENT, &args![handle.wrapping_sub(8)]);
-    }
-}
-
-/// `InterlockedDecrement` of a pooled string's count (`handle - 8`) unless it is the empty string.
-fn fixed_string_release(e: &mut Engine, handle: u32) {
-    if handle != e.global::<u32>(EMPTY_FIXED_STRING) {
-        e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
-    }
-}
-
-/// The inline `NiFixedString::operator=` for the handle stored at `slot`: when the new handle
-/// differs the new one is counted first, then the old one is released and the new one stored.
-fn assign_fixed_string(e: &mut Engine, slot: u32, new: u32) {
-    let old = e.mem.u32(slot);
-    if old != new {
-        fixed_string_add_ref(e, new);
-        let old = e.mem.u32(slot);
-        fixed_string_release(e, old);
-        e.mem.set_u32(slot, new);
-    }
-}
 
 /// One write through a stream's `NiBinaryStream`: `function(stream, data, size, &sizes, 1)` with
 /// the sizes word set to `size`, and the byte count it answers added to the position.

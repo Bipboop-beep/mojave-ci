@@ -14,6 +14,7 @@ use super::key_ops::{
     save_float_key, save_pos_key, save_rot_key,
 };
 use super::{float_keys, pos_keys, rot_keys, FAMILY};
+use crate::stream_io::read_word;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
@@ -29,10 +30,8 @@ const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 /// The 4-byte stream reads and writes of the key load and save functions: a `NiStream`'s input
 /// (+0x24c) and output (+0x250) `NiBinaryStream`, whose position is +4, whose read function is
 /// +8 and write function +0xc, and the byte-count word the call takes.
-const STREAM_INPUT: u32 = 0x24c;
 const STREAM_OUTPUT: u32 = 0x250;
 const STREAM_POSITION: u32 = 4;
-const STREAM_READ: u32 = 8;
 const STREAM_WRITE: u32 = 0xc;
 
 const QUATERNION_UNIT_INVERSE: u32 = 0x00a6_dc00;
@@ -270,22 +269,6 @@ fn stream_write(e: &mut Engine, stream: u32, source: u32, size: u32, count: u32)
         .wrapping_add(done);
     e.mem
         .set_u32(output.wrapping_add(STREAM_POSITION), position);
-}
-
-/// Reads 4 bytes from the stream's input into `destination`, the byte-count word at `count` set
-/// to 4 first (the input's read function, then its position advanced by the answer).
-fn read_word(e: &mut Engine, stream: u32, destination: u32, count: u32) {
-    let input = e.mem.u32(stream.wrapping_add(STREAM_INPUT));
-    let function = e.mem.u32(input.wrapping_add(STREAM_READ));
-    e.mem.set_u32(count, 4);
-    let done = e
-        .call(function, &args![input, destination, 4u32, count, 1u32])
-        .u32();
-    let position = e.mem.u32(input.wrapping_add(STREAM_POSITION));
-    e.mem.set_u32(
-        input.wrapping_add(STREAM_POSITION),
-        position.wrapping_add(done),
-    );
 }
 
 /// `count` keys of `size` bytes saved one by one by `save` (`cdecl`, (stream, key)).

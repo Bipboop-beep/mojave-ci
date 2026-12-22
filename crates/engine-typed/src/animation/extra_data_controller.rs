@@ -11,7 +11,8 @@
 //! The family runs on main and on the AI threads. No float arithmetic happens here: words are
 //! copied and pointers compared, so both threads' x87 precision gives the same results.
 
-use crate::animation::bspline_transform::add_viewer_string;
+use crate::counted::release;
+use crate::viewer_strings::push_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::{args, Engine};
 
@@ -60,7 +61,6 @@ const NI_OBJECT_NET_RTTI: u32 = 0x011f_4304;
 /// `NiRefObject::DeleteThis` +0x04 and `NiStream::RegisterFixedString` +0x20.
 const SLOT_GET_RTTI: u32 = 0x08;
 const SLOT_IS_EQUAL: u32 = 0x5c;
-const SLOT_DELETE_THIS: u32 = 0x04;
 const SLOT_REGISTER_FIXED_STRING: u32 = 0x20;
 
 /// `NiGetViewerString` (`00a7d330`, `cdecl`: the class name) and
@@ -69,17 +69,6 @@ const SLOT_REGISTER_FIXED_STRING: u32 = 0x20;
 const NI_GET_VIEWER_STRING_FIXED: u32 = 0x00a7_d5e0;
 /// `"Extra Data Name"`.
 const LABEL_EXTRA_DATA_NAME: u32 = 0x0109_ab00;
-
-/// The inline `NiPointer` release: `InterlockedDecrement` of the count at `+4` and, when it
-/// reaches zero, the object's `DeleteThis` (virtual slot 4).
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, SLOT_DELETE_THIS, &args![]);
-    }
-}
 
 // Typed from 00a57100
 /// `NiExtraDataController::RegisterStreamables` (Xbox PDB; `thiscall(this, stream) -> bool`):
@@ -308,7 +297,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(BASE_GET_VIEWER_STRINGS, &args![this, strings]);
     let name = e.mem.u32(RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
-    add_viewer_string(e, strings, text);
+    push_viewer_string(e, strings, text);
     let extra_name = e.mem.u32(this.addr().wrapping_add(EXTRA_DATA_NAME));
     let text = e
         .call(
@@ -316,5 +305,5 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
             &args![LABEL_EXTRA_DATA_NAME, extra_name],
         )
         .u32();
-    add_viewer_string(e, strings, text);
+    push_viewer_string(e, strings, text);
 }

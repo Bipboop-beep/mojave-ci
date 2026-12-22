@@ -10,6 +10,8 @@
 //! (24-bit on main, 53-bit on the other threads), which is exactly the exe's arithmetic.
 
 use crate::animation::geom_morpher::add_viewer_string;
+use crate::counted::{assign_pointer, release};
+use crate::stream_io::stream_transfer;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{
     x87_add, x87_load32, x87_m32, x87_mul, x87_quiet, x87_quiet_bits, x87_store32, x87_sub,
@@ -87,7 +89,6 @@ const SLOT_REGISTER_FIXED_STRING: u32 = 0x20;
 const STREAM_VERSION: u32 = 0xd8;
 const STREAM_INPUT: u32 = 0x24c;
 const STREAM_OUTPUT: u32 = 0x250;
-const BINARY_STREAM_POSITION: u32 = 0x4;
 const BINARY_STREAM_READ: u32 = 0x8;
 const BINARY_STREAM_WRITE: u32 = 0xc;
 /// Viewer strings: `NiGetViewerString` (`00a7d330`) and its pointer form (`00a7d5a0`), cdecl;
@@ -114,7 +115,6 @@ const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
 /// `GetViewerStrings` (`0x60`); on interpolators the point3 update (`0x94`), the float update
 /// (`0x9c`), `Collapse` (`0xbc`), `GetActiveTimeRange` (`0xc0`), `GuaranteeTimeRange`
 /// (`0xc4`) and `GetSequenceInterpolator` (`0xc8`); the palette's object lookup (`0x8c`).
-const SLOT_DELETE_THIS: u32 = 0x04;
 const SLOT_IS_EQUAL: u32 = 0x5c;
 const SLOT_REGISTER_STREAMABLES: u32 = 0x54;
 const SLOT_GET_VIEWER_STRINGS: u32 = 0x60;
@@ -130,31 +130,6 @@ const SLOT_PALETTE_GET: u32 = 0x8c;
 #[allow(clippy::cast_possible_truncation)]
 fn low16(value: u32) -> u16 {
     value as u16
-}
-
-/// The inline `NiPointer` release: `InterlockedDecrement` of the count at +4 and, when it
-/// reaches zero, the object's `DeleteThis`.
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, SLOT_DELETE_THIS, &args![]);
-    }
-}
-
-/// The inline `NiPointer::operator=` for the pointer at `slot`.
-fn assign_pointer(e: &mut Engine, slot: u32, new: u32) {
-    let old = e.mem.u32(slot);
-    if old != new {
-        if old != 0 {
-            release(e, old);
-        }
-        e.mem.set_u32(slot, new);
-        if new != 0 {
-            e.call(INTERLOCKED_INCREMENT, &args![new.wrapping_add(4)]);
-        }
-    }
 }
 
 /// The inline `NiFixedString::operator=` of the handle at `slot` to `handle`: the new handle
@@ -537,12 +512,12 @@ pub fn destructor_body(e: &mut Engine, this: Ptr) {
 
 /// The x87 values `FLD dword` gives for the floats at `address`, `address + 4` and
 /// `address + 8`.
-fn load3(e: &Engine, address: u32) -> [f64; 3] {
+pub(crate) fn load3(e: &Engine, address: u32) -> [f64; 3] {
     [0u32, 4, 8].map(|k| x87_load32(e.mem.u32(address.wrapping_add(k))))
 }
 
 /// Stores the bits of three floats at `address`.
-fn store3(e: &mut Engine, address: u32, bits: [u32; 3]) {
+pub(crate) fn store3(e: &mut Engine, address: u32, bits: [u32; 3]) {
     for (k, word) in bits.iter().enumerate() {
         e.mem
             .set_u32(address.wrapping_add(4 * u32::try_from(k).unwrap()), *word);
@@ -550,7 +525,7 @@ fn store3(e: &mut Engine, address: u32, bits: [u32; 3]) {
 }
 
 /// `FCHS` of a loaded float, stored back: its quiet bits with the sign flipped.
-fn negated(bits: u32) -> u32 {
+pub(crate) fn negated(bits: u32) -> u32 {
     x87_quiet_bits(bits) ^ 0x8000_0000
 }
 
@@ -949,31 +924,6 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> u32 {
     let clone = e.call(0x00a4_bcf0, &args![block, 0u32, 0u32, 0u32]).u32();
     e.call(0x00a4_c4b0, &args![this, clone, cloning]);
     clone
-}
-
-/// One transfer of `size` bytes in one component through the binary stream at
-/// `stream + side` with its function at `function`: the word at `slot` is set to `size` and
-/// passed as the component size; the position advances by the bytes moved.
-fn stream_transfer(
-    e: &mut Engine,
-    stream: u32,
-    side: u32,
-    function: u32,
-    buffer: u32,
-    size: u32,
-    slot: u32,
-) {
-    let binary = e.mem.u32(stream.wrapping_add(side));
-    let transfer = e.mem.u32(binary.wrapping_add(function));
-    e.mem.set_u32(slot, size);
-    let bytes = e
-        .call(transfer, &args![binary, buffer, size, slot, 1u32])
-        .u32();
-    let position = e.mem.u32(binary.wrapping_add(BINARY_STREAM_POSITION));
-    e.mem.set_u32(
-        binary.wrapping_add(BINARY_STREAM_POSITION),
-        position.wrapping_add(bytes),
-    );
 }
 
 // Typed from 00a4c630

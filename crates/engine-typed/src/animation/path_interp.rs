@@ -18,6 +18,8 @@
 //! the allocator's table allocation and free, and the `CalcRefFrame` helpers (the exe's own
 //! geometry and matrix functions).
 
+use crate::animation::path::path_key_count;
+use crate::counted::{assign_pointer, release};
 use crate::native::{float_precision, Real};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_quiet_bits, x87_store32};
@@ -104,48 +106,10 @@ const MEMCPY: u32 = 0x00ec_44d0;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The import slots of `InterlockedIncrement` and `InterlockedDecrement`.
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-
-/// The path data's key count (0 without path data).
-fn path_key_count(e: &Engine, this: u32) -> u32 {
-    let data = e.mem.u32(this.wrapping_add(PATH_DATA));
-    if data == 0 {
-        0
-    } else {
-        e.mem.u32(data.wrapping_add(DATA_COUNT))
-    }
-}
 
 /// The low byte of the flags word (the exe tests its bits through a byte read).
 fn flags_byte(e: &Engine, this: u32) -> u8 {
     e.mem.u8(this.wrapping_add(FLAGS))
-}
-
-/// Releases a counted object (count at +4): when the decrement reaches 0, its virtual slot +4
-/// (`DeleteThis`) runs.
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, 4, &args![]);
-    }
-}
-
-/// The smart-pointer assignment of a counted object to the word at `slot`: nothing when it is
-/// already there; otherwise the old one is released, `new` stored and counted.
-fn assign_counted(e: &mut Engine, slot: u32, new: u32) {
-    let old = e.mem.u32(slot);
-    if old == new {
-        return;
-    }
-    if old != 0 {
-        release(e, old);
-    }
-    e.mem.set_u32(slot, new);
-    if new != 0 {
-        e.call(INTERLOCKED_INCREMENT, &args![new.wrapping_add(4)]);
-    }
 }
 
 /// Reads `size` bytes from the stream's input (`NiStream::m_pkIstr` +0x24C) into `destination`:
@@ -836,7 +800,7 @@ pub fn get_sequence_interpolator(e: &mut Engine, this: Ptr, start: f32, end: f32
             &args![percentage, start, end, local],
         );
         let data = e.mem.u32(local.addr());
-        assign_counted(e, sequence.wrapping_add(PERCENT_DATA), data);
+        assign_pointer(e, sequence.wrapping_add(PERCENT_DATA), data);
         e.mem.set_u32(sequence.wrapping_add(LAST_PERCENT_INDEX), 0);
         let data = e.mem.u32(local.addr());
         if data != 0 {
@@ -1017,13 +981,13 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a6_3430,
         crate::nimain::stream::get_object_from_link_id(e, stream.cast())
     );
-    assign_counted(e, at.wrapping_add(PATH_DATA), path);
+    assign_pointer(e, at.wrapping_add(PATH_DATA), path);
     let percentage = engine_core::typed_call!(
         crate::nimain::FAMILY,
         0x00a6_3430,
         crate::nimain::stream::get_object_from_link_id(e, stream.cast())
     );
-    assign_counted(e, at.wrapping_add(PERCENT_DATA), percentage);
+    assign_pointer(e, at.wrapping_add(PERCENT_DATA), percentage);
     let flags = e.mem.u16(at.wrapping_add(FLAGS)) | 1;
     e.mem.set_u16(at.wrapping_add(FLAGS), flags);
     if (flags >> 4) & 1 != 0 && e.mem.u8(at.wrapping_add(FLAGS)) & 1 != 0 {
@@ -1142,7 +1106,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, cloning: Ptr) {
         let object = e.mem.u32(at.wrapping_add(field));
         if object != 0 {
             let clone = e.vcall(object, 0x48, &args![cloning]).u32();
-            assign_counted(e, to.wrapping_add(field), clone);
+            assign_pointer(e, to.wrapping_add(field), clone);
         }
     }
     let copy_bit = |e: &mut Engine, bit: u32| {

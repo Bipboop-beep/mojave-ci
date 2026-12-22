@@ -15,6 +15,7 @@
 //! signalling NaN quieted ([`x87_quiet_bits`]); comparisons are plain (x87 and Rust agree on
 //! `-0 == +0` and on a NaN being unequal), so they are the same under both control words.
 
+use crate::animation::interp::copy_transform;
 use engine_core::ptr::Ptr;
 use engine_core::sync_direct::{interlocked_decrement, interlocked_increment};
 use engine_core::x87::{x87_load32, x87_load64, x87_quiet_bits};
@@ -121,14 +122,6 @@ fn assign_pointer(e: &mut Engine, slot: u32, new: u32) {
     e.mem.set_u32(slot, new);
     if new != 0 {
         interlocked_increment(e, new.wrapping_add(4));
-    }
-}
-
-/// Copies the eight words of the transform value (+0xc) to `destination` (`REP MOVSD`).
-fn copy_transform(e: &mut Engine, t: u32, destination: u32) {
-    for word in 0..8u32 {
-        let value = e.mem.u32(t.wrapping_add(TRANSFORM + 4 * word));
-        e.mem.set_u32(destination.wrapping_add(4 * word), value);
     }
 }
 

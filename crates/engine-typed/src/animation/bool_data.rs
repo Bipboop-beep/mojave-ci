@@ -13,6 +13,8 @@
 
 use super::{animation_key, FAMILY};
 use crate::animation::bone_lod::push_viewer_string;
+use crate::counted::release;
+use crate::stream_io::stream_read;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
@@ -41,10 +43,8 @@ const BOOL_KEY_CONTENT: u32 = 5;
 /// `NiStream::m_uiNifFileVersion` (+0xd8) and `m_pkIstr` (+0x24c) / `m_pkOstr` (+0x250); the
 /// stream's position (+4), read function (+8) and write function (+0xc).
 const STREAM_VERSION: u32 = 0xd8;
-const STREAM_INPUT: u32 = 0x24c;
 const STREAM_OUTPUT: u32 = 0x250;
 const BINARY_STREAM_POSITION: u32 = 0x4;
-const BINARY_STREAM_READ: u32 = 0x8;
 const BINARY_STREAM_WRITE: u32 = 0xc;
 /// The first file version whose bool data stores its key type (`CMP [stream+0xd8],
 /// 0x0a010068`; older files use type 5).
@@ -62,27 +62,12 @@ const KEY_SAVE_TABLE: u32 = 0x011f_3ac8;
 
 /// `InterlockedIncrement` / `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 /// `NiGetViewerString` (`00a7d330`) and its unsigned overload (`00a7d510`); the viewer-string
 /// array's grow (`0096ad30`) and store (`0096ae90`).
 const NI_GET_VIEWER_STRING_UNSIGNED: u32 = 0x00a7_d510;
 /// `"m_uiNumKeys"`.
 const NAME_NUM_KEYS: u32 = 0x0109_7164;
-
-/// One read through the stream's read function into `buffer`: the word at `slot` is set to
-/// `component` and passed as the component size; the position advances by the bytes read.
-fn stream_read(e: &mut Engine, stream: u32, buffer: u32, size: u32, component: u32, slot: u32) {
-    let input = e.mem.u32(stream.wrapping_add(STREAM_INPUT));
-    let read = e.mem.u32(input.wrapping_add(BINARY_STREAM_READ));
-    e.mem.set_u32(slot, component);
-    let bytes = e.call(read, &args![input, buffer, size, slot, 1u32]).u32();
-    let position = e.mem.u32(input.wrapping_add(BINARY_STREAM_POSITION));
-    e.mem.set_u32(
-        input.wrapping_add(BINARY_STREAM_POSITION),
-        position.wrapping_add(bytes),
-    );
-}
 
 /// One write through the stream's output: `size` bytes from `source`, the component size
 /// `component` in a stack word; the output's position (+4) advances by the bytes written.
@@ -251,17 +236,6 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
         }
     }
     true
-}
-
-/// Releases a reference-counted object (`InterlockedDecrement` of +4, its vtable +4 deleting it
-/// at zero).
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, 4, &args![]);
-    }
 }
 
 // Typed from 00a53910

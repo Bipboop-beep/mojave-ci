@@ -17,7 +17,12 @@
 //! plain.
 
 use super::{sequence, sequence_update, FAMILY};
+use crate::counted::{
+    add_ref, assign_fixed_string, assign_pointer, assign_pointer_from, fixed_string_release,
+    release,
+};
 use crate::image;
+use crate::viewer_strings::push_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::types::NiTArray;
 use engine_core::x87::{
@@ -131,8 +136,6 @@ const ATEXIT: u32 = 0x00ec_658f;
 const STRING_COPY_SECURE: u32 = 0x00ec_65a6;
 const STRCHR: u32 = 0x00ec_7690;
 const SPRINTF: u32 = 0x00ec_623a;
-const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// The word that holds the handle of the empty `NiFixedString`, the static `NiFixedString` at
 /// `011f49e0` (set at start-up) and the constructor of a `NiFixedString` from characters
 /// (`cdecl`, `(chars)`, answers the handle with a count taken).
@@ -239,7 +242,6 @@ const GET_VIEWER_STRING_OV8: u32 = 0x00a7_d510;
 const GET_VIEWER_STRING_OV9: u32 = 0x00a7_d550;
 const GET_VIEWER_STRING_OV11: u32 = 0x00a7_d5e0;
 const TIME_CONTROLLER_GET_VIEWER_STRING: u32 = 0x00a6_d190;
-const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
 const OBJECT_CAST: u32 = 0x0065_3290;
 /// Virtual slots. Of every object: `DeleteThis` (4), `GetRTTI` (8), `SaveLinkID` of the
 /// `NiStream` (0x30), `CreateClone` (0x48), `RegisterStreamables` (0x54), `IsEqual` (0x5c),
@@ -249,7 +251,6 @@ const OBJECT_CAST: u32 = 0x0065_3290;
 /// `GetInterpolator` (0xc4), `SetInterpolator` (0xc8), `GetCtlrID` (0xd0), `CreatePoseInterpolator`
 /// (0xd4) and `CreateBlendInterpolator` (0xdc); of an interpolator: the check against a palette
 /// (0xcc); of a blend interpolator: `AddInterpInfo` (0xdc).
-const SLOT_DELETE_THIS: u32 = 0x04;
 const SLOT_GET_RTTI: u32 = 0x08;
 const SLOT_SAVE_LINK_ID: u32 = 0x30;
 const SLOT_CREATE_CLONE: u32 = 0x48;
@@ -282,79 +283,6 @@ pub(crate) fn load_float(e: &Engine, source: u32) -> f64 {
     x87_load32(e.mem.u32(source))
 }
 
-/// `InterlockedIncrement` of an object's reference count at `+4`.
-fn add_ref(e: &mut Engine, object: u32) {
-    e.call(INTERLOCKED_INCREMENT, &args![object.wrapping_add(4)]);
-}
-
-/// The inline `NiPointer` release: `InterlockedDecrement` of the count at `+4` and, when it
-/// reaches zero, the object's `DeleteThis` (virtual slot 4).
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, SLOT_DELETE_THIS, &args![]);
-    }
-}
-
-/// The inline `NiPointer::operator=` for the pointer stored at `slot`: when the new pointer
-/// differs the old one (if set) is released, the new one is stored and (if set) counted.
-fn assign_pointer(e: &mut Engine, slot: u32, new: u32) {
-    let old = e.mem.u32(slot);
-    if old != new {
-        if old != 0 {
-            release(e, old);
-        }
-        e.mem.set_u32(slot, new);
-        if new != 0 {
-            add_ref(e, new);
-        }
-    }
-}
-
-/// [`assign_pointer`] for a new pointer the exe reads again from `source` after the release of the
-/// old one (an assignment from a reference).
-fn assign_pointer_from(e: &mut Engine, slot: u32, source: u32) {
-    let old = e.mem.u32(slot);
-    if old != e.mem.u32(source) {
-        if old != 0 {
-            release(e, old);
-        }
-        let new = e.mem.u32(source);
-        e.mem.set_u32(slot, new);
-        if new != 0 {
-            add_ref(e, new);
-        }
-    }
-}
-
-/// `InterlockedIncrement` of a pooled string's count (`handle - 8`) unless it is the empty string.
-fn fixed_string_add_ref(e: &mut Engine, handle: u32) {
-    if handle != e.global::<u32>(EMPTY_FIXED_STRING) {
-        e.call(INTERLOCKED_INCREMENT, &args![handle.wrapping_sub(8)]);
-    }
-}
-
-/// `InterlockedDecrement` of a pooled string's count (`handle - 8`) unless it is the empty string.
-fn fixed_string_release(e: &mut Engine, handle: u32) {
-    if handle != e.global::<u32>(EMPTY_FIXED_STRING) {
-        e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
-    }
-}
-
-/// The inline `NiFixedString::operator=` for the handle stored at `slot`: when the new handle
-/// differs it is counted first, then the old one is released and the new one stored.
-fn assign_fixed_string(e: &mut Engine, slot: u32, new: u32) {
-    let old = e.mem.u32(slot);
-    if old != new {
-        fixed_string_add_ref(e, new);
-        let old = e.mem.u32(slot);
-        fixed_string_release(e, old);
-        e.mem.set_u32(slot, new);
-    }
-}
-
 /// The assignment the exe makes from a freshly made `NiFixedString` temporary whose handle is
 /// `handle` (counted by its constructor): the same assignment as [`assign_fixed_string`] (the new
 /// handle counted, the old one released) followed by the temporary's release.
@@ -364,7 +292,7 @@ fn assign_fixed_string_temporary(e: &mut Engine, slot: u32, handle: u32) {
 }
 
 /// The number of bytes in the NUL-terminated text at `text` (the inline `strlen` loop).
-fn string_length(e: &Engine, text: u32) -> u32 {
+pub(crate) fn string_length(e: &Engine, text: u32) -> u32 {
     let mut length = 0u32;
     while e.mem.u8(text.wrapping_add(length)) != 0 {
         length = length.wrapping_add(1);
@@ -374,7 +302,7 @@ fn string_length(e: &Engine, text: u32) -> u32 {
 
 /// `strcmp(a, b) == 0` as the exe's inlined loop does it: compares the two strings byte by
 /// byte, stopping at the first difference or at the common end.
-fn same_text(e: &Engine, a: u32, b: u32) -> bool {
+pub(crate) fn same_text(e: &Engine, a: u32, b: u32) -> bool {
     let mut offset = 0u32;
     loop {
         let left = e.mem.u8(a.wrapping_add(offset));
@@ -526,30 +454,6 @@ fn input_of(e: &Engine, stream: u32) -> Ptr<NiBinaryStream> {
 /// The stream's output `NiBinaryStream`.
 fn output_of(e: &Engine, stream: u32) -> Ptr<NiBinaryStream> {
     Ptr::new(e.mem.u32(stream.wrapping_add(STREAM_OUTPUT)))
-}
-
-/// Appends `text` to the viewer-string array `strings` (the inline sequence of the
-/// `GetViewerStrings` functions): when the 16-bit size (`+0xA`) has reached the capacity (`+8`)
-/// the array is grown to the step (`+0xE`) plus the size first, then the string is stored at the
-/// old size.
-pub(crate) fn append_viewer_string(e: &mut Engine, strings: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
-    if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
-        let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(strings),
-                crate::word_as(step.wrapping_add(size))
-            )
-        );
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(VIEWER_STRINGS_SET_AT, &args![strings, size, slot]);
-    });
 }
 
 // Typed from 00a307c0
@@ -3564,24 +3468,24 @@ pub fn ni_controller_sequence_get_viewer_strings(
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let class_name = e.mem.u32(NI_CONTROLLER_SEQUENCE_RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
-    append_viewer_string(e, array, text);
+    push_viewer_string(e, array, text);
     let state = e.mem.u32(base.wrapping_add(0x44));
     let text = typed_call!(
         FAMILY,
         0x00a3_1140,
         ni_controller_sequence_get_viewer_string(e, TEXT_STATE, state)
     );
-    append_viewer_string(e, array, text);
+    push_viewer_string(e, array, text);
     let size = e.mem.u32(base.wrapping_add(0xc));
     let text = e
         .call(GET_VIEWER_STRING_OV8, &args![TEXT_ARRAY_SIZE, size])
         .u32();
-    append_viewer_string(e, array, text);
+    push_viewer_string(e, array, text);
     let weight = quiet_word(e, base.wrapping_add(0x1c));
     let text = e
         .call(GET_VIEWER_STRING_OV9, &args![TEXT_WEIGHT, weight])
         .u32();
-    append_viewer_string(e, array, text);
+    push_viewer_string(e, array, text);
     let cycle_type = e.mem.u32(base.wrapping_add(0x24));
     let text = e
         .call(
@@ -3589,7 +3493,7 @@ pub fn ni_controller_sequence_get_viewer_strings(
             &args![TEXT_CYCLE_TYPE, cycle_type],
         )
         .u32();
-    append_viewer_string(e, array, text);
+    push_viewer_string(e, array, text);
     for (name, field) in [
         (TEXT_FREQ, 0x28u32),
         (TEXT_BEGIN, 0x2c),
@@ -3603,7 +3507,7 @@ pub fn ni_controller_sequence_get_viewer_strings(
     ] {
         let value = quiet_word(e, base.wrapping_add(field));
         let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d550, crate::nimain::viewer_strings::f32_value(e, crate::word_as(name), crate::word_as(value)); registers name, value).u32();
-        append_viewer_string(e, array, text);
+        push_viewer_string(e, array, text);
     }
     let mut index = 0u32;
     if e.mem.u32(base.wrapping_add(0xc)) != 0 {

@@ -17,6 +17,7 @@
 //! thread's control word (24 bits on main, 53 on the AI threads), so a function here is exact
 //! under either.
 
+use crate::counted::{assign_pointer, release};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
@@ -74,38 +75,11 @@ const MEMCPY: u32 = 0x00ec_44d0;
 const CRT_SQRT: u32 = 0x00ec_6040;
 const CI_FMOD: u32 = 0x00ec_913a;
 /// `InterlockedIncrement` and `InterlockedDecrement` (import slots).
-const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// `NiPathController`'s `NiRTTI` record (`011f3f80`).
 const RTTI: u32 = 0x011f_3f80;
 /// The destructor body (`00a49d60`), called by address.
 const DESTRUCTOR_BODY: u32 = 0x00a4_9d60;
-
-/// Releases a counted object (count at +4; `DeleteThis`, slot +4, at zero).
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, 4, &args![]);
-    }
-}
-
-/// The smart-pointer assignment of a counted object to the pointer at `slot`.
-pub(crate) fn assign_counted(e: &mut Engine, slot: u32, new: u32) {
-    let old = e.mem.u32(slot);
-    if old == new {
-        return;
-    }
-    if old != 0 {
-        release(e, old);
-    }
-    e.mem.set_u32(slot, new);
-    if new != 0 {
-        e.call(INTERLOCKED_INCREMENT, &args![new.wrapping_add(4)]);
-    }
-}
 
 /// One transfer of `size` bytes through the stream's input (`NiStream::m_pkIstr` +0x24C,
 /// `m_pfnRead` +0x8) or output (`m_pkOstr` +0x250, `m_pfnWrite` +0xC): the count word at
@@ -698,13 +672,13 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
         0x00a6_3430,
         crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
     );
-    assign_counted(e, t + PATH_DATA, path);
+    assign_pointer(e, t + PATH_DATA, path);
     let percentage = typed_call!(
         crate::nimain::FAMILY,
         0x00a6_3430,
         crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
     );
-    assign_counted(e, t + PERCENT_DATA, percentage);
+    assign_pointer(e, t + PERCENT_DATA, percentage);
     let flags = e.mem.u16(t + FLAGS) | 1;
     e.mem.set_u16(t + FLAGS, flags);
     if (flags.to_le_bytes()[0] >> 4) & 1 != 0 && flags_byte(e, this) & 1 != 0 {
@@ -862,7 +836,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, cloning: u32) {
         let object = e.mem.u32(from.wrapping_add(field));
         if object != 0 {
             let clone = e.vcall(object, 0x48, &args![cloning]).u32();
-            assign_counted(e, to + offset, clone);
+            assign_pointer(e, to + offset, clone);
         }
     }
     let copy_bit = |e: &mut Engine, bit: u32| {

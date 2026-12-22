@@ -25,6 +25,7 @@ pub mod bs_audio;
 pub mod bs_core;
 pub mod cell_refs;
 pub mod collision;
+pub(crate) mod counted;
 pub mod crt;
 pub mod culling;
 pub mod dispatch;
@@ -68,8 +69,10 @@ pub mod setup;
 pub mod shader;
 pub mod sky;
 pub mod speedtree;
+pub(crate) mod stream_io;
 pub mod task_queue;
 pub mod varargs;
+pub(crate) mod viewer_strings;
 pub mod wrapped;
 
 /// Calls the function at the address `$callee`: one of the natives listed goes directly, any other by address.

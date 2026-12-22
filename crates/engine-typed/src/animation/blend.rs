@@ -68,7 +68,7 @@ fn round<R: Real>(value: R) -> R {
 }
 
 /// The C runtime's root of a float (`_CIsqrt`, typed), at precision `R`, rounded to a float.
-fn root<R: Real>(e: &mut Engine, value: R) -> R {
+pub(crate) fn root<R: Real>(e: &mut Engine, value: R) -> R {
     let wide = value.wide();
     let answer = typed_call!(crt::FAMILY, 0x00ec_6040, crt::math::ci_sqrt(e, wide));
     round(R::narrow(answer))

@@ -16,6 +16,7 @@
 //! address. The interpolator's own virtual calls stay `e.vcall`.
 
 use super::{forwarding, light_color_controller, point3_interp, FAMILY};
+use crate::counted::release;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
@@ -42,11 +43,8 @@ const NAME_SPECULAR: u32 = 0x0109_89fc;
 const NAME_EMISSIVE: u32 = 0x0109_89f0;
 
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_7d10;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
-/// `DeleteThis`'s vtable slot.
-const SLOT_DELETE_THIS: u32 = 4;
 
 /// `NiStream`'s file version (+0xd8), input stream (+0x24c) and the 16-bit word old files take the
 /// flags from (+0x286); the binary stream's position (+4) and read function (+8).
@@ -55,17 +53,6 @@ const STREAM_INPUT: u32 = 0x24c;
 const STREAM_OLD_FLAGS: u32 = 0x286;
 const BINARY_STREAM_POSITION: u32 = 0x4;
 const BINARY_STREAM_READ: u32 = 0x8;
-
-/// Releases a reference to `object` (non-null): `DeleteThis` (vtable +4) when the count at +4
-/// drops to zero.
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, SLOT_DELETE_THIS, &[]);
-    }
-}
 
 // Typed from 00a4b790
 /// `NiMaterialColorController`'s create function (no Ghidra function; read from the bytes): allocates

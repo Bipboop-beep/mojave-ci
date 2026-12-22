@@ -11,7 +11,8 @@
 //! times), so [`x87_quiet_bits`] does the quieting; there is no arithmetic to round at a
 //! thread's precision.
 
-use crate::animation::controller_sequence::append_viewer_string;
+use crate::counted::assign_pointer;
+use crate::viewer_strings::push_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, Engine};
@@ -34,7 +35,6 @@ const RTTI: u32 = 0x011f_3714;
 /// `NiObject::IsEqual` (+0x5c), `NiInterpolator::GetViewerStrings` (+0x60),
 /// `NiInterpolator::ProcessClone` (+0x68), `GetActiveTimeRange` (+0xc0), `GuaranteeTimeRange`
 /// (+0xc4), `NiStream::SaveLinkID` (+0x30) and `TargetIsRequiredType` (+0xe8).
-const SLOT_DELETE_THIS: u32 = 0x04;
 const SLOT_SAVE_LINK_ID: u32 = 0x30;
 const SLOT_REGISTER_STREAMABLES: u32 = 0x54;
 const SLOT_IS_EQUAL: u32 = 0x5c;
@@ -43,9 +43,6 @@ const SLOT_PROCESS_CLONE: u32 = 0x68;
 const SLOT_GET_ACTIVE_TIME_RANGE: u32 = 0xc0;
 const SLOT_GUARANTEE_TIME_RANGE: u32 = 0xc4;
 const SLOT_TARGET_IS_REQUIRED_TYPE: u32 = 0xe8;
-/// `InterlockedIncrement` / `InterlockedDecrement` (import slots).
-const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `NiTimeController::ProcessClone` (`00a6d0c0`), `NiInterpController`'s `LoadBinary`
 /// (`00a2f910`), `ResetTimeExtrema` (`00a2f8f0`), `RegisterStreamables` (`00a2f8b0`),
 /// `SaveBinary` (`00c27120`), `IsEqual` (`00c283f0`) and `GetViewerStrings` (`00a2f980`);
@@ -56,33 +53,6 @@ const INTERP_CONTROLLER_RESET_TIME_EXTREMA: u32 = 0x00a2_f8f0;
 const INTERP_CONTROLLER_REGISTER_STREAMABLES: u32 = 0x00a2_f8b0;
 const INTERP_CONTROLLER_IS_EQUAL: u32 = 0x00c2_83f0;
 const INTERP_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a2_f980;
-
-/// Releases a reference-counted object: `InterlockedDecrement` of its count at `+4` and, when it
-/// reaches zero, its `DeleteThis` (slot +4).
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, SLOT_DELETE_THIS, &args![]);
-    }
-}
-
-/// The inlined `NiPointer` assignment of `object` to the slot at `address`: when it differs, the
-/// old one released and the new stored and counted up.
-fn assign_pointer(e: &mut Engine, address: u32, object: u32) {
-    let old = e.mem.u32(address);
-    if old == object {
-        return;
-    }
-    if old != 0 {
-        release(e, old);
-    }
-    e.mem.set_u32(address, object);
-    if object != 0 {
-        e.call(INTERLOCKED_INCREMENT, &args![object.wrapping_add(4)]);
-    }
-}
 
 // Typed from 00a38e30
 /// `NiSingleInterpController::GetInterpolator` (Xbox PDB; the index is not read): `m_spInterpolator`.
@@ -273,7 +243,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     );
     let class_name = e.mem.u32(RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
-    append_viewer_string(e, strings.addr(), text);
+    push_viewer_string(e, strings.addr(), text);
     let interpolator = e.mem.u32(this.addr().wrapping_add(INTERPOLATOR));
     if interpolator != 0 {
         e.vcall(

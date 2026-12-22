@@ -13,7 +13,9 @@
 //! so both threads' control words give the same bits. Runs on both threads.
 
 use super::FAMILY;
-use crate::animation::bspline_comp_transform::push_viewer_string;
+use crate::counted::release;
+use crate::stream_io::stream_read;
+use crate::viewer_strings::push_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
@@ -47,10 +49,8 @@ const FLOAT_DATA_GET_SEQUENCE_DATA: u32 = 0x00a3_ce20;
 const INTERPOLATOR_GET_SEQUENCE_INTERPOLATOR: u32 = 0x00a5_7050;
 /// `InterlockedIncrement` and `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// Vtable slots: an object's delete (4), the data's `IsEqual` (+0x5c), the stream's `SaveLinkID`
 /// (+0x30).
-const DELETE_SLOT: u32 = 4;
 const SLOT_DATA_IS_EQUAL: u32 = 0x5c;
 const SLOT_SAVE_LINK_ID: u32 = 0x30;
 /// `NiKeyBasedInterpolator::GetViewerStrings` (`00a3cbf0`), `NiGetViewerString`
@@ -61,22 +61,9 @@ const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const NI_GET_VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
 /// The stream's input (+0x24c) and output (+0x250) files, and a file's position (+4), read (+8)
 /// and write (+0xc) functions.
-const STREAM_INPUT: u32 = 0x24c;
 const STREAM_OUTPUT: u32 = 0x250;
 const BINARY_STREAM_POSITION: u32 = 0x4;
-const BINARY_STREAM_READ: u32 = 0x8;
 const BINARY_STREAM_WRITE: u32 = 0xc;
-
-/// Releases a reference to `object` (non-null): one off the count at +4, and at zero its vtable's
-/// delete slot (4).
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, DELETE_SLOT, &args![]);
-    }
-}
 
 /// `m_spFloatData = data` as the `NiPointer` assignment does: when it changes, the old object is
 /// released and the new one gains a reference.
@@ -101,20 +88,6 @@ fn clear_float_data(e: &mut Engine, this: u32) {
         release(e, data);
         e.mem.set_u32(this.wrapping_add(FLOAT_DATA), 0);
     }
-}
-
-/// One read through the stream's read function into `buffer`: the word at `slot` is set to
-/// `component` and passed as the component size; the position advances by the bytes read.
-fn stream_read(e: &mut Engine, stream: u32, buffer: u32, size: u32, component: u32, slot: u32) {
-    let input = e.mem.u32(stream.wrapping_add(STREAM_INPUT));
-    let read = e.mem.u32(input.wrapping_add(BINARY_STREAM_READ));
-    e.mem.set_u32(slot, component);
-    let bytes = e.call(read, &args![input, buffer, size, slot, 1u32]).u32();
-    let position = e.mem.u32(input.wrapping_add(BINARY_STREAM_POSITION));
-    e.mem.set_u32(
-        input.wrapping_add(BINARY_STREAM_POSITION),
-        position.wrapping_add(bytes),
-    );
 }
 
 // Typed from 00a3c340

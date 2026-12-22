@@ -4,11 +4,10 @@
 //! [`on_pre_display`] computes UV transforms over [`Real`] (`Main24` under directed rounding,
 //! `f32` on main, `f64` on AI threads) with exact f32 intermediate spills matching the executable.
 
-use super::old_animation_converter::release;
-use super::path_controller::assign_counted;
 use super::uv_data::{append_viewer_string_slot, channel_fields, NI_GET_VIEWER_STRING};
 use super::FAMILY;
 use crate::anim_keys::key_ops::{stream_read, stream_write};
+use crate::counted::{assign_pointer, release};
 use crate::image;
 use crate::native::{directed_rounding, float_precision, Main24, Real};
 use engine_core::ptr::Ptr;
@@ -125,7 +124,7 @@ pub fn link_object(e: &mut Engine, this: Ptr<NiUVController>, stream: u32) {
         0x00a6_3430,
         crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
     );
-    assign_counted(e, this.addr() + 0x48, object);
+    assign_pointer(e, this.addr() + 0x48, object);
 }
 
 // Typed from 00a45970
@@ -481,7 +480,7 @@ pub fn create_object(e: &mut Engine) -> u32 {
 /// `NiUVController::SetUVData`: assigns `m_spUVData`, resets the four last key indices, and
 /// recomputes the key time range.
 pub fn set_uv_data(e: &mut Engine, this: Ptr<NiUVController>, data: u32) {
-    assign_counted(e, this.addr() + 0x48, data);
+    assign_pointer(e, this.addr() + 0x48, data);
     e.set(this, NiUVController::m_uiLastUOffsetIdx, 0);
     e.set(this, NiUVController::m_uiLastVOffsetIdx, 0);
     e.set(this, NiUVController::m_uiLastUTilingIdx, 0);

@@ -14,6 +14,7 @@
 //! the time controller's skip test, are the animation family's own, called with `typed_call!`.
 
 use super::{controllers, point3_interp, FAMILY};
+use crate::viewer_strings::add_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
@@ -68,7 +69,6 @@ const BINARY_STREAM_READ: u32 = 0x8;
 /// the array's resize (`0096ad30`) and `SetAt` (`0096ae90`); the label
 /// `"m_iFloatsExtraDataIndex"` (`01099270`).
 const NI_GET_VIEWER_STRING_INT: u32 = 0x00a7_d4d0;
-const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
 const TEXT_FLOATS_INDEX: u32 = 0x0109_9270;
 
 /// A length as the exe's 32-bit word.
@@ -371,26 +371,6 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             position.wrapping_add(bytes),
         );
     });
-}
-
-/// The viewer-string array append the compiler inlined with the string in the stack word
-/// `slot`: grows the array (16-bit size +0xA, capacity +8, grow-by +0xE) when full, then
-/// `SetAt` at the old size with the slot's address.
-fn add_viewer_string(e: &mut Engine, strings: u32, slot: u32) {
-    let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
-    if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
-        let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(strings),
-                crate::word_as(step.wrapping_add(size))
-            )
-        );
-    }
-    e.call(VIEWER_STRINGS_SET_AT, &args![strings, size, slot]);
 }
 
 // Typed from 00a4eed0

@@ -13,6 +13,8 @@
 
 use super::{accum_blend, bspline, FAMILY};
 use crate::anim_keys::{self, quaternion};
+use crate::animation::bspline::copy_transform;
+use crate::viewer_strings::push_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_div, x87_load32, x87_m32, x87_quiet_bits, x87_store32, x87_sub};
 use engine_core::{args, typed_call, Engine};
@@ -75,7 +77,6 @@ const BINARY_STREAM_WRITE: u32 = 0xc;
 /// `NiGetViewerString` (`00a7d330`), `NiGetViewerString_ov8` (`00a7d510`) and the
 /// viewer-string array's grow (`0096ad30`) and store (`0096ae90`).
 const NI_GET_VIEWER_STRING_VALUE: u32 = 0x00a7_d510;
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The class's `NiRTTI` record (`011f3fe4`, its first word the name pointer) and the labels
 /// `"m_kTransCPHandle"` (`010996bc`), `"m_kRotCPHandle"` (`010996ac`) and `"m_kScaleCPHandle"`
 /// (`01099698`).
@@ -322,14 +323,6 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
         })
 }
 
-/// The transform value's eight words copied to `out` (`REP MOVSD`).
-fn copy_transform(e: &mut Engine, this: u32, out: u32) {
-    for index in 0..8 {
-        let word = e.mem.u32(this.wrapping_add(TRANSFORM + 4 * index));
-        e.mem.set_u32(out.wrapping_add(4 * index), word);
-    }
-}
-
 /// The transform value's three validity tests, in the exe's order: the scale, the rotation's x
 /// and the translation's x each compared with the invalid `-FLT_MAX` (`FUCOM`/`FUCOMPP`: a NaN
 /// counts as set); true when one is set.
@@ -536,28 +529,6 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     read_word(e, stream, this.addr().wrapping_add(SCALE_HANDLE));
 }
 
-/// Appends `text` to the viewer-string array at `strings` (grown by its step when full), through
-/// a stack word holding it.
-pub(crate) fn add_viewer_string(e: &mut Engine, strings: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
-    if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
-        let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(strings),
-                crate::word_as(step + size)
-            )
-        );
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(STRINGS_SET_AT, &args![strings, size, slot]);
-    });
-}
-
 // Typed from 00a50500
 /// `NiBSplineTransformInterpolator::GetViewerStrings` (Xbox PDB):
 /// `NiBSplineInterpolator::GetViewerStrings`, the class name (the `NiRTTI` record's first word
@@ -573,7 +544,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     );
     let name = e.mem.u32(RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
-    add_viewer_string(e, strings, text);
+    push_viewer_string(e, strings, text);
     e.call(
         QUAT_TRANSFORM_GET_VIEWER_STRINGS,
         &args![object.wrapping_add(TRANSFORM), strings],
@@ -587,6 +558,6 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         let text = e
             .call(NI_GET_VIEWER_STRING_VALUE, &args![label, handle])
             .u32();
-        add_viewer_string(e, strings, text);
+        push_viewer_string(e, strings, text);
     }
 }

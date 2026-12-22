@@ -147,7 +147,7 @@ pub fn length(e: &mut Engine, this: Ptr, first: u32, second: u32, ratio: f32) ->
 }
 
 /// The path data's key count (0 without path data).
-fn path_key_count(e: &Engine, this: u32) -> u32 {
+pub(crate) fn path_key_count(e: &Engine, this: u32) -> u32 {
     let data = e.mem.u32(this.wrapping_add(PATH_DATA));
     if data == 0 {
         0

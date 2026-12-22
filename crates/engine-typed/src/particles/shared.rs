@@ -2,16 +2,9 @@
 //! or write through an `NiStream`'s binary stream, a word copy, and the field-to-system transform
 //! the field modifiers build.
 
+pub(super) use crate::stream_io::{stream_read, write_bytes as stream_write};
 use engine_core::ptr::Ptr;
 use engine_core::{args, Engine};
-
-/// `NiStream`'s input stream (+0x24c) and output stream (+0x250), a binary stream's position (+4),
-/// its read function (+8) and its write function (+0xc).
-const STREAM_INPUT: u32 = 0x24c;
-const STREAM_OUTPUT: u32 = 0x250;
-const BINARY_STREAM_POSITION: u32 = 0x04;
-const BINARY_STREAM_READ: u32 = 0x08;
-const BINARY_STREAM_WRITE: u32 = 0x0c;
 
 /// Appends `text` to the viewer-string array (the inlined `Add`): grown to size plus step when the
 /// 16-bit size (+0xa) has reached the capacity (+8), then stored at the old size through a stack
@@ -43,43 +36,6 @@ pub(super) fn push_viewer_string(e: &mut Engine, strings: Ptr, text: u32) {
             )
         );
     });
-}
-
-/// One read through the stream's read function into `buffer`: the word at `slot` set to
-/// `component` and passed as the component size; the position advances by the bytes read.
-pub(super) fn stream_read(
-    e: &mut Engine,
-    stream: u32,
-    buffer: u32,
-    size: u32,
-    component: u32,
-    slot: u32,
-) {
-    let input = e.mem.u32(stream.wrapping_add(STREAM_INPUT));
-    let read = e.mem.u32(input.wrapping_add(BINARY_STREAM_READ));
-    e.mem.set_u32(slot, component);
-    let bytes = e.call(read, &args![input, buffer, size, slot, 1u32]).u32();
-    let position = e.mem.u32(input.wrapping_add(BINARY_STREAM_POSITION));
-    e.mem.set_u32(
-        input.wrapping_add(BINARY_STREAM_POSITION),
-        position.wrapping_add(bytes),
-    );
-}
-
-/// One write through the stream's output: `size` bytes from `source`, the count word at `count`
-/// set to `size` first; the result is added to the output's position.
-pub(super) fn stream_write(e: &mut Engine, stream: u32, source: u32, size: u32, count: u32) {
-    let output = e.mem.u32(stream.wrapping_add(STREAM_OUTPUT));
-    let write = e.mem.u32(output.wrapping_add(BINARY_STREAM_WRITE));
-    e.mem.set_u32(count, size);
-    let put = e
-        .call(write, &args![output, source, size, count, 1u32])
-        .u32();
-    let position = e.mem.u32(output.wrapping_add(BINARY_STREAM_POSITION));
-    e.mem.set_u32(
-        output.wrapping_add(BINARY_STREAM_POSITION),
-        position.wrapping_add(put),
-    );
 }
 
 /// The field modifier's target system (+0x10) and field object (+0x18), an `NiAVObject`'s world

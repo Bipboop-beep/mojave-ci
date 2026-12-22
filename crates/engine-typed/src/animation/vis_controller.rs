@@ -3,9 +3,9 @@
 //!
 //! No float arithmetic here; all operations are pointer, flag, and stream operations.
 
-use super::path_controller::assign_counted;
 use super::uv_data::{append_viewer_string_slot, NI_GET_VIEWER_STRING};
 use super::FAMILY;
+use crate::counted::assign_pointer;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
@@ -90,7 +90,7 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         .addr()
     };
     let slot = this.addr().wrapping_add(INTERPOLATOR);
-    assign_counted(e, slot, interpolator);
+    assign_pointer(e, slot, interpolator);
     let interpolator = e.mem.u32(slot);
     e.vcall(interpolator, SLOT_INTERPOLATOR_COLLAPSE, &args![]);
 }

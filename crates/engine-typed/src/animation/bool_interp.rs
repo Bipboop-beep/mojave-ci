@@ -8,6 +8,7 @@
 //! assigning it releases the old object and keeps the new one, through the interlocked operations.
 
 use crate::animation::bone_lod::push_viewer_string;
+use crate::counted::release;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, Engine};
@@ -30,7 +31,6 @@ const KEY_BASED_INTERPOLATOR_CONSTRUCTOR: u32 = 0x00a3_ca10;
 const KEY_BASED_INTERPOLATOR_DESTRUCTOR: u32 = 0x00a3_ca30;
 /// `InterlockedIncrement` and `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `NiKeyBasedInterpolator::LoadBinary` (`00aa0ac0`), the base `CopyMembers` (`00aa0ab0`), the base
 /// `SaveBinary` (`00a95ca0`), `RegisterStreamables` (`00aa0ad0`) and `GetViewerStrings` (`00a3cbf0`).
 const BASE_LOAD_BINARY: u32 = 0x00aa_0ac0;
@@ -47,20 +47,8 @@ const NI_GET_VIEWER_STRING_BOOL: u32 = 0x00a7_d410;
 const NI_GET_VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
 /// The vtable slot that deletes a released object, and the data's `IsEqual` and
 /// `RegisterStreamables` slots.
-const DELETE_SLOT: u32 = 4;
 const SLOT_DATA_IS_EQUAL: u32 = 0x5c;
 const SLOT_DATA_REGISTER_STREAMABLES: u32 = 0x54;
-
-/// Releases a reference-counted object: one off the count at +4, and at zero its vtable's delete
-/// slot (4) runs.
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, DELETE_SLOT, &args![]);
-    }
-}
 
 /// `m_spBoolData = data` as the `NiPointer` assignment does: when it changes, the old object is
 /// released and the new one gains a reference.

@@ -1,5 +1,6 @@
 //! `BSFrustumFOVController`: a camera's field of view controller.
 
+use crate::counted::release;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_add, x87_load32, x87_load64, x87_mul, x87_quiet_bits, x87_store32};
 use engine_core::{args, Engine};
@@ -39,8 +40,6 @@ const CRT_ATAN: u32 = 0x00ec_9050;
 /// `InterlockedIncrement` / `InterlockedDecrement` (import slots) and `NiRefObject::DeleteThis`
 /// (virtual slot 1).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-const SLOT_DELETE_THIS: u32 = 0x04;
 /// The interpolator's virtual slots `Update` uses: `AlwaysUpdate` +0xd4 and the float `Update`
 /// +0x9c (`(time, target, &value)`).
 const SLOT_ALWAYS_UPDATE: u32 = 0xd4;
@@ -51,17 +50,6 @@ const SLOT_INTERPOLATOR_COLLAPSE: u32 = 0xbc;
 /// with `NiGetViewerString`.
 const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_76c0;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
-
-/// The inline `NiPointer` release: `InterlockedDecrement` of the count at +4 and, when it reaches
-/// zero, the object's `DeleteThis`.
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, SLOT_DELETE_THIS, &args![]);
-    }
-}
 
 // Typed from 00a42cd0
 /// `BSFrustumFOVController::GetTargetFloatValue` (Xbox PDB): the target's field of view (+0xE0)

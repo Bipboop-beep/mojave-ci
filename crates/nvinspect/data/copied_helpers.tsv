@@ -9,7 +9,6 @@ d01bf9b1ee26fd87	2	add4
 7c746f9465da036c	3	add_lanes
 a9db96ea4f5e4f8e	35	add_lanes
 2de0426b957cc7ea	2	add_object_reference
-9c3429aa928a118e	4	add_ref
 bf0cfb3d022620f8	2	add_ref
 1cec545110730634	2	addps
 2b3742fdc621f0af	3	addps
@@ -30,11 +29,6 @@ e1d55756bd05eb28	3	array_bytes
 4ca0168b1a61b6f8	4	array_free
 e12d875a033ba71b	2	array_reserve
 d9cc19f0ca462a95	10	array_size
-3e4bfebf2fddc31a	2	assign_counted
-e804ef5955b01871	2	assign_fixed_string
-a77a81dab3e35510	3	assign_pointer
-d6ff3e624682a9f0	3	assign_pointer
-b8cf43cfb8acecc9	2	assign_pointer_from
 4c9097f28156f66b	5	at
 10ac3da52dadf2e5	2	at
 062867fe4f84fbad	2	at
@@ -86,7 +80,6 @@ d5f2468a51bf78d4	10	copy_words
 fdb28867fb3115b0	2	copy_words
 9db31f64a18c68e1	2	copy_words
 0e468324fb371d69	2	copy_words
-2b30711b7534e0a8	2	copy_words
 5aef8f1d2a2016bc	2	copy_words
 a0593b6180d3bc88	3	copy_words
 d418c1d1a786169e	5	copy_words
@@ -113,7 +106,7 @@ fe0d5b2b99aaa0ee	2	dot
 dbd072add2f69dd8	2	double
 af0c563571b195f5	3	double_at
 809ec864aeeb8799	15	double_at
-9c4ab713f9ba9065	3	double_constant
+9c4ab713f9ba9065	2	double_constant
 9f934bb142f7c5f8	2	element_of
 99c8c33e72ae1ce5	2	elements_between
 4637bd5c1bbb8a51	2	empty_list
@@ -129,8 +122,6 @@ b1054902168379be	2	extra_drop
 f347cf8b8ae46268	2	filter_base
 cab3761f60ff824b	3	fistp
 d0e026dcdf8bdf84	2	fistp_truncate_low
-3248132930ae19e0	2	fixed_string_add_ref
-8950e4bd907fdd0c	2	fixed_string_release
 bc4426e4128f1ec7	2	flag_hit
 f2c52f44e56b53bc	2	flags
 8f40285873d0e75a	3	fld
@@ -169,7 +160,6 @@ c0fec623ede63034	3	id_of
 f7fa7932c5e61670	2	idiv
 da55e5f3d88e50d5	2	info_word
 810467e452c1e23f	2	int_to_float
-e4a9b4de1a202915	2	interpolator
 823a95381d5ce8f8	2	invalid
 e28ebe91f88ebc2a	2	inverse_transform
 6d7e0f54ab63a527	2	ioinfo
@@ -207,7 +197,6 @@ b129a1eaabe9262d	2	list_remove_value
 104deb3189b82b59	3	load
 7a8fecbbd571e88d	2	load
 483501bfe42f9349	6	load
-1c72023dd572a0ce	2	load3
 e11af1e431a4254a	2	load32
 3098faf709a2cff3	2	load4
 fde3369a92e5c3f9	2	load4
@@ -262,7 +251,6 @@ bf9bb68593949465	4	mulps
 da1883524bf0b05d	2	narrow_bounds
 24493199f572f0a4	2	navmesh_count
 c72a7c08aa0024d5	2	navmeshes_of
-4a9f6f0bc9e3f5da	2	negated
 0878402516f9c92f	2	negated_bits
 c36ca3564ff314ac	2	negative
 3b3303f0d23e254b	2	new_ni_node
@@ -284,8 +272,6 @@ cde602c2223fecae	5	node_item
 4dabbf5bb4a37799	5	node_next
 06e587b703407dfa	2	normalise_constants
 c008a690ae8b0d36	2	normalize
-a46adfb8bae3ecc8	2	normalized
-91c585d506339b8d	2	normalized
 14803d09176621bf	2	not_above
 67d87885178945dc	2	object_at
 c0cc673be0ae21dd	3	obstacle_count
@@ -309,7 +295,6 @@ f464f711f449f565	3	parity_even
 31083af9497f7edb	4	parity_even
 6204fe98a0607b0d	2	pass_stage
 a46a3d156a08291b	2	pass_stage
-d6be09ff6ee729f4	2	path_key_count
 1c4c7224b9fcf800	2	payload
 1768373efba2798f	2	player_pointer
 9f398eae72071218	2	point_minus
@@ -350,9 +335,6 @@ f6d1a6e703c7e849	2	rcpps
 94e1e7464a1f4f2c	2	read_point
 a55ab29a9edf2af1	2	read_words
 05b36bd95c5603eb	7	refined_reciprocal
-3272213421eb36c9	6	release
-b9dbfd80446e2901	3	release
-b68617759f1324c8	16	release
 79c78ea35655531a	5	release
 4133fbf84ce56da4	2	release
 0fb7d6d5b8e1529a	2	release
@@ -370,7 +352,6 @@ f7ecc8ebc1ee0c5f	2	report_invalid
 7810cf133d8811d7	2	restore_control_word
 ef6902f3a100f1e1	2	return_value
 bd53471cad920ed7	2	rigid_body_of
-522f2f22b33a10ca	2	root
 493422513c370998	2	rotate
 7b073421fc187818	2	rotate_by_rows
 4ead715dc1a3bc67	2	rotate_down
@@ -378,7 +359,6 @@ bd53471cad920ed7	2	rigid_body_of
 3390145edf33e6da	2	round_f32
 b1eaafd18dc4c491	4	router_allocator
 bd4634dff405970b	2	rsqrt_estimate
-e66da463ad3651c0	2	same_text
 a3c7d74c136a7b18	2	sar
 06b0e3398a9f1ce4	4	save_load
 f1fc5298548dcd2b	3	save_load_game
@@ -423,14 +403,9 @@ d108117baa5689f7	2	st
 d66869043fc6062b	2	st0_below
 b10d18a1ee6c6c56	2	store
 8b80ff5571f4f869	6	store
-d2bcf6a66ff489bf	2	store3
 b3200025eb5f9290	2	store32
 34a2a674eb911303	30	store_float
 707853f29937504d	3	stored
-3bf3ac8985fad70e	6	stream_read
-bd0a5cbe4d0597b9	3	stream_transfer
-450ad68f801a0696	2	stream_write
-83fd196f163d48a7	3	string_length
 f477de189dea8fef	4	sub
 5e9744931beae0d2	2	sub
 54fd2480bcc3af3f	32	sub
@@ -455,7 +430,6 @@ d50c8fcd81ab9507	2	thread_flag_address
 3c7be40f04c069dd	2	three
 afca59e5f8c85edd	2	tile_float
 26b918167f15e50c	3	timed
-e669571bb7c346e7	3	transfer_word
 5bb255e50900eb4c	2	transform
 fe2285e097164fc1	3	transpose_rows
 ac6af94f2b3a42b2	2	triangle_in_subpart

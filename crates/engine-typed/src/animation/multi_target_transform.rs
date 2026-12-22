@@ -10,6 +10,8 @@
 
 use super::blend_interp;
 use super::FAMILY;
+use crate::animation::controller_sequence::same_text;
+use crate::viewer_strings::push_viewer_string;
 use engine_core::ptr::Ptr;
 use engine_core::typed_call;
 use engine_core::x87::{x87_load32, x87_quiet, x87_quiet_bits};
@@ -70,7 +72,6 @@ const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
 /// `NiGetViewerString` and `NiGetViewerString_ov6`, the viewer-string array's growth and store,
 /// and the `"m_usNumInterps"` text.
 const GET_VIEWER_STRING_OV6: u32 = 0x00a7_d490;
-const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
 const TEXT_NUM_INTERPS: u32 = 0x0109_652c;
 /// The class's `NiRTTI` record.
 const RTTI: u32 = 0x011f_36bc;
@@ -93,23 +94,6 @@ const TRANSFORM_INTERPOLATOR_SIZE: u32 = 0x48;
 /// Element `index` of the interpolator array at `interpolators`.
 fn interpolator_at(interpolators: u32, index: u16) -> u32 {
     interpolators.wrapping_add(u32::from(index).wrapping_mul(INTERPOLATOR_SIZE))
-}
-
-/// `strcmp(a, b) == 0` as the exe's inlined loop does it: byte by byte, stopping at the first
-/// difference or at the common end.
-fn same_text(e: &Engine, a: u32, b: u32) -> bool {
-    let mut offset = 0u32;
-    loop {
-        let left = e.mem.u8(a.wrapping_add(offset));
-        let right = e.mem.u8(b.wrapping_add(offset));
-        if left != right {
-            return false;
-        }
-        if left == 0 {
-            return true;
-        }
-        offset = offset.wrapping_add(1);
-    }
 }
 
 /// The array of `count` `NiBlendTransformInterpolator`s as `00a2feb0` and `00a30160` make it: a
@@ -141,28 +125,6 @@ fn new_blend_interpolators(e: &mut Engine, count: u32) -> u32 {
         ],
     );
     block.wrapping_add(4)
-}
-
-/// Appends `text` to the viewer-string array `strings`: grown to the step plus the size first when
-/// the 16-bit size (+0xa) has reached the capacity (+8), then stored at the old size.
-fn append_viewer_string(e: &mut Engine, strings: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
-    if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
-        let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_ad30,
-            crate::ai::run_0096ad00::fn_0096ad30(
-                e,
-                crate::word_as(strings),
-                crate::word_as(step + size)
-            )
-        );
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(VIEWER_STRINGS_SET_AT, &args![strings, size, slot]);
-    });
 }
 
 // Typed from 00a2fa20
@@ -870,12 +832,12 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(INTERP_CONTROLLER_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.mem.u32(RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
-    append_viewer_string(e, strings.addr(), text);
+    push_viewer_string(e, strings.addr(), text);
     let count = u32::from(e.mem.u16(this.addr().wrapping_add(COUNT)));
     let text = e
         .call(GET_VIEWER_STRING_OV6, &args![TEXT_NUM_INTERPS, count])
         .u32();
-    append_viewer_string(e, strings.addr(), text);
+    push_viewer_string(e, strings.addr(), text);
 }
 
 // The update (00a2fbe0) and GetRTTI (00a2fbd0) of this class live in `controllers`.
