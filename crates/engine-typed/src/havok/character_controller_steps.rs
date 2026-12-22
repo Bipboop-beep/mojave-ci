@@ -827,16 +827,16 @@ fn probe_support_bodies(e: &mut Engine, ctl: Ptr<Ctl>, f: u32, point: u32) {
     if guard & 1 == 0 {
         e.set_global(PROBE_GUARD, guard | 1);
         let z = e.global::<u32>(PROBE_RAISE_Z);
-        for (lane, bits) in [zero, zero, z, zero].into_iter().enumerate() {
-            e.mem.set_u32(PROBE_RAISE + 4 * lane as u32, bits);
+        for (lane, bits) in (0u32..).zip([zero, zero, z, zero]) {
+            e.mem.set_u32(PROBE_RAISE + 4 * lane, bits);
         }
     }
     let guard: u32 = e.global(PROBE_GUARD);
     if guard & 2 == 0 {
         e.set_global(PROBE_GUARD, guard | 2);
         let z = e.global::<u32>(PROBE_DROP_Z);
-        for (lane, bits) in [zero, zero, z, zero].into_iter().enumerate() {
-            e.mem.set_u32(PROBE_DROP + 4 * lane as u32, bits);
+        for (lane, bits) in (0u32..).zip([zero, zero, z, zero]) {
+            e.mem.set_u32(PROBE_DROP + 4 * lane, bits);
         }
     }
     let raise = load4(e, PROBE_RAISE);
@@ -1442,8 +1442,8 @@ fn measure(
     let h = fmul(s, b(e, 0x20));
     let s = x87_quiet(e.mem.f32(info + 0xac));
     let center = [fmul(b(e, 0xc), s), fmul(b(e, 0x10), s), fmul(s, b(e, 0x14))];
-    for (lane, value) in center.into_iter().enumerate() {
-        e.mem.set_f32(f + frame::C + 4 * lane as u32, value);
+    for (lane, value) in (0u32..).zip(center) {
+        e.mem.set_f32(f + frame::C + 4 * lane, value);
     }
     ([w, d, h], [center[0].to_bits(), center[1].to_bits()])
 }
@@ -1669,11 +1669,8 @@ fn lying_capsules(
         e.mem.set_f32(info + 0x50, fmul(radius, k));
     }
     let list = f + frame::LIST_INFO;
-    for (offset, word) in [0, 0, 0, 0x8000_0000, 0, 0, 0x8000_0000]
-        .into_iter()
-        .enumerate()
-    {
-        e.mem.set_u32(list + 4 * offset as u32, word);
+    for (offset, word) in (0u32..).zip([0, 0, 0, 0x8000_0000, 0, 0, 0x8000_0000]) {
+        e.mem.set_u32(list + 4 * offset, word);
     }
     let radius_bits = x87_quiet_bits(e.mem.u32(f + frame::RADIUS));
     let first = new_capsule(e, f + frame::A, f + frame::B, radius_bits);
@@ -1833,7 +1830,7 @@ fn build_collision_box(e: &mut Engine, this: Ptr<Ctl>, info: u32, f: u32) {
     let block = e
         .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x30u32])
         .u32();
-    let offset = 0x10u8.wrapping_sub(block as u8 & 0xf);
+    let offset = 0x10u8.wrapping_sub((block & 0xf) as u8);
     let block = block.wrapping_add(u32::from(offset));
     e.mem.set_u8(block.wrapping_sub(1), offset);
     let collision_box = typed_call!(

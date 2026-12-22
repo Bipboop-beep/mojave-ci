@@ -2,6 +2,7 @@ use crate::havok::contact_storage::terrain_cast_havok::stored;
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
 use engine_core::x87::x87_step;
+use std::cmp::Ordering;
 
 // Typed from 00e2d6c0
 pub fn closest_pair(e: &mut Engine, a: u32, b: u32, out: u32, first: u32, second: u32) {
@@ -30,7 +31,7 @@ pub fn closest_pair(e: &mut Engine, a: u32, b: u32, out: u32, first: u32, second
             let v = stored((x87_step(y) - x87_step(cos) * x).value());
             let (w, score) = if u > eps && v > eps {
                 // The larger of the two starts; a tie or a NaN takes the second.
-                let second = !(v < u);
+                let second = v.partial_cmp(&u) != Some(Ordering::Less);
                 let (near, short, long) = if second { (y, u, v) } else { (x, v, u) };
                 let ratio = x87_step(f64::from(short)) / f64::from(long);
                 let ratio = f64::from(stored(ratio.value()));
@@ -49,7 +50,7 @@ pub fn closest_pair(e: &mut Engine, a: u32, b: u32, out: u32, first: u32, second
                 (w, stored((rest + x87_step(sum) * sum).value()))
             } else if u > eps && y > 0. {
                 ([1., 0.], stored((x87_step(x) * x).value()))
-            } else if !(u > eps) && x > f64::from(eps) {
+            } else if u.partial_cmp(&eps) != Some(Ordering::Greater) && x > f64::from(eps) {
                 ([0., 1.], stored((x87_step(y) * y).value()))
             } else {
                 ([0.5, 0.5], stored((-x87_step(cos) * cos).value()))

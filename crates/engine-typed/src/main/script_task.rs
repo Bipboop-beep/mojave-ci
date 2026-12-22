@@ -15,12 +15,12 @@ pub fn queue_script_command(e: &mut Engine, words: &[u32]) -> Ret {
     );
     let (queue, command, reference) = (words[0], words[1], words[2]);
     let rest = &words[3..];
-    let words = rest.len() as u32;
+    let words = u32::try_from(rest.len()).expect("a few argument words");
     e.with_stack(0x20 + 4 * words + 8, |e, frame| {
         let task = frame.addr();
         let arguments = task + 0x20;
-        for (index, word) in rest.iter().enumerate() {
-            e.mem.set_u32(arguments + 4 * index as u32, *word);
+        for (index, word) in (0u32..).zip(rest) {
+            e.mem.set_u32(arguments + 4 * index, *word);
         }
         e.mem.set_u32(task, 0x1f);
         e.mem.set_u32(task + 4, command);

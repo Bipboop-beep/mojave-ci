@@ -276,8 +276,9 @@ set -- "$stage"
 for needle in "$HOME" "$root"; do
     [ -z "$needle" ] || set -- "$@" --needle "$needle"
 done
-# The user name too, but CI's ("runner") is a common word that names no person.
-if [ -z "${GITHUB_ACTIONS:-}" ] && [ -n "${USER:-}" ]; then
+# The user name too, but that of CI and of rented Macs ("runner") is a common word that names no
+# person (the program holds GunRunnersArsenal).
+if [ -n "${USER:-}" ] && [ "$USER" != runner ]; then
     set -- "$@" --needle "$USER"
 fi
 # The research folders and any Windows user folder, in every file: scripts/package-needles.txt,

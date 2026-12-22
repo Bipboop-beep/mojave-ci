@@ -1179,18 +1179,16 @@ pub fn path_location_resolve_to_closest_nav_mesh_and_triangle(
                 }
                 let found = {
                     let mesh = pointed_mesh(e, slot);
-                    let found = e
-                        .call(
-                            NAV_MESH_FIND_CLOSEST_TRIANGLE,
-                            &args![
-                                mesh,
-                                position(this),
-                                this.addr() + TRIANGLE,
-                                exact_slot.addr()
-                            ],
-                        )
-                        .bool();
-                    found
+                    e.call(
+                        NAV_MESH_FIND_CLOSEST_TRIANGLE,
+                        &args![
+                            mesh,
+                            position(this),
+                            this.addr() + TRIANGLE,
+                            exact_slot.addr()
+                        ],
+                    )
+                    .bool()
                 };
                 if !found {
                     return false;

@@ -399,7 +399,7 @@ fn expand_edge(
                 crate::word_as(this),
                 crate::word_as(Ptr::<()>::new(new_node)),
                 crate::word_as(Ptr::<()>::new(neighbour_mesh)),
-                crate::word_as(neighbour_triangle as u16)
+                crate::word_as((neighbour_triangle & 0xffff) as u16)
             )
         );
     } else if status != 1 {
@@ -415,7 +415,7 @@ fn expand_edge(
     e.set(
         new_node,
         AStarNodeNavMeshSearch::ParentLink_sTriangle,
-        node_triangle as u16,
+        (node_triangle & 0xffff) as u16,
     );
     e.set(
         new_node,

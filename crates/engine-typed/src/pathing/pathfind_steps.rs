@@ -627,7 +627,7 @@ pub fn nearby_points(e: &mut Engine, location: Ptr, limit: u32, out: Ptr) -> u32
                     let navmesh =
                         typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
                     e.mem.set_u32(candidate, navmesh);
-                    e.mem.set_u16(candidate + 4, triangle as u16);
+                    e.mem.set_u16(candidate + 4, (triangle & 0xffff) as u16);
                     e.mem.set_u32(candidate + 8, edge);
                     let navmesh =
                         typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));

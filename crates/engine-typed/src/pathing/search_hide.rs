@@ -80,7 +80,7 @@ pub fn navmesh_search_hide_set_node_data(
     e.with_stack(0x20, |e, locals| {
         let ebp = locals.addr() + 0x20;
         e.mem.set_u32(node + 8, navmesh);
-        e.mem.set_u16(node + 0xc, triangle as u16);
+        e.mem.set_u16(node + 0xc, (triangle & 0xffff) as u16);
         let center = ebp - 0xc;
         typed_call!(
             crate::pathing::FAMILY,

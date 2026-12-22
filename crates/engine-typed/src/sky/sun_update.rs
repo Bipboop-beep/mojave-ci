@@ -276,7 +276,7 @@ fn quad_sky_property(e: &mut Engine, slot: u32) -> u32 {
 fn set_quad_color(e: &mut Engine, property: u32, sky: u32, alpha: u32) {
     let alpha = x87_quiet_bits(alpha);
     let mut words = [0u32; 3];
-    for word in [2usize, 1, 0] {
+    for (word, copied) in (0u32..3).zip(&mut words).rev() {
         let color = typed_call!(
             crate::forms::FAMILY,
             0x0046_1110,
@@ -284,7 +284,7 @@ fn set_quad_color(e: &mut Engine, property: u32, sky: u32, alpha: u32) {
         )
         .into_ret()
         .u32();
-        words[word] = copied_float(e, color + 4 * word as u32);
+        *copied = copied_float(e, color + 4 * word);
     }
     e.with_stack(16, |e, local| {
         let made = typed_call!(
@@ -356,8 +356,8 @@ pub fn sun_update(e: &mut Engine, this: Ptr<Sun>, sky: u32, time: f32) {
 fn sun_update_body(e: &mut Engine, base: u32, sky: u32, time: f32) {
     // The direction local starts as the point at 011f426c.
     let mut direction = [0u32; 3];
-    for (word, slot) in direction.iter_mut().enumerate() {
-        *slot = e.mem.u32(ZERO_POINT + 4 * word as u32);
+    for (word, slot) in (0u32..).zip(&mut direction) {
+        *slot = e.mem.u32(ZERO_POINT + 4 * word);
     }
     let hour = x87_store32(
         typed_call!(
@@ -644,8 +644,8 @@ fn sun_update_body(e: &mut Engine, base: u32, sky: u32, time: f32) {
         let point = frame.addr();
         let light_point = point + 0xc;
         let matrix = point + 0x18;
-        for (word, value) in direction.iter().enumerate() {
-            e.mem.set_u32(point + 4 * word as u32, *value);
+        for (word, value) in (0u32..).zip(&direction) {
+            e.mem.set_u32(point + 4 * word, *value);
         }
         let root = pointer_get(e, base + 4);
         typed_call!(
