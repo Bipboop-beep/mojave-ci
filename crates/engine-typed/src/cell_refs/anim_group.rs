@@ -448,7 +448,7 @@ fn anim_timing_note(
         )
         .into_ret()
         .u32();
-        if e.call(0x0040_4dc0, &args![type_name, text]).i32() == 0 {
+        if e.call(0x0040_4dc0, &args![text, type_name]).i32() == 0 {
             *cached_type = ty;
             let mut section_id = anim_time_section(e, ty, *section);
             if section_id == u32::MAX {
@@ -619,6 +619,18 @@ fn anim_validate(e: &mut Engine, group: Ptr, sequence: Ptr, filename: Ptr) -> bo
             .into_ret()
             .f64();
             if one < zero {
+                // 005f49ea asks again.
+                let zero = typed_call!(
+                    crate::animation::FAMILY,
+                    0x005f_3780,
+                    crate::animation::anim_group::time_at(
+                        e,
+                        crate::word_as(group),
+                        crate::word_as(0u32)
+                    )
+                )
+                .into_ret()
+                .f64();
                 typed_call!(
                     crate::animation::FAMILY,
                     0x005f_3740,
@@ -703,6 +715,18 @@ fn anim_validate(e: &mut Engine, group: Ptr, sequence: Ptr, filename: Ptr) -> bo
             .into_ret()
             .f64();
             if two < one {
+                // 005f497e asks again.
+                let one = typed_call!(
+                    crate::animation::FAMILY,
+                    0x005f_3780,
+                    crate::animation::anim_group::time_at(
+                        e,
+                        crate::word_as(group),
+                        crate::word_as(1u32)
+                    )
+                )
+                .into_ret()
+                .f64();
                 typed_call!(
                     crate::animation::FAMILY,
                     0x005f_3740,
@@ -1083,8 +1107,9 @@ pub fn fn_005f3a20(e: &mut Engine, sequence: Ptr, filename: Ptr) -> Ptr {
                                 }
                             } else if !anim_read_number_tag(e, group, note) {
                                 let is_sound = anim_prefix(e, note, 0x0104_878c);
-                                let is_enum = anim_prefix(e, note, 0x0104_8784);
-                                if is_sound || is_enum {
+                                if is_sound || anim_prefix(e, note, 0x0104_8784) {
+                                    // 005f3fb2 asks for the prefix again.
+                                    let is_enum = anim_prefix(e, note, 0x0104_8784);
                                     bad |= anim_sound_or_enum(
                                         e,
                                         group,

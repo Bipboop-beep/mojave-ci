@@ -1,7 +1,6 @@
 use crate::interface::map_menu_p3::above;
 use crate::interface::menu_lists::node_item;
 use crate::interface::menu_lists::node_next;
-use crate::interface::repair_menu::menu_tile as me_tile;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
@@ -948,6 +947,11 @@ const SETTING_011D33FC: u32 = 0x011d_33fc;
 /// The open menu.
 fn me(e: &Engine) -> u32 {
     e.global::<u32>(RECIPE_MENU)
+}
+
+/// `pTiles[index]` of the open menu, read the way the code reads it.
+fn me_tile(e: &Engine, offset: u32) -> u32 {
+    e.mem.u32(me(e).wrapping_add(offset))
 }
 
 /// The open menu's crafter when it is one the code accepts (vtable +0x100 true), else 0.

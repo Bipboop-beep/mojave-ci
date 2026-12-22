@@ -1157,8 +1157,13 @@ fn make_audio_multi_threaded(e: &mut Engine, this: Ptr<LoadingMenu>) {
 pub fn loading_menu_create_impl(e: &mut Engine, this: Ptr<LoadingMenu>, location: u32) {
     e.set(this, LoadingMenu::uiNextBackgroundSwap, 0);
     let menu_tile = e.get(this, LoadingMenu::pMenu).addr();
-    let mode = tile_value(e, menu_tile, 0xfa7) as f64;
-    if mode == e.global::<f64>(MENU_MODE_A) || mode == e.global::<f64>(MENU_MODE_B) {
+    let first = tile_value(e, menu_tile, 0xfa7) as f64;
+    // 0078913d: the tile and its trait are read again for the second value.
+    let second = |e: &mut Engine| {
+        let menu_tile = e.get(this, LoadingMenu::pMenu).addr();
+        tile_value(e, menu_tile, 0xfa7) as f64
+    };
+    if first == e.global::<f64>(MENU_MODE_A) || second(e) == e.global::<f64>(MENU_MODE_B) {
         let depth = e.call(TILE_MAXIMUM_DEPTH, &args![]).f32();
         set_tile_value(e, menu_tile, 0xfad, depth, 1);
     }

@@ -1204,7 +1204,7 @@ pub fn fn_007d40a0(e: &mut Engine, this: Ptr<StartMenu>) {
     let scale = if buttons & 2 != 0 { 2.0 } else { 1.0 };
     let tile = list_highlighted(e, list);
     let tile_fb0 = tile_value(e, Ptr::new(tile), TRAIT_0FB0);
-    let first = float_to_int(e, tile_fb0 * scale + sum_fa2);
+    let first = float_to_int(e, (x87_step(tile_fb0) * scale + sum_fa2).value());
     let container = tile_of(e, this, TILE_SAVE_LOAD_CONTAINER);
     let container_sum = e.call(TILE_CHAIN_SUM_FA1, &args![container]).f64();
     let confirm_question = tile_of(e, this, TILE_CONFIRM_QUESTION);

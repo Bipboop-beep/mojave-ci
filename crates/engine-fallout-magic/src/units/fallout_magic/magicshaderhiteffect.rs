@@ -1620,12 +1620,13 @@ pub fn magic_shader_hit_effect_update(
 ) -> u8 {
     let base = this.addr();
     let seconds = seconds.to_bits();
-    let target = e.get(this, MagicShaderHitEffect::pTarget);
     let alive = e
         .call(HIT_EFFECT_UPDATE, &args![base, x87_quiet_bits(seconds)])
         .bool()
-        && target != 0
-        && e.vcall(target, 0x1d0, &[]).u32() != 0;
+        && {
+            let target = e.get(this, MagicShaderHitEffect::pTarget);
+            target != 0 && e.vcall(target, 0x1d0, &[]).u32() != 0
+        };
     if !alive {
         e.vcall(base, 0xc8, &[]);
         return 0;

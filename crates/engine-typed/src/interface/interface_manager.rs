@@ -11686,12 +11686,12 @@ pub fn interface_manager_update_all_timers(e: &mut Engine, this: Ptr<InterfaceMa
                 0x0071_6440,
                 crate::interface::fields::interfacemanager_read_timer_rate(e)
             ) as f64;
-            time / rate + elapsed
+            (x87_step(time) / rate + elapsed).value()
         } else {
-            frame_time(e) + elapsed
+            (x87_step(frame_time(e)) + elapsed).value()
         };
         e.mem.set_f32(timer + 4, elapsed as f32);
-        let ratio = (e.mem.f32(timer + 4) as f64 / e.mem.f32(timer + 8) as f64) as f32;
+        let ratio = (x87_step(e.mem.f32(timer + 4) as f64) / e.mem.f32(timer + 8) as f64).single();
         let least = typed_call!(
             crate::draw_f::FAMILY,
             0x0040_ebd0,

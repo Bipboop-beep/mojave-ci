@@ -7392,8 +7392,8 @@ fn look_at_vats_action_target(e: &mut Engine, this: Ptr<PlayerCharacter>, flags:
                 .f64()
             });
             let scale = setting_float(e, 0x011c_e768);
-            let raised = scale as f64 * height + f32::from_bits(aim[2]) as f64;
-            aim[2] = (raised as f32).to_bits();
+            let raised = (x87_step(scale as f64) * height + f32::from_bits(aim[2]) as f64).single();
+            aim[2] = raised.to_bits();
         }
         let angles = e.with_stack(12, |e, out| {
             typed_call!(

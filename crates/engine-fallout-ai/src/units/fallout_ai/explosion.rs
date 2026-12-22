@@ -513,10 +513,22 @@ pub fn explosion_attach_distant(e: &mut Engine, this: Ptr) {
 /// computes explosion power and image-space effects, initializes water and
 /// 3D, spawns its impact placed object, attaches the reference, starts sound,
 /// and registers a newly created process. The PC disassembly fixes the call order and all pending stack
-/// arguments. The debug-scope TLS pair has no gameplay state.
+/// arguments.
 // open: compiler SEH cleanup for the high process and sound temporaries.
 // Translation incomplete: 009acd60 - compiler SEH cleanup on an exception
 pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
+    e.with_stack(8, |e, scope| {
+        e.call(
+            0x0040_4eb0,
+            &args![scope, 0x31u32, 1u32, 0x0108_f128u32, 0x178u32],
+        );
+        initialize_in_scope(e, this);
+        e.call(0x0040_4ee0, &args![scope]);
+    });
+}
+
+/// [`explosion_initialize`] inside its heap scope.
+fn initialize_in_scope(e: &mut Engine, this: Ptr) {
     let scene_manager = e.global::<u32>(0x011d_df38);
     let scene_mode = e.call(0x0042_ce10, &args![scene_manager]).bool();
     let needs_process = e.mem.u32(this.addr() + 0x68) == 0;
@@ -2073,7 +2085,7 @@ pub fn fn_009afef0(e: &mut Engine, this: Ptr) {
                 .call(0x009a_fed0, &engine_core::args![Ptr::<()>::new(phantom)])
                 .ptr();
             let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, array));
-            if index >= count {
+            if index as i32 >= count as i32 {
                 break;
             }
 
@@ -2098,12 +2110,7 @@ pub fn fn_009afef0(e: &mut Engine, this: Ptr) {
                 })
             };
 
-            let owner_layer = if collision_layer == 0 {
-                None
-            } else {
-                Some(e.call(0x0051_7630, &args![collision_layer]).u32())
-            };
-            let eligible_layer = owner_layer.is_some_and(|value| value < 4) || layer == 0x14;
+            let mut skipped = false;
             if always_process || layer == 0x1d {
                 let havok_body = e.call(0x004b_5a20, &args![owner]).u32();
                 let entity = if havok_body == 0 {
@@ -2113,15 +2120,18 @@ pub fn fn_009afef0(e: &mut Engine, this: Ptr) {
                 };
                 let reference = e.call(0x0056_f930, &args![entity]).u32();
                 let exploded_reference = e.mem.u32(this.addr() + 0xcc);
-                if !always_process || reference == exploded_reference {
+                if always_process && reference != exploded_reference {
+                    skipped = true;
+                } else {
                     let is_actor = reference != 0 && e.vcall(reference, 0x100, &args![]).bool();
-                    let skipped_idle =
-                        is_actor && e.call(0x005a_29b0, &args![reference]).u32() == 1;
-                    if !skipped_idle && eligible_layer {
-                        e.call(0x009b_0920, &args![this, collision_layer]);
-                    }
+                    skipped = is_actor && e.call(0x005a_29b0, &args![reference]).u32() == 1;
                 }
-            } else if eligible_layer {
+            }
+            // 009b0064: only a body that passed those tests is asked for its motion type.
+            if !skipped
+                && collision_layer != 0
+                && (e.call(0x0051_7630, &args![collision_layer]).i32() < 4 || layer == 0x14)
+            {
                 e.call(0x009b_0920, &args![this, collision_layer]);
             }
             index = index.wrapping_add(1);

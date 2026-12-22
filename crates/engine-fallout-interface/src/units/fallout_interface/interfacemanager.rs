@@ -7534,12 +7534,12 @@ pub fn interface_manager_update_all_timers(e: &mut Engine, this: Ptr<InterfaceMa
         let elapsed = if state == 4 {
             let time = frame_time(e);
             let rate = e.call(0x0071_6440, &[]).f32() as f64;
-            time / rate + elapsed
+            (x87_step(time) / rate + elapsed).value()
         } else {
-            frame_time(e) + elapsed
+            (x87_step(frame_time(e)) + elapsed).value()
         };
         e.mem.set_f32(timer + 4, elapsed as f32);
-        let ratio = (e.mem.f32(timer + 4) as f64 / e.mem.f32(timer + 8) as f64) as f32;
+        let ratio = (x87_step(e.mem.f32(timer + 4) as f64) / e.mem.f32(timer + 8) as f64).single();
         let least = e.call(FLOAT_MIN, &args![1.0f32, ratio]).f32();
         let progress = e.call(FLOAT_MAX, &args![0.0f32, least]).f64();
         if progress == e.global::<f64>(ONE_DOUBLE) {

@@ -255,12 +255,39 @@ pub fn fn_009ac9c0(
     explosion
 }
 
+/// The source file name the heap scope of `009acd60` gets.
+const INITIALIZE_SOURCE_FILE: u32 = 0x0108_f128;
+
 // Typed from 009acd60
 /// `Explosion::Initialize`: creates the high process if absent, computes explosion power and
 /// image-space effects, initializes water and 3D, spawns its impact placed object, attaches the
 /// reference, starts sound.
 // open: compiler SEH cleanup for the high process and sound temporaries.
 pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
+    e.with_stack(8, |e, scope| {
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4eb0,
+            crate::scene::helpers::scope_enter(
+                e,
+                crate::word_as(scope),
+                crate::word_as(0x31u32),
+                crate::word_as(1u32),
+                crate::word_as(INITIALIZE_SOURCE_FILE),
+                crate::word_as(0x178u32)
+            )
+        );
+        initialize_in_scope(e, this);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4ee0,
+            crate::scene::helpers::scope_leave(e, crate::word_as(scope))
+        );
+    });
+}
+
+/// [`explosion_initialize`] inside its heap scope.
+fn initialize_in_scope(e: &mut Engine, this: Ptr) {
     let scene_manager = e.global::<u32>(0x011d_df38);
     let scene_mode = typed_call!(
         crate::extra_data::FAMILY,
@@ -2312,7 +2339,7 @@ pub fn fn_009afef0(e: &mut Engine, this: Ptr) {
             .into_ret()
             .ptr();
             let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, array));
-            if index >= count {
+            if index as i32 >= count as i32 {
                 break;
             }
 
@@ -2380,23 +2407,7 @@ pub fn fn_009afef0(e: &mut Engine, this: Ptr) {
                 })
             };
 
-            let owner_layer = if collision_layer == 0 {
-                None
-            } else {
-                Some(
-                    typed_call!(
-                        crate::forms::FAMILY,
-                        0x0051_7630,
-                        crate::forms::operations::query_object_proxy(
-                            e,
-                            crate::word_as(collision_layer)
-                        )
-                    )
-                    .into_ret()
-                    .u32(),
-                )
-            };
-            let eligible_layer = owner_layer.is_some_and(|value| value < 4) || layer == 0x14;
+            let mut skipped = false;
             if always_process || layer == 0x1d {
                 let havok_body = typed_call!(
                     crate::forms::FAMILY,
@@ -2418,9 +2429,11 @@ pub fn fn_009afef0(e: &mut Engine, this: Ptr) {
                 .into_ret()
                 .u32();
                 let exploded_reference = e.mem.u32(this.addr() + 0xcc);
-                if !always_process || reference == exploded_reference {
+                if always_process && reference != exploded_reference {
+                    skipped = true;
+                } else {
                     let is_actor = reference != 0 && e.vcall(reference, 0x100, &args![]).bool();
-                    let skipped_idle = is_actor
+                    skipped = is_actor
                         && typed_call!(
                             crate::ai::FAMILY,
                             0x005a_29b0,
@@ -2431,19 +2444,24 @@ pub fn fn_009afef0(e: &mut Engine, this: Ptr) {
                         )
                         .addr()
                             == 1;
-                    if !skipped_idle && eligible_layer {
-                        typed_call!(
-                            crate::ai::FAMILY,
-                            0x009b_0920,
-                            crate::ai::explosion::fn_009b0920(
-                                e,
-                                crate::word_as(this),
-                                crate::word_as(collision_layer)
-                            )
-                        );
-                    }
                 }
-            } else if eligible_layer {
+            }
+            // 009b0064: only a body that passed those tests is asked for its motion type.
+            if !skipped
+                && collision_layer != 0
+                && (typed_call!(
+                    crate::forms::FAMILY,
+                    0x0051_7630,
+                    crate::forms::operations::query_object_proxy(
+                        e,
+                        crate::word_as(collision_layer)
+                    )
+                )
+                .into_ret()
+                .i32()
+                    < 4
+                    || layer == 0x14)
+            {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x009b_0920,
