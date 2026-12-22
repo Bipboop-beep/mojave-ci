@@ -70,6 +70,15 @@ jobs:
           workspaces: '. -> target'
           shared-key: other-ubuntu-latest
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Compiling engine-typed takes 21.7 GB (measured in run 51063449718 on 2026-12-22); the runner has 16 GB and 3 GB
+      # of swap, and stopped the job with exit 143 each time that crate had to be built.
+      - name: Add 16 GB of swap
+        run: |
+          sudo fallocate -l 16G /mnt/swap-more
+          sudo chmod 600 /mnt/swap-more
+          sudo mkswap /mnt/swap-more
+          sudo swapon /mnt/swap-more
+          free -m
       # Avoid compiling engine and host together on the Linux runner.
       # The play build exited 143 with four jobs in run 50776682852.
       - name: Build the play build
