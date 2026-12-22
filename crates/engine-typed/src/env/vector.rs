@@ -1,6 +1,6 @@
 //! Four-lane collision vectors with three spatial components.
 use crate::{cell_refs, dispatch};
-use engine_core::{prelude::*, typed::leaf, x87::rsqrt_estimate};
+use engine_core::{prelude::*, sse, typed::leaf, x87::rsqrt_estimate};
 
 fn lanes(e: &Engine, vector: Ptr) -> [f32; 4] {
     [0, 4, 8, 12].map(|offset| e.mem.f32(vector.addr().wrapping_add(offset)))
@@ -21,9 +21,9 @@ fn copy_result(e: &mut Engine, out: Ptr, temp: Ptr, values: [f32; 4]) {
 pub fn dot(e: &mut Engine, left: Ptr, out: Ptr, right: Ptr) -> Ptr {
     let a = lanes(e, left);
     let b = lanes(e, right);
-    let z = a[2] * b[2];
+    let z = sse::mul(a[2], b[2]);
     // The scalar adds leave the other three lanes holding the shuffled Z product.
-    let sum = z + (a[1] * b[1] + a[0] * b[0]);
+    let sum = sse::add(z, sse::add(sse::mul(a[1], b[1]), sse::mul(a[0], b[0])));
     e.with_stack(16, |e, temp| copy_result(e, out, temp, [sum, z, z, z]));
     out
 }
@@ -58,8 +58,10 @@ pub fn normalize(e: &mut Engine, vector: Ptr) {
         let factors = lanes(e, expanded);
         let values = lanes(e, vector);
         for (i, (factor, value)) in factors.into_iter().zip(values).enumerate() {
-            e.mem
-                .set_f32(vector.addr().wrapping_add(i as u32 * 4), factor * value);
+            e.mem.set_f32(
+                vector.addr().wrapping_add(i as u32 * 4),
+                sse::mul(factor, value),
+            );
         }
     });
 }

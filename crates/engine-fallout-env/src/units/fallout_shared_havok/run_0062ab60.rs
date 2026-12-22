@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use crate::sse;
 use crate::x87::rsqrt_estimate;
 
 /// `008256d0` (unnamed in the engine map): `thiscall` on a list node, plain `RET`; answers a byte
@@ -149,9 +150,9 @@ fn store4(e: &mut Engine, address: u32, lanes: [f32; 4]) {
 pub fn fn_0062b0a0(e: &mut Engine, this: Ptr, out: u32, other: u32) -> u32 {
     let a = load4(e, this.addr());
     let b = load4(e, other);
-    let p = [a[0] * b[0], a[1] * b[1], a[2] * b[2], a[3] * b[3]];
-    let first = p[1] + p[0];
-    let sum = [p[2] + first, p[2], p[2], p[2]];
+    let p: [f32; 4] = std::array::from_fn(|lane| sse::mul(a[lane], b[lane]));
+    let first = sse::add(p[1], p[0]);
+    let sum = [sse::add(p[2], first), p[2], p[2], p[2]];
     e.with_stack(0x10, |e, local| {
         store4(e, local.addr(), sum);
         e.call(VECTOR_COPY, &args![out, local]);
@@ -210,7 +211,7 @@ pub fn fn_0062aea0(e: &mut Engine, this: Ptr) {
         store4(
             e,
             this.addr(),
-            [a[0] * b[0], a[1] * b[1], a[2] * b[2], a[3] * b[3]],
+            std::array::from_fn(|lane| sse::mul(a[lane], b[lane])),
         );
     });
 }

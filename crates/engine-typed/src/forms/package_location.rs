@@ -59,7 +59,7 @@ pub fn copy_location(e: &mut Engine, location: Ptr, source: Ptr, copy_cleared: b
     }
     let source_type = kind(e, source);
     typed_call!(FAMILY,0x0067_f140,entry_conditions::package_location_set_loc_type(e,location,source_type); inline);
-    let ty = kind(e, location);
+    let ty = i32::from(e.mem.i8(location.addr()));
     if matches!(ty, 0 | 2..=7) {
         let radius = typed_call!(
             FAMILY,
