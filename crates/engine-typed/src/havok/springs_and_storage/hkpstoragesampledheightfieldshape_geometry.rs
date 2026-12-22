@@ -3,6 +3,7 @@ use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 use crate::havok::bv_tree_agent3::zip_with;
 use crate::havok::ragdoll::inverse_length;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 const CELL_BIAS: u32 = 0x011b_1bd0;
 
 const LARGE_F32: u32 = 0x0104_da48;
@@ -34,9 +35,9 @@ fn sample_cell(
                 crate::native::to_float(wide(h01) - wide(h00)),
             )
         };
-        let height = crate::native::to_float(
-            (wide(h00) + wide(slope_row) * wide(fz)) + wide(slope_column) * wide(fx),
-        );
+        let height = ((x87_step(wide(h00)) + x87_step(wide(slope_row)) * wide(fz))
+            + x87_step(wide(slope_column)) * wide(fx))
+        .single();
         CellSample {
             slope_column,
             slope_row,
@@ -48,20 +49,20 @@ fn sample_cell(
         let h10 = height_at(e, field, column.wrapping_add(1), row);
         let h01 = height_at(e, field, column, row.wrapping_add(1));
         let limit = e.mem.f64(ONE_F64);
-        let (slope_column, slope_row, height) = if wide(fz) + wide(fx) > limit {
+        let (slope_column, slope_row, height) = if (x87_step(wide(fz)) + wide(fx)).value() > limit {
             let h11 = height_at(e, field, column.wrapping_add(1), row.wrapping_add(1));
             let slope_column = crate::native::to_float(wide(h11) - wide(h01));
             let slope_row = crate::native::to_float(wide(h11) - wide(h10));
-            let near = wide(h10) + wide(slope_row) * wide(fz);
-            let height = crate::native::to_float((wide(fx) - limit) * wide(slope_column) + near);
+            let near = (x87_step(wide(h10)) + x87_step(wide(slope_row)) * wide(fz)).value();
+            let height = ((x87_step(wide(fx)) - limit) * wide(slope_column) + near).single();
             (slope_column, slope_row, height)
         } else {
             let h00 = height_at(e, field, column, row);
             let slope_column = crate::native::to_float(wide(h10) - wide(h00));
             let slope_row = crate::native::to_float(wide(h01) - wide(h00));
-            let height = crate::native::to_float(
-                (wide(h00) + wide(slope_row) * wide(fz)) + wide(slope_column) * wide(fx),
-            );
+            let height = ((x87_step(wide(h00)) + x87_step(wide(slope_row)) * wide(fz))
+                + x87_step(wide(slope_column)) * wide(fx))
+            .single();
             (slope_column, slope_row, height)
         };
         CellSample {
@@ -164,8 +165,8 @@ pub fn hkp_storage_sampled_height_field_shape_collide_spheres(
             store_vec(e, out, normal);
             let radius = e.mem.f32(cursor + 0xc);
             let distance = if e.mem.u8(field + 0x1c) == 0 {
-                let above = wide(scaled[1]) - wide(cell.height);
-                crate::native::to_float(above * wide(e.mem.f32(field + 0x24)) - wide(radius))
+                let above = (x87_step(wide(scaled[1])) - wide(cell.height)).value();
+                (x87_step(above) * wide(e.mem.f32(field + 0x24)) - wide(radius)).single()
             } else {
                 let origin = [
                     cell.corner_column as f32,

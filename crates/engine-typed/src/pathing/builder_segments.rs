@@ -1238,7 +1238,7 @@ pub fn pull_end_onto_edge(
                 0x009b_0bd0,
                 crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(req))
             ));
-            if second_radius * first_radius > planar {
+            if (x87_step(second_radius) * first_radius).value() > planar {
                 let offset = typed_call!(
                     FAMILY,
                     0x0043_9ef0,

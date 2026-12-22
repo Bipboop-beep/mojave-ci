@@ -475,9 +475,9 @@ pub fn hkgp_convex_hull_get_sphericity(e: &mut Engine, this: Ptr<HkgpConvexHull>
     let exponent: f64 = e.global(SPHERICITY_EXPONENT);
     let power = e.call(POW, &args![fld(volume), exponent]).f64() as f32;
     let factor: f64 = e.global(SPHERICITY_FACTOR);
-    let numerator = fld(power) * factor;
+    let numerator = (x87_step(fld(power)) * factor).value();
     let area = e.inline_helper().call(0x00d7_5390, &args![this]).f32();
-    x87_quiet((numerator / fld(area)) as f32)
+    x87_quiet((x87_step(numerator) / fld(area)).single())
 }
 
 // Translated from 00d75490 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2263,7 +2263,7 @@ pub fn fn_00d78b90(
             return best;
         }
         let volume = e.inline_helper().call(0x00d7_52e0, &args![candidate]).f32();
-        let change = ((fld(volume) - fld(reference)) / fld(reference)) as f32;
+        let change = ((x87_step(fld(volume)) - fld(reference)) / fld(reference)).single();
         let magnitude = f32::from_bits(change.to_bits() & 0x7fff_ffff);
         let discarded;
         if fld(tolerance) > fld(magnitude) {
@@ -3499,8 +3499,8 @@ pub fn hk_pseudo_random_generator_get_random_vector11(e: &mut Engine, this: Ptr,
         if (state as i32) < 0 {
             value += fld(e.global::<f32>(RANDOM_UNSIGNED_FIX));
         }
-        let unit = (value * scale) as f32;
-        let drawn = (fld(unit) * two - 1.0) as f32;
+        let unit = (x87_step(value) * scale).single();
+        let drawn = (x87_step(fld(unit)) * two - 1.0).single();
         e.mem.set_f32(out.addr() + 4 * lane, drawn);
     }
 }
@@ -6068,7 +6068,7 @@ pub fn hkgp_convex_hull_expand_by_planar_margin(
     margin: f32,
 ) -> bool {
     let implementation = e.get(this, HkgpConvexHull::implementation).addr();
-    let half = (fld(margin) * e.global::<f64>(HALF_DOUBLE)) as f32;
+    let half = (x87_step(fld(margin)) * e.global::<f64>(HALF_DOUBLE)).single();
     let mass_valid = e.mem.u8(implementation + 0x1b4);
     let indices_valid = e.mem.u8(implementation + 0x1b5);
     let dimensions = e.call(0x00d7_4e10, &engine_core::args![this]).i32();
@@ -6104,7 +6104,11 @@ pub fn hkgp_convex_hull_expand_by_planar_margin(
                 let adjust = |e: &mut Engine, offset: u32, plus: bool| {
                     let at = e.mem.u32(array) + offset;
                     let value = fld(e.mem.f32(at));
-                    let value = if plus { value + half } else { value - half };
+                    let value = if plus {
+                        (x87_step(value) + half).value()
+                    } else {
+                        (x87_step(value) - half).value()
+                    };
                     e.mem.set_f32(at, value as f32);
                 };
                 adjust(e, 0, true);
@@ -6350,7 +6354,7 @@ pub fn hkgp_convex_hull_impl_ensure_containment(
             let plane_w = fld(e.mem.f32(plane + 0xc));
             let dot = sum3(mul(load_vec(e, zero_vector), load_vec(e, plane)));
             let offset = (-(plane_w + fld(dot))) as f32;
-            let squared = fld(offset) * fld(offset);
+            let squared = (x87_step(fld(offset)) * fld(offset)).value();
             if !(squared > e.global::<f64>(CONTAINMENT_OFFSET_LIMIT)) {
                 break;
             }
@@ -6359,7 +6363,7 @@ pub fn hkgp_convex_hull_impl_ensure_containment(
                 let value = e.mem.u32(matrix + 4 * word);
                 e.mem.set_u32(saved + 4 * word, value);
             }
-            let scale = ((fld(offset) + fld(distance)) / fld(offset)) as f32;
+            let scale = ((x87_step(fld(offset)) + fld(distance)) / fld(offset)).single();
             e.inline_helper().call(
                 0x00d7_4c70,
                 &args![Ptr::<()>::new(plane), scale, Ptr::<()>::new(matrix)],
@@ -8408,10 +8412,10 @@ fn split_polygon(
                 let current = load_vec(e, vertex + 0x10);
                 let current_distance = e.mem.f32(vertex + 0x2c);
                 let previous_distance = e.mem.f32(previous + 0x2c);
-                if fld(current_distance) * fld(previous_distance) < 0.0 {
-                    let t = (fld(previous_distance)
-                        / (fld(previous_distance) - fld(current_distance)))
-                        as f32;
+                if (x87_step(fld(current_distance)) * fld(previous_distance)).value() < 0.0 {
+                    let t = (x87_step(fld(previous_distance))
+                        / (x87_step(fld(previous_distance)) - fld(current_distance)))
+                    .single();
                     let before = load_vec(e, previous + 0x10);
                     let point = add(mul(sub(ones, splat(t)), before), mul(current, splat(t)));
                     array_push_vector(e, first, point, 0x10);
@@ -8523,7 +8527,8 @@ fn split_solid(
                     e.mem.set_u32(positive_side + 8, 0x8000_0000);
                 };
                 if !split {
-                    let middle = (fld(low) + fld(high)) * e.global::<f64>(HALF_DOUBLE);
+                    let middle =
+                        ((x87_step(fld(low)) + fld(high)) * e.global::<f64>(HALF_DOUBLE)).value();
                     release_both(e);
                     return if middle >= 0.0 { 1 } else { 2 };
                 }
@@ -8557,10 +8562,10 @@ fn split_solid(
                         let next = (9u32 >> ((corner * 2) & 0x1f)) & 3;
                         let end = e.mem.u32(triangle + 8 + 4 * next);
                         let end_distance = e.mem.f32(end + 0x2c);
-                        if fld(end_distance) * fld(start_distance) < 0.0 {
-                            let t = (fld(start_distance)
-                                / (fld(start_distance) - fld(end_distance)))
-                                as f32;
+                        if (x87_step(fld(end_distance)) * fld(start_distance)).value() < 0.0 {
+                            let t = (x87_step(fld(start_distance))
+                                / (x87_step(fld(start_distance)) - fld(end_distance)))
+                            .single();
                             let from = load_vec(e, start + 0x10);
                             let to = load_vec(e, end + 0x10);
                             let point = add(mul(sub(ones, splat(t)), from), mul(to, splat(t)));

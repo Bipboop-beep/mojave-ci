@@ -13,6 +13,7 @@ use crate::prelude::*;
 use crate::units::havok_sdk::hkpsphereshape::{
     copy_vec, dot3, load_bits, load_vec, shufps, store_bits, store_vec, zip_with, Vec4,
 };
+use engine_core::x87::x87_step;
 
 /// The CRT square root (`00ec6040`, argument in ST0, result in ST0).
 const X87_SQRT: u32 = 0x00ec_6040;
@@ -416,9 +417,10 @@ pub fn apply_key_frame(
                     store_vec(e, f + 0x60, result);
                     if gain_d != 0.0 {
                         let rotation = load_vec(e, element);
-                        let ratio_limit = (f64::from(gain_d)
-                            * (f64::from(control_float(e, control, 0x28)) * f64::from(inverse)))
-                            as f32;
+                        let ratio_limit = (x87_step(f64::from(gain_d))
+                            * (x87_step(f64::from(control_float(e, control, 0x28)))
+                                * f64::from(inverse)))
+                        .single();
                         let turned = rotate_and_move(
                             e,
                             rotation,
@@ -478,9 +480,10 @@ pub fn apply_key_frame(
                     store_vec(e, f + 0x50, rotation_result);
                     if gain_d != 0.0 {
                         e.call(ROTATION_DIFFERENCE, &args![bone + 0x160, element, f + 0x90]);
-                        let ratio_limit = ((f64::from(control_float(e, control, 0x2c))
+                        let ratio_limit = ((x87_step(f64::from(control_float(e, control, 0x2c)))
                             * f64::from(inverse))
-                            * f64::from(gain_d)) as f32;
+                            * f64::from(gain_d))
+                        .single();
                         let wanted = mul4(load_vec(e, f + 0x90), inv);
                         let push = mul4(sub4(wanted, load_vec(e, f + 0x50)), splat(gain_d));
                         store_vec(e, f + 0x90, push);

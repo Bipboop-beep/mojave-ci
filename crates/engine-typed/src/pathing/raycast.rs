@@ -21,6 +21,7 @@ use crate::image;
 use crate::native::{float_precision, to_float, Real};
 use engine_core::ptr::{Inline, Ptr};
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 image! {
@@ -927,7 +928,7 @@ pub fn stepped_cast(e: &mut Engine, this: Ptr<PathingSearchRayCast>, start: Ptr,
         let quotient = if float_precision() {
             (real::<f32>(length) / real::<f32>(radius)).wide()
         } else {
-            (real::<f64>(length) / real::<f64>(radius)).wide()
+            ((x87_step(real::<f64>(length)) / real::<f64>(radius)).value()).wide()
         };
         let chopped = typed_call!(
             crate::crt::FAMILY,
@@ -989,7 +990,7 @@ pub fn stepped_cast(e: &mut Engine, this: Ptr<PathingSearchRayCast>, start: Ptr,
         let difference = if float_precision() {
             float(real::<f32>(a) - real::<f32>(b))
         } else {
-            float(real::<f64>(a) - real::<f64>(b))
+            float((x87_step(real::<f64>(a)) - real::<f64>(b)).value())
         };
         let height = f64::from(typed_call!(
             FAMILY,

@@ -19,6 +19,7 @@ use crate::image;
 use engine_core::ptr::{Inline, Ptr};
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 image! {
@@ -275,7 +276,7 @@ pub fn flee_build_node_path(
                 0x006d_2c20,
                 super::pathfind_accessors::min_distance(e, current)
             ));
-            let half = (distance * e.global::<f64>(HALF)) as f32;
+            let half = (x87_step(distance) * e.global::<f64>(HALF)).single();
             let cap = x87_quiet(e.global::<f32>(MAX_HALF_DISTANCE));
             let reach = e.call(MIN, &args![half, cap]).f32();
             point_minus(e, origin_position, difference, last_center);
@@ -284,7 +285,7 @@ pub fn flee_build_node_path(
                 0x004a_7290,
                 super::point::length_squared(e, Ptr::<NiPoint3>::new(difference))
             ));
-            if f64::from(reach) * f64::from(reach) < squared {
+            if (x87_step(f64::from(reach)) * f64::from(reach)).value() < squared {
                 found = 1;
             }
         }
@@ -528,7 +529,7 @@ fn expand_edge(
         super::point::length_2d(e, Ptr::<NiPoint3>::new(l.offset).cast())
     ));
     let node_cost = e.mem.f32(node.addr()); // AStarNode::fCost (Xbox PDB) +0x00
-    let mut total = (flat * f64::from(cost) + f64::from(node_cost)) as f32;
+    let mut total = (x87_step(flat) * f64::from(cost) + f64::from(node_cost)).single();
     if has_avoid_nodes {
         let request = e.get(this, NavMeshSearchFlee::pCurrentRequest);
         let avoid_nodes = typed_call!(
@@ -539,7 +540,7 @@ fn expand_edge(
         let avoid_cost = e
             .call(AVOID_COST_FOR_POINT, &args![avoid_nodes, l.center])
             .f64();
-        total = (avoid_cost + f64::from(total)) as f32;
+        total = (x87_step(avoid_cost) + f64::from(total)).single();
         copy_words(e, l.unit, l.offset, 3);
         e.call(NORMALIZE, &args![l.unit]);
         let along = typed_call!(
@@ -549,7 +550,7 @@ fn expand_edge(
         );
         let penalty = e.call(MAX, &args![0.0f32, along]).f32();
         let weight = e.global::<f64>(DIRECTION_WEIGHT);
-        total = (f64::from(penalty) * weight + f64::from(total)) as f32;
+        total = (x87_step(f64::from(penalty)) * weight + f64::from(total)).single();
     }
     if e.get(this, NavMeshSearchFlee::bFavorGoingTowardsGoal) != 0 {
         point_minus(
@@ -564,7 +565,7 @@ fn expand_edge(
             super::point::length_2d(e, Ptr::<NiPoint3>::new(l.to_goal).cast())
         );
         let weight = e.global::<f64>(GOAL_WEIGHT);
-        total = (f64::from(distance) * weight + f64::from(total)) as f32;
+        total = (x87_step(f64::from(distance)) * weight + f64::from(total)).single();
     }
     let key = typed_call!(
         FAMILY,
@@ -751,7 +752,7 @@ pub fn flee_is_goal_node(
             0x006d_2c20,
             super::pathfind_accessors::min_distance(e, request)
         ));
-        if f64::from(squared) < second * first {
+        if f64::from(squared) < (x87_step(second) * first).value() {
             return false;
         }
         if e.get(this, NavMeshSearchFlee::bFavorGoingTowardsGoal) != 0 {

@@ -7,6 +7,7 @@ use super::bhklimitedhingeconstraint::{
 };
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The memory router (`0x00c8_5750`): its field `+0x10` is the allocator the block is freed through.
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
@@ -243,7 +244,9 @@ pub fn bhk_mopp_bv_tree_shape_copy_cinfo(e: &mut Engine, this: Ptr, info: u32) {
         let source = e.mem.u32(shape + 0x14);
         let numerator = x87_quiet_bits(e.mem.u32(source + 0x10));
         let denominator = x87_quiet_bits(e.mem.u32(code + 0x10));
-        let ratio = f64::from(f32::from_bits(numerator)) / f64::from(f32::from_bits(denominator));
+        let ratio = (x87_step(f64::from(f32::from_bits(numerator)))
+            / f64::from(f32::from_bits(denominator)))
+        .value();
         e.mem.set_u32(info + 0xc, (ratio as f32).to_bits());
     }
 }
@@ -278,7 +281,8 @@ pub fn bhk_mopp_bv_tree_shape_copy_members(
     let info = e.with_stack(4, |e, created| e.vcall(me, 0xb4, &args![created]).u32());
     let scale = x87_quiet_bits(e.mem.u32(process_info + 0x10));
     let current = x87_quiet_bits(e.mem.u32(info + 0xc));
-    let product = f64::from(f32::from_bits(scale)) * f64::from(f32::from_bits(current));
+    let product =
+        (x87_step(f64::from(f32::from_bits(scale))) * f64::from(f32::from_bits(current))).value();
     e.mem.set_u32(info + 0xc, (product as f32).to_bits());
     let object = e.mem.u32(info + 8);
     if object != 0 {

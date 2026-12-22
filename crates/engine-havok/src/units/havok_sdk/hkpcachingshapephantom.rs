@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The memory router (`0x00c8_5750`): its field `+0x10` is the allocator the block is freed through.
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
@@ -82,7 +83,7 @@ pub fn hkp_caching_shape_phantom_set_position_and_linear_cast(
         let shape_owner = e.mem.u32(this + 8);
         let record = e.mem.u32(shape_owner + 0x78);
         let owner = e.mem.u32(this + 0x10);
-        let half = (f64::from(e.mem.f32(record + 8)) * e.mem.f64(HALF)) as f32;
+        let half = (x87_step(f64::from(e.mem.f32(record + 8))) * e.mem.f64(HALF)).single();
         let radius = x87_quiet(half + e.mem.f32(to + 0x14));
         e.vcall(owner, 0x1c, &args![this + 0xb0, radius.to_bits(), b + 0x10]);
         let end = lane(e, to);

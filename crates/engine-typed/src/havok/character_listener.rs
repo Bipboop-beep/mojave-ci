@@ -14,6 +14,7 @@
 //! `RSQRTSS` is the host CPU's estimate ([`rsqrt_estimate`]).
 
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::x87::{rsqrt_estimate, x87_quiet};
 use engine_core::{args, layout, typed_call, Engine};
 
@@ -136,7 +137,7 @@ pub fn bhk_character_listener_ctor(
         0x00ec_a0a0,
         crate::crt::trig::ci_sin(e, x87_quiet(slope) as f64)
     ));
-    let cast_depth = (step_height as f64 / divisor as f64) * max_slope as f64;
+    let cast_depth = ((x87_step(step_height as f64) / divisor as f64) * max_slope as f64).value();
     e.set(
         this,
         BhkCharacterListener::fCastDepth,
@@ -209,7 +210,7 @@ fn merge_support_height(e: &mut Engine, slot: u32, height: f32, unset: f32, half
         x87_quiet(height)
     } else {
         let sum = crate::native::to_float(height as f64 + current as f64);
-        crate::native::to_float(sum as f64 * half)
+        (x87_step(sum as f64) * half).single()
     };
     e.mem.set_f32(slot, value);
 }

@@ -1013,7 +1013,7 @@ fn parse_text(e: &mut Engine, a: ScriptArgs) -> Option<u32> {
 }
 
 fn percent(e: &mut Engine, value: i32) -> f32 {
-    to_float(value as f64 / e.global::<f64>(HUNDRED))
+    (x87_step(value as f64) / e.global::<f64>(HUNDRED)).single()
 }
 
 fn player_removed_message(e: &mut Engine, item: u32, count: i32, silent: u32) {
@@ -1399,7 +1399,7 @@ fn text_is(e: &mut Engine, text: u32, word: u32) -> bool {
 }
 
 fn to_radians(e: &mut Engine, degrees: f32) -> f32 {
-    to_float(degrees as f64 * e.global::<f64>(DEGREES_TO_RADIANS))
+    (x87_step(degrees as f64) * e.global::<f64>(DEGREES_TO_RADIANS)).single()
 }
 
 fn toggle_lod_object(e: &mut Engine, terrain: u32, getter: u32, selected: bool) {
@@ -3466,7 +3466,7 @@ pub fn script_set_target_falloff(e: &mut Engine, a: ScriptArgs) -> bool {
             );
             if is_angle {
                 let factor = e.global::<f64>(DOUBLE_DEGREES_TO_RADIANS);
-                let radians = to_float(f64::from(result) * factor);
+                let radians = (x87_step(f64::from(result)) * factor).single();
                 result = engine_core::typed_call!(
                     crate::dispatch::FAMILY,
                     0x005b_9e80,
@@ -4472,7 +4472,7 @@ pub fn sine_or_inverse(e: &mut Engine, a: ScriptArgs) -> bool {
             0x004b_5510,
             crate::scene::unplaced_a_004::asinf_outer(e, crate::word_as(value))
         ));
-        let degrees = result * e.global::<f64>(RADIANS_TO_DEGREES);
+        let degrees = (x87_step(result) * e.global::<f64>(RADIANS_TO_DEGREES)).value();
         e.mem.set_f64(a.result.addr(), degrees);
     } else {
         let radians = to_radians(e, value);
@@ -4495,7 +4495,7 @@ pub fn cosine_or_inverse(e: &mut Engine, a: ScriptArgs) -> bool {
             0x005d_c270,
             crate::dispatch::forward::tesscriptfunctions_forward_3(e, crate::word_as(value))
         ) as f64;
-        let degrees = result * e.global::<f64>(RADIANS_TO_DEGREES);
+        let degrees = (x87_step(result) * e.global::<f64>(RADIANS_TO_DEGREES)).value();
         e.mem.set_f64(a.result.addr(), degrees);
     } else {
         let radians = to_radians(e, value);
@@ -4517,7 +4517,7 @@ pub fn tangent_or_inverse(e: &mut Engine, a: ScriptArgs) -> bool {
             0x005d_c330,
             crate::dispatch::forward::tesscriptfunctions_forward_4(e, crate::word_as(value))
         ) as f64;
-        let degrees = result * e.global::<f64>(RADIANS_TO_DEGREES);
+        let degrees = (x87_step(result) * e.global::<f64>(RADIANS_TO_DEGREES)).value();
         e.mem.set_f64(a.result.addr(), degrees);
     } else {
         let radians = to_radians(e, value);
@@ -4550,7 +4550,8 @@ pub fn logarithm(e: &mut Engine, a: ScriptArgs) -> bool {
             0x005d_c440,
             crate::scripts::operations::tesscriptfunctions_query(e, crate::word_as(base))
         ) as f64;
-        e.mem.set_f64(a.result.addr(), numerator / denominator);
+        e.mem
+            .set_f64(a.result.addr(), (x87_step(numerator) / denominator).value());
     }
     true
 }
@@ -5092,7 +5093,7 @@ pub fn script_add_item_to_leveled_list_function(e: &mut Engine, a: ScriptArgs) -
         return false;
     };
     if list != 0 && item != 0 && second_number != 0 {
-        let weight = to_float(f32::from_bits(percent) as f64 / e.global::<f64>(HUNDRED));
+        let weight = (x87_step(f32::from_bits(percent) as f64) / e.global::<f64>(HUNDRED)).single();
         let memory = engine_core::typed_call!(
             crate::crt::FAMILY,
             0x0040_1000,
@@ -5253,7 +5254,8 @@ pub fn quarter_count(e: &mut Engine, a: ScriptArgs) -> bool {
         e.mem.set_f64(a.result.addr(), 0.0);
         for level in 0..4 {
             let quarter = e.global::<f64>(QUARTER);
-            let threshold = limit as f64 * ((level + 1) as f64 * quarter);
+            let threshold =
+                (x87_step(limit as f64) * (x87_step((level + 1) as f64) * quarter)).value();
             if threshold <= value as f64 {
                 e.mem.set_f64(a.result.addr(), (level + 1) as f64);
             }
@@ -5283,7 +5285,7 @@ pub fn set_quarter_level(e: &mut Engine, a: ScriptArgs) -> bool {
         let entry = e.mem.u32(cell);
         e.mem.set_u16(entry + 8, u16::try_from(level).unwrap());
         let quarter = e.global::<f64>(QUARTER);
-        let scaled = (level as f64 * quarter) * limit as f64;
+        let scaled = ((x87_step(level as f64) * quarter) * limit as f64).value();
         let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::crt::FAMILY,
             0x00ec_62c0,

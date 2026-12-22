@@ -23,6 +23,7 @@ use crate::native::{float_precision, round_to_24_bits};
 use crate::{crt, dispatch, lockfree};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// This module's functions, by exe address.
@@ -154,7 +155,7 @@ pub fn timer_reset(e: &mut Engine, this: u32, seconds: f32) {
     e.mem.set_u64(this.wrapping_add(TIMER_START), now);
     let scale = e.mem.u32(TIMER_SCALE);
     // Two floats' product is exact in a double; `FMUL` then rounds it to the thread's precision.
-    let product = f64::from(seconds) * f64::from(f32::from_bits(scale));
+    let product = (x87_step(f64::from(seconds)) * f64::from(f32::from_bits(scale))).value();
     let product = if float_precision() {
         round_to_24_bits(product)
     } else {

@@ -3,6 +3,7 @@ use super::{component_parts, FAMILY};
 use crate::native::{self, Real};
 use crate::{ai, crt, dispatch, draw_f, extra_data, magic, pathing, scene};
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine, Ptr};
 
@@ -2655,7 +2656,7 @@ pub fn blend_grass_list(e: &mut Engine, this: Ptr, weight: f32, source: Ptr, oth
             let divided = if native::float_precision() {
                 f64::from(value / 100.0)
             } else {
-                f64::from(value) / 100.0
+                (x87_step(f64::from(value)) / 100.0).value()
             };
             native::to_float(divided)
         } else {

@@ -199,16 +199,17 @@ pub fn unpack_32_builds_the_polar_form_and_applies_the_signs(
     let word = e.mem.u32(packed.addr());
     let hi = (word >> 0x12) & 0x3ff;
     let lo = word & 0x3_ffff;
-    let radius = rounded(f64::from(hi as i32) / e.mem.f64(POLAR_ANGLE_STEPS_DOUBLE));
+    let radius =
+        rounded((x87_step(f64::from(hi as i32)) / e.mem.f64(POLAR_ANGLE_STEPS_DOUBLE)).value());
     let w_bits = store_float(rounded(1.0 - rounded(radius * radius)));
     let root = float_round_trip(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(lo as i32)); registers f64::from(lo as i32)).f64());
     let k = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,root); registers root).i32();
     let k_float = f64::from(k as f32);
-    let t = rounded(k_float / e.mem.f64(POLAR_RADIUS_STEPS_DOUBLE));
+    let t = rounded((x87_step(k_float) / e.mem.f64(POLAR_RADIUS_STEPS_DOUBLE)).value());
     let half_t = rounded(t * e.mem.f64(HALF_DOUBLE));
     let half_t_pi = rounded(half_t * e.mem.f64(ANGLE_UNIT_DOUBLE));
     let a_bits = store_float(half_t_pi);
-    let two_k_bits = store_float(rounded(k_float + k_float));
+    let two_k_bits = store_float(rounded((x87_step(k_float) + k_float).value()));
     let two_k = x87_load32(two_k_bits);
     let b_bits = if two_k == 0.0 {
         0.0f32.to_bits()
@@ -217,12 +218,12 @@ pub fn unpack_32_builds_the_polar_form_and_applies_the_signs(
             lo.wrapping_sub(u32::from_ne_bytes(k.wrapping_mul(k).to_ne_bytes()))
                 .to_ne_bytes(),
         );
-        let ratio = rounded(f64::from(difference) / two_k);
+        let ratio = rounded((x87_step(f64::from(difference)) / two_k).value());
         let half_ratio = rounded(e.mem.f64(HALF_DOUBLE) * ratio);
         store_float(rounded(e.mem.f64(ANGLE_UNIT_DOUBLE) * half_ratio))
     };
     let w = x87_load32(w_bits);
-    let remainder = float_round_trip(rounded(1.0 - rounded(w * w)));
+    let remainder = float_round_trip(rounded(1.0 - rounded((x87_step(w) * w).value())));
     let s_bits = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,remainder); registers remainder).f64());
 
     let sin_a = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_a0a0, crate::crt::trig::ci_sin(e,x87_load32(a_bits)); registers x87_load32(a_bits)).f64());

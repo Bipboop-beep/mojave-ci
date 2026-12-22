@@ -11,6 +11,7 @@ use super::FAMILY;
 use crate::image;
 use engine_core::ptr::{Inline, Ptr};
 use engine_core::types::{NiTPointerList, NiTPointerMap};
+use engine_core::x87::x87_step;
 use engine_core::x87::{fistp_chop64, x87_add, x87_load32, x87_quiet, X87Ext};
 use engine_core::{args, entry, typed_call, Engine};
 
@@ -664,8 +665,7 @@ fn volume_for(e: &mut Engine, this: Ptr<BSAudioManager>, volume: f32, flags: u32
     let master = f64::from(e.get(this, BSAudioManager::fMasterVolume));
     let master_secondary = f64::from(e.get(this, BSAudioManager::fMasterSecondaryVolume));
     let multiplier = f64::from(e.global::<f32>(MASTER_VOLUME_MULT));
-    let scaled =
-        crate::native::to_float((master * master_secondary) * multiplier * f64::from(volume));
+    let scaled = ((x87_step(master) * master_secondary) * multiplier * f64::from(volume)).single();
     let category = |e: &Engine,
                     volume_field: engine_core::Field<BSAudioManager, f32>,
                     secondary: engine_core::Field<BSAudioManager, f32>| {
@@ -680,7 +680,7 @@ fn volume_for(e: &mut Engine, this: Ptr<BSAudioManager>, volume: f32, flags: u32
             BSAudioManager::fMusicVolume,
             BSAudioManager::fMusicSecondaryVolume,
         );
-        return crate::native::to_float(f64::from(scaled) * music * music_secondary);
+        return (x87_step(f64::from(scaled)) * music * music_secondary).single();
     }
     let (category_volume, category_secondary) = if flags & 8 != 0 {
         category(
@@ -713,7 +713,7 @@ fn volume_for(e: &mut Engine, this: Ptr<BSAudioManager>, volume: f32, flags: u32
             BSAudioManager::fEffectsSecondaryVolume,
         )
     };
-    crate::native::to_float(category_volume * category_secondary * f64::from(scaled))
+    (x87_step(category_volume) * category_secondary * f64::from(scaled)).single()
 }
 
 /// The common part of `FreeMessage` and `FreeQueueMessage`.
@@ -2841,7 +2841,8 @@ fn update_sound(
             kind(e) & 0x10 != 0 || kind(e) & 0x400_0000 != 0 || kind(e) & 0x200_0000 != 0;
         if attenuated
             && kind(e) & 0x200_0000 == 0
-            && f64::from(distance) > f64::from(maximum) * e.mem.f64(RANGE_MARGIN)
+            && f64::from(distance)
+                > (x87_step(f64::from(maximum)) * e.mem.f64(RANGE_MARGIN)).value()
         {
             e.vcall(sound, SOUND_SLOT_STOP, &args![]);
             e.vcall(sound, SOUND_SLOT_SET_INAUDIBLE, &args![1]);

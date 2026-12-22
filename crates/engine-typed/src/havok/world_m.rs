@@ -6,6 +6,7 @@
 use super::bshavok::{add_viewer_string, enter_scope, leave_scope};
 use super::capsule_triangle_agent::copy_vec as copy_vector;
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, Engine};
 
@@ -78,9 +79,9 @@ pub fn wrap(e: &mut Engine, this: Ptr, vector: u32) {
         let high = f64::from(x87_quiet(e.mem.f32(this.addr() + 0xc0 + 4 * lane)));
         let low = f64::from(x87_quiet(e.mem.f32(this.addr() + 0xa0 + 4 * lane)));
         let sign: f32 = if value < 0.0 { -1.0 } else { 1.0 };
-        let span = (high - low) * f64::from(sign);
-        let moved = crate::native::to_float(f64::from(value) + span);
-        if 0.0 < f64::from(sign) * f64::from(moved) {
+        let span = ((x87_step(high) - low) * f64::from(sign)).value();
+        let moved = (x87_step(f64::from(value)) + span).single();
+        if 0.0 < (x87_step(f64::from(sign)) * f64::from(moved)).value() {
             let current = f64::from(e.mem.f32(address));
             e.mem
                 .set_f32(address, crate::native::to_float(current - f64::from(moved)));

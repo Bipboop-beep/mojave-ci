@@ -9,6 +9,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use crate::units::fallout_misc::calendar::Calendar;
 
@@ -79,7 +80,7 @@ fn days_passed_value(e: &mut Engine, this: Ptr<Calendar>) -> f32 {
 pub fn fn_00867e30(e: &mut Engine, this: Ptr<Calendar>) -> u32 {
     let days_passed = days_passed_value(e, this);
     let hours_per_day: f64 = e.global(HOURS_PER_DAY);
-    let hours = (days_passed as f64 * hours_per_day) as f32;
+    let hours = (x87_step(days_passed as f64) * hours_per_day).single();
     let floored = e.call(FLOOR_FLOAT, &args![hours]).f32();
     if floored.is_finite() && floored.abs() < 9.223_372e18 {
         floored as i64 as u32
@@ -95,7 +96,7 @@ pub fn fn_00867ea0(e: &mut Engine, this: Ptr<Calendar>) -> f32 {
     let days_passed = days_passed_value(e, this);
     let hours_per_day: f64 = e.global(HOURS_PER_DAY);
     let sixty: f64 = e.global(SIXTY);
-    (days_passed as f64 * hours_per_day * sixty) as f32
+    (x87_step(days_passed as f64) * hours_per_day * sixty).single()
 }
 
 // Translated from 00867f10 (decompiled, FalloutNV.exe 1.4.0.525)

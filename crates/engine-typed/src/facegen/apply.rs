@@ -13,6 +13,7 @@
 use super::{keyframe, morph, FAMILY};
 use crate::native::{float_precision, Real};
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The node's `GetAnimationData` slot (+0x100) and its own function there (`006629f0`, typed in
@@ -952,8 +953,8 @@ pub fn morph_pass(e: &mut Engine, this: Ptr, force: u8) {
                     (far * q, near * q)
                 } else {
                     (
-                        crate::native::to_float(f64::from(far) * quarter),
-                        crate::native::to_float(f64::from(near) * quarter),
+                        (x87_step(f64::from(far)) * quarter).single(),
+                        (x87_step(f64::from(near)) * quarter).single(),
                     )
                 };
             }

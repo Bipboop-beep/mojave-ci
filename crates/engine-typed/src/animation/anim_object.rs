@@ -17,6 +17,7 @@ use crate::dispatch;
 use crate::image;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{self, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
 
@@ -900,7 +901,7 @@ pub fn sequence_length(e: &mut Engine, sequence: Ptr) -> f32 {
         0x0050_8100,
         crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
     );
-    narrow(f64::from(end) - f64::from(begin))
+    narrow((x87_step(f64::from(end)) - f64::from(begin)).value())
 }
 
 // Typed from 00493750
@@ -1356,7 +1357,8 @@ pub fn init_group_speed(e: &mut Engine, this: Ptr, group: Ptr) {
                                 crate::word_as(start_translate)
                             )
                         );
-                        let duration = narrow(f64::from(end) - f64::from(begin));
+                        let duration =
+                            narrow((x87_step(f64::from(end)) - f64::from(begin)).value());
                         typed_call!(
                             FAMILY,
                             0x0049_41c0,
@@ -1907,7 +1909,7 @@ pub fn start_group_ov2(e: &mut Engine, this: Ptr, sequence: Ptr, group: u16, slo
     }
     if frames != 0 {
         let thirty = double_constant(e, DOUBLE_THIRTY);
-        blend = narrow(f64::from(frames) / thirty);
+        blend = narrow((x87_step(f64::from(frames)) / thirty).value());
     }
     let mut menu_blend = false;
     if typed_call!(
@@ -1976,7 +1978,7 @@ pub fn start_group_ov2(e: &mut Engine, this: Ptr, sequence: Ptr, group: u16, slo
         blend = 0.0;
     }
     let divisor = float_setting(e, SETTING_MOVEMENT_SCALE);
-    blend = narrow(f64::from(blend) / f64::from(divisor));
+    blend = narrow((x87_step(f64::from(blend)) / f64::from(divisor)).value());
     set_phase(e, sequence, 0.0);
 
     if current == 0 && (slot == 5 || slot == 6) {
@@ -3050,7 +3052,7 @@ pub fn update_movement_no_world_update(e: &mut Engine, this: Ptr, actor: Ptr) {
     let height_after = e.mem.f32(translation + 8);
     e.mem.set_f32(
         a + Animation::movement_z.off,
-        narrow(f64::from(height_after) - f64::from(height_before)),
+        narrow((x87_step(f64::from(height_after)) - f64::from(height_before)).value()),
     );
     typed_call!(FAMILY, 0x0049_3860, set_movement_updated(e, this, 1));
 }
@@ -3186,7 +3188,7 @@ pub fn movement(e: &mut Engine, this: Ptr, out: Ptr, actor: Ptr, rotate: u8, fla
         crate::scripts::run::float_at_c(e, crate::word_as(TIME_SCALE_OBJECT))
     );
     let multiplier = e.mem.f32(a + Animation::m_f_global_time_multiplier.off);
-    let scaled_time = narrow(time_scale * f64::from(multiplier));
+    let scaled_time = narrow((x87_step(time_scale) * f64::from(multiplier)).value());
     let zero = [
         e.mem.u32(ZERO_VECTOR),
         e.mem.u32(ZERO_VECTOR + 4),
@@ -3249,8 +3251,9 @@ pub fn movement(e: &mut Engine, this: Ptr, out: Ptr, actor: Ptr, rotate: u8, fla
                     0x0056_7400,
                     crate::cell_refs::refr_ownership::scale(e, crate::word_as(reference))
                 ));
-                let product = speed * f64::from(move_speed) * f64::from(scaled_time);
-                let mut limit = narrow(reference_scale * product);
+                let product =
+                    (x87_step(speed) * f64::from(move_speed) * f64::from(scaled_time)).value();
+                let mut limit = narrow((x87_step(reference_scale) * product).value());
                 let attack = e.mem.u32(current_sequence_at(this, 4));
                 if attack != 0
                     && engine_core::abi::RetVal::into_ret(typed_call!(
@@ -3275,13 +3278,16 @@ pub fn movement(e: &mut Engine, this: Ptr, out: Ptr, actor: Ptr, rotate: u8, fla
                         0x0056_7400,
                         crate::cell_refs::refr_ownership::scale(e, crate::word_as(reference))
                     ));
-                    let product = speed * f64::from(attack_speed) * f64::from(scaled_time);
-                    let attack_limit = narrow(reference_scale * product);
+                    let product =
+                        (x87_step(speed) * f64::from(attack_speed) * f64::from(scaled_time))
+                            .value();
+                    let attack_limit = narrow((x87_step(reference_scale) * product).value());
                     if limit < attack_limit {
                         limit = attack_limit;
                     }
                 }
-                let ceiling = narrow(f64::from(limit) * double_constant(e, DOUBLE_FOUR));
+                let ceiling =
+                    narrow((x87_step(f64::from(limit)) * double_constant(e, DOUBLE_FOUR)).value());
                 if f64::from(limit) > double_constant(e, DOUBLE_ZERO) {
                     for value in movement.iter_mut() {
                         if ceiling < *value {
@@ -3305,8 +3311,8 @@ pub fn movement(e: &mut Engine, this: Ptr, out: Ptr, actor: Ptr, rotate: u8, fla
                 0x0056_7400,
                 crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor))
             );
-            movement[0] = narrow(f64::from(movement[0]) / f64::from(scale));
-            movement[1] = narrow(f64::from(movement[1]) / f64::from(scale));
+            movement[0] = narrow((x87_step(f64::from(movement[0])) / f64::from(scale)).value());
+            movement[1] = narrow((x87_step(f64::from(movement[1])) / f64::from(scale)).value());
         }
     }
     if flatten != 0 {
@@ -4818,7 +4824,8 @@ fn update_replay_delays(e: &mut Engine, this: Ptr, delta_time: f32) {
     while node != 0 {
         let cell = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let delay = e.mem.u32(cell);
-        let remaining = narrow(f64::from(e.mem.f32(delay + 4)) - f64::from(delta_time));
+        let remaining =
+            narrow((x87_step(f64::from(e.mem.f32(delay + 4))) - f64::from(delta_time)).value());
         e.mem.set_f32(delay + 4, remaining);
         if remaining <= 0.0 {
             node = if node == list {
@@ -4989,7 +4996,7 @@ pub fn update(e: &mut Engine, this: Ptr, actor: Ptr, delta_time: f32, time_overr
         crate::scripts::run::float_at_c(e, crate::word_as(TIME_SCALE_OBJECT))
     );
     let multiplier = e.mem.f32(a + Animation::m_f_global_time_multiplier.off);
-    let scaled_time = narrow(time_scale * f64::from(multiplier));
+    let scaled_time = narrow((x87_step(time_scale) * f64::from(multiplier)).value());
 
     if typed_call!(
         crate::forms::FAMILY,
@@ -5103,11 +5110,11 @@ pub fn update(e: &mut Engine, this: Ptr, actor: Ptr, delta_time: f32, time_overr
     }
 
     let multiplier = e.mem.f32(a + Animation::m_f_global_time_multiplier.off);
-    let phase_time = narrow(f64::from(phase_time) * f64::from(multiplier));
+    let phase_time = narrow((x87_step(f64::from(phase_time)) * f64::from(multiplier)).value());
     let time = e.mem.f32(a + Animation::time.off);
     e.mem.set_f32(
         a + Animation::time.off,
-        narrow(f64::from(time) + f64::from(phase_time)),
+        narrow((x87_step(f64::from(time)) + f64::from(phase_time)).value()),
     );
 
     let player: u32 = e.global(PLAYER_SINGLETON);
@@ -5141,7 +5148,8 @@ pub fn update(e: &mut Engine, this: Ptr, actor: Ptr, delta_time: f32, time_overr
         }
 
         if !apply_modifiers {
-            let phase = narrow(sequence_elapsed(e, sequence) - f64::from(phase_time));
+            let phase =
+                narrow((x87_step(sequence_elapsed(e, sequence)) - f64::from(phase_time)).value());
             set_phase(e, sequence, phase);
         } else if engine_core::abi::RetVal::into_ret(typed_call!(
             crate::ai::FAMILY,
@@ -5167,7 +5175,10 @@ pub fn update(e: &mut Engine, this: Ptr, actor: Ptr, delta_time: f32, time_overr
                 let elapsed = sequence_elapsed(e, sequence);
                 let factor = e.mem.f32(a + offset);
                 let phase = narrow(
-                    elapsed + (f64::from(phase_time) * f64::from(factor) - f64::from(phase_time)),
+                    (x87_step(elapsed)
+                        + (x87_step(f64::from(phase_time)) * f64::from(factor)
+                            - f64::from(phase_time)))
+                    .value(),
                 );
                 set_phase(e, sequence, phase);
             }
@@ -5269,8 +5280,10 @@ fn update_slot_stage(
                                 crate::word_as(sequence)
                             )
                         ));
-                        let length = narrow(end - begin);
-                        let phase = narrow(sequence_elapsed(e, sequence) - f64::from(length));
+                        let length = narrow((x87_step(end) - begin).value());
+                        let phase = narrow(
+                            (x87_step(sequence_elapsed(e, sequence)) - f64::from(length)).value(),
+                        );
                         set_phase(e, sequence, phase);
                         let loops = e.mem.i32(loop_count_at(this, slot));
                         if loops != -1 {
@@ -5378,10 +5391,13 @@ fn update_slot_stage(
                             crate::word_as(1i32)
                         )
                     ));
-                    let length = narrow(second - first);
-                    let phase = narrow(sequence_elapsed(e, sequence) - f64::from(length));
+                    let length = narrow((x87_step(second) - first).value());
+                    let phase = narrow(
+                        (x87_step(sequence_elapsed(e, sequence)) - f64::from(length)).value(),
+                    );
                     set_phase(e, sequence, phase);
-                    *scaled_before = narrow(f64::from(*scaled_before) - f64::from(length));
+                    *scaled_before =
+                        narrow((x87_step(f64::from(*scaled_before)) - f64::from(length)).value());
                     let loops = e.mem.i32(loop_count_at(this, slot));
                     if loops != -1 && loops < 0xff {
                         e.mem.set_i32(loop_count_at(this, slot), loops - 1);
@@ -5525,7 +5541,7 @@ fn update_slot_stage(
                                     crate::word_as(1i32)
                                 )
                             ));
-                            let length = narrow(second - first);
+                            let length = narrow((x87_step(second) - first).value());
                             loop {
                                 let action = e.mem.i32(action_at(this, slot));
                                 let (section, elapsed) =
@@ -5533,11 +5549,15 @@ fn update_slot_stage(
                                 if !section_is_before(section, elapsed) {
                                     break;
                                 }
-                                let phase =
-                                    narrow(sequence_elapsed(e, sequence) - f64::from(length));
+                                let phase = narrow(
+                                    (x87_step(sequence_elapsed(e, sequence)) - f64::from(length))
+                                        .value(),
+                                );
                                 set_phase(e, sequence, phase);
-                                *scaled_before =
-                                    narrow(f64::from(*scaled_before) - f64::from(length));
+                                *scaled_before = narrow(
+                                    (x87_step(f64::from(*scaled_before)) - f64::from(length))
+                                        .value(),
+                                );
                             }
                             let action = e.mem.i32(action_at(this, slot));
                             e.mem.set_i32(action_at(this, slot), action - 1);
@@ -5580,10 +5600,13 @@ fn update_slot_stage(
                             crate::word_as(1i32)
                         )
                     ));
-                    let length = narrow(second - first);
-                    let phase = narrow(sequence_elapsed(e, sequence) + f64::from(length));
+                    let length = narrow((x87_step(second) - first).value());
+                    let phase = narrow(
+                        (x87_step(sequence_elapsed(e, sequence)) + f64::from(length)).value(),
+                    );
                     set_phase(e, sequence, phase);
-                    *scaled_before = narrow(f64::from(*scaled_before) + f64::from(length));
+                    *scaled_before =
+                        narrow((x87_step(f64::from(*scaled_before)) + f64::from(length)).value());
                     let action = e.mem.i32(action_at(this, slot));
                     e.mem.set_i32(action_at(this, slot), action + 1);
                 }
@@ -5857,16 +5880,20 @@ fn update_movement_and_notes(
             crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor))
         ));
         let x = e.mem.f32(a + Animation::movement_x.off);
-        e.mem
-            .set_f32(a + Animation::movement_x.off, narrow(scale * f64::from(x)));
+        e.mem.set_f32(
+            a + Animation::movement_x.off,
+            narrow((x87_step(scale) * f64::from(x)).value()),
+        );
         let scale = f64::from(typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_7400,
             crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor))
         ));
         let y = e.mem.f32(a + Animation::movement_y.off);
-        e.mem
-            .set_f32(a + Animation::movement_y.off, narrow(scale * f64::from(y)));
+        e.mem.set_f32(
+            a + Animation::movement_y.off,
+            narrow((x87_step(scale) * f64::from(y)).value()),
+        );
         let last_address = a + Animation::p_last_movement_sequence.off;
         if !use_override
             && e.mem.u32(current_sequence_at(this, 1)) == 0

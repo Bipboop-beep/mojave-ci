@@ -15,6 +15,7 @@
 use crate::draw_f::memory::{release_after_destruction, Storage};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 use super::FAMILY;
@@ -132,7 +133,7 @@ pub fn shader_timer(e: &mut Engine, mode: i32) -> f32 {
                 crate::scene::frame::word_at_14(e, crate::word_as(TIMER))
             );
             let per_second: f64 = e.global(MILLISECONDS_PER_SECOND);
-            to_float(milliseconds as f64 / per_second)
+            (x87_step(milliseconds as f64) / per_second).single()
         }
         1 => {
             if typed_call!(
@@ -156,7 +157,7 @@ pub fn shader_timer(e: &mut Engine, mode: i32) -> f32 {
                 crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
             );
             let sixty: f64 = e.global(SIXTY);
-            to_float(hour as f64 * sixty * sixty)
+            (x87_step(hour as f64) * sixty * sixty).single()
         }
         _ => 0.0,
     }
@@ -3852,7 +3853,7 @@ pub fn fn_0086d480(_e: &mut Engine) -> u32 {
 pub fn fn_0086d4c0(e: &mut Engine, this: Ptr, count: u32) {
     let value: f64 = if count != 0 {
         let per_second: f64 = e.global(MILLISECONDS_PER_SECOND);
-        per_second / f64::from(count)
+        (x87_step(per_second) / f64::from(count)).value()
     } else {
         0.0
     };

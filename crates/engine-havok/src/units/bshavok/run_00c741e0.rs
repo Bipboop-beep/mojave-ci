@@ -13,6 +13,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `bhkCharacterProxy` constructor (`00c6ce80`, the base at +0).
 const PROXY_CONSTRUCT: u32 = 0x00c6_ce80;
@@ -140,7 +141,7 @@ pub fn fn_00c741e0(e: &mut Engine, this: Ptr, info: Ptr) -> Ptr {
 
     let step_height = (e.mem.f32(info + 0xac) as f64 * e.mem.f32(info + 0xa8) as f64) as f32;
     let max_tilt = x87_quiet(e.global::<f32>(MAX_TILT_DEGREES));
-    let max_slope = (max_tilt as f64 * e.global::<f64>(DEGREES_TO_RADIANS)) as f32;
+    let max_slope = (x87_step(max_tilt as f64) * e.global::<f64>(DEGREES_TO_RADIANS)).single();
     let zero: f32 = e.global(FLOAT_ZERO);
     let one: f32 = e.global(FLOAT_ONE);
     let up = [zero, zero, one, zero];

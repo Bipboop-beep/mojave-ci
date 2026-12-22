@@ -921,15 +921,17 @@ pub fn fn_007ddad0(e: &mut Engine, this: Ptr, stat: u32) {
 pub fn fn_007ddb00(e: &mut Engine, this: Ptr) {
     let root = field(e, this.addr(), MENU_TILE);
     let value = tile_float(e, root, USER_5);
-    let a = super::narrow(f64::from(value) * constant(e, THOUSAND));
+    let a = super::narrow((x87_step(f64::from(value)) * constant(e, THOUSAND)).value());
     // `FLD a; FCHS; FDIV 2.0`, kept as a double.
-    let b = f64::from(super::narrow(-f64::from(a) / constant(e, TWO)));
+    let b = f64::from(super::narrow(
+        (-x87_step(f64::from(a)) / constant(e, TWO)).value(),
+    ));
     let scale = typed_call!(
         crate::scripts::FAMILY,
         0x005c_5420,
         crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e); registers )
     .f64();
-    let c = super::narrow(f64::from(super::narrow(scale * f64::from(a))) + b);
+    let c = super::narrow(f64::from(super::narrow((x87_step(scale) * f64::from(a)).value())) + b);
     let rads = super::narrow(
         e.vcall(actor_values(player(e)), AV_FLOAT, &args![0x36u32])
             .f64(),
@@ -939,10 +941,10 @@ pub fn fn_007ddb00(e: &mut Engine, this: Ptr) {
         0x0040_4010,
         draw_f::helpers::float_max(e, 0.0, rads)
     );
-    let sum = super::narrow(f64::from(d) + f64::from(c));
-    let step = super::narrow(f64::from(sum) / constant(e, THOUSAND));
-    let turn = super::narrow(f64::from(step) * constant(e, PI));
-    let angle = super::narrow(constant(e, HALF_PI) - f64::from(turn));
+    let sum = super::narrow((x87_step(f64::from(d)) + f64::from(c)).value());
+    let step = super::narrow((x87_step(f64::from(sum)) / constant(e, THOUSAND)).value());
+    let turn = super::narrow((x87_step(f64::from(step)) * constant(e, PI)).value());
+    let angle = super::narrow((x87_step(constant(e, HALF_PI)) - f64::from(turn)).value());
     // `TEST AH,0x41` against 0.0, then `TEST AH,5` against 1.0: strictly between, ordered.
     let shown = if f64::from(d) > constant(e, ZERO) && f64::from(d) < constant(e, ONE) {
         1.0
@@ -1334,9 +1336,9 @@ pub fn fn_007dfe40(e: &mut Engine, _this: Ptr) -> i32 {
     let base = e.vcall(values, AV_BASE, &args![0x10u32]).i32();
     let base = super::narrow(f64::from(base));
     let value = e.vcall(values, AV_FLOAT, &args![0x10u32]).f64();
-    let missing = super::narrow(f64::from(base) - value);
+    let missing = super::narrow((x87_step(f64::from(base)) - value).value());
     let share = missing / base;
-    let ratio = super::narrow(f64::from(share) * constant(e, FIVE));
+    let ratio = super::narrow((x87_step(f64::from(share)) * constant(e, FIVE)).value());
     ftol2(e, f64::from(ratio)).clamp(0, 4)
 }
 
@@ -1955,7 +1957,7 @@ fn update_description_scroll(e: &mut Engine, text: u32, scroll: u32, scale: f32)
     );
     let ratio = range / scale;
     let rounded = typed_call!(crate::cell_refs::FAMILY, 0x004e_4430, crate::cell_refs::operations::teswater_query(e, crate::word_as(ratio)); registers ratio).f64();
-    let first = super::narrow(rounded + constant(e, ONE));
+    let first = super::narrow((x87_step(rounded) + constant(e, ONE)).value());
     let id = super::menu_manager_p2::trait_by_name(e, SCROLL_FIRST_TEXT);
     tile_set_float(e, scroll, id, first);
     let id = super::menu_manager_p2::trait_by_name(e, SCROLL_SECOND_TEXT);

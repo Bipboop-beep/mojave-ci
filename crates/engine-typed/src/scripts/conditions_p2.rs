@@ -21,6 +21,7 @@ use super::conditions::trace_result;
 use engine_core::abi::RetVal;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 // ---- Exe data, globals and virtual slots ------------------------------------------------
@@ -967,7 +968,11 @@ pub fn fn_005a3a30(
                 0x0086_7e30,
                 crate::dispatch::misc_018::fn_00867e30(e, crate::word_as(CALENDAR))
             );
-            set_result(e, result, (whole as f32) as f64 - value as f64);
+            set_result(
+                e,
+                result,
+                (x87_step((whole as f32) as f64) - value as f64).value(),
+            );
         }
     }
     true

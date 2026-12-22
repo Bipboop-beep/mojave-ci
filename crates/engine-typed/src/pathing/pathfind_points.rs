@@ -24,6 +24,7 @@ use crate::culling::layout::NiPoint3;
 use crate::native::{float_precision, to_float};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_mul, x87_quiet};
 use engine_core::{args, typed_call, Engine};
 
@@ -230,7 +231,8 @@ pub fn pathing_find_safe_straight_line_path_point(
         // `0.9 * distance + origin radius`: the translation computes it in plain `f64` and
         // rounds once at the float store, so no per-step x87 rounding here.
         let nine_tenths = double_global(e, NINE_TENTHS);
-        let minimum = to_float(f64::from(distance) * nine_tenths + f64::from(origin_radius));
+        let minimum =
+            (x87_step(f64::from(distance)) * nine_tenths + f64::from(origin_radius)).single();
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0050_7610,

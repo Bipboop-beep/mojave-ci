@@ -27,6 +27,7 @@ use super::{actor_ammo, actor_frame, actor_mover, actor_packages, mobile_object,
 use crate::{dispatch, extra_data, forms, slot_target};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_add, x87_m32, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
@@ -150,7 +151,7 @@ pub fn set_looking(e: &mut Engine, this: Ptr, angle: f32) {
             // `FMUL qword` stored as a float (the translation's double step).
             #[allow(clippy::cast_possible_truncation)]
             {
-                upper = (f64::from(limit) * e.mem.f64(0x0102_3128)) as f32;
+                upper = (x87_step(f64::from(limit)) * e.mem.f64(0x0102_3128)).single();
             }
         }
     }
@@ -223,10 +224,10 @@ pub fn set_heading(e: &mut Engine, this: Ptr, angle: f32) {
         {
             heading = (f64::from(heading) - f64::from(e.mem.f32(object.wrapping_add(0x2c)))) as f32;
             while f64::from(heading) < e.mem.f64(0x0101_ff58) {
-                heading = (f64::from(heading) + e.mem.f64(0x0101_ff48)) as f32;
+                heading = (x87_step(f64::from(heading)) + e.mem.f64(0x0101_ff48)).single();
             }
             while f64::from(heading) >= e.mem.f64(0x0101_ff40) {
-                heading = (f64::from(heading) - e.mem.f64(0x0101_ff48)) as f32;
+                heading = (x87_step(f64::from(heading)) - e.mem.f64(0x0101_ff48)).single();
             }
         }
         typed_call!(

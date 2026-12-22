@@ -441,7 +441,7 @@ fn allocate_vector(
 }
 
 fn block_index(value: f32, divisor: f64, modulus: i32) -> i32 {
-    let mut index = x87_truncate(value as f64 / divisor);
+    let mut index = x87_truncate((x87_step(value as f64) / divisor).value());
     let integer = x87_truncate(value as f64);
     if integer % modulus == 0 && integer != 0 {
         index = index.wrapping_sub(1);
@@ -880,7 +880,7 @@ fn fill_grass_record(e: &mut Engine, record: u32, form: u32) -> f32 {
     let value = e.vcall(form, GRASS_SLOT_BYTE_AT_1D, &args![]).u8();
     e.mem.set_u8(record + 0x1d, value);
     let fraction = e.vcall(form, GRASS_SLOT_PERCENT, &args![]).u8();
-    crate::native::to_float(fraction as f64 / e.global::<f64>(F64_HUNDRED))
+    (x87_step(fraction as f64) / e.global::<f64>(F64_HUNDRED)).single()
 }
 
 fn first_master_file(e: &mut Engine, file: u32) -> u32 {
@@ -2118,7 +2118,7 @@ pub fn discard_weak_layers(e: &mut Engine, this: Ptr<TESObjectLAND>) {
                 continue;
             }
             let total = typed_call!(crate::cell_refs::FAMILY, 0x0053_ae30, crate::cell_refs::world_terrain::total_layer_opacity(e, this, crate::word_as::<u8>(quadrant), crate::word_as::<u16>(layer)); inline);
-            let share = crate::native::to_float(total as f64 / e.global::<f64>(F64_289));
+            let share = (x87_step(total as f64) / e.global::<f64>(F64_289)).single();
             if (share as f64) < e.global::<f64>(F64_THOUSANDTH) {
                 e.mem.set_u32(layers + 4 * layer, 0);
             }
@@ -2345,7 +2345,7 @@ pub fn merge_texture_layers(e: &mut Engine, this: Ptr<TESObjectLAND>) {
                 e.mem.set_f32(row, share);
                 if (e.mem.f32(totals.addr() + 4 * vertex) as f64) > e.global::<f64>(F64_ONE) {
                     for slot in (1..=6u32).rev() {
-                        let scaled = e.mem.f32(row + 4 * slot) as f64 / sum as f64;
+                        let scaled = (x87_step(e.mem.f32(row + 4 * slot) as f64) / sum as f64).value();
                         e.mem.set_f32(row + 4 * slot, crate::native::to_float(scaled));
                     }
                 }
@@ -2410,22 +2410,20 @@ pub fn get_coord_data(
     recurse: bool,
 ) -> bool {
     let cell_size = e.global::<f64>(F64_4096);
-    let corner_x = crate::native::to_float(
-        engine_core::typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0053_3fd0,
-            crate::cell_refs::tesland::fn_00533fd0(e, crate::word_as(this))
-        ) as f64
-            * cell_size,
-    );
-    let corner_y = crate::native::to_float(
-        engine_core::typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0053_4010,
-            crate::cell_refs::tesland::fn_00534010(e, crate::word_as(this))
-        ) as f64
-            * cell_size,
-    );
+    let corner_x = (x87_step(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_3fd0,
+        crate::cell_refs::tesland::fn_00533fd0(e, crate::word_as(this))
+    ) as f64)
+        * cell_size)
+        .single();
+    let corner_y = (x87_step(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_4010,
+        crate::cell_refs::tesland::fn_00534010(e, crate::word_as(this))
+    ) as f64)
+        * cell_size)
+        .single();
     let data = loaded_data(e, this);
     if data.is_null() {
         return false;
@@ -2440,13 +2438,13 @@ pub fn get_coord_data(
     if corner_x > x {
         return false;
     }
-    if x > crate::native::to_float(corner_x as f64 + cell_size) {
+    if x > (x87_step(corner_x as f64) + cell_size).single() {
         return false;
     }
     if corner_y > y {
         return false;
     }
-    if y > crate::native::to_float(corner_y as f64 + cell_size) {
+    if y > (x87_step(corner_y as f64) + cell_size).single() {
         return false;
     }
     let cell_offset_x = crate::native::to_float(x as f64 - corner_x as f64);
@@ -2774,9 +2772,9 @@ pub fn ni_point3_unit_cross(e: &mut Engine, this: Ptr, out: Ptr, other: Ptr) -> 
         e.mem.f32(other.addr() + 4),
         e.mem.f32(other.addr() + 8),
     ];
-    let z = crate::native::to_float(a[0] as f64 * b[1] as f64 - a[1] as f64 * b[0] as f64);
-    let y = crate::native::to_float(a[2] as f64 * b[0] as f64 - a[0] as f64 * b[2] as f64);
-    let x = crate::native::to_float(a[1] as f64 * b[2] as f64 - a[2] as f64 * b[1] as f64);
+    let z = (x87_step(a[0] as f64) * b[1] as f64 - x87_step(a[1] as f64) * b[0] as f64).single();
+    let y = (x87_step(a[2] as f64) * b[0] as f64 - x87_step(a[0] as f64) * b[2] as f64).single();
+    let x = (x87_step(a[1] as f64) * b[2] as f64 - x87_step(a[2] as f64) * b[1] as f64).single();
     e.with_stack(12, |e, cross| {
         typed_call!(
             leaf::FAMILY,
@@ -3020,11 +3018,11 @@ pub fn update_neighbour_normals(e: &mut Engine, this: Ptr<TESObjectLAND>) -> boo
                         let mut bytes = [0i8; 3];
                         for (axis, byte) in bytes.iter_mut().enumerate() {
                             let component = e.mem.f32(normal + 4 * u32::try_from(axis).unwrap());
-                            *byte = crate::word_as::<i8>(x87_truncate(component as f64 * scale));
+                            *byte = crate::word_as::<i8>(x87_truncate((x87_step(component as f64) * scale).value()));
                         }
                         for (axis, byte) in bytes.into_iter().enumerate() {
                             e.mem
-                                .set_f32(normal + 4 * u32::try_from(axis).unwrap(), crate::native::to_float(byte as f64 / scale));
+                                .set_f32(normal + 4 * u32::try_from(axis).unwrap(), (x87_step(byte as f64) / scale).single());
                         }
                         engine_core::typed_call!(crate::dispatch::FAMILY, 0x004a_0c10, crate::dispatch::math::normalize(e, crate::word_as(normal)));
                     }
@@ -3311,7 +3309,7 @@ pub fn vertex_colour_at_position(
             let block = e.global::<f32>(F32_128);
             let divisor = e.global::<f64>(F64_128);
             let x = e.mem.f32(position.addr());
-            let s = crate::native::to_float(
+            let s = (x87_step(
                 engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x004b_1520,
@@ -3321,11 +3319,11 @@ pub fn vertex_colour_at_position(
                         crate::word_as(block)
                     )
                 ))
-                .f32() as f64
-                    / divisor,
-            );
+                .f32() as f64,
+            ) / divisor)
+                .single();
             let y = e.mem.f32(position.addr() + 4);
-            let t = crate::native::to_float(
+            let t = (x87_step(
                 engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x004b_1520,
@@ -3335,9 +3333,9 @@ pub fn vertex_colour_at_position(
                         crate::word_as(block)
                     )
                 ))
-                .f32() as f64
-                    / divisor,
-            );
+                .f32() as f64,
+            ) / divisor)
+                .single();
             let quadrant = e.get(info, CoordData::Quadrant) as u32;
             for (color, field) in colors.into_iter().zip([
                 CoordData::TriangleVertex2,
@@ -3511,13 +3509,13 @@ pub fn build_border(e: &mut Engine, this: Ptr<TESObjectLAND>, build: bool) {
                 let mut components = [0.0f32; 3];
                 for (component, setting) in components.iter_mut().zip([blue, green, red]) {
                     let address = engine_core::typed_call!(crate::multibound::FAMILY, 0x0043_d4d0, crate::multibound::getters::setting_value(e, crate::word_as(setting)));
-                    *component = crate::native::to_float(e.mem.i32(address) as f64 / color_scale);
+                    *component = (x87_step(e.mem.i32(address) as f64) / color_scale).single();
                 }
                 let color = ni_color(e, components[2], components[1], components[0], 1.0);
                 write_words(e, colors + index * 16, &color);
                 e.mem.set_u8(flags + index, 1);
-                let step_x = crate::native::to_float(column as i32 as f64 * step_size);
-                let step_y = crate::native::to_float(row as i32 as f64 * step_size);
+                let step_x = (x87_step(column as i32 as f64) * step_size).single();
+                let step_y = (x87_step(row as i32 as f64) * step_size).single();
                 let offset = typed_call!(
                     leaf::FAMILY,
                     0x0041_6870,
@@ -3525,7 +3523,7 @@ pub fn build_border(e: &mut Engine, this: Ptr<TESObjectLAND>, build: bool) {
                 );
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9e90, crate::pathing::point::add(e, crate::word_as(origin), crate::word_as(sum), crate::word_as(offset)));
                 typed_call!(crate::cell_refs::FAMILY, 0x0053_f180, crate::cell_refs::world_terrain::get_land_height(e, this, sum, height); inline);
-                let lifted = crate::native::to_float(e.mem.f32(height.addr()) as f64 + height_offset);
+                let lifted = (x87_step(e.mem.f32(height.addr()) as f64) + height_offset).single();
                 e.mem.set_f32(sum.addr() + 8, lifted);
                 let point = engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(sum), crate::word_as(relative), crate::word_as(origin))).addr();
                 copy_land_snapshot(e, point, positions + index * 12, 3);
@@ -3618,11 +3616,11 @@ pub fn init_distant_texture_blending(e: &mut Engine, this: Ptr<TESObjectLAND>) {
         copy_land_snapshot(e, DEFAULT_NORMAL_WORDS, position.addr(), 3);
         e.mem.set_f32(
             position.addr(),
-            crate::native::to_float((cell_x as f64 + half) * cell_size),
+            ((x87_step(cell_x as f64) + half) * cell_size).single(),
         );
         e.mem.set_f32(
             position.addr() + 4,
-            crate::native::to_float((cell_y as f64 + half) * cell_size),
+            ((x87_step(cell_y as f64) + half) * cell_size).single(),
         );
         for quadrant in 0..4u32 {
             let data = loaded_data(e, this);
@@ -3774,16 +3772,16 @@ pub fn init_distant_texture_blending(e: &mut Engine, this: Ptr<TESObjectLAND>) {
             let one = e.global::<f64>(F64_ONE);
             let zero = e.global::<f64>(F64_ZERO);
             while fraction_x as f64 > one {
-                fraction_x = crate::native::to_float(fraction_x as f64 - one);
+                fraction_x = (x87_step(fraction_x as f64) - one).single();
             }
             while (fraction_x as f64) < zero {
-                fraction_x = crate::native::to_float(fraction_x as f64 + one);
+                fraction_x = (x87_step(fraction_x as f64) + one).single();
             }
             while fraction_y as f64 > one {
-                fraction_y = crate::native::to_float(fraction_y as f64 - one);
+                fraction_y = (x87_step(fraction_y as f64) - one).single();
             }
             while (fraction_y as f64) < zero {
-                fraction_y = crate::native::to_float(fraction_y as f64 + one);
+                fraction_y = (x87_step(fraction_y as f64) + one).single();
             }
             block[0] = fraction_x.to_bits();
             block[1] = fraction_y.to_bits();
@@ -5287,13 +5285,13 @@ pub fn get_grass_for_location(
             return;
         }
         let two = e.global::<f64>(DOUBLE_TWO);
-        let centre_x = crate::native::to_float((x1 as f64 + x2 as f64) / two);
-        let centre_y = crate::native::to_float((y1 as f64 + y2 as f64) / two);
+        let centre_x = ((x87_step(x1 as f64) + x2 as f64) / two).single();
+        let centre_y = ((x87_step(y1 as f64) + y2 as f64) / two).single();
         e.mem.set_f32(centre, centre_x);
         e.mem.set_f32(centre + 4, centre_y);
         e.mem.set_f32(centre + 8, 0.0);
-        let step_x = crate::native::to_float((x2 as f64 - x1 as f64) / two);
-        let step_y = crate::native::to_float((y2 as f64 - y1 as f64) / two);
+        let step_x = ((x87_step(x2 as f64) - x1 as f64) / two).single();
+        let step_y = ((x87_step(y2 as f64) - y1 as f64) / two).single();
         let cell = e
             .call(
                 DATA_HANDLER_CELL_FROM_COORD,
@@ -5306,9 +5304,9 @@ pub fn get_grass_for_location(
         for i in 0..9u32 {
             let at = points + i * 12;
             e.mem
-                .set_f32(at, crate::native::to_float((i % 3) as f64 * step_x as f64 + x1 as f64));
+                .set_f32(at, (x87_step((i % 3) as f64) * step_x as f64 + x1 as f64).single());
             e.mem
-                .set_f32(at + 4, crate::native::to_float((i / 3) as f64 * step_y as f64 + y1 as f64));
+                .set_f32(at + 4, (x87_step((i / 3) as f64) * step_y as f64 + y1 as f64).single());
             e.mem.set_f32(at + 8, 0.0);
         }
         let manager = engine_core::typed_call!(crate::interface::FAMILY, 0x0074_0940, crate::interface::caravan_menu::fn_00740940(e, crate::word_as(handler)));
@@ -5348,7 +5346,7 @@ pub fn get_grass_for_location(
                     e.mem.set_u32(entry, item);
                     let weight = e.vcall(form, 0x180, &args![]).u8();
                     let hundred = e.global::<f64>(DOUBLE_HUNDRED);
-                    e.mem.set_f32(entry + 4, crate::native::to_float(weight as f64 / hundred));
+                    e.mem.set_f32(entry + 4, (x87_step(weight as f64) / hundred).single());
                     list_add(e, list, entry);
                 }
                 node = list_next(e, node);

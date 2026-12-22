@@ -6,6 +6,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `hkpVehicleDefaultBrake` (names unconfirmed).
@@ -53,7 +54,7 @@ pub fn calc_breaking_info(
         |e: &Engine| i32::from(e.mem.u8(e.mem.u32(instance.addr() + 0x1c) + 0x20) as i8);
     let delta = f64::from(x87_quiet(delta_time));
     if i32::from(e.mem.u8(data + 0x20) as i8) > 0 {
-        let inverse = 1.0 / delta;
+        let inverse = (x87_step(1.0) / delta).value();
         let mut wheel = 0i32;
         loop {
             let properties = e

@@ -18,6 +18,7 @@
 
 use super::actor_base::cast_form;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet, x87_quiet_bits, x87_store32, x87_sub,
 };
@@ -3341,7 +3342,8 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
         crate::dispatch::math::normalize(e, crate::word_as(ebp + 0x1c))
     );
     let bias = f64::from(e.mem.f32(ebp + 0x30));
-    e.mem.set_f32(ebp + 0x30, narrow(bias + bias));
+    e.mem
+        .set_f32(ebp + 0x30, narrow((x87_step(bias) + bias).value()));
 
     let frustum = at_signed(ebp, -0x28);
     typed_call!(
@@ -3369,9 +3371,9 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
         0x004d_ee10,
         crate::scene::frame::renderer_width(e, crate::word_as(renderer))
     )));
-    let ratio = f64::from(width) / f64::from(height);
+    let ratio = (x87_step(f64::from(width)) / f64::from(height)).value();
     let aspect = narrow(ratio);
-    let scale = narrow(e.global::<f64>(THREE_QUARTERS) / ratio);
+    let scale = narrow((x87_step(e.global::<f64>(THREE_QUARTERS)) / ratio).value());
     let camera = typed_call!(
         crate::game_update::FAMILY,
         0x0045_c670,
@@ -3383,21 +3385,26 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
         crate::ai::fields::combatstate_read_f32_at_bc(e, crate::word_as(camera))
     ));
     let angle = narrow(
-        fov * e.global::<f64>(DEGREES_TO_RADIANS) * e.global::<f64>(HALF)
-            + f64::from(e.mem.f32(ebp + 0x30)),
+        (x87_step(fov) * e.global::<f64>(DEGREES_TO_RADIANS) * e.global::<f64>(HALF)
+            + f64::from(e.mem.f32(ebp + 0x30)))
+        .value(),
     );
     let t = f64::from(typed_call!(
         crate::forms::FAMILY,
         0x0057_dd70,
         crate::forms::fallout_shared::sqrt_estimate(e, crate::word_as(x87_quiet(angle)))
     ));
-    e.mem.set_f32(frustum, narrow(-t * f64::from(scale)));
+    e.mem
+        .set_f32(frustum, narrow((-x87_step(t) * f64::from(scale)).value()));
     let t = f64::from(typed_call!(
         crate::forms::FAMILY,
         0x0057_dd70,
         crate::forms::fallout_shared::sqrt_estimate(e, crate::word_as(x87_quiet(angle)))
     ));
-    e.mem.set_f32(frustum + 4, narrow(t * f64::from(scale)));
+    e.mem.set_f32(
+        frustum + 4,
+        narrow((x87_step(t) * f64::from(scale)).value()),
+    );
     let t = f64::from(typed_call!(
         crate::forms::FAMILY,
         0x0057_dd70,
@@ -3405,7 +3412,7 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
     ));
     e.mem.set_f32(
         frustum + 0xc,
-        narrow(-t * f64::from(aspect) * f64::from(scale)),
+        narrow((-x87_step(t) * f64::from(aspect) * f64::from(scale)).value()),
     );
     let t = f64::from(typed_call!(
         crate::forms::FAMILY,
@@ -3414,7 +3421,7 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
     ));
     e.mem.set_f32(
         frustum + 8,
-        narrow(t * f64::from(aspect) * f64::from(scale)),
+        narrow((x87_step(t) * f64::from(aspect) * f64::from(scale)).value()),
     );
     let camera = typed_call!(
         crate::game_update::FAMILY,
@@ -3515,7 +3522,7 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
                 0x0084_d030,
                 crate::scripts::run::float_at_c(e, crate::word_as(bound_copy))
             );
-            let gap = narrow(length - radius);
+            let gap = narrow((x87_step(length) - radius).value());
             let children = typed_call!(
                 crate::multibound::FAMILY,
                 0x0045_6fc0,
@@ -3721,9 +3728,9 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
 /// Moves a grid point's x and y by -256 (the `double` at `0x0102_31d8`).
 fn shift_to_quad_center(e: &mut Engine, point: u32) {
     let half = e.global::<f64>(QUAD_HALF_SIZE);
-    let value = narrow(f64::from(e.mem.f32(point)) - half);
+    let value = narrow((x87_step(f64::from(e.mem.f32(point))) - half).value());
     e.mem.set_f32(point, value);
-    let value = narrow(f64::from(e.mem.f32(point + 4)) - half);
+    let value = narrow((x87_step(f64::from(e.mem.f32(point + 4))) - half).value());
     e.mem.set_f32(point + 4, value);
 }
 
@@ -3874,20 +3881,21 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
         leaf::same_word(e, at_signed(ebp, -0x20))
     );
     let degrees = e.global::<f64>(DEGREES_TO_RADIANS);
-    let upper_angle = narrow(f64::from(e.mem.u8(ebp + 0x4c)) * degrees);
+    let upper_angle = narrow((x87_step(f64::from(e.mem.u8(ebp + 0x4c))) * degrees).value());
     let upper = typed_call!(
         crate::forms::FAMILY,
         0x0057_e960,
         crate::forms::fallout_shared::table_value(e, crate::word_as(x87_quiet(upper_angle)))
     );
-    let lower_angle = narrow(f64::from(e.mem.u8(ebp + 0x50)) * degrees);
+    let lower_angle = narrow((x87_step(f64::from(e.mem.u8(ebp + 0x50))) * degrees).value());
     let lower = typed_call!(
         crate::forms::FAMILY,
         0x0057_e960,
         crate::forms::fallout_shared::table_value(e, crate::word_as(x87_quiet(lower_angle)))
     );
     let range = f64::from(e.mem.f32(ebp + 0x3c));
-    e.mem.set_f32(ebp + 0x3c, narrow(range * range));
+    e.mem
+        .set_f32(ebp + 0x3c, narrow((x87_step(range) * range).value()));
     let key = e.mem.u32(ebp + 0x18);
     let land = e.mem.u32(ebp + 0x14);
     let entry = e.mem.u32(ebp + 0x30);
@@ -3913,7 +3921,10 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
     .i32()
         << 8) as f32;
     let spacing = e.mem.f32(entry + 8);
-    let mut steps = low_16(ftol(e, f64::from(span) / f64::from(spacing)));
+    let mut steps = low_16(ftol(
+        e,
+        (x87_step(f64::from(span)) / f64::from(spacing)).value(),
+    ));
     let total = engine_core::abi::RetVal::into_ret(typed_call!(
         crate::forms::FAMILY,
         0x0057_ce60,
@@ -3945,8 +3956,10 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
     for r in 0..i32::from(steps) {
         for c in 0..i32::from(steps) {
             let n = f64::from(steps);
-            let along_y = narrow(f64::from(c) * (f64::from(span) / n));
-            let along_x = narrow(f64::from(r) * (f64::from(span) / n));
+            let along_y =
+                narrow((x87_step(f64::from(c)) * (x87_step(f64::from(span)) / n)).value());
+            let along_x =
+                narrow((x87_step(f64::from(r)) * (x87_step(f64::from(span)) / n)).value());
             let offset = typed_call!(
                 leaf::FAMILY,
                 0x0041_6870,
@@ -3970,8 +3983,8 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
                 )
             );
             let three = e.global::<f64>(THREE);
-            let mut v = narrow(f64::from(c) * (three / n));
-            let mut u = narrow(f64::from(r) * (three / n));
+            let mut v = narrow((x87_step(f64::from(c)) * (x87_step(three) / n)).value());
+            let mut u = narrow((x87_step(f64::from(r)) * (x87_step(three) / n)).value());
             let col = typed_call!(
                 crate::crt::FAMILY,
                 0x0040_6d90,
@@ -3982,11 +3995,11 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
                 0x0040_6d90,
                 crate::crt::game_wrappers::round_to_int(e, crate::word_as(x87_quiet(v)))
             );
-            u = narrow(f64::from(u) - f64::from(col));
-            v = narrow(f64::from(v) - f64::from(row));
+            u = narrow((x87_step(f64::from(u)) - f64::from(col)).value());
+            v = narrow((x87_step(f64::from(v)) - f64::from(row)).value());
             let chance = interpolate_chance(e, ebp, row, col, u, v);
             let chance = low_32(truncate_to_i64(
-                f64::from(chance) * e.global::<f64>(CHANCE_SCALE),
+                (x87_step(f64::from(chance)) * e.global::<f64>(CHANCE_SCALE)).value(),
             ));
             if chance == 0 {
                 continue;
@@ -4010,8 +4023,9 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
                 crate::scene::unplaced_a_004::random_signed_unit(e)
             )));
             let px = narrow(
-                f64::from(jitter) * f64::from(e.mem.f32(entry + 8))
-                    + f64::from(e.mem.f32(position)),
+                (x87_step(f64::from(jitter)) * f64::from(e.mem.f32(entry + 8))
+                    + f64::from(e.mem.f32(position)))
+                .value(),
             );
             e.mem.set_f32(position, px);
             let jitter = narrow(f64::from(engine_core::typed_call!(
@@ -4020,8 +4034,9 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
                 crate::scene::unplaced_a_004::random_signed_unit(e)
             )));
             let py = narrow(
-                f64::from(jitter) * f64::from(e.mem.f32(entry + 8))
-                    + f64::from(e.mem.f32(position + 4)),
+                (x87_step(f64::from(jitter)) * f64::from(e.mem.f32(entry + 8))
+                    + f64::from(e.mem.f32(position + 4)))
+                .value(),
             );
             e.mem.set_f32(position + 4, py);
             let px = x87_quiet(e.mem.f32(position));
@@ -4150,7 +4165,7 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
             let ceiling = e.global::<f64>(NORMAL_LIMIT);
             for i in 0..3 {
                 let slot = normal + 4 * i;
-                let value = narrow(f64::from(e.mem.f32(slot)) * half + half);
+                let value = narrow((x87_step(f64::from(e.mem.f32(slot))) * half + half).value());
                 e.mem.set_f32(slot, value);
                 // TEST AH,1; JNZ: NaN keeps its value (0057e715).
                 if f64::from(e.mem.f32(slot)) >= ceiling {
@@ -4160,7 +4175,9 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
             }
             for i in 0..3 {
                 let value = narrow(
-                    f64::from(e.mem.f32(position + 4 * i)) + f64::from(e.mem.f32(normal + 4 * i)),
+                    (x87_step(f64::from(e.mem.f32(position + 4 * i)))
+                        + f64::from(e.mem.f32(normal + 4 * i)))
+                    .value(),
                 );
                 e.mem.set_f32(position + 4 * i, value);
             }
@@ -4201,9 +4218,10 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
                 );
             }
             let brightness = narrow(
-                f64::from(e.mem.f32(colour)) * e.global::<f64>(RED_WEIGHT)
-                    + f64::from(e.mem.f32(colour + 4)) * e.global::<f64>(GREEN_WEIGHT)
-                    + f64::from(e.mem.f32(colour + 8)) * e.global::<f64>(BLUE_WEIGHT),
+                (x87_step(f64::from(e.mem.f32(colour))) * e.global::<f64>(RED_WEIGHT)
+                    + x87_step(f64::from(e.mem.f32(colour + 4))) * e.global::<f64>(GREEN_WEIGHT)
+                    + x87_step(f64::from(e.mem.f32(colour + 8))) * e.global::<f64>(BLUE_WEIGHT))
+                .value(),
             );
             let moved = typed_call!(
                 crate::pathing::FAMILY,
@@ -4310,12 +4328,18 @@ fn passes_kind_test(e: &mut Engine, ebp: u32, h: f32) -> bool {
     let depth = f64::from(e.mem.u16(ebp + 0x40));
     let h = f64::from(h);
     match e.mem.u32(ebp + 0x44) {
-        0 => not_below(h, water - depth),
-        1 => not_above(water, h) && not_above(h, water + depth),
-        2 => not_above(h, water - depth),
-        3 => not_below(water, h) && not_below(h, water - depth),
-        4 => not_below(h, water + depth) || not_above(h, water - depth),
-        5 => not_above(h, water + depth) && not_below(h, water - depth),
+        0 => not_below(h, (x87_step(water) - depth).value()),
+        1 => not_above(water, h) && not_above(h, (x87_step(water) + depth).value()),
+        2 => not_above(h, (x87_step(water) - depth).value()),
+        3 => not_below(water, h) && not_below(h, (x87_step(water) - depth).value()),
+        4 => {
+            not_below(h, (x87_step(water) + depth).value())
+                || not_above(h, (x87_step(water) - depth).value())
+        }
+        5 => {
+            not_above(h, (x87_step(water) + depth).value())
+                && not_below(h, (x87_step(water) - depth).value())
+        }
         _ => true,
     }
 }

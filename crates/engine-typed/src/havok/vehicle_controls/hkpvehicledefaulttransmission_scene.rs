@@ -1,5 +1,6 @@
 use super::HkpVehicleDefaultTransmission;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 const SLOT_IS_REVERSING: u32 = 0x18;
 
 const SLOT_MAIN_TRANSMITTED_TORQUE: u32 = 0x10;
@@ -101,9 +102,9 @@ pub fn calc_transmission_rpm(
                     .wrapping_add(0xc0),
             ),
         ));
-        let rotation = x87_quiet(crate::native::to_float((value * 60.0) * scale));
+        let rotation = x87_quiet(((x87_step(value) * 60.0) * scale).single());
         let ratio = f64::from(e.mem.f32(ratios.wrapping_add(wheel.wrapping_mul(4))));
-        acc = crate::native::to_float(f64::from(rotation) * ratio + f64::from(acc));
+        acc = (x87_step(f64::from(rotation)) * ratio + f64::from(acc)).single();
     }
     let ratio = e
         .vcall(this.addr(), SLOT_CURRENT_RATIO, &args![instance, output])

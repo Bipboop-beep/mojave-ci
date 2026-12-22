@@ -3158,7 +3158,7 @@ pub fn fn_0098a4d0(e: &mut Engine, this: Ptr<CombatGroup>) -> f32 {
         let owner = actor + 0xa4;
         let value = e.vcall(owner, 0x0c, &args![0x10u32]).f32();
         let divisor = e.vcall(owner, 0x00, &args![0x10u32]).i32();
-        sum = (value as f64 / divisor as f64 + sum as f64) as f32;
+        sum = (x87_step(value as f64) / divisor as f64 + sum as f64).single();
     }
     (sum as f64 / count as f64) as f32
 }
@@ -4247,24 +4247,28 @@ pub fn fn_0098c060(
             &args![target.byte_add(CombatTarget::fLastDetectedTimeStamp.off)],
         )
         .f64();
-    let remaining = seventy - age;
+    let remaining = (x87_step(seventy) - age).value();
     let setting = float_setting(e, 0x011c_e528);
-    e.mem
-        .set_f32(out_detected.addr(), (setting as f64 + remaining) as f32);
+    e.mem.set_f32(
+        out_detected.addr(),
+        (x87_step(setting as f64) + remaining).single(),
+    );
     let age = e
         .call(
             TIME_STAMP_AGE,
             &args![target.byte_add(CombatTarget::fLastNoticedTimeStamp.off)],
         )
         .f64();
-    e.mem.set_f32(out_noticed.addr(), (thirty - age) as f32);
+    e.mem
+        .set_f32(out_noticed.addr(), (x87_step(thirty) - age).single());
     let age = e
         .call(
             TIME_STAMP_AGE,
             &args![target.byte_add(CombatTarget::fLastAttackedMemberTimeStamp.off)],
         )
         .f64();
-    e.mem.set_f32(out_attacked.addr(), (seventy - age) as f32);
+    e.mem
+        .set_f32(out_attacked.addr(), (x87_step(seventy) - age).single());
 }
 
 // Translated from 0098c0d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4815,7 +4819,7 @@ pub fn fn_0098cd50(
             let mut squared = e.call(POINT_LENGTH_SQUARED, &args![difference]).f32();
             if other == preferred.addr() {
                 let divisor: f64 = e.global(TWO_AND_QUARTER_DOUBLE);
-                squared = (squared as f64 / divisor) as f32;
+                squared = (x87_step(squared as f64) / divisor).single();
             }
             if best > squared {
                 best = squared;

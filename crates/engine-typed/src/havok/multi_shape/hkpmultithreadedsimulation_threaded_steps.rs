@@ -5,6 +5,7 @@ use crate::havok::multi_shape::hkpmultithreadedsimulation_geometry::leave_world_
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const POST_COLLIDE_STATE_TABLE: u32 = 0x0126_9210;
 
 const SIM_IN_STEP: u32 = 0x68;
@@ -13,7 +14,7 @@ const SIM_WORLD: u32 = 0x0c;
 
 fn step_info(start: u32, end: u32) -> [u32; 4] {
     let (start, end) = (x87_quiet_bits(start), x87_quiet_bits(end));
-    let delta = crate::native::to_float(load_float(end) - load_float(start));
+    let delta = (x87_step(load_float(end)) - load_float(start)).single();
     let inverse = if delta == 0.0 {
         0.0
     } else {
@@ -201,8 +202,9 @@ pub fn step_begin_st(e: &mut Engine, this: Ptr, queue: u32, delta_time: u32) -> 
     let step = x87_quiet_bits(delta_time);
     e.mem.set_u32(me + 0x1c, step);
     let start = e.mem.u32(me + 0x18);
-    let end =
-        crate::native::to_float(f64::from(f32::from_bits(step)) + load_float(start)).to_bits();
+    let end = (x87_step(f64::from(f32::from_bits(step))) + load_float(start))
+        .single()
+        .to_bits();
     let info = step_info(start, end);
     e.with_stack(0x20, |e, frame| {
         let frame = frame.addr();
@@ -286,12 +288,12 @@ pub fn step_begin_st(e: &mut Engine, this: Ptr, queue: u32, delta_time: u32) -> 
         }
         let world = e.mem.u32(me + SIM_WORLD);
         let scale =
-            crate::native::to_float(load_float(e.mem.u32(world + 0x300)) * load_float(info[2]));
+            (x87_step(load_float(e.mem.u32(world + 0x300))) * load_float(info[2])).single();
         e.mem.set_f32(world + 0x2ec, scale);
         let ticks = f64::from(e.mem.i32(world + 0x2f4));
         e.mem.set_f32(
             world + 0x2f0,
-            crate::native::to_float(ticks * load_float(info[3])),
+            (x87_step(ticks) * load_float(info[3])).single(),
         );
         let from_scale = e.mem.f32(world + 0x2ec);
         let gravity = load_vec(e, world + 0x10);
@@ -506,7 +508,8 @@ pub fn finish_mt_step(e: &mut Engine, this: Ptr, queue: u32, pool: u32) -> u32 {
             crate::havok::listeners::world_constraint_violated(e, Ptr::new(world), violation)
         );
     }
-    let time = load_float(e.mem.u32(me + 0x1c)) + load_float(e.mem.u32(me + 0x18));
+    let time =
+        (x87_step(load_float(e.mem.u32(me + 0x1c))) + load_float(e.mem.u32(me + 0x18))).value();
     e.mem.set_f32(me + 0x18, crate::native::to_float(time));
     let world = e.mem.u32(me + SIM_WORLD);
     leave_world_scope(e, world);
@@ -514,7 +517,8 @@ pub fn finish_mt_step(e: &mut Engine, this: Ptr, queue: u32, pool: u32) -> u32 {
     let mut result = 0u32;
     if e.global::<u32>(STOP_FLAG) == 1 {
         result = 2;
-        let time = load_float(e.mem.u32(me + 0x18)) - load_float(e.mem.u32(me + 0x1c));
+        let time =
+            (x87_step(load_float(e.mem.u32(me + 0x18))) - load_float(e.mem.u32(me + 0x1c))).value();
         e.mem.set_f32(me + 0x18, crate::native::to_float(time));
         typed_call!(
             FAMILY,
@@ -525,9 +529,9 @@ pub fn finish_mt_step(e: &mut Engine, this: Ptr, queue: u32, pool: u32) -> u32 {
     } else {
         if e.mem.u32(world + 0x180) != 0 {
             profile_record(e, 0x010c_c530);
-            let start = crate::native::to_float(
-                load_float(e.mem.u32(me + 0x18)) - load_float(e.mem.u32(me + 0x1c)),
-            )
+            let start = (x87_step(load_float(e.mem.u32(me + 0x18)))
+                - load_float(e.mem.u32(me + 0x1c)))
+            .single()
             .to_bits();
             let info = step_info(start, e.mem.u32(me + 0x18));
             e.with_stack(0x10, |e, info_at| {

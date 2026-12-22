@@ -1796,12 +1796,12 @@ pub fn fn_00c77ac0(e: &mut Engine, this: Ptr, record: u32, setup: u32) -> bool {
     let to_radians = e.mem.f64(0x0102_3128);
     let twenty = e.mem.f64(0x0102_fc70);
     let upper = x87_quiet(e.mem.f32(shape + 0xc8));
-    let angle = ((ninety - f64::from(upper) * to_degrees) - ten) as f32;
-    let angle = (f64::from(angle) * to_radians) as f32;
+    let angle = ((x87_step(ninety) - x87_step(f64::from(upper)) * to_degrees) - ten).single();
+    let angle = (x87_step(f64::from(angle)) * to_radians).single();
     let first_cosine = e.call(CRT_COSINE, &args![f64::from(angle)]).f32();
     let lower = x87_quiet(e.mem.f32(shape + 0xc4));
-    let angle = ((f64::from(lower) * to_degrees + ninety) - twenty) as f32;
-    let angle = (f64::from(angle) * to_radians) as f32;
+    let angle = ((x87_step(f64::from(lower)) * to_degrees + ninety) - twenty).single();
+    let angle = (x87_step(f64::from(angle)) * to_radians).single();
     let second_cosine = e.call(CRT_COSINE, &args![f64::from(angle)]).f32();
     let first_vector = load4(e, shape + 0x20);
     let other = foot_shape(e, second_address);
@@ -1847,14 +1847,16 @@ pub fn fn_00c77ac0(e: &mut Engine, this: Ptr, record: u32, setup: u32) -> bool {
         - f64::from(x87_quiet(e.mem.f32(info_second + 0x20)));
     let position = f64::from(x87_quiet(e.mem.f32(info_third + 0x10)));
     let doubled = e.mem.f64(0x0101_1590);
-    let total = (position * doubled + spread) + f64::from(offset);
+    let total = ((x87_step(position) * doubled + spread) + f64::from(offset)).value();
     let stored = total as f32;
     e.mem.set_f32(record + 0x5c, stored);
     let position_bits = x87_quiet_bits(e.mem.u32(info_third + 0x10));
     e.mem.set_u32(record + 0x54, position_bits);
-    let product = doubled * f64::from(offset);
-    e.mem
-        .set_f32(record + 0x58, (f64::from(stored) - product) as f32);
+    let product = (x87_step(doubled) * f64::from(offset)).value();
+    e.mem.set_f32(
+        record + 0x58,
+        (x87_step(f64::from(stored)) - product).single(),
+    );
     e.mem.set_f32(record + 0x64, -first_cosine);
     e.mem.set_f32(record + 0x68, second_cosine);
     true
@@ -2222,10 +2224,12 @@ pub fn bhk_ragdoll_controller_cast_ray(
             mulps(cached_to, along),
         );
         let start_height = x87_quiet(e.mem.f32(from + 8));
-        let numerator = f64::from(start_height) - f64::from(point[2]);
+        let numerator = (x87_step(f64::from(start_height)) - f64::from(point[2])).value();
         let start_height = x87_quiet(e.mem.f32(from + 8));
-        let denominator = f64::from(start_height) - f64::from(e.mem.f32(to + 8));
-        e.mem.set_f32(fraction, (numerator / denominator) as f32);
+        let denominator =
+            (x87_step(f64::from(start_height)) - f64::from(e.mem.f32(to + 8))).value();
+        e.mem
+            .set_f32(fraction, (x87_step(numerator) / denominator).single());
         found = true;
     } else {
         e.call(
@@ -2320,13 +2324,15 @@ pub fn bhk_ragdoll_controller_cast_ray(
             let point_height = x87_quiet(point[2]);
             let reference = x87_quiet(f32::from_bits(transformed));
             let shift = e.mem.f64(HEIGHT_SHIFT);
-            let lowered = f64::from(reference) - shift;
+            let lowered = (x87_step(f64::from(reference)) - shift).value();
             if lowered < f64::from(point_height) {
                 let start_height = f64::from(x87_quiet(e.mem.f32(from + 8)));
-                let numerator = (start_height - f64::from(point_height)) + shift;
+                let numerator =
+                    ((x87_step(start_height) - f64::from(point_height)) + shift).value();
                 let start_height = f64::from(x87_quiet(e.mem.f32(from + 8)));
-                let denominator = start_height - f64::from(e.mem.f32(to + 8));
-                e.mem.set_f32(fraction, (numerator / denominator) as f32);
+                let denominator = (x87_step(start_height) - f64::from(e.mem.f32(to + 8))).value();
+                e.mem
+                    .set_f32(fraction, (x87_step(numerator) / denominator).single());
             }
         }
     }
@@ -5111,7 +5117,7 @@ pub fn bhk_ragdoll_controller_set_ragdoll_feedback_active(e: &mut Engine, this: 
         let factor = e.global::<f32>(TICK_FACTOR);
         let ticks = e.call(
             FLOAT_TO_INT64,
-            &args![f64::from(factor) * f64::from(seconds)],
+            &args![(x87_step(f64::from(factor)) * f64::from(seconds)).value()],
         );
         e.mem.set_u32(base + 0x2b4, ticks.edx);
         ticks.eax

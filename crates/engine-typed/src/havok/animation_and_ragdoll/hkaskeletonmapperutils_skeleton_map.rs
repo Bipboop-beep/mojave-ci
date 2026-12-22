@@ -10,6 +10,7 @@ use crate::havok::convex_vertices_shape::init_empty_array as clear_chain;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 fn length_of(v: Vec4) -> f32 {
     sum3(mul(v, v)).sqrt()
 }
@@ -269,7 +270,7 @@ fn automatic_mappings(e: &mut Engine, c: &MappingContext) {
     } else {
         STRING_CASE_COMPARE
     };
-    let squared = crate::native::to_float(tolerance * tolerance);
+    let squared = (x87_step(tolerance) * tolerance).single();
     store_vec(e, frame + 0x180, [squared, 0.0, 0.0, 0.0]);
     let mut bone = 0i32;
     while bone < c.count_a as i32 {
@@ -1360,8 +1361,8 @@ pub fn scale_mapping_by_bone_length(
             let first = f64::from(x87_quiet(first));
             let second = f64::from(x87_quiet(second));
             (
-                crate::native::to_float(second / first * d / c),
-                crate::native::to_float(first / second * c / d),
+                (x87_step(second) / first * d / c).single(),
+                (x87_step(first) / second * c / d).single(),
             )
         }
         None => (

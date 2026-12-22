@@ -1095,7 +1095,7 @@ pub fn fn_00885020(e: &mut Engine, this: Ptr<CachedValuesOwner>) -> f32 {
     let minimum: f32 = e.global(MINIMUM_EXTENT);
     let extent = e.call(FLOAT_HELPER_MAX, &args![extent, minimum]).f32();
     let half: f64 = e.global(DOUBLE_HALF);
-    let radius = (extent as f64 * half) as f32;
+    let radius = (x87_step(extent as f64) * half).single();
     let process = e.get(actor, Actor::pCurrentProcess);
     if !process.is_null() && e.call(HAS_CACHED_VALUES, &args![process]).bool() {
         e.call(0x0088_5110, &args![process, radius]);
@@ -1225,9 +1225,9 @@ fn scaled_bounds_height(e: &mut Engine, this: Ptr<Actor>) -> f32 {
         let (upper, lower) = bounds_pointers(e, this, scratch);
         (e.mem.f32(upper + 8), e.mem.f32(lower + 8))
     });
-    let difference = upper as f64 - lower as f64;
+    let difference = (x87_step(upper as f64) - lower as f64).value();
     let scale = e.call(GET_SCALE, &args![this]).f32();
-    (scale as f64 * difference) as f32
+    (x87_step(scale as f64) * difference).single()
 }
 
 // Translated from 008853a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1309,7 +1309,7 @@ pub fn fn_00885560(e: &mut Engine, this: Ptr<Actor>, z: f32, cell: Ptr) -> f32 {
     };
     if (z as f64) < water as f64 {
         let height = e.call(0x0088_53a0, &args![this]).f32();
-        result = ((water as f64 - z as f64) / height as f64) as f32;
+        result = ((x87_step(water as f64) - z as f64) / height as f64).single();
         let one: f64 = e.global(DOUBLE_ONE);
         if result as f64 > one {
             result = 1.0;
@@ -1377,7 +1377,7 @@ pub fn actor_adjust_speed_for_following(
     };
     let target_scale = e.call(GET_SCALE, &args![target]).f32() as f64;
     let own_scale = e.call(GET_SCALE, &args![this]).f32() as f64;
-    let follow_speed = ((target_scale / own_scale) * target_speed as f64) as f32;
+    let follow_speed = ((x87_step(target_scale) / own_scale) * target_speed as f64).single();
 
     let flags = e.call(GET_FLAG_WORD, &args![this]).u32();
     let all_flags = flags & FLAGS_MATCHING_PACE_MASK == FLAGS_MATCHING_PACE_MASK;
@@ -1414,19 +1414,23 @@ pub fn actor_adjust_speed_for_following(
             .f32();
         e.mem.set_f32(
             speed.addr(),
-            ((nearer as f64 / span as f64) * capped as f64) as f32,
+            ((x87_step(nearer as f64) / span as f64) * capped as f64).single(),
         );
     } else if far as f64 <= distance as f64 && all_flags {
         let catch_up: f64 = e.global(FOLLOW_CATCH_UP_FACTOR);
-        e.mem
-            .set_f32(speed.addr(), (follow_speed as f64 * catch_up) as f32);
+        e.mem.set_f32(
+            speed.addr(),
+            (x87_step(follow_speed as f64) * catch_up).single(),
+        );
     } else {
         let past_mid = (distance as f64 - mid as f64) as f32;
         let range = (far as f64 - mid as f64) as f32;
         let factor = setting_value(e, SETTING_INTERPOLATION_FACTOR);
-        let ratio = (past_mid as f64 / range as f64) * factor as f64;
-        e.mem
-            .set_f32(speed.addr(), ((ratio + 1.0) * follow_speed as f64) as f32);
+        let ratio = ((x87_step(past_mid as f64) / range as f64) * factor as f64).value();
+        e.mem.set_f32(
+            speed.addr(),
+            ((x87_step(ratio) + 1.0) * follow_speed as f64).single(),
+        );
     }
     e.call(CLAMP_FLOAT, &args![speed, lower_limit, upper_limit]);
 }
@@ -5474,7 +5478,7 @@ pub fn actor_is_point_in_view_cone(
         let difference = e.call(ANGLE_DIFFERENCE, &args![heading, angle, flag]).f32();
         let magnitude = e.call(FLOAT_MAGNITUDE, &args![difference]).f32();
         let half: f64 = e.global(DOUBLE_HALF);
-        cone as f64 * half > magnitude as f64
+        (x87_step(cone as f64) * half).value() > magnitude as f64
     })
 }
 

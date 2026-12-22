@@ -287,7 +287,7 @@ fn component_slider_step_index(e: &mut Engine, scaled: f32) -> u32 {
 fn component_store_slider_step_f64(e: &mut Engine, option: Ptr, offset: u32, ratio: f64) {
     const FIELD_20: u32 = 0x20;
     let last = f64::from((e.mem.u32(option.addr() + FIELD_20)).wrapping_sub(1));
-    let step = component_slider_step_index(e, crate::native::to_float(last * ratio));
+    let step = component_slider_step_index(e, (x87_step(last) * ratio).single());
     e.mem.set_u32(option.addr() + offset, step);
 }
 
@@ -299,11 +299,11 @@ fn component_store_slider_steps(e: &mut Engine, option: Ptr, first: f32, second:
 }
 
 fn component_range_value(min: f32, max: f32, ratio: f32) -> f32 {
-    crate::native::to_float(((f64::from(max) - f64::from(min)) * f64::from(ratio)) + f64::from(min))
+    (((x87_step(f64::from(max)) - f64::from(min)) * f64::from(ratio)) + f64::from(min)).single()
 }
 
 fn component_range_ratio(value: f64, min: f32, max: f32) -> f32 {
-    crate::native::to_float((value - f64::from(min)) / (f64::from(max) - f64::from(min)))
+    ((x87_step(value) - f64::from(min)) / (x87_step(f64::from(max)) - f64::from(min))).single()
 }
 
 fn component_audio_level_slider(
@@ -493,7 +493,7 @@ pub fn tes_object_weap_get_ammo_regen_rate(e: &mut Engine, weapon: Ptr, include_
         let modifier = e
             .call(0x004b_cf60, &engine_core::args![weapon, ARGUMENT, 0u32])
             .f64();
-        f64::from(crate::native::to_float(modifier + f64::from(base)))
+        f64::from((x87_step(modifier) + f64::from(base)).single())
     } else {
         f64::from(base)
     }
@@ -1717,10 +1717,9 @@ pub fn hudmainmenu_update_offset(e: &mut Engine, player: Ptr, target: Ptr) -> f6
             0x005e_58f0,
             &args![ARGUMENT_3, target, player, form, storage.addr() + FIELD_4],
         );
-        let adjusted = crate::native::to_float(
-            (f64::from(base) - f64::from(e.mem.f32(storage.addr())))
-                + (f64::from(e.mem.f32(storage.addr() + FIELD_4))),
-        );
+        let adjusted = ((x87_step(f64::from(base)) - f64::from(e.mem.f32(storage.addr())))
+            + f64::from(e.mem.f32(storage.addr() + FIELD_4)))
+        .single();
         let clamped = engine_core::typed_call!(
             crate::draw_f::FAMILY,
             0x0040_4010,
@@ -2040,7 +2039,7 @@ pub fn hud_main_menu_update_radiation_meter_conditions(
             e,
             meter,
             ARGUMENT_2,
-            crate::native::to_float(f64::from(now) + delay),
+            (x87_step(f64::from(now)) + delay).single(),
         );
         component_hud_set_float(e, meter, ARGUMENT_3, sum);
         component_hud_trait(e, meter, ARGUMENT_4, 1);
@@ -2197,7 +2196,7 @@ pub fn hudmainmenu_invoke_global(e: &mut Engine, this: Ptr) {
             engine_core::typed::leaf::word_at_68(e, player)
         );
         let elapsed = e.vcall(saved, SLOT_2, &args![]).f64();
-        crate::native::to_float(elapsed / f64::from(breath_time))
+        (x87_step(elapsed) / f64::from(breath_time)).single()
     };
     let tile = e.mem.u32(this.addr() + FIELD_148);
     let alpha = engine_core::typed_call!(
@@ -2242,7 +2241,7 @@ pub fn hudmainmenu_invoke_global(e: &mut Engine, this: Ptr) {
             let controller = e.mem.u32(this.addr() + FIELD_200);
             let current = engine_core::typed_call!(crate::forms::FAMILY, 0x0050_8100, crate::forms::fields::read_f32_at_30(e, crate::word_as(controller)); registers controller).f64();
             let phase =
-                crate::native::to_float(((destination - current) * f64::from(phase_scale)) + from);
+                (((x87_step(destination) - current) * f64::from(phase_scale)) + from).single();
             let controller = e.mem.u32(this.addr() + FIELD_200);
             engine_core::typed_call!(crate::animation::FAMILY, 0x00a3_28b0, crate::animation::sequence_update::set_phase(e, crate::word_as(controller), crate::word_as(phase), 0u8); words controller, phase, 0u32);
             let tile = e.mem.u32(this.addr() + FIELD_148);
@@ -2636,7 +2635,7 @@ pub fn race_sex_menu_on_face_slider_change(e: &mut Engine, this: Ptr, option: u3
         let player_base = e.mem.u32(base + FIELD_D8);
         engine_core::typed_call!(crate::forms::FAMILY, 0x0060_3ad0, crate::forms::methods::tesnpc_get_face_coord(e, crate::word_as(player_base), crate::word_as(coords)));
         let value = engine_core::typed_call!(crate::interface::FAMILY, 0x007b_3740, crate::interface::control::menu_option_get_value(e, crate::word_as(Ptr::<()>::new(option))); inline);
-        let scaled = crate::native::to_float(f64::from(value) / e.mem.f64(TENTH_DIVISOR));
+        let scaled = (x87_step(f64::from(value)) / e.mem.f64(TENTH_DIVISOR)).single();
         let word = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0044_ddc0,
@@ -3556,7 +3555,7 @@ pub fn startmenu_update_float_slot(e: &mut Engine, option: Ptr) {
         let ratio = component_slider_ratio(e, option);
         let scale = e.mem.f64(DOUBLE_SLIDER_SCALE);
         let offset = e.mem.f64(DOUBLE_SLIDER_OFFSET);
-        let value = (f64::from(ratio) * scale) + offset;
+        let value = ((x87_step(f64::from(ratio)) * scale) + offset).value();
         let slot = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x0040_3e20,
@@ -3572,7 +3571,7 @@ pub fn startmenu_update_float_slot(e: &mut Engine, option: Ptr) {
         let current = f64::from(e.mem.f32(slot));
         let scale = e.mem.f64(DOUBLE_SLIDER_SCALE);
         let offset = e.mem.f64(DOUBLE_SLIDER_OFFSET);
-        let first = crate::native::to_float((current - offset) / scale);
+        let first = ((x87_step(current) - offset) / scale).single();
         let full = e.mem.f32(FLOAT_SLIDER_FULL);
         component_store_slider_steps(e, option, first, full);
     }

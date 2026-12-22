@@ -49,6 +49,7 @@ use engine_core::abi::Ret;
 use engine_core::extend::jip_patches::CREATURE_SPREAD_FIX;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// `PlayerCharacter::pSingleton`.
@@ -808,7 +809,7 @@ pub fn gun_skill(e: &mut Engine, this: Ptr, selector: i32) -> f32 {
             value = to_float(f64::from(value) * f64::from(scale));
             let process = fetch_process(e, actor);
             let base = e.vcall(process, 0x42c, &args![]).f64();
-            value = to_float(base + f64::from(value));
+            value = (x87_step(base) + f64::from(value)).single();
             e.mem.set_f32(actor.wrapping_add(GUN_SKILL_VATS), value);
         }
         _ => {}

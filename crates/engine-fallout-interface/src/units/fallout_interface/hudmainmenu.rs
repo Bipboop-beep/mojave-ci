@@ -1759,7 +1759,7 @@ pub fn tes_object_weap_get_ammo_regen_rate(e: &mut Engine, weapon: Ptr, include_
     let base = e.mem.f32(weapon.addr() + 0x1a4);
     if include_mod {
         let modifier = e.call(0x004b_cf60, &args![weapon, 6_u32, 0_u32]).f64();
-        (modifier + f64::from(base)) as f32 as f64
+        (x87_step(modifier) + f64::from(base)).single() as f64
     } else {
         f64::from(base)
     }
@@ -1939,8 +1939,9 @@ pub fn fn_007700f0(e: &mut Engine, player: Ptr, target: Ptr) -> f64 {
             0x005e_58f0,
             &args![0x38_u32, target, player, form, storage.addr() + 4],
         );
-        let adjusted = ((f64::from(base) - f64::from(e.mem.f32(storage.addr())))
-            + f64::from(e.mem.f32(storage.addr() + 4))) as f32;
+        let adjusted = ((x87_step(f64::from(base)) - f64::from(e.mem.f32(storage.addr())))
+            + f64::from(e.mem.f32(storage.addr() + 4)))
+        .single();
         let clamped = e.call(0x0040_4010, &args![0.0_f32, adjusted]).f32();
         f64::from(clamped)
     })
@@ -3218,7 +3219,7 @@ pub fn hud_main_menu_update_radiation_meter_conditions(
     if radiation > 0.0 {
         let now = e.call(0x0082_5c00, &args![0x011f_6394_u32]).u32();
         let delay: f64 = e.global(0x0107_3490);
-        hud_set_float(e, meter, 0x100a, (now as f64 + delay) as f32);
+        hud_set_float(e, meter, 0x100a, (x87_step(now as f64) + delay).single());
         hud_set_float(e, meter, 0x1009, sum);
         hud_trait(e, meter, 0x100b, 1);
     } else if accumulated > 0.0 {
@@ -5397,14 +5398,14 @@ pub fn hud_main_menu_get_compass_angle(
             let direction = e.call(0x004b_1550, &args![difference]).f64() as f32;
             let player = current_player(e);
             let heading = e.vcall(player, 0x2bc, &args![0_u32]).f64();
-            let mut angle = (f64::from(direction) - heading) as f32;
+            let mut angle = (x87_step(f64::from(direction)) - heading).single();
             if f64::from(angle) <= e.global::<f64>(0x0101_ff58) {
-                angle = (f64::from(angle) + e.global::<f64>(0x0101_ff48)) as f32;
+                angle = (x87_step(f64::from(angle)) + e.global::<f64>(0x0101_ff48)).single();
             } else if f64::from(angle) > e.global::<f64>(0x0101_ff40) {
-                angle = (e.global::<f64>(0x0101_ff48) - f64::from(angle)) as f32;
+                angle = (x87_step(e.global::<f64>(0x0101_ff48)) - f64::from(angle)).single();
             }
-            angle = (f64::from(angle) * e.global::<f64>(0x0102_f248)) as f32;
-            angle = (f64::from(angle) * e.global::<f64>(0x0107_34f8)) as f32;
+            angle = (x87_step(f64::from(angle)) * e.global::<f64>(0x0102_f248)).single();
+            angle = (x87_step(f64::from(angle)) * e.global::<f64>(0x0107_34f8)).single();
             f64::from(angle)
         })
     })
@@ -5464,12 +5465,13 @@ pub fn blink_tile(e: &mut Engine, tile: Ptr, mut period: f32, amplitude: f32) {
     if state == 0.0 || state == 1.0 {
         if max_alpha != 0.0 {
             let current = e.call(0x00a0_11b0, &args![tile, 0xfa9_u32]).f64();
-            let factor = f64::from(timing) * f64::from(amplitude) / f64::from(max_alpha);
+            let factor =
+                (x87_step(f64::from(timing)) * f64::from(amplitude) / f64::from(max_alpha)).value();
             let elapsed = e.call(0x0084_d030, &args![0x011f_6394_u32]).f64();
             alpha = if state == 0.0 {
-                (elapsed * factor + current) as f32
+                (x87_step(elapsed) * factor + current).single()
             } else {
-                (current - elapsed * factor) as f32
+                (x87_step(current) - x87_step(elapsed) * factor).single()
             };
         }
     } else if state == e.global::<f64>(0x0102_1928) as f32 {
@@ -7860,7 +7862,7 @@ pub fn fn_0077e4f0(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         let player = e.mem.u32(0x011d_ea3c);
         let saved = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
         let elapsed = e.vcall(saved, 0x300, &args![]).f64();
-        (elapsed / f64::from(breath_time)) as f32
+        (x87_step(elapsed) / f64::from(breath_time)).single()
     };
     let tile = e.mem.u32(this.addr() + 0x148);
     let alpha = e.call(0x00a0_11b0, &args![tile, 0xfa9_u32]).f32();
@@ -7892,7 +7894,8 @@ pub fn fn_0077e4f0(e: &mut Engine, this: Ptr<HUDMainMenu>) {
             let destination = e.call(0x0075_9450, &args![controller]).f64();
             let controller = e.mem.u32(this.addr() + 0x200);
             let current = e.call(0x0050_8100, &args![controller]).f64();
-            let phase = ((destination - current) * f64::from(phase_scale) + from) as f32;
+            let phase =
+                ((x87_step(destination) - current) * f64::from(phase_scale) + from).single();
             let controller = e.mem.u32(this.addr() + 0x200);
             e.call(0x00a3_28b0, &args![controller, phase, 0_u32]);
             let tile = e.mem.u32(this.addr() + 0x148);

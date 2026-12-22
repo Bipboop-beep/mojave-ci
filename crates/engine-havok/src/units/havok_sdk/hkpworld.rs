@@ -335,7 +335,7 @@ pub fn fn_00c90e60(e: &mut Engine, this: Ptr, a: f32, b: f32) {
     let a = x87_quiet(a);
     e.mem.set_f32(base + 4, a);
     let half: f64 = e.global(HALF);
-    let half_a = (half * a as f64) as f32;
+    let half_a = (x87_step(half) * a as f64).single();
     e.mem.set_f32(base + 0xc, half_a);
     let b = x87_quiet(b);
     e.mem.set_f32(base + 8, b);

@@ -20,6 +20,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::NiAVObject;
+use engine_core::x87::x87_step;
 
 /// `NiObjectNET::GetController` (engine map, `00a5c570`): `(this, rtti)`,
 /// the object's first controller of that class, or null.
@@ -440,7 +441,7 @@ fn reflect_axis(e: &mut Engine, plane: Ptr, work: u32, out: u32, temporary: u32)
         .into_ret()
         .f64();
     let two: f64 = e.global(TWO);
-    let scale = quiet((dot * two) as f32);
+    let scale = quiet((x87_step(dot) * two).single());
     let scaled = e.call(SCALE_POINT, &args![temporary, scale, plane]).u32();
     e.call(POINT_SUBTRACT, &args![scaled, out, work]);
 }
@@ -488,7 +489,7 @@ pub fn bs_utilities_reflect_camera_about_arbitrary_plane(
         .into_ret()
         .f64();
         let constant = e.mem.f32(plane_at + 0x0c);
-        let distance = (dot - constant as f64) as f32;
+        let distance = (x87_step(dot) - constant as f64).single();
         e.mem.set_f32(local(0x10c), distance);
         for i in 0..3 {
             let value = negated(e.mem.f32(plane_at + 4 * i));
@@ -496,7 +497,7 @@ pub fn bs_utilities_reflect_camera_about_arbitrary_plane(
             e.mem.set_f32(local(0xa8) + 4 * i, quiet(value));
         }
         let two: f64 = e.global(TWO);
-        let scale = quiet((quiet(distance) as f64 * two) as f32);
+        let scale = quiet((x87_step(quiet(distance) as f64) * two).single());
         let moved = e
             .call(POINT_SCALE, &args![local(0xa8), local(0xb4), scale])
             .u32();

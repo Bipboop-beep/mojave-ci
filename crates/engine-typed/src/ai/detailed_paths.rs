@@ -714,15 +714,15 @@ fn mark_avoid_nodes(e: &mut Engine, this: Ptr<H>) {
                         let distance_squared = engine_core::typed_call!(crate::pathing::FAMILY, 0x004a_7290, crate::pathing::point::length_squared(e, crate::word_as(offset)); registers offset).f64();
                         let radius_a = engine_core::typed_call!(super::FAMILY, 0x004a_7bd0, super::records::virtual_actor_path_handler_get_distance_traveled(e, crate::word_as(node)); registers node).f64();
                         let radius_b = engine_core::typed_call!(super::FAMILY, 0x004a_7bd0, super::records::virtual_actor_path_handler_get_distance_traveled(e, crate::word_as(node)); registers node).f64();
-                        if radius_b * radius_a > distance_squared {
+                        if (x87_step(radius_b) * radius_a).value() > distance_squared {
                             let radius = engine_core::typed_call!(super::FAMILY, 0x004a_7bd0, super::records::virtual_actor_path_handler_get_distance_traveled(e, crate::word_as(node)); registers node).f64();
                             if radius < double(e, RADIUS_LIMIT) {
                                 let radius = engine_core::typed_call!(super::FAMILY, 0x004a_7bd0, super::records::virtual_actor_path_handler_get_distance_traveled(e, crate::word_as(node)); registers node).f64();
-                                let doubled = crate::native::to_float(radius + radius);
+                                let doubled = (x87_step(radius) + radius).single();
                                 engine_core::typed_call!(crate::magic::FAMILY, 0x0081_9a50, crate::magic::magic_fog_projectile::fn_00819a50(e, crate::word_as(node), crate::word_as(x87_quiet(doubled))));
                             } else {
                                 let value = engine_core::typed_call!(crate::animation::FAMILY, 0x0049_5460, crate::animation::transform::scale_of(e, crate::word_as(node)); registers node).f64();
-                                let scaled = crate::native::to_float(value * double(e, TEN));
+                                let scaled = (x87_step(value) * double(e, TEN)).single();
                                 engine_core::typed_call!(crate::magic::FAMILY, 0x0080_4cb0, crate::magic::active_effect::fn_00804cb0(e, crate::word_as(node), crate::word_as(x87_quiet(scaled))));
                             }
                             none_near = false;
@@ -808,7 +808,7 @@ fn no_path_turn(e: &mut Engine, this: Ptr<H>, seconds: f32, immobile: bool, bloc
     let distance_squared = engine_core::typed_call!(crate::pathing::FAMILY, 0x0059_5c80, crate::pathing::point::length_xy_squared(e, crate::word_as(offset)); registers offset).f64();
     let radius_a = engine_core::typed_call!(super::FAMILY, 0x008b_e1b0, super::actor_p6b::radius(e, crate::word_as(actor)); registers actor).f64();
     let radius_b = engine_core::typed_call!(super::FAMILY, 0x008b_e1b0, super::actor_p6b::radius(e, crate::word_as(actor)); registers actor).f64();
-    if radius_b * radius_a * double(e, QUARTER) > distance_squared {
+    if (x87_step(radius_b) * radius_a * double(e, QUARTER)).value() > distance_squared {
         return 0.0;
     }
     let tx = e.mem.u32(target.addr());
@@ -856,7 +856,7 @@ fn no_path_turn(e: &mut Engine, this: Ptr<H>, seconds: f32, immobile: bool, bloc
         crate::native::to_float(engine_core::typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(turn)); registers turn).f64())
     };
     let rate = e.vcall(actor.addr(), ACTOR_SLOT_TURN_SPEED, &[]).f64();
-    let mut step = crate::native::to_float(rate * double(e, DEGREES_TO_RADIANS) * seconds as f64);
+    let mut step = (x87_step(rate) * double(e, DEGREES_TO_RADIANS) * seconds as f64).single();
     let flagged = e.vcall(actor.addr(), ACTOR_SLOT_21C, &[]).bool();
     let byte = (engine_core::typed_call!(
         crate::ai_queries::FAMILY,
@@ -879,7 +879,7 @@ fn no_path_turn(e: &mut Engine, this: Ptr<H>, seconds: f32, immobile: bool, bloc
     if !immobile && e.get(this, H::fMinRotateTime) as f64 > double(e, ZERO_DOUBLE) {
         let left = crate::native::to_float(e.get(this, H::fMinRotateTime) as f64 - seconds as f64);
         e.set(this, H::fMinRotateTime, left);
-        heading = crate::native::to_float(turn as f64 * dir as f64 + heading as f64);
+        heading = (x87_step(turn as f64) * dir as f64 + heading as f64).single();
     } else if e.global::<f32>(TURN_THRESHOLD) < difference_abs {
         if !immobile {
             let minimum = engine_core::typed_call!(
@@ -914,7 +914,7 @@ fn no_path_turn(e: &mut Engine, this: Ptr<H>, seconds: f32, immobile: bool, bloc
             0x009d_d130,
             super::actor_mover::preferred_high_mode(e, crate::word_as(mover))
         );
-        heading = crate::native::to_float(turn as f64 * dir as f64 + heading as f64);
+        heading = (x87_step(turn as f64) * dir as f64 + heading as f64).single();
     }
     if !(engine_core::typed_call!(
         super::FAMILY,
@@ -1018,7 +1018,7 @@ pub(crate) fn path_of(e: &mut Engine, this: Ptr<H>) -> u32 {
 
 fn pitch_off_vertical(e: &mut Engine, pitch: f32) -> f64 {
     let pitch_abs = engine_core::typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(pitch)); registers pitch).f64();
-    let off = pitch_abs - double(e, HALF_PI);
+    let off = (x87_step(pitch_abs) - double(e, HALF_PI)).value();
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_6cde,
@@ -1120,7 +1120,7 @@ fn tether_measures(e: &mut Engine, this: Ptr<H>, block: Ptr, first: bool) -> (f3
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, ahead));
     }
     let parameter =
-        crate::native::to_float(e.get(this, H::fCurrentSplineT) as f64 + double(e, SPLINE_STEP));
+        (x87_step(e.get(this, H::fCurrentSplineT) as f64) + double(e, SPLINE_STEP)).single();
     let path = path_of(e, this);
     engine_core::typed_call!(
         crate::pathing::FAMILY,
@@ -2496,10 +2496,10 @@ pub fn is_door_in_path(e: &mut Engine, this: Ptr<H>, door_id: u32) -> bool {
             0x008b_6800,
             super::actor_steps::count_at_20(e, crate::word_as(path))
         );
-        if (t as f64) >= count as f64 - double(e, ONE_DOUBLE) || t.is_nan() {
+        if (t as f64) >= (x87_step(count as f64) - double(e, ONE_DOUBLE)).value() || t.is_nan() {
             return false;
         }
-        let next = crate::native::to_float(t as f64 + double(e, HALF));
+        let next = (x87_step(t as f64) + double(e, HALF)).single();
         let hit = e.with_stack(0x58, |e, block| {
             let start = block;
             let end = block.byte_add(0x0c);
@@ -2575,7 +2575,7 @@ pub fn is_door_in_path(e: &mut Engine, this: Ptr<H>, door_id: u32) -> bool {
         if hit {
             return true;
         }
-        t = crate::native::to_float(t as f64 + double(e, HALF));
+        t = (x87_step(t as f64) + double(e, HALF)).single();
     }
 }
 
@@ -2592,8 +2592,7 @@ pub fn read_tether_distances(e: &mut Engine, this: Ptr<H>) -> bool {
         crate::pathing::search::request_radius(e, crate::word_as(request))
     ));
     e.set(this, H::fTetherDistFromActor, radius);
-    let half =
-        crate::native::to_float(e.get(this, H::fTetherDistFromActor) as f64 * double(e, HALF));
+    let half = (x87_step(e.get(this, H::fTetherDistFromActor) as f64) * double(e, HALF)).single();
     e.set(this, H::fTetherMinMove, half);
     false
 }
@@ -2610,7 +2609,7 @@ pub fn get_distance_traveled(e: &mut Engine, this: Ptr<H>) -> f32 {
 // Typed from 009e2860
 pub fn get_distance_remaining(e: &mut Engine, this: Ptr<H>) -> f32 {
     let traveled = e.vcall(this.addr(), SLOT_GET_DISTANCE_TRAVELED, &[]).f64();
-    let remaining = crate::native::to_float(e.get(this, H::fPathLength) as f64 - traveled);
+    let remaining = (x87_step(e.get(this, H::fPathLength) as f64) - traveled).single();
     let at_least = crate::native::to_float(engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(x87_quiet(remaining)), 0.0f32); registers x87_quiet(remaining), 0.0f32)
         .f64());
     x87_quiet(at_least)
@@ -2622,7 +2621,7 @@ pub fn get_percent_traveled(e: &mut Engine, this: Ptr<H>) -> f32 {
         return 1.0;
     }
     let traveled = e.vcall(this.addr(), SLOT_GET_DISTANCE_TRAVELED, &[]).f64();
-    let fraction = crate::native::to_float(traveled / e.get(this, H::fPathLength) as f64);
+    let fraction = (x87_step(traveled) / e.get(this, H::fPathLength) as f64).single();
     e.with_stack(4, |e, value| {
         e.mem.set_f32(value.addr(), fraction);
         engine_core::typed_call!(
@@ -2835,7 +2834,7 @@ pub fn blend_run_direction(e: &mut Engine, this: Ptr<H>, seconds: f32) -> bool {
             if e.get(this, H::fTimeInAnim) as f64 > double(e, QUARTER) {
                 let turn_abs = engine_core::typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(x87_quiet(turn))); registers x87_quiet(turn)).f64();
                 if turn_abs > double(e, DEGREES_TO_RADIANS) {
-                    let degrees = crate::native::to_float(turn as f64 * double(e, RADIANS_TO_DEGREES));
+                    let degrees = (x87_step(turn as f64) * double(e, RADIANS_TO_DEGREES)).single();
                     let mut chosen = None;
                     let degrees_abs = engine_core::typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(x87_quiet(degrees))); registers x87_quiet(degrees)).f64();
                     if degrees_abs > double(e, LARGE_TURN) && actor_group_loaded(e, this, 4) {
@@ -2903,7 +2902,7 @@ pub fn blend_run_direction(e: &mut Engine, this: Ptr<H>, seconds: f32) -> bool {
                 e.set(
                     this,
                     H::fRunWalkTime,
-                    crate::native::to_float(duration * double(e, HALF)),
+                    (x87_step(duration) * double(e, HALF)).single(),
                 );
             }
             start
@@ -3161,7 +3160,7 @@ pub fn forward_move_delta(e: &mut Engine, this: Ptr<H>, seconds: f32) {
         .bool()
     {
         let speed = engine_core::typed_call!(super::FAMILY, 0x008a_0b10, super::actor_p3::actor_get_current_speed(e, crate::word_as(actor)); registers actor).f64();
-        let y = crate::native::to_float(speed * seconds as f64);
+        let y = (x87_step(speed) * seconds as f64).single();
         e.mem.set_f32(this.addr() + H::MoveDelta.off + 4, y);
     }
 }
@@ -3186,17 +3185,17 @@ pub fn move_toward_tether(e: &mut Engine, this: Ptr<H>, _unused_1: u32) {
             if water as f64 != double(e, NO_WATER_HEIGHT) && water < e.mem.f32(tether + 8) {
                 let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(actor)))).f64();
                 e.mem
-                    .set_f32(tether + 8, crate::native::to_float(height - double(e, UNDER_WATER)));
+                    .set_f32(tether + 8, (x87_step(height) - double(e, UNDER_WATER)).single());
             }
             let controller = engine_core::typed_call!(super::FAMILY, 0x0093_06d0, super::mobile_object::char_controller(e, crate::word_as(actor)));
             let actor_position = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0043_6aa0, crate::dispatch::refs::position(e, crate::word_as(actor))).addr();
             copy_point(e, position.addr(), actor_position);
             if controller != 0 {
-                let half_height = engine_core::typed_call!(super::FAMILY, 0x0088_53a0, super::actor_update::height(e, crate::word_as(actor)); registers actor).f64() * double(e, HALF);
+                let half_height = (x87_step(engine_core::typed_call!(super::FAMILY, 0x0088_53a0, super::actor_update::height(e, crate::word_as(actor)); registers actor).f64()) * double(e, HALF)).value();
                 let factor = e
                     .call(0x009e_3970, &engine_core::args![Ptr::<()>::new(controller)])
                     .f32() as f64;
-                let z = crate::native::to_float(factor * half_height + e.mem.f32(position.addr() + 8) as f64);
+                let z = (x87_step(factor) * half_height + e.mem.f32(position.addr() + 8) as f64).single();
                 e.mem.set_f32(position.addr() + 8, z);
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_78c0, crate::cell_refs::tes::fn_004578c0(e, crate::word_as(point), crate::word_as(position)));
             } else {
@@ -3206,7 +3205,7 @@ pub fn move_toward_tether(e: &mut Engine, this: Ptr<H>, _unused_1: u32) {
             let height = engine_core::typed_call!(super::FAMILY, 0x0088_53a0, super::actor_update::height(e, crate::word_as(actor)); registers actor).f64();
             let position_z = e.mem.f32(position.addr() + 8);
             let tether_z = e.mem.f32(tether + 8);
-            if tether_z as f64 >= position_z as f64 - height && position_z > tether_z {
+            if tether_z as f64 >= (x87_step(position_z as f64) - height).value() && position_z > tether_z {
                 e.mem.set_f32(point.addr() + 8, 0.0);
             }
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
@@ -3216,10 +3215,10 @@ pub fn move_toward_tether(e: &mut Engine, this: Ptr<H>, _unused_1: u32) {
             let z = fld(e, point.addr() + 8);
             let pitch = if z as f64 >= double(e, ZERO_DOUBLE) {
                 let angle = crate::native::to_float(engine_core::typed_call!(crate::forms::FAMILY, 0x004f_6e40, crate::forms::region::float_acos(e, crate::word_as(z)); registers z).f64());
-                crate::native::to_float(double(e, HALF_PI) - angle as f64)
+                (x87_step(double(e, HALF_PI)) - angle as f64).single()
             } else {
                 let angle = crate::native::to_float(engine_core::typed_call!(crate::forms::FAMILY, 0x004f_6e40, crate::forms::region::float_acos(e, crate::word_as(-z)); registers -z).f64());
-                crate::native::to_float(angle as f64 - double(e, HALF_PI))
+                (x87_step(angle as f64) - double(e, HALF_PI)).single()
             };
             let delta_y = e.mem.f32(this.addr() + H::MoveDelta.off + 4);
             let pitch =
@@ -3262,7 +3261,7 @@ pub fn move_toward_tether(e: &mut Engine, this: Ptr<H>, _unused_1: u32) {
             _ => 0.0,
         };
         let heading = actor_heading(e, this);
-        let facing = crate::native::to_float(heading + offset as f64);
+        let facing = (x87_step(heading) + offset as f64).single();
         let turn = crate::native::to_float(angle as f64 - facing as f64);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
         {let parameters=args![matrix, x87_quiet(turn)]; e.inline_helper().call(0x009e_1640,&parameters);};
@@ -3528,7 +3527,7 @@ pub fn advance_tether(e: &mut Engine, this: Ptr<H>, _unused_1: u32) {
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x004b_4500, crate::dispatch::math::rotate(e, crate::word_as(matrix), crate::word_as(direction), crate::word_as(delta)));
         let (mut along, mut ahead, mut distance) = tether_measures(e, this, block, true);
         let length = engine_core::typed_call!(crate::pathing::FAMILY, 0x004a_7290, crate::pathing::point::length_squared(e, crate::word_as(delta)); registers delta).f64();
-        let limit = crate::native::to_float(length * double(e, FOUR));
+        let limit = (x87_step(length) * double(e, FOUR)).single();
         let min_move = e.get(this, H::fTetherMinMove);
         let min_move_squared = crate::native::to_float(min_move as f64 * min_move as f64);
         let limit = crate::native::to_float(engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(x87_quiet(limit)), crate::word_as(x87_quiet(min_move_squared))); registers x87_quiet(limit), x87_quiet(min_move_squared))
@@ -3558,7 +3557,7 @@ pub fn advance_tether(e: &mut Engine, this: Ptr<H>, _unused_1: u32) {
         }
         let mut previous = x87_quiet(along);
         loop {
-            let spline = crate::native::to_float(e.get(this, H::fCurrentSplineT) as f64 + double(e, SPLINE_STEP));
+            let spline = (x87_step(e.get(this, H::fCurrentSplineT) as f64) + double(e, SPLINE_STEP)).single();
             e.set(this, H::fCurrentSplineT, spline);
             let path = path_of(e, this);
             engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_7a10, crate::pathing::solution::point_at(e, crate::word_as(path), crate::word_as(x87_quiet(spline)), crate::word_as(this.addr() + H::TetherTargetPoint.off)));
@@ -3640,7 +3639,7 @@ pub fn compute_heading_and_looking(
             let distance_squared = engine_core::typed_call!(crate::pathing::FAMILY, 0x0059_5c80, crate::pathing::point::length_xy_squared(e, crate::word_as(offset)); registers offset).f64();
             let radius_a = engine_core::typed_call!(super::FAMILY, 0x008b_e1b0, super::actor_p6b::radius(e, crate::word_as(actor)); registers actor).f64();
             let radius_b = engine_core::typed_call!(super::FAMILY, 0x008b_e1b0, super::actor_p6b::radius(e, crate::word_as(actor)); registers actor).f64();
-            if radius_b * radius_a * double(e, QUARTER) > distance_squared {
+            if (x87_step(radius_b) * radius_a * double(e, QUARTER)).value() > distance_squared {
                 return (crate::native::to_float(actor_heading(e, this)), looking);
             }
             let tx = e.mem.u32(target.addr());
@@ -3671,7 +3670,7 @@ pub fn compute_heading_and_looking(
             };
             if has_nodes {
                 let parameter =
-                    crate::native::to_float(e.get(this, H::fCurrentSplineT) as f64 + double(e, SPLINE_STEP));
+                    (x87_step(e.get(this, H::fCurrentSplineT) as f64) + double(e, SPLINE_STEP)).single();
                 let path = path_of(e, this);
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_7a10, crate::pathing::solution::point_at(e, crate::word_as(path), crate::word_as(parameter), crate::word_as(point)));
             } else {
@@ -3681,7 +3680,7 @@ pub fn compute_heading_and_looking(
             engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(point), crate::word_as(vector), crate::word_as(location)));
             let keep = (engine_core::typed_call!(crate::dispatch::FAMILY, 0x005a_2030, crate::dispatch::refs::byte_14d(e, crate::word_as(actor))) != 0) && {
                 let length = engine_core::typed_call!(crate::pathing::FAMILY, 0x0045_7990, crate::pathing::point::length(e, crate::word_as(vector)); registers vector).f64();
-                let limit = length * double(e, NINETY_FIVE_HUNDREDTHS);
+                let limit = (x87_step(length) * double(e, NINETY_FIVE_HUNDREDTHS)).value();
                 let z = fld(e, vector.addr() + 8);
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(z)); registers z).f64() >= limit
             };
@@ -3820,7 +3819,7 @@ pub fn update_looking(e: &mut Engine, this: Ptr<H>, seconds: f32, looking: f32) 
         0x0093_1d70,
         super::movement::looking(e, crate::word_as(actor))
     ));
-    let max_step = crate::native::to_float(seconds as f64 * double(e, LOOKING_RATE));
+    let max_step = (x87_step(seconds as f64) * double(e, LOOKING_RATE)).single();
     let step = e.with_stack(4, |e, direction| {
         e.mem.set_f32(direction.addr(), 0.0);
         let turn = crate::native::to_float(e
@@ -3836,7 +3835,7 @@ pub fn update_looking(e: &mut Engine, this: Ptr<H>, seconds: f32, looking: f32) 
         }
         (step, e.mem.f32(direction.addr()))
     });
-    let new_looking = crate::native::to_float(step.0 as f64 * step.1 as f64 + current as f64);
+    let new_looking = (x87_step(step.0 as f64) * step.1 as f64 + current as f64).single();
     engine_core::typed_call!(
         super::FAMILY,
         0x0093_1d90,
@@ -3922,7 +3921,7 @@ pub fn check_blocked(e: &mut Engine, this: Ptr<H>, seconds: f32) -> bool {
                     .into_ret()
                     .f64();
             let expected = e.get(this, H::fLastFrameMinMoveDelta) as f64;
-            expected * expected * double(e, EIGHTH) > moved_squared
+            (x87_step(expected) * expected * double(e, EIGHTH)).value() > moved_squared
         } else {
             engine_core::typed_call!(
                 crate::pathing::FAMILY,
@@ -3951,7 +3950,7 @@ pub fn check_blocked(e: &mut Engine, this: Ptr<H>, seconds: f32) -> bool {
             )
             .into_ret()
             .f64();
-            expected * double(e, EIGHTH) > moved_squared
+            (x87_step(expected) * double(e, EIGHTH)).value() > moved_squared
         };
         if short {
             let controller = engine_core::typed_call!(
@@ -3969,9 +3968,8 @@ pub fn check_blocked(e: &mut Engine, this: Ptr<H>, seconds: f32) -> bool {
     });
     if stuck {
         let time = if obstacle {
-            crate::native::to_float(
-                seconds as f64 * double(e, FIFTH) + e.get(this, H::fBlockTime) as f64,
-            )
+            (x87_step(seconds as f64) * double(e, FIFTH) + e.get(this, H::fBlockTime) as f64)
+                .single()
         } else {
             crate::native::to_float(e.get(this, H::fBlockTime) as f64 + seconds as f64)
         };
@@ -4084,7 +4082,7 @@ pub fn find_blocking_actors(
                 continue;
             }
             let other_radius = crate::native::to_float(engine_core::typed_call!(super::FAMILY, 0x008b_e1b0, super::actor_p6b::radius(e, crate::word_as(other)); registers other).f64());
-            let third = radius as f64 * double(e, THIRD);
+            let third = (x87_step(radius as f64) * double(e, THIRD)).value();
             if (other_radius as f64) < third || other_radius.is_nan() || third.is_nan() {
                 continue;
             }
@@ -4096,7 +4094,7 @@ pub fn find_blocking_actors(
             let relative_length = crate::native::to_float(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_7910, crate::cell_refs::tes::ni_point3_unitize_get_length(e, crate::word_as(relative)); registers relative).f64());
             let near_a = engine_core::typed_call!(crate::game_update::FAMILY, 0x0040_3e20, crate::game_update::readers::setting_float(e, crate::word_as(SETTING_AVOID_NEAR)));
             let near_b = engine_core::typed_call!(crate::game_update::FAMILY, 0x0040_3e20, crate::game_update::readers::setting_float(e, crate::word_as(SETTING_AVOID_NEAR)));
-            let near_squared = e.mem.f32(near_a) as f64 * e.mem.f32(near_b) as f64;
+            let near_squared = (x87_step(e.mem.f32(near_a) as f64) * e.mem.f32(near_b) as f64).value();
             if distance_squared as f64 > near_squared {
                 let other_location = e.vcall(other, ACTOR_SLOT_LOCATION, &[]).u32();
                 copy_point(e, to_other.addr(), other_location);
@@ -4446,7 +4444,7 @@ pub fn actor_in_the_way(
         copy_point(e, offset.addr(), result);
         let forward = crate::native::to_float(engine_core::typed_call!(super::FAMILY, 0x008b_e420, super::actor_p6b::forward_length(e, crate::word_as(actor)); registers actor).f64());
         let radius = engine_core::typed_call!(super::FAMILY, 0x008b_e1b0, super::actor_p6b::radius(e, crate::word_as(other)); registers other).f64();
-        let reach = crate::native::to_float(radius + distance as f64 + forward as f64);
+        let reach = (x87_step(radius) + distance as f64 + forward as f64).single();
         let reach_squared = crate::native::to_float(reach as f64 * reach as f64);
         let distance_squared = engine_core::typed_call!(crate::pathing::FAMILY, 0x0059_5c80, crate::pathing::point::length_xy_squared(e, crate::word_as(offset)); registers offset).f64();
         if reach_squared as f64 <= distance_squared
@@ -4509,7 +4507,7 @@ pub fn actor_in_the_way(
         e.mem
             .set_f32(ratio.addr(), crate::native::to_float(remaining as f64 / reach as f64));
         engine_core::typed_call!(crate::game_update::FAMILY, 0x0053_30e0, crate::game_update::image_space::clamp(e, crate::word_as(ratio), crate::word_as(0.0f32), crate::word_as(1.0f32)));
-        let scaled = e.mem.f32(ratio.addr()) as f64 * double(e, FOUR);
+        let scaled = (x87_step(e.mem.f32(ratio.addr()) as f64) * double(e, FOUR)).value();
         let quarters = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, scaled))).u32();
         let mut value = x87_quiet(dot);
 
@@ -4599,7 +4597,7 @@ pub fn set_wait_for_updated_path(e: &mut Engine, this: Ptr<H>, request: Ptr) {
         }
         lead = crate::native::to_float(lead as f64 + lead as f64);
         if lead > request_length {
-            lead = crate::native::to_float(request_length as f64 * double(e, HALF));
+            lead = (x87_step(request_length as f64) * double(e, HALF)).single();
         }
         let offset = engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(here), crate::word_as(to_tether), crate::word_as(tether))).addr();
         let tether_distance = crate::native::to_float(engine_core::typed_call!(crate::pathing::FAMILY, 0x0058_9850, crate::pathing::point::length_2d(e, crate::word_as(offset)); registers offset).f64());
@@ -4635,7 +4633,7 @@ pub fn set_wait_for_updated_path(e: &mut Engine, this: Ptr<H>, request: Ptr) {
         copy_point(e, start.addr(), tether);
         let mut use_heading = true;
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, ahead));
-        let parameter = crate::native::to_float(e.get(this, H::fCurrentSplineT) as f64 + double(e, SPLINE_STEP));
+        let parameter = (x87_step(e.get(this, H::fCurrentSplineT) as f64) + double(e, SPLINE_STEP)).single();
         let path = path_of(e, this);
         engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_7a10, crate::pathing::solution::point_at(e, crate::word_as(path), crate::word_as(parameter), crate::word_as(ahead)));
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_78c0, crate::cell_refs::tes::fn_004578c0(e, crate::word_as(ahead), crate::word_as(tether)));
@@ -4832,7 +4830,7 @@ pub fn init_rotation_mode(
     let mut heading = heading;
     if (heading as f64) < double(e, ZERO_DOUBLE) {
         let full = fld(e, TWO_PI_FLOAT);
-        let raised = crate::native::to_float(heading as f64 + double(e, TWO_PI_DOUBLE));
+        let raised = (x87_step(heading as f64) + double(e, TWO_PI_DOUBLE)).single();
         heading = crate::native::to_float(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_1500, crate::forms::operations::globalfunc_query(e, crate::word_as(x87_quiet(raised)), crate::word_as(full)); registers x87_quiet(raised), full).f64());
     } else if heading as f64 >= double(e, TWO_PI_DOUBLE) {
         let full = fld(e, TWO_PI_FLOAT);
@@ -4985,8 +4983,8 @@ pub fn set_initial_tether(e: &mut Engine, this: Ptr<H>, start_distance: f32) {
         .f64());
         let behind = (side as f64) < double(e, ZERO_DOUBLE);
         let length = e.get(this, H::fPathLength);
-        let step = crate::native::to_float(double(e, FIVE) / length as f64);
-        let spacing = crate::native::to_float(step as f64 * double(e, FOUR));
+        let step = (x87_step(double(e, FIVE)) / length as f64).single();
+        let spacing = (x87_step(step as f64) * double(e, FOUR)).single();
         let mut best_distance = fld(e, FLOAT_MAX);
         let mut best_parameter = 0.0f32;
         let mut best_index = 0u32;
@@ -4995,7 +4993,7 @@ pub fn set_initial_tether(e: &mut Engine, this: Ptr<H>, start_distance: f32) {
         let mut found = false;
         for k in 0..4i32 {
             let distance =
-                crate::native::to_float((start_distance as f64 + step as f64) + k as f64 * spacing as f64);
+                ((x87_step(start_distance as f64) + step as f64) + x87_step(k as f64) * spacing as f64).single();
             let length = fld(e, this.addr() + H::fPathLength.off);
             let path = path_of(e, this);
             let parameter = typed_call!(
@@ -5077,7 +5075,7 @@ pub fn update_rotation(e: &mut Engine, this: Ptr<H>, seconds: f32) -> f32 {
         let turn_value = fld(e, turn.addr());
         if engine_core::typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(turn_value)); registers turn_value).f64() > double(e, DEGREES_TO_RADIANS) {
             let rate = e.vcall(actor.addr(), ACTOR_SLOT_TURN_SPEED, &[]).f64();
-            let step = crate::native::to_float(rate * double(e, DEGREES_TO_RADIANS) * seconds as f64);
+            let step = (x87_step(rate) * double(e, DEGREES_TO_RADIANS) * seconds as f64).single();
             let flagged = e.vcall(actor.addr(), ACTOR_SLOT_21C, &[]).bool();
             let byte = (engine_core::typed_call!(crate::ai_queries::FAMILY, 0x0049_3bb0, crate::ai_queries::queries::byte_at_104(e, crate::word_as(actor))) != 0);
             let factor = match (flagged, byte) {

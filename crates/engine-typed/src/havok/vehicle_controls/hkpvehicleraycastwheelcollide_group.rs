@@ -10,6 +10,7 @@ use crate::havok::mesh_pools::sub_ps as subps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 
 fn listener_address(this: u32) -> u32 {
     if this.wrapping_add(0x14) != 0 {
@@ -243,7 +244,7 @@ pub fn hkp_vehicle_ray_cast_wheel_collide_get_collision_output_from_cast_result(
         e.mem.u32(parameters.wrapping_add(index.wrapping_mul(0x28))),
     ));
     let fraction = e.mem.f32(cast + 0x10);
-    let scaled = crate::native::to_float((f64::from(base) + f64::from(rest)) * f64::from(fraction));
+    let scaled = ((x87_step(f64::from(base)) + f64::from(rest)) * f64::from(fraction)).single();
     let distance = crate::native::to_float(f64::from(scaled) - f64::from(base));
     e.mem.set_f32(output + 0x48, distance);
     let direction = load_vec(e, info + 0x80);
@@ -257,7 +258,7 @@ pub fn hkp_vehicle_ray_cast_wheel_collide_get_collision_output_from_cast_result(
     let along = sum_of_three(mulps(normal, direction));
     let threshold = x87_quiet(e.mem.f32(data + 0x84));
     if -f64::from(threshold) > f64::from(along) {
-        let ratio = crate::native::to_float(e.mem.f64(NEGATIVE_ONE) / f64::from(along));
+        let ratio = (x87_step(e.mem.f64(NEGATIVE_ONE)) / f64::from(along)).single();
         let chassis = e.mem.u32(vehicle + 0x18);
         let from_chassis = subps(position, load_vec(e, chassis + 0x140));
         let from_owner = subps(position, load_vec(e, owner.wrapping_add(0x140)));

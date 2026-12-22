@@ -555,10 +555,10 @@ pub fn fn_00476b20(e: &mut Engine, value: f32) -> f32 {
     // `FCOMP` then `TEST AH,1` (C0): taken for below and for unordered, so a
     // NaN difference also adds 1.0 (found by the oracle check, #189).
     #[allow(clippy::neg_cmp_op_on_partial_ord)]
-    let below_or_unordered = !(truncated as f64 - value as f64 >= zero);
+    let below_or_unordered = !((x87_step(truncated as f64) - value as f64).value() >= zero);
     let result = if below_or_unordered {
         let one: f64 = e.global(ONE);
-        truncated as f64 + one
+        (x87_step(truncated as f64) + one).value()
     } else {
         truncated as f64
     };
@@ -581,8 +581,8 @@ pub fn random_float(e: &mut Engine, min: f32, max: f32) -> f32 {
 pub fn fn_00476b90(e: &mut Engine, this: Ptr, min: f32, max: f32) -> f32 {
     let word = e.call(0x0047_6be0, &engine_core::args![this]).u32();
     let divisor: f64 = e.global(TWO_POW_32);
-    let span = max as f64 - min as f64;
-    ((span * word as f64) / divisor + min as f64) as f32
+    let span = (x87_step(max as f64) - min as f64).value();
+    ((x87_step(span) * word as f64) / divisor + min as f64).single()
 }
 
 // Translated from 00476be0 (decompiled, FalloutNV.exe 1.4.0.525)

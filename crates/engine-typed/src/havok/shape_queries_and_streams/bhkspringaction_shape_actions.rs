@@ -1,9 +1,9 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 
 fn scale_float(e: &mut Engine, address: u32, scale: f64) {
     let value = f64::from(x87_quiet(e.mem.f32(address)));
-    e.mem
-        .set_f32(address, crate::native::to_float(value * scale));
+    e.mem.set_f32(address, (x87_step(value) * scale).single());
 }
 
 pub(in crate::havok) fn swap_cinfo_words(e: &mut Engine, info: u32) {

@@ -417,8 +417,10 @@ pub fn fn_00ca80d0(e: &mut Engine, vector: Ptr, target: Ptr) {
     let limit: f32 = e.global(HALF);
     if smallest < limit {
         let scale: f64 = e.global(EXTENT_SCALE);
-        e.mem
-            .set_f32(target.addr() + 0x4c, (f64::from(smallest) * scale) as f32);
+        e.mem.set_f32(
+            target.addr() + 0x4c,
+            (x87_step(f64::from(smallest)) * scale).single(),
+        );
     } else {
         quiet_copy(e, EXTENT_DEFAULT, target.addr() + 0x4c);
     }

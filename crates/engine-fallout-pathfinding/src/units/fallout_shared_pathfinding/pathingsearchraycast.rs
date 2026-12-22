@@ -24,6 +24,7 @@
 use crate::prelude::*;
 use crate::types::{BSSimpleArray, NiPoint3};
 use crate::units::fallout_shared_pathfinding::pathfind::PathingLocation;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `PathingSearchRayCast` (Xbox PDB), 0x94 bytes; the PC offsets match.
@@ -460,7 +461,7 @@ fn build_no_mesh_path(
     e.call(POINT_SCALE, &args![sum, l(0x18), half]);
     let half_double: f64 = e.global(HALF_DOUBLE);
     let extent = e.mem.f32(l(0x24));
-    let half_extent = (extent as f64 * half_double) as f32;
+    let half_extent = (x87_step(extent as f64) * half_double).single();
     let offset = typed_call!(
         leaf::FAMILY,
         0x0041_6870,

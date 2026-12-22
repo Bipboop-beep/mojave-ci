@@ -2,6 +2,7 @@ use super::quaternion_group::{
     complete_quaternion, ensure_scale, place_components, rounded, store_float,
 };
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 const STATIC_24: (u32, u32) = (0x0126_efa4, 0x0126_efa0);
 const STEPS_63_DOUBLE: u32 = 0x010e_c930;
 
@@ -25,9 +26,9 @@ pub fn unpack_24_decodes_seven_bit_fields_around_the_largest(
         i32::from(b2 & 0x7f) - 0x3f,
     ];
     let values = [
-        store_float(rounded(f64::from(steps[0]) * scale)),
-        store_float(rounded(f64::from(steps[1]) * scale)),
-        store_float(rounded(scale * f64::from(steps[2]))),
+        store_float(rounded((x87_step(f64::from(steps[0])) * scale).value())),
+        store_float(rounded((x87_step(f64::from(steps[1])) * scale).value())),
+        store_float(rounded((x87_step(scale) * f64::from(steps[2])).value())),
     ];
     place_components(e, out, largest, values);
     let negative = e.mem.u8(base + 2) & 0x80 != 0;

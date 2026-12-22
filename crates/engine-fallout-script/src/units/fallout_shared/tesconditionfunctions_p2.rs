@@ -945,7 +945,11 @@ pub fn fn_005a3a30(
         let zero: f64 = e.global(DOUBLE_ZERO);
         if value as f64 > zero {
             let whole = e.call(CALENDAR_GET_WHOLE_VALUE, &args![CALENDAR]).u32();
-            set_result(e, result, (whole as f32) as f64 - value as f64);
+            set_result(
+                e,
+                result,
+                (x87_step((whole as f32) as f64) - value as f64).value(),
+            );
         }
     }
     true
@@ -2050,7 +2054,7 @@ pub fn script_get_threat_ratio_condition_function(
     let other = e
         .call(ACTOR_CALCULATE_COMBAT_STRENGTH, &args![param1, argument])
         .f64();
-    set_result(e, result, own / other);
+    set_result(e, result, (x87_step(own) / other).value());
     if trace_enabled(e) {
         let value = e.mem.f64(result.addr());
         let other_name = e.vcall(param1.addr(), VSLOT_FORM_GET_NAME, &args![]).u32();

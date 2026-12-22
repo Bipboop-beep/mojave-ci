@@ -1500,7 +1500,7 @@ pub fn pathing_init(e: &mut Engine) -> bool {
     ] {
         let value_address = e.call(SETTING_FLOAT_ADDRESS, &args![setting]).u32();
         let degrees = e.mem.f32(value_address);
-        let radians = (degrees as f64 * degrees_to_radians) as f32;
+        let radians = (x87_step(degrees as f64) * degrees_to_radians).single();
         let result = e.call(ANGLE_FUNCTION_005B9E80, &args![radians]).f32();
         e.set_global(destination, result);
     }
@@ -1856,7 +1856,7 @@ pub fn fn_006d12a0(
             let angle = e.call(0x006d_1600, &args![]).f32();
             let first_scale = e.call(ANGLE_FUNCTION_004E44B0, &args![angle]).f64();
             let distance = e.call(0x006d_2c20, &args![request]).f32() as f64;
-            let first_scale = (distance * first_scale) as f32;
+            let first_scale = (x87_step(distance) * first_scale).single();
             let first = f.at(-0x78);
             let first_axis = e
                 .call(
@@ -1866,7 +1866,7 @@ pub fn fn_006d12a0(
                 .u32();
             let second_scale = e.call(ANGLE_FUNCTION_004E4470, &args![angle]).f64();
             let distance = e.call(0x006d_2c20, &args![request]).f32() as f64;
-            let second_scale = (distance * second_scale) as f32;
+            let second_scale = (x87_step(distance) * second_scale).single();
             let second = f.at(-0x60);
             let second_axis = e
                 .call(
@@ -2529,7 +2529,7 @@ pub fn fn_006d23d0(
         // destination to the origin.
         let minimum = e.call(0x006d_2c20, &args![request]).f32();
         let maximum = e.call(0x006d_2c40, &args![request]).f32();
-        let halfway = ((minimum as f64 + maximum as f64) / e.global::<f64>(TWO)) as f32;
+        let halfway = ((x87_step(minimum as f64) + maximum as f64) / e.global::<f64>(TWO)).single();
         let origin_position = f.at(-0x2190);
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
         e.call(LOCATION_COPY_POSITION, &args![origin, origin_position]);
@@ -2586,7 +2586,7 @@ pub fn fn_006d23d0(
         let slack = e.mem.f32(slack_slot) as f64;
         // Fails when the closest point is farther than the slack (an unordered
         // comparison continues, as the x87 test does).
-        if slack * slack < gap_squared {
+        if (x87_step(slack) * slack).value() < gap_squared {
             e.call(NAV_HOLDER_RELEASE, &args![holder]);
             scope_leave(e, timer);
             return false;
@@ -2713,8 +2713,8 @@ pub fn fn_006d23d0(
             .u32();
         copy_words(e, direction, offset, 3);
         let offset_squared = e.call(POINT3_LENGTH_SQUARED, &args![direction]).f32() as f64;
-        let far_squared = far_bound as f64 * far_bound as f64;
-        let near_squared = near_bound as f64 * near_bound as f64;
+        let far_squared = (x87_step(far_bound as f64) * far_bound as f64).value();
+        let near_squared = (x87_step(near_bound as f64) * near_bound as f64).value();
         let too_close = offset_squared < far_squared;
         let too_far = offset_squared > near_squared;
         if too_close || too_far {
@@ -2782,7 +2782,7 @@ pub fn fn_006d23d0(
 
 /// Twice the slack, stored as a `float` (`FADD ST0,ST0`).
 fn slack_times_two(slack: f64) -> f32 {
-    (slack + slack) as f32
+    (x87_step(slack) + slack).single()
 }
 
 /// The common exit of `fn_006d23d0`: destroys the locals it still holds, in
@@ -3117,9 +3117,9 @@ pub fn fn_006d33c0(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr) {
     let minimum = e.call(0x006d_2c20, &args![request]).f32();
     let radius = e.call(RANDOM_FLOAT, &args![minimum, maximum]).f32();
     let y_scale = e.call(ANGLE_FUNCTION_004E44D0, &args![angle]).f64();
-    let y = (y_scale * radius as f64) as f32;
+    let y = (x87_step(y_scale) * radius as f64).single();
     let x_scale = e.call(ANGLE_FUNCTION_004E4490, &args![angle]).f64();
-    let x = (x_scale * radius as f64) as f32;
+    let x = (x87_step(x_scale) * radius as f64).single();
     with_frame(e, 0x3c, |e, f| {
         let offset = f.at(-0x10);
         typed_call!(
@@ -3311,8 +3311,9 @@ pub fn pathing_find_safe_straight_line_path_point(
             &args![request, destination_radius],
         );
 
-        let minimum =
-            (distance as f64 * e.global::<f64>(NINE_TENTHS) + origin_radius as f64) as f32;
+        let minimum = (x87_step(distance as f64) * e.global::<f64>(NINE_TENTHS)
+            + origin_radius as f64)
+            .single();
         e.call(REQUEST_SET_MINIMUM_DISTANCE, &args![request, minimum]);
         let maximum = (distance as f64 + origin_radius as f64) as f32;
         e.call(REQUEST_SET_MAXIMUM_DISTANCE, &args![request, maximum]);
@@ -3336,10 +3337,10 @@ fn reference_radius(e: &mut Engine, reference: u32, f: Frame) -> f32 {
     let depth = (maximum_y - minimum_y) as f32;
     let larger = e.call(FLOAT_MAX, &args![width, depth]).f32();
     let scale = e.call(REFERENCE_GET_SCALE, &args![reference]).f64();
-    let size = (scale * larger as f64) as f32;
+    let size = (x87_step(scale) * larger as f64).single();
     let least = e.global::<f32>(MINIMUM_RADIUS);
     let size = e.call(FLOAT_MAX, &args![size, least]).f32();
-    (size as f64 * e.global::<f64>(HALF)) as f32
+    (x87_step(size as f64) * e.global::<f64>(HALF)).single()
 }
 
 // Translated from 006d3ac0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4606,7 +4607,7 @@ pub fn fn_006d5490(
                         .call(POINT3_SUBTRACT, &args![current, f.at(-0x23dc), previous])
                         .u32();
                     let length = e.call(POINT3_LENGTH, &args![step]).f64();
-                    let total = length + e.mem.f32(out_length.addr()) as f64;
+                    let total = (x87_step(length) + e.mem.f32(out_length.addr()) as f64).value();
                     e.mem.set_f32(out_length.addr(), total as f32);
                     copy_words(e, previous, current, 3);
                     index += 1;
@@ -5472,7 +5473,8 @@ pub fn pathing_find_point_on_nav_mesh(
         if !has_navmesh {
             let x = e.call(RANDOM_FLOAT, &args![-radius, radius]).f32();
             e.mem.set_f32(f.at(-0x40), x);
-            let remaining = (radius as f64 * radius as f64 - x as f64 * x as f64) as f32;
+            let remaining =
+                (x87_step(radius as f64) * radius as f64 - x87_step(x as f64) * x as f64).single();
             e.mem.set_f32(f.at(-0x7c), remaining);
             let limit = e.call(SQUARE_ROOT_WRAPPER, &args![remaining]).f32();
             e.mem.set_f32(f.at(-0x44), limit);
@@ -6242,7 +6244,7 @@ pub fn fn_006d7f40(
                     let height = e.mem.f32(difference + 8);
                     let weight = e.global::<f64>(LOS_HEIGHT_WEIGHT);
                     e.mem
-                        .set_f32(difference + 8, (height as f64 * weight) as f32);
+                        .set_f32(difference + 8, (x87_step(height as f64) * weight).single());
                     let distance_squared = e.call(POINT3_LENGTH_SQUARED, &args![difference]).f64();
                     if (radius_squared as f64) < distance_squared {
                         triangle += 1;
@@ -6259,7 +6261,9 @@ pub fn fn_006d7f40(
                     if sight_distance > 0.0 {
                         let distance_squared =
                             e.call(POINT3_LENGTH_SQUARED, &args![to_location]).f64();
-                        if (sight_distance as f64 * sight_distance as f64) < distance_squared {
+                        if ((x87_step(sight_distance as f64) * sight_distance as f64).value())
+                            < distance_squared
+                        {
                             blocked = true;
                         }
                     }
@@ -6674,8 +6678,8 @@ pub fn fn_006d8a40(
                         let cell_high = f.at(-0x58);
                         let highest = e.global::<f32>(FLOAT_LARGEST);
                         let width = e.global::<f64>(CELL_WIDTH);
-                        let high_x = (cell_x.wrapping_shl(12) as f64 + width) as f32;
-                        let high_y = (cell_y.wrapping_shl(12) as f64 + width) as f32;
+                        let high_x = (x87_step(cell_x.wrapping_shl(12) as f64) + width).single();
+                        let high_y = (x87_step(cell_y.wrapping_shl(12) as f64) + width).single();
                         typed_call!(
                             leaf::FAMILY,
                             0x0041_6870,
@@ -7672,8 +7676,8 @@ pub fn pathing_profile_pathing(
             let cell_y = e.call(CELL_GET_DATA_Y, &args![cell]).i32();
             min_y = cell_y.wrapping_shl(12) as f32;
             let width = e.global::<f64>(CELL_WIDTH);
-            max_x = (min_x as f64 + width) as f32;
-            max_y = (min_y as f64 + width) as f32;
+            max_x = (x87_step(min_x as f64) + width).single();
+            max_y = (x87_step(min_y as f64) + width).single();
         }
         let location = f.at(-0x70);
         e.call(

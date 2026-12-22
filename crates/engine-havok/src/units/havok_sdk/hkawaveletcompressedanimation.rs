@@ -281,7 +281,7 @@ pub fn hka_animation_get_frame_and_delta(
     let duration = e.mem.f32(this.addr() + 0xc);
     let quotient = f64::from(x87_quiet(time)) / f64::from(x87_quiet(duration));
     let last = frames.wrapping_sub(1);
-    let scaled = fild_unsigned(e, last) * quotient;
+    let scaled = (x87_step(fild_unsigned(e, last)) * quotient).value();
     let position = f64::from(scaled as f32);
     let frame = fistp_truncate_low(position);
     e.mem.set_u32(frame_out, frame);
@@ -290,7 +290,7 @@ pub fn hka_animation_get_frame_and_delta(
         e.mem.set_u32(frame_out, limit);
         e.mem.set_f32(delta_out, 1.0);
     } else {
-        let delta = (position - fild_unsigned(e, frame)) as f32;
+        let delta = (x87_step(position) - fild_unsigned(e, frame)).single();
         e.mem.set_f32(delta_out, delta);
     }
 }

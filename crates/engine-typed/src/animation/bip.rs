@@ -6,6 +6,7 @@ use crate::{dispatch, game_update, multibound, pathing};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The `NiRTTI` records of `NiMultiTargetTransformController` (`011f36bc`) and
@@ -281,7 +282,7 @@ pub fn to_rotation(e: &mut Engine, this: Ptr, matrix: Ptr) {
         if single {
             1.0 - (a + b)
         } else {
-            to_float(1.0 - (wide(a) + wide(b)))
+            (x87_step(1.0) - (x87_step(wide(a)) + wide(b))).single()
         }
     };
     let columns = [

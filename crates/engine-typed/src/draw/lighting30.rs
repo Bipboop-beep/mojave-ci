@@ -10,6 +10,7 @@ use super::{group_c, own, packet};
 use crate::anim_keys::narrow;
 use crate::shader::{self, accumulator, div_d, mul_d};
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// Bits of 1.0.
@@ -317,13 +318,13 @@ fn light_alpha(e: &mut Engine, fallback: u32, property: u32) {
             });
             let distance = e.call(LENGTH, &args![vector]).f64();
             let ratio = narrow(
-                distance / f64::from(f32::from_bits(packet::light_value_word(e, data, 0xe0))),
+                (x87_step(distance) / f64::from(f32::from_bits(packet::light_value_word(e, data, 0xe0)))).value(),
             );
             let low = engine_core::typed_call!(crate::magic::FAMILY, 0x0068b050, crate::magic::effect_updates::larger_value(e, 0.0f64, crate::word_as(ratio.to_bits())); registers 0.0f64, ratio.to_bits()).f64();
             let clamped = narrow(engine_core::typed_call!(crate::shader::FAMILY, 0x00b7_19c0, crate::shader::pass_settings::minimum(e, 1.0f64, low)));
             let rest = 1.0 - clamped;
             let other_length = f64::from(engine_core::typed_call!(crate::shader::FAMILY, 0x00b7_19e0, crate::shader::pass_settings::intensity(e, crate::word_as(other))));
-            best = narrow(other_length * f64::from(rest));
+            best = narrow((x87_step(other_length) * f64::from(rest)).value());
         }
         let chosen = if length < best { best } else { length };
         let alpha = f32::from_bits(own::constant_word(e, MATERIAL));
@@ -1092,7 +1093,7 @@ fn constants_with(
             let angle = mul_d(hours, e.global(CYCLE));
             #[allow(clippy::cast_possible_wrap)]
             let count = packet::lighting_word(e, property, 0xe4) as i32;
-            let value = narrow(f64::from(angle) * f64::from(count));
+            let value = narrow((x87_step(f64::from(angle)) * f64::from(count)).value());
             own::set_constant_word(e, REFRACTION, value.to_bits());
         }
         typed_call!(

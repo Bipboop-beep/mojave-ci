@@ -27,6 +27,7 @@
 use super::actor::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_add, x87_div, x87_load32, x87_m32, x87_store32};
 
 /// `MiddleHighProcess::GetSavedAcquireObject` (engine map name of `008d8520`):
@@ -163,7 +164,7 @@ fn acquire_object(e: &mut Engine, this: Ptr<Actor>) -> Ptr {
 fn hour_before(e: &mut Engine) -> f32 {
     let hour = e.call(CALENDAR_GET_HOUR, &args![CALENDAR]).f32();
     let one: f64 = e.global(ONE);
-    (hour as f64 - one) as f32
+    (x87_step(hour as f64) - one).single()
 }
 
 /// The value `00403e20` finds in a `GameSetting` object (a `float`).
@@ -4154,7 +4155,7 @@ pub fn fn_008ac9d0(e: &mut Engine, this: Ptr) -> f32 {
         if item != 0 {
             item_word = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
             let item_health = e.call(0x004b_cdb0, &args![item, 1u32]).f64();
-            health = (item_health / hundred) as f32;
+            health = (x87_step(item_health) / hundred).single();
         }
     } else {
         let changes = e.call(0x004b_f220, &args![actor]).u32();
@@ -4162,7 +4163,7 @@ pub fn fn_008ac9d0(e: &mut Engine, this: Ptr) -> f32 {
         if worn != 0 {
             item_word = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, worn));
             let item_health = e.call(0x004b_cdb0, &args![worn, 1u32]).f64();
-            health = (item_health / hundred) as f32;
+            health = (x87_step(item_health) / hundred).single();
             e.call(0x0044_59e0, &args![worn, 1u32]);
         }
         item = 0;

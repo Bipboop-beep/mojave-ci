@@ -1283,7 +1283,7 @@ pub fn fn_00534780(e: &mut Engine, this: u32, index: i32, out: u32) {
         for (i, channel) in [red, green, blue, alpha].into_iter().enumerate() {
             e.mem.set_f32(
                 out.wrapping_add(4 * i as u32),
-                native::to_float(f64::from(channel) / divisor),
+                (x87_step(f64::from(channel)) / divisor).single(),
             );
         }
     } else {
@@ -1555,7 +1555,7 @@ fn read_height_chunk(e: &mut Engine, this: u32, buffer: u32) {
         .mem
         .f32(data.wrapping_add(LoadedLandData::HeightExtentsMax.off));
     let half: f64 = e.global(F64_HALF);
-    let base_height = native::to_float((f64::from(lowest) + f64::from(highest)) * half);
+    let base_height = ((x87_step(f64::from(lowest)) + f64::from(highest)) * half).single();
     e.mem.set_f32(
         data.wrapping_add(LoadedLandData::fBaseHeight.off),
         base_height,
@@ -1583,7 +1583,9 @@ fn read_normal_chunk(e: &mut Engine, this: u32, buffer: u32) {
             let normal = element(e, normals, quadrant).wrapping_add(12 * k);
             for component in 0..3u32 {
                 let divisor: f64 = e.global(F64_127);
-                let value = f64::from(e.mem.i8(sample.wrapping_add(component))) / divisor;
+                let value = (x87_step(f64::from(e.mem.i8(sample.wrapping_add(component))))
+                    / divisor)
+                    .value();
                 e.mem
                     .set_f32(normal.wrapping_add(4 * component), native::to_float(value));
             }
@@ -1605,9 +1607,9 @@ fn read_color_chunk(e: &mut Engine, this: u32, buffer: u32) {
         for k in 0..QUADRANT_VERTICES {
             let sample = buffer.wrapping_add(grid_index(origin, k) * 3);
             let divisor: f64 = e.global(F64_255);
-            let r = native::to_float(f64::from(e.mem.u8(sample)) / divisor);
-            let g = native::to_float(f64::from(e.mem.u8(sample.wrapping_add(1))) / divisor);
-            let b = native::to_float(f64::from(e.mem.u8(sample.wrapping_add(2))) / divisor);
+            let r = (x87_step(f64::from(e.mem.u8(sample))) / divisor).single();
+            let g = (x87_step(f64::from(e.mem.u8(sample.wrapping_add(1)))) / divisor).single();
+            let b = (x87_step(f64::from(e.mem.u8(sample.wrapping_add(2)))) / divisor).single();
             let color = ni_color(e, r, g, b, 1.0);
             let at = element(e, colors, quadrant).wrapping_add(0x10 * k);
             write_words(e, at, &color);
@@ -1820,7 +1822,7 @@ fn read_vertex_texture_chunk(
                         let hundred: f64 = e.global(F64_HUNDRED);
                         e.mem.set_f32(
                             entry.wrapping_add(4),
-                            native::to_float(f64::from(opacity) / hundred),
+                            (x87_step(f64::from(opacity)) / hundred).single(),
                         );
                     }
                 }
@@ -2111,10 +2113,12 @@ pub fn tes_object_land_get_world_offset_for_block(
     e.with_stack(12, |e, local| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, local));
         let offset: f64 = e.global(F64_2048);
-        let x = native::to_float(typed_call!(FAMILY, 0x0053_4050, fn_00534050(e, this)) + offset);
+        let x =
+            (x87_step(typed_call!(FAMILY, 0x0053_4050, fn_00534050(e, this))) + offset).single();
         e.mem.set_f32(local.addr(), x);
         let offset: f64 = e.global(F64_2048);
-        let y = native::to_float(typed_call!(FAMILY, 0x0053_4080, fn_00534080(e, this)) + offset);
+        let y =
+            (x87_step(typed_call!(FAMILY, 0x0053_4080, fn_00534080(e, this))) + offset).single();
         e.mem.set_f32(local.addr().wrapping_add(4), y);
         let z = typed_call!(
             crate::cell_refs::FAMILY,
@@ -3508,8 +3512,9 @@ fn save_heights_and_normals(e: &mut Engine, this: u32) {
                 crate::dispatch::math::normalize(e, crate::word_as(normal))
             );
             for axis in 0..3 {
-                let scaled =
-                    f64::from(e.mem.f32(normal.wrapping_add(4 * axis))) * e.global::<f64>(F64_127);
+                let scaled = (x87_step(f64::from(e.mem.f32(normal.wrapping_add(4 * axis))))
+                    * e.global::<f64>(F64_127))
+                .value();
                 normal_bytes[grid * 3 + axis as usize] =
                     engine_core::abi::RetVal::into_ret(typed_call!(
                         crate::crt::FAMILY,
@@ -3606,8 +3611,9 @@ fn save_colors(e: &mut Engine, this: u32) {
         for (vertex, grid) in quadrant_grid_cells(quadrant) {
             let color = element(e, colors, quadrant as u32).wrapping_add(vertex * 16);
             for axis in 0..3 {
-                let scaled =
-                    f64::from(e.mem.f32(color.wrapping_add(4 * axis))) * e.global::<f64>(F64_255);
+                let scaled = (x87_step(f64::from(e.mem.f32(color.wrapping_add(4 * axis))))
+                    * e.global::<f64>(F64_255))
+                .value();
                 bytes[grid * 3 + axis as usize] = fistp_chop(scaled) as u8;
             }
         }

@@ -2365,7 +2365,7 @@ pub fn turn_by(e: &mut Engine, this: Ptr, increment: f32) {
     let object = this.addr();
     let heading = e.vcall(object, 0x2bc, &args![0u32]).f64();
     #[allow(clippy::cast_possible_truncation)]
-    let updated = (heading + f64::from(increment)) as f32;
+    let updated = (x87_step(heading) + f64::from(increment)).single();
     e.vcall(object, 0x2c4, &args![updated]);
 }
 
@@ -2375,7 +2375,7 @@ pub fn turn_by(e: &mut Engine, this: Ptr, increment: f32) {
 pub fn look_by(e: &mut Engine, this: Ptr, increment: f32) {
     let angle = typed_call!(FAMILY, 0x0093_1d70, movement::looking(e, this));
     #[allow(clippy::cast_possible_truncation)]
-    let updated = (angle + f64::from(increment)) as f32;
+    let updated = (x87_step(angle) + f64::from(increment)).single();
     typed_call!(FAMILY, 0x0093_1d90, movement::set_looking(e, this, updated));
 }
 

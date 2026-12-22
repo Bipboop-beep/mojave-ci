@@ -48,6 +48,7 @@ use super::capture;
 use engine_core::draw_items::{self, Ask, Done};
 use engine_core::mem::{STORE_LOG_MARK, STORE_LOG_QUIET};
 use engine_core::real_threads::{self as rt, DeviceCall};
+use engine_core::x87::x87_step;
 use engine_core::Engine;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -1771,8 +1772,8 @@ fn summary(s: &Stats, records: usize) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     let built = s.built_new + s.built_statics + s.built_inputs + s.built_unkeepable;
-    let each = |ns: u64, n: u64| ns as f64 / 1000.0 / n.max(1) as f64;
-    let per = |n: u64| n as f64 / s.replayed.max(1) as f64;
+    let each = |ns: u64, n: u64| (x87_step(ns as f64) / 1000.0 / n.max(1) as f64).value();
+    let per = |n: u64| (x87_step(n as f64) / s.replayed.max(1) as f64).value();
     format!(
         "NV_DRAW_ITEMS: {} draws: {} replayed, {} built (new {}, own bytes changed {}, inputs changed {}, device reached outside the record {}), {} plain while resting ({} rests); {} checked, {} differed{}; {records} records; inputs that broke records most since the last line: [{top}]; differed first at: [{differed}]{audit}; patched items: {} drawn, {} refused, {} with a call that could not wait, {} with the device reached besides the calls; items: {} drawn, {} plain, {} not the record's; backend records: {} sent, {} plain; check items: {} beside their old form, {} dropped; records dropped for a new device: {}; microseconds each: build {:.2}, replay {:.2} (look-up and compares {:.2}, its ops {:.2}; {:.1} writes, {:.1} kept calls, {:.1} device calls a replay), plain {:.2} (the set-up and draw alone, as with the switch off; {} replayable draws drawn plainly), plain while resting {:.2}; patched replays timed part by part ({} of them, the timer's cost in each part): writes {:.2}, setter calls {:.2}, camera set-ups {:.2}, device calls kept {:.2}, the item {:.2}, after the draw {:.2}",
         s.seen,

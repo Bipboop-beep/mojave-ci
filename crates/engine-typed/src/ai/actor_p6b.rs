@@ -1393,7 +1393,8 @@ pub fn vats_area_free(e: &mut Engine, this: Ptr, _unused: u32, heading_offset: f
             let (object, reference, second) = ray_hit_objects(e, frame.ray, index, result);
             if object != 0 && second != 0 && reference != actor {
                 found = true;
-                distance = narrow(wide(e.mem.f32(result + 0x10)) * wide(length));
+                distance =
+                    narrow((x87_step(wide(e.mem.f32(result + 0x10))) * wide(length)).value());
             }
             index += 1;
         }
@@ -1476,7 +1477,7 @@ pub fn vats_target_visible(e: &mut Engine, this: Ptr, target: Ptr, heading_offse
             }
             let next = step + 1;
             let step_length = setting_float(e, 0x011d_09e8);
-            let reach = narrow(wide(step_length) * f64::from(next));
+            let reach = narrow((x87_step(wide(step_length)) * f64::from(next)).value());
             let ray = typed_call!(
                 pathing::FAMILY,
                 0x004a_3760,
@@ -1518,7 +1519,7 @@ pub fn vats_target_visible(e: &mut Engine, this: Ptr, target: Ptr, heading_offse
                             0x0045_7990,
                             pathing::point::length(e, offset)
                         ));
-                        let scaled = narrow(length * wide(fraction));
+                        let scaled = narrow((x87_step(length) * wide(fraction)).value());
                         if wide(scaled) > e.mem.f64(0x0102_31d8) {
                             blocked = false;
                         }
@@ -1528,7 +1529,7 @@ pub fn vats_target_visible(e: &mut Engine, this: Ptr, target: Ptr, heading_offse
             }
             if !blocked {
                 let step_length = setting_float(e, 0x011d_09e8);
-                visible = narrow(wide(step_length) * f64::from(step + 1));
+                visible = narrow((x87_step(wide(step_length)) * f64::from(step + 1)).value());
             }
             typed_call!(
                 crate::cell_refs::FAMILY,

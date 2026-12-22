@@ -4253,7 +4253,7 @@ pub fn middle_high_process_get_weapon_condition(
         health = e.vcall(p, 0x39c, &args![base, attribute, object]).f64() as f32;
     }
     let scale = e.global::<f64>(CONDITION_SCALE);
-    let scaled = (f64::from(health) * scale) as f32;
+    let scaled = (x87_step(f64::from(health)) * scale).single();
     let rounded = e
         .call(FLOAT_ROUND, &args![x87_quiet_bits(scaled.to_bits())])
         .f64();

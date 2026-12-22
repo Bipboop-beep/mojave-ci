@@ -15,6 +15,7 @@
 use super::tesscriptfunctions::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- Callees outside this part (by exe address) ----------------------------
 
@@ -767,7 +768,7 @@ fn clamp_to_unit(e: &mut Engine, mut value: f32) -> f32 {
 /// Degrees to radians the way the angle commands do it: the product in
 /// `double`, rounded to `float`.
 fn to_radians(e: &mut Engine, degrees: f32) -> f32 {
-    (degrees as f64 * e.global::<f64>(DEGREES_TO_RADIANS)) as f32
+    (x87_step(degrees as f64) * e.global::<f64>(DEGREES_TO_RADIANS)).single()
 }
 
 // ---- Translated functions --------------------------------------------------------
@@ -899,7 +900,7 @@ pub fn fn_005dc0f0(e: &mut Engine, a: ScriptArgs) -> bool {
     if flag != 0 {
         let value = clamp_to_unit(e, value);
         let result = e.call(FLOAT_FN_004B5510, &args![value]).f64();
-        let degrees = result * e.global::<f64>(RADIANS_TO_DEGREES);
+        let degrees = (x87_step(result) * e.global::<f64>(RADIANS_TO_DEGREES)).value();
         e.mem.set_f64(a.result.addr(), degrees);
     } else {
         let radians = to_radians(e, value);
@@ -920,7 +921,7 @@ pub fn fn_005dc1b0(e: &mut Engine, a: ScriptArgs) -> bool {
     if flag != 0 {
         let value = clamp_to_unit(e, value);
         let result = e.call(0x005d_c270, &engine_core::args![value]).f32() as f64;
-        let degrees = result * e.global::<f64>(RADIANS_TO_DEGREES);
+        let degrees = (x87_step(result) * e.global::<f64>(RADIANS_TO_DEGREES)).value();
         e.mem.set_f64(a.result.addr(), degrees);
     } else {
         let radians = to_radians(e, value);
@@ -947,7 +948,7 @@ pub fn fn_005dc290(e: &mut Engine, a: ScriptArgs) -> bool {
     let value = f32::from_bits(value_bits);
     if flag != 0 {
         let result = e.call(0x005d_c330, &engine_core::args![value]).f32() as f64;
-        let degrees = result * e.global::<f64>(RADIANS_TO_DEGREES);
+        let degrees = (x87_step(result) * e.global::<f64>(RADIANS_TO_DEGREES)).value();
         e.mem.set_f64(a.result.addr(), degrees);
     } else {
         let radians = to_radians(e, value);
@@ -994,7 +995,8 @@ pub fn fn_005dc3b0(e: &mut Engine, a: ScriptArgs) -> bool {
     } else {
         let numerator = e.call(0x005d_c440, &engine_core::args![value]).f32() as f64;
         let denominator = e.call(0x005d_c440, &engine_core::args![base]).f32() as f64;
-        e.mem.set_f64(a.result.addr(), numerator / denominator);
+        e.mem
+            .set_f64(a.result.addr(), (x87_step(numerator) / denominator).value());
     }
     true
 }
@@ -1254,7 +1256,7 @@ fn print_name_list(e: &mut Engine, name_function: u32, count: i32) {
 /// The weight the commands store for a parsed percentage: `value / 100`
 /// rounded to `float`.
 fn percent(e: &mut Engine, value: i32) -> f32 {
-    (value as f64 / e.global::<f64>(HUNDRED)) as f32
+    (x87_step(value as f64) / e.global::<f64>(HUNDRED)).single()
 }
 
 // Translated from 005dc9a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2165,7 +2167,7 @@ pub fn script_add_item_to_leveled_list_function(e: &mut Engine, a: ScriptArgs) -
         return false;
     };
     if list != 0 && item != 0 && second_number != 0 {
-        let weight = (f32::from_bits(percent) as f64 / e.global::<f64>(HUNDRED)) as f32;
+        let weight = (x87_step(f32::from_bits(percent) as f64) / e.global::<f64>(HUNDRED)).single();
         let memory = e.call(OPERATOR_NEW, &args![0xcu32]).u32();
         let extra = if memory != 0 {
             e.call(CONTAINER_ITEM_EXTRA_CONSTRUCT, &args![memory]).u32()
@@ -2414,7 +2416,8 @@ pub fn fn_005dec30(e: &mut Engine, a: ScriptArgs) -> bool {
         e.mem.set_f64(a.result.addr(), 0.0);
         for level in 0..4 {
             let quarter = e.global::<f64>(QUARTER);
-            let threshold = limit as f64 * ((level + 1) as f64 * quarter);
+            let threshold =
+                (x87_step(limit as f64) * (x87_step((level + 1) as f64) * quarter)).value();
             if threshold <= value as f64 {
                 e.mem.set_f64(a.result.addr(), (level + 1) as f64);
             }
@@ -2447,7 +2450,7 @@ pub fn fn_005ded40(e: &mut Engine, a: ScriptArgs) -> bool {
         let entry = e.mem.u32(cell);
         e.mem.set_u16(entry + 8, level as u16);
         let quarter = e.global::<f64>(QUARTER);
-        let scaled = (level as f64 * quarter) * limit as f64;
+        let scaled = ((x87_step(level as f64) * quarter) * limit as f64).value();
         let value = e.call(FTOL, &args![scaled]).u32();
         let cell = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let entry = e.mem.u32(cell);

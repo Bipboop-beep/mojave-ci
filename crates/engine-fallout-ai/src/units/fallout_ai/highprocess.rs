@@ -14,6 +14,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `InterlockedCompareExchange(target, old, new)` wrapper (`0043b460`),
 /// returning the previous value.
@@ -1227,7 +1228,7 @@ pub fn low_process_set_combat_delay_timer(e: &mut Engine, this: Ptr<LowProcess>,
 /// code's extended precision.
 pub fn fn_008d7f80(e: &mut Engine, this: Ptr<CombatTimer>) -> bool {
     let now = e.call(CLOCK, &args![]).f64();
-    let elapsed = now - f64::from(e.get(this, CombatTimer::fStartTime));
+    let elapsed = (x87_step(now) - f64::from(e.get(this, CombatTimer::fStartTime))).value();
     f64::from(e.get(this, CombatTimer::fDelay)) < elapsed
 }
 
@@ -1590,7 +1591,7 @@ pub fn middle_high_process_is_running_run_once(e: &mut Engine, this: Ptr) -> boo
 pub fn middle_high_process_add_gun_drift(e: &mut Engine, this: Ptr, amount: f32) {
     let factor = e.global::<f64>(DEGREES_TO_RADIANS);
     let current = e.mem.f32(this.addr() + 0x1d0) as f64;
-    let result = current - amount as f64 * factor;
+    let result = (x87_step(current) - x87_step(amount as f64) * factor).value();
     e.mem.set_f32(this.addr() + 0x1d0, result as f32);
 }
 

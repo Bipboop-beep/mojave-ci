@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `float`s and a `double` in the exe image: the movement limit (`01013d84`) and the factor
 /// pair that sets the distance bound (`012686e4`, a `float`, and `010240c0`, a `double`).
@@ -91,7 +92,7 @@ pub fn bhk_character_state_on_ground_update(e: &mut Engine, this: Ptr, controlle
             sum.sqrt()
         });
         let factor = e.mem.f32(DISTANCE_FACTOR);
-        let bound = (f64::from(factor) * e.mem.f64(DISTANCE_FACTOR_SCALE)) as f32;
+        let bound = (x87_step(f64::from(factor)) * e.mem.f64(DISTANCE_FACTOR_SCALE)).single();
         if f64::from(bound) < f64::from(moved) || e.mem.u32(c + 0x520) != 0xb {
             e.mem.set_u8(c + 0x610, 0);
         }
@@ -128,7 +129,7 @@ pub fn bhk_character_state_on_ground_update(e: &mut Engine, this: Ptr, controlle
         let vector_at = e.vcall(c, 0x94, &args![]).u32();
         let gravity = f64::from(e.mem.f32(c + 0x54c));
         let share = f64::from(e.mem.f32(c + 0x568));
-        let scale = ((gravity * e.mem.f64(HALF_DOUBLE)) * share) as f32;
+        let scale = ((x87_step(gravity) * e.mem.f64(HALF_DOUBLE)) * share).single();
         let step = x87_quiet(e.mem.f32(c + 0x4e8));
         let vector = lanes(e, vector_at + 0x10);
         let out = lanes(e, c + 0x4f0);

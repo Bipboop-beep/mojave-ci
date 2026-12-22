@@ -6,6 +6,7 @@ use crate::havok::capsule_triangle_agent::copy_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 type Vec4 = [f32; 4];
 
 fn add4(a: Vec4, b: Vec4) -> Vec4 {
@@ -126,10 +127,7 @@ pub fn apply_key_frame(
                     store_vec(e, f + 0x60, result);
                     if gain_d != 0.0 {
                         let rotation = load_vec(e, element);
-                        let ratio_limit = crate::native::to_float(
-                            f64::from(gain_d)
-                                * (f64::from(control_float(e, control, 0x28)) * f64::from(inverse)),
-                        );
+                        let ratio_limit = (x87_step(f64::from(gain_d)) * (x87_step(f64::from(control_float(e, control, 0x28))) * f64::from(inverse))).single();
                         let turned = rotate_and_move(
                             e,
                             rotation,
@@ -190,10 +188,7 @@ pub fn apply_key_frame(
                     store_vec(e, f + 0x50, rotation_result);
                     if gain_d != 0.0 {
                         engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_bec0, crate::havok::animation_and_bounds::hkakeyframehierarchyutility_keyframe_limits::calculate_rotation_difference(e,crate::word_as(bone + 0x160),crate::word_as(element),crate::word_as(f + 0x90)));
-                        let ratio_limit = crate::native::to_float(
-                            (f64::from(control_float(e, control, 0x2c)) * f64::from(inverse))
-                                * f64::from(gain_d),
-                        );
+                        let ratio_limit = ((x87_step(f64::from(control_float(e, control, 0x2c))) * f64::from(inverse)) * f64::from(gain_d)).single();
                         let wanted = mul4(load_vec(e, f + 0x90), inv);
                         let push = mul4(sub4(wanted, load_vec(e, f + 0x50)), splat(gain_d));
                         store_vec(e, f + 0x90, push);

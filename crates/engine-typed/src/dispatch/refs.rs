@@ -8,6 +8,7 @@ use crate::culling::layout::NiPoint3;
 use crate::pathing;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The spins the lock makes with `Sleep(0)` before it sleeps a millisecond at a time.
@@ -392,16 +393,19 @@ pub fn location_on_reference(e: &mut Engine, this: Ptr) -> u32 {
         )
     {
         let ceiling =
-            narrow(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(this)); registers this).f64() - e.global::<f64>(WATER_MARGIN));
-        let rise =
-            narrow(e.call(ACTOR_HEIGHT, &args![this]).f64() * e.global::<f64>(HEIGHT_FACTOR));
+            narrow((x87_step(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(this)); registers this).f64()) - e.global::<f64>(WATER_MARGIN)).value());
+        let rise = narrow(
+            (x87_step(e.call(ACTOR_HEIGHT, &args![this]).f64()) * e.global::<f64>(HEIGHT_FACTOR))
+                .value(),
+        );
         let z = Ptr::<NiPoint3>::new(slot(e));
-        let top = f64::from(e.get(z, NiPoint3::z)) + f64::from(rise);
+        let top = (x87_step(f64::from(e.get(z, NiPoint3::z))) + f64::from(rise)).value();
         if !(f64::from(ceiling) > top) {
             e.set(z, NiPoint3::z, ceiling);
         } else {
             let z = Ptr::<NiPoint3>::new(slot(e));
-            let raised = narrow(f64::from(e.get(z, NiPoint3::z)) + f64::from(rise));
+            let raised =
+                narrow((x87_step(f64::from(e.get(z, NiPoint3::z))) + f64::from(rise)).value());
             e.set(z, NiPoint3::z, raised);
         }
     }

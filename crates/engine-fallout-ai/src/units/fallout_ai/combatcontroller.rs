@@ -1225,14 +1225,14 @@ pub fn fn_0097fa50(e: &mut Engine, this: Ptr) -> bool {
 /// read a second time below the cap).
 pub fn fn_0097fa90(e: &mut Engine, this: Ptr) -> f32 {
     let now = e.call(0x0043_5dd0, &[]).f64();
-    let elapsed = now - e.mem.f32(this.addr()) as f64;
+    let elapsed = (x87_step(now) - e.mem.f32(this.addr()) as f64).value();
     let limit: f64 = e.global(ELAPSED_LIMIT);
     // `TEST AH,0x41; JNZ`: below, equal or unordered reads the clock again.
     if elapsed > limit {
         limit as f32
     } else {
         let now = e.call(0x0043_5dd0, &[]).f64();
-        (now - e.mem.f32(this.addr()) as f64) as f32
+        (x87_step(now) - e.mem.f32(this.addr()) as f64).single()
     }
 }
 
@@ -1401,7 +1401,7 @@ pub fn fn_0097fd80(e: &mut Engine, actor: Ptr, action: u32, out: Ptr<NiPoint3>) 
         let anim_group = e.call(ANIM_GROUP_OF, &args![sequence_group]).u32();
         let end = e.call(ANIM_GROUP_GET_TIME, &args![anim_group, 2u32]).f64();
         let start = e.call(ANIM_GROUP_GET_TIME, &args![anim_group, 0u32]).f64();
-        let duration = (end - start) as f32;
+        let duration = (x87_step(end) - start).single();
         let vector = e.call(0x005f_4c90, &args![anim_group, base]).u32();
         e.call(0x0045_bb20, &args![vector, scaled, x87_quiet(duration)]);
         let scale = e.call(REFR_GET_SCALE, &args![actor]).f64() as f32;
@@ -1441,7 +1441,7 @@ pub fn fn_0097feb0(e: &mut Engine, actor: Ptr, action: u32) -> f32 {
             let anim_group = e.call(ANIM_GROUP_OF, &args![sequence_group]).u32();
             let hit = e.call(ANIM_GROUP_GET_TIME, &args![anim_group, 1u32]).f64();
             let start = e.call(ANIM_GROUP_GET_TIME, &args![anim_group, 0u32]).f64();
-            Some((hit - start) as f32)
+            Some((x87_step(hit) - start).single())
         });
         if let Some(time) = time {
             return time;
@@ -1477,7 +1477,8 @@ pub fn combat_controller_determine_power_attack_deltas(
         if forward_allowed && distance as f64 > zero {
             let attacker = attacker_of(e, this);
             let scale = e.call(REFR_GET_SCALE, &args![attacker]).f64();
-            e.mem.set_f32(range_slot, (scale * distance as f64) as f32);
+            e.mem
+                .set_f32(range_slot, (x87_step(scale) * distance as f64).single());
             e.set(this, CombatController::bHasForwardAttacks, true);
         } else {
             e.mem.set_f32(range_slot, 0.0);
@@ -2092,7 +2093,7 @@ pub fn combat_controller_update_package_data(
                 let offset = setting_float(e, if force { 0x011c_e588 } else { 0x011c_e218 });
                 let data = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
                 let count = e.call(WORD_AT_8_GETTER, &args![data]).i32() as f32;
-                let distance = (count as f64 * scale as f64 + offset as f64) as f32;
+                let distance = (x87_step(count as f64) * scale as f64 + offset as f64).single();
                 let distance = e
                     .call(FLOAT_MAX, &args![x87_quiet(distance), x87_quiet(minimum)])
                     .f64() as f32;
@@ -2420,9 +2421,10 @@ pub fn combat_controller_update_look_at_target(e: &mut Engine, this: Ptr<CombatC
             e.vcall(actor, 0x4d8, &args![ahead, distance]);
             e.call(0x009a_8250, &args![own, actor]);
             let position = e.vcall(actor, 0x1f4, &[]).u32();
-            let height = e.mem.f32(own.wrapping_add(8)) as f64
+            let height = (x87_step(e.mem.f32(own.wrapping_add(8)) as f64)
                 - e.mem.f32(position.wrapping_add(8)) as f64
-                + e.mem.f32(ahead.wrapping_add(8)) as f64;
+                + e.mem.f32(ahead.wrapping_add(8)) as f64)
+                .value();
             e.mem.set_f32(ahead.wrapping_add(8), height as f32);
             let (x, y, z) = (
                 e.mem.u32(ahead),

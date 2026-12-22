@@ -3,6 +3,7 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 const HALF: u32 = 0x0101_6248;
 
 const HALF_DOUBLE: u32 = 0x0101_1588;
@@ -86,9 +87,8 @@ pub fn hk_aabb_util_init_offset_aabb_input(e: &mut Engine, input: Ptr, output: P
     let (zero, half, three) = (e.mem.f32(ZERO), e.mem.f32(HALF), e.mem.f32(THREE));
     let start = e.mem.f32(p + 0x4c);
     let inverse_duration = e.mem.f32(p + 0x5c);
-    let fraction = crate::native::to_float(
-        (f64::from(start) - f64::from(start)) * f64::from(inverse_duration),
-    );
+    let fraction =
+        ((x87_step(f64::from(start)) - f64::from(start)) * f64::from(inverse_duration)).single();
     // The exe's frame: `x` is the stack pointer after the prologue pushes.
     e.with_stack(0x90, |e, frame| {
         let x = frame.addr();
@@ -135,7 +135,8 @@ pub fn hk_aabb_util_init_offset_aabb_input(e: &mut Engine, input: Ptr, output: P
                 let value = lanes(e, rows + 0x10 * row);
                 set_lanes(e, o + 0x10 + 0x10 * row, value);
             }
-            let reduced = crate::native::to_float(1.0 - (angle_wide * angle_wide) * half_double);
+            let reduced =
+                (x87_step(1.0) - (x87_step(angle_wide) * angle_wide) * half_double).single();
             e.mem.set_f32(x + 0x14, reduced);
             let last = crate::native::to_float(1.0 / f64::from(reduced));
             e.mem.set_f32(o + 0x4c, last);
@@ -144,12 +145,11 @@ pub fn hk_aabb_util_init_offset_aabb_input(e: &mut Engine, input: Ptr, output: P
         }
         let middle = e.mem.f64(MIDDLE_ANGLE);
         if angle_wide <= middle {
-            let time =
-                crate::native::to_float(f64::from(step_time) * half_double + f64::from(start));
+            let time = (x87_step(f64::from(step_time)) * half_double + f64::from(start)).single();
             e.mem.set_f32(x + 0x18, time);
-            let shifted = crate::native::to_float(
-                (f64::from(time) - f64::from(start)) * f64::from(inverse_duration),
-            );
+            let shifted = ((x87_step(f64::from(time)) - f64::from(start))
+                * f64::from(inverse_duration))
+            .single();
             e.mem.set_f32(x + 0x18, shifted);
             let second = blend_at(e, [shifted; 4]);
             set_lanes(e, x + 0x20, [shifted; 4]);
@@ -165,11 +165,11 @@ pub fn hk_aabb_util_init_offset_aabb_input(e: &mut Engine, input: Ptr, output: P
                     Ptr::new(x + 0x60)
                 )
             );
-            let squared = (angle_wide * angle_wide) * e.mem.f64(QUARTER_DOUBLE);
+            let squared = ((x87_step(angle_wide) * angle_wide) * e.mem.f64(QUARTER_DOUBLE)).value();
             let centre = blend_centre(e, lanes(e, x + 0x20));
             set_lanes(e, step + 0x30, centre);
             recentre(e, p, step);
-            let reduced = crate::native::to_float(1.0 - squared * half_double);
+            let reduced = (x87_step(1.0) - x87_step(squared) * half_double).single();
             e.mem.set_f32(x + 0x14, reduced);
             let last = crate::native::to_float(1.0 / f64::from(reduced));
             e.mem.set_f32(o + 0x4c, last);
@@ -177,7 +177,7 @@ pub fn hk_aabb_util_init_offset_aabb_input(e: &mut Engine, input: Ptr, output: P
             return;
         }
         e.mem.set_u32(o + 0x110, 0);
-        let count_wide = (angle_wide + small) / small;
+        let count_wide = ((x87_step(angle_wide) + small) / small).value();
         let count = crate::native::to_float(count_wide);
         e.mem.set_f32(x + 0x10, count);
         let inverse_count = crate::native::to_float(1.0 / f64::from(count));
@@ -191,12 +191,14 @@ pub fn hk_aabb_util_init_offset_aabb_input(e: &mut Engine, input: Ptr, output: P
             e.mem.set_f32(x + 0x1c, start_copy);
             let index = e.mem.u32(o + 0x110);
             e.mem.set_u32(o + 0x110, index.wrapping_add(1));
-            let scaled = (f64::from(current) * f64::from(inverse_count)) * f64::from(step_time);
-            let moment = crate::native::to_float(scaled + f64::from(start_copy));
+            let scaled = ((x87_step(f64::from(current)) * f64::from(inverse_count))
+                * f64::from(step_time))
+            .value();
+            let moment = (x87_step(scaled) + f64::from(start_copy)).single();
             e.mem.set_f32(x + 0x1c, moment);
-            let moment = crate::native::to_float(
-                (f64::from(moment) - f64::from(start)) * f64::from(inverse_duration),
-            );
+            let moment = ((x87_step(f64::from(moment)) - f64::from(start))
+                * f64::from(inverse_duration))
+            .single();
             e.mem.set_f32(x + 0x1c, moment);
             let entry = index.wrapping_shl(6).wrapping_add(o).wrapping_add(0x10);
             let blended = blend_at(e, [moment; 4]);
@@ -217,7 +219,7 @@ pub fn hk_aabb_util_init_offset_aabb_input(e: &mut Engine, input: Ptr, output: P
             recentre(e, p, entry);
             let last = x87_quiet(e.mem.f32(STEP_LAST_LANE));
             e.mem.set_f32(entry + 0x3c, last);
-            let next = crate::native::to_float(f64::from(current) + e.mem.f64(TWO_DOUBLE));
+            let next = (x87_step(f64::from(current)) + e.mem.f64(TWO_DOUBLE)).single();
             e.mem.set_f32(x + 0x10, next);
             again = f64::from(next) < limit;
         }

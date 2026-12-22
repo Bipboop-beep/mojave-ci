@@ -1,6 +1,7 @@
 use crate::havok::caching_shape_phantom::profile_record;
 use crate::havok::collision_manifolds::dispatcher_function;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 use std::cmp::Ordering;
 fn weld(e: &mut Engine, frame: u32, ctx: u32, bodies: u32, state: u32) {
     let list = e.mem.u32(state + 0x3080);
@@ -221,8 +222,11 @@ pub(super) fn contact_relation(
 ) -> u32 {
     let load = |base: u32, lane: u32| e.mem.f32(base + 4 * lane);
     let difference: [f32; 3] = std::array::from_fn(|i| {
-        load(this, u32::try_from(i).expect("index fits in a game word"))
-            - load(other, u32::try_from(i).expect("index fits in a game word"))
+        (x87_step(load(
+            this,
+            u32::try_from(i).expect("index fits in a game word"),
+        )) - load(other, u32::try_from(i).expect("index fits in a game word")))
+        .value()
     });
     let other_normal: [f32; 3] = std::array::from_fn(|i| {
         load(

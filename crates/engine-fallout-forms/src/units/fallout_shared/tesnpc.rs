@@ -1013,11 +1013,11 @@ pub fn fn_00603fc0(e: &mut Engine, this: Ptr<TESNPC>, use_base: bool) -> i32 {
         let attribute = e
             .call(ATTRIBUTES_GET_SEVENTH, &args![base + COMPONENT_ATTRIBUTES])
             .u8() as f64;
-        let first = float_setting(e, 0x011c_d27c) as f64 + attribute;
+        let first = (x87_step(float_setting(e, 0x011c_d27c) as f64) + attribute).value();
         let second = float_setting(e, 0x011c_d544) as f64;
-        let sum = second * first + start;
+        let sum = (x87_step(second) * first + start).value();
         let per_level = float_setting(e, 0x011c_d908) as f64;
-        let total = per_level * (level - 1) as f64 + sum;
+        let total = (x87_step(per_level) * (level - 1) as f64 + sum).value();
         e.call(FTOL, &args![total]).i32()
     } else {
         0
@@ -1062,9 +1062,9 @@ pub fn fn_006040d0(e: &mut Engine, this: Ptr<TESNPC>, use_fatigue: bool) -> i32 
             .call(ATTRIBUTES_GET_SEVENTH, &args![base + COMPONENT_ATTRIBUTES])
             .u8() as f64;
         let per_attribute = float_setting(e, 0x011c_e018) as f64;
-        let sum = per_attribute * attribute + start as f64;
+        let sum = (x87_step(per_attribute) * attribute + start as f64).value();
         let per_level = float_setting(e, 0x011c_db54) as f64;
-        let total = per_level * level as f64 + sum;
+        let total = (x87_step(per_level) * level as f64 + sum).value();
         e.call(FTOL, &args![total]).i32()
     } else {
         0

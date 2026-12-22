@@ -4145,7 +4145,7 @@ pub fn fn_009bf370(e: &mut Engine, this: Ptr<Projectile>, delta: f32, x: u32, y:
                 0x0071_6440,
                 crate::interface::fields::interfacemanager_read_timer_rate(e)
             ));
-            delta = to_float((1.0 / scale) * delta as f64);
+            delta = ((x87_step(1.0) / scale) * delta as f64).single();
         }
     }
     e.with_stack(3 * NI_POINT3_SIZE + NI_POINT3_SIZE, |e, locals| {
@@ -4687,7 +4687,7 @@ fn count_beam_hit(e: &mut Engine, this: Ptr<Projectile>, data: Ptr<ImpactData>) 
         0x0082_1640,
         crate::magic::fields::magicshaderhiteffect_read_f32_at_134(e, crate::word_as(weapon))
     ));
-    if hits as f64 / rate < limit {
+    if (x87_step(hits as f64) / rate).value() < limit {
         let shooter = typed_call!(
             crate::setup::FAMILY,
             0x0087_4480,
@@ -5035,13 +5035,13 @@ pub fn fn_009bca60(
             let skill = thrower_strength(e, player);
             let difference = skill.wrapping_sub(required) as f64;
             let per_point = setting_float(e, 0x011c_f9c8);
-            let factor = to_float(per_point as f64 * difference + 1.0);
+            let factor = (x87_step(per_point as f64) * difference + 1.0).single();
             let speed = f64::from(typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0045_3700,
                 crate::cell_refs::tes::fn_00453700(e, crate::word_as(projectile))
             ));
-            set_speed(e, projectile, speed * factor as f64);
+            set_speed(e, projectile, (x87_step(speed) * factor as f64).value());
         }
     }
 
@@ -5057,7 +5057,7 @@ pub fn fn_009bca60(
                 0x0045_3700,
                 crate::cell_refs::tes::fn_00453700(e, crate::word_as(projectile))
             ));
-            set_speed(e, projectile, speed * factor as f64);
+            set_speed(e, projectile, (x87_step(speed) * factor as f64).value());
         }
         if e.vcall(shooter + 0xA4, 8, &args![0x33u32]).i32() > 0 {
             let speed = f64::from(typed_call!(
@@ -5070,7 +5070,7 @@ pub fn fn_009bca60(
                 0x0071_6440,
                 crate::interface::fields::interfacemanager_read_timer_rate(e)
             ));
-            set_speed(e, projectile, (1.0 / divisor) * speed);
+            set_speed(e, projectile, ((x87_step(1.0) / divisor) * speed).value());
         }
     }
     let this: Ptr<Projectile> = Ptr::new(projectile);
@@ -5144,8 +5144,9 @@ pub fn fn_009bca60(
                 );
                 let player: u32 = e.global(PLAYER);
                 let value = typed_call!(FAMILY, 0x009b_d540, fn_009bd540(e, Ptr::new(player)));
-                let value =
-                    to_float(value as f64 * e.mem.f32(scale) as f64 + e.mem.f32(offset) as f64);
+                let value = (x87_step(value as f64) * e.mem.f32(scale) as f64
+                    + e.mem.f32(offset) as f64)
+                    .single();
                 let clamped = to_float(f64::from(typed_call!(
                     crate::draw_f::FAMILY,
                     0x0040_ebd0,
@@ -6726,7 +6727,7 @@ pub fn projectile_update(e: &mut Engine, this: Ptr<Projectile>, _unused_1: u32) 
             crate::pathing::builder_accessors::initial_heading(e, crate::word_as(base))
         )));
         let alpha = e.get(this, Projectile::fAlpha);
-        let alpha = to_float(alpha as f64 - time as f64 / duration as f64);
+        let alpha = (x87_step(alpha as f64) - x87_step(time as f64) / duration as f64).single();
         e.set(this, Projectile::fAlpha, alpha);
         if e.get(this, Projectile::fAlpha) as f64 <= 0.0 {
             e.set(this, Projectile::fAlpha, 0.0);
@@ -9931,7 +9932,7 @@ fn add_impact_effect(
             .into_ret()
             .f64();
             let twice: f64 = e.global(0x0101_1590);
-            let factor = rounded(dot * twice);
+            let factor = rounded((x87_step(dot) * twice).value());
             let scaled = typed_call!(
                 crate::pathing::FAMILY,
                 0x004a_3760,
@@ -10557,7 +10558,9 @@ fn blink_countdown(e: &mut Engine, this: Ptr<Projectile>) {
             0x0040_3e20,
             crate::game_update::readers::setting_float(e, 0x011c_e9e4u32)
         );
-        let ratio = e.get(this, Projectile::fExplosionTimer) as f64 / e.mem.f32(threshold) as f64;
+        let ratio = (x87_step(e.get(this, Projectile::fExplosionTimer) as f64)
+            / e.mem.f32(threshold) as f64)
+            .value();
         let slowest = typed_call!(
             crate::game_update::FAMILY,
             0x0040_3e20,
@@ -10568,8 +10571,10 @@ fn blink_countdown(e: &mut Engine, this: Ptr<Projectile>) {
             0x0040_3e20,
             crate::game_update::readers::setting_float(e, 0x011c_e2ccu32)
         );
-        let value = (e.mem.f32(slowest) as f64 - e.mem.f32(fastest_again) as f64) * ratio
-            + e.mem.f32(fastest) as f64;
+        let value = ((x87_step(e.mem.f32(slowest) as f64) - e.mem.f32(fastest_again) as f64)
+            * ratio
+            + e.mem.f32(fastest) as f64)
+            .value();
         e.set(this, Projectile::fBlinkTimer, to_float(value));
     }
     typed_call!(

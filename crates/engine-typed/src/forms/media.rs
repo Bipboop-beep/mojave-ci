@@ -472,7 +472,7 @@ pub fn media_matches(e: &mut Engine, this: Ptr) -> bool {
             0x0059_5f50,
             level_1(e, Ptr::new(target))
         ));
-        let low = (second + first) / two;
+        let low = ((x87_step(second) + first) / two).value();
         let value = f64::from(typed_call!(
             crate::ai::FAMILY,
             0x0096_6a20,
@@ -496,14 +496,14 @@ pub fn media_matches(e: &mut Engine, this: Ptr) -> bool {
             0x0059_6030,
             level_3(e, Ptr::new(target))
         ));
-        let high = (fourth + third) / two;
+        let high = ((x87_step(fourth) + third) / two).value();
         fcom(high, value) & 0x01 == 0
     } else {
         if target == 0 {
             return true;
         }
         let scale = e.global::<f64>(SCALE);
-        let low = f64::from(e.mem.u32(this.addr() + 0x80)) * scale;
+        let low = (x87_step(f64::from(e.mem.u32(this.addr() + 0x80))) * scale).value();
         let value = f64::from(typed_call!(
             crate::ai::FAMILY,
             0x0096_6a20,
@@ -517,7 +517,7 @@ pub fn media_matches(e: &mut Engine, this: Ptr) -> bool {
             0x0096_6a20,
             crate::ai::playercharacter_p3::fn_00966a20(e, crate::word_as(target))
         ));
-        let high = f64::from(e.mem.u32(this.addr() + 0x84)) * scale;
+        let high = (x87_step(f64::from(e.mem.u32(this.addr() + 0x84))) * scale).value();
         fcom(high, value) & 0x01 == 0
     }
 }
@@ -541,7 +541,7 @@ fn cached_level(e: &mut Engine, this: Ptr, dirty: u32, index: i32, cache: u32) -
             0x0059_5f10,
             byte_at_50(e, Ptr::new(source), index)
         );
-        let level = f64::from(level) / e.global::<f64>(DIVISOR);
+        let level = (x87_step(f64::from(level)) / e.global::<f64>(DIVISOR)).value();
         e.set_global(cache, crate::native::to_float(level));
         let flags = e.mem.u32(base + 0x118);
         e.mem.set_u32(base + 0x118, flags & !dirty);

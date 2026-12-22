@@ -9,6 +9,7 @@
 //! `FMUL` is the x87 model's, else the plain `f64` product, rounded to a float either way.
 
 use super::copy_point;
+use engine_core::x87::x87_step;
 
 use super::layout::{
     CombatCoverLocation, CombatCoverSearchInfo, CoverReservationInfo, PathingCoverLocation,
@@ -271,13 +272,13 @@ pub fn fn_006d33c0(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr) {
     let y = if float_precision() {
         to_float(x87_mul(y_scale, f64::from(radius)))
     } else {
-        to_float(y_scale * f64::from(radius))
+        (x87_step(y_scale) * f64::from(radius)).single()
     };
     let x_scale = typed_call!(crate::cell_refs::FAMILY, 0x004e_4490, crate::cell_refs::reference_updates::teswater_query_crt_cos(e, crate::word_as(angle)); registers angle).f64();
     let x = if float_precision() {
         to_float(x87_mul(x_scale, f64::from(radius)))
     } else {
-        to_float(x_scale * f64::from(radius))
+        (x87_step(x_scale) * f64::from(radius)).single()
     };
     e.with_stack(0x3c + 0x80, |e, block| {
         let ebp = block.addr() + 0x3c + 0x40;

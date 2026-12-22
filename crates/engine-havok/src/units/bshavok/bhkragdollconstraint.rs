@@ -19,6 +19,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 
 /// The memory router (`00c85750`): its `+0x10` is the allocator whose slot `+4` allocates `(bytes)`.
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
@@ -478,7 +479,7 @@ pub fn hk_ragdoll_constraint_cinfo_get_viewer_strings(e: &mut Engine, this: Ptr,
     let degrees: f64 = e.global(DEGREES_PER_RADIAN);
     for (offset, name) in ANGLE_NAMES {
         let radians = f64::from(e.mem.f32(data + offset));
-        let shown = x87_quiet((radians * degrees) as f32);
+        let shown = x87_quiet((x87_step(radians) * degrees).single());
         let text = e
             .call(NI_GET_VIEWER_STRING_FLOAT, &args![name, shown.to_bits()])
             .u32();

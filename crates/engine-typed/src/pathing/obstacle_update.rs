@@ -6,6 +6,7 @@
 use crate::game_update;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
@@ -192,7 +193,9 @@ pub fn update(e: &mut Engine, this: Ptr) {
         e.call(PERFORMANCE_TIMER_STEP, &args![manager + MAIN_TIMER]);
         let mut changed = false;
         let frame_time = e.call(CLOCK_FRAME_SECONDS, &args![CLOCK_OBJECT]).f32();
-        let remaining = f64::from(e.mem.f32(manager + F_TIME_TO_NEXT_SWAP)) - f64::from(frame_time);
+        let remaining = (x87_step(f64::from(e.mem.f32(manager + F_TIME_TO_NEXT_SWAP)))
+            - f64::from(frame_time))
+        .value();
         e.mem
             .set_f32(manager + F_TIME_TO_NEXT_SWAP, remaining as f32);
         match e.mem.u32(manager + E_STATE) {

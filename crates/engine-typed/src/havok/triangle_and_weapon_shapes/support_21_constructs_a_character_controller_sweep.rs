@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const B_FAKE_SUPPORT: u32 = 0x610;
 
 const CONTROLLER_INIT: u32 = 0x00c7_3ed0;
@@ -148,7 +149,7 @@ pub fn constructs_a_character_controller(e: &mut Engine, this: Ptr, info: Ptr) -
     let step_height =
         crate::native::to_float(e.mem.f32(info + 0xac) as f64 * e.mem.f32(info + 0xa8) as f64);
     let max_tilt = x87_quiet(e.global::<f32>(MAX_TILT_DEGREES));
-    let max_slope = crate::native::to_float(max_tilt as f64 * e.global::<f64>(DEGREES_TO_RADIANS));
+    let max_slope = (x87_step(max_tilt as f64) * e.global::<f64>(DEGREES_TO_RADIANS)).single();
     let zero: f32 = e.global(FLOAT_ZERO);
     let one: f32 = e.global(FLOAT_ONE);
     let up = [zero, zero, one, zero];

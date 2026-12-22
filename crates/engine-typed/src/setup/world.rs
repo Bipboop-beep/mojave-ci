@@ -16,6 +16,7 @@ use crate::{culling, scene, shader};
 use engine_core::ptr::Ptr;
 use engine_core::stage_time::{self, Column};
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The renderer (`011f4748`), the image-space manager (`011f91ac`), the root `NiPointer`
@@ -360,7 +361,8 @@ pub fn world_frame(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
         let aspect = e.call(0x0070_6e70, &args![]).f32();
         let scale: f64 = e.global(0x0101_1588);
         #[allow(clippy::cast_possible_truncation)] // the exe's float stores
-        let factor = ((f64::from(aspect) * f64::from(e.mem.f32(aspect_setting))) * scale) as f32;
+        let factor =
+            ((x87_step(f64::from(aspect)) * f64::from(e.mem.f32(aspect_setting))) * scale).single();
         #[allow(clippy::cast_possible_truncation)]
         let inner_width = (f64::from(width) * f64::from(factor)) as f32;
         #[allow(clippy::cast_possible_truncation)]

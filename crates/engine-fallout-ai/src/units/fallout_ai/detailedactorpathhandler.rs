@@ -2293,7 +2293,7 @@ pub fn detailed_actor_path_handler_get_distance_traveled(e: &mut Engine, this: P
 /// length minus the distance traveled (slot 0x18), at least 0.
 pub fn detailed_actor_path_handler_get_distance_remaining(e: &mut Engine, this: Ptr<H>) -> f32 {
     let traveled = e.vcall(this.addr(), SLOT_GET_DISTANCE_TRAVELED, &[]).f64();
-    let remaining = (e.get(this, H::fPathLength) as f64 - traveled) as f32;
+    let remaining = (x87_step(e.get(this, H::fPathLength) as f64) - traveled).single();
     let at_least = e
         .call(FLOAT_MAX_OF, &args![x87_quiet(remaining), 0.0f32])
         .f64() as f32;
@@ -2309,7 +2309,7 @@ pub fn detailed_actor_path_handler_get_percent_traveled(e: &mut Engine, this: Pt
         return 1.0;
     }
     let traveled = e.vcall(this.addr(), SLOT_GET_DISTANCE_TRAVELED, &[]).f64();
-    let fraction = (traveled / e.get(this, H::fPathLength) as f64) as f32;
+    let fraction = (x87_step(traveled) / e.get(this, H::fPathLength) as f64).single();
     e.with_stack(4, |e, value| {
         e.mem.set_f32(value.addr(), fraction);
         e.call(FLOAT_CLAMP, &args![value, 0.0f32, 1.0f32]);
@@ -2779,7 +2779,7 @@ pub fn fn_009e3520(e: &mut Engine, this: Ptr<H>, seconds: f32) {
         .bool()
     {
         let speed = e.call(ACTOR_GET_CURRENT_SPEED, &args![actor]).f64();
-        let y = (speed * seconds as f64) as f32;
+        let y = (x87_step(speed) * seconds as f64).single();
         e.mem.set_f32(this.addr() + H::MoveDelta.off + 4, y);
     }
 }
@@ -3528,7 +3528,7 @@ pub fn detailed_actor_path_handler_update_looking(
 ) {
     let actor = e.get(this, H::pActor);
     let current = e.call(ACTOR_GET_LOOKING, &args![actor]).f64() as f32;
-    let max_step = (seconds as f64 * double(e, LOOKING_RATE)) as f32;
+    let max_step = (x87_step(seconds as f64) * double(e, LOOKING_RATE)).single();
     let step = e.with_stack(4, |e, direction| {
         e.mem.set_f32(direction.addr(), 0.0);
         let turn = e
@@ -3544,7 +3544,7 @@ pub fn detailed_actor_path_handler_update_looking(
         }
         (step, e.mem.f32(direction.addr()))
     });
-    let new_looking = (step.0 as f64 * step.1 as f64 + current as f64) as f32;
+    let new_looking = (x87_step(step.0 as f64) * step.1 as f64 + current as f64).single();
     e.call(ACTOR_SET_LOOKING, &args![actor, x87_quiet(new_looking)]);
 }
 

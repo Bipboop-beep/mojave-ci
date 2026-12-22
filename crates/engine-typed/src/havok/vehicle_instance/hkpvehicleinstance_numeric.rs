@@ -9,6 +9,7 @@ use crate::havok::vehicle_controls::hkpvehicleraycastbatchingmanager_group::rese
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 fn rows_times(v: Vec4, r0: Vec4, r1: Vec4, r2: Vec4) -> Vec4 {
     let low = unpcklps(r0, r1);
     let high = unpckhps(r0, r1);
@@ -103,7 +104,7 @@ pub fn clamps_the_velocities_to_the_limit(
                 .mem
                 .u32(records.wrapping_add(index.wrapping_mul(0x60)) + 0x30);
             let ten = e.mem.f64(0x0102_0758);
-            let limit = crate::native::to_float(f64::from(factor) * ten);
+            let limit = (x87_step(f64::from(factor)) * ten).single();
             let row_0 = load_vec(e, record + 0x50);
             let row_1 = load_vec(e, record + 0x60);
             let row_2 = load_vec(e, record + 0x70);

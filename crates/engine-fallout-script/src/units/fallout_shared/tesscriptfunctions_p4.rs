@@ -26,6 +26,7 @@
 use super::tesscriptfunctions::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- Callees outside the unit (by exe address) -----------------------------
 
@@ -687,7 +688,7 @@ pub fn fn_005c9cf0(e: &mut Engine, a: ScriptArgs) -> bool {
         let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, node));
         let radius = e.call(BOUND_RADIUS, &args![bound]).f64();
         let half: f64 = e.global(HALF);
-        let half_radius = (radius * half) as f32;
+        let half_radius = (x87_step(radius) * half).single();
         // `FCOMPP`/`TEST AH,0x41`/`JNZ`: the default is kept unless it is greater;
         // an unordered comparison keeps it too (005c9d73).
         if length > half_radius {
@@ -2500,7 +2501,7 @@ pub fn fn_005cc4f0(e: &mut Engine, a: ScriptArgs) -> bool {
         if typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, process)) != 0 {
             let hour = e.call(CALENDAR_GET_HOUR, &args![CALENDAR]).f64();
             let one: f64 = e.global(ONE);
-            let value = (hour - one) as f32;
+            let value = (x87_step(hour) - one).single();
             let process = saved_acquire_object(e, actor);
             e.call(FN_00693D50, &args![process, value]);
             let process = saved_acquire_object(e, actor);

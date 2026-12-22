@@ -15,6 +15,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `00452dc0(point, x, y)`: sets a 2D point from two floats, returns it.
 const POINT2_SET: u32 = 0x0045_2dc0;
@@ -435,21 +436,22 @@ pub fn fn_006b9e90(e: &mut Engine, p1: Ptr, p2: Ptr, p3: Ptr, p4: Ptr, out: Ptr)
     let (a, b, c, d) = (p1.addr(), p2.addr(), p3.addr(), p4.addr());
     let first = cross(e, d, a, b) as f32;
     let second = cross(e, c, a, b) as f32;
-    let opposite_sides = f64::from(first) * f64::from(second) < zero;
+    let opposite_sides = (x87_step(f64::from(first)) * f64::from(second)).value() < zero;
     if !opposite_sides {
         return false;
     }
     let third = cross(e, a, c, d) as f32;
-    let mut fourth = (f64::from(third) + f64::from(second) - f64::from(first)) as f32;
+    let mut fourth = (x87_step(f64::from(third)) + f64::from(second) - f64::from(first)).single();
     let magnitude = e.call(FABS, &args![fourth]).f64();
     if magnitude < e.global::<f64>(AREA_EPSILON) {
         fourth = cross(e, b, c, d) as f32;
     }
-    let crosses = f64::from(third) * f64::from(fourth) < zero;
+    let crosses = (x87_step(f64::from(third)) * f64::from(fourth)).value() < zero;
     if !crosses {
         return false;
     }
-    let t = (f64::from(third) / (f64::from(third) - f64::from(fourth))) as f32;
+    let t =
+        (x87_step(f64::from(third)) / (x87_step(f64::from(third)) - f64::from(fourth))).single();
     e.with_stack(0x18, |e, stack| {
         let s = stack.addr();
         let direction = e.call(POINT2_SUBTRACT, &args![b, s, a]).u32();

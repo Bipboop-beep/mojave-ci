@@ -734,14 +734,14 @@ pub fn fn_00e2d550(e: &mut Engine, this: Ptr, face: Ptr) -> Ptr {
                 let normal = load_vec(e, current);
                 let crossed = cross(d, normal);
                 let f = sum3(zip_with(crossed, p, |a, b| a * b));
-                let bound = f as f64 * f.abs() as f64;
-                let threshold = (d_squared as f64 * tiny) as f32;
+                let bound = (x87_step(f as f64) * f.abs() as f64).value();
+                let threshold = (x87_step(d_squared as f64) * tiny).single();
                 if threshold as f64 > bound {
                     let neighbour = e.mem.u32(e.mem.u32(slot + 8) + 0xc);
                     let own = e.mem.f32(face.addr() + 0x40);
                     let theirs = e.mem.f32(neighbour + 0x40);
                     let positive = 0.0 < own;
-                    let nearer = own as f64 * nine_tenths > theirs as f64;
+                    let nearer = (x87_step(own as f64) * nine_tenths).value() > theirs as f64;
                     if !positive || !nearer {
                         excluded = e.mem.u32(current + 0x18 + 0x10 * slot_index);
                         done = e.mem.u32(neighbour + 0x44) == 3;

@@ -14,6 +14,7 @@ use super::sdk;
 use super::FAMILY;
 use crate::native::to_float;
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_load32, x87_quiet};
 use engine_core::{args, typed_call, Engine};
 
@@ -951,24 +952,27 @@ pub fn process_collision(
         let sweeping = e.mem.u32(e.mem.u32(input_address + 0x60) + 0x10) != 0;
         let (lower, upper, extents, motion) = if sweeping {
             let radius = x87_quiet(e.mem.f32(state_b + 0x9c));
-            let own_term = to_float(
-                f64::from(radius) * f64::from(radius) * f64::from(e.mem.f32(state_b + 0xa0)),
-            );
+            let own_term = (x87_step(f64::from(radius))
+                * f64::from(radius)
+                * f64::from(e.mem.f32(state_b + 0xa0)))
+            .single();
             let combined = to_float(
                 (f64::from(x87_quiet(e.mem.f32(state_a + 0x9c)))
                     + f64::from(e.mem.f32(state_b + 0x9c)))
                     * f64::from(e.mem.f32(state_a + 0xa0)),
             );
             let margin = f64::from(x87_quiet(e.mem.f32(input_address + 8))) * half;
-            let tolerance = to_float((f64::from(combined) + f64::from(own_term)) + margin);
+            let tolerance =
+                ((x87_step(f64::from(combined)) + f64::from(own_term)) + margin).single();
             e.vcall(
                 first_owner,
                 0x1c,
                 &args![transform, x87_quiet(tolerance), aabb],
             );
             let margin = f64::from(x87_quiet(e.mem.f32(input_address + 8))) * half;
-            let growth =
-                to_float((margin + f64::from(e.mem.f32(state_a + 0xa0))) + f64::from(own_term));
+            let growth = ((x87_step(margin) + f64::from(e.mem.f32(state_a + 0xa0)))
+                + f64::from(own_term))
+            .single();
             let difference = sub4(load4(e, state_a + 0x50), load4(e, state_b + 0x30));
             let local = rows_times(rows, difference);
             let box_lower = load4(e, aabb);

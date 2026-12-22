@@ -10,6 +10,7 @@ use super::control::component_set_button_culled;
 use super::control::component_set_string;
 use super::lanes::component_is_actor;
 use crate::native::Real;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 pub(super) fn component_text_byte(e: &mut Engine, this: Ptr, ahead: u32) -> u8 {
@@ -534,9 +535,9 @@ pub fn start_menu_do_still_down(e: &mut Engine, this: Ptr, code: i32, tile: Ptr)
         0x00a0_13d0,
         crate::dispatch::tile::absolute_x(e, crate::word_as(tile))
     );
-    let scaled = (f64::from(width) - f64::from(position)) * scale;
+    let scaled = ((x87_step(f64::from(width)) - f64::from(position)) * scale).value();
     let tile_width = component_tile_value(e, tile, TRAIT_WIDTH);
-    let ratio = crate::native::to_float(scaled / f64::from(tile_width));
+    let ratio = (x87_step(scaled) / f64::from(tile_width)).single();
     let rounded = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_4430, crate::cell_refs::operations::teswater_query(e, crate::word_as(ratio)); registers ratio).f64();
     let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,

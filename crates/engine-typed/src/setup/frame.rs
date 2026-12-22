@@ -13,6 +13,7 @@
 use super::pass;
 use crate::scene;
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 const TEXTURE_MANAGER: u32 = 0x011f_91a8;
@@ -60,7 +61,7 @@ fn target_height(e: &mut Engine, target: u32) -> u32 {
 /// `(size * scale) / target`, clamped by `008731a0` against 1.0, as a float.
 fn ratio(e: &mut Engine, size: u32, target: u32) -> f32 {
     let scale: f64 = e.global(RATIO_SCALE);
-    let ratio = (f64::from(size) * scale) / f64::from(target);
+    let ratio = ((x87_step(f64::from(size)) * scale) / f64::from(target)).value();
     #[allow(clippy::cast_possible_truncation)] // the exe's `FSTP dword`
     {
         typed_call!(

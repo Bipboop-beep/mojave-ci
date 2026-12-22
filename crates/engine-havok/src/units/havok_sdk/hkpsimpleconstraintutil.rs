@@ -11,6 +11,7 @@ use crate::units::havok_sdk::hkpsphereshape::{
     copy_vec, load_bits, load_vec, maxps, movhlps, movlhps, shufps, store_bits, store_vec, sum3,
     unpckhps, unpcklps, zip_with, Vec4, ONES, SIGN_MASK,
 };
+use engine_core::x87::x87_step;
 
 /// The `float` floor of a body's inverse mass (`010da2bc`), the `float` floor of the
 /// determinant (`010da2b8`), the `double` limit under which the first diagonal element is
@@ -181,7 +182,7 @@ pub fn hk_simple_constraint_util_init_info(
     let middle_diagonal = f64::from(e.mem.f32(info + 0x144));
     let upper = f64::from(x87_quiet(e.mem.f32(info + 0x154)));
     let right = f64::from(e.mem.f32(info + 0x148));
-    let minor = (last_diagonal * middle_diagonal - upper * right) as f32;
+    let minor = (x87_step(last_diagonal) * middle_diagonal - x87_step(upper) * right).single();
     let divisor = if f64::from(minor) < e.mem.f64(MINOR_LIMIT) {
         x87_quiet(e.mem.f32(MINOR_FLOOR))
     } else {
@@ -343,8 +344,9 @@ pub fn hk_simple_constraint_util_collide(
         let negative_first = x87_quiet(e.mem.f32(velocity));
         let friction_term = (f64::from(p1) * f64::from(negative_first)) as f32;
         let p4 = x87_quiet(e.mem.f32(params + 0x10));
-        let new_first =
-            (f64::from(negative_first) + (f64::from(p4) + f64::from(friction_term))) as f32;
+        let new_first = (x87_step(f64::from(negative_first))
+            + (x87_step(f64::from(p4)) + f64::from(friction_term)))
+        .single();
         e.mem.set_f32(velocity, new_first);
         let adjusted = load_vec(e, velocity);
         let rows = [
@@ -367,7 +369,7 @@ pub fn hk_simple_constraint_util_collide(
         let p0 = x87_quiet(e.mem.f32(params));
         let squares = mul(jacobian, jacobian);
         let tangent_squared = (f64::from(squares[2]) + f64::from(squares[1])) as f32;
-        let cone = ((f64::from(p0) * f64::from(p0)) * f64::from(squares[0])) as f32;
+        let cone = ((x87_step(f64::from(p0)) * f64::from(p0)) * f64::from(squares[0])).single();
         if cone < tangent_squared || first_lane < 0.0 {
             correct_impulse(e, info, params, frame.addr(), p2, adjusted, friction_term);
         }
@@ -400,8 +402,9 @@ fn correct_impulse(
     store_vec(e, impulse, [0.0; 4]);
     let lane_two = x87_quiet(e.mem.f32(velocity + 8));
     let lane_one = x87_quiet(e.mem.f32(velocity + 4));
-    let tangent_squared = (f64::from(lane_two) * f64::from(lane_two)
-        + f64::from(lane_one) * f64::from(lane_one)) as f32;
+    let tangent_squared = (x87_step(f64::from(lane_two)) * f64::from(lane_two)
+        + x87_step(f64::from(lane_one)) * f64::from(lane_one))
+    .single();
     let normal_first = x87_quiet(e.mem.f32(velocity));
     let mut normal = (f64::from(normal_first) * f64::from(e.mem.f32(info + 0x13c))) as f32;
     if normal > p2 {
@@ -416,11 +419,14 @@ fn correct_impulse(
     let diagonal = f64::from(x87_quiet(e.mem.f32(info + 0x158)));
     let cross_term = f64::from(e.mem.f32(info + 0x154));
     let minor_inverse = f64::from(e.mem.f32(info + 0x14c));
-    let mut slide_first = ((diagonal * u1 - u2 * cross_term) * minor_inverse) as f32;
+    let mut slide_first =
+        ((x87_step(diagonal) * u1 - x87_step(u2) * cross_term) * minor_inverse).single();
     let middle = f64::from(x87_quiet(e.mem.f32(info + 0x144)));
-    let mut slide_second = ((u2 * middle - u1 * cross_term) * minor_inverse) as f32;
-    let friction_squared = (f64::from(slide_second) * f64::from(slide_second)
-        + f64::from(slide_first) * f64::from(slide_first)) as f32;
+    let mut slide_second =
+        ((x87_step(u2) * middle - x87_step(u1) * cross_term) * minor_inverse).single();
+    let friction_squared = (x87_step(f64::from(slide_second)) * f64::from(slide_second)
+        + x87_step(f64::from(slide_first)) * f64::from(slide_first))
+    .single();
     let p0 = x87_quiet(e.mem.f32(params));
     let limited = (f64::from(p0) * f64::from(normal)) as f32;
     let limit_squared = (f64::from(limited) * f64::from(limited)) as f32;
@@ -440,12 +446,13 @@ fn correct_impulse(
     let remaining = sub(remaining, mul(splat(slide_second), row_two));
     store_vec(e, velocity, remaining);
     let adjusted_first = f64::from(x87_quiet(e.mem.f32(velocity)));
-    let mut second_normal =
-        ((adjusted_first - f64::from(friction_term)) * f64::from(e.mem.f32(info + 0x13c))) as f32;
+    let mut second_normal = ((x87_step(adjusted_first) - f64::from(friction_term))
+        * f64::from(e.mem.f32(info + 0x13c)))
+    .single();
     if f64::from(second_normal) < e.mem.f64(FRICTION_LIMIT) {
         second_normal = 0.0;
     }
-    if f64::from(second_normal) + f64::from(normal) > f64::from(p2) {
+    if (x87_step(f64::from(second_normal)) + f64::from(normal)).value() > f64::from(p2) {
         e.mem.set_u8(params + 0x18, 1);
         second_normal = (f64::from(p2) - f64::from(normal)) as f32;
     }
@@ -455,7 +462,7 @@ fn correct_impulse(
     store_vec(e, velocity, remaining);
     let u2 = f64::from(x87_quiet(e.mem.f32(velocity + 8)));
     let u1 = f64::from(x87_quiet(e.mem.f32(velocity + 4)));
-    let rest_squared = (u2 * u2 + u1 * u1) as f32;
+    let rest_squared = (x87_step(u2) * u2 + x87_step(u1) * u1).single();
     let tangent = x87_quiet(tangent_squared);
     let chosen = if tangent > rest_squared {
         rest_squared
@@ -463,9 +470,11 @@ fn correct_impulse(
         tangent
     };
     let root = e.call(X87_SQRT, &args![f64::from(chosen)]).f64() as f32;
-    let extra =
-        (f64::from(root) * f64::from(e.mem.f32(info + 0x13c)) * f64::from(e.mem.f32(params + 0x14))
-            + f64::from(e.mem.f32(impulse))) as f32;
+    let extra = (x87_step(f64::from(root))
+        * f64::from(e.mem.f32(info + 0x13c))
+        * f64::from(e.mem.f32(params + 0x14))
+        + f64::from(e.mem.f32(impulse)))
+    .single();
     e.mem.set_f32(impulse, extra);
     let reloaded = x87_quiet(e.mem.f32(impulse));
     if p2 < reloaded {

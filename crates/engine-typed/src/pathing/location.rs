@@ -8,6 +8,7 @@ use super::{copy_point, double_global, float_global, FAMILY, FLOAT_MAX};
 use crate::culling::layout::NiPoint3;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// Callees.
@@ -1639,7 +1640,7 @@ pub fn within(
             super::point::subtract(e, position(other), difference.cast(), position(this))
         );
         let squared = typed_call!(FAMILY, 0x004a_7290, super::point::length_squared(e, result));
-        let limit = f64::from(radius) * f64::from(radius);
+        let limit = (x87_step(f64::from(radius)) * f64::from(radius)).value();
         // `FCOMPP` of the limit against the squared distance: false only when the limit is below
         // it (a NaN counts as within).
         limit.partial_cmp(&f64::from(squared)) != Some(std::cmp::Ordering::Less)

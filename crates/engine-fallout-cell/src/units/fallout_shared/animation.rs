@@ -2767,7 +2767,7 @@ pub fn animation_update(
     let a = this.addr();
     let time_scale = e.call(TIME_SCALE_GET, &args![TIME_SCALE_OBJECT]).f64();
     let multiplier = e.get(this, Animation::m_fGlobalTimeMultiplier);
-    let scaled_time = (time_scale * multiplier as f64) as f32;
+    let scaled_time = (x87_step(time_scale) * multiplier as f64).single();
 
     if e.call(MODEL_QUEUE_NOT_EMPTY, &args![this]).bool() {
         loop {
@@ -2888,7 +2888,7 @@ pub fn animation_update(
         }
 
         if !apply_modifiers {
-            let phase = (sequence_elapsed(e, sequence) - phase_time as f64) as f32;
+            let phase = (x87_step(sequence_elapsed(e, sequence)) - phase_time as f64).single();
             set_phase(e, sequence, phase);
         } else if e.call(SEQUENCE_STATE, &args![sequence]).i32() == 1 {
             // The speed modifier of the group's type, as an offset in `Animation`.
@@ -2906,8 +2906,9 @@ pub fn animation_update(
             if let Some(offset) = modifier {
                 let elapsed = sequence_elapsed(e, sequence);
                 let factor = e.mem.f32(a + offset);
-                let phase =
-                    (elapsed + (phase_time as f64 * factor as f64 - phase_time as f64)) as f32;
+                let phase = (x87_step(elapsed)
+                    + (x87_step(phase_time as f64) * factor as f64 - phase_time as f64))
+                    .single();
                 set_phase(e, sequence, phase);
             }
         }
@@ -2989,8 +2990,9 @@ fn update_slot_stage(
                         e.mem.set_i32(action_at(this, slot), 0);
                         let end = e.call(SEQUENCE_END_TIME, &args![sequence]).f64();
                         let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f64();
-                        let length = (end - begin) as f32;
-                        let phase = (sequence_elapsed(e, sequence) - length as f64) as f32;
+                        let length = (x87_step(end) - begin).single();
+                        let phase =
+                            (x87_step(sequence_elapsed(e, sequence)) - length as f64).single();
                         set_phase(e, sequence, phase);
                         let loops = e.mem.i32(loop_count_at(this, slot));
                         if loops != -1 {
@@ -3072,8 +3074,8 @@ fn update_slot_stage(
                         .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
                         .ptr();
                     let first = e.call(GROUP_TIME, &args![group, 1i32]).f64();
-                    let length = (second - first) as f32;
-                    let phase = (sequence_elapsed(e, sequence) - length as f64) as f32;
+                    let length = (x87_step(second) - first).single();
+                    let phase = (x87_step(sequence_elapsed(e, sequence)) - length as f64).single();
                     set_phase(e, sequence, phase);
                     *scaled_before = (*scaled_before as f64 - length as f64) as f32;
                     let loops = e.mem.i32(loop_count_at(this, slot));
@@ -3166,7 +3168,7 @@ fn update_slot_stage(
                                 .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
                                 .ptr();
                             let first = e.call(GROUP_TIME, &args![group, 1i32]).f64();
-                            let length = (second - first) as f32;
+                            let length = (x87_step(second) - first).single();
                             loop {
                                 let action = e.mem.i32(action_at(this, slot));
                                 let (section, elapsed) =
@@ -3174,7 +3176,9 @@ fn update_slot_stage(
                                 if !section_is_before(section, elapsed) {
                                     break;
                                 }
-                                let phase = (sequence_elapsed(e, sequence) - length as f64) as f32;
+                                let phase = (x87_step(sequence_elapsed(e, sequence))
+                                    - length as f64)
+                                    .single();
                                 set_phase(e, sequence, phase);
                                 *scaled_before = (*scaled_before as f64 - length as f64) as f32;
                             }
@@ -3199,8 +3203,8 @@ fn update_slot_stage(
                         .call(0x0048_f7f0, &engine_core::args![Ptr::<()>::new(sequence)])
                         .ptr();
                     let first = e.call(GROUP_TIME, &args![group, 1i32]).f64();
-                    let length = (second - first) as f32;
-                    let phase = (sequence_elapsed(e, sequence) + length as f64) as f32;
+                    let length = (x87_step(second) - first).single();
+                    let phase = (x87_step(sequence_elapsed(e, sequence)) + length as f64).single();
                     set_phase(e, sequence, phase);
                     *scaled_before = (*scaled_before as f64 + length as f64) as f32;
                     let action = e.mem.i32(action_at(this, slot));
@@ -3415,10 +3419,12 @@ fn update_movement_and_notes(
         }
         let scale = e.call(REFERENCE_SCALE, &args![actor]).f64();
         let x = e.mem.f32(a + 0x10);
-        e.mem.set_f32(a + 0x10, (scale * x as f64) as f32);
+        e.mem
+            .set_f32(a + 0x10, (x87_step(scale) * x as f64).single());
         let scale = e.call(REFERENCE_SCALE, &args![actor]).f64();
         let y = e.mem.f32(a + 0x14);
-        e.mem.set_f32(a + 0x14, (scale * y as f64) as f32);
+        e.mem
+            .set_f32(a + 0x14, (x87_step(scale) * y as f64).single());
         let last_address = a + Animation::pLastMovementSequence.off;
         if !use_override
             && e.mem.u32(current_sequence_at(this, 1)) == 0
@@ -4022,7 +4028,7 @@ pub fn fn_00494390(
     }
     let time_scale = e.call(TIME_SCALE_GET, &args![TIME_SCALE_OBJECT]).f64();
     let multiplier = e.get(this, Animation::m_fGlobalTimeMultiplier);
-    let scaled_time = (time_scale * multiplier as f64) as f32;
+    let scaled_time = (x87_step(time_scale) * multiplier as f64).single();
     let zero = [
         e.mem.u32(ZERO_VECTOR),
         e.mem.u32(ZERO_VECTOR + 4),
@@ -4059,8 +4065,8 @@ pub fn fn_00494390(
                 let move_speed = e.get(this, Animation::m_fMoveSpeed);
                 let reference = e.get(this, Animation::pActorRef).addr();
                 let reference_scale = e.call(REFERENCE_SCALE, &args![reference]).f64();
-                let product = speed * move_speed as f64 * scaled_time as f64;
-                let mut limit = (reference_scale * product) as f32;
+                let product = (x87_step(speed) * move_speed as f64 * scaled_time as f64).value();
+                let mut limit = (x87_step(reference_scale) * product).single();
                 let attack = e.mem.u32(current_sequence_at(this, 4));
                 if attack != 0 && e.call(SEQUENCE_STATE, &args![attack]).i32() == 1 {
                     let group: Ptr = e
@@ -4070,13 +4076,14 @@ pub fn fn_00494390(
                     let attack_speed = e.get(this, Animation::m_fAttackSpeed);
                     let reference = e.get(this, Animation::pActorRef).addr();
                     let reference_scale = e.call(REFERENCE_SCALE, &args![reference]).f64();
-                    let product = speed * attack_speed as f64 * scaled_time as f64;
-                    let attack_limit = (reference_scale * product) as f32;
+                    let product =
+                        (x87_step(speed) * attack_speed as f64 * scaled_time as f64).value();
+                    let attack_limit = (x87_step(reference_scale) * product).single();
                     if limit < attack_limit {
                         limit = attack_limit;
                     }
                 }
-                let ceiling = (limit as f64 * double_constant(e, DOUBLE_FOUR)) as f32;
+                let ceiling = (x87_step(limit as f64) * double_constant(e, DOUBLE_FOUR)).single();
                 if limit as f64 > double_constant(e, DOUBLE_ZERO) {
                     for value in movement.iter_mut() {
                         if ceiling < *value {
@@ -4536,7 +4543,7 @@ pub fn animation_start_group_ov2(
     }
     if frames != 0 {
         let thirty = double_constant(e, DOUBLE_THIRTY);
-        blend = (frames as f64 / thirty) as f32;
+        blend = (x87_step(frames as f64) / thirty).single();
     }
     let mut menu_blend = false;
     if e.call(IS_IN_MENU_MODE, &args![]).bool() {
@@ -7225,7 +7232,7 @@ pub fn animation_blend_out(e: &mut Engine, this: Ptr<Animation>, slot: i32, flag
         let group = e.call(SEQUENCE_OF_GROUP, &args![sequence]).u32();
         let speed = e.call(GROUP_BYTE_SPEED, &args![group]).u8() as i8;
         if speed != 0 {
-            time = (speed as f64 / double_constant(e, DOUBLE_THIRTY)) as f32;
+            time = (x87_step(speed as f64) / double_constant(e, DOUBLE_THIRTY)).single();
         }
         let scale = float_setting(e, SETTING_MOVEMENT_SCALE);
         time = (time as f64 / scale as f64) as f32;
@@ -8205,7 +8212,7 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
         if sequence != 0 {
             let begin = e.call(FLOAT_AT_48, &args![sequence]).f32();
             let end = e.call(SEQUENCE_END_TIME, &args![sequence]).f64();
-            let total = (end + begin as f64) as f32;
+            let total = (x87_step(end) + begin as f64).single();
             e.call(SET_FLOAT_AT_48, &args![sequence, total]);
         }
     }

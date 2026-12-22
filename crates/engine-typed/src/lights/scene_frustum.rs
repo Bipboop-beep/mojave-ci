@@ -32,6 +32,7 @@ use engine_core::ptr::Ptr;
 use engine_core::sync_direct::interlocked_increment;
 use engine_core::types::NiTListItem;
 use engine_core::x87::x87_quiet_bits;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The sign bit of a float's word.
@@ -832,7 +833,7 @@ fn setup_frustum<R: Real>(e: &mut Engine, this: Ptr<ShadowSceneLight>, index: u3
         e.set(
             this,
             ShadowSceneLight::fSpotlightFOV,
-            to_float(ratio.wide() * fov_scale),
+            (x87_step(ratio.wide()) * fov_scale).single(),
         );
         // Left, right, top, bottom (`FCHS` of the width), near 1.0 and far the light's radius.
         let negative = width ^ SIGN;

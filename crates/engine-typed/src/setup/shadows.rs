@@ -23,6 +23,7 @@ use crate::{lights, scene, scene_node};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The render flags (`011f91d8`): bit 0x10 the depth passes (`005bf770` sets or clears it).
@@ -308,7 +309,7 @@ fn casters_and_lights(e: &mut Engine, scene: u32, limit: i32) {
         // `00404010` twice: the greater float, the second on an unordered compare, quieted.
         let partial = x87_quiet(if y < x { x } else { y });
         let largest = x87_quiet(if z < partial { partial } else { z });
-        let threshold = f64::from(largest) * e.global::<f64>(RANGE_SCALE);
+        let threshold = (x87_step(f64::from(largest)) * e.global::<f64>(RANGE_SCALE)).value();
         let process = e.vcall(actor, SLOT_PROCESS, &args![]).u32();
         let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, process));
         let radius = f64::from(e.mem.f32(bound.wrapping_add(0xc)));

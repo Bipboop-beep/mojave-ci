@@ -880,10 +880,10 @@ pub fn fn_006e8680(
             break;
         }
         let length = fn_006e7990(e, this, index as i32);
-        if target as f64 <= walked as f64 + length as f64 {
+        if target as f64 <= (x87_step(walked as f64) + length as f64).value() {
             e.mem.set_u32(out_index.addr(), index);
             inside = if length != 0.0 {
-                ((target as f64 - walked as f64) / length as f64) as f32
+                ((x87_step(target as f64) - walked as f64) / length as f64).single()
             } else {
                 0.0
             };
@@ -1606,10 +1606,12 @@ pub fn fn_006e9830(
             return true;
         }
 
-        let outer_squared =
-            ((distance as f64 + tolerance as f64) * (distance as f64 + tolerance as f64)) as f32;
-        let inner_squared =
-            ((distance as f64 - tolerance as f64) * (distance as f64 - tolerance as f64)) as f32;
+        let outer_squared = ((x87_step(distance as f64) + tolerance as f64)
+            * (x87_step(distance as f64) + tolerance as f64))
+            .single();
+        let inner_squared = ((x87_step(distance as f64) - tolerance as f64)
+            * (x87_step(distance as f64) - tolerance as f64))
+            .single();
         // Clamp the `start` argument slot to 0..1.
         start = e.with_stack(4, |e, slot| {
             e.mem.set_f32(slot.addr(), start);
@@ -1679,7 +1681,7 @@ pub fn fn_006e9830(
                     continue;
                 }
             }
-            middle = ((low as f64 + high as f64) * half) as f32;
+            middle = ((x87_step(low as f64) + high as f64) * half).single();
         }
         if !found {
             if forward {
@@ -1716,8 +1718,10 @@ pub fn fn_006e9af0(e: &mut Engine, this: Ptr<CurveSegment>, from: f32, to: f32, 
         segment_point(e, this, previous, from);
         let mut index = 0u32;
         while index < steps {
-            let parameter = ((to as f64 - from as f64) * (index as u64 + 1) as f64 / steps as f64
-                + from as f64) as f32;
+            let parameter = ((x87_step(to as f64) - from as f64) * (index as u64 + 1) as f64
+                / steps as f64
+                + from as f64)
+                .single();
             let parameter = e.with_stack(4, |e, slot| {
                 e.mem.set_f32(slot.addr(), parameter);
                 e.call(CLAMP, &args![slot, 0.0f32, 1.0f32]);
@@ -1728,7 +1732,7 @@ pub fn fn_006e9af0(e: &mut Engine, this: Ptr<CurveSegment>, from: f32, to: f32, 
                 .call(POINT_SUBTRACT, &args![current, difference, previous])
                 .u32();
             let piece = e.call(POINT_LENGTH, &args![delta]).f64();
-            length = (piece + length as f64) as f32;
+            length = (x87_step(piece) + length as f64).single();
             copy_words(e, current, previous, 3);
             index += 1;
         }

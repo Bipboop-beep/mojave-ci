@@ -727,7 +727,7 @@ pub fn fn_0068ad20(
     ni_pointer_assign(e, t + Decal::spQueryTexture.off, Ptr::NULL);
     let angle = e.mem.f32(info_address + info::ANGLE_DEGREES);
     let degrees_to_radians: f64 = e.global(DEGREES_TO_RADIANS);
-    let radians = (angle as f64 * degrees_to_radians) as f32;
+    let radians = (x87_step(angle as f64) * degrees_to_radians).single();
     let limit = e.call(0x004e_4470, &args![radians]).f64() as f32;
     e.set_global(CLIP_ANGLE_LIMIT, limit);
     let floor: f64 = e.global(CLIP_ANGLE_FLOOR);
@@ -1858,7 +1858,7 @@ pub fn bstempeffectsimpledecal_clip_mesh(e: &mut Engine, this: Ptr<Decal>, geome
             .f64();
             let length = e.call(POINT3_LENGTH, &args![cross]).f64();
             let limit = e.global::<f32>(CLIP_ANGLE_LIMIT);
-            if length * (limit as f64) < facing {
+            if (x87_step(length) * limit as f64).value() < facing {
                 e.mem.set_u32(polygon_indices, a);
                 e.mem.set_u32(polygon_indices + 4, b);
                 e.mem.set_u32(polygon_indices + 8, c);
@@ -2185,7 +2185,7 @@ fn add_crossing_point(
     .into_ret()
     .f64();
     let constant = e.call(PLANE_CONSTANT, &args![plane]).f64();
-    let numerator = -constant + along_inside;
+    let numerator = (-x87_step(constant) + along_inside).value();
     let along_difference = typed_call!(
         leaf::FAMILY,
         0x004b_6190,
@@ -2193,7 +2193,7 @@ fn add_crossing_point(
     )
     .into_ret()
     .f64();
-    let mut t = (numerator / along_difference) as f32;
+    let mut t = (x87_step(numerator) / along_difference).single();
     if tolerant {
         let tolerance: f64 = e.global(CLIP_PARAMETER_TOLERANCE);
         let one: f64 = e.global(ONE);

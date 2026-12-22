@@ -12,6 +12,7 @@
 //! where the exe stores a float ([`crate::native::to_float`]).
 
 use engine_core::ptr::{Inline, Ptr};
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, layout, typed_call, Engine};
 
@@ -104,7 +105,9 @@ const KEY_SIZE: u32 = 12;
 /// rounded to a float.
 fn empty_key_bits(e: &mut Engine) -> [u32; 3] {
     let marker = x87_quiet_bits(e.mem.u32(MINUS_ONE));
-    let zero = crate::native::to_float(0.0f64 / e.global::<f64>(ZERO_DIVISOR)).to_bits();
+    let zero = (x87_step(0.0f64) / e.global::<f64>(ZERO_DIVISOR))
+        .single()
+        .to_bits();
     [marker, zero, zero]
 }
 
@@ -352,13 +355,13 @@ pub fn fn_00c9a8c0(
     let lower_key = keys.wrapping_add(current.wrapping_mul(KEY_SIZE));
     let first_lower = load_float(e, lower_key + 4);
     let second_lower = load_float(e, lower_key + 8);
-    let difference = f64::from(upper) - f64::from(lower);
+    let difference = (x87_step(f64::from(upper)) - f64::from(lower)).value();
     if difference == 0.0 {
         e.mem.set_f32(first_gain.addr(), first_lower);
         e.mem.set_f32(second_gain.addr(), second_lower);
         return true;
     }
-    let fraction = crate::native::to_float((f64::from(time) - f64::from(lower)) / difference);
+    let fraction = ((x87_step(f64::from(time)) - f64::from(lower)) / difference).single();
     let upper_key = e
         .mem
         .u32(me + 0x3c)

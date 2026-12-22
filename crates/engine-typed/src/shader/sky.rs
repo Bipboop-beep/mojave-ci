@@ -13,6 +13,7 @@
 use crate::image;
 use crate::native::{float_precision, round_to_24_bits, to_float};
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The byte `012005a1`: when set, the HDR effect hands back the texture at `012005a4`.
@@ -96,7 +97,7 @@ pub fn set_clamp_mode(e: &mut Engine, this: Ptr, mode: u32) {
 /// The product of a float and a double, rounded as the exe's x87 rounds it on the running
 /// thread, as the float's bits.
 fn scaled(scale: u32, factor: f64) -> u32 {
-    let product = f64::from(f32::from_bits(scale)) * factor;
+    let product = (x87_step(f64::from(f32::from_bits(scale))) * factor).value();
     let product = if float_precision() {
         round_to_24_bits(product)
     } else {

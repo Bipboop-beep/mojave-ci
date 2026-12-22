@@ -42,6 +42,7 @@
 use super::tesobjectcell::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------------
 // Callees outside this file, named by what their bodies do.
@@ -1317,8 +1318,9 @@ pub fn fn_00547ad0(
             }
             // The mask has 64 pixels per cell: the world position over `64.0`.
             let divisor = e.global::<f64>(MASK_PIXEL_DIVISOR);
-            let center_x_f = (e.mem.f32(coordinates.addr()) as f64 / divisor) as f32;
-            let center_y_f = (e.mem.f32(coordinates.addr() + 4) as f64 / divisor) as f32;
+            let center_x_f = (x87_step(e.mem.f32(coordinates.addr()) as f64) / divisor).single();
+            let center_y_f =
+                (x87_step(e.mem.f32(coordinates.addr() + 4) as f64) / divisor).single();
             let radius = radius >> 6;
             if e.mem.u32(texture_slot.addr()) == 0 {
                 return;
@@ -1361,9 +1363,9 @@ fn paint_canopy_mask(
     while below(row, cell_y.wrapping_add(radius)) {
         let mut column = cell_x.wrapping_sub(radius);
         while below(column, cell_x.wrapping_add(radius)) {
-            let dx = center_x as f64 - column as i32 as f64;
-            let dy = center_y as f64 - row as i32 as f64;
-            let squared = (dx * dx + dy * dy) as f32;
+            let dx = (x87_step(center_x as f64) - column as i32 as f64).value();
+            let dy = (x87_step(center_y as f64) - row as i32 as f64).value();
+            let squared = (x87_step(dx) * dx + x87_step(dy) * dy).single();
             let distance = e.call(SQUARE_ROOT, &args![squared]).f32();
             if distance as f64 <= radius_float {
                 let r = row as i32;
@@ -1374,8 +1376,9 @@ fn paint_canopy_mask(
                 let random = e.call(RANDOM_FLOAT, &args![low, high]).f32();
                 let base = e.global::<f64>(SHADE_BASE);
                 let falloff = e.global::<f64>(SHADE_FALLOFF);
-                let shade = ((base - random as f64) - (distance as f64 / radius_float) * falloff)
-                    as i32 as u8;
+                let shade = (((x87_step(base) - random as f64)
+                    - (x87_step(distance as f64) / radius_float) * falloff)
+                    .value()) as i32 as u8;
                 if (0..0x40).contains(&r) && (0..0x40).contains(&c) {
                     let at = bits.wrapping_add(index as u32);
                     if e.mem.u8(at) != 0 {
@@ -6239,9 +6242,9 @@ pub fn fn_0054fb70(e: &mut Engine, this: Ptr<TESObjectCELL>, position: Ptr) -> f
     let cell_y = e.call(CELL_GET_DATA_Y, &args![this]).i32();
     let cell_size: f64 = e.global(0x0101_7a10);
     let left = cell_x.wrapping_shl(12) as f32;
-    let right = (left as f64 + cell_size) as f32;
+    let right = (x87_step(left as f64) + cell_size).single();
     let bottom = cell_y.wrapping_shl(12) as f32;
-    let top = (bottom as f64 + cell_size) as f32;
+    let top = (x87_step(bottom as f64) + cell_size).single();
     let x = e.mem.f32(position.addr());
     let y = e.mem.f32(position.addr() + 4);
     // The compiler's float compares: `a > b` is false for NaN, so an

@@ -1,3 +1,4 @@
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 use super::components::{
@@ -49,7 +50,7 @@ pub(super) fn component_form_type_of(e: &mut Engine, form: u32) -> u32 {
 pub(super) fn component_health_percentage(e: &mut Engine, health: f32, max: u32) -> u8 {
     const HUNDRED: u32 = 0x0101_7a40;
     let hundred = e.mem.f64(HUNDRED);
-    let ratio = crate::native::to_float((f64::from(health) * hundred) / f64::from(max));
+    let ratio = ((x87_step(f64::from(health)) * hundred) / f64::from(max)).single();
     let rounded = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0047_6b20, crate::forms::impact_records::round_health_up(e, crate::word_as(ratio)); inline)).f32();
     engine_core::x87::fistp_chop(f64::from(rounded)).to_le_bytes()[0]
 }

@@ -17,6 +17,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---- Layout --------------------------------------------------------------------------
 
@@ -512,7 +513,8 @@ pub fn fn_00526190(e: &mut Engine, this: Ptr<BGSEncounterZone>) -> u16 {
         let scale = e.mem.f32(scale_address);
         // x87: the product and sum are computed in extended precision (here
         // `f64`) and truncated to an integer; the low 16 bits are returned.
-        level = (scale as f64 * difference as f64 + minimum as f64) as i32 as u16;
+        level =
+            ((x87_step(scale as f64) * difference as f64 + minimum as f64).value()) as i32 as u16;
     }
     level
 }

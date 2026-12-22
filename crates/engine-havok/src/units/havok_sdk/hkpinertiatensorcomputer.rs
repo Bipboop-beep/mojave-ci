@@ -429,8 +429,8 @@ pub fn internal_inertia_tensor_computer_comp_face_integrals(
     let n_b = component(e, index_b);
     let n_a = component(e, index_a);
     let k = rounded(1.0 / n_c);
-    let k2 = rounded(k * k);
-    let k3 = rounded(k2 * k);
+    let k2 = rounded((x87_step(k) * k).value());
+    let k3 = rounded((x87_step(k2) * k).value());
     let [p1, pa, pb, paa, pab, pbb, paaa, paab, pabb, pbbb] =
         [0xc, 0x10, 0x14, 0x18, 0x1c, 0x20, 0x24, 0x28, 0x2c, 0x30].map(|o| load(e, t + o));
     let c2 = e.mem.f64(TWO_D);
@@ -456,7 +456,7 @@ pub fn internal_inertia_tensor_computer_comp_face_integrals(
     cubic += b_cu * pbbb;
     cubic += (((((n_a * c2) * n_b) * pab) + a_sq * paa) + b_sq * pbb) * (w * c3);
     cubic += (p1w + linear * c3) * (w * w);
-    let k4 = rounded(k3 * k);
+    let k4 = rounded((x87_step(k3) * k).value());
     store(e, t + 0x54, cubic * -k4);
     store(e, t + 0x58, k * paab);
     store(
@@ -1218,7 +1218,7 @@ fn geometry_volume_mass_properties(
         let tenth = e.mem.f64(TENTH_D);
         for index in 0..3u32 {
             let diagonal = out + INERTIA + 0x14 * index;
-            let threshold = load(e, boxed + INERTIA + 0x14 * index) * tenth;
+            let threshold = (x87_step(load(e, boxed + INERTIA + 0x14 * index)) * tenth).value();
             if load(e, diagonal) < threshold {
                 store(e, diagonal, threshold);
                 e.mem

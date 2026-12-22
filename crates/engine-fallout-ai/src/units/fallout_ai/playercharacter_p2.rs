@@ -4853,8 +4853,10 @@ pub fn fn_00953d40(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     if e.mem.u8(player + 0x6cc) != 0 {
         let frame_time = focus_frame_time(e);
         let timer = e.mem.f32(player + 0x6d0);
-        e.mem
-            .set_f32(player + 0x6d0, (frame_time + f64::from(timer)) as f32);
+        e.mem.set_f32(
+            player + 0x6d0,
+            (x87_step(frame_time) + f64::from(timer)).single(),
+        );
     }
 }
 

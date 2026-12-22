@@ -7,6 +7,7 @@ use crate::units::havok_sdk::hkpsphereshape::{
     inverse_length, load_vec, profile_record, shufps, store_bits, store_vec, sum3, zip_with, Vec4,
     PROFILE_END,
 };
+use engine_core::x87::x87_step;
 
 /// The memory router (`0x00c8_5750`): its field `+0x10` is the allocator the block is freed through.
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
@@ -166,7 +167,7 @@ pub fn hk_sampled_height_field_shape_get_aabb_impl(
         } else {
             (highest_scaled, highest_scaled)
         };
-        let middle = ((f64::from(high) + f64::from(low)) * e.mem.f64(HALF_F64)) as f32;
+        let middle = ((x87_step(f64::from(high)) + f64::from(low)) * e.mem.f64(HALF_F64)).single();
         e.mem.set_f32(this + 0x18, middle);
         e.mem
             .set_f32(this + 0x54, (f64::from(high) - f64::from(low)) as f32);

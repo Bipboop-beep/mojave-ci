@@ -15,6 +15,7 @@ use crate::native::Real;
 use engine_core::ptr::Ptr;
 use engine_core::sync_direct;
 use engine_core::x87::x87_quiet;
+use engine_core::x87::x87_step;
 use engine_core::{args, Engine};
 
 /// The profiling stream's TLS index (`0126835c`).
@@ -350,7 +351,7 @@ fn query_tolerance(e: &Engine, world: u32, query: u32) -> f32 {
         let wanted = R::load(wanted.to_bits());
         let margin = R::load(margin.to_bits());
         let half = R::narrow(half);
-        (wanted - margin * half).store()
+        ((x87_step(wanted) - x87_step(margin) * half).value()).store()
     });
     f32::from_bits(bits)
 }

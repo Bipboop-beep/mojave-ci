@@ -1515,7 +1515,7 @@ pub fn fn_00c6da50(e: &mut Engine, this: Ptr, with_states: u8) -> Ptr {
         e.mem.set_u32(me + word, 0);
     }
     let thirty_one: f64 = e.global(THIRTY_ONE);
-    let wall = (e.global::<f32>(INVERSE_SCALE) as f64 * thirty_one) as f32;
+    let wall = (x87_step(e.global::<f32>(INVERSE_SCALE) as f64) * thirty_one).single();
     e.mem.set_f32(me + 0xa8, wall);
     e.mem.set_u32(me + 0xb0, 1);
     e.mem.set_u32(me + 0xb4, 0);
@@ -3299,7 +3299,7 @@ pub fn bhk_character_controller_set_size(e: &mut Engine, this: Ptr<Ctl>, size: f
         return;
     }
     let half: f64 = e.global(HALF);
-    let limit = e.get(this, Ctl::fHeight) as f64 * half;
+    let limit = (x87_step(e.get(this, Ctl::fHeight) as f64) * half).value();
     let wanted = if size as f64 > limit {
         limit as f32
     } else {
@@ -3375,7 +3375,7 @@ fn step_capsule_radius(e: &mut Engine, this: Ptr<Ctl>, capsule: u32, rate: f32) 
         x87_quiet(e.global::<f32>(DEFAULT_RADIUS))
     };
     let five: f64 = e.global(FIVE);
-    let step = (rate as f64 * five) as f32;
+    let step = (x87_step(rate as f64) * five).single();
     let destination = e.get(this, Ctl::fDestRadius);
     let (delta, target) = if destination < current {
         let next = (current as f64 - step as f64) as f32;

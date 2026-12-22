@@ -2774,13 +2774,13 @@ pub fn tes_world_space_get_grass_for_location(
             return;
         }
         let two = e.global::<f64>(DOUBLE_TWO);
-        let centre_x = ((x1 as f64 + x2 as f64) / two) as f32;
-        let centre_y = ((y1 as f64 + y2 as f64) / two) as f32;
+        let centre_x = ((x87_step(x1 as f64) + x2 as f64) / two).single();
+        let centre_y = ((x87_step(y1 as f64) + y2 as f64) / two).single();
         e.mem.set_f32(centre, centre_x);
         e.mem.set_f32(centre + 4, centre_y);
         e.mem.set_f32(centre + 8, 0.0);
-        let step_x = ((x2 as f64 - x1 as f64) / two) as f32;
-        let step_y = ((y2 as f64 - y1 as f64) / two) as f32;
+        let step_x = ((x87_step(x2 as f64) - x1 as f64) / two).single();
+        let step_y = ((x87_step(y2 as f64) - y1 as f64) / two).single();
         let cell = e
             .call(
                 DATA_HANDLER_CELL_FROM_COORD,
@@ -2792,10 +2792,14 @@ pub fn tes_world_space_get_grass_for_location(
         }
         for i in 0..9u32 {
             let at = points + i * 12;
-            e.mem
-                .set_f32(at, ((i % 3) as f64 * step_x as f64 + x1 as f64) as f32);
-            e.mem
-                .set_f32(at + 4, ((i / 3) as f64 * step_y as f64 + y1 as f64) as f32);
+            e.mem.set_f32(
+                at,
+                (x87_step((i % 3) as f64) * step_x as f64 + x1 as f64).single(),
+            );
+            e.mem.set_f32(
+                at + 4,
+                (x87_step((i / 3) as f64) * step_y as f64 + y1 as f64).single(),
+            );
             e.mem.set_f32(at + 8, 0.0);
         }
         let manager = e.call(DATA_HANDLER_REGION_MANAGER, &args![handler]).u32();
@@ -2835,7 +2839,8 @@ pub fn tes_world_space_get_grass_for_location(
                     e.mem.set_u32(entry, item);
                     let weight = e.vcall(form, 0x180, &args![]).u8();
                     let hundred = e.global::<f64>(DOUBLE_HUNDRED);
-                    e.mem.set_f32(entry + 4, (weight as f64 / hundred) as f32);
+                    e.mem
+                        .set_f32(entry + 4, (x87_step(weight as f64) / hundred).single());
                     list_add(e, list, entry);
                 }
                 node = list_next(e, node);

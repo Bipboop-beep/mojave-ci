@@ -1401,9 +1401,9 @@ pub fn fn_00706e90(e: &mut Engine) -> f32 {
     let dividend = f64::from(e.vcall(first, 0x90, &args![0u32]).u32());
     // The exe's two 24-bit steps: the `FDIV` rounded to a float, then the `FMUL` by the float
     // (exact in an `f64`) rounded once.
-    let ratio = super::narrow(dividend / divisor);
+    let ratio = super::narrow((x87_step(dividend) / divisor).value());
     let base = typed_call!(super::FAMILY, 0x0070_6e80, fn_00706e80(e));
-    super::narrow(f64::from(base) * f64::from(ratio))
+    super::narrow((x87_step(f64::from(base)) * f64::from(ratio)).value())
 }
 
 // Typed from 00706f20
@@ -2455,7 +2455,7 @@ pub fn fn_00707b60(e: &mut Engine) -> f32 {
         let divisor = e.mem.i32(RENDERER_HEIGHT_WORD);
         e.set_global(
             SCREEN_RATIO_CACHE,
-            super::narrow(height as f64 / divisor as f64),
+            super::narrow((x87_step(height as f64) / divisor as f64).value()),
         );
     }
     e.global::<f32>(SCREEN_RATIO_CACHE)
@@ -2553,9 +2553,9 @@ pub fn initialize_tabline(
         // The exe's `FISUB` and `FIDIV` (the count plus one as a signed word), each a 24-bit
         // step, then `_ftol2`.
         let line_size = tile_float(e, tile, TRAIT_0FB1);
-        let difference = super::narrow(f64::from(line_size) - f64::from(total));
+        let difference = super::narrow((x87_step(f64::from(line_size)) - f64::from(total)).value());
         let divisor = count.wrapping_add(1) as i32;
-        let share = super::narrow(f64::from(difference) / f64::from(divisor));
+        let share = super::narrow((x87_step(f64::from(difference)) / f64::from(divisor)).value());
         let left_line_length = double_to_int(e, f64::from(share));
         let trait_id = u32::from_ne_bytes(
             engine_core::typed_call!(

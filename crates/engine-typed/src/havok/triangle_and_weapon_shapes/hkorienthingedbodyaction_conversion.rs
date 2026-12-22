@@ -3,6 +3,7 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 const APPLY_SLOT: u32 = 0x54;
 
 const HALF: u32 = 0x0101_6248;
@@ -125,7 +126,7 @@ pub fn hk_orient_hinged_body_action_apply_action(e: &mut Engine, this: u32, info
     let damping_scale = crate::native::to_float(f64::from(damping_step) * f64::from(dt));
     let damping: Vec4 = velocity.map(|lane| damping_scale * lane);
     let stored_angle = f64::from(e.mem.f32(this + 0x58));
-    let impulse_scale = crate::native::to_float((spin_gain * stored_angle) * f64::from(dt));
+    let impulse_scale = ((x87_step(spin_gain) * stored_angle) * f64::from(dt)).single();
     let impulse: Vec4 =
         std::array::from_fn(|lane| impulse_scale * turned_second[lane] - damping[lane]);
     typed_call!(

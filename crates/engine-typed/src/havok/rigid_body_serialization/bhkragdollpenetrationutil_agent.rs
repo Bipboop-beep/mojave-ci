@@ -6,6 +6,7 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 const SKELETON_VTABLE: u32 = 0x010c_4dec;
 
 fn add_extra_bones(e: &mut Engine, skeleton: u32, body_count: u32, extras: u32, map_data: u32) {
@@ -37,7 +38,7 @@ fn add_extra_bones(e: &mut Engine, skeleton: u32, body_count: u32, extras: u32, 
             }
             if kind == 4 || kind == 6 || kind == 1 {
                 let radius = x87_quiet(e.mem.f32(shape + 0x10));
-                position[0] = crate::native::to_float(f64::from(radius) * two);
+                position[0] = (x87_step(f64::from(radius)) * two).single();
             }
             let name = e.mem.u32(body + 0x74);
             e.with_stack(0x30, |e, buffer| {

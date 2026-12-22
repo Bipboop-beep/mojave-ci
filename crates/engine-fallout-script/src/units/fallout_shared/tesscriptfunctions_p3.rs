@@ -1926,7 +1926,7 @@ pub fn script_dump_texture_palette(e: &mut Engine, a: ScriptArgs) -> bool {
         }
         texture = e.call(NEXT_TEXTURE, &args![texture]).u32();
     }
-    let megabytes = total_size as f64 / e.global::<f64>(MEGABYTE);
+    let megabytes = (x87_step(total_size as f64) / e.global::<f64>(MEGABYTE)).value();
     e.call(
         LOG_STUB,
         &args![MSG_TOTAL_TEXTURES, texture_count, megabytes],

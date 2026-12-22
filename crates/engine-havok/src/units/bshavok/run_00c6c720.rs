@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The `float` the slots of the table are initialised with (`FLT_MIN`, `1.1754944e-38`);
 /// a slot that still holds it has not been written yet.
@@ -29,7 +30,7 @@ pub fn fn_00c6c720(e: &mut Engine, this: Ptr, index: u32, value: f32) {
     // FADD into a stack float (rounded to single), then FMUL by the double 0.5.
     let sum = (old as f64 + value as f64) as f32;
     let half: f64 = e.global(HALF);
-    e.mem.set_f32(slot, (sum as f64 * half) as f32);
+    e.mem.set_f32(slot, (x87_step(sum as f64) * half).single());
 }
 
 // Translated from 00c6c760 (decompiled, FalloutNV.exe 1.4.0.525)

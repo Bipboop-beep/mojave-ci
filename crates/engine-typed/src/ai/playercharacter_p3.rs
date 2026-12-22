@@ -623,13 +623,14 @@ fn add_gun_wobble(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
                 (AIM_GLOBAL_Y, frame + WOBBLE_OFFSET_Y),
             ] {
                 let current = e.global::<f32>(global);
-                let difference = f64::from(current) - f64::from(e.mem.f32(offset));
+                let difference =
+                    (x87_step(f64::from(current)) - f64::from(e.mem.f32(offset))).value();
                 let frame_time = typed_call!(
                     crate::scripts::FAMILY,
                     0x0084_d030,
                     crate::scripts::run::float_at_c(e, crate::word_as(FRAME_TIME_OBJECT))
                 );
-                let weighted = frame_time * difference;
+                let weighted = (x87_step(frame_time) * difference).value();
                 let rate = typed_call!(
                     crate::game_update::FAMILY,
                     0x0040_3e20,
@@ -641,7 +642,7 @@ fn add_gun_wobble(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
                 let rate = e.mem.f32(rate);
                 e.set_global(
                     global,
-                    to_float(f64::from(current) - f64::from(rate) * weighted),
+                    (x87_step(f64::from(current)) - x87_step(f64::from(rate)) * weighted).single(),
                 );
             }
             let x = e.global::<f32>(AIM_GLOBAL_X);
@@ -719,7 +720,7 @@ fn add_gun_wobble(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
                 0x0084_d030,
                 crate::scripts::run::float_at_c(e, crate::word_as(FRAME_TIME_OBJECT))
             );
-            let step = to_float(frame_time * f64::from(e.mem.f32(rate)));
+            let step = (x87_step(frame_time) * f64::from(e.mem.f32(rate))).single();
             if delta != 0.0 {
                 let magnitude = f64::from(typed_call!(
                     crate::pathing::FAMILY,
@@ -2264,14 +2265,14 @@ fn approach_image_space(
     limit: f32,
 ) -> f32 {
     let rate = setting_float(e, rate_setting);
-    let per_second = 1.0 / f64::from(rate);
+    let per_second = (x87_step(1.0) / f64::from(rate)).value();
     let frame = engine_core::abi::RetVal::into_ret(typed_call!(
         crate::scripts::FAMILY,
         0x0084_d030,
         crate::scripts::run::float_at_c(e, crate::word_as(FRAME_TIME_OBJECT))
     ))
     .f32();
-    let step = to_float(f64::from(frame) * per_second);
+    let step = (x87_step(f64::from(frame)) * per_second).single();
     let moved = if current < target {
         to_float(f64::from(current) + f64::from(step))
     } else {

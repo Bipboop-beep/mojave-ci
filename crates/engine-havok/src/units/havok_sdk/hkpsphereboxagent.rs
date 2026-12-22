@@ -12,6 +12,7 @@ use crate::units::havok_sdk::hkpsphereshape::{
     inverse_length, load_bits, load_vec, minps, profile_record, store_bits, store_vec, sum3,
     zip_with, Vec4, PROFILE_END, SIGN_MASK,
 };
+use engine_core::x87::x87_step;
 
 /// `hkVector4::setTransformedInversePos` (`00c7f690`, `this` = the result, `(transform,
 /// vector)`).
@@ -84,7 +85,9 @@ fn sphere_box_test(e: &mut Engine, a: u32, b: u32, input: u32) -> Option<BoxHit>
         let length = sum * inverse;
         let radius_b = x87_quiet(e.mem.f32(shape_b + 0x10));
         let radius_a = e.mem.f32(shape_a + 0x10);
-        let distance = (f64::from(length) - (f64::from(radius_b) + f64::from(radius_a))) as f32;
+        let distance = (x87_step(f64::from(length))
+            - (x87_step(f64::from(radius_b)) + f64::from(radius_a)))
+        .single();
         let max_distance = x87_quiet(e.mem.f32(input + 8));
         if max_distance < distance {
             return None;
@@ -122,7 +125,8 @@ fn sphere_box_test(e: &mut Engine, a: u32, b: u32, input: u32) -> Option<BoxHit>
         let axis = load_vec(e, transform_b + 0x10 * index as u32);
         let flip = centre[index] < 0.0;
         let normal = std::array::from_fn(|lane| if flip { -axis[lane] } else { axis[lane] });
-        let distance = ((f64::from(value) - f64::from(radius_b)) - f64::from(radius_a)) as f32;
+        let distance =
+            ((x87_step(f64::from(value)) - f64::from(radius_b)) - f64::from(radius_a)).single();
         BoxHit { normal, distance }
     };
     Some(hit)
@@ -216,7 +220,7 @@ pub fn hkp_sphere_box_agent_static_get_penetrations(
     let squares = zip_with(world, world, |x, y| x * y);
     let squared_distance = sum3(squares);
     let radius = f64::from(x87_quiet(radius_sum));
-    if f64::from(squared_distance) < radius * radius {
+    if f64::from(squared_distance) < (x87_step(radius) * radius).value() {
         e.vcall(collector, 4, &args![a, b]);
     }
     profile_record(e, PROFILE_END);

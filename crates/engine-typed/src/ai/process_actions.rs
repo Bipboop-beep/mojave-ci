@@ -796,7 +796,7 @@ pub fn highprocess_update_time_stamp_value(e: &mut Engine, this: Ptr, source: Pt
 pub fn highprocess_test_clock(e: &mut Engine, this: Ptr) -> bool {
     const F_DELAY: u32 = 4;
     let now = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_5dd0, crate::cell_refs::fields::extradataobjects_read_hit_clock(e); registers ).f64();
-    let elapsed = now - f64::from(e.mem.f32(this.addr()));
+    let elapsed = (x87_step(now) - f64::from(e.mem.f32(this.addr()))).value();
     f64::from(e.mem.f32(this.byte_add(F_DELAY).addr())) < elapsed
 }
 
@@ -806,7 +806,7 @@ pub fn middle_high_process_add_gun_drift(e: &mut Engine, this: Ptr, amount: f32)
     const FIELD_1D0: u32 = 0x1d0;
     let factor = e.mem.f64(DEGREES_TO_RADIANS);
     let current = f64::from(e.mem.f32(this.addr() + FIELD_1D0));
-    let result = current - (f64::from(amount) * factor);
+    let result = (x87_step(current) - (x87_step(f64::from(amount)) * factor)).value();
     e.mem
         .set_f32(this.addr() + FIELD_1D0, crate::native::to_float(result));
 }
@@ -1002,7 +1002,7 @@ pub fn high_process_process_surface(e: &mut Engine, this: Ptr, actor: Ptr) {
             e.mem.set_u32(position.addr() + word * STEP, value);
         }
         let water = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(actor)))).f64();
-        let height = crate::native::to_float(water + f64::from(rise));
+        let height = (x87_step(water) + f64::from(rise)).single();
         e.mem.set_f32(position.addr() + FIELD_8, height);
         e.with_stack(FRAME_BYTES_2, |e, request| {
             engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_2420, crate::pathing::requests::request_construct(e, crate::word_as(request)));
@@ -1041,7 +1041,7 @@ pub fn high_process_reduce_detection_timer(e: &mut Engine, this: Ptr) {
     let timer = e.mem.f32(this.addr() + FIELD_2F8);
     e.mem.set_f32(
         this.addr() + FIELD_2F8,
-        crate::native::to_float(f64::from(timer) - frame),
+        (x87_step(f64::from(timer)) - frame).single(),
     );
 }
 
@@ -1057,7 +1057,7 @@ pub fn high_process_mod_detection_modifier_timer(e: &mut Engine, this: Ptr) {
     let timer = e.mem.f32(this.byte_add(F_DETECTION_MODIFIER_TIMER).addr());
     e.mem.set_f32(
         this.byte_add(F_DETECTION_MODIFIER_TIMER).addr(),
-        crate::native::to_float(f64::from(timer) - frame),
+        (x87_step(f64::from(timer)) - frame).single(),
     );
 }
 
@@ -1291,7 +1291,7 @@ pub fn high_process_get_current_head_track_type_string(e: &mut Engine, this: Ptr
 // Typed from 00903160
 pub fn highprocess_set_offset_2(e: &mut Engine, this: Ptr, value: f32) {
     const FIELD_10: u32 = 0x10;
-    let sum = (f64::from(e.mem.f32(this.addr() + FIELD_10))) + f64::from(value);
+    let sum = (x87_step(f64::from(e.mem.f32(this.addr() + FIELD_10))) + f64::from(value)).value();
     e.mem
         .set_f32(this.addr() + FIELD_10, crate::native::to_float(sum));
 }
@@ -1437,7 +1437,8 @@ pub fn middle_high_process_process_combat_one_hour(
         0x0040_3e20,
         crate::game_update::readers::setting_float(e, crate::word_as(COMBAT_ROUNDS_SETTING))
     );
-    let scaled = f64::from(e.mem.f32(setting)) * e.mem.f64(COMBAT_ONE_HOUR_FACTOR);
+    let scaled =
+        (x87_step(f64::from(e.mem.f32(setting))) * e.mem.f64(COMBAT_ONE_HOUR_FACTOR)).value();
     let mut rounds = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,
@@ -1750,11 +1751,11 @@ pub fn player_character_get_permanent_actor_float_value(
         });
         let sum = modifier + skill;
         let base = e.vcall(this.addr(), SLOT_2, &args![actor_value]).f64();
-        crate::native::to_float(base + sum)
+        (x87_step(base) + sum).single()
     } else {
         let first = e.vcall(this.addr(), SLOT_3, &args![actor_value]).f64();
         let base = e.vcall(this.addr(), SLOT_2, &args![actor_value]).f64();
-        crate::native::to_float(base + first)
+        (x87_step(base) + first).single()
     };
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -2071,9 +2072,9 @@ pub fn timed_curve_value(e: &mut Engine, this: Ptr) -> f32 {
     );
     let duration = e.mem.f32(this.byte_add(DURATION).addr());
     let scale = e.mem.f64(GLOBAL);
-    let position = crate::native::to_float(
-        ((f64::from(duration) - f64::from(left)) / f64::from(duration)) * scale,
-    );
+    let position = (((x87_step(f64::from(duration)) - f64::from(left)) / f64::from(duration))
+        * scale)
+        .single();
     let rounded = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_6cc0, crate::crt::game_wrappers::floor_float_copy(e, crate::word_as(position)); registers position).f64();
     let index = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -2128,7 +2129,7 @@ pub fn playercharacter_get_f32(e: &mut Engine, this: Ptr) -> f32 {
     let high = f64::from(e.mem.f32(this.addr().wrapping_add(ARGUMENT)));
     let low = f64::from(e.mem.f32(this.addr().wrapping_add(ARGUMENT_2)));
     let span = f64::from(e.mem.f32(this.addr().wrapping_add(ARGUMENT_3)));
-    crate::native::to_float((high - low) / span)
+    ((x87_step(high) - low) / span).single()
 }
 
 // Typed from 0094c3a0
@@ -2530,7 +2531,7 @@ pub fn playercharacter_update_function(e: &mut Engine, this: Ptr, enable: u8) ->
         let height = f64::from(e.mem.f32(camera + FIELD_8));
         e.mem.set_f32(
             camera + FIELD_8,
-            crate::native::to_float((scale * eye_height) + height),
+            ((x87_step(scale) * eye_height) + height).single(),
         );
         let extra = engine_core::typed_call!(
             crate::extra_data::FAMILY,

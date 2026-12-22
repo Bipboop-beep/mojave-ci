@@ -13,6 +13,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::{BSSimpleArray, BSSimpleList, BSStringT, NiTListItem, NiTPointerList};
+use engine_core::x87::x87_step;
 
 /// `MemoryManager` singleton (`011f6238`), `this` of the allocator calls.
 pub(crate) const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -1332,9 +1333,9 @@ impl Hypertext {
                 let blue = self.color_component(e, 4);
                 let scale: f64 = e.global(COLOR_SCALE);
                 let color = [
-                    (red as f64 / scale) as f32,
-                    (green as f64 / scale) as f32,
-                    (blue as f64 / scale) as f32,
+                    (x87_step(red as f64) / scale).single(),
+                    (x87_step(green as f64) / scale).single(),
+                    (x87_step(blue as f64) / scale).single(),
                     1.0,
                 ];
                 for (k, v) in color.iter().enumerate() {
@@ -1635,7 +1636,8 @@ pub fn font_get_line_offsets(
         2 => {
             let width = measure(e);
             let two: f64 = e.global(TWO_DOUBLE);
-            e.mem.set_f32(offset.addr(), (-(width as f64) / two) as f32);
+            e.mem
+                .set_f32(offset.addr(), (-x87_step(width as f64) / two).single());
         }
         4 => {
             let width = measure(e);
@@ -1768,7 +1770,8 @@ pub fn font_make_string(
                 e.call(0x00a1_2370, &args![this, s, offset, unused, flags, i + 1]);
                 e.mem.set_f32(cursor, x87_quiet(e.mem.f32(offset)));
                 let data = e.get(this, Font::pFontData);
-                let line_y = e.mem.f32(line_y_at) as f64 - e.mem.f32(data) as f64;
+                let line_y =
+                    (x87_step(e.mem.f32(line_y_at) as f64) - e.mem.f32(data) as f64).value();
                 e.mem.set_f32(line_y_at, line_y as f32);
             }
             let s = e.get(text, BSStringT::pString);
@@ -2406,7 +2409,11 @@ pub fn fn_00a14170(e: &mut Engine, this: Ptr<Font>, out: Ptr, name: u32) {
     let adjust = |e: &mut Engine, at: u32, by: u32, add: bool| {
         let value = e.mem.f32(at) as f64;
         let by: f64 = e.global(by);
-        let r = if add { value + by } else { value - by };
+        let r = if add {
+            (x87_step(value) + by).value()
+        } else {
+            (x87_step(value) - by).value()
+        };
         e.mem.set_f32(at, r as f32);
     };
     match e.get(this, Font::iFontNum) {
@@ -2443,7 +2450,7 @@ pub fn font_add_char(
     _unused_5: u32,
 ) {
     let pos = pos.addr();
-    let x = e.mem.f32(pos) as f64 + e.mem.f32(letter + 0x2c) as f64;
+    let x = (x87_step(e.mem.f32(pos) as f64) + e.mem.f32(letter + 0x2c) as f64).value();
     e.mem.set_f32(pos, x as f32);
     let base = index.wrapping_mul(4);
     let data = e.mem.u32(shape + 0xb8);
@@ -3509,7 +3516,7 @@ pub fn font_manager_char_data_char_data(
     let font_data = e.mem.u32(manager_font(e, index) + 0x38);
     let l = letter(font_data, e.get(this, CharData::cChar));
     let width = e.mem.f32(l + 0x24) as f64;
-    let advance = if x87_is_zero(width + width) {
+    let advance = if x87_is_zero((x87_step(width) + width).value()) {
         0.0
     } else {
         x87_add(e.mem.f32(l + 0x2c) as f64, e.mem.f32(l + 0x30) as f64)
@@ -3967,7 +3974,7 @@ pub fn font_manager_calculate_string_dimensions(
                 let tab = e.global::<f32>(TAB_WIDTH_FLOAT) as f64;
                 let rem = e.call(FMOD, &args![x as f64, tab]).f64() as f32;
                 let tab_double: f64 = e.global(TAB_WIDTH_DOUBLE);
-                advance = (tab_double - rem as f64) as f32;
+                advance = (x87_step(tab_double) - rem as f64).single();
             }
             b'\n' | b' ' => {
                 break_x = x87_quiet(x);

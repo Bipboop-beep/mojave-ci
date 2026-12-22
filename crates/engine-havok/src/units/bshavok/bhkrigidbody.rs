@@ -1361,7 +1361,9 @@ pub fn fn_00c8de20(
     let world = e.call(WORLD_OBJECT_GET_WORLD, &args![this]).u32();
     if world != 0 {
         let gravity = e.mem.f32(world + 0x10 + 8);
-        linear[2] = (linear[2] as f64 - (gravity as f64 * blend as f64) / rate as f64) as f32;
+        linear[2] = (x87_step(linear[2] as f64)
+            - (x87_step(gravity as f64) * blend as f64) / rate as f64)
+            .single();
     }
     let body = hk_body(e, this);
     let old_linear = load_vector(

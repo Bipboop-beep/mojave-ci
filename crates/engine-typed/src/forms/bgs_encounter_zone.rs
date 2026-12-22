@@ -16,6 +16,7 @@ use super::{tesform, FAMILY};
 use crate::crt;
 use crate::draw_f;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine, Ptr};
 
 /// The zone's layout.
@@ -460,7 +461,8 @@ pub fn zone_level(e: &mut Engine, this: Ptr) -> u16 {
             .u32();
         let scale = e.mem.f32(scale_address);
         // The exe's x87 product and sum, truncated by `FISTP`.
-        let scaled = f64::from(scale) * f64::from(difference) + f64::from(minimum);
+        let scaled =
+            (x87_step(f64::from(scale)) * f64::from(difference) + f64::from(minimum)).value();
         level = chopped_half(scaled);
     }
     level

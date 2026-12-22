@@ -3,6 +3,7 @@ use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec
 use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::caching_shape_phantom::profile_record;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 const CACHE: u32 = 0x0c;
 
 const FRAME_SIZE: u32 = 0x1c0;
@@ -90,11 +91,11 @@ pub(in crate::havok) fn write_record(
 }
 
 pub(in crate::havok) fn rounded_difference(a: f32, b: f32) -> f32 {
-    crate::native::to_float(rounded(f64::from(a) - f64::from(b)))
+    crate::native::to_float(rounded((x87_step(f64::from(a)) - f64::from(b)).value()))
 }
 
 pub(in crate::havok) fn rounded_sum(a: f32, b: f32) -> f32 {
-    crate::native::to_float(rounded(f64::from(a) + f64::from(b)))
+    crate::native::to_float(rounded((x87_step(f64::from(a)) + f64::from(b)).value()))
 }
 
 const FRAME_RESULT: u32 = 0x130;

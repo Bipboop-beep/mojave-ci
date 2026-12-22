@@ -2157,8 +2157,8 @@ pub fn nav_mesh_obstacle_manager_get_cell_list_for_obstacle(
                     );
                     let highest = e.global::<f32>(POSITIVE_FLOAT_MAX);
                     let cell_size = e.global::<f64>(CELL_SIZE_DOUBLE);
-                    let high_y = (e.mem.f32(low + 4) as f64 + cell_size) as f32;
-                    let high_x = (e.mem.f32(low) as f64 + cell_size) as f32;
+                    let high_y = (x87_step(e.mem.f32(low + 4) as f64) + cell_size).single();
+                    let high_x = (x87_step(e.mem.f32(low) as f64) + cell_size).single();
                     typed_call!(
                         leaf::FAMILY,
                         0x0041_6870,
@@ -2225,7 +2225,8 @@ pub fn fn_006c2050(e: &mut Engine, obstacle: u32, found: u32) -> bool {
                         if bounds_known {
                             let top = e.mem.f32(high + 8);
                             let margin = e.global::<f64>(NAVMESH_TOP_MARGIN_DOUBLE);
-                            e.mem.set_f32(high + 8, (top as f64 + margin) as f32);
+                            e.mem
+                                .set_f32(high + 8, (x87_step(top as f64) + margin).single());
                             let data = pointer_get(e, obstacle);
                             let bounds_max = data + ObstacleData::aabbMax.off;
                             let data = pointer_get(e, obstacle);
@@ -2858,8 +2859,9 @@ pub fn fn_006c3640(e: &mut Engine, this: Ptr<NavMeshObstacleManager>) {
         );
         let mut changed = false;
         let frame_time = e.call(CLOCK_FRAME_SECONDS, &args![CLOCK_OBJECT]).f32();
-        let remaining =
-            e.get(this, NavMeshObstacleManager::fTimeToNextSwap) as f64 - frame_time as f64;
+        let remaining = (x87_step(e.get(this, NavMeshObstacleManager::fTimeToNextSwap) as f64)
+            - frame_time as f64)
+            .value();
         e.set(
             this,
             NavMeshObstacleManager::fTimeToNextSwap,

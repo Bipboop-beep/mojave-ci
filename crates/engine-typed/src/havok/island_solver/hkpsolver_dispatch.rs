@@ -2,6 +2,7 @@ use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 use crate::havok::bv_tree_agent3::zip_with;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 type Vec4 = [f32; 4];
 
 fn sub(a: Vec4, b: Vec4) -> Vec4 {
@@ -70,9 +71,9 @@ pub fn hk_solver_solve_stiff_spring_chain(
         let body1 = e.mem.u32(pairs + 4 * index + 4).wrapping_add(bodies);
         let solution = x87_quiet(e.mem.f32(solutions + 4 * index));
         let coefficient_2 = x87_quiet(e.mem.f32(coefficients + 0xc * index + 8));
-        let lambda = crate::native::to_float(
-            f64::from(solution) - f64::from(coefficient_2) * f64::from(previous_lambda),
-        );
+        let lambda = (x87_step(f64::from(solution))
+            - x87_step(f64::from(coefficient_2)) * f64::from(previous_lambda))
+        .single();
         let impulse0 = mul(load_vec(e, body0 + 0x30), splat(lambda));
         let impulse1 = mul(load_vec(e, body1 + 0x30), splat(lambda));
         let velocity0 = load_vec(e, body0 + 0x10);

@@ -2730,13 +2730,14 @@ pub fn bs_wrap(e: &mut Engine, value: Ptr, low: f32, high: f32) {
         let range = (high as f64 - low as f64) as f32;
         let offset = (current as f64 - low as f64) as f32;
         let remainder = e.call(FLOAT_REMAINDER, &args![offset, range]).f64();
-        e.mem.set_f32(value.addr(), (remainder + low as f64) as f32);
+        e.mem
+            .set_f32(value.addr(), (x87_step(remainder) + low as f64).single());
     } else if current < low {
         let range = (high as f64 - low as f64) as f32;
         let offset = (current as f64 - low as f64) as f32;
         let remainder = e.call(FLOAT_REMAINDER, &args![offset, range]).f64();
         e.mem
-            .set_f32(value.addr(), (remainder + high as f64) as f32);
+            .set_f32(value.addr(), (x87_step(remainder) + high as f64).single());
     }
 }
 
@@ -8030,7 +8031,7 @@ pub fn fn_004ed210(_e: &mut Engine, this: u32) -> u32 {
 pub fn fn_004ed230(e: &mut Engine, this: u32, offset: u32, a: f32, b: f32) -> f32 {
     let byte = e.mem.u8(this.wrapping_add(offset).wrapping_add(0xe0));
     let scale = e.global::<f64>(COLOR_STEP_SCALE);
-    ((byte as f64 * scale) * (a as f64 - b as f64) + b as f64) as f32
+    ((x87_step(byte as f64) * scale) * (x87_step(a as f64) - b as f64) + b as f64).single()
 }
 
 // Translated from 004ed270 (decompiled, FalloutNV.exe 1.4.0.525)

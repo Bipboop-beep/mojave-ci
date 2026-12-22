@@ -24,6 +24,7 @@
 use super::highprocess::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `BSSimpleList` node accessor (`006815c0`): returns the node itself, whose
 /// first word is the item.
@@ -245,7 +246,7 @@ fn run_package_script(e: &mut Engine, script: u32, actor: Ptr) {
 /// Adds `value` to the `float` at +0x10 of `this` (an object that is not a
 /// `HighProcess`; its caller is `ProcessGuardWaitToAttack`).
 pub fn fn_00903160(e: &mut Engine, this: Ptr, value: f32) {
-    let sum = e.mem.f32(this.addr() + 0x10) as f64 + value as f64;
+    let sum = (x87_step(e.mem.f32(this.addr() + 0x10) as f64) + value as f64).value();
     e.mem.set_f32(this.addr() + 0x10, sum as f32);
 }
 
@@ -486,9 +487,9 @@ pub fn high_process_update_radiation(
     let highest = e.get(this, HighProcess::fHighestRadiation);
     if highest != 0.0 {
         let timer = e.get(this, HighProcess::fRadiationTimer);
-        let product = highest as f64 * timer as f64;
+        let product = (x87_step(highest as f64) * timer as f64).value();
         let rate = setting_float(e, RADIATION_RATE_SETTING);
-        change = (rate as f64 * product + change as f64) as f32;
+        change = (x87_step(rate as f64) * product + change as f64).single();
     }
     let current = e
         .vcall(
@@ -497,7 +498,7 @@ pub fn high_process_update_radiation(
             &args![RADIATION_ACTOR_VALUE],
         )
         .f32();
-    if current as f64 + (change as f64) < 0.0 {
+    if (x87_step(current as f64) + change as f64).value() < 0.0 {
         change = -current;
     }
     if e.call(ABSOLUTE_VALUE, &args![change]).f32() != 0.0 {

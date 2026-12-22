@@ -27,6 +27,7 @@ use crate::image;
 use crate::native::{float_precision, to_float, Real};
 use engine_core::ptr::{Inline, Ptr};
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
 
@@ -1006,10 +1007,10 @@ pub fn segment_at_fraction(
             break;
         }
         let length = typed_call!(FAMILY, 0x006e_7990, distance_to_next(e, this, index as i32));
-        if f64::from(target) <= f64::from(walked) + f64::from(length) {
+        if f64::from(target) <= (x87_step(f64::from(walked)) + f64::from(length)).value() {
             e.mem.set_u32(out_index.addr(), index);
             inside = if length != 0.0 {
-                to_float((f64::from(target) - f64::from(walked)) / f64::from(length))
+                ((x87_step(f64::from(target)) - f64::from(walked)) / f64::from(length)).single()
             } else {
                 0.0
             };
@@ -2021,14 +2022,12 @@ pub fn find_on_curve(
             return true;
         }
 
-        let outer_squared = to_float(
-            (f64::from(distance) + f64::from(tolerance))
-                * (f64::from(distance) + f64::from(tolerance)),
-        );
-        let inner_squared = to_float(
-            (f64::from(distance) - f64::from(tolerance))
-                * (f64::from(distance) - f64::from(tolerance)),
-        );
+        let outer_squared = ((x87_step(f64::from(distance)) + f64::from(tolerance))
+            * (x87_step(f64::from(distance)) + f64::from(tolerance)))
+        .single();
+        let inner_squared = ((x87_step(f64::from(distance)) - f64::from(tolerance))
+            * (x87_step(f64::from(distance)) - f64::from(tolerance)))
+        .single();
         // Clamp the `start` argument slot to 0..1.
         start = e.with_stack(4, |e, slot| {
             e.mem.set_f32(slot.addr(), start);
@@ -2105,7 +2104,7 @@ pub fn find_on_curve(
                     continue;
                 }
             }
-            middle = to_float((f64::from(low) + f64::from(high)) * half);
+            middle = ((x87_step(f64::from(low)) + f64::from(high)) * half).single();
         }
         if !found {
             if forward {
@@ -2142,10 +2141,11 @@ pub fn curve_length(
         segment_point(e, this, previous, from);
         let mut index = 0u32;
         while index < steps {
-            let parameter = to_float(
-                (f64::from(to) - f64::from(from)) * (index as u64 + 1) as f64 / steps as f64
-                    + f64::from(from),
-            );
+            let parameter = ((x87_step(f64::from(to)) - f64::from(from))
+                * (index as u64 + 1) as f64
+                / steps as f64
+                + f64::from(from))
+            .single();
             let parameter = e.with_stack(4, |e, slot| {
                 e.mem.set_f32(slot.addr(), parameter);
                 e.call(CLAMP, &args![slot, 0.0f32, 1.0f32]);

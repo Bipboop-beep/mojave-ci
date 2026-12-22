@@ -3,6 +3,7 @@ use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const NAME_SERVING: u32 = 0x010c_af40;
 
 const SERVER_FACTORY: u32 = 0x011b_3df0;
@@ -167,7 +168,7 @@ pub fn hk_visual_debugger_step(e: &mut Engine, this: Ptr, delta: f32) {
         ));
         let thousand: f64 = e.global(THOUSAND);
         e.mem.set_u8(base + 0x80, 0);
-        step_bits = store_float(rounded(ratio * thousand));
+        step_bits = store_float(rounded((x87_step(ratio) * thousand).value()));
         let now = tick_counter(e);
         let since_start = now.wrapping_sub(get_u64(e, base + 0x60));
         let first = get_u64(e, base + 0x68).wrapping_add(since_start);

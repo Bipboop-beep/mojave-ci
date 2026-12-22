@@ -9,6 +9,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use super::bhkentity::{
     enter_scope, push_viewer_string, MEMORY_MANAGER, NI_GET_VIEWER_STRING,
@@ -94,9 +95,9 @@ pub fn fn_00c9a070(e: &mut Engine, this: Ptr, vector: u32) {
         let high = f64::from(x87_quiet(e.mem.f32(this.addr() + 0xc0 + 4 * lane)));
         let low = f64::from(x87_quiet(e.mem.f32(this.addr() + 0xa0 + 4 * lane)));
         let sign: f32 = if value < 0.0 { -1.0 } else { 1.0 };
-        let span = (high - low) * f64::from(sign);
-        let moved = (f64::from(value) + span) as f32;
-        if 0.0 < f64::from(sign) * f64::from(moved) {
+        let span = ((x87_step(high) - low) * f64::from(sign)).value();
+        let moved = (x87_step(f64::from(value)) + span).single();
+        if 0.0 < (x87_step(f64::from(sign)) * f64::from(moved)).value() {
             let current = f64::from(e.mem.f32(address));
             e.mem.set_f32(address, (current - f64::from(moved)) as f32);
         }

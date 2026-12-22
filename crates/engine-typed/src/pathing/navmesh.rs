@@ -13,6 +13,7 @@ use crate::native::{float_precision, to_float, Real};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::types::NiTPointerMap;
+use engine_core::x87::x87_step;
 use engine_core::x87::{fistp_chop64, x87_quiet};
 use engine_core::{args, typed_call, Engine};
 
@@ -497,13 +498,13 @@ pub(crate) fn side(e: &Engine, a: Ptr<NiPoint3>, b: Ptr<NiPoint3>, o: Ptr<NiPoin
 /// takes it in `f64` on every thread.
 #[inline(always)]
 pub(crate) fn product_not_above_zero(p: f32, q: f32) -> bool {
-    f64::from(p) * f64::from(q) <= 0.0
+    (x87_step(f64::from(p)) * f64::from(q)).value() <= 0.0
 }
 
 /// The same with the product below zero (false for a NaN).
 #[inline(always)]
 pub(crate) fn product_below_zero(p: f32, q: f32) -> bool {
-    f64::from(p) * f64::from(q) < 0.0
+    (x87_step(f64::from(p)) * f64::from(q)).value() < 0.0
 }
 
 /// The barycentric height test the triangle height and `006b9cf0` share: with the corners `a`, `b`,
@@ -2235,7 +2236,7 @@ pub fn check_neighbour_cells(e: &mut Engine, this: Ptr<NavMesh>) -> bool {
         #[allow(clippy::cast_possible_truncation)]
         let mut border = (origin << 12) as f32;
         if far {
-            border = to_float((origin << 12) as f64 + cell_width);
+            border = (x87_step((origin << 12) as f64) + cell_width).single();
         }
         let (x_coordinate, y_coordinate) = if horizontal == 1 {
             (border, 0.0f32)

@@ -14,6 +14,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `hkpVehicleDefaultTransmission` (names unconfirmed).
@@ -226,7 +227,7 @@ pub fn calc_transmission_rpm(
         ));
         let rotation = x87_quiet(((value * 60.0) * scale) as f32);
         let ratio = f64::from(e.mem.f32(ratios.wrapping_add(wheel.wrapping_mul(4))));
-        acc = (f64::from(rotation) * ratio + f64::from(acc)) as f32;
+        acc = (x87_step(f64::from(rotation)) * ratio + f64::from(acc)).single();
     }
     let ratio = e
         .vcall(this.addr(), SLOT_CURRENT_RATIO, &args![instance, output])

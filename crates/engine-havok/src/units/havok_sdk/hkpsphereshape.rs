@@ -15,6 +15,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `hkpSphereShape` (Xbox PDB), 0x20 bytes on the Xbox.
@@ -424,8 +425,8 @@ fn sphere_cast(e: &mut Engine, radius: f32, rays: u32, out: u32) -> bool {
     }
     let length_squared = dot3(direction, direction);
     let hundred: f64 = e.global(HUNDRED);
-    let threshold = ((length_squared as f64 * radius_squared as f64) * hundred) as f32;
-    let along_squared = along as f64 * along as f64;
+    let threshold = ((x87_step(length_squared as f64) * radius_squared as f64) * hundred).single();
+    let along_squared = (x87_step(along as f64) * along as f64).value();
     let ones = load_vec(e, ONES_RAY_UTIL);
     // `start_offset` is the distance already walked to the start point and
     // `start_along` the dot product of the start with the direction.
@@ -443,8 +444,9 @@ fn sphere_cast(e: &mut Engine, radius: f32, rays: u32, out: u32) -> bool {
         (0.0, along, from)
     };
     let gap = (sum3(start.map(|lane| lane * lane)) as f64 - radius_squared as f64) as f32;
-    let discriminant =
-        (start_along as f64 * start_along as f64 - length_squared as f64 * gap as f64) as f32;
+    let discriminant = (x87_step(start_along as f64) * start_along as f64
+        - x87_step(length_squared as f64) * gap as f64)
+        .single();
     // `FCOM` against zero: a miss when `discriminant <= 0` (ordered).
     if discriminant <= 0.0 {
         return false;

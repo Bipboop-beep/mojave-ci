@@ -13,6 +13,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// Per-thread word (`TLS + 0x2b4`) that the allocating functions set to 0x10 around their work.
 const SCOPE_WORD: u32 = 0x2b4;
@@ -336,8 +337,10 @@ pub fn bhk_box_shape_build_display_geometry(e: &mut Engine, this: Ptr, node: Ptr
         e.call(VECTOR_TO_FLOATS, &args![buffer, vector]);
         for lane in 0..3u32 {
             let value = x87_quiet(e.mem.f32(buffer.addr() + 4 * lane));
-            e.mem
-                .set_f32(buffer.addr() + 4 * lane, (f64::from(value) * TWO) as f32);
+            e.mem.set_f32(
+                buffer.addr() + 4 * lane,
+                (x87_step(f64::from(value)) * TWO).single(),
+            );
         }
         e.call(CREATE_BOX, &args![buffer, 0u32]).u32()
     });

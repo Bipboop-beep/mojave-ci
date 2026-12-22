@@ -14,6 +14,7 @@ use super::character_controller::inverse_length;
 use super::character_listener::length_squared as sum_of_squares;
 use super::character_listener::set_lanes;
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
 
@@ -173,8 +174,9 @@ pub fn bhk_character_state_in_air_update(e: &mut Engine, this: Ptr, controller: 
         let speed = if flags & 0x1800 != 0 {
             1.0
         } else {
-            let scaled = f64::from(acrobatics) * f64::from(e.mem.f32(ACROBATICS_SCALE));
-            crate::native::to_float(scaled + f64::from(e.mem.f32(ACROBATICS_OFFSET)))
+            let scaled =
+                (x87_step(f64::from(acrobatics)) * f64::from(e.mem.f32(ACROBATICS_SCALE))).value();
+            (x87_step(scaled) + f64::from(e.mem.f32(ACROBATICS_OFFSET))).single()
         };
         let limit = x87_quiet(e.mem.f32(s + 8));
         let forward = lanes(e, c + FORWARD_VEC);
@@ -288,7 +290,7 @@ pub fn bhk_character_state_jumping_update(e: &mut Engine, _this: Ptr, controller
     let scale = inverse_length(sum, zero, half, three);
     let length = sum * scale;
     let product =
-        crate::native::to_float(f64::from(height) * (f64::from(length) + f64::from(length)));
+        (x87_step(f64::from(height)) * (x87_step(f64::from(length)) + f64::from(length))).single();
     let root = x87_quiet(
         engine_core::abi::RetVal::into_ret(typed_call!(
             crate::crt::FAMILY,
@@ -449,7 +451,7 @@ pub fn bhk_character_state_on_ground_update(e: &mut Engine, this: Ptr, controlle
             sum.sqrt()
         });
         let factor = e.mem.f32(DISTANCE_FACTOR);
-        let bound = crate::native::to_float(f64::from(factor) * e.mem.f64(DISTANCE_FACTOR_SCALE));
+        let bound = (x87_step(f64::from(factor)) * e.mem.f64(DISTANCE_FACTOR_SCALE)).single();
         if f64::from(bound) < f64::from(moved) || e.mem.u32(c + WANT_STATE) != 0xb {
             e.mem.set_u8(c + AIRBORNE, 0);
         }
@@ -486,7 +488,7 @@ pub fn bhk_character_state_on_ground_update(e: &mut Engine, this: Ptr, controlle
         let vector_at = e.vcall(c, 0x94, &args![]).u32();
         let gravity = f64::from(e.mem.f32(c + GRAVITY));
         let share = f64::from(e.mem.f32(c + SPEED_PCT));
-        let scale = crate::native::to_float((gravity * e.mem.f64(HALF_DOUBLE)) * share);
+        let scale = ((x87_step(gravity) * e.mem.f64(HALF_DOUBLE)) * share).single();
         let step = x87_quiet(e.mem.f32(c + STEP_DELTA_TIME));
         let vector = lanes(e, vector_at + 0x10);
         let out = lanes(e, c + OUT_VELOCITY);
@@ -703,8 +705,8 @@ pub fn bhk_character_state_swimming_update(e: &mut Engine, _unused_0: Ptr, contr
     let share = e.mem.f32(c + 0x560);
     if f64::from(half) <= f64::from(share) {
         let actor = f64::from(e.mem.f32(c + 0x564));
-        let part = (actor * e.mem.f64(SWIM_HALF_DOUBLE)) * f64::from(share);
-        depth = crate::native::to_float(part + f64::from(depth));
+        let part = ((x87_step(actor) * e.mem.f64(SWIM_HALF_DOUBLE)) * f64::from(share)).value();
+        depth = (x87_step(part) + f64::from(depth)).single();
     }
     e.vcall(c, 0x94, &args![]);
     let second = e.vcall(c, 0x94, &args![]).u32();
@@ -744,8 +746,8 @@ pub fn bhk_character_state_swimming_update(e: &mut Engine, _unused_0: Ptr, contr
             );
         } else {
             let factor = e.mem.f32(WATER_FACTOR);
-            let bound = crate::native::to_float(f64::from(factor) * e.mem.f64(WATER_FACTOR_SCALE));
-            let lower = f64::from(water) - f64::from(bound);
+            let bound = (x87_step(f64::from(factor)) * e.mem.f64(WATER_FACTOR_SCALE)).single();
+            let lower = (x87_step(f64::from(water)) - f64::from(bound)).value();
             if lower > f64::from(depth) {
                 add_gravity(e, c, vector, -step);
             }

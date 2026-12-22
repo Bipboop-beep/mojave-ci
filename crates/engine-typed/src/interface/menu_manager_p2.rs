@@ -31,6 +31,7 @@ use crate::{crt, dispatch, pathing};
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::x87::fistp_chop64;
+use engine_core::x87::x87_step;
 use engine_core::Ptr;
 
 /// What this file does in place besides the interface unit's lists ([`super::interface_cpp`]'s
@@ -1111,7 +1112,8 @@ pub(super) fn set_total_list_height(e: &mut Engine, of: Of, this: Ptr) {
             // `FILD qword` of the count with a zero high word: the count unsigned.
             let count = num_unfiltered_of(e, of, this) as u32;
             let total = e.mem.f32(at.wrapping_add(TOTAL_HEIGHT));
-            let product = super::narrow(f64::from(count) * f64::from(total - visible));
+            let product =
+                super::narrow((x87_step(f64::from(count)) * f64::from(total - visible)).value());
             let ratio = product / total;
             let rounded = typed_call!(crate::cell_refs::FAMILY, 0x004e_4430, crate::cell_refs::operations::teswater_query(e, crate::word_as(ratio)); registers ratio).f64();
             // `00647b70`: the larger (signed), done in place.
@@ -1119,7 +1121,9 @@ pub(super) fn set_total_list_height(e: &mut Engine, of: Of, this: Ptr) {
         }
         if steps > 1 {
             let total = e.mem.f32(at.wrapping_add(TOTAL_HEIGHT));
-            let delta = super::narrow(f64::from(total - visible) / f64::from(steps - 1));
+            let delta = super::narrow(
+                (x87_step(f64::from(total - visible)) / f64::from(steps - 1)).value(),
+            );
             let scroll_delta = trait_by_name(e, SCROLL_DELTA_TEXT);
             let container = e.mem.u32(at.wrapping_add(CONTAINER));
             tile_set_float(e, container, scroll_delta, delta);

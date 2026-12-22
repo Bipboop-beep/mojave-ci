@@ -15,6 +15,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 
 use super::bhkentity::{enter_scope, havok_allocate};
 
@@ -198,7 +199,7 @@ pub fn hk_orient_hinged_body_action_apply_action(e: &mut Engine, this: u32, info
     let damping_scale = (f64::from(damping_step) * f64::from(dt)) as f32;
     let damping: Vec4 = velocity.map(|lane| damping_scale * lane);
     let stored_angle = f64::from(e.mem.f32(this + 0x58));
-    let impulse_scale = ((spin_gain * stored_angle) * f64::from(dt)) as f32;
+    let impulse_scale = ((x87_step(spin_gain) * stored_angle) * f64::from(dt)).single();
     let impulse: Vec4 =
         std::array::from_fn(|lane| impulse_scale * turned_second[lane] - damping[lane]);
     e.call(PREPARE_BODY, &args![body]);

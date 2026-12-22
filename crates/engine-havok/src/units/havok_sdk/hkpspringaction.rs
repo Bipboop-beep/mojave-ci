@@ -5,6 +5,7 @@
 use crate::prelude::*;
 use crate::units::havok_sdk::hkpboxmotion::{mul, sub};
 use crate::units::havok_sdk::hkpsphereshape::{copy_vec, load_vec, store_vec, sum3, Vec4};
+use engine_core::x87::x87_step;
 
 /// The memory router (`0x00c8_5750`): its field `+0x10` is the allocator the block is freed through.
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
@@ -228,8 +229,9 @@ pub fn hkp_spring_action_apply_action(e: &mut Engine, this: Ptr, step_info: Ptr)
         let along = sum3(mul(relative, direction));
         let strength = x87_quiet(e.mem.f32(base + 0x54));
         let damping = x87_quiet(e.mem.f32(base + 0x58));
-        let magnitude = ((f64::from(length) - f64::from(rest)) * f64::from(strength)
-            + f64::from(damping) * f64::from(along)) as f32;
+        let magnitude = ((x87_step(f64::from(length)) - f64::from(rest)) * f64::from(strength)
+            + x87_step(f64::from(damping)) * f64::from(along))
+        .single();
         let force = base + 0x20;
         for (entity, point, scale) in [
             (entity_b, world_b, -magnitude),

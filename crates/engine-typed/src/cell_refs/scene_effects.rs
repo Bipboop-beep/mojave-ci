@@ -2179,9 +2179,9 @@ fn paint_canopy_mask(
     while below(row, cell_y.wrapping_add(radius)) {
         let mut column = cell_x.wrapping_sub(radius);
         while below(column, cell_x.wrapping_add(radius)) {
-            let dx = center_x as f64 - column as i32 as f64;
-            let dy = center_y as f64 - row as i32 as f64;
-            let squared = narrow(dx * dx + dy * dy);
+            let dx = (x87_step(center_x as f64) - column as i32 as f64).value();
+            let dy = (x87_step(center_y as f64) - row as i32 as f64).value();
+            let squared = narrow((x87_step(dx) * dx + x87_step(dy) * dy).value());
             let distance = engine_core::typed_call!(
                 crate::pathing::FAMILY,
                 0x0040_19b0,
@@ -2204,9 +2204,12 @@ fn paint_canopy_mask(
                 );
                 let base = e.global::<f64>(SHADE_BASE);
                 let falloff = e.global::<f64>(SHADE_FALLOFF);
-                let shade =
-                    fistp_chop((base - random as f64) - (distance as f64 / radius_float) * falloff)
-                        .to_le_bytes()[0];
+                let shade = fistp_chop(
+                    ((x87_step(base) - random as f64)
+                        - (x87_step(distance as f64) / radius_float) * falloff)
+                        .value(),
+                )
+                .to_le_bytes()[0];
                 if (0..0x40).contains(&r) && (0..0x40).contains(&c) {
                     let at = bits.wrapping_add(index as u32);
                     if e.mem.u8(at) != 0 {
@@ -3026,13 +3029,14 @@ fn rebuild_bound(e: &mut Engine, node: u32) {
     if rotated {
         let mut angle = angle;
         if angle < 0.0 {
-            angle = narrow(f64::from(angle) + e.global::<f64>(TWO_PI));
+            angle = narrow((x87_step(f64::from(angle)) + e.global::<f64>(TWO_PI)).value());
             e.mem.set_f32(angle_at, angle);
         }
-        let to_half = narrow(f64::from(angle) - e.global::<f64>(HALF_PI));
+        let to_half = narrow((x87_step(f64::from(angle)) - e.global::<f64>(HALF_PI)).value());
         let mut swap = float_abs(e, to_half) < e.global::<f64>(ROTATION_THRESHOLD);
         if !swap {
-            let to_three_half = narrow(f64::from(angle) - e.global::<f64>(THREE_HALF_PI));
+            let to_three_half =
+                narrow((x87_step(f64::from(angle)) - e.global::<f64>(THREE_HALF_PI)).value());
             swap = float_abs(e, to_three_half) < e.global::<f64>(QUARTER_TURN_THRESHOLD);
         }
         if swap {
@@ -3041,7 +3045,7 @@ fn rebuild_bound(e: &mut Engine, node: u32) {
             e.mem.set_u32(extent_at + 4, a);
             rotated = false;
         }
-        let to_full = narrow(f64::from(angle) - e.global::<f64>(TWO_PI));
+        let to_full = narrow((x87_step(f64::from(angle)) - e.global::<f64>(TWO_PI)).value());
         if float_abs(e, to_full) < e.global::<f64>(FULL_TURN_THRESHOLD) {
             rotated = false;
         }
@@ -5925,8 +5929,8 @@ pub fn paint_canopy_shadow(
             }
 
             let divisor = e.global::<f64>(MASK_PIXEL_DIVISOR);
-            let center_x_f = narrow(e.mem.f32(coordinates.addr()) as f64 / divisor);
-            let center_y_f = narrow(e.mem.f32(coordinates.addr() + 4) as f64 / divisor);
+            let center_x_f = narrow((x87_step(e.mem.f32(coordinates.addr()) as f64) / divisor).value());
+            let center_y_f = narrow((x87_step(e.mem.f32(coordinates.addr() + 4) as f64) / divisor).value());
             let radius = radius >> 6;
             if e.mem.u32(texture_slot.addr()) == 0 {
                 return;
@@ -7750,7 +7754,9 @@ pub fn tes_object_refr_add_addon_nodes(e: &mut Engine, node: u32) -> bool {
                     0x0048_7f50,
                     crate::forms::leveled_list::random_number(e)
                 );
-                let seed = narrow((tick % 1000) as f64 / e.global::<f64>(RANDOM_DIVISOR));
+                let seed = narrow(
+                    (x87_step((tick % 1000) as f64) / e.global::<f64>(RANDOM_DIVISOR)).value(),
+                );
                 typed_call!(crate::cell_refs::FAMILY, 0x0057_84f0, crate::cell_refs::scene_effects::randomize_addons(e, created, seed); inline);
                 e.vcall(node, 0xdc, &args![created, 1u32]);
                 added = true;

@@ -615,7 +615,7 @@ pub fn script_get_threat_ratio_condition_function(
     let other = e
         .call(ACTOR_CALCULATE_COMBAT_STRENGTH, &args![param1, argument])
         .f64();
-    set_result(e, result, own / other);
+    set_result(e, result, (x87_step(own) / other).value());
     if trace_enabled(e) {
         let value = e.mem.f64(result.addr());
         let other_name = e.vcall(param1.addr(), VSLOT_FORM_GET_NAME, &args![]).u32();

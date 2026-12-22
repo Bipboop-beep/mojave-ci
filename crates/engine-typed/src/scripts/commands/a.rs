@@ -8,6 +8,7 @@ use super::{
 use crate::scripts::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// `Script::GetDispositionConditionFunction` (Xbox PDB), `cdecl`
@@ -582,7 +583,7 @@ pub fn fn_005c9cf0(e: &mut Engine, a: ScriptArgs) -> bool {
         );
         let half: f64 = e.global(HALF);
         #[allow(clippy::cast_possible_truncation)] // The product stored as a float.
-        let half_radius = (radius * half) as f32;
+        let half_radius = (x87_step(radius) * half).single();
         // `FCOMPP`/`TEST AH,0x41`/`JNZ`: the default is kept unless it is greater;
         // an unordered comparison keeps it too (005c9d73).
         if length > half_radius {

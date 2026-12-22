@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use crate::units::fallout_ai::actor::Actor;
 
@@ -334,7 +335,7 @@ fn add_worn_armour(
                 this.addr() + 0xa4
             };
             let value = e.call(per_item, &args![item, owner]).f64();
-            let sum = value + f64::from(e.get(this, total));
+            let sum = (x87_step(value) + f64::from(e.get(this, total))).value();
             e.set(this, total, sum as f32);
             seen.push(armour);
         }
@@ -762,10 +763,10 @@ pub fn character_get_clothing_value(e: &mut Engine, this: Ptr<Character>) -> f32
                 let value = e.call(ITEM_VALUE, &args![item]).f64();
                 let scale_at = e.call(SETTING_VALUE, &args![scale]).u32();
                 // `FSTP double`: the product is rounded to a double.
-                let product = f64::from(e.global::<f32>(scale_at)) * value;
+                let product = (x87_step(f64::from(e.global::<f32>(scale_at))) * value).value();
                 let base_at = e.call(SETTING_VALUE, &args![base]).u32();
-                let sum = f64::from(e.global::<f32>(base_at)) + product;
-                total = (sum + f64::from(total)) as f32;
+                let sum = (x87_step(f64::from(e.global::<f32>(base_at))) + product).value();
+                total = (x87_step(sum) + f64::from(total)).single();
             }
             e.call(RELEASE_WORN_ITEM, &args![item, 1u32]);
         }

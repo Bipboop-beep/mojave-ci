@@ -1247,7 +1247,7 @@ fn update_reference_sound(e: &mut Engine, reference: Ptr) {
     }
     let chance = e.call(0x0055_3b60, &args![form]).u8() as i8 as i32;
     let divisor: f64 = e.global(SOUND_CHANCE_DIVISOR);
-    let chance = (chance as f64 / divisor) as f32;
+    let chance = (x87_step(chance as f64) / divisor).single();
     if !e.call(SOUND_CHANCE_TEST, &args![chance]).bool() {
         return;
     }
@@ -4120,7 +4120,9 @@ pub fn tes_object_cell_save_render_failure_data(e: &mut Engine, record: Ptr) {
             &args![record.addr() + 0x28, angles, angles + 4, angles + 8],
         );
         let degrees: f64 = e.global(RADIANS_TO_DEGREES);
-        let angle = |e: &Engine, index: u32| f64::from(e.mem.f32(angles + 4 * index)) * degrees;
+        let angle = |e: &Engine, index: u32| {
+            (x87_step(f64::from(e.mem.f32(angles + 4 * index))) * degrees).value()
+        };
         let position = |e: &Engine, offset: u32| f64::from(e.mem.f32(record.addr() + offset));
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, cell));
         let mut words: Vec<u32> = vec![line, PATH_BUFFER_SIZE, LINE_FORMAT, form_id];

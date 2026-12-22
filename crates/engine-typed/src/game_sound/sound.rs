@@ -12,6 +12,7 @@ use crate::native::{directed_rounding, float_precision, round_to_24_bits, to_flo
 use crate::{archives, crt, pathing};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{fistp_chop, fistp_chop64, x87_m32, x87_quiet_bits, x87_store32};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
@@ -679,7 +680,7 @@ fn divide(a: f64, b: f64) -> f64 {
     if directed_rounding() {
         return engine_core::x87::x87_div(a, b);
     }
-    let q = a / b;
+    let q = (x87_step(a) / b).value();
     if float_precision() {
         round_to_24_bits(q)
     } else {
@@ -2155,7 +2156,7 @@ fn tail_padding<R: Real>(
         )
     };
     let (half_second, second) = (samples(500), samples(1000));
-    let scaled = R::narrow(f64::from(size) * double_at(e, FIFTH)).wide();
+    let scaled = R::narrow((x87_step(f64::from(size)) * double_at(e, FIFTH)).value()).wide();
     let at_least_half = if half_second < scaled {
         scaled
     } else {
@@ -2391,7 +2392,7 @@ fn multiply(a: f64, b: f64) -> f64 {
     if directed_rounding() {
         return engine_core::x87::x87_mul(a, b);
     }
-    let p = a * b;
+    let p = (x87_step(a) * b).value();
     if float_precision() {
         round_to_24_bits(p)
     } else {

@@ -6793,7 +6793,7 @@ pub fn tes_object_cell_save_render_failure_data(e: &mut Engine, record: Ptr) {
 
         engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_92c0, crate::nimain::matrix3::to_euler_angles_xyz(e, crate::word_as(record.addr() + 0x28), crate::word_as(angles), crate::word_as(angles + 4), crate::word_as(angles + 8)); registers record.addr() + 0x28, angles, angles + 4, angles + 8);
         let degrees: f64 = e.global(RADIANS_TO_DEGREES);
-        let angle = |e: &Engine, index: u32| f64::from(e.mem.f32(angles + 4 * index)) * degrees;
+        let angle = |e: &Engine, index: u32| (x87_step(f64::from(e.mem.f32(angles + 4 * index))) * degrees).value();
         let position = |e: &Engine, offset: u32| f64::from(e.mem.f32(record.addr() + offset));
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, cell));
         let mut words: Vec<u32> = vec![line, PATH_BUFFER_SIZE, LINE_FORMAT, form_id];

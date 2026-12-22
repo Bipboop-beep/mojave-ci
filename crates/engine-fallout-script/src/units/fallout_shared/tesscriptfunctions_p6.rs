@@ -1744,7 +1744,7 @@ fn set_water_colour(e: &mut Engine, a: ScriptArgs, property_offset: u32, global:
     let in_range = |value: u32| (0..=0xff).contains(&(value as i32));
     if in_range(red) && in_range(green) && in_range(blue) {
         let scale = e.global::<f64>(DOUBLE_255);
-        let channel = |value: u32| (f64::from(value as i32) / scale) as f32;
+        let channel = |value: u32| (x87_step(f64::from(value as i32)) / scale).single();
         let (red, green, blue) = (channel(red), channel(green), channel(blue));
         e.with_stack(16, |e, colour| {
             let result = e
@@ -3237,7 +3237,7 @@ pub fn script_toggle_combat_debug_function(e: &mut Engine, a: ScriptArgs) -> boo
                         .call(GLOBAL_FLOAT_ADDRESS, &args![COMBAT_TEXT_SIZE_GLOBAL])
                         .u32();
                     let step = e.global::<f64>(COMBAT_TEXT_SIZE_STEP);
-                    let smaller = (f64::from(e.mem.f32(value_address)) - step) as f32;
+                    let smaller = (x87_step(f64::from(e.mem.f32(value_address))) - step).single();
                     e.call(GLOBAL_FLOAT_SET, &args![COMBAT_TEXT_SIZE_GLOBAL, smaller]);
                     let value_address = e
                         .call(GLOBAL_FLOAT_ADDRESS, &args![COMBAT_TEXT_SIZE_GLOBAL])

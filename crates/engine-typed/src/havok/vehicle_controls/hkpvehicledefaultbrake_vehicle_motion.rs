@@ -1,5 +1,6 @@
 use super::HkpVehicleDefaultBrake;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 // Typed from 00e398c0
 pub fn calc_breaking_info(
     e: &mut Engine,
@@ -18,7 +19,7 @@ pub fn calc_breaking_info(
         |e: &Engine| i32::from(e.mem.u8(e.mem.u32(instance.addr() + 0x1c) + 0x20) as i8);
     let delta = f64::from(x87_quiet(delta_time));
     if i32::from(e.mem.u8(data + 0x20) as i8) > 0 {
-        let inverse = 1.0 / delta;
+        let inverse = (x87_step(1.0) / delta).value();
         let mut wheel = 0i32;
         loop {
             let properties = e
@@ -47,7 +48,7 @@ pub fn calc_breaking_info(
                 ),
             ));
             let weight = f64::from(e.mem.f32(parameters + 4));
-            let negated = crate::native::to_float(-((info * radius) * (weight * inverse)));
+            let negated = (-((x87_step(info) * radius) * (x87_step(weight) * inverse))).single();
             let torque = crate::native::to_float(radius * f64::from(x87_quiet(negated)));
             let maximum =
                 crate::native::to_float(f64::from(e.mem.f32(properties)) * f64::from(pedal));

@@ -393,7 +393,7 @@ pub fn combatgroup_query_member_count(e: &mut Engine, this: Ptr) -> f32 {
         let owner = actor + FIELD_A4;
         let value = e.vcall(owner, SLOT, &args![ARGUMENT]).f32();
         let divisor = e.vcall(owner, SLOT_2, &args![ARGUMENT]).i32();
-        sum = crate::native::to_float(f64::from(value) / f64::from(divisor) + f64::from(sum));
+        sum = (x87_step(f64::from(value)) / f64::from(divisor) + f64::from(sum)).single();
     }
     crate::native::to_float(f64::from(sum) / f64::from(count))
 }
@@ -421,11 +421,11 @@ pub fn combatgroup_update_time_stamp_age(
             &engine_core::args![target.byte_add(F_LAST_DETECTED_TIME_STAMP)],
         )
         .f64();
-    let remaining = seventy - age;
+    let remaining = (x87_step(seventy) - age).value();
     let setting = super::process_tasks::component_setting_float(e, RECORD);
     e.mem.set_f32(
         out_detected.addr(),
-        crate::native::to_float(f64::from(setting) + remaining),
+        (x87_step(f64::from(setting)) + remaining).single(),
     );
     let age = e
         .call(
@@ -434,7 +434,7 @@ pub fn combatgroup_update_time_stamp_age(
         )
         .f64();
     e.mem
-        .set_f32(out_noticed.addr(), crate::native::to_float(thirty - age));
+        .set_f32(out_noticed.addr(), (x87_step(thirty) - age).single());
     let age = e
         .call(
             0x0043_5e00,
@@ -442,7 +442,7 @@ pub fn combatgroup_update_time_stamp_age(
         )
         .f64();
     e.mem
-        .set_f32(out_attacked.addr(), crate::native::to_float(seventy - age));
+        .set_f32(out_attacked.addr(), (x87_step(seventy) - age).single());
 }
 
 // Typed from 0098cb30
@@ -996,7 +996,7 @@ pub fn combatstate_update_argument(e: &mut Engine, this: Ptr) {
             crate::animation::transform::scale_of(e, crate::word_as(plan))
         );
         let hundred = e.mem.f64(HUNDRED_DOUBLE);
-        let chance = crate::native::to_float(f64::from(value) / hundred);
+        let chance = (x87_step(f64::from(value)) / hundred).single();
         if engine_core::typed_call!(
             crate::scene::FAMILY,
             0x004d_ff00,
@@ -1094,7 +1094,7 @@ pub fn combat_state_get_last_seen_target_firing_location(
     let z = e.mem.f32(out.byte_add(Z).addr());
     e.mem.set_f32(
         out.byte_add(Z).addr(),
-        crate::native::to_float(offset + f64::from(z)),
+        (x87_step(offset) + f64::from(z)).single(),
     );
     true
 }

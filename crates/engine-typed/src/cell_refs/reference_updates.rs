@@ -7,6 +7,7 @@ use super::components::{
     component_setting_int as component_setting_uint, component_world_space,
 };
 use crate::native::Real;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 fn component_compare_exchange(e: &mut Engine, target: Ptr, old: i32, new: i32) -> i32 {
@@ -597,7 +598,7 @@ pub fn query_elapsed_ticks(e: &mut Engine, this: Ptr) -> f32 {
         crate::dispatch::forward::bgsdestructibleobjectform_forward_2(e, crate::word_as(this))
     );
     let factor = e.mem.f64(TICK_SCALE);
-    crate::native::to_float(f64::from(ticks) * factor)
+    (x87_step(f64::from(ticks)) * factor).single()
 }
 
 // Typed from 004a4ac0
@@ -1001,7 +1002,7 @@ pub fn bs_wrap(e: &mut Engine, value: Ptr, low: f32, high: f32) {
             .f64();
         e.mem.set_f32(
             value.addr(),
-            crate::native::to_float(remainder + f64::from(low)),
+            (x87_step(remainder) + f64::from(low)).single(),
         );
     } else {
         if current < low {
@@ -1012,7 +1013,7 @@ pub fn bs_wrap(e: &mut Engine, value: Ptr, low: f32, high: f32) {
                 .f64();
             e.mem.set_f32(
                 value.addr(),
-                crate::native::to_float(remainder + f64::from(high)),
+                (x87_step(remainder) + f64::from(high)).single(),
             );
         }
     }
@@ -1105,9 +1106,8 @@ pub fn teswater_get_step(e: &mut Engine, this: u32, offset: u32, a: f32, b: f32)
     const COLOR_STEP_SCALE: u32 = 0x0102_31e8;
     let byte = e.mem.u8(this.wrapping_add(offset).wrapping_add(STEP));
     let scale = e.mem.f64(COLOR_STEP_SCALE);
-    crate::native::to_float(
-        ((f64::from(byte) * scale) * (f64::from(a) - f64::from(b))) + f64::from(b),
-    )
+    (((x87_step(f64::from(byte)) * scale) * (x87_step(f64::from(a)) - f64::from(b))) + f64::from(b))
+        .single()
 }
 
 // Typed from 00528620
@@ -1846,7 +1846,7 @@ pub fn tesobjectrefr_get_offset(e: &mut Engine, this: Ptr) -> f32 {
     const HEADING_DIVISOR: u32 = 0x0101_7b70;
     let raw = e.mem.u16(this.addr() + FIELD_C);
     let divisor = e.mem.f64(HEADING_DIVISOR);
-    crate::native::to_float(f64::from(raw) / divisor)
+    (x87_step(f64::from(raw)) / divisor).single()
 }
 
 // Typed from 005762b0

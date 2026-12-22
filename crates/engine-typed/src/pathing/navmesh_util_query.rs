@@ -9,6 +9,7 @@ use crate::culling::layout::NiPoint3;
 use crate::native::{float_precision, to_float, Real};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The doubles 64 and 180 the closest-edge search takes the point's z window from (`010240c0`,
@@ -164,7 +165,8 @@ pub fn fn_00697010(
                     total_squared <= radius_squared - vertical_squared
                 } else {
                     f64::from(total_squared)
-                        <= f64::from(radius_squared) - f64::from(vertical_squared)
+                        <= (x87_step(f64::from(radius_squared)) - f64::from(vertical_squared))
+                            .value()
                 };
                 if best > planar && ((high > midpoint_z && low < midpoint_z) || within) {
                     best_triangle = triangle as u16;
@@ -569,7 +571,9 @@ pub fn fn_00697c10(
             let remaining = if float_precision() {
                 radius * radius - x * x
             } else {
-                to_float(f64::from(radius) * f64::from(radius) - f64::from(x) * f64::from(x))
+                (x87_step(f64::from(radius)) * f64::from(radius)
+                    - x87_step(f64::from(x)) * f64::from(x))
+                .single()
             };
             let half_chord = typed_call!(FAMILY, 0x0040_19b0, super::point::root(e, remaining));
             let y = typed_call!(

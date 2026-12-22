@@ -6,6 +6,7 @@ use crate::game_update;
 use crate::scene;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_mul, x87_sub};
 use engine_core::{args, typed_call, Engine};
 
@@ -699,7 +700,9 @@ pub fn score_los_map(
                             0x004a_7290,
                             super::point::length_squared(e, p(to_location).cast())
                         ));
-                        if (sight_distance as f64 * sight_distance as f64) < distance_squared {
+                        if ((x87_step(sight_distance as f64) * sight_distance as f64).value())
+                            < distance_squared
+                        {
                             blocked = true;
                         }
                     }
@@ -4232,6 +4235,6 @@ pub fn random_angle_on(e: &mut Engine, this: Ptr) -> f32 {
     if float_precision() {
         to_float(x87_sub(x87_mul(random, scale), pi))
     } else {
-        to_float(random * scale - pi)
+        (x87_step(random) * scale - pi).single()
     }
 }

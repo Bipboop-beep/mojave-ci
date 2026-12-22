@@ -12,6 +12,7 @@ use super::world::router_free;
 use crate::native::to_float;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet;
+use engine_core::x87::x87_step;
 use engine_core::{args, Engine};
 
 /// The `double` 0.5 the solver info multiplies with.
@@ -98,7 +99,7 @@ pub fn solver_info(e: &mut Engine, this: Ptr, a: f32, b: f32) {
     let a = x87_quiet(a);
     e.mem.set_f32(base + 4, a);
     let half = e.global::<f64>(HALF);
-    let half_a = to_float(half * f64::from(a));
+    let half_a = (x87_step(half) * f64::from(a)).single();
     e.mem.set_f32(base + 0xc, half_a);
     let b = x87_quiet(b);
     e.mem.set_f32(base + 8, b);

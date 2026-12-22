@@ -1436,7 +1436,7 @@ pub fn script_set_angle_base(e: &mut Engine, reference: Ptr, axis: u8, degrees: 
     if reference.is_null() {
         return;
     }
-    let radians = (degrees as f64 * e.global::<f64>(DOUBLE_RADIANS_PER_DEGREE)) as f32;
+    let radians = (x87_step(degrees as f64) * e.global::<f64>(DOUBLE_RADIANS_PER_DEGREE)).single();
     set_reference_angle(e, reference, axis, radians);
     let object = reference.addr();
     let node = e.vcall(object, 0x1d0, &args![]).u32();
@@ -2347,7 +2347,7 @@ pub fn script_dump_texture_palette(e: &mut Engine, a: ScriptArgs) -> bool {
             crate::ai_queries::queries::word_at_2c(e, crate::word_as(texture))
         );
     }
-    let megabytes = total_size as f64 / e.global::<f64>(MEGABYTE);
+    let megabytes = (x87_step(total_size as f64) / e.global::<f64>(MEGABYTE)).value();
     e.call(
         QUEST_LOG_STUB,
         &args![MSG_TOTAL_TEXTURES, texture_count, megabytes],
@@ -4730,7 +4730,7 @@ pub fn script_toggle_combat_debug_function(e: &mut Engine, a: ScriptArgs) -> boo
                         .call(GLOBAL_FLOAT_ADDRESS, &args![COMBAT_TEXT_SIZE_GLOBAL])
                         .u32();
                     let step = e.global::<f64>(COMBAT_TEXT_SIZE_STEP);
-                    let smaller = (f64::from(e.mem.f32(value_address)) - step) as f32;
+                    let smaller = (x87_step(f64::from(e.mem.f32(value_address))) - step).single();
                     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_d780, crate::cell_refs::lifecycle::teswater_query_setting_store_float(e, crate::word_as(COMBAT_TEXT_SIZE_GLOBAL), crate::word_as(smaller)));
                     let value_address = e
                         .call(GLOBAL_FLOAT_ADDRESS, &args![COMBAT_TEXT_SIZE_GLOBAL])
@@ -5290,7 +5290,7 @@ pub fn blend_face(e: &mut Engine, actor: Ptr, source: Ptr, percent: i32) {
     if actor.is_null() || source.is_null() {
         return;
     }
-    let fraction = (percent as f64 / e.global::<f64>(HUNDRED)) as f32;
+    let fraction = (x87_step(percent as f64) / e.global::<f64>(HUNDRED)).single();
     let source_npc = cast_to_npc(e, source);
     let actor_npc = cast_to_npc(e, actor);
     let blocks_a = e.mem.alloc(0x80);

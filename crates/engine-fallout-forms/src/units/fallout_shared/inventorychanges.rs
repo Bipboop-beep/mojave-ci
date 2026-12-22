@@ -1231,7 +1231,7 @@ pub fn tes_object_weap_get_form_health(e: &mut Engine, this: Ptr, with_mods: u8)
             .call(0x004b_cf60, &args![this, MOD_EFFECT_HEALTH, 0u8])
             .f32();
         let health = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, health_form));
-        let total = health as f64 + bonus as f64;
+        let total = (x87_step(health as f64) + bonus as f64).value();
         float_to_int(e, total)
     } else {
         typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, health_form))
@@ -1467,7 +1467,7 @@ pub fn item_change_get_item_value(e: &mut Engine, this: Ptr<ItemChange>) -> f32 
 pub fn fn_004bd510(e: &mut Engine, value: f32, step: f32) -> f32 {
     let quotient = (value as f64 / step as f64) as f32;
     let whole = float_to_int(e, quotient as f64);
-    let fraction = quotient as f64 - whole as f64;
+    let fraction = (x87_step(quotient as f64) - whole as f64).value();
     let half: f64 = e.global(HALF_DOUBLE);
     // `fcomp`; the carry is only left out when the fraction is below 0.5.
     let carry = if fraction < half { 0 } else { 1 };
@@ -1860,7 +1860,7 @@ pub fn fn_004be060(e: &mut Engine, this: Ptr) -> f32 {
 pub fn fn_004be080(e: &mut Engine, this: Ptr) -> f32 {
     let rating = e.mem.u16(this.addr() + ARMOR_RATING);
     let hundred: f64 = e.global(HUNDRED_DOUBLE);
-    (rating as f64 / hundred) as f32
+    (x87_step(rating as f64) / hundred).single()
 }
 
 // Translated from 004be0b0 (decompiled, FalloutNV.exe 1.4.0.525)

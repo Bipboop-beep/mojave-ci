@@ -4127,7 +4127,7 @@ pub fn middle_high_process_get_weapon_condition(e: &mut Engine, this: Ptr, objec
         health = crate::native::to_float(e.vcall(p, SLOT, &args![base, attribute, object]).f64());
     }
     let scale = e.mem.f64(CONDITION_SCALE);
-    let scaled = crate::native::to_float(f64::from(health) * scale);
+    let scaled = (x87_step(f64::from(health)) * scale).single();
     let rounded = e
         .call(
             0x004e_4430,
@@ -4487,7 +4487,7 @@ pub fn vats_get_player_update_mult(e: &mut Engine, this: Ptr) -> f32 {
         }
         let dividend = engine_core::typed_call!(super::FAMILY, 0x0094_43f0, super::fields::playercharacter_read_global_f32(e); registers ).f64();
         let divisor = engine_core::typed_call!(crate::interface::FAMILY, 0x0071_6440, crate::interface::fields::interfacemanager_read_timer_rate(e); registers ).f64();
-        crate::native::to_float((dividend / divisor) * f64::from(factor))
+        ((x87_step(dividend) / divisor) * f64::from(factor)).single()
     }
 }
 
@@ -4534,7 +4534,7 @@ pub fn vats_get_target_update_mult(e: &mut Engine, this: Ptr) -> f32 {
         }
         let dividend = engine_core::typed_call!(super::FAMILY, 0x0094_43f0, super::fields::playercharacter_read_global_f32(e); registers ).f64();
         let divisor = engine_core::typed_call!(crate::interface::FAMILY, 0x0071_6440, crate::interface::fields::interfacemanager_read_timer_rate(e); registers ).f64();
-        crate::native::to_float((dividend / divisor) * f64::from(factor))
+        ((x87_step(dividend) / divisor) * f64::from(factor)).single()
     }
 }
 

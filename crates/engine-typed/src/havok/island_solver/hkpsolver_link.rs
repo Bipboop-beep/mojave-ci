@@ -3,6 +3,7 @@ use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 use crate::havok::bv_tree_agent3::zip_with;
 use crate::havok::capsule_triangle_agent::copy_vec;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 type Vec4 = [f32; 4];
 
 fn apply_chain_component(
@@ -179,7 +180,7 @@ pub fn hk_solver_solve_ball_and_socket_chain(
         let residual = |p: Vec4, q: Vec4, coefficient: f32| -> f32 {
             let sum = sum3(add_lanes(mul(p, splat(scale)), mul(q, splat(bias))));
             let product = f64::from(step) * f64::from(x87_quiet(coefficient));
-            crate::native::to_float(product - f64::from(sum))
+            (x87_step(product) - f64::from(sum)).single()
         };
         let first = residual(
             add_lanes(

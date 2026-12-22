@@ -16,6 +16,7 @@ use super::helpers::{
 use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The zero vector (`011f426c`), the float half (`01016248`) and the double constants (30.0 at
@@ -351,7 +352,7 @@ pub fn blend_out(e: &mut Engine, this: Ptr<Animation>, slot: i32, flag: u8) {
             crate::animation::anim_object::max_blend_byte_b(e, crate::word_as(group))
         ) as i8;
         if speed != 0 {
-            time = to_float(speed as f64 / double_constant(e, DOUBLE_THIRTY));
+            time = (x87_step(speed as f64) / double_constant(e, DOUBLE_THIRTY)).single();
         }
         let scale = float_setting(e, SETTING_MOVEMENT_SCALE);
         time = to_float(time as f64 / scale as f64);

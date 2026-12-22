@@ -33,6 +33,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::units::fallout_shared_pathfinding::navmesh::{NavMesh, NavMeshGrid, NavMeshTriangle};
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------------
 // Layouts and constants
@@ -692,10 +693,11 @@ pub fn fn_006959b0(e: &mut Engine, this: Ptr<NavMesh>) {
                 let vertex = read_point(e, vertex.addr());
                 vertices[corner] = vertex;
                 let column_position =
-                    ((vertex[0] as f64 - min_x as f64) / column_length as f64) as f32;
+                    ((x87_step(vertex[0] as f64) - min_x as f64) / column_length as f64).single();
                 let floored = e.call(FLOAT_FLOOR, &args![column_position]).f32();
                 cells[corner][0] = float_to_integer_low(floored);
-                let row_position = ((vertex[1] as f64 - min_y as f64) / row_length as f64) as f32;
+                let row_position =
+                    ((x87_step(vertex[1] as f64) - min_y as f64) / row_length as f64).single();
                 let floored = e.call(FLOAT_FLOOR, &args![row_position]).f32();
                 cells[corner][1] = float_to_integer_low(floored);
                 if cells[corner][0] >= size {
@@ -1074,7 +1076,7 @@ pub fn fn_00696a50(e: &mut Engine, this: Ptr<NavMesh>, point: Ptr, callback: Ptr
             e.call(CELL_GROUND_HEIGHT, &args![cell, point, ground_slot]);
         }
         let margin: f64 = e.global(GROUND_MARGIN);
-        let threshold = (e.mem.f32(ground_slot.addr()) as f64 + margin) as f32;
+        let threshold = (x87_step(e.mem.f32(ground_slot.addr()) as f64) + margin).single();
         let point_z = e.mem.f32(point.addr() + 8);
         // `FCOMPP` then `JP`: the point is below the threshold.
         let near_ground = point_z < threshold;
@@ -1354,10 +1356,13 @@ pub fn fn_00697010(
     let point_z = e.mem.f32(point.addr() + 8) as f64;
     let sixty_four: f64 = e.global(SIXTY_FOUR);
     let one_eighty: f64 = e.global(ONE_EIGHTY);
-    let (mut low, mut high) = ((point_z - sixty_four) as f32, (point_z + one_eighty) as f32);
+    let (mut low, mut high) = (
+        (x87_step(point_z) - sixty_four).single(),
+        (x87_step(point_z) + one_eighty).single(),
+    );
     if flip {
-        low = (point_z - one_eighty) as f32;
-        high = (point_z + sixty_four) as f32;
+        low = (x87_step(point_z) - one_eighty).single();
+        high = (x87_step(point_z) + sixty_four).single();
     }
     let half: f32 = e.global(HALF);
     let count = array_size(e, mesh_triangles(this));
@@ -1390,7 +1395,8 @@ pub fn fn_00697010(
                 let midpoint_z = e.mem.f32(midpoint.addr() + 8);
                 if best > planar
                     && ((high > midpoint_z && low < midpoint_z)
-                        || total_squared as f64 <= radius_squared as f64 - vertical_squared as f64)
+                        || total_squared as f64
+                            <= (x87_step(radius_squared as f64) - vertical_squared as f64).value())
                 {
                     best_triangle = triangle as u16;
                     best_edge = edge;
@@ -1450,12 +1456,12 @@ pub fn fn_00697290(e: &mut Engine, this: Ptr<NavMesh>, result: Ptr, triangle: u1
         (v2[0] as f64 - v0[0] as f64) as f32,
         (v2[1] as f64 - v0[1] as f64) as f32,
     );
-    let a_squared = (ax as f64 * ax as f64 + ay as f64 * ay as f64) as f32;
-    let b_squared = (bx as f64 * bx as f64 + by as f64 * by as f64) as f32;
-    let determinant = (ax as f64 * by as f64 - bx as f64 * ay as f64) as f32;
+    let a_squared = (x87_step(ax as f64) * ax as f64 + x87_step(ay as f64) * ay as f64).single();
+    let b_squared = (x87_step(bx as f64) * bx as f64 + x87_step(by as f64) * by as f64).single();
+    let determinant = (x87_step(ax as f64) * by as f64 - x87_step(bx as f64) * ay as f64).single();
     let reciprocal_half = {
         let half: f64 = e.global(DOUBLE_HALF);
-        (half / determinant as f64) as f32
+        (x87_step(half) / determinant as f64).single()
     };
     let mut z = v2[2];
     if v1[2] <= v0[2] && v2[2] <= v0[2] {
@@ -1463,12 +1469,14 @@ pub fn fn_00697290(e: &mut Engine, this: Ptr<NavMesh>, result: Ptr, triangle: u1
     } else if v2[2] <= v1[2] {
         z = v1[2];
     }
-    let y = (((ax as f64 * b_squared as f64 - bx as f64 * a_squared as f64)
+    let y = (((x87_step(ax as f64) * b_squared as f64 - x87_step(bx as f64) * a_squared as f64)
         * reciprocal_half as f64)
-        + v0[1] as f64) as f32;
-    let x = (v0[0] as f64
-        - ((ay as f64 * b_squared as f64 - by as f64 * a_squared as f64) * reciprocal_half as f64))
-        as f32;
+        + v0[1] as f64)
+        .single();
+    let x = (x87_step(v0[0] as f64)
+        - ((x87_step(ay as f64) * b_squared as f64 - x87_step(by as f64) * a_squared as f64)
+            * reciprocal_half as f64))
+        .single();
     e.with_stack(12, |e, center| {
         typed_call!(
             leaf::FAMILY,
@@ -1500,17 +1508,19 @@ pub fn fn_00697440(e: &mut Engine, this: Ptr<NavMesh>, triangle: u16, result: Pt
         (v2[0] as f64 - v0[0] as f64) as f32,
         (v2[1] as f64 - v0[1] as f64) as f32,
     );
-    let a_squared = (ax as f64 * ax as f64 + ay as f64 * ay as f64) as f32;
-    let b_squared = (bx as f64 * bx as f64 + by as f64 * by as f64) as f32;
-    let determinant = (ax as f64 * by as f64 - bx as f64 * ay as f64) as f32;
+    let a_squared = (x87_step(ax as f64) * ax as f64 + x87_step(ay as f64) * ay as f64).single();
+    let b_squared = (x87_step(bx as f64) * bx as f64 + x87_step(by as f64) * by as f64).single();
+    let determinant = (x87_step(ax as f64) * by as f64 - x87_step(bx as f64) * ay as f64).single();
     let half: f64 = e.global(DOUBLE_HALF);
-    let reciprocal_half = (half / determinant as f64) as f32;
-    let x = (v0[0] as f64
-        - ((ay as f64 * b_squared as f64 - by as f64 * a_squared as f64) * reciprocal_half as f64))
-        as f32;
-    let y = (((ax as f64 * b_squared as f64 - bx as f64 * a_squared as f64)
+    let reciprocal_half = (x87_step(half) / determinant as f64).single();
+    let x = (x87_step(v0[0] as f64)
+        - ((x87_step(ay as f64) * b_squared as f64 - x87_step(by as f64) * a_squared as f64)
+            * reciprocal_half as f64))
+        .single();
+    let y = (((x87_step(ax as f64) * b_squared as f64 - x87_step(bx as f64) * a_squared as f64)
         * reciprocal_half as f64)
-        + v0[1] as f64) as f32;
+        + v0[1] as f64)
+        .single();
     e.mem.set_f32(result.addr(), x);
     e.mem.set_f32(result.addr() + 4, y);
     e.mem.set_f32(result.addr() + 8, 0.0);
@@ -1694,7 +1704,7 @@ pub fn nav_mesh_compute_triangle_z_for_location(
         read_point(e, c.addr()),
     );
     let p = read_point(e, point.addr());
-    let sub = |x: f32, y: f32| x as f64 - y as f64;
+    let sub = |x: f32, y: f32| (x87_step(x as f64) - y as f64).value();
     let determinant =
         ((sub(b[0], a[0]) * sub(c[1], a[1])) - (sub(c[0], a[0]) * sub(b[1], a[1]))) as f32;
     let zero: f64 = e.global(ZERO);
@@ -1706,26 +1716,30 @@ pub fn nav_mesh_compute_triangle_z_for_location(
     let b_y = (b[1] as f64 - p[1] as f64) as f32;
     let c_y = (c[1] as f64 - p[1] as f64) as f32;
     let reciprocal = (1.0 / determinant as f64) as f32;
-    let weight_a =
-        (((b_x as f64 * c_y as f64) - (c_x as f64 * b_y as f64)) * reciprocal as f64) as f32;
+    let weight_a = (((x87_step(b_x as f64) * c_y as f64) - (x87_step(c_x as f64) * b_y as f64))
+        * reciprocal as f64)
+        .single();
     if (weight_a as f64) < zero {
         return false;
     }
     let a_x = (a[0] as f64 - p[0] as f64) as f32;
     let a_y = (a[1] as f64 - p[1] as f64) as f32;
-    let weight_b =
-        (((c_x as f64 * a_y as f64) - (a_x as f64 * c_y as f64)) * reciprocal as f64) as f32;
+    let weight_b = (((x87_step(c_x as f64) * a_y as f64) - (x87_step(a_x as f64) * c_y as f64))
+        * reciprocal as f64)
+        .single();
     if (weight_b as f64) < zero {
         return false;
     }
-    let weight_c =
-        (((a_x as f64 * b_y as f64) - (b_x as f64 * a_y as f64)) * reciprocal as f64) as f32;
+    let weight_c = (((x87_step(a_x as f64) * b_y as f64) - (x87_step(b_x as f64) * a_y as f64))
+        * reciprocal as f64)
+        .single();
     if (weight_c as f64) < zero {
         return false;
     }
-    let height = (weight_a as f64 * a[2] as f64
-        + weight_b as f64 * b[2] as f64
-        + weight_c as f64 * c[2] as f64) as f32;
+    let height = (x87_step(weight_a as f64) * a[2] as f64
+        + x87_step(weight_b as f64) * b[2] as f64
+        + x87_step(weight_c as f64) * c[2] as f64)
+        .single();
     e.mem.set_f32(height_out.addr(), height);
     let difference = (p[2] as f64 - height as f64) as f32;
     // `above < difference` fails; `difference < -below` fails.
@@ -1804,7 +1818,9 @@ pub fn fn_00697c10(
         let mut attempt = 0u32;
         while attempt < 8 && !found {
             let x = e.call(RANDOM_FLOAT, &args![-radius, radius]).f32();
-            let remaining = ((radius as f64 * radius as f64) - (x as f64 * x as f64)) as f32;
+            let remaining = ((x87_step(radius as f64) * radius as f64)
+                - (x87_step(x as f64) * x as f64))
+                .single();
             let half_chord = e.call(FLOAT_SQRT, &args![remaining]).f32();
             let y = e.call(RANDOM_FLOAT, &args![-half_chord, half_chord]).f32();
             e.mem.set_f32(offset.addr(), x);
@@ -2070,9 +2086,13 @@ pub fn fn_00698320(
         let b = vertices[next as usize];
         let cross = |u: [f32; 3], v: [f32; 3], w: [f32; 3]| -> f32 {
             // (u.x - w.x) * (v.y - w.y) - (u.y - w.y) * (v.x - w.x)
-            let first = (u[0] as f64 - w[0] as f64) * (v[1] as f64 - w[1] as f64);
-            let second = (u[1] as f64 - w[1] as f64) * (v[0] as f64 - w[0] as f64);
-            (first - second) as f32
+            let first = ((x87_step(u[0] as f64) - w[0] as f64)
+                * (x87_step(v[1] as f64) - w[1] as f64))
+                .value();
+            let second = ((x87_step(u[1] as f64) - w[1] as f64)
+                * (x87_step(v[0] as f64) - w[0] as f64))
+                .value();
+            (x87_step(first) - second).single()
         };
         let q_side = cross(a, b, q);
         let p_side = cross(a, b, p);
@@ -2084,7 +2104,9 @@ pub fn fn_00698320(
             let flags = compare_flags(value, zero);
             parity_even(flags, 0x41)
         };
-        if rejected(q_side as f64 * p_side as f64) || rejected(a_side as f64 * b_side as f64) {
+        if rejected((x87_step(q_side as f64) * p_side as f64).value())
+            || rejected((x87_step(a_side as f64) * b_side as f64).value())
+        {
             continue;
         }
         if q_side as f64 == zero || b_side as f64 == zero {
@@ -2142,8 +2164,8 @@ pub fn fn_006985f0(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
 pub fn fn_00698620(e: &mut Engine, this: Ptr, result: Ptr, other: Ptr) -> Ptr {
     let (ax, ay) = (e.mem.f32(this.addr()), e.mem.f32(this.addr() + 4));
     let (bx, by) = (e.mem.f32(other.addr()), e.mem.f32(other.addr() + 4));
-    let x = (ax as f64 * bx as f64 + ay as f64 * by as f64) as f32;
-    let y = (ay as f64 * bx as f64 - ax as f64 * by as f64) as f32;
+    let x = (x87_step(ax as f64) * bx as f64 + x87_step(ay as f64) * by as f64).single();
+    let y = (x87_step(ay as f64) * bx as f64 - x87_step(ax as f64) * by as f64).single();
     e.with_stack(8, |e, product| {
         e.mem.set_f32(product.addr(), x);
         e.mem.set_f32(product.addr() + 4, y);
@@ -3738,7 +3760,8 @@ pub fn fn_006987d0(
                                     }
                                 }
                                 let z_pad: f64 = e.global(0x0102_e430);
-                                let max_z = (e.mem.f32(high.addr() + 8) as f64 + z_pad) as f32;
+                                let max_z =
+                                    (x87_step(e.mem.f32(high.addr() + 8) as f64) + z_pad).single();
                                 e.mem.set_f32(high.addr() + 8, max_z);
                                 let object = typed_call!(
                                     leaf::FAMILY,

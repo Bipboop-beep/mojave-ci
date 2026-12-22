@@ -1,6 +1,7 @@
 //! Font metrics, wrapping, hypertext layout and glyph geometry.
 use super::FAMILY;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 
 pub use super::tile_text::{Font, ManagerTextData};
 use engine_core::types::{BSSimpleList, BSStringT, NiTPointerList};
@@ -930,9 +931,9 @@ impl Hypertext {
                 let blue = self.color_component(e, 4);
                 let scale: f64 = e.global(COLOR_SCALE);
                 let color = [
-                    crate::native::to_float(f64::from(red) / scale),
-                    crate::native::to_float(f64::from(green) / scale),
-                    crate::native::to_float(f64::from(blue) / scale),
+                    (x87_step(f64::from(red)) / scale).single(),
+                    (x87_step(f64::from(green)) / scale).single(),
+                    (x87_step(f64::from(blue)) / scale).single(),
                     1.0,
                 ];
                 for (k, v) in (0u32..).zip(color.iter()) {
@@ -1087,10 +1088,8 @@ pub fn get_line_offsets(
         2 => {
             let width = measure(e);
             let two: f64 = e.global(TWO_DOUBLE);
-            e.mem.set_f32(
-                offset.addr(),
-                crate::native::to_float(-(f64::from(width)) / two),
-            );
+            e.mem
+                .set_f32(offset.addr(), (-x87_step(f64::from(width)) / two).single());
         }
         4 => {
             let width = measure(e);
@@ -1237,7 +1236,9 @@ pub fn make_string(
                 );
                 e.mem.set_f32(cursor, x87_quiet(e.mem.f32(offset)));
                 let data = e.get(this, Font::pFontData);
-                let line_y = f64::from(e.mem.f32(line_y_at)) - f64::from(e.mem.f32(data));
+                let line_y = (x87_step(f64::from(e.mem.f32(line_y_at)))
+                    - f64::from(e.mem.f32(data)))
+                .value();
                 e.mem.set_f32(line_y_at, crate::native::to_float(line_y));
             }
             let s = e.get(text, BSStringT::pString);
@@ -1820,7 +1821,11 @@ pub fn measure_icon(e: &mut Engine, this: Ptr<Font>, out: Ptr, name: u32) {
     let adjust = |e: &mut Engine, at: u32, by: u32, add: bool| {
         let value = f64::from(e.mem.f32(at));
         let by: f64 = e.global(by);
-        let r = if add { value + by } else { value - by };
+        let r = if add {
+            (x87_step(value) + by).value()
+        } else {
+            (x87_step(value) - by).value()
+        };
         e.mem.set_f32(at, crate::native::to_float(r));
     };
     match e.get(this, Font::iFontNum) {
@@ -1849,7 +1854,7 @@ pub fn add_char(
     _unused_5: u32,
 ) {
     let pos = pos.addr();
-    let x = f64::from(e.mem.f32(pos)) + f64::from(e.mem.f32(letter + 0x2c));
+    let x = (x87_step(f64::from(e.mem.f32(pos))) + f64::from(e.mem.f32(letter + 0x2c))).value();
     e.mem.set_f32(pos, crate::native::to_float(x));
     let base = index.wrapping_mul(4);
     let data = e.mem.u32(shape + 0xb8);
@@ -3679,7 +3684,7 @@ pub fn manager_calculate_string_dimensions(
                     crate::crt::crt_d::fmod(e, f64::from(x), tab)
                 ));
                 let tab_double: f64 = e.global(TAB_WIDTH_DOUBLE);
-                advance = crate::native::to_float(tab_double - f64::from(rem));
+                advance = (x87_step(tab_double) - f64::from(rem)).single();
             }
             b'\n' | b' ' => {
                 break_x = x87_quiet(x);

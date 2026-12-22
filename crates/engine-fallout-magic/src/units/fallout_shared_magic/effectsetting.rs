@@ -12,6 +12,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `EffectSetting` (Xbox PDB), 0xC0 bytes on the Xbox. `TESForm` is 0x10
@@ -921,7 +922,7 @@ pub fn fabs(e: &mut Engine, x: f64) -> f64 {
         3 => e.call(HANDLE_QNAN1, &args![0x15u32, loaded, saved]).f64(),
         _ => {
             let one: f64 = e.global(ONE);
-            let plus_one = loaded + one;
+            let plus_one = (x87_step(loaded) + one).value();
             e.call(EXCEPT1, &args![8u32, 0x15u32, loaded, plus_one, saved])
                 .f64()
         }

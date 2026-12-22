@@ -21,6 +21,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::units::fallout_shared_pathfinding::navmeshsearchclosepoint::AStarNodeNavMeshSearch;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `NavMeshSearchFlee` (Xbox PDB), 0x2094 bytes on the Xbox; only the
@@ -253,7 +254,7 @@ pub fn nav_mesh_search_flee_build_node_path(
             e.call(NODE_CENTER, &args![last, last_center]);
             let current = e.get(this, NavMeshSearchFlee::pCurrentRequest);
             let distance = e.call(REQUEST_MIN_FLEE_DISTANCE, &args![current]).f64();
-            let half = (distance * e.global::<f64>(HALF)) as f32;
+            let half = (x87_step(distance) * e.global::<f64>(HALF)).single();
             let cap = x87_quiet(e.global::<f32>(MAX_HALF_DISTANCE));
             let reach = e.call(MIN, &args![half, cap]).f32();
             e.call(
@@ -261,7 +262,7 @@ pub fn nav_mesh_search_flee_build_node_path(
                 &args![origin_position, difference, last_center],
             );
             let squared = e.call(LENGTH_SQUARED, &args![difference]).f64();
-            if f64::from(reach) * f64::from(reach) < squared {
+            if (x87_step(f64::from(reach)) * f64::from(reach)).value() < squared {
                 found = 1;
             }
         }
@@ -333,7 +334,8 @@ pub fn nav_mesh_search_flee_set_node_data(
         );
         let length = e.call(VECTOR_LENGTH, &args![offset]).f64();
         let bound = e.get(this, NavMeshSearchFlee::fDistanceUpperBound);
-        e.mem.set_f32(heuristic, (f64::from(bound) - length) as f32);
+        e.mem
+            .set_f32(heuristic, (x87_step(f64::from(bound)) - length).single());
         e.call(CLAMP, &args![heuristic, 0.0f32, x87_quiet(bound)]);
         let value = x87_quiet(e.mem.f32(heuristic));
         e.set(node, AStarNodeNavMeshSearch::fHeuristic, value);
@@ -465,14 +467,14 @@ fn expand_edge(
     e.call(VECTOR_SUBTRACT, &args![l.center, l.offset, l.position]);
     let flat = e.call(FLAT_LENGTH, &args![l.offset]).f64();
     let node_cost = e.mem.f32(node.addr()); // AStarNode::fCost (Xbox PDB) +0x00
-    let mut total = (flat * f64::from(cost) + f64::from(node_cost)) as f32;
+    let mut total = (x87_step(flat) * f64::from(cost) + f64::from(node_cost)).single();
     if has_avoid_nodes {
         let request = e.get(this, NavMeshSearchFlee::pCurrentRequest);
         let avoid_nodes = e.call(REQUEST_AVOID_NODES, &args![request]).u32();
         let avoid_cost = e
             .call(AVOID_COST_FOR_POINT, &args![avoid_nodes, l.center])
             .f64();
-        total = (avoid_cost + f64::from(total)) as f32;
+        total = (x87_step(avoid_cost) + f64::from(total)).single();
         copy_words(e, l.unit, l.offset, 3);
         e.call(NORMALIZE, &args![l.unit]);
         let along = typed_call!(
@@ -482,7 +484,7 @@ fn expand_edge(
         );
         let penalty = e.call(MAX, &args![0.0f32, along]).f32();
         let weight = e.global::<f64>(DIRECTION_WEIGHT);
-        total = (f64::from(penalty) * weight + f64::from(total)) as f32;
+        total = (x87_step(f64::from(penalty)) * weight + f64::from(total)).single();
     }
     if e.get(this, NavMeshSearchFlee::bFavorGoingTowardsGoal) {
         let to_goal = e
@@ -493,7 +495,7 @@ fn expand_edge(
             .u32();
         let distance = e.call(FLAT_LENGTH, &args![to_goal]).f32();
         let weight = e.global::<f64>(GOAL_WEIGHT);
-        total = (f64::from(distance) * weight + f64::from(total)) as f32;
+        total = (x87_step(f64::from(distance)) * weight + f64::from(total)).single();
     }
     let key = e.call(0x006a_94f0, &args![this, mesh, triangle]).u32();
     let status = e
@@ -645,7 +647,7 @@ pub fn nav_mesh_search_flee_is_goal_node(
         let squared = e.call(FLAT_LENGTH_SQUARED, &args![offset]).f32();
         let first = e.call(REQUEST_MIN_FLEE_DISTANCE, &args![request]).f64();
         let second = e.call(REQUEST_MIN_FLEE_DISTANCE, &args![request]).f64();
-        if f64::from(squared) < second * first {
+        if f64::from(squared) < (x87_step(second) * first).value() {
             return false;
         }
         if e.get(this, NavMeshSearchFlee::bFavorGoingTowardsGoal) {

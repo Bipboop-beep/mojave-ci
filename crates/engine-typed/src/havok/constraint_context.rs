@@ -696,7 +696,8 @@ pub fn bhk_mopp_bv_tree_shape_copy_members(
     });
     let scale = engine_core::x87::x87_quiet_bits(e.mem.u32(process_info + FIELD_10));
     let current = engine_core::x87::x87_quiet_bits(e.mem.u32(info + FIELD_C));
-    let product = f64::from(f32::from_bits(scale)) * f64::from(f32::from_bits(current));
+    let product =
+        (x87_step(f64::from(f32::from_bits(scale))) * f64::from(f32::from_bits(current))).value();
     e.mem
         .set_u32(info + FIELD_C, (crate::native::to_float(product)).to_bits());
     let object = e.mem.u32(info + FIELD_8);

@@ -23,6 +23,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::units::bsmain::bscompoundfrustum::NiFrustumPlanes;
+use engine_core::x87::x87_step;
 use std::cmp::Ordering;
 
 // ---------------------------------------------------------------------------
@@ -817,14 +818,15 @@ pub fn fn_00c344c0(e: &mut Engine, this: Plane, planes: Ptr, point: Ptr) -> bool
             &args![plane, vertices, vertices + 0x0c, vertices + 0x18],
         );
         let plane_constant = float_at(e, plane + 0x0c) as f64;
-        let signed_distance = (dot(e, plane, point.addr()) - plane_constant) as f32;
+        let signed_distance = (x87_step(dot(e, plane, point.addr())) - plane_constant).single();
         let moved = e
             .call(POINT_SCALED_BY, &args![scaled, -signed_distance, plane])
             .u32();
         e.call(POINT_ADD, &args![point, projected, moved]);
         let first_constant = float_at(e, planes.addr() + 0x0c) as f64;
         let first_dot = dot(e, planes.addr(), point.addr());
-        let combined = ((first_dot - first_constant) as f32) as f64 + signed_distance as f64;
+        let combined =
+            ((x87_step(first_dot) - first_constant).single()) as f64 + signed_distance as f64;
         let combined = combined as f32;
 
         let lower = e.global::<f64>(DISTANCE_LOWER_LIMIT);
@@ -834,8 +836,8 @@ pub fn fn_00c344c0(e: &mut Engine, this: Plane, planes: Ptr, point: Ptr) -> bool
             let row_y = this.addr() + ROTATION + 0x0c;
             let center_x = float_at(e, this.addr() + 0x08);
             let center_y = float_at(e, this.addr() + 0x0c);
-            let offset_x = (dot(e, projected, row_x) - center_x as f64) as f32;
-            let offset_y = (dot(e, projected, row_y) - center_y as f64) as f32;
+            let offset_x = (x87_step(dot(e, projected, row_x)) - center_x as f64).single();
+            let offset_y = (x87_step(dot(e, projected, row_y)) - center_y as f64).single();
             let magnitude_x = absolute(e, offset_x as f64);
             let half_x = e.get(this, BSOcclusionPlane::kHalfExtentX);
             if half_x >= magnitude_x {

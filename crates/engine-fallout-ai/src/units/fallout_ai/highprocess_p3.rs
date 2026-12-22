@@ -742,7 +742,7 @@ pub fn high_process_checkfor_new_package(
     e.set(
         this,
         HighProcess::fPackageEvalTimer,
-        (f64::from(timer) - frame) as f32,
+        (x87_step(f64::from(timer)) - frame).single(),
     );
     if changed {
         let run_once = e.vcall(process, SLOT_GET_RUN_ONCE_PACKAGE, &args![]).u32();
@@ -1122,7 +1122,7 @@ pub fn high_process_randomly_play_special_idles(
     let node = e.vcall(a, ACTOR_SLOT_NODE, &args![]).u32();
     let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, node));
     let size = e.call(FRAME_TIME, &args![bound]).f32();
-    let scale = (f64::from(size) / e.global::<f64>(0x0102_40c0)) as f32;
+    let scale = (x87_step(f64::from(size)) / e.global::<f64>(0x0102_40c0)).single();
     if e.get(this, HighProcess::pIdleToPlay).addr() != 0 {
         return;
     }
@@ -1131,7 +1131,7 @@ pub fn high_process_randomly_play_special_idles(
         .call(DISTANCE_FROM_REFERENCE, &args![actor, player, 0u32, 1u32])
         .f64();
     let setting = e.call(SETTING_VALUE, &args![0x011c_d674u32]).u32();
-    let limit = f64::from(e.mem.f32(setting)) * f64::from(scale);
+    let limit = (x87_step(f64::from(e.mem.f32(setting))) * f64::from(scale)).value();
     if limit < distance {
         return;
     }
@@ -1574,7 +1574,7 @@ pub fn high_process_process_observe_combat(e: &mut Engine, this: Ptr<HighProcess
                 );
                 e.call(0x004f_f7e0, &args![location]);
                 let size = e.call(0x0050_7e10, &args![observe]).f64();
-                let radius = (size + e.global::<f64>(0x0102_e430)) as f32;
+                let radius = (x87_step(size) + e.global::<f64>(0x0102_e430)).single();
                 e.call(
                     0x008d_bd80,
                     &engine_core::args![Ptr::<()>::new(hide), radius],
@@ -2686,7 +2686,7 @@ pub fn high_process_process_surface(e: &mut Engine, this: Ptr<HighProcess>, acto
             e.mem.set_u32(position.addr() + word * 4, value);
         }
         let water = e.call(REFERENCE_WATER_HEIGHT, &args![actor]).f64();
-        let height = (water + f64::from(rise)) as f32;
+        let height = (x87_step(water) + f64::from(rise)).single();
         e.mem.set_f32(position.addr() + 8, height);
         e.with_stack(0xb4, |e, request| {
             e.call(PATHING_REQUEST_CONSTRUCTOR, &args![request]);
@@ -3016,7 +3016,7 @@ pub fn high_process_should_wait_for_escort_target(
     let squared_radius = (f64::from(radius) * f64::from(radius)) as f32;
     if !wait_flag.is_null() {
         let factor = e.global::<f64>(ESCORT_FLAG_FACTOR);
-        let limit = (f64::from(squared_radius) * factor) as f32;
+        let limit = (x87_step(f64::from(squared_radius)) * factor).single();
         e.mem
             .set_u8(wait_flag.addr(), u8::from(limit < squared_length));
     }
@@ -3619,9 +3619,11 @@ pub fn fn_008e4e50(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         if z < y {
             y = (f64::from(y) * f64::from(scale)) as f32;
         } else {
-            y = (f64::from(y) * e.global::<f64>(PHANTOM_Y_FACTOR) * f64::from(scale)) as f32;
+            y = (x87_step(f64::from(y)) * e.global::<f64>(PHANTOM_Y_FACTOR) * f64::from(scale))
+                .single();
         }
-        x = (f64::from(x) * e.global::<f64>(PHANTOM_X_FACTOR) * f64::from(scale)) as f32;
+        x = (x87_step(f64::from(x)) * e.global::<f64>(PHANTOM_X_FACTOR) * f64::from(scale))
+            .single();
         z = (f64::from(z) * f64::from(scale)) as f32;
         let box_shape = e.with_stack(12, |e, half_extents| {
             e.mem.set_f32(half_extents.addr(), x);
@@ -3929,18 +3931,23 @@ pub fn fn_008e5730(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             e.call(POINT_DIVIDE_BY_SCALE, &args![difference, scaled, scale]);
             let length = e.call(POINT_LENGTH_FOR_LOD, &args![scaled]).f32();
             let magnitude = e.call(FLOAT_ABSOLUTE_FOR_LOD, &args![length]).f32();
-            let distance = f64::from(magnitude) * e.global::<f64>(DISTANCE_FACTOR);
+            let distance =
+                (x87_step(f64::from(magnitude)) * e.global::<f64>(DISTANCE_FACTOR)).value();
             let camera = e.call(GLOBAL_OBJECT_POINTER_CALL, &args![]).u32();
             let face = e.call(FACE_NODE_ANIMATION_DATA, &args![camera]).u32();
             let face_float = e.call(FLOAT_AT_0X110, &args![face]).f32();
-            let numerator = f64::from(face_float) * distance;
+            let numerator = (x87_step(f64::from(face_float)) * distance).value();
             let setting = e
                 .call(SETTING_VALUE_ADDRESS, &args![BONE_LOD_SCALE_SETTING])
                 .u32();
             let setting_value = f64::from(e.mem.i32(setting));
             let table = e.call(LOD_TABLE_ENTRY, &args![3u32]).f32();
-            let denominator = f64::from(table) * setting_value;
-            e.call(FLOAT_TO_INT, &args![numerator / denominator]).i32()
+            let denominator = (x87_step(f64::from(table)) * setting_value).value();
+            e.call(
+                FLOAT_TO_INT,
+                &args![(x87_step(numerator) / denominator).value()],
+            )
+            .i32()
         })
     });
     let mut level = level;
@@ -6495,8 +6502,9 @@ pub fn high_process_process_accompany(e: &mut Engine, this: Ptr<HighProcess>, ac
                     let distance = e
                         .call(DISTANCE_FROM_REFERENCE, &args![actor, target, 0u32, 0u32])
                         .f64();
-                    let limit =
-                        f64::from(follow_distance) + e.global::<f64>(ACCOMPANY_EXTRA_DISTANCE);
+                    let limit = (x87_step(f64::from(follow_distance))
+                        + e.global::<f64>(ACCOMPANY_EXTRA_DISTANCE))
+                    .value();
                     if limit < distance {
                         e.vcall(
                             process,
@@ -6507,8 +6515,9 @@ pub fn high_process_process_accompany(e: &mut Engine, this: Ptr<HighProcess>, ac
                 } else if !e.call(ACTOR_IS_PATHING, &args![actor]).bool() && squared_follow < movers
                 {
                     let root = e.call(FLOAT_SQUARE_ROOT, &args![movers]).f32();
-                    let run =
-                        (f64::from(follow_distance) * e.global::<f64>(ACCOMPANY_RUN_FACTOR)) as f32;
+                    let run = (x87_step(f64::from(follow_distance))
+                        * e.global::<f64>(ACCOMPANY_RUN_FACTOR))
+                    .single();
                     e.vcall(
                         process,
                         SLOT_CALCULATE_MOVE_MODE,
@@ -6595,7 +6604,7 @@ pub fn fn_008e3dc0(
         );
         e.call(POINT_UNITIZE, &args![direction]);
         let random = e.call(RANDOM_FLOAT, &args![]).f32();
-        let mut length = ((f64::from(a) + f64::from(b)) * f64::from(random)) as f32;
+        let mut length = ((x87_step(f64::from(a)) + f64::from(b)) * f64::from(random)).single();
         if b > length {
             length = b;
         }
@@ -6667,8 +6676,10 @@ pub fn fn_008e3ea0(e: &mut Engine, reference: Ptr) -> bool {
 pub fn high_process_reduce_detection_timer(e: &mut Engine, this: Ptr<HighProcess>) {
     let frame = e.call(FRAME_TIME, &args![FRAME_TIMER]).f64();
     let timer = e.mem.f32(this.addr() + 0x2f8);
-    e.mem
-        .set_f32(this.addr() + 0x2f8, (f64::from(timer) - frame) as f32);
+    e.mem.set_f32(
+        this.addr() + 0x2f8,
+        (x87_step(f64::from(timer)) - frame).single(),
+    );
 }
 
 /// `bhkBoxShape` instance counter (`0126825c`).
@@ -7371,7 +7382,7 @@ pub fn high_process_guard_call_for_help(
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         if live_actor != 0 && e.call(MOBILE_OBJECT_PROCESS_TYPE, &args![live_actor]).u32() != 0 {
             let hour = e.call(CALENDAR_GET_HOUR, &args![CALENDAR_INSTANCE]).f64();
-            let earlier = (hour - e.global::<f64>(ONE_HOUR_BACK)) as f32;
+            let earlier = (x87_step(hour) - e.global::<f64>(ONE_HOUR_BACK)).single();
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, live_actor));
             e.call(PROCESS_SET_TIME_FLOAT, &args![process, earlier]);
             let process_type = e.call(MOBILE_OBJECT_PROCESS_TYPE, &args![live_actor]).u32();
@@ -7911,14 +7922,15 @@ fn follow_run(
     let fudge = e
         .call(FOLLOW_RADIUS_FUDGE, &args![actor, follow_actor])
         .f64();
-    radius = (fudge + f64::from(radius)) as f32;
+    radius = (x87_step(fudge) + f64::from(radius)).single();
     let near_distance = e.call(FOLLOW_DISTANCE_A, &args![radius]).f32();
     let follow_distance = if follow_actor_busy {
         near_distance
     } else {
         e.call(FOLLOW_DISTANCE_B, &args![radius]).f32()
     };
-    let stop_distance = (f64::from(follow_distance) * e.global::<f64>(FOLLOW_STOP_FACTOR)) as f32;
+    let stop_distance =
+        (x87_step(f64::from(follow_distance)) * e.global::<f64>(FOLLOW_STOP_FACTOR)).single();
     let mut f = Follow {
         process,
         actor: a,
@@ -8027,7 +8039,7 @@ fn follow_chase(e: &mut Engine, f: &mut Follow) -> bool {
     {
         let height = e.call(ACTOR_GET_HEIGHT, &args![f.follow_actor]).f64();
         let z = f64::from(e.mem.f32(f.position + 8));
-        let raised = (height + z) as f32;
+        let raised = (x87_step(height) + z).single();
         let water = e.call(REFERENCE_WATER_HEIGHT, &args![f.follow_actor]).f32();
         let level = e.call(FLOAT_MIN, &args![raised, water]).f32();
         e.mem.set_f32(f.position + 8, level);
@@ -8100,8 +8112,9 @@ fn follow_chase(e: &mut Engine, f: &mut Follow) -> bool {
                 )
                 .bool()
             {
-                let timer = f64::from(e.mem.f32(process + PROCESS_PURSUE_TIMER))
-                    + e.global::<f64>(ONE_HOUR_BACK);
+                let timer = (x87_step(f64::from(e.mem.f32(process + PROCESS_PURSUE_TIMER)))
+                    + e.global::<f64>(ONE_HOUR_BACK))
+                .value();
                 e.mem.set_f32(process + PROCESS_PURSUE_TIMER, timer as f32);
                 let timer = f64::from(e.mem.f32(process + PROCESS_PURSUE_TIMER));
                 // `FCOMP`: "less than" and NaN skip the give-up branch.
@@ -10921,8 +10934,10 @@ pub fn high_process_process_surface_one_hour(e: &mut Engine, this: Ptr<HighProce
         e.mem.set_u32(block.addr() + 4, position[1]);
         e.mem.set_u32(block.addr() + 8, position[2]);
         let water = e.call(REFERENCE_WATER_HEIGHT, &args![actor]).f64();
-        e.mem
-            .set_f32(block.addr() + 8, (water + f64::from(rise)) as f32);
+        e.mem.set_f32(
+            block.addr() + 8,
+            (x87_step(water) + f64::from(rise)).single(),
+        );
         with_pathing_request(e, |e, request| {
             let world = e.call(REFERENCE_GET_WORLD_SPACE, &args![actor]).u32();
             let cell = e.call(REFERENCE_PATHING_CELL, &args![actor]).u32();
@@ -11042,7 +11057,7 @@ pub fn high_process_mod_detection_modifier_timer(e: &mut Engine, this: Ptr<HighP
     e.set(
         this,
         HighProcess::fDetectionModifierTimer,
-        (f64::from(timer) - frame) as f32,
+        (x87_step(f64::from(timer)) - frame).single(),
     );
 }
 
@@ -12828,7 +12843,7 @@ pub fn high_process_process_ambush_wait(e: &mut Engine, this: Ptr<HighProcess>, 
                 let frame = e.call(FRAME_TIME, &args![FRAME_TIMER]).f64();
                 e.mem.set_f32(
                     process + PROCESS_WANDER_TIMER,
-                    (f64::from(timer) - frame) as f32,
+                    (x87_step(f64::from(timer)) - frame).single(),
                 );
             }
         } else if typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, target)) {
@@ -12861,13 +12876,14 @@ pub fn high_process_process_ambush_wait(e: &mut Engine, this: Ptr<HighProcess>, 
             .u32();
         e.call(ACTOR_DISTANCE_TO_POINT, &args![actor, point]).f32()
     });
-    let reach = e
-        .call(
+    let reach = (x87_step(
+        e.call(
             PACKAGE_RADIUS_ACTOR_TO_LOCATION,
             &args![package, actor, 0u32],
         )
-        .f64()
-        + e.global::<f64>(WANDER_FAR_DISTANCE);
+        .f64(),
+    ) + e.global::<f64>(WANDER_FAR_DISTANCE))
+    .value();
     if !(f64::from(distance) > reach) {
         if e.call(0x008e_ea80, &engine_core::args![Ptr::<()>::new(package)])
             .bool()
@@ -13084,7 +13100,7 @@ pub fn fn_008f21f0(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         e.set(
             this,
             HighProcess::fTakeBackTimer,
-            (f64::from(timer) - frame) as f32,
+            (x87_step(f64::from(timer)) - frame).single(),
         );
     }
     let timer = e.get(this, HighProcess::fTakeBackTimer);

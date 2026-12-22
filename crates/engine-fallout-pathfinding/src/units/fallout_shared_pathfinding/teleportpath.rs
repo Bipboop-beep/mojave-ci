@@ -20,6 +20,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::{BSSimpleArray, NiPoint3};
+use engine_core::x87::x87_step;
 
 layout! {
     /// `TeleportPath` (Xbox PDB), 0x38 bytes; the PC offsets match.
@@ -161,7 +162,7 @@ pub fn teleport_path_compute_length(e: &mut Engine, this: Ptr<TeleportPath>) -> 
         let door = e.mem.u32(first);
         let position = e.vcall(door, REFERENCE_POSITION_SLOT, &args![]).u32();
         let length = distance(e, position, start, locals.byte_add(0xc));
-        total = (length + total as f64) as f32;
+        total = (x87_step(length) + total as f64).single();
         let mut i = 1u32;
         while i < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, doors)) {
             let link = e.call(ELEMENT_AT, &args![doors, i]).u32();
@@ -170,13 +171,13 @@ pub fn teleport_path_compute_length(e: &mut Engine, this: Ptr<TeleportPath>) -> 
             let position = e.vcall(door, REFERENCE_POSITION_SLOT, &args![]).u32();
             let teleport = previous + TeleportLink::DoorTeleportLocation.off;
             let length = distance(e, position, teleport, locals.byte_add(0x18));
-            total = (length + total as f64) as f32;
+            total = (x87_step(length) + total as f64).single();
             i += 1;
         }
         let last = e.call(LAST_ELEMENT, &args![doors]).u32();
         let teleport = last + TeleportLink::DoorTeleportLocation.off;
         let length = distance(e, end, teleport, locals.byte_add(0x24));
-        total = (length + total as f64) as f32;
+        total = (x87_step(length) + total as f64).single();
         total as f64
     })
 }

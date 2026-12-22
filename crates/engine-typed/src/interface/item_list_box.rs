@@ -54,6 +54,7 @@ use crate::scene;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::x87::fistp_chop64;
+use engine_core::x87::x87_step;
 use engine_core::Ptr;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::Mutex;
@@ -636,7 +637,8 @@ pub fn list_box_set_total_list_height(e: &mut Engine, this: Ptr) {
             let count =
                 typed_call!(super::FAMILY, 0x0071_ae60, list_box_num_unfiltered(e, this)) as u32;
             let total = e.mem.f32(at.wrapping_add(TOTAL_HEIGHT));
-            let product = super::narrow(f64::from(count) * f64::from(total - visible));
+            let product =
+                super::narrow((x87_step(f64::from(count)) * f64::from(total - visible)).value());
             let ratio = product / total;
             let rounded = e.call(ROUND_FLOAT, &args![ratio]).f64();
             // `00647b70`: the larger (signed), done in place.
@@ -646,7 +648,9 @@ pub fn list_box_set_total_list_height(e: &mut Engine, this: Ptr) {
         }
         if steps > 1 {
             let total = e.mem.f32(at.wrapping_add(TOTAL_HEIGHT));
-            let delta = super::narrow(f64::from(total - visible) / f64::from(steps - 1));
+            let delta = super::narrow(
+                (x87_step(f64::from(total - visible)) / f64::from(steps - 1)).value(),
+            );
             let scroll_delta = trait_by_name(e, SCROLL_DELTA_TEXT);
             let container = e.mem.u32(at.wrapping_add(CONTAINER));
             tile_set_float(e, container, scroll_delta, delta);

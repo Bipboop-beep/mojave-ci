@@ -16,6 +16,7 @@ use engine_core::abi::{Ret, RetVal};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// Callees.
@@ -109,7 +110,7 @@ pub fn within_reach(e: &mut Engine, reach: f32, offset: u32) -> bool {
         0x0059_5c80,
         super::point::length_xy_squared(e, Ptr::new(offset))
     ));
-    let inside = f64::from(reach) * f64::from(reach) > planar;
+    let inside = (x87_step(f64::from(reach)) * f64::from(reach)).value() > planar;
     if !inside {
         return false;
     }
@@ -150,11 +151,12 @@ fn below_ground(e: &mut Engine, location: u32, point_out: u32, height_out: u32) 
     );
     let point = location_point(e, location, point_out);
     let tes = e.global::<u32>(TES_POINTER);
-    let ground = f64::from(typed_call!(
+    let ground = (x87_step(f64::from(typed_call!(
         game_update::FAMILY,
         0x0045_cbc0,
         game_update::tes_settings::water_height(e, Ptr::new(tes), Ptr::new(point), Ptr::new(cell))
-    )) + e.global::<f64>(GROUND_OFFSET);
+    ))) + e.global::<f64>(GROUND_OFFSET))
+    .value();
     let point = location_point(e, location, height_out);
     f64::from(e.mem.f32(point + 8)) < ground
 }
@@ -1214,7 +1216,8 @@ fn lift_to_ground(e: &mut Engine, holder: u32, point: u32, height_slot: u32) {
         game_update::tes_settings::water_height(e, Ptr::new(tes), Ptr::new(point), Ptr::new(cell))
     );
     e.mem.set_f32(height_slot, ground);
-    let limit = f64::from(e.mem.f32(height_slot)) + e.global::<f64>(GROUND_OFFSET);
+    let limit =
+        (x87_step(f64::from(e.mem.f32(height_slot))) + e.global::<f64>(GROUND_OFFSET)).value();
     if f64::from(e.mem.f32(point + 8)) < limit {
         let bits = x87_quiet_bits(e.mem.u32(height_slot));
         e.mem.set_u32(point + 8, bits);

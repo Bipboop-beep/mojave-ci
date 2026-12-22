@@ -357,7 +357,7 @@ fn actor_value_percentage(e: &mut Engine, this: Ptr<Actor>, actor_value: u32) ->
         1.0
     } else {
         let current = e.vcall(this.addr() + 0xa4, 0x0c, &args![actor_value]).f32();
-        current as f64 / base as f64
+        (x87_step(current as f64) / base as f64).value()
     };
     to_float(result)
 }
@@ -1141,7 +1141,7 @@ pub fn fn_008929a0(
                 0x0063_9aa0,
                 crate::sky::precipitation::float_at_48(e, crate::word_as(sequence))
             ) as f64;
-            let end = to_float((start + animation_time) + length);
+            let end = ((x87_step(start) + animation_time) + length).single();
             let transform = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::animation::FAMILY,
                 0x0048_f7f0,
@@ -2809,8 +2809,9 @@ pub fn fn_00894f90(e: &mut Engine, this: Ptr<Actor>, directions: u8) -> u32 {
             )
         ))
         .u16() as i16;
-        speed_multiplier =
-            to_float((walk_speed as f64 / f64::from(movement_speed)) * speed_multiplier as f64);
+        speed_multiplier = ((x87_step(walk_speed as f64) / f64::from(movement_speed))
+            * speed_multiplier as f64)
+            .single();
     }
     typed_call!(
         FAMILY,
@@ -3642,7 +3643,7 @@ pub fn fn_00897de0(
     typed_call!(
         FAMILY,
         0x0089_8250,
-        fn_00898250(e, flee, to_float(own_value * minus_one))
+        fn_00898250(e, flee, (x87_step(own_value) * minus_one).single())
     );
     typed_call!(FAMILY, 0x0089_8280, fn_00898280(e, flee, arg_4));
     if arg_4 != 0 {
@@ -3676,7 +3677,7 @@ pub fn fn_00898200(e: &mut Engine, this: Ptr, flag: u8) {
 // Typed from 00898250
 /// Adds `value` to the `float` at `+0x90`.
 pub fn fn_00898250(e: &mut Engine, this: Ptr, value: f32) {
-    let sum = e.mem.f32(this.addr() + 0x90) as f64 + value as f64;
+    let sum = (x87_step(e.mem.f32(this.addr() + 0x90) as f64) + value as f64).value();
     e.mem.set_f32(this.addr() + 0x90, to_float(sum));
 }
 
@@ -8415,9 +8416,9 @@ pub fn fn_0089fcf0(
                 0u8
             )
         );
-        let quarter_reach = to_float(
-            e.vcall(this.addr(), ACTOR_SLOT_REACH, &args![]).f64() * double_constant(e, QUARTER),
-        );
+        let quarter_reach = (x87_step(e.vcall(this.addr(), ACTOR_SLOT_REACH, &args![]).f64())
+            * double_constant(e, QUARTER))
+        .single();
         let reach = e.vcall(this.addr(), ACTOR_SLOT_REACH, &args![]).f64();
         if distance as f64 > x87_add(reach, quarter_reach as f64) {
             return;
@@ -12862,7 +12863,7 @@ pub fn actor_restore_full_health_and_conditions(e: &mut Engine, this: Ptr<Actor>
     for actor_value in [0x10u32, 0x16] {
         let current = e.vcall(this.addr() + 0xa4, 0x14, &args![actor_value]).f32();
         if (current as f64) < e.global::<f64>(ZERO_DOUBLE) {
-            let amount = to_float(-(current as f64) + e.global::<f64>(ONE_DOUBLE));
+            let amount = (-x87_step(current as f64) + e.global::<f64>(ONE_DOUBLE)).single();
             typed_call!(
                 FAMILY,
                 0x0088_b740,
@@ -13393,7 +13394,7 @@ fn detection_level_against_actor(
         .into_ret()
         .u32();
         let radians: f64 = e.global(DEGREES_TO_RADIANS);
-        let angle = to_float(e.mem.f32(angle_ptr) as f64 * radians);
+        let angle = (x87_step(e.mem.f32(angle_ptr) as f64) * radians).single();
         let point = typed_call!(
             dispatch::FAMILY,
             0x0043_6aa0,
@@ -15069,7 +15070,7 @@ pub fn fn_008a2fa0(e: &mut Engine, this: Ptr<Actor>, out: Ptr) -> u32 {
             .f64();
             let share: f64 = e.global(EYE_HEIGHT_SHARE);
             let z = e.mem.f32(position + 8) as f64;
-            e.mem.set_f32(position + 8, to_float(height * share + z));
+            e.mem.set_f32(position + 8, (x87_step(height) * share + z).single());
             let actor_position = e.vcall(this.addr(), ACTOR_SLOT_POSITION, &args![]).u32();
             typed_call!(
                 pathing::FAMILY,
@@ -15152,7 +15153,7 @@ pub fn fn_008a3100(e: &mut Engine, this: Ptr<Actor>, dt: f32) {
         to_float(update_timer as f64 - dt as f64),
     );
     let process_timer = e.vcall(process, PROCESS_SLOT_264, &args![]).f64();
-    let reduced = to_float(process_timer - dt as f64);
+    let reduced = (x87_step(process_timer) - dt as f64).single();
     e.vcall(process, PROCESS_SLOT_268, &args![reduced]);
     let process_target = e.vcall(process, ACQUIRE_OBJECT_SLOT_678, &args![]).u32();
     let package = e.vcall(process, PROCESS_SLOT_27C, &args![]).u32();
@@ -15348,7 +15349,7 @@ pub fn fn_008a3100(e: &mut Engine, this: Ptr<Actor>, dt: f32) {
                 .u32();
                 let radians: f64 = e.global(DEGREES_TO_RADIANS);
                 let share: f64 = e.global(HEAD_TURN_SHARE);
-                let mut limit = to_float(e.mem.i32(degrees) as f64 * radians * share);
+                let mut limit = (x87_step(e.mem.i32(degrees) as f64) * radians * share).single();
                 if typed_call!(FAMILY, 0x008a_3b30, fn_008a3b30(e, this))
                     .into_ret()
                     .u8()
@@ -15361,7 +15362,7 @@ pub fn fn_008a3100(e: &mut Engine, this: Ptr<Actor>, dt: f32) {
                     )
                     .into_ret()
                     .u32();
-                    limit = to_float(e.mem.i32(degrees) as f64 * radians * share);
+                    limit = (x87_step(e.mem.i32(degrees) as f64) * radians * share).single();
                 }
                 let magnitude =
                     typed_call!(pathing::FAMILY, 0x0040_8840, pathing::point::abs(e, turned))
@@ -16345,7 +16346,7 @@ pub fn fn_008a46c0(e: &mut Engine, this: Ptr<Actor>, other: Ptr<Actor>) -> f32 {
     let mut score = to_float(x87_div(numerator, x87_sub(thousand, setting)));
     let half: f64 = e.global(HALF_DOUBLE);
     if line_of_sight == 0 {
-        score = to_float(score as f64 * half);
+        score = (x87_step(score as f64) * half).single();
     }
     let acquire = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this));
     let targeted = e.vcall(acquire, ACQUIRE_OBJECT_SLOT_678, &args![]).u32();
@@ -16354,7 +16355,7 @@ pub fn fn_008a46c0(e: &mut Engine, this: Ptr<Actor>, other: Ptr<Actor>) -> f32 {
         score = to_float(x87_add(head_timer as f64, 1.0) * score as f64);
     }
     if e.vcall(other.addr(), ACTOR_SLOT_22C, &args![0u32]).bool() {
-        score = to_float(score as f64 * half);
+        score = (x87_step(score as f64) * half).single();
     }
     score
 }
@@ -16442,10 +16443,10 @@ pub fn actor_can_head_track(
         let two_pi: f64 = e.global(TWO_PI_DOUBLE);
         let minus_pi: f64 = e.global(MINUS_PI_DOUBLE);
         if turn as f64 > pi {
-            turn = to_float(turn as f64 - two_pi);
+            turn = (x87_step(turn as f64) - two_pi).single();
         }
         if (turn as f64) < minus_pi {
-            turn = to_float(turn as f64 + two_pi);
+            turn = (x87_step(turn as f64) + two_pi).single();
         }
         let targeted = e.vcall(process, ACQUIRE_OBJECT_SLOT_678, &args![]).u32();
         let turn_limit: f32 = if other.addr() == targeted {
@@ -20412,15 +20413,16 @@ fn hit_me_ov2_body(
     let high = hit_setting(e, HIT_SETTING_FIRST_A);
     let low = hit_setting(e, HIT_SETTING_FIRST_B);
     let span = to_float(high as f64 - low as f64);
-    let step = span as f64 * percent as f64 * e.global::<f64>(HIT_PERCENT_SCALE);
+    let step =
+        (x87_step(span as f64) * percent as f64 * e.global::<f64>(HIT_PERCENT_SCALE)).value();
     let low = hit_setting(e, HIT_SETTING_FIRST_B);
-    let mut first = to_float(low as f64 + step);
+    let mut first = (x87_step(low as f64) + step).single();
     let high = hit_setting(e, HIT_SETTING_SECOND_A);
     let low = hit_setting(e, HIT_SETTING_SECOND_B);
     let span = to_float(high as f64 - low as f64);
-    let step = span as f64 * second_amount as f64;
+    let step = (x87_step(span as f64) * second_amount as f64).value();
     let low = hit_setting(e, HIT_SETTING_SECOND_B);
-    let second = to_float(low as f64 + step);
+    let second = (x87_step(low as f64) + step).single();
     if second_amount as f64 > e.global::<f64>(HIT_SECOND_CUTOFF) {
         first = 0.0;
     }
@@ -20649,9 +20651,9 @@ fn hit_me_ov2_body(
     }
     if second as f64 != zero && full_hit {
         let one = e.global::<f64>(HIT_ONE_DOUBLE);
-        let x = to_float(e.mem.f32(direction) as f64 + one);
+        let x = (x87_step(e.mem.f32(direction) as f64) + one).single();
         e.mem.set_f32(direction, x);
-        let y = to_float(e.mem.f32(direction + 4) as f64 + one);
+        let y = (x87_step(e.mem.f32(direction + 4) as f64) + one).single();
         e.mem.set_f32(direction + 4, y);
         typed_call!(
             dispatch::FAMILY,

@@ -1,4 +1,5 @@
 use crate::native::Real;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 fn component_masters_list(e: &mut Engine, this: Ptr) -> u32 {
@@ -339,8 +340,8 @@ pub fn bgsdestructibleobjectform_query_two_pow_32(
         crate::dispatch::forward::bgsdestructibleobjectform_forward_2(e, crate::word_as(this))
     );
     let divisor = e.mem.f64(TWO_POW_32);
-    let span = f64::from(max) - f64::from(min);
-    crate::native::to_float(((span * f64::from(word)) / divisor) + f64::from(min))
+    let span = (x87_step(f64::from(max)) - f64::from(min)).value();
+    (((x87_step(span) * f64::from(word)) / divisor) + f64::from(min)).single()
 }
 
 // Typed from 00476f50
@@ -1145,7 +1146,7 @@ pub fn clamp_angle(e: &mut Engine, angle: f32) -> f32 {
     let full_turn = e.mem.f64(FULL_TURN);
     let full_turn_float = e.mem.f32(FULL_TURN_FLOAT);
     if angle < 0.0f32 {
-        let shifted = crate::native::to_float(f64::from(angle) + full_turn);
+        let shifted = (x87_step(f64::from(angle)) + full_turn).single();
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x004b_1500,
@@ -1268,7 +1269,7 @@ pub fn tes_object_weap_get_form_health(e: &mut Engine, this: Ptr, with_mods: u8)
             0x0072_6070,
             engine_core::typed::leaf::word_at_4(e, health_form)
         );
-        let total = f64::from(health) + f64::from(bonus);
+        let total = (x87_step(f64::from(health)) + f64::from(bonus)).value();
         super::inventory_stacks::float_to_int(e, total)
     } else {
         i32::from_ne_bytes(
@@ -1437,7 +1438,7 @@ pub fn inventorychanges_get_armor_rating(e: &mut Engine, this: Ptr) -> f32 {
     const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
     let rating = e.mem.u16(this.addr() + ARMOR_RATING);
     let hundred = e.mem.f64(HUNDRED_DOUBLE);
-    crate::native::to_float(f64::from(rating) / hundred)
+    (x87_step(f64::from(rating)) / hundred).single()
 }
 
 // Typed from 004be1a0

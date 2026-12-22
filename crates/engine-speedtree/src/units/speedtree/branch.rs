@@ -21,6 +21,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `operator new` (`00401000`, one byte count) and `operator delete` (`00401030`).
 pub(crate) const OPERATOR_NEW: u32 = 0x0040_1000;
@@ -853,7 +854,7 @@ pub fn fn_00b135a0(e: &mut Engine, this: Ptr<CIdvBranch>, ring_length: u16, geom
     let ratio = if n == 0 {
         1.0
     } else {
-        f64::from(segments as i32) / f64::from(n)
+        (x87_step(f64::from(segments as i32)) / f64::from(n)).value()
     };
     let step = ratio as f32;
     let rows = e.get(this, CIdvBranch::m_nVertexCount);

@@ -44,6 +44,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::BSSimpleList;
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------------
 // Layouts
@@ -4310,13 +4311,13 @@ pub fn fn_004168a0(e: &mut Engine, this: Ptr, angle: f32, x: f32, y: f32, z: f32
     let z_sin = (z * sine) as f32 as f64;
     let matrix = [
         xx * one_minus_cos + cosine,
-        xy + z_sin,
-        xz - y_sin,
-        xy - z_sin,
+        (x87_step(xy) + z_sin).value(),
+        (x87_step(xz) - y_sin).value(),
+        (x87_step(xy) - z_sin).value(),
         yy * one_minus_cos + cosine,
-        yz + x_sin,
-        xz + y_sin,
-        yz - x_sin,
+        (x87_step(yz) + x_sin).value(),
+        (x87_step(xz) + y_sin).value(),
+        (x87_step(yz) - x_sin).value(),
         zz * one_minus_cos + cosine,
     ];
     for (index, value) in matrix.into_iter().enumerate() {

@@ -342,7 +342,7 @@ fn highlight_outside(e: &mut Engine, container: Ptr, highlighted: Ptr) -> (bool,
     let above = f64::from(y) < 0.0;
     let y = tile_value(e, highlighted, TRAIT_Y);
     let height = tile_value(e, highlighted, TRAIT_HEIGHT);
-    let bottom = f64::from(height) + f64::from(y);
+    let bottom = (x87_step(f64::from(height)) + f64::from(y)).value();
     let container_height = tile_value(e, container, TRAIT_HEIGHT);
     (above, f64::from(container_height) < bottom)
 }
@@ -2490,9 +2490,9 @@ pub fn start_menu_do_still_down(e: &mut Engine, this: Ptr<StartMenu>, code: i32,
     let manager = e.call(INTERFACE_MANAGER_GETTER, &args![]).u32();
     let width = e.call(MANAGER_WIDTH, &args![manager]).i32();
     let position = e.call(TILE_POSITION_A, &args![tile]).f32();
-    let scaled = (f64::from(width) - f64::from(position)) * scale;
+    let scaled = ((x87_step(f64::from(width)) - f64::from(position)) * scale).value();
     let tile_width = tile_value(e, tile, TRAIT_WIDTH);
-    let ratio = (scaled / f64::from(tile_width)) as f32;
+    let ratio = (x87_step(scaled) / f64::from(tile_width)).single();
     let rounded = e.call(ROUND_FLOAT, &args![ratio]).f64();
     let value = e.call(FLOAT_TO_INT, &args![rounded]).i32();
     let count = e.mem.u32(user_option + 0x20);
@@ -4549,7 +4549,7 @@ pub fn fn_007d2eb0(e: &mut Engine, option: Ptr) {
         let ratio = slider_ratio(e, option);
         let scale = e.global::<f64>(DOUBLE_SLIDER_SCALE);
         let offset = e.global::<f64>(DOUBLE_SLIDER_OFFSET);
-        let value = f64::from(ratio) * scale + offset;
+        let value = (x87_step(f64::from(ratio)) * scale + offset).value();
         let slot = e.call(FLOAT_SLOT, &args![SETTING_011E0A6C]).u32();
         e.mem.set_f32(slot, value as f32);
     } else {
@@ -4557,7 +4557,7 @@ pub fn fn_007d2eb0(e: &mut Engine, option: Ptr) {
         let current = f64::from(e.mem.f32(slot));
         let scale = e.global::<f64>(DOUBLE_SLIDER_SCALE);
         let offset = e.global::<f64>(DOUBLE_SLIDER_OFFSET);
-        let first = ((current - offset) / scale) as f32;
+        let first = ((x87_step(current) - offset) / scale).single();
         let full = e.global::<f32>(FLOAT_SLIDER_FULL);
         store_slider_steps(e, option, first, full);
     }

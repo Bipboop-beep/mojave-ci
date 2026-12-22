@@ -6,6 +6,7 @@ use crate::havok::constraints_and_entities::bhkentity_group::push_viewer_string;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 
 const COUNT_CONSTRAINT: u32 = 0x0126_8188;
 
@@ -80,7 +81,7 @@ const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 
 fn degrees_bits(e: &mut Engine, value: u32) -> u32 {
     let factor = e.global::<f64>(DEGREES_FACTOR);
-    let product = crate::native::to_float(f64::from(f32::from_bits(value)) * factor);
+    let product = (x87_step(f64::from(f32::from_bits(value))) * factor).single();
     x87_quiet_bits(product.to_bits())
 }
 

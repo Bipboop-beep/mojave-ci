@@ -9,6 +9,7 @@ use crate::havok::strings_and_transforms::hkswepttransform_vector::store_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 
 const DOUBLE_ONE: u32 = 0x0101_2070;
 
@@ -64,7 +65,9 @@ pub fn hk_quaternion_set_slerp(e: &mut Engine, this: Ptr, from: Ptr, to: Ptr, t:
             crate::havok::maths::acos(e, f32::from_bits(x87_quiet_bits(work)))
         )));
         let work_value = x87_load32(work);
-        let sin_squared = store_float(rounded(1.0 - rounded(work_value * work_value)));
+        let sin_squared = store_float(rounded(
+            1.0 - rounded((x87_step(work_value) * work_value).value()),
+        ));
         let sine = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e, x87_load32(sin_squared)); registers x87_load32(sin_squared)).f64());
         let inverse = store_float(rounded(1.0 / x87_load32(sine)));
         let scaled = store_float(rounded(x87_load32(theta) * x87_m32(t_bits)));

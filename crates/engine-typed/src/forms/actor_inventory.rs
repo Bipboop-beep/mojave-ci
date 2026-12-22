@@ -4122,10 +4122,12 @@ pub fn add_reference(
                             let parameters = args![Ptr::<()>::new(base), MOD_EFFECT_HEALTH, 0];
                             e.inline_helper().call(0x004b_cf60, &parameters).f32()
                         };
-                        health = truncate_to_low_word(health as f64 + bonus as f64);
+                        health =
+                            truncate_to_low_word((x87_step(health as f64) + bonus as f64).value());
                     }
-                    let scaled =
-                        truncate_to_low_word(health as f64 * e.global::<f64>(NEAR_FULL_HEALTH));
+                    let scaled = truncate_to_low_word(
+                        (x87_step(health as f64) * e.global::<f64>(NEAR_FULL_HEALTH)).value(),
+                    );
                     health = e
                         .call(UNSIGNED_MINIMUM, &args![scaled, health.wrapping_sub(1)])
                         .u32();
@@ -4168,8 +4170,9 @@ pub fn add_reference(
                 let base = reference_base_form(e, reference);
                 let health_form = base_health_form(e, base);
                 let health = e.vcall(health_form, 0x10, &args![]).u32();
-                let scaled =
-                    truncate_to_low_word(health as f64 / e.global::<f64>(NEAR_FULL_HEALTH));
+                let scaled = truncate_to_low_word(
+                    (x87_step(health as f64) / e.global::<f64>(NEAR_FULL_HEALTH)).value(),
+                );
                 let health = e
                     .call(UNSIGNED_MINIMUM, &args![scaled, health.wrapping_sub(1)])
                     .u32();
@@ -9426,11 +9429,11 @@ pub fn calculate_health(e: &mut Engine, this: Ptr<TESNPC>, use_base: bool) -> i3
         let attribute = e
             .call(ATTRIBUTES_GET_SEVENTH, &args![base + COMPONENT_ATTRIBUTES])
             .u8() as f64;
-        let first = float_setting(e, 0x011c_d27c) as f64 + attribute;
+        let first = (x87_step(float_setting(e, 0x011c_d27c) as f64) + attribute).value();
         let second = float_setting(e, 0x011c_d544) as f64;
-        let sum = second * first + start;
+        let sum = (x87_step(second) * first + start).value();
         let per_level = float_setting(e, 0x011c_d908) as f64;
-        let total = per_level * (level - 1) as f64 + sum;
+        let total = (x87_step(per_level) * (level - 1) as f64 + sum).value();
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::crt::FAMILY,
             0x00ec_62c0,
@@ -9468,9 +9471,9 @@ pub fn calculate_fatigue(e: &mut Engine, this: Ptr<TESNPC>, use_fatigue: bool) -
             .call(ATTRIBUTES_GET_SEVENTH, &args![base + COMPONENT_ATTRIBUTES])
             .u8() as f64;
         let per_attribute = float_setting(e, 0x011c_e018) as f64;
-        let sum = per_attribute * attribute + start as f64;
+        let sum = (x87_step(per_attribute) * attribute + start as f64).value();
         let per_level = float_setting(e, 0x011c_db54) as f64;
-        let total = per_level * level as f64 + sum;
+        let total = (x87_step(per_level) * level as f64 + sum).value();
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::crt::FAMILY,
             0x00ec_62c0,
@@ -11918,7 +11921,7 @@ impl Activation {
                     crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
                 );
                 let one = e.global::<f64>(NPC_ONE_DOUBLE);
-                let earlier = to_float(f64::from(hour) - one);
+                let earlier = (x87_step(f64::from(hour)) - one).single();
                 engine_core::typed_call!(
                     crate::dispatch::FAMILY,
                     0x0069_3d50,

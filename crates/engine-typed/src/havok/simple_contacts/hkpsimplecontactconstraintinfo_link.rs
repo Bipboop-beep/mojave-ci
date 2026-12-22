@@ -16,6 +16,7 @@ use crate::havok::geometry_support::shared::mulps;
 use crate::havok::geometry_support::wavelet_analysis::addps;
 use crate::havok::vector_geometry::sse_quiet;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 type Vec4 = [f32; 4];
 
 const ABS_MASK: u32 = 0x0101_7d10;
@@ -86,7 +87,7 @@ fn friction_row(
     fstp(e, row + 0x2c, mass);
     fstp(e, row + 0x1c, rounded(x87_m32(virt_mass_bits) / mass));
 
-    let rhs = rounded(fld(e, atom_field) * m32(e, query + 0x28));
+    let rhs = rounded((x87_step(fld(e, atom_field)) * m32(e, query + 0x28)).value());
     fstp(e, row + 0xc, rhs);
 }
 
@@ -108,14 +109,14 @@ fn mass_sum(first: Vec4, second: Vec4, masses_a: Vec4, masses_b: Vec4) -> f32 {
 }
 
 fn pair_terms(k: f64, virt_mass: f64, loaded_first: f64, loaded_second: f64) -> (f64, f64, f64) {
-    let k_squared = rounded(k * k);
-    let product = rounded(loaded_first * loaded_second);
+    let k_squared = rounded((x87_step(k) * k).value());
+    let product = rounded((x87_step(loaded_first) * loaded_second).value());
     let det = rounded(product - k_squared);
     let inverse = round_trip(rounded(virt_mass / det));
     (
-        rounded(loaded_first * inverse),
-        rounded(loaded_second * inverse),
-        rounded(inverse * -k),
+        rounded((x87_step(loaded_first) * inverse).value()),
+        rounded((x87_step(loaded_second) * inverse).value()),
+        rounded((x87_step(inverse) * -k).value()),
     )
 }
 
@@ -216,7 +217,7 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
     // points (0x20 bytes each: position, then normal with the distance in w) from +0x30, the
     // properties after the reserved points.
     let count = u32::from(e.mem.u16(atom + 4));
-    let inv_count_bits = store_float(rounded(1.0 / f64::from(count)));
+    let inv_count_bits = store_float(rounded((x87_step(1.0) / f64::from(count)).value()));
     let reserved = u32::from(e.mem.u16(atom + 6));
     let striding = e.mem.u8(atom + 0xa);
     let properties = (reserved << 5).wrapping_add(atom).wrapping_add(0x30);
@@ -233,7 +234,7 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
         // hkpConstraintQueryIn (Xbox PDB): m_accumulatorBIndex +0x70, m_accumulatorAIndex
         // +0x6c, m_constraintInstance +0x60.
         let index_b = e.mem.u32(query + 0x70);
-        let first = rounded(fld(e, schema) + epsilon);
+        let first = rounded((x87_step(fld(e, schema)) + epsilon).value());
         let index_a = e.mem.u32(query + 0x6c);
         let instance = e.mem.u32(query + 0x60);
         e.mem.set_u16(
@@ -291,7 +292,7 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
         store_vec(e, schema.wrapping_add(0x10), angular_a);
         fstp(e, schema.wrapping_add(0x2c), mass);
         // hkpConstraintQueryIn::m_virtMassFactor (Xbox PDB) +0x24.
-        let inverse_mass = rounded(m32(e, query + 0x24) / mass);
+        let inverse_mass = rounded((x87_step(m32(e, query + 0x24)) / mass).value());
         fstp(e, schema.wrapping_add(0x1c), inverse_mass);
         let friction = u32::from(e.mem.u8(property));
         let table_value = fld(e, UFLOAT8_TABLE + friction * 4);
@@ -300,11 +301,17 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
         impulse_sum_bits = store_float(rounded(impulse + x87_m32(impulse_sum_bits)));
         let internal = fld(e, property.wrapping_add(4));
         let distance = fld(e, point.wrapping_add(0xc));
-        let gap = round_trip(rounded(distance - internal));
-        let target = round_trip(rounded(-fld(e, property.wrapping_sub(8)) - gap));
+        let gap = round_trip(rounded((x87_step(distance) - internal).value()));
+        let target = round_trip(rounded(
+            (-x87_step(fld(e, property.wrapping_sub(8))) - gap).value(),
+        ));
         // hkpConstraintQueryIn::m_frameDeltaTime (Xbox PDB) +0xc.
-        let allowed = round_trip(rounded(fld(e, query + 0xc) * m32(e, RECOVERY_SCALE)));
-        let limit = round_trip(rounded(-fld(e, RECOVERY_LIMIT) * internal));
+        let allowed = round_trip(rounded(
+            (x87_step(fld(e, query + 0xc)) * m32(e, RECOVERY_SCALE)).value(),
+        ));
+        let limit = round_trip(rounded(
+            (-x87_step(fld(e, RECOVERY_LIMIT)) * internal).value(),
+        ));
         let clamp = if fcom_status(allowed, limit) & 0x41 == 0 {
             limit
         } else {
@@ -314,8 +321,8 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
         let mut rest = round_trip(rounded(gap - clamp));
         let reach = rounded(allowed + rounded(clamp + clamp));
         if !parity_even(fcom_status(reach, target)) {
-            lower = round_trip(rounded(lower - target));
-            rest = round_trip(rounded(target + rest));
+            lower = round_trip(rounded((x87_step(lower) - target).value()));
+            rest = round_trip(rounded((x87_step(target) + rest).value()));
         }
         if parity_even(fcom_status(lower, ceiling)) {
             lower = ceiling;
@@ -323,18 +330,18 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
         fstp(e, property.wrapping_add(4), lower);
         position_sum = addps(position_sum, position);
         // hkpConstraintQueryIn::m_rhsFactor (Xbox PDB) +0x20.
-        let rhs = rounded(-rest * m32(e, query + 0x20));
+        let rhs = rounded((-x87_step(rest) * m32(e, query + 0x20)).value());
         normal_sum = addps(normal_sum, normal);
         fstp(e, schema.wrapping_add(0xc), rhs);
         if paired == 0 {
             let maximum = u32::from(e.mem.u8(property.wrapping_add(2)));
             let row = schema;
             schema = schema.wrapping_add(0x30);
-            let first = rounded(fld(e, row) + epsilon);
+            let first = rounded((x87_step(fld(e, row)) + epsilon).value());
             fstp(e, row, first);
             e.mem.set_u8(row, 0x10);
             if maximum != 0 {
-                let first = rounded(fld(e, row) + epsilon);
+                let first = rounded((x87_step(fld(e, row)) + epsilon).value());
                 fstp(e, row, first);
                 e.mem.set_u8(row, 0x12);
                 let limit = fld(e, UFLOAT8_TABLE + maximum * 4);
@@ -375,7 +382,7 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
             fstp(e, row.wrapping_sub(4), previous_term);
             fstp(e, row.wrapping_add(0x2c), current_term);
             fstp(e, row.wrapping_add(0x30), coupling);
-            let first = rounded(fld(e, row.wrapping_sub(0x30)) + epsilon);
+            let first = rounded((x87_step(fld(e, row.wrapping_sub(0x30))) + epsilon).value());
             fstp(e, row.wrapping_sub(0x30), first);
             e.mem.set_u8(row.wrapping_sub(0x30), 0x14);
             ceiling = fld(e, NEGATIVE_EPSILON);
@@ -396,11 +403,11 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
         return;
     }
     let zero = [e.mem.f32(ZERO), 0.0, 0.0, 0.0];
-    let inv_count_squared = round_trip(rounded(inv_count * inv_count));
+    let inv_count_squared = round_trip(rounded((x87_step(inv_count) * inv_count).value()));
     let squares = mulps(normal_sum, normal_sum);
     let length_squared = x87_load32(sum3(squares)[0].to_bits());
     let point_one = x87_load64(e.mem.u64(ONE_TENTH));
-    let averaged = rounded(inv_count_squared * length_squared);
+    let averaged = rounded((x87_step(inv_count_squared) * length_squared).value());
     let nearly_unit = f64::from_bits(e.mem.u64(NEARLY_UNIT));
     let normal: Vec4 = if fcom_status(averaged, nearly_unit) & 0x41 == 0 {
         load_vec(e, first_normal)
@@ -522,7 +529,7 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
     fstp(e, row.wrapping_add(0x60), coupling);
     e.mem.set_u32(row.wrapping_add(0x68), atom + 0x18);
     fstp(e, row.wrapping_add(0x64), scaled);
-    let first = rounded(fld(e, row) + epsilon);
+    let first = rounded((x87_step(fld(e, row)) + epsilon).value());
     fstp(e, row, first);
     e.mem.set_u8(row, 0x16);
     if count as i32 <= 1 {
@@ -547,7 +554,7 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
                 position = position.wrapping_add(0x20);
                 remaining -= 1;
             }
-            let average = round_trip(rounded(fld(e, atom + 0x14) * inv_count));
+            let average = round_trip(rounded((x87_step(fld(e, atom + 0x14)) * inv_count).value()));
             fstp(e, atom + 0x14, average);
             if !parity_even(fcom_status(average, minimum)) {
                 e.mem.set_u32(cursor, row.wrapping_add(0x70));
@@ -563,7 +570,7 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
     }
 
     // The twist row about the normal.
-    let inverse_radius_bits = store_float(rounded(1.0 / fld(e, atom + 0x14)));
+    let inverse_radius_bits = store_float(rounded((x87_step(1.0) / fld(e, atom + 0x14)).value()));
     let negated = xorps(normal, load_vec(e, SIGN_MASK));
     let twist = row.wrapping_add(0x60);
     let angular_a = rotate(e, body_a, normal);
@@ -582,7 +589,7 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
         twist.wrapping_add(0xc),
         rounded(virt_mass / x87_m32(denominator_bits)),
     );
-    let rhs = rounded(fld(e, atom + 0x2c) * m32(e, query + 0x28));
+    let rhs = rounded((x87_step(fld(e, atom + 0x2c)) * m32(e, query + 0x28)).value());
     fstp(e, row.wrapping_add(0x7c), rhs);
     let scaled_mass = rounded(fld(e, twist.wrapping_add(0xc)) * x87_m32(inverse_radius_bits));
     fstp(e, twist.wrapping_add(0xc), scaled_mass);
@@ -591,7 +598,7 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
     fstp(e, row.wrapping_add(0x80), coupling);
     fstp(e, row.wrapping_add(0x84), scaled);
     e.mem.set_u32(row.wrapping_add(0x88), radius_bits);
-    let first = rounded(epsilon + m32(e, row));
+    let first = rounded((x87_step(epsilon) + m32(e, row)).value());
     fstp(e, row, first);
     e.mem.set_u8(row, 0x17);
     e.mem.set_u32(cursor, row.wrapping_add(0x90));

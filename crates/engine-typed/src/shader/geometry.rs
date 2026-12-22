@@ -21,6 +21,7 @@ use super::{div_d, mul_d, sub_d};
 use crate::anim_keys::narrow;
 use crate::draw::{capture, packet};
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The rendering object and its pass type (`011f91e0`, `011f91e4`), the current pass (`0126f74c`) and
 /// the position used without a geometry bound (`011f4288`).
@@ -1388,7 +1389,7 @@ fn ambient_emittance_now(e: &mut Engine, property: Ptr, rendering: Ptr, block: P
                 });
                 let length = e.call(POINT_LENGTH, &args![difference]).f64();
                 let radius = f32::from_bits(packet::light_value_word(e, values, 0xe0));
-                let ratio = narrow(length / f64::from(radius));
+                let ratio = narrow((x87_step(length) / f64::from(radius)).value());
                 let raised = engine_core::typed_call!(crate::magic::FAMILY, 0x0068b050, crate::magic::effect_updates::larger_value(e, 0.0f64, crate::word_as(ratio.to_bits())); registers 0.0f64, ratio.to_bits()).f64();
                 let limited = engine_core::typed_call!(crate::shader::FAMILY, 0x00b7_19c0, crate::shader::pass_settings::minimum(e, 1.0f64, raised));
                 let falloff = 1.0 - narrow(limited);

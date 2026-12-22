@@ -7127,7 +7127,8 @@ pub fn middle_high_process_process_combat_one_hour(
     let setting = e
         .call(FLOAT_SETTING_VALUE, &args![COMBAT_ROUNDS_SETTING])
         .u32();
-    let scaled = f64::from(e.mem.f32(setting)) * e.global::<f64>(COMBAT_ONE_HOUR_FACTOR);
+    let scaled =
+        (x87_step(f64::from(e.mem.f32(setting))) * e.global::<f64>(COMBAT_ONE_HOUR_FACTOR)).value();
     let mut rounds = e.call(FTOL, &args![scaled]).u32();
     if word(e, p, 0x40) == 0 {
         e.vcall(p, 0x8c, &args![actor]);
@@ -10424,7 +10425,7 @@ fn light_sum(e: &mut Engine, p: u32, actor: u32, include_extra: bool) -> f32 {
                 x87_sub(x87_m32(e.mem.u32(top + 8)), x87_m32(e.mem.u32(bottom + 8))),
                 e.global::<f64>(ONE_DOUBLE),
             ) as f32;
-            let half = (f64::from(height) / e.global::<f64>(TWO_DOUBLE)) as f32;
+            let half = (x87_step(f64::from(height)) / e.global::<f64>(TWO_DOUBLE)).single();
             let z = (f64::from(z) + f64::from(half)) as f32;
             let z_bits = z.to_bits();
             if actor == e.global::<u32>(PLAYER) {
@@ -10439,7 +10440,7 @@ fn light_sum(e: &mut Engine, p: u32, actor: u32, include_extra: bool) -> f32 {
                     let amount = e
                         .call(LIGHT_AMOUNT, &args![light, x, y, z_bits, extra])
                         .f64();
-                    total = (amount + f64::from(total)) as f32;
+                    total = (x87_step(amount) + f64::from(total)).single();
                     // 00922de0: `00e93000` is stdcall (RET 4) and does not read the
                     // property the caller puts in ECX; its one word is the iterator.
                     let _property =
@@ -10468,7 +10469,7 @@ fn light_sum(e: &mut Engine, p: u32, actor: u32, include_extra: bool) -> f32 {
                 total = (f64::from(total) + f64::from(e.mem.f32(second_sum))) as f32;
             } else if node != 0 {
                 let amount = e.call(LIGHT_AMOUNT, &args![node, x, y, z_bits, 0u32]).f64();
-                total = (amount + f64::from(total)) as f32;
+                total = (x87_step(amount) + f64::from(total)).single();
             }
             (f64::from(x87_quiet(total)) * e.global::<f64>(HUNDRED_DOUBLE)) as f32
         };

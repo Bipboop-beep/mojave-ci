@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `float`s and a `double` in the exe image: the acrobatics scale and offset (`011b0140`,
 /// `01267bbc`), the vector whose first lane is the target of the velocity projection
@@ -104,8 +105,9 @@ pub fn bhk_character_state_in_air_update(e: &mut Engine, this: Ptr, controller: 
         let speed = if flags & 0x1800 != 0 {
             1.0
         } else {
-            let scaled = f64::from(acrobatics) * f64::from(e.mem.f32(ACROBATICS_SCALE));
-            (scaled + f64::from(e.mem.f32(ACROBATICS_OFFSET))) as f32
+            let scaled =
+                (x87_step(f64::from(acrobatics)) * f64::from(e.mem.f32(ACROBATICS_SCALE))).value();
+            (x87_step(scaled) + f64::from(e.mem.f32(ACROBATICS_OFFSET))).single()
         };
         let limit = x87_quiet(e.mem.f32(s + 8));
         let forward = lanes(e, c + 0x4d0);

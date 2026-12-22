@@ -4,6 +4,7 @@ use crate::havok::ragdoll_motion::push_viewer_string;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const COUNT_RAGDOLL_CONSTRAINT: u32 = 0x0126_860c;
 
 const VTABLE_RAGDOLL_CONSTRAINT: u32 = 0x010c_8bec;
@@ -168,7 +169,7 @@ pub fn hk_ragdoll_constraint_cinfo_get_viewer_strings(e: &mut Engine, this: Ptr,
     let degrees: f64 = e.global(DEGREES_PER_RADIAN);
     for (offset, name) in ANGLE_NAMES {
         let radians = f64::from(e.mem.f32(data + offset));
-        let shown = x87_quiet(crate::native::to_float(radians * degrees));
+        let shown = x87_quiet((x87_step(radians) * degrees).single());
         let text = e
             .call(NI_GET_VIEWER_STRING_FLOAT, &args![name, shown.to_bits()])
             .u32();

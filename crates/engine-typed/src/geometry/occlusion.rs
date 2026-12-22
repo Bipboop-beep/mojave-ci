@@ -2,6 +2,7 @@
 use super::FAMILY;
 use crate::culling::layout::NiFrustumPlanes;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 
 use std::cmp::Ordering;
 
@@ -833,7 +834,8 @@ pub fn covers_point(e: &mut Engine, this: Plane, planes: Ptr, point: Ptr) -> boo
             )
         );
         let plane_constant = float_at(e, plane + 0x0c) as f64;
-        let signed_distance = store(dot(e, plane, point.addr()) - plane_constant);
+        let signed_distance =
+            store((x87_step(dot(e, plane, point.addr())) - plane_constant).value());
         let moved = typed_call!(
             crate::pathing::FAMILY,
             0x004a_3760,
@@ -857,7 +859,8 @@ pub fn covers_point(e: &mut Engine, this: Plane, planes: Ptr, point: Ptr) -> boo
         );
         let first_constant = float_at(e, planes.addr() + 0x0c) as f64;
         let first_dot = dot(e, planes.addr(), point.addr());
-        let combined = f64::from(store(first_dot - first_constant)) + signed_distance as f64;
+        let combined = f64::from(store((x87_step(first_dot) - first_constant).value()))
+            + signed_distance as f64;
         let combined = store(combined);
 
         let lower = e.global::<f64>(DISTANCE_LOWER_LIMIT);
@@ -867,8 +870,8 @@ pub fn covers_point(e: &mut Engine, this: Plane, planes: Ptr, point: Ptr) -> boo
             let row_y = this.addr() + ROTATION + 0x0c;
             let center_x = float_at(e, this.addr() + 0x08);
             let center_y = float_at(e, this.addr() + 0x0c);
-            let offset_x = store(dot(e, projected, row_x) - center_x as f64);
-            let offset_y = store(dot(e, projected, row_y) - center_y as f64);
+            let offset_x = store((x87_step(dot(e, projected, row_x)) - center_x as f64).value());
+            let offset_y = store((x87_step(dot(e, projected, row_y)) - center_y as f64).value());
             let magnitude_x = absolute(e, offset_x as f64);
             let half_x = e.get(this, BSOcclusionPlane::kHalfExtentX);
             if half_x >= magnitude_x {
@@ -964,9 +967,9 @@ pub fn intersects_bound(e: &mut Engine, this: Plane, bound: Ptr) -> bool {
         let local_x = float_at(e, local);
         let local_y = float_at(e, local + 4);
         let local_z = float_at(e, local + 8);
-        let past_x = store(local_x as f64 - radius as f64);
-        let past_y = store(local_y as f64 - radius as f64);
-        let past_z = store(local_z as f64 - radius as f64);
+        let past_x = store((x87_step(local_x as f64) - radius as f64).value());
+        let past_y = store((x87_step(local_y as f64) - radius as f64).value());
+        let past_z = store((x87_step(local_z as f64) - radius as f64).value());
         let half_x = e.get(this, BSOcclusionPlane::kHalfExtentX);
         let half_y = e.get(this, BSOcclusionPlane::kHalfExtentY);
         if less_or_unordered(half_x as f64, past_x as f64)
@@ -981,13 +984,13 @@ pub fn intersects_bound(e: &mut Engine, this: Plane, bound: Ptr) -> bool {
             return false;
         }
         let depth = absolute(e, past_y as f64);
-        let ratio = store(depth as f64 / radius as f64);
+        let ratio = store((x87_step(depth as f64) / radius as f64).value());
         let cosine = store(typed_call!(
             crate::crt::FAMILY,
             0x00ec_9f30,
             crate::crt::trig::cos(e, ratio as f64)
         ));
-        let reach = store(cosine as f64 * radius as f64);
+        let reach = store((x87_step(cosine as f64) * radius as f64).value());
 
         let reach = x87_m32(reach.to_bits());
         half_x as f64 >= x87_sub(x87_load32(local_x.to_bits()), reach)

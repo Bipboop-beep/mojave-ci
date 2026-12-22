@@ -52,6 +52,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::{BSSimpleList, BSStringT};
+use engine_core::x87::x87_step;
 
 // ---- Memory and list helpers of the game, called by address ---------------
 
@@ -2261,7 +2262,7 @@ pub fn script_init_item(e: &mut Engine, this: Ptr<Script>, source: Ptr) {
                 if e.global::<u32>(QUEST_DELAY_COUNTER) == 0 {
                     let divisor = e.global::<f64>(QUEST_DELAY_DIVISOR);
                     for i in 0..8u32 {
-                        step = (step as f64 / divisor) as f32;
+                        step = (x87_step(step as f64) / divisor).single();
                         e.mem.set_f32(QUEST_DELAY_TABLE + i * 4, step);
                     }
                 }
@@ -2697,13 +2698,17 @@ pub fn script_run(
     if e.mem.u8(header + 0x10) != 0 && e.get(this, Script::fQuestScriptDelay) > 0.0 {
         let elapsed = e.call(ELAPSED_TIME, &args![ELAPSED_TIME_OBJECT]).f64();
         let delay = e.get(this, Script::fQuestScriptDelay) as f64;
-        e.set(this, Script::fQuestScriptDelay, (delay - elapsed) as f32);
+        e.set(
+            this,
+            Script::fQuestScriptDelay,
+            (x87_step(delay) - elapsed).single(),
+        );
         let elapsed = e.call(ELAPSED_TIME, &args![ELAPSED_TIME_OBJECT]).f64();
         let buffer = e.get(this, Script::fQuestScriptGetSecondsBuffer) as f64;
         e.set(
             this,
             Script::fQuestScriptGetSecondsBuffer,
-            (elapsed + buffer) as f32,
+            (x87_step(elapsed) + buffer).single(),
         );
         if e.get(this, Script::fQuestScriptDelay) > 0.0 {
             return false;
@@ -2728,7 +2733,7 @@ pub fn script_run(
                 e.set(
                     this,
                     Script::fQuestScriptDelay,
-                    (quest_delay + delay) as f32,
+                    (x87_step(quest_delay) + delay).single(),
                 );
             } else {
                 let setting = e

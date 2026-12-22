@@ -1096,7 +1096,8 @@ fn update_stations_power<R: Real>(
             0x0056_b1d0,
             crate::cell_refs::refr_members::radio_data_8(e, crate::word_as(e.mem.u32(station)))
         ));
-        let scaled = R::narrow(strength / e.global::<f64>(HUNDRED_DOUBLE)).wide();
+        let scaled =
+            R::narrow((x87_step(strength) / e.global::<f64>(HUNDRED_DOUBLE)).value()).wide();
         *falloff = (R::ONE - R::narrow(scaled)).store();
     }
     let mut power = 100u8;

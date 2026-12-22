@@ -6,6 +6,7 @@ use crate::prelude::*;
 use crate::units::havok_sdk::hkpsphereshape::{
     copy_vec, load_bits, load_vec, maxps, minps, store_bits, store_vec, sum3, zip_with,
 };
+use engine_core::x87::x87_step;
 
 /// The memory router (`0x00c8_5750`): its field `+0x10` is the allocator the block is freed through.
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
@@ -181,7 +182,7 @@ pub fn hkp_simple_shape_phantom_set_position_and_linear_cast(
     let collision_input = e.mem.u32(world + 0x78);
     let scale = x87_quiet(e.mem.f32(collision_input + 8));
     let half: f64 = e.global(TOLERANCE_SCALE);
-    let scaled = (f64::from(scale) * half) as f32;
+    let scaled = (x87_step(f64::from(scale)) * half).single();
     let extra = x87_quiet(e.mem.f32(input.addr() + 0x14));
     let tolerance = x87_quiet((f64::from(scaled) + f64::from(extra)) as f32);
     e.with_stack(0xb0, |e, frame| {

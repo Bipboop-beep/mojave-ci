@@ -7,6 +7,7 @@ use super::{
 };
 use crate::{cell_refs, dispatch, multibound, pathing};
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::x87::{fistp_chop64, x87_quiet};
 use engine_core::{args, typed_call, Engine};
 
@@ -264,7 +265,7 @@ fn reference_sound(e: &mut Engine, reference: u32) {
     let divisor = e.mem.f64(SOUND_CHANCE_DIVISOR);
     #[allow(clippy::cast_possible_truncation)]
     // The quotient stored as a float, as the exe passes it.
-    let chance = (f64::from(chance) / divisor) as f32;
+    let chance = (x87_step(f64::from(chance)) / divisor).single();
     if !engine_core::typed_call!(
         crate::scene::FAMILY,
         0x004d_ff00,

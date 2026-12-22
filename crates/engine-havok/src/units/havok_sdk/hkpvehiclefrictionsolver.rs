@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `pow` (LIBCMT, `00ec9b00`): the exe passes the base in `ST1` and the exponent in `ST0`; the
 /// engine's replacement takes both as doubles.
@@ -132,7 +133,7 @@ pub fn hk_vehicle_friction_description_init_values(e: &mut Engine, description: 
         let base = p + 0x64 * j as u32;
         let u = (f64::from(*total) * load(e, base + 0x50)) as f32;
         e.mem.set_f32(base + 0x58, u);
-        let v = (f64::from(u) * SIXTEENTH) as f32;
+        let v = (x87_step(f64::from(u)) * SIXTEENTH).single();
         e.mem.set_f32(base + 0x4c, v);
         let w = (1.0 / f64::from(v)) as f32;
         let exponent = f64::from_bits(FIRST_EXPONENT_BITS);

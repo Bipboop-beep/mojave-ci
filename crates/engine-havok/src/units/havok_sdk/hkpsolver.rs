@@ -10,6 +10,7 @@ use crate::prelude::*;
 use crate::units::havok_sdk::hkpsphereshape::{
     copy_vec, load_bits, load_vec, shufps, store_vec, sum3, zip_with, Vec4,
 };
+use engine_core::x87::x87_step;
 
 fn splat(value: f32) -> Vec4 {
     [value; 4]
@@ -141,8 +142,9 @@ pub fn hk_solver_solve_stiff_spring_chain(
         let body1 = e.mem.u32(pairs + 4 * index + 4).wrapping_add(bodies);
         let solution = x87_quiet(e.mem.f32(solutions + 4 * index));
         let coefficient_2 = x87_quiet(e.mem.f32(coefficients + 0xc * index + 8));
-        let lambda =
-            (f64::from(solution) - f64::from(coefficient_2) * f64::from(previous_lambda)) as f32;
+        let lambda = (x87_step(f64::from(solution))
+            - x87_step(f64::from(coefficient_2)) * f64::from(previous_lambda))
+        .single();
         let impulse0 = mul(load_vec(e, body0 + 0x30), splat(lambda));
         let impulse1 = mul(load_vec(e, body1 + 0x30), splat(lambda));
         let velocity0 = load_vec(e, body0 + 0x10);
@@ -461,7 +463,7 @@ pub fn hk_solver_solve_ball_and_socket_chain(
         let residual = |p: Vec4, q: Vec4, coefficient: f32| -> f32 {
             let sum = sum3(add(mul(p, splat(scale)), mul(q, splat(bias))));
             let product = f64::from(step) * f64::from(x87_quiet(coefficient));
-            (product - f64::from(sum)) as f32
+            (x87_step(product) - f64::from(sum)).single()
         };
         let first = residual(
             add(

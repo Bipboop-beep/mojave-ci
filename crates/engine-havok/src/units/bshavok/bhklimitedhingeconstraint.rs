@@ -13,6 +13,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// Per-thread word the Havok-allocating functions set to 0x10 (`TLS + 0x2b4`).
 const SCOPE_WORD: u32 = 0x2b4;
@@ -425,7 +426,7 @@ pub fn fn_00caa840(e: &mut Engine, this: Ptr, stream: u32) {
 /// x87 product with the `double` at `0102f248`, stored as a `float`, as bits.
 fn degrees_bits(e: &mut Engine, value: u32) -> u32 {
     let factor = e.global::<f64>(DEGREES_FACTOR);
-    let product = (f64::from(f32::from_bits(value)) * factor) as f32;
+    let product = (x87_step(f64::from(f32::from_bits(value))) * factor).single();
     x87_quiet_bits(product.to_bits())
 }
 

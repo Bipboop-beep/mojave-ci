@@ -3,6 +3,7 @@ use crate::havok::constraint_tools::hkpconstraintchainutil_conversion::allocate_
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const HALF: f64 = 0.5;
 
 const SIGN_MASK_XYZ: u32 = 0x010c_4c00;
@@ -268,7 +269,7 @@ pub fn get_collision_output_from_cast_result(
             engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0c40, crate::havok::triangle_and_weapon_shapes::support_21_adds_the_cross_product_to_the_base_contact::adds_the_cross_product_to_the_base(e,crate::word_as(other),crate::word_as(out),crate::word_as(a + 0x10)));
             (lanes(e, a), lanes(e, a + 0x10))
         });
-        let r = crate::native::to_float(MINUS_ONE / f64::from(d));
+        let r = (x87_step(MINUS_ONE) / f64::from(d)).single();
         let normal = lanes(e, out_at + 0x10);
         let relative = sum_xyz(std::array::from_fn(|i| (va[i] - vb[i]) * normal[i]));
         e.mem.set_f32(
@@ -349,9 +350,9 @@ pub fn calc_aabb_of_wheel(
     );
     let radius_bits = e.mem.u32(params);
     let radius = x87_quiet(f32::from_bits(radius_bits));
-    let h1 = crate::native::to_float((f64::from(f) + f64::from(radius)) * HALF);
+    let h1 = ((x87_step(f64::from(f)) + f64::from(radius)) * HALF).single();
     let width = x87_quiet(e.mem.f32(params + 8));
-    let h2 = crate::native::to_float(HALF * f64::from(width));
+    let h2 = (x87_step(HALF) * f64::from(width)).single();
     let states = e
         .get(this, HkpVehicleLinearCastWheelCollide::m_wheel_states)
         .addr();

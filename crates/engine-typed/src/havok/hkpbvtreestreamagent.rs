@@ -9,6 +9,7 @@ use crate::havok::gsk_contacts::hkpheightfieldagent_conversion::rows_times;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const GROWTH_FACTOR: u32 = 0x0102_31a8;
 const HALF_F64: u32 = 0x0101_1588;
 const LABEL_LT_BV_TREE3: u32 = 0x010c_e7ec;
@@ -128,7 +129,7 @@ fn collide<R: crate::native::Real>(
 
         let time = x87_quiet(e.mem.f32(input_address + 0x58));
         let a_scale = store(load(x87_quiet(e.mem.f32(state_a + 0x5c))) * load(time));
-        let b_scale = store(load(time) * load(e.mem.f32(state_b + 0x5c)));
+        let b_scale = store((x87_step(load(time)) * load(e.mem.f32(state_b + 0x5c))).value());
         let a_offset = sub(load_vec(e, state_a + 0x40), load_vec(e, state_a + 0x50));
         let b_offset = sub(load_vec(e, state_b + 0x50), load_vec(e, state_b + 0x40));
         let mut moved = add_lanes(mul(b_offset, [b_scale; 4]), mul(a_offset, [a_scale; 4]));
@@ -172,10 +173,10 @@ fn collide<R: crate::native::Real>(
         let (lower, upper, extents, motion) = if sweeping {
             let radius = x87_quiet(e.mem.f32(state_b + 0x9c));
             let mass = e.mem.f32(state_b + 0xa0);
-            let own_term = store(load(radius) * load(radius) * load(mass));
+            let own_term = store((x87_step(load(radius)) * load(radius) * load(mass)).value());
             let other_radius = x87_quiet(e.mem.f32(state_a + 0x9c));
             let other_mass = e.mem.f32(state_a + 0xa0);
-            let combined = store((load(other_radius) + load(radius)) * load(other_mass));
+            let combined = store(((x87_step(load(other_radius)) + load(radius)) * load(other_mass)).value());
             let margin = load(x87_quiet(e.mem.f32(input_address + 8))) * half;
             let tolerance = store((load(combined) + load(own_term)) + margin);
             e.vcall(shape_a, 0x1c, &args![inverse, tolerance, bounds]);

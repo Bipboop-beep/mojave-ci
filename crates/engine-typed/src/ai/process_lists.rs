@@ -805,7 +805,7 @@ pub fn movement_pass(e: &mut Engine, _this: Ptr, time: f32, flag: u8, level: u32
 pub fn detection_pass(e: &mut Engine, this: Ptr) {
     let count = level_end(e, this, 0);
     let frame = f32::from_bits(x87_quiet_bits(e.mem.u32(FRAME_TIMER + 0xc)));
-    let spread = stored(f64::from(frame) * f64::from(count));
+    let spread = stored((x87_step(f64::from(frame)) * f64::from(count)).value());
     let cap = f32::from_bits(x87_quiet_bits(e.mem.u32(SPREAD_CAP)));
     let spread = if cap > spread { spread } else { cap };
     let spread = x87_quiet_bits(spread.to_bits());
@@ -1239,7 +1239,9 @@ const SLOT_610_BODY: u32 = 0x008d_9610;
 /// first case; in the other only the one whose slot 0x4b0 is smallest.
 pub fn remove_excess_dead(e: &mut Engine, this: Ptr, time: f32) {
     let timer_at = this.addr().wrapping_add(DEAD_TIMER);
-    let timer = stored(f64::from(f32::from_bits(e.mem.u32(timer_at))) - f64::from(time));
+    let timer = stored(
+        (x87_step(f64::from(f32::from_bits(e.mem.u32(timer_at)))) - f64::from(time)).value(),
+    );
     e.mem.set_u32(timer_at, timer.to_bits());
     if timer.is_nan() || timer > 0.0 {
         return;
@@ -2207,7 +2209,7 @@ fn advance_actor_for_fast_travel(e: &mut Engine, actor: u32) {
         0x0086_7da0,
         crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
     );
-    let mut elapsed = stored(f64::from(hour) - f64::from(last));
+    let mut elapsed = stored((x87_step(f64::from(hour)) - f64::from(last)).value());
     if last > hour {
         let day = f64::from_bits(e.mem.u64(HOURS_PER_DAY));
         elapsed = stored((f64::from(hour) + day) - f64::from(last));
@@ -7957,7 +7959,7 @@ pub fn fn_009781a0(e: &mut Engine, this: Ptr) {
     let timer = e.mem.f32(this.addr().wrapping_add(0x154));
     e.mem.set_f32(
         this.addr().wrapping_add(0x154),
-        stored(f64::from(timer) + step),
+        stored((x87_step(f64::from(timer)) + step).value()),
     );
 }
 

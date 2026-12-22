@@ -6,6 +6,7 @@ use super::{lines_data, particles_data};
 use crate::native::float_precision;
 use engine_core::layout;
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// `NiParticleMeshesData::ms_RTTI` (the class's `NiRTTI` record).
@@ -299,7 +300,8 @@ pub fn meshes_update(e: &mut Engine, this: Ptr<NiParticleMeshesData>) {
 /// (24 bits on main, 53 on the others) and stores it as a float, then the float's magnitude
 /// (`FABS`, a NaN quieted by the store).
 fn scale_of(size: u32, radius: u32) -> u32 {
-    let product = f64::from(f32::from_bits(size)) * f64::from(f32::from_bits(radius));
+    let product =
+        (x87_step(f64::from(f32::from_bits(size))) * f64::from(f32::from_bits(radius))).value();
     let stored = if float_precision() {
         crate::native::to_float(crate::native::round_to_24_bits(product))
     } else {

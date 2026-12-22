@@ -2076,7 +2076,9 @@ pub fn bhk_mopp_bv_tree_shape_copy_cinfo(e: &mut Engine, this: Ptr, info: u32) {
         let source = e.mem.u32(shape + FIELD_14);
         let numerator = engine_core::x87::x87_quiet_bits(e.mem.u32(source + FIELD_10));
         let denominator = engine_core::x87::x87_quiet_bits(e.mem.u32(code + FIELD_10));
-        let ratio = f64::from(f32::from_bits(numerator)) / f64::from(f32::from_bits(denominator));
+        let ratio = (x87_step(f64::from(f32::from_bits(numerator)))
+            / f64::from(f32::from_bits(denominator)))
+        .value();
         e.mem
             .set_u32(info + FIELD_C, (crate::native::to_float(ratio)).to_bits());
     }

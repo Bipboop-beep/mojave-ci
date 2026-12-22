@@ -10,6 +10,7 @@ use super::{bound, copy_float, radius_not_zero, FAMILY, NULL_BOUND, POINT_ZERO};
 use crate::anim_keys::narrow;
 use crate::dispatch;
 use engine_core::ptr::{Field, Ptr};
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The collision object's world update, virtual slot 0x90 (`thiscall(collision object, word)`).
@@ -97,7 +98,9 @@ fn row_dot(
     order: [(u32, Field<NiPoint3, f32>); 3],
 ) -> f32 {
     let product = |(column, component): (u32, Field<NiPoint3, f32>)| {
-        f64::from(e.get(matrix, NiMatrix3::entry(row, column))) * f64::from(e.get(point, component))
+        (x87_step(f64::from(e.get(matrix, NiMatrix3::entry(row, column))))
+            * f64::from(e.get(point, component)))
+        .value()
     };
     narrow((product(order[0]) + product(order[1])) + product(order[2]))
 }
@@ -378,7 +381,9 @@ pub fn plane_through(
     copy_float(e, normal, NiPoint3::y, to, NiPoint3::y);
     copy_float(e, normal, NiPoint3::z, to, NiPoint3::z);
     let product = |e: &Engine, f: Field<NiPoint3, f32>| {
-        super::planes::step(f64::from(e.get(normal, f)) * f64::from(e.get(point, f)))
+        super::planes::step(
+            (x87_step(f64::from(e.get(normal, f))) * f64::from(e.get(point, f))).value(),
+        )
     };
     let (y, x, z) = (
         product(e, NiPoint3::y),

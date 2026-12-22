@@ -13,6 +13,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `TESRegionDataLandscape`'s vtable (`.?AVTESRegionDataLandscape@@`,
 /// checked through its RTTI locator at `01023c88`).
@@ -365,7 +366,7 @@ pub(crate) fn blended_weight(e: &mut Engine, this: Ptr, source: Ptr) -> u8 {
         .wrapping_add((s3 as i32).wrapping_mul(s4 as i32));
     let sum = (second as f64 + first as f64) as f32;
     let scale: f64 = e.global(BLEND_SCALE);
-    let scaled = (sum as f64 * scale) as f32;
+    let scaled = (x87_step(sum as f64) * scale).single();
     let rounded = e
         .call(BLEND_ROUND, &args![x87_quiet(scaled).to_bits()])
         .f64();

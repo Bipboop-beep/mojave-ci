@@ -1153,7 +1153,7 @@ pub fn player_character_get_permanent_actor_float_value(
     } else {
         let first = e.vcall(this.addr(), 4, &args![actor_value]).f64();
         let base = e.vcall(this.addr(), 0x18, &args![actor_value]).f64();
-        (base + first) as f32
+        (x87_step(base) + first).single()
     };
     e.call(0x0066_f190, &args![actor_value, value]).f32()
 }
@@ -7290,7 +7290,7 @@ pub fn timed_curve_value(e: &mut Engine, this: Ptr<TimedCurve>) -> f32 {
     let left = e.call(0x0040_4010, &args![remaining, 0.0f32]).f32();
     let duration = e.get(this, TimedCurve::duration);
     let scale = e.global::<f64>(0x0107_5d30);
-    let position = (((duration as f64 - left as f64) / duration as f64) * scale) as f32;
+    let position = (((x87_step(duration as f64) - left as f64) / duration as f64) * scale).single();
     let rounded = e.call(0x0040_6cc0, &args![position]).f64();
     let index = e.call(FTOL, &args![rounded]).i32();
     if index >= 99 {
@@ -7809,7 +7809,7 @@ pub fn fn_0094a070(e: &mut Engine, this: Ptr) -> f32 {
     let high = e.mem.f32(at_ptr(this, 0x30)) as f64;
     let low = e.mem.f32(at_ptr(this, 0x2c)) as f64;
     let span = e.mem.f32(at_ptr(this, 0x28)) as f64;
-    ((high - low) / span) as f32
+    ((x87_step(high) - low) / span).single()
 }
 
 // Translated from 0094a0a0 (decompiled, FalloutNV.exe 1.4.0.525)

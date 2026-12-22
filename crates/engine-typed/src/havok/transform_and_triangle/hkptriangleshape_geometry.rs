@@ -9,6 +9,7 @@ use crate::havok::ragdoll::inverse_length;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const NEXT_VERTEX_INDEX_TABLE: u32 = 0x011b_3b50;
 
 const VERTEX_A: u32 = 0x20;
@@ -62,7 +63,7 @@ fn triangle_cast(e: &mut Engine, me: u32, input: u32, out: u32) -> bool {
 
     let u = crate::native::to_float(from_dot as f64 - plane as f64);
     let v = crate::native::to_float(to_dot as f64 - plane as f64);
-    let product = u as f64 * v as f64;
+    let product = (x87_step(u as f64) * v as f64).value();
 
     let crossing = product < 0.0 || product.is_nan() || (u == 0.0 && v != 0.0);
     if !crossing {
@@ -82,7 +83,7 @@ fn triangle_cast(e: &mut Engine, me: u32, input: u32, out: u32) -> bool {
     let to_b = zip_with(b, point, |p, q| p - q);
     let to_c = zip_with(c, point, |p, q| p - q);
     let factor: f64 = e.global(EDGE_THRESHOLD_FACTOR);
-    let threshold = crate::native::to_float(normal_squared as f64 * factor);
+    let threshold = (x87_step(normal_squared as f64) * factor).single();
 
     let inside_a = dot3(cross(to_a, to_b), normal);
     if !(threshold)

@@ -4,6 +4,7 @@
 use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::x87::fistp_chop64;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, typed_call, Engine};
 
 /// Imported `WaitForSingleObject`.
@@ -712,13 +713,14 @@ pub fn fn_0082fec0(e: &mut Engine, kind: i32, attenuation: f32) -> f32 {
     let level = typed_call!(FAMILY, 0x0082_ffd0, fn_0082ffd0(e, base)) as f64;
     let two_thousand: f64 = e.global(0x0107_3490);
     let hundred: f64 = e.global(0x0101_7a40);
-    let mut decibels = (level * two_thousand + attenuation as f64 * hundred) as f32;
+    let mut decibels =
+        (x87_step(level) * two_thousand + x87_step(attenuation as f64) * hundred).single();
     if (decibels as f64) < e.global::<f64>(0x0102_d268) {
         decibels = global_float(e, 0x0107_cc20);
     } else if decibels as f64 > e.global::<f64>(0x0101_2060) {
         decibels = 0.0;
     }
-    let exponent = (decibels as f64 / two_thousand) as f32;
+    let exponent = (x87_step(decibels as f64) / two_thousand).single();
     let ten = global_float(e, 0x0101_7b78);
     let factor = f64::from(typed_call!(
         crate::dispatch::FAMILY,
@@ -1248,7 +1250,7 @@ fn position_ms(e: &mut Engine, ebp: u32, slot: u32) -> u32 {
 /// `seconds * 1000.0` converted with `FISTP qword` under truncation, low word kept: the x87
 /// "integer indefinite" (low word 0) for NaN and values outside the 64-bit range.
 fn milliseconds(seconds: f64, thousand: f64) -> u32 {
-    let value = seconds * thousand;
+    let value = (x87_step(seconds) * thousand).value();
     if value.is_nan()
         || value >= 9_223_372_036_854_775_808.0
         || value < -9_223_372_036_854_775_808.0
@@ -1498,7 +1500,7 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
         };
         if view.flags & 0x10 != 0 && now < view.fade_end {
             let remaining = if view.fade_time > 0 {
-                (view.fade_end as f64 - now as f64) / view.fade_time as f64
+                ((x87_step(view.fade_end as f64) - now as f64) / view.fade_time as f64).value()
             } else {
                 0.0
             };
@@ -1516,16 +1518,18 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
             volume = if view.flags & 8 != 0 {
                 (fraction as f64 * view.fade_start as f64) as f32
             } else {
-                ((1.0 - fraction as f64) * (target as f64 - view.fade_start as f64)
-                    + view.fade_start as f64) as f32
+                ((x87_step(1.0) - fraction as f64)
+                    * (x87_step(target as f64) - view.fade_start as f64)
+                    + view.fade_start as f64)
+                    .single()
             };
         } else {
             let step: f64 = e.global(0x0103_c7c8);
             if target < volume {
-                volume = (volume as f64 - step) as f32;
+                volume = (x87_step(volume as f64) - step).single();
                 volume = if target < volume { volume } else { target };
             } else if target > volume {
-                volume = (volume as f64 + step) as f32;
+                volume = (x87_step(volume as f64) + step).single();
                 volume = if target > volume { volume } else { target };
             }
         }
@@ -1538,8 +1542,10 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
             let level = if (volume as f64) < e.global::<f64>(0x0103_2980) {
                 0xffff_d8f0u32
             } else {
-                let decibels = typed_call!(FAMILY, 0x0082_ffd0, fn_0082ffd0(e, volume)) as f64
-                    * e.global::<f64>(0x0107_3490);
+                let decibels =
+                    (x87_step(typed_call!(FAMILY, 0x0082_ffd0, fn_0082ffd0(e, volume)) as f64)
+                        * e.global::<f64>(0x0107_3490))
+                    .value();
                 engine_core::abi::RetVal::into_ret(typed_call!(
                     crate::crt::FAMILY,
                     0x00ec_62c0,
@@ -1569,7 +1575,7 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
                 let graph = e.mem.u32(ebp - frame::GRAPH);
                 let position_object = e.mem.u32(ebp - frame::POSITION);
                 if graph != 0 && position_object != 0 {
-                    let seconds = expected as f64 / thousand;
+                    let seconds = (x87_step(expected as f64) / thousand).value();
                     e.vcall(position_object, 0x20, &args![seconds]);
                 }
             }

@@ -28,6 +28,7 @@ use crate::native::{float_precision, to_float, Real};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_mul;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The scope timer every solver opens (`ECX` = the timer, stack: kind, 1, source file name,
@@ -187,7 +188,7 @@ fn scaled_to_float(distance: f64, scale: f64) -> f32 {
     if float_precision() {
         to_float(x87_mul(distance, scale))
     } else {
-        to_float(distance * scale)
+        (x87_step(distance) * scale).single()
     }
 }
 
@@ -2000,7 +2001,7 @@ pub fn fn_006d23d0(
         let slack_squared = if float_precision() {
             (real::<f32>(slack) * real::<f32>(slack)).wide()
         } else {
-            (real::<f64>(slack) * real::<f64>(slack)).wide()
+            ((x87_step(real::<f64>(slack)) * real::<f64>(slack)).value()).wide()
         };
         if slack_squared < gap_squared {
             typed_call!(
@@ -2211,8 +2212,8 @@ pub fn fn_006d23d0(
             0x004a_7290,
             super::point::length_squared(e, Ptr::<NiPoint3>::new(direction))
         ));
-        let far_squared = f64::from(far_bound) * f64::from(far_bound);
-        let near_squared = f64::from(near_bound) * f64::from(near_bound);
+        let far_squared = (x87_step(f64::from(far_bound)) * f64::from(far_bound)).value();
+        let near_squared = (x87_step(f64::from(near_bound)) * f64::from(near_bound)).value();
         let too_close = offset_squared < far_squared;
         let too_far = offset_squared > near_squared;
         if too_close || too_far {

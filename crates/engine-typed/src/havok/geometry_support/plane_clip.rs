@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 const PLANE_EPSILON: u32 = 0x0109_a3a0;
 
 // Typed from 00e63af0
@@ -16,7 +17,7 @@ pub fn clip_against_plane(e: &mut Engine, this: Ptr, point: Ptr, low: Ptr, high:
         1
     } else {
         let epsilon = e.mem.f64(PLANE_EPSILON);
-        let widened = dist as f64 + epsilon;
+        let widened = (x87_step(dist as f64) + epsilon).value();
         if (e.mem.f32(low.addr()) as f64) < widened {
             e.mem.set_f32(low.addr(), crate::native::to_float(widened));
         }

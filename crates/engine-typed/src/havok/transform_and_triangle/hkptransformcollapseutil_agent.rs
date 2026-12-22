@@ -9,6 +9,7 @@ use crate::havok::convex_vertices_shape::init_empty_array as set_empty_array;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const KIND_LIST: u32 = 9;
 
 pub(in crate::havok) fn array_push_word(e: &mut Engine, array: u32, value: u32) {
@@ -293,7 +294,7 @@ impl Collapse {
             let by_x = e.mem.f32(column).abs();
             let by_z = e.mem.f32(column + 8).abs();
             let total = (by_y + by_x) + by_z;
-            let within = f64::from(total) - 1.0 < tolerance;
+            let within = (x87_step(f64::from(total)) - 1.0).value() < tolerance;
             if !within {
                 return self.matrix_case(e);
             }

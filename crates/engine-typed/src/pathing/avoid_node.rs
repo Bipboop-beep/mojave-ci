@@ -6,6 +6,7 @@ use crate::culling::layout::NiPoint3;
 use crate::native::{float_precision, round_to_24_bits, to_float};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{typed_call, Engine};
 
 /// `FLT_MAX` (`float`), at `0106ccd0`.
@@ -38,7 +39,7 @@ fn cost_at(
     round: impl Fn(f64) -> f64,
 ) -> f32 {
     let radius = f64::from(e.get(node, PathingAvoidNode::radius));
-    let radius_squared = to_float(round(radius * radius));
+    let radius_squared = to_float(round((x87_step(radius) * radius).value()));
     let max_distance = float_global(e, FLOAT_MAX);
     let start = node.at(PathingAvoidNode::start);
     let distance = e.with_stack(0x40, |e, frame| match e.get(node, PathingAvoidNode::kind) {
@@ -80,13 +81,13 @@ fn cost_at(
             }
             let total = typed_call!(FAMILY, 0x004a_7290, super::point::length_squared(e, offset));
             let along = f64::from(along);
-            let projected = round(round(along * along) / f64::from(squared));
+            let projected = round(round((x87_step(along) * along).value()) / f64::from(squared));
             to_float(round(f64::from(total) - projected))
         }
         _ => max_distance,
     });
     if radius_squared > distance {
-        let ratio = round(f64::from(distance) / f64::from(radius_squared));
+        let ratio = round((x87_step(f64::from(distance)) / f64::from(radius_squared)).value());
         to_float(round(
             round(1.0 - ratio) * f64::from(e.get(node, PathingAvoidNode::cost)),
         ))

@@ -14,6 +14,7 @@ use super::{array, levels, FAMILY};
 use crate::ai;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{fistp_chop, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
@@ -384,7 +385,7 @@ pub fn update_crimes(e: &mut Engine, this: Ptr) {
         }
     }
     let count = e.mem.i32(base.wrapping_add(NUMBER_HIGH_ACTORS));
-    let timer = x87_store32(f64::from(count) + 10.0);
+    let timer = x87_store32((x87_step(f64::from(count)) + 10.0).value());
     e.mem.set_u32(base.wrapping_add(CRIME_UPDATE_TIMER), timer);
 }
 

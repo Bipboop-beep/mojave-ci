@@ -1245,7 +1245,7 @@ fn update_mult(e: &mut Engine, this: Ptr<Vats>, camera_float: u32, setting: u32)
     }
     let dividend = e.call(PLAYER_TIME_FACTOR, &args![]).f64();
     let divisor = e.call(TIMER_DIVISOR, &args![]).f64();
-    ((dividend / divisor) * factor as f64) as f32
+    ((x87_step(dividend) / divisor) * factor as f64).single()
 }
 
 // Translated from 009c8e00 (decompiled, FalloutNV.exe 1.4.0.525)

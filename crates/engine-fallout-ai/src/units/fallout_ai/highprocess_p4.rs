@@ -848,10 +848,11 @@ pub fn high_process_finish_dying(e: &mut Engine, this: Ptr, actor: Ptr) {
         let diff = if last_hour <= hour {
             (f64::from(hour) - f64::from(last_hour)) as f32
         } else {
-            ((f64::from(last_hour) + e.global::<f64>(0x0103_5838)) - f64::from(hour)) as f32
+            ((x87_step(f64::from(last_hour)) + e.global::<f64>(0x0103_5838)) - f64::from(hour))
+                .single()
         };
         let scale = f64::from(e.call(CALENDAR_GET_TIME_SCALE, &args![CALENDAR]).f32());
-        let limit = scale * e.global::<f64>(0x0107_6f68);
+        let limit = (x87_step(scale) * e.global::<f64>(0x0107_6f68)).value();
         dead = f64::from(diff) < limit;
     }
     if e.vcall(this.addr(), PROCESS_SLOT_ANIMATION, &args![]).u32() != 0 {
@@ -989,7 +990,7 @@ fn aim_in_frame(
             .u32();
         e.call(0x0043_9ef0, &args![location, offset, point]);
         let squared = e.call(0x004a_7290, &args![offset]).f32();
-        let within = f64::from(reach) * f64::from(reach) < f64::from(squared);
+        let within = (x87_step(f64::from(reach)) * f64::from(reach)).value() < f64::from(squared);
         e.call(0x008b_b650, &args![attacker, within as u32, 0u32, 0u32]);
         let arc = e.global::<f32>(0x0108_8250);
         e.call(0x009a_6d70, &args![attacker, point, arc, arc])
@@ -5827,9 +5828,9 @@ pub fn high_process_find_special_idleto_play(
     if reference != 0 {
         let eye = e.call(ACTOR_GET_EYE_LEVEL, &args![actor]).f64();
         let location = e.vcall(actor, REFERENCE_SLOT_LOCATION, &args![]).u32();
-        let height = f64::from(e.mem.f32(location + 8)) + eye;
+        let height = (x87_step(f64::from(e.mem.f32(location + 8))) + eye).value();
         let lowered = e.vcall(actor, ACTOR_SLOT_0X380, &args![]).f64();
-        let limit = (height - lowered) as f32;
+        let limit = (x87_step(height) - lowered).single();
         let target_location = e.vcall(reference, REFERENCE_SLOT_LOCATION, &args![]).u32();
         let target_height = e.mem.f32(target_location + 8);
         if limit < target_height || e.vcall(reference, REFERENCE_SLOT_0X218, &args![]).bool() {
@@ -6162,7 +6163,7 @@ pub fn fn_008ff350(
                 )
                 .bool()
                 {
-                    let scaled = f64::from(strength) / f64::from(own_strength);
+                    let scaled = (x87_step(f64::from(strength)) / f64::from(own_strength)).value();
                     let roll_input = truncate_float(trigger) as u32 & 0xff;
                     let roll = e.call(0x0047_eeb0, &args![roll_input]).f64();
                     if roll > scaled {

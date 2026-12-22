@@ -34,6 +34,7 @@ use crate::prelude::*;
 use crate::types::{BSSimpleList, NiTArray, NiTPointerMap};
 use crate::units::bsmenu::tile::{BuildStorage, Tile, TileTemplate, XmlStorage};
 use crate::units::platform::MEMORY_MANAGER;
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------------
 // Layouts
@@ -1185,7 +1186,7 @@ pub fn menu_get_max_depth(e: &mut Engine) -> f32 {
         let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
         let thickness = e.mem.i32(menu + 0x18);
         let depth = trait_float(e, tile, TRAIT_DEPTH);
-        let candidate = (depth + thickness as f64) as f32;
+        let candidate = (x87_step(depth) + thickness as f64).single();
         max_depth = if candidate < max_depth {
             x87_quiet(max_depth)
         } else {
@@ -1199,7 +1200,7 @@ pub fn menu_get_max_depth(e: &mut Engine) -> f32 {
     } else {
         x87_quiet(whole)
     };
-    let depth = (at_least as f64 + e.global::<f64>(DEPTH_OFFSET)) as f32;
+    let depth = (x87_step(at_least as f64) + e.global::<f64>(DEPTH_OFFSET)).single();
     if e.call(INTERFACE_DEPTH_TILE, &args![]).u32() != 0 {
         let tile = e.call(INTERFACE_DEPTH_TILE, &args![]).u32();
         set_trait(e, tile, TRAIT_DEPTH, x87_quiet(depth));
@@ -1207,13 +1208,13 @@ pub fn menu_get_max_depth(e: &mut Engine) -> f32 {
         let model = e.mem.u32(tile + 0x2c);
         let x = e.mem.u32(model + 0x58);
         let z = e.mem.u32(model + 0x60);
-        let y = (depth as f64 * e.global::<f64>(DEPTH_SCALE)) as f32;
+        let y = (x87_step(depth as f64) * e.global::<f64>(DEPTH_SCALE)).single();
         let model = e.mem.u32(tile + 0x2c);
         e.mem.set_u32(model + 0x58, x);
         e.mem.set_f32(model + 0x5c, y);
         e.mem.set_u32(model + 0x60, z);
     }
-    (max_depth as f64 + e.global::<f64>(TWO)) as f32
+    (x87_step(max_depth as f64) + e.global::<f64>(TWO)).single()
 }
 
 // Translated from 00a1e130 (decompiled, FalloutNV.exe 1.4.0.525)

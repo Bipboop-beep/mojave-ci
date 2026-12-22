@@ -15,6 +15,7 @@ use super::sdk;
 use crate::native::to_float;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet;
+use engine_core::x87::x87_step;
 use engine_core::Engine;
 
 /// The float the diagonal of each block is kept above (`2^-23`).
@@ -223,7 +224,7 @@ pub fn hk_ball_socket_chain_build_jacobian(
     let header = e.mem.u32(out);
     let value = x87_quiet(e.mem.f32(header));
     let bias = e.mem.f64(HEADER_BIAS);
-    let biased = to_float(f64::from(value) + bias);
+    let biased = (x87_step(f64::from(value)) + bias).single();
     e.mem.set_f32(header, biased);
     e.mem.set_f32(header + 8, x87_quiet(word_8));
     e.mem.set_f32(header + 0xc, x87_quiet(word_c));

@@ -40,6 +40,7 @@ use crate::{ai_queries, crt, forms, interface, slot_target};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// `LowProcess::pTarget`.
@@ -187,7 +188,7 @@ pub fn get_actor_float_value(e: &mut Engine, this: Ptr, actor: u32, code: u32, e
         )
     );
     // `FADD qword` of the stored base, then `FSTP dword`: one rounding to a float on either thread.
-    f64::from(to_float(modifier + base))
+    f64::from((x87_step(modifier) + base).single())
 }
 
 // Typed from 0092cd90

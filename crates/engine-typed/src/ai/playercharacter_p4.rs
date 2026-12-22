@@ -15,6 +15,7 @@ use crate::image;
 use crate::native::to_float;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 // ---------------------------------------------------------------------------
@@ -1264,7 +1265,7 @@ pub fn player_character_add_rock_it_ammo(
     e.set(
         this,
         PlayerCharacter::fRockItLauncherAmmoWeight,
-        to_float(weight * f64::from(number) + f64::from(old)),
+        (x87_step(weight) * f64::from(number) + f64::from(old)).single(),
     );
 }
 
@@ -1387,7 +1388,7 @@ pub fn player_character_remove_rock_it_ammo(
     e.set(
         this,
         PlayerCharacter::fRockItLauncherAmmoWeight,
-        to_float(f64::from(old) - weight * f64::from(remaining)),
+        (x87_step(f64::from(old)) - x87_step(weight) * f64::from(remaining)).single(),
     );
     taken
 }
@@ -1483,7 +1484,7 @@ pub fn player_character_reset_rock_it_ammo_weight(
             e.set(
                 this,
                 PlayerCharacter::fRockItLauncherAmmoWeight,
-                to_float(f64::from(number) * weight + f64::from(old)),
+                (x87_step(f64::from(number)) * weight + f64::from(old)).single(),
             );
             index += 1;
         }
@@ -1877,7 +1878,8 @@ pub fn fn_00969930(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
             );
             (distance, radius)
         });
-        let inside = f64::from(distance) < f64::from(radius) * f64::from(radius);
+        let inside =
+            f64::from(distance) < (x87_step(f64::from(radius)) * f64::from(radius)).value();
         if best_distance > distance {
             if !best_inside {
                 best_distance = distance;
@@ -2001,7 +2003,7 @@ pub fn fn_00969bc0(e: &mut Engine, this: Ptr<PlayerCharacter>, card: u32) -> boo
 /// divisor.
 fn hardcore_limit(e: &mut Engine, setting: u32, time_scale: f32, divisor: f64) -> f32 {
     let value = setting_float(e, setting);
-    to_float(f64::from(value) * f64::from(time_scale) / divisor)
+    (x87_step(f64::from(value)) * f64::from(time_scale) / divisor).single()
 }
 
 // Typed from 00969c30
@@ -2071,7 +2073,7 @@ pub fn player_character_update_hardcore_mode(e: &mut Engine, this: Ptr<PlayerCha
         let times = e
             .call(
                 FLOAT_TO_INT,
-                &args![f64::from(passed_49) / f64::from(limit_49)],
+                &args![(x87_step(f64::from(passed_49)) / f64::from(limit_49)).value()],
             )
             .i32();
         e.vcall(this.addr(), 0x3b0, &args![0x49u32, times, 0u32]);
@@ -2088,7 +2090,7 @@ pub fn player_character_update_hardcore_mode(e: &mut Engine, this: Ptr<PlayerCha
         let times = e
             .call(
                 FLOAT_TO_INT,
-                &args![f64::from(passed_4b) / f64::from(limit_4b)],
+                &args![(x87_step(f64::from(passed_4b)) / f64::from(limit_4b)).value()],
             )
             .i32();
         if !(typed_call!(
@@ -2112,7 +2114,7 @@ pub fn player_character_update_hardcore_mode(e: &mut Engine, this: Ptr<PlayerCha
         let times = e
             .call(
                 FLOAT_TO_INT,
-                &args![f64::from(passed_4a) / f64::from(limit_4a)],
+                &args![(x87_step(f64::from(passed_4a)) / f64::from(limit_4a)).value()],
             )
             .i32();
         e.vcall(this.addr(), 0x3b0, &args![0x4au32, times, 0u32]);

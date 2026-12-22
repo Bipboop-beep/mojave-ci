@@ -5,6 +5,7 @@ use crate::havok::capsule_triangle_agent::copy_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 fn length_of(delta: Vec4) -> f32 {
     sum3(mul(delta, delta)).sqrt()
 }
@@ -108,10 +109,7 @@ pub fn hkp_spring_action_apply_action(e: &mut Engine, this: Ptr, step_info: Ptr)
         let along = sum3(mul(relative, direction));
         let strength = x87_quiet(e.mem.f32(base + 0x54));
         let damping = x87_quiet(e.mem.f32(base + 0x58));
-        let magnitude = crate::native::to_float(
-            (f64::from(length) - f64::from(rest)) * f64::from(strength)
-                + f64::from(damping) * f64::from(along),
-        );
+        let magnitude = ((x87_step(f64::from(length)) - f64::from(rest)) * f64::from(strength) + x87_step(f64::from(damping)) * f64::from(along)).single();
         let force = base + 0x20;
         for (entity, point, scale) in [
             (entity_b, world_b, -magnitude),

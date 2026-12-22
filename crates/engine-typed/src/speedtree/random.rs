@@ -3,6 +3,7 @@
 use crate::image;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 
 use super::FAMILY;
 use crate::native::to_float;
@@ -178,7 +179,7 @@ pub fn random_raw(e: &mut Engine) -> f32 {
     // `FLD double` then `FSTP float`: the new state rounded to a float.
     let state_as_float = to_float(f64::from(next));
     let scale: f64 = e.global(RAW_SCALE);
-    to_float(f64::from(state_as_float) * scale)
+    (x87_step(f64::from(state_as_float)) * scale).single()
 }
 
 /// `Random::Density` (Xbox PDB): the base class has no density, 0. The
@@ -200,7 +201,7 @@ pub fn random_next(e: &mut Engine, _this: Ptr) -> f32 {
     }
     let raw = typed_call!(FAMILY, 0x00b4_3310, random_raw(e));
     let table_size: f64 = e.global(TABLE_SIZE);
-    let index = truncate(e, f64::from(raw) * table_size);
+    let index = truncate(e, (x87_step(f64::from(raw)) * table_size).value());
     // Two calls of the empty index check, as the exe makes them.
     typed_call!(FAMILY, 0x00b4_3480, fn_00b43480(e, index));
     typed_call!(FAMILY, 0x00b4_3480, fn_00b43480(e, index));
@@ -344,7 +345,7 @@ pub fn pos_gen_build(e: &mut Engine, this: Ptr<PosGen>, symmetric: u8) {
     }
     let entries = if symmetric != 0 {
         let two: f64 = e.global(TWO);
-        count as f64 * two
+        (x87_step(count as f64) * two).value()
     } else {
         count as f64
     };

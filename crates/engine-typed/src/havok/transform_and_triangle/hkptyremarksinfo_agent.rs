@@ -4,6 +4,7 @@ use crate::havok::mesh_agents::hkpmoppbvtreeshape_object::store_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 type Vec4 = [f32; 4];
 
 fn update_wheel(
@@ -26,7 +27,7 @@ fn update_wheel(
     );
     let strength = if above > 0.0 {
         let range = f64::from(x87_quiet(max)) - f64::from(x87_quiet(min));
-        let scaled = crate::native::to_float(f64::from(above) * (STRENGTH_RANGE / range));
+        let scaled = (x87_step(f64::from(above)) * (x87_step(STRENGTH_RANGE) / range)).single();
         if f64::from(scaled) > STRENGTH_RANGE {
             STRENGTH_MAX
         } else {
@@ -40,8 +41,8 @@ fn update_wheel(
     let near_vector = load_vec(e, state + 0x10);
     let origin = load_vec(e, state);
     let base: Vec4 = std::array::from_fn(|lane| BASE_SCALE * near_vector[lane] + origin[lane]);
-    let edge = crate::native::to_float(NEGATIVE_HALF * f64::from(radius));
-    let side = crate::native::to_float(f64::from(radius) * HALF);
+    let edge = (x87_step(NEGATIVE_HALF) * f64::from(radius)).single();
+    let side = (x87_step(f64::from(radius)) * HALF).single();
     let mut centre: Vec4 = std::array::from_fn(|lane| side * rotated[lane] + base[lane]);
     centre[0] = crate::native::to_float(f64::from(centre[0]) + f64::from(step[0]));
     centre[3] = crate::native::to_float(f64::from(centre[3]) + f64::from(step[3]));

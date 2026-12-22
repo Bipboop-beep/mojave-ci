@@ -609,7 +609,7 @@ fn under_water(
     let cell = e.call(NAVMESH_CELL, &args![navmesh]).u32();
     let tes = e.mem.u32(TES_SINGLETON);
     let water = e.call(WATER_HEIGHT, &args![tes, point, cell]).f64();
-    let limit = water + f64_at(e, D_50);
+    let limit = (x87_step(water) + f64_at(e, D_50)).value();
     f64::from(e.mem.f32(p + 8)) < limit
 }
 
@@ -715,7 +715,7 @@ pub fn fn_006ad770(
         e.mem.set_u32(l.at(0x8), 0);
         e.call(POINT_SUB, &args![s + GOAL, l.at(0x60), s + START]);
         let length = e.call(POINT_LENGTH, &args![l.at(0x60)]).f64();
-        let estimate = (length * f64_at(e, D_0_75)) as f32;
+        let estimate = (x87_step(length) * f64_at(e, D_0_75)).single();
         let start_pov = e.mem.u32(s + 0x20c4);
         let key = e.call(SUM_OF_TWO, &args![s, start_pov, 0u32]).u32();
         e.call(0x006b_32f0, &args![this, key, l.at(0xc), estimate]);
@@ -806,7 +806,7 @@ fn finish_goal_pov(e: &mut Engine, s: u32, slot: u32, distance_slot: u32, factor
     let length = e.call(POINT_LENGTH, &args![distance_slot]).f64();
     let pov = e.mem.u32(slot);
     e.mem
-        .set_f32(pov + 0x10, (length * f64_at(e, factor)) as f32);
+        .set_f32(pov + 0x10, (x87_step(length) * f64_at(e, factor)).single());
     e.mem.set_u16(pov + 0x48, 0xffff);
     let cost = x87_quiet(e.mem.f32(HUNDRED));
     e.mem.set_f32(pov + 0x38, cost);
@@ -1255,7 +1255,7 @@ pub fn fn_006aeba0(
         set_cost_factor_one(e, pov);
         let radius = request_radius(e, s);
         e.mem
-            .set_f32(pov + 0x10, (radius * f64_at(e, D_1_2)) as f32);
+            .set_f32(pov + 0x10, (x87_step(radius) * f64_at(e, D_1_2)).single());
         let vert = fn_006b3120(e, verts, index).addr();
         let vertex = e.mem.u16(vert + 4);
         e.mem.set_u16(pov + 0x48, vertex);
@@ -1305,8 +1305,10 @@ fn obstacle_pov(
         radius *= f64_at(e, factor);
     }
     let walker = request_radius(e, s);
-    e.mem
-        .set_f32(pov + 0x10, (walker * f64_at(e, D_1_2) + radius) as f32);
+    e.mem.set_f32(
+        pov + 0x10,
+        (x87_step(walker) * f64_at(e, D_1_2) + radius).single(),
+    );
     e.mem.set_u32(pov + 0x40, 0xffff_ffff);
     e.mem.set_u32(pov + 0x44, index);
     append_pov(e, s, ALL_POVS, slot);
@@ -1393,8 +1395,10 @@ pub fn fn_006af2b0(e: &mut Engine, this: Ptr<PathSmootherPOVSearch>) {
                 let node = e.call(NAVMESH_AVOID_NODE, &args![navmesh, j]).u32();
                 let radius = e.call(FLOAT_18, &args![node]).f64();
                 let walker = request_radius(e, s);
-                e.mem
-                    .set_f32(pov + 0x10, (walker * f64_at(e, D_1_2) + radius) as f32);
+                e.mem.set_f32(
+                    pov + 0x10,
+                    (x87_step(walker) * f64_at(e, D_1_2) + radius).single(),
+                );
                 e.mem.set_u32(pov + 0x40, 0xffff_ffff);
                 e.mem
                     .set_u32(pov + 0x44, i.wrapping_mul(1000).wrapping_add(j));
@@ -2157,7 +2161,7 @@ pub fn fn_006b0f40(
         let z = f64::from(e.mem.f32(l.at(0xc)));
         let zz = (z * z) as f32;
         if e.mem.u8(s + 0x2078) == 0 {
-            let limit = f64::from(xy) * f64_at(e, D_1_2) * f64_at(e, D_1_2);
+            let limit = (x87_step(f64::from(xy)) * f64_at(e, D_1_2) * f64_at(e, D_1_2)).value();
             if f64::from(zz) > limit {
                 return true;
             }
@@ -2180,7 +2184,7 @@ pub fn fn_006b0f40(
             e.call(POINT_SUB, &args![pov + 4, l.at(0x80), target + 4]);
             let squared = e.call(POINT_LENGTH_SQUARED, &args![l.at(0x80)]).f64();
             let r = f64::from(e.mem.f32(target + 0x10));
-            if r * r > squared {
+            if (x87_step(r) * r).value() > squared {
                 start_inside_target(e, l, target);
                 count = 2;
             }
@@ -2217,7 +2221,7 @@ pub fn fn_006b0f40(
                 if e.mem.u32(data + 4) == 0 {
                     let mut a = angle;
                     if f64::from(a) < f64_at(e, D_ZERO) {
-                        a = (f64::from(a) + e.mem.f64(0x0101_ff48)) as f32;
+                        a = (x87_step(f64::from(a)) + e.mem.f64(0x0101_ff48)).single();
                     }
                     if f64::from(a) > e.mem.f64(0x0106_ba00) {
                         continue;
@@ -2225,7 +2229,7 @@ pub fn fn_006b0f40(
                 } else {
                     let mut a = angle;
                     if f64::from(a) > f64_at(e, D_ZERO) {
-                        a = (f64::from(a) - e.mem.f64(0x0101_ff48)) as f32;
+                        a = (x87_step(f64::from(a)) - e.mem.f64(0x0101_ff48)).single();
                     }
                     if f64::from(a) < e.mem.f64(0x0106_b9f8) {
                         continue;
@@ -2282,12 +2286,12 @@ fn start_inside_target(e: &mut Engine, l: Frame, target: u32) {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, l.at(0x8c)));
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, l.at(0x98)));
     let r = e.mem.f32(target + 0x10);
-    if f64::from(length) < f64::from(r) * e.mem.f64(0x0101_1588) {
+    if f64::from(length) < (x87_step(f64::from(r)) * e.mem.f64(0x0101_1588)).value() {
         copy3(e, l.at(0x8c), l.at(0x80));
         copy3(e, l.at(0x98), l.at(0x80));
     } else {
         let r = f64::from(e.mem.f32(target + 0x10));
-        let rest = (r * r - f64::from(length) * f64::from(length)) as f32;
+        let rest = (x87_step(r) * r - x87_step(f64::from(length)) * f64::from(length)).single();
         let root = e.call(0x0040_19b0, &args![x87_quiet(rest)]).f64() as f32;
         let x = x87_quiet_bits(e.mem.u32(l.at(0x80)));
         let minus_y = x87_quiet_bits(e.mem.u32(l.at(0x7c))) ^ 0x8000_0000;
@@ -2483,7 +2487,7 @@ fn try_way(
             return Way::Skipped;
         }
     }
-    let share = (f64::from(e.mem.f32(l.at(0xb8))) * f64_at(e, D_0_9)) as f32;
+    let share = (x87_step(f64::from(e.mem.f32(l.at(0xb8)))) * f64_at(e, D_0_9)).single();
     e.mem.set_f32(l.at(0xb8), share);
     e.call(0x0053_30e0, &args![l.at(0xb8), 0.0f32, 1.0f32]);
     let mut cost = e.call(0x006a_7f50, &args![node]).f64() as f32;
@@ -2493,10 +2497,10 @@ fn try_way(
         let pov = e.mem.u32(data);
         let radius = x87_quiet(e.mem.f32(pov + 0x10));
         let arc = e.call(0x006a_07a0, &args![l.at(0x138), radius]).f64();
-        cost = (arc * factor * (1.0 - share) + f64::from(cost)) as f32;
+        cost = (x87_step(arc) * factor * (x87_step(1.0) - share) + f64::from(cost)).single();
     }
     let segment = f64::from(e.mem.f32(l.at(0xb4)));
-    cost = (segment * factor * (1.0 - share) + f64::from(cost)) as f32;
+    cost = (x87_step(segment) * factor * (x87_step(1.0) - share) + f64::from(cost)).single();
     let way = e.mem.u32(dir_slot);
     let key = e.call(SUM_OF_TWO, &args![s, target, way]).u32();
     let opened = fn_006b3420(e, this.cast(), key, cost, Ptr::new(l.at(0xbc)));
@@ -2662,7 +2666,7 @@ pub fn fn_006b1970(e: &mut Engine, this: Ptr<PathSmootherPOVSearch>) -> bool {
         e.call(POINT_SUB, &args![l.at(0xd4), l.at(0xf0), l.at(0x8c)]);
         e.call(POINT_NORMALIZE, &args![l.at(0xf0)]);
         let walker = request_radius(e, s);
-        let twice = (walker + walker) as f32;
+        let twice = (x87_step(walker) + walker).single();
         scale_assign(e, l.at(0xf0), twice);
         e.call(0x0045_78c0, &args![l.at(0x60), l.at(0xf0)]);
         e.call(0x006b1d80, &args![l.at(0x48)]);
@@ -2730,8 +2734,10 @@ pub fn fn_006b1df0(
             .call(POINT_SUB, &args![pov.addr() + 4, l.at(0xc), goal + 4])
             .u32();
         let length = e.call(POINT_LENGTH, &args![d]).f64();
-        e.mem
-            .set_f32(node.addr() + 4, (length * f64_at(e, D_0_1)) as f32);
+        e.mem.set_f32(
+            node.addr() + 4,
+            (x87_step(length) * f64_at(e, D_0_1)).single(),
+        );
     });
 }
 
@@ -3060,11 +3066,11 @@ pub fn fn_006b23d0(
     with_frame(e, 0xd8, |e, l| {
         let r = f64::from(e.mem.f32(circle + 0xc));
         let direction = e.mem.u32(arc + 0x10);
-        let margin = request_radius(e, s) * f64_at(e, D_0_9);
+        let margin = (x87_step(request_radius(e, s)) * f64_at(e, D_0_9)).value();
         let first = (if direction == 0 {
-            r - margin
+            (x87_step(r) - margin).value()
         } else {
-            margin + r
+            (x87_step(margin) + r).value()
         }) as f32;
         e.mem.set_f32(l.at(0x74), first);
         e.mem.set_f32(l.at(0x2c), 0.0);
@@ -3081,11 +3087,11 @@ pub fn fn_006b23d0(
             return false;
         }
         let r = f64::from(e.mem.f32(circle + 0xc));
-        let margin = request_radius(e, s) * f64_at(e, D_0_9);
+        let margin = (x87_step(request_radius(e, s)) * f64_at(e, D_0_9)).value();
         let second = (if direction == 0 {
-            margin + r
+            (x87_step(margin) + r).value()
         } else {
-            r - margin
+            (x87_step(r) - margin).value()
         }) as f32;
         e.mem.set_f32(l.at(0x3c), second);
         offset_arc_passes(
@@ -3218,13 +3224,13 @@ pub fn path_smoother_pov_search_triple_check_segment_against_nav_mesh(
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, l.at(0x80)));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, l.at(0x28)));
         let walker = request_radius(e, s);
-        let walker_squared = request_radius(e, s) * walker;
+        let walker_squared = (x87_step(request_radius(e, s)) * walker).value();
         let squared = e.call(POINT_LENGTH_SQUARED, &args![l.at(0xb0)]).f64();
         let half = if squared < walker_squared {
             let length = e.call(POINT_LENGTH, &args![l.at(0xb0)]).f64();
-            (length * f64_at(e, D_0_9)) as f32
+            (x87_step(length) * f64_at(e, D_0_9)).single()
         } else {
-            (request_radius(e, s) * f64_at(e, D_0_9)) as f32
+            (x87_step(request_radius(e, s)) * f64_at(e, D_0_9)).single()
         };
         e.mem.set_f32(l.at(0x4), half);
         let half = x87_quiet(half).to_bits();
@@ -3405,7 +3411,8 @@ pub fn fn_006b2c00(
                 if e.call(0x006a_9560, &args![request]).bool() && e.mem.u32(pov.addr()) != 2 {
                     return false;
                 }
-                let scaled = f64::from(e.mem.f32(cost.addr())) * e.mem.f64(0x0102_0758);
+                let scaled =
+                    (x87_step(f64::from(e.mem.f32(cost.addr()))) * e.mem.f64(0x0102_0758)).value();
                 e.mem.set_f32(cost.addr(), scaled as f32);
             }
             let d = e
@@ -3416,14 +3423,15 @@ pub fn fn_006b2c00(
                 .call(0x006b_9b10, &args![avoid + 4, l.at(0x14), l.at(0x44), 0u32])
                 .f64() as f32;
             let radius = f64::from(e.mem.f32(avoid + 0x10));
-            let mut depth = ((radius - f64::from(distance)) / radius) as f32;
+            let mut depth = ((x87_step(radius) - f64::from(distance)) / radius).single();
             if f64::from(depth) < f64_at(e, D_ZERO) {
                 depth = 0.0;
             }
             let setting = e.call(0x0040_3e20, &args![0x011d_7084u32]).u32();
             let weight = f64::from(e.mem.f32(setting));
-            let total = (f64::from(depth) * weight + 1.0) * f64::from(section)
-                + f64::from(e.mem.f32(cost.addr()));
+            let total = ((x87_step(f64::from(depth)) * weight + 1.0) * f64::from(section)
+                + f64::from(e.mem.f32(cost.addr())))
+            .value();
             e.mem.set_f32(cost.addr(), total as f32);
         }
         true
@@ -3463,7 +3471,7 @@ pub fn fn_006b2fc0(e: &mut Engine, this: Ptr<PathSmootherPOVSearch>, target: Ptr
             let squared = e.call(POINT_LENGTH_SQUARED, &args![d]).f64();
             let first = request_radius(e, s);
             let second = request_radius(e, s);
-            if second * first * f64_at(e, 0x0101_db80) > squared {
+            if (x87_step(second) * first * f64_at(e, 0x0101_db80)).value() > squared {
                 let element = e.call(EDGE_ARRAY_AT, &args![edges, i]).u32();
                 e.call(ADD_RECORD, &args![target, element]);
                 added = true;

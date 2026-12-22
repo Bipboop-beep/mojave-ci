@@ -574,7 +574,9 @@ fn connection_heuristic(e: &mut Engine, this: u32, mesh: u32) -> u32 {
     if e.mem.u8(this.wrapping_add(SAME_SPACE)) != 0 {
         let length = distance(e, this.wrapping_add(GOAL_LOCATION), mesh.wrapping_add(0x10));
         // FMUL m64; FSTP dword: one operation with the `double`, stored.
-        to_float(length * double_global(e, HEURISTIC_SCALE)).to_bits()
+        (x87_step(length) * double_global(e, HEURISTIC_SCALE))
+            .single()
+            .to_bits()
     } else {
         ONE_BITS
     }

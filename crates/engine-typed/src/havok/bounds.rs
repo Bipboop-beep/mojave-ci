@@ -13,6 +13,7 @@ use super::{height_field, FAMILY};
 use crate::native::to_float;
 use crate::slot_target;
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
 
@@ -126,7 +127,7 @@ pub fn field_aabb(e: &mut Engine, this: Ptr, transform: Ptr, tolerance: f32, out
         } else {
             (highest, highest)
         };
-        let middle = to_float((f64::from(high) + f64::from(low)) * 0.5);
+        let middle = ((x87_step(f64::from(high)) + f64::from(low)) * 0.5).single();
         e.mem.set_f32(at.wrapping_add(0x18), middle);
         let range = to_float(f64::from(high) - f64::from(low));
         e.mem.set_f32(at.wrapping_add(0x54), range);

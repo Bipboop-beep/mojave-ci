@@ -1967,7 +1967,7 @@ pub fn fn_005d9bc0(e: &mut Engine, actor: Ptr, source: Ptr, percent: i32) {
     if actor.is_null() || source.is_null() {
         return;
     }
-    let fraction = (percent as f64 / e.global::<f64>(HUNDRED)) as f32;
+    let fraction = (x87_step(percent as f64) / e.global::<f64>(HUNDRED)).single();
     let source_npc = cast_to_npc(e, source);
     let actor_npc = cast_to_npc(e, actor);
     let blocks_a = e.mem.alloc(0x80);

@@ -11,6 +11,7 @@ use crate::havok::strings_and_transforms::hkswepttransform_vector::store_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 
 const DOUBLE_HALF: u32 = 0x0101_1588;
 
@@ -129,12 +130,12 @@ pub fn hk_quaternion_remove_axis_component(e: &mut Engine, this: Ptr, axis: Ptr)
     let rotated = add_ps(half_rotated, half_rotated);
     let dp = sum_three(mul_ps(a, rotated));
     let dp_value = x87_load32(dp.to_bits());
-    if rounded(dp_value - 1.0) > double_at(e, REMOVE_LOWER_LIMIT) {
+    if rounded((x87_step(dp_value) - 1.0).value()) > double_at(e, REMOVE_LOWER_LIMIT) {
         let identity = load_vec(e, VECTOR_IDENTITY);
         store_vec(e, this.addr(), identity);
         return;
     }
-    if rounded(1.0 + dp_value) < double_at(e, REMOVE_UPPER_LIMIT) {
+    if rounded((x87_step(1.0) + dp_value).value()) < double_at(e, REMOVE_UPPER_LIMIT) {
         let axis_bits = perpendicular(e, axis.addr());
         let angle = quiet_float_at(e, FLOAT_PI);
         e.with_stack(0x10, |e, buffer| {

@@ -15,6 +15,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::units::fallout_shared_pathfinding::navmesh::{EdgeExtraInfo, NavMeshGrid};
+use engine_core::x87::x87_step;
 
 /// `006e6da0(size, element)` (cdecl): the placement `operator new` run on
 /// each element (returns the element).
@@ -401,10 +402,10 @@ pub fn fn_0069d790(e: &mut Engine, this: Ptr<NavMeshGrid>, out: Ptr, column: u32
     let z = x87_quiet(e.get(this, NavMeshGrid::GridBoundsMin_z));
     let row_length = e.get(this, NavMeshGrid::fRowSectionLen);
     let min_y = e.get(this, NavMeshGrid::GridBoundsMin_y);
-    let y = (f64::from(row) * f64::from(row_length) + f64::from(min_y)) as f32;
+    let y = (x87_step(f64::from(row)) * f64::from(row_length) + f64::from(min_y)).single();
     let column_length = e.get(this, NavMeshGrid::fColumnSectionLen);
     let min_x = e.get(this, NavMeshGrid::GridBoundsMin_x);
-    let x = (f64::from(column) * f64::from(column_length) + f64::from(min_x)) as f32;
+    let x = (x87_step(f64::from(column)) * f64::from(column_length) + f64::from(min_x)).single();
     typed_call!(
         leaf::FAMILY,
         0x0041_6870,

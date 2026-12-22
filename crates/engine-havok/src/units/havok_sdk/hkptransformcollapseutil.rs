@@ -15,6 +15,7 @@ use crate::units::havok_sdk::hkpboxmotion::{add, mul, splat};
 use crate::units::havok_sdk::hkpsphereshape::{
     copy_vec, load_bits, load_vec, store_bits, store_vec, sum3, ZERO_F32,
 };
+use engine_core::x87::x87_step;
 
 /// The memory router (`00c85750`): its field `+0x10` is the allocator (virtual `4` allocates a
 /// block, virtual `0x10` frees `(data, bytes)`).
@@ -949,7 +950,7 @@ impl Collapse {
             let by_x = e.mem.f32(column).abs();
             let by_z = e.mem.f32(column + 8).abs();
             let total = (by_y + by_x) + by_z;
-            let within = f64::from(total) - 1.0 < tolerance;
+            let within = (x87_step(f64::from(total)) - 1.0).value() < tolerance;
             if !within {
                 return self.matrix_case(e);
             }

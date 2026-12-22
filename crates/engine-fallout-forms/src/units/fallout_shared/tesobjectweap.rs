@@ -1191,7 +1191,10 @@ pub fn fn_00525340(e: &mut Engine, vector: Ptr) {
     let (x, y, z) = (e.mem.f32(base), e.mem.f32(base + 4), e.mem.f32(base + 8));
     // x87: the three squares are summed in extended precision and stored as
     // a float once.
-    let squared = (x as f64 * x as f64 + y as f64 * y as f64 + z as f64 * z as f64) as f32;
+    let squared = (x87_step(x as f64) * x as f64
+        + x87_step(y as f64) * y as f64
+        + x87_step(z as f64) * z as f64)
+        .single();
     let scale = if squared.to_bits() == 0 {
         0.0f32
     } else {

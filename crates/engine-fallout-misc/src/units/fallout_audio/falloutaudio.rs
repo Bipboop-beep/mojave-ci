@@ -511,8 +511,8 @@ pub fn fallout_audio_apply_settings_from_master_file(
     }
     let five: f64 = e.global(FIVE);
     let hundred: f64 = e.global(ONE_HUNDRED);
-    let near = (minimum as f64 * five) as f32;
-    let far = (maximum as f64 * hundred) as f32;
+    let near = (x87_step(minimum as f64) * five).single();
+    let far = (x87_step(maximum as f64) * hundred).single();
     // The code builds the far value first, then the near one, and passes
     // (near, far).
     e.call(SOUND_HANDLE_SET_MIN_MAX, &args![handle, near, far]);
@@ -1304,7 +1304,7 @@ pub fn fn_0082eca0(e: &mut Engine, object: u32, x: f32, y: f32, z: f32, scale: f
     let listener_z = e.mem.f32(position + 8);
     let byte = e.call(SOUND_MAX_DISTANCE, &args![object]).u8();
     let hundred: f64 = e.global(ONE_HUNDRED);
-    let reach = ((byte as f64 * hundred) * scale as f64) as f32;
+    let reach = ((x87_step(byte as f64) * hundred) * scale as f64).single();
     let differences = [x - listener_x, y - listener_y, z - listener_z];
     for difference in differences {
         let distance = e.call(FLOAT_ABSOLUTE_VALUE, &args![difference]).f32();

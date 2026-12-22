@@ -2,6 +2,7 @@ use super::quaternion_group::{rounded, store_float};
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const NIBBLE_STEP_DOUBLE: u32 = 0x010e_c958;
 // Typed from 00e52880
 pub fn unpack_16_scales_the_four_nibbles_and_normalizes(e: &mut Engine, packed: Ptr, out: Ptr) {
@@ -19,7 +20,7 @@ pub fn unpack_16_scales_the_four_nibbles_and_normalizes(e: &mut Engine, packed: 
         e.mem.set_u32(out_address + 4 * lane, 0);
     }
     for (lane, step_count) in steps.iter().enumerate() {
-        let value = rounded(f64::from(*step_count) * step);
+        let value = rounded((x87_step(f64::from(*step_count)) * step).value());
         e.mem.set_u32(
             out_address + 4 * u32::try_from(lane).expect("index fits in a game word"),
             store_float(value),

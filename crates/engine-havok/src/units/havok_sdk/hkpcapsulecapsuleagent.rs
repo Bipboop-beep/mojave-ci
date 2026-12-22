@@ -16,6 +16,7 @@
 use crate::prelude::*;
 use crate::units::havok_sdk::hkpsphereshape::{load_vec, store_vec, zip_with, Vec4};
 use crate::units::havok_sdk::run_00cf5070::profile_record;
+use engine_core::x87::x87_step;
 
 /// Profiling labels: the capsule-capsule label and the shared end label.
 pub(crate) const LABEL_CAPSULES: u32 = 0x010c_efcc;
@@ -133,7 +134,7 @@ pub fn hkp_capsule_capsule_agent_static_get_penetrations(
     let shape_b = e.mem.u32(body_b.addr());
     let radius_sum =
         (f64::from(e.mem.f32(shape_b + 0x10)) + f64::from(e.mem.f32(shape_a + 0x10))) as f32;
-    if f64::from(squared) < f64::from(radius_sum) * f64::from(radius_sum) {
+    if f64::from(squared) < (x87_step(f64::from(radius_sum)) * f64::from(radius_sum)).value() {
         e.vcall(collector.addr(), 4, &args![body_a, body_b]);
     }
     profile_record(e, LABEL_END);

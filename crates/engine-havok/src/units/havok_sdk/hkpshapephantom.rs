@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// The memory router (`0x00c8_5750`): its field `+0x10` is the allocator the block is freed through.
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
@@ -33,7 +34,7 @@ const HALF_DOUBLE: u32 = 0x0101_1588;
 fn collidable_half_radius(e: &Engine, collidable: u32) -> f32 {
     let owner = e.mem.u32(collidable + 0x78);
     let radius = f64::from(x87_quiet(e.mem.f32(owner + 8)));
-    (radius * e.global::<f64>(HALF_DOUBLE)) as f32
+    (x87_step(radius) * e.global::<f64>(HALF_DOUBLE)).single()
 }
 
 // Translated from 00c9e810 (decompiled, FalloutNV.exe 1.4.0.525)

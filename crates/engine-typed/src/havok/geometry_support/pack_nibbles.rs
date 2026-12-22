@@ -4,6 +4,7 @@ use super::shared::rounded;
 use super::shared::store_float;
 use engine_core::prelude::*;
 use engine_core::x87::fistp_chop;
+use engine_core::x87::x87_step;
 const NIBBLE_SCALE: u32 = 0x010a_5798;
 
 fn nibble(product: f64) -> u8 {
@@ -63,7 +64,7 @@ pub fn pack_quaternion(e: &mut Engine, quaternion: u32, out: u32) {
         e.mem.set_u32(STATIC_FLAG, flag | 1);
         let root = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,argument); registers argument).f64();
         let stored = x87_load32(store_float(root));
-        let scale = rounded(stored * e.mem.f64(ROOT_FACTOR));
+        let scale = rounded((x87_step(stored) * e.mem.f64(ROOT_FACTOR)).value());
         e.mem.set_u32(STATIC_SCALE, store_float(scale));
     }
     let absolute = andps(load_vec(e, quaternion), load_vec(e, ABSOLUTE_MASK));

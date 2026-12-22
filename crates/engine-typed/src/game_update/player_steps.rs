@@ -308,8 +308,10 @@ pub fn age_actions(e: &mut Engine, this: u32) {
         }
         let elapsed = frame_seconds(e);
         let timer = f64::from(e.mem.f32(action.wrapping_add(4)));
-        e.mem
-            .set_f32(action.wrapping_add(4), narrow(timer - elapsed));
+        e.mem.set_f32(
+            action.wrapping_add(4),
+            narrow((x87_step(timer) - elapsed).value()),
+        );
         node = e.mem.u32(node.wrapping_add(4));
     }
 }
@@ -662,8 +664,10 @@ pub fn update_player_combat(e: &mut Engine, this: u32, time_step: f32) {
         e.mem.set_f32(timer_at, 0.0);
     } else {
         let timer = e.mem.f32(timer_at);
-        e.mem
-            .set_f32(timer_at, narrow(f64::from(timer) + f64::from(time_step)));
+        e.mem.set_f32(
+            timer_at,
+            narrow((x87_step(f64::from(timer)) + f64::from(time_step)).value()),
+        );
     }
     let manager = e.mem.u32(COMBAT_MANAGER);
     let target = e.mem.u32(PLAYER_SINGLETON);
@@ -716,7 +720,8 @@ pub fn greet_timer(e: &mut Engine, this: u32) {
         let seconds = frame_seconds(e);
         let at = this.wrapping_add(F_GREET_TIMER);
         let timer = e.mem.f32(at);
-        e.mem.set_f32(at, narrow(seconds + f64::from(timer)));
+        e.mem
+            .set_f32(at, narrow((x87_step(seconds) + f64::from(timer)).value()));
     }
 }
 

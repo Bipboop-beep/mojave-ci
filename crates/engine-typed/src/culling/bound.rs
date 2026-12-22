@@ -6,6 +6,7 @@ use super::{copy_float, FAMILY};
 use crate::anim_keys::narrow;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 use std::cmp::Ordering;
 
@@ -88,7 +89,7 @@ pub fn merge(e: &mut Engine, this: Ptr<NiBound>, other: Ptr<NiBound>) {
     // FLD threshold; FCOMP (against dist); TEST AH,5; JP: the centre moves when threshold < dist.
     if e.global::<f32>(MERGE_THRESHOLD) < dist {
         let d = f64::from(dist);
-        let t = narrow((d - f64::from(dr)) / (d + d));
+        let t = narrow(((x87_step(d) - f64::from(dr)) / (x87_step(d) + d)).value());
         let (sx, sy, sz) = (dx * t, dy * t, t * dz);
         let nx = e.get(other_center, NiPoint3::x) + sx;
         let ny = sy + e.get(other_center, NiPoint3::y);
@@ -97,11 +98,12 @@ pub fn merge(e: &mut Engine, this: Ptr<NiBound>, other: Ptr<NiBound>) {
         e.set(center, NiPoint3::y, ny);
         e.set(center, NiPoint3::z, nz);
     }
-    let sum = (f64::from(dist) + f64::from(e.get(other, NiBound::m_fRadius)))
-        + f64::from(e.get(this, NiBound::m_fRadius));
+    let sum = ((x87_step(f64::from(dist)) + f64::from(e.get(other, NiBound::m_fRadius)))
+        + f64::from(e.get(this, NiBound::m_fRadius)))
+    .value();
     e.set(
         this,
         NiBound::m_fRadius,
-        narrow(sum * e.global::<f64>(HALF)),
+        narrow((x87_step(sum) * e.global::<f64>(HALF)).value()),
     );
 }

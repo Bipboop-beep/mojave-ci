@@ -1,6 +1,7 @@
 //! Menu XML archives, template creation and fade transitions.
 use super::FAMILY;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 
 use super::widget::Tile;
 use engine_core::types::{BSSimpleList, NiTPointerList};
@@ -1207,7 +1208,7 @@ pub fn max_depth(e: &mut Engine) -> f32 {
         .addr();
         let thickness = e.mem.i32(menu + 0x18);
         let depth = trait_float(e, tile, TRAIT_DEPTH);
-        let candidate = crate::native::to_float(depth + f64::from(thickness));
+        let candidate = (x87_step(depth) + f64::from(thickness)).single();
         max_depth = if candidate < max_depth {
             x87_quiet(max_depth)
         } else {
@@ -1232,7 +1233,7 @@ pub fn max_depth(e: &mut Engine) -> f32 {
     } else {
         x87_quiet(whole)
     };
-    let depth = crate::native::to_float(f64::from(at_least) + e.global::<f64>(DEPTH_OFFSET));
+    let depth = (x87_step(f64::from(at_least)) + e.global::<f64>(DEPTH_OFFSET)).single();
     if typed_call!(
         crate::interface::FAMILY,
         0x0070_70a0,
@@ -1253,11 +1254,11 @@ pub fn max_depth(e: &mut Engine) -> f32 {
         let model = e.mem.u32(tile + 0x2c);
         let x = e.mem.u32(model + 0x58);
         let z = e.mem.u32(model + 0x60);
-        let y = crate::native::to_float(f64::from(depth) * e.global::<f64>(DEPTH_SCALE));
+        let y = (x87_step(f64::from(depth)) * e.global::<f64>(DEPTH_SCALE)).single();
         let model = e.mem.u32(tile + 0x2c);
         e.mem.set_u32(model + 0x58, x);
         e.mem.set_f32(model + 0x5c, y);
         e.mem.set_u32(model + 0x60, z);
     }
-    crate::native::to_float(f64::from(max_depth) + e.global::<f64>(TWO))
+    (x87_step(f64::from(max_depth)) + e.global::<f64>(TWO)).single()
 }

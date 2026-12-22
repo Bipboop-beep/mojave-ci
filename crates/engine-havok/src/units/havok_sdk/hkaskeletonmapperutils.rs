@@ -26,6 +26,7 @@ use crate::units::havok_sdk::hkpsphereshape::{
     copy_vec, load_bits, load_vec, refined_reciprocal, shufps, store_bits, store_vec, sum3,
     unpckhps, Vec4, HALF_F32, ONES, SIGN_MASK, THREE_F32, ZERO_F32,
 };
+use engine_core::x87::x87_step;
 
 /// `(0, 0, 0, 1)`, the identity quaternion, and the `float` `1.0` the scales start from.
 pub(crate) const IDENTITY_QUATERNION: u32 = 0x010c_71b0;
@@ -185,8 +186,8 @@ pub fn fn_00ce55d0(
             let first = f64::from(x87_quiet(first));
             let second = f64::from(x87_quiet(second));
             (
-                (second / first * d / c) as f32,
-                (first / second * c / d) as f32,
+                (x87_step(second) / first * d / c).single(),
+                (x87_step(first) / second * c / d).single(),
             )
         }
         None => ((d / c) as f32, (c / d) as f32),
@@ -1417,7 +1418,7 @@ fn automatic_mappings(e: &mut Engine, c: &MappingContext) {
     } else {
         STRING_CASE_COMPARE
     };
-    let squared = (tolerance * tolerance) as f32;
+    let squared = (x87_step(tolerance) * tolerance).single();
     store_vec(e, frame + 0x180, [squared, 0.0, 0.0, 0.0]);
     let mut bone = 0i32;
     while bone < c.count_a as i32 {

@@ -11,6 +11,7 @@ use super::pathbuilder::{PathBuilder, PathingSolution};
 use super::{builder_detail, FAMILY};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// Callees.
@@ -285,7 +286,9 @@ pub fn build_segment(e: &mut Engine, this: Ptr<PathBuilder>, first: u32, last: u
             super::point::length_2d(e, Ptr::<Point2>::new(offset))
         ));
         let mut straight = false;
-        let limit = (f64::from(start_gap) + f64::from(end_gap)) * e.global::<f64>(GAP_FACTOR);
+        let limit = ((x87_step(f64::from(start_gap)) + f64::from(end_gap))
+            * e.global::<f64>(GAP_FACTOR))
+        .value();
         if span < limit {
             straight = true;
         }

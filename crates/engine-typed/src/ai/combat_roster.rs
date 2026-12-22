@@ -1,5 +1,6 @@
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleArray;
+use engine_core::x87::x87_step;
 
 engine_core::layout! {
 pub struct CombatMember: 0x14 {
@@ -1205,7 +1206,7 @@ pub fn avoid_group_bounds(
             0x0098_9eb0,
             crate::ai::combat_roster::target_bounds_center(e, this, centre)
         );
-        if squared as f64 > radius as f64 * radius as f64 {
+        if squared as f64 > (x87_step(radius as f64) * radius as f64).value() {
             radius = engine_core::typed_call!(
                 crate::pathing::FAMILY,
                 0x0045_79e0,
@@ -1216,7 +1217,7 @@ pub fn avoid_group_bounds(
         let setting = super::process_tasks::component_setting_float(e, 0x011c_fcf8);
         let factor: f64 = e.global(FOUR_DOUBLE);
         #[allow(clippy::cast_possible_truncation)] // The exe stores the product as a float.
-        let second = (setting as f64 * factor) as f32;
+        let second = (x87_step(setting as f64) * factor).single();
         add_avoid_node(e, array, centre, radius, second);
         array
     })

@@ -10,6 +10,7 @@ use super::actions::count_up;
 use super::actions::enter_scope;
 use super::blend::append_viewer_string;
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
 
@@ -317,7 +318,7 @@ pub fn bhk_box_shape_build_display_geometry(e: &mut Engine, this: Ptr, node: Ptr
             let value = x87_quiet(e.mem.f32(buffer.addr() + 4 * lane));
             e.mem.set_f32(
                 buffer.addr() + 4 * lane,
-                crate::native::to_float(f64::from(value) * TWO),
+                (x87_step(f64::from(value)) * TWO).single(),
             );
         }
         engine_core::typed_call!(

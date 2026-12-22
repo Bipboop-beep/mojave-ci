@@ -6654,7 +6654,10 @@ pub fn load_file_records(e: &mut Engine, this: Ptr<TESDataHandler>, file: Ptr, f
         let total = e.global::<u32>(LOAD_FORM_TOTAL);
         let scale = e.global::<f64>(PERCENT_SCALE);
         let percent = e
-            .call(FTOL2, &args![done as f64 / total as f64 * scale])
+            .call(
+                FTOL2,
+                &args![(x87_step(done as f64) / total as f64 * scale).value()],
+            )
             .u32() as i32;
         if percent != last_percent {
             last_percent = percent;

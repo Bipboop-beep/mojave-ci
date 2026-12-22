@@ -3112,8 +3112,9 @@ pub fn combat_controller_update_package_data(
                     engine_core::typed::leaf::word_at_8(e, data)
                 ))
                 .i32() as f32;
-                let distance =
-                    f32::from_bits(x87_store32(count as f64 * scale as f64 + offset as f64));
+                let distance = f32::from_bits(x87_store32(
+                    (x87_step(count as f64) * scale as f64 + offset as f64).value(),
+                ));
                 let distance = f32::from_bits(x87_store32(engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(x87_quiet(distance)), crate::word_as(x87_quiet(minimum))); registers x87_quiet(distance), x87_quiet(minimum))
                     .f64()));
                 if use_reference {
@@ -3167,7 +3168,9 @@ pub fn combat_controller_update_package_data(
                     0x0040_3e20,
                     crate::game_update::readers::setting_float(e, 0x011c_e630u32)
                 );
-                let scaled = f32::from_bits(x87_store32(distance as f64 * e.mem.f32(scale) as f64));
+                let scaled = f32::from_bits(x87_store32(
+                    (x87_step(distance as f64) * e.mem.f32(scale) as f64).value(),
+                ));
                 let minimum = setting_float(e, 0x011c_ec10);
                 let scaled = f32::from_bits(x87_store32(engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(x87_quiet(scaled)), crate::word_as(minimum)); registers x87_quiet(scaled), minimum).f64()));
                 if use_reference {
@@ -3304,9 +3307,10 @@ pub fn combat_controller_update_look_at_target(e: &mut Engine, this: Ptr<CombatC
                 )
             );
             let position = e.vcall(actor, 0x1f4, &[]).u32();
-            let height = e.mem.f32(own.wrapping_add(8)) as f64
+            let height = (x87_step(e.mem.f32(own.wrapping_add(8)) as f64)
                 - e.mem.f32(position.wrapping_add(8)) as f64
-                + e.mem.f32(ahead.wrapping_add(8)) as f64;
+                + e.mem.f32(ahead.wrapping_add(8)) as f64)
+                .value();
             e.mem
                 .set_f32(ahead.wrapping_add(8), f32::from_bits(x87_store32(height)));
             let (x, y, z) = (

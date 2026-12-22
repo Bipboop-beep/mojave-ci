@@ -756,7 +756,7 @@ pub fn hkp_vehicle_instance_update_wheels(e: &mut Engine, this: Ptr, _unused_1: 
         let ground_scale = e.mem.f32(e.mem.u32(t + 0xc0) + 4 * wheel);
         let entries = e.mem.u32(e.mem.u32(t + 0x34) + 8);
         let half = e.mem.f64(0x0101_1588);
-        let scalar = (f64::from(ground_scale) * half) as f32;
+        let scalar = (x87_step(f64::from(ground_scale)) * half).single();
         let entry = load_vec(e, entries + wheel.wrapping_mul(0x30) + 0x10);
         let mut direction = mulps(splat(scalar), entry);
         direction[3] = 1.0;
@@ -864,7 +864,7 @@ pub fn hkp_vehicle_instance_get_axle_params(
             let data = e.mem.u32(t + 0x1c);
             let limit = x87_quiet(e.mem.f32(data + 0x88));
             let motion_w = load_vec(e, motion + 0xc0)[3];
-            if f64::from(motion_w) > f64::from(chassis_w) * f64::from(limit) {
+            if f64::from(motion_w) > (x87_step(f64::from(chassis_w)) * f64::from(limit)).value() {
                 let ratio = (f64::from(chassis_w) / f64::from(motion_w)) as f32;
                 let factor = (f64::from(limit) * f64::from(ratio)) as f32;
                 let old = load_vec(e, accumulator + 0x30);
@@ -970,7 +970,7 @@ pub fn fn_00e38140(e: &mut Engine, this: Ptr, factor: f32, records: u32, bodies:
                 .mem
                 .u32(records.wrapping_add(index.wrapping_mul(0x60)) + 0x30);
             let ten = e.mem.f64(0x0102_0758);
-            let limit = (f64::from(factor) * ten) as f32;
+            let limit = (x87_step(f64::from(factor)) * ten).single();
             let row_0 = load_vec(e, record + 0x50);
             let row_1 = load_vec(e, record + 0x60);
             let row_2 = load_vec(e, record + 0x70);

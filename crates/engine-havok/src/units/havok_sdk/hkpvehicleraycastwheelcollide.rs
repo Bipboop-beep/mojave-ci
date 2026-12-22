@@ -9,6 +9,7 @@ use crate::units::havok_sdk::hkpconvexradiusbuilder::{
 use crate::units::havok_sdk::hkpsphereshape::{
     copy_vec, load_bits, load_vec, maxps, minps, store_bits, store_vec, zip_with, SIGN_MASK,
 };
+use engine_core::x87::x87_step;
 
 // hkpVehicleRayCastWheelCollide has no type in the Xbox PDB, so its layout is described by the
 // offsets the PC code uses (roles unconfirmed): `+0xc` the collision filter info, `+0x10` the
@@ -344,7 +345,7 @@ pub fn hkp_vehicle_ray_cast_wheel_collide_get_collision_output_from_cast_result(
         e.mem.u32(parameters.wrapping_add(index.wrapping_mul(0x28))),
     ));
     let fraction = e.mem.f32(cast + 0x10);
-    let scaled = ((f64::from(base) + f64::from(rest)) * f64::from(fraction)) as f32;
+    let scaled = ((x87_step(f64::from(base)) + f64::from(rest)) * f64::from(fraction)).single();
     let distance = (f64::from(scaled) - f64::from(base)) as f32;
     e.mem.set_f32(output + 0x48, distance);
     let direction = load_vec(e, info + 0x80);
@@ -358,7 +359,7 @@ pub fn hkp_vehicle_ray_cast_wheel_collide_get_collision_output_from_cast_result(
     let along = sum_of_three(mulps(normal, direction));
     let threshold = x87_quiet(e.mem.f32(data + 0x84));
     if -f64::from(threshold) > f64::from(along) {
-        let ratio = (e.mem.f64(NEGATIVE_ONE) / f64::from(along)) as f32;
+        let ratio = (x87_step(e.mem.f64(NEGATIVE_ONE)) / f64::from(along)).single();
         let chassis = e.mem.u32(vehicle + 0x18);
         let from_chassis = subps(position, load_vec(e, chassis + 0x140));
         let from_owner = subps(position, load_vec(e, owner.wrapping_add(0x140)));

@@ -9,6 +9,7 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 pub(in crate::havok) fn interpolate(e: &mut Engine, swept: u32, t_bits: u32, out: u32) {
     let ones = load_lanes(e, ONES_F32X4);
     let rotation0 = load_lanes(e, swept + 0x20);
@@ -18,7 +19,7 @@ pub(in crate::havok) fn interpolate(e: &mut Engine, swept: u32, t_bits: u32, out
     let scaled = lanes_mul(splat(scale), sum);
     let t = x87_load32(t_bits);
     let half = x87_load32(e.global::<f32>(HALF_F32).to_bits());
-    let doubled = rounded(t + t);
+    let doubled = rounded((x87_step(t) + t).value());
     let blended = if t < half {
         let u = f32::from_bits(store_float(doubled));
         let first = lanes_mul(lanes_sub(ones, splat(u)), rotation0);
@@ -75,9 +76,11 @@ pub(in crate::havok) fn refinement(e: &Engine, length_squared: f32) -> f32 {
     let half: f64 = e.global(HALF_F64);
     let three_halves: f64 = e.global(THREE_HALVES_F64);
     let l = x87_load32(length_squared.to_bits());
-    let a_bits = store_float(rounded(three_quarters - rounded(eighth * l)));
+    let a_bits = store_float(rounded(
+        three_quarters - rounded((x87_step(eighth) * l).value()),
+    ));
     let a = x87_load32(a_bits);
-    let m = rounded(rounded(rounded(l * half) * a) * a);
+    let m = rounded(rounded(rounded((x87_step(l) * half).value()) * a) * a);
     f32::from_bits(store_float(rounded(rounded(three_halves - m) * a)))
 }
 
@@ -142,7 +145,7 @@ pub fn hk_swept_transform_util_back_step_motion_state(
     let scale = refinement(e, square_sum(sum));
     let scaled = lanes_mul(splat(scale), sum);
     let half = x87_load32(e.global::<f32>(HALF_F32).to_bits());
-    let doubled = rounded(t + t);
+    let doubled = rounded((x87_step(t) + t).value());
     let blended = if t < half {
         let u = f32::from_bits(store_float(doubled));
         let first = lanes_mul(lanes_sub(ones, splat(u)), rotation0);

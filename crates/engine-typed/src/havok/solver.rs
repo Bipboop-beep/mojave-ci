@@ -25,6 +25,7 @@
 use super::maths::{self, Vec4};
 use crate::crt;
 use crate::native::Real;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The license flag (`01269204`) and the check that sets it (`hkpProcessFlyingColors`).
@@ -1032,7 +1033,8 @@ pub(in crate::havok) fn velocity_change<R: Real>(
 ) {
     let word = e.mem.u32(row + 0x10);
     let body = ((a ^ b) & word.wrapping_neg()) ^ a;
-    let product = f64::from(fl(e, solve.info + 0x30)) * f64::from(solve.iteration(e));
+    let product =
+        (x87_step(f64::from(fl(e, solve.info + 0x30))) * f64::from(solve.iteration(e))).value();
     let amount = f(R::narrow(product));
     let j = ld(e, row);
     let delta = mul(j, splat(amount));

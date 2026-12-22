@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use super::hkpprimitivedrawer::{normalised, normalised_sse, rotate_by_quaternion};
 use super::hkpprismaticconstraintdata::{columns, combine_columns, cross_yzx, cross_yzx_sse};
@@ -299,13 +300,14 @@ pub fn fn_00cdef90(e: &mut Engine, this: Ptr, first: f32, second: f32) {
         let half: f64 = e.global(HALF_F64);
         let first = f64::from(x87_quiet(first));
         let second = f64::from(x87_quiet(second));
-        e.mem.set_f32(scratch, ((first + second) * half) as f32);
+        e.mem
+            .set_f32(scratch, ((x87_step(first) + second) * half).single());
         let angle = -x87_quiet(e.mem.f32(scratch));
         e.call(
             QUATERNION_SET_AXIS_ANGLE,
             &args![quaternion, data + 0x70, angle],
         );
-        let difference = ((second - first) * half) as f32;
+        let difference = ((x87_step(second) - first) * half).single();
         let row = load_vec(e, data + 0x60);
         let turn = load_vec(e, quaternion);
         let turned = rotate_by_quaternion(e, turn, row);

@@ -21,6 +21,7 @@ use super::FAMILY;
 use crate::image;
 use engine_core::ptr::{Field, Ptr};
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 image! {
@@ -2433,7 +2434,7 @@ pub fn script_init_item(e: &mut Engine, this: Ptr<Script>, source: Ptr) {
                 if e.global::<u32>(QUEST_DELAY_COUNTER) == 0 {
                     let divisor = e.global::<f64>(QUEST_DELAY_DIVISOR);
                     for i in 0..8u32 {
-                        step = to_float(f64::from(step) / divisor);
+                        step = (x87_step(f64::from(step)) / divisor).single();
                         e.mem.set_f32(QUEST_DELAY_TABLE + i * 4, step);
                     }
                 }

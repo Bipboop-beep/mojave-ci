@@ -525,7 +525,7 @@ fn cached_level(e: &mut Engine, this: Ptr, dirty: u32, index: i32, cache: u32) -
                 &engine_core::args![Ptr::<()>::new(source), index],
             )
             .u8();
-        let level = f64::from(level) / e.global::<f64>(DIVISOR_01034208);
+        let level = (x87_step(f64::from(level)) / e.global::<f64>(DIVISOR_01034208)).value();
         e.set_global(cache, level as f32);
         let flags = e.mem.u32(base + 0x118);
         e.mem.set_u32(base + 0x118, flags & !dirty);

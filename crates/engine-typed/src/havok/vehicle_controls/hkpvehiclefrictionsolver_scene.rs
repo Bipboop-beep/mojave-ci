@@ -1,5 +1,6 @@
 use crate::havok::vehicle_controls::hkpvehicledefaultanalogdriverinput_geometry::read_vec4;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 const FIRST_EXPONENT_BITS: u64 = 0x3fb1_1111_2000_0000;
 
 const SIXTEENTH: f64 = 0.0625;
@@ -108,7 +109,7 @@ pub fn hk_vehicle_friction_description_init_values(e: &mut Engine, description: 
         let base = p + 0x64 * u32::try_from(j).expect("index fits in a game word");
         let u = crate::native::to_float(f64::from(*total) * load(e, base + 0x50));
         e.mem.set_f32(base + 0x58, u);
-        let v = crate::native::to_float(f64::from(u) * SIXTEENTH);
+        let v = (x87_step(f64::from(u)) * SIXTEENTH).single();
         e.mem.set_f32(base + 0x4c, v);
         let w = crate::native::to_float(1.0 / f64::from(v));
         let exponent = f64::from_bits(FIRST_EXPONENT_BITS);

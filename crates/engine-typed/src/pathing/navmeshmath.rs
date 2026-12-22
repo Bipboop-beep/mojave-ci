@@ -515,7 +515,7 @@ pub fn segment_circle_intersection(
         if float_precision() {
             radius * radius > distance
         } else {
-            f64::from(radius) * f64::from(radius) > f64::from(distance)
+            (x87_step(f64::from(radius)) * f64::from(radius)).value() > f64::from(distance)
         }
     })
 }

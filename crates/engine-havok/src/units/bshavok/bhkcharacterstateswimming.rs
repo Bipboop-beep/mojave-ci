@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `float`s and `double`s in the exe image: the movement limit (`01016410`), `0.5` as a
 /// `float` (`01016248`) and as a `double` (`01011588`), the factor pair that sets the water
@@ -103,8 +104,8 @@ pub fn bhk_character_state_swimming_update(e: &mut Engine, _unused_0: Ptr, contr
     let share = e.mem.f32(c + 0x560);
     if f64::from(half) <= f64::from(share) {
         let actor = f64::from(e.mem.f32(c + 0x564));
-        let part = (actor * e.mem.f64(HALF_DOUBLE)) * f64::from(share);
-        depth = (part + f64::from(depth)) as f32;
+        let part = ((x87_step(actor) * e.mem.f64(HALF_DOUBLE)) * f64::from(share)).value();
+        depth = (x87_step(part) + f64::from(depth)).single();
     }
     e.vcall(c, 0x94, &args![]);
     let second = e.vcall(c, 0x94, &args![]).u32();
@@ -136,8 +137,8 @@ pub fn bhk_character_state_swimming_update(e: &mut Engine, _unused_0: Ptr, contr
             e.call(UPDATE_STATE, &args![controller]);
         } else {
             let factor = e.mem.f32(WATER_FACTOR);
-            let bound = (f64::from(factor) * e.mem.f64(WATER_FACTOR_SCALE)) as f32;
-            let lower = f64::from(water) - f64::from(bound);
+            let bound = (x87_step(f64::from(factor)) * e.mem.f64(WATER_FACTOR_SCALE)).single();
+            let lower = (x87_step(f64::from(water)) - f64::from(bound)).value();
             if lower > f64::from(depth) {
                 add_gravity(e, c, vector, -step);
             }

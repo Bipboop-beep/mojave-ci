@@ -11,6 +11,7 @@
 use engine_core::layout;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{
     fistp_chop64, x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet, x87_quiet_bits,
     x87_store32, x87_sub,
@@ -119,7 +120,7 @@ fn days_passed_value(e: &mut Engine, this: Ptr<Calendar>) -> f32 {
 pub fn fn_00867e30(e: &mut Engine, this: Ptr<Calendar>) -> u32 {
     let days_passed = days_passed_value(e, this);
     let hours_per_day: f64 = e.global(HOURS_PER_DAY);
-    let hours = to_float(f64::from(days_passed) * hours_per_day);
+    let hours = (x87_step(f64::from(days_passed)) * hours_per_day).single();
     let floored = typed_call!(
         crate::crt::FAMILY,
         0x0040_6cc0,
@@ -134,7 +135,7 @@ pub fn fn_00867ea0(e: &mut Engine, this: Ptr<Calendar>) -> f32 {
     let days_passed = days_passed_value(e, this);
     let hours_per_day: f64 = e.global(HOURS_PER_DAY);
     let sixty: f64 = e.global(SIXTY);
-    to_float(f64::from(days_passed) * hours_per_day * sixty)
+    (x87_step(f64::from(days_passed)) * hours_per_day * sixty).single()
 }
 
 // Typed from 00867ef0

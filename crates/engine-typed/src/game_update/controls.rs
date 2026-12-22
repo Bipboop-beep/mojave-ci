@@ -12,6 +12,7 @@
 
 use super::FAMILY;
 use crate::crt;
+use engine_core::x87::x87_step;
 use engine_core::{typed_call, Engine};
 
 /// The controls' keyboard state and the previous one (256 bytes each, bit 7 down).
@@ -384,7 +385,7 @@ pub fn set_control_held(e: &mut Engine, this: u32, control: i32) {
                     crate::dispatch::methods::object_get_2(e, crate::word_as(difference))
                 ) == 9000
                 {
-                    let scaled = f64::from(difference) * e.mem.f64(HALF);
+                    let scaled = (x87_step(f64::from(difference)) * e.mem.f64(HALF)).value();
                     let half =
                         typed_call!(crt::FAMILY, 0x00ec_62c0, crt::math::ftol2_sse(e, scaled));
                     direction = direction.wrapping_add(crt::low_word(half) as i32);

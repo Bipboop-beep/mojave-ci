@@ -1101,7 +1101,7 @@ fn highlight_outside(e: &mut Engine, container: Ptr, highlighted: Ptr) -> (bool,
     let above = f64::from(y) < 0.0;
     let y = tile_value(e, highlighted, START_TRAIT_Y);
     let height = tile_value(e, highlighted, TRAIT_HEIGHT);
-    let bottom = f64::from(height) + f64::from(y);
+    let bottom = (x87_step(f64::from(height)) + f64::from(y)).value();
     let container_height = tile_value(e, container, TRAIT_HEIGHT);
     (above, f64::from(container_height) < bottom)
 }
@@ -3232,12 +3232,12 @@ pub fn list_box_init_tile_position(e: &mut Engine, this: Ptr<ListBox>, tile: Ptr
             });
             let spacing_trait = text_to_trait(e, TEXT_VERTICAL_SPACING);
             let spacing = tile_value(e, tile, spacing_trait);
-            height = super::narrow(f64::from(spacing) + f64::from(text_height));
+            height = super::narrow((x87_step(f64::from(spacing)) + f64::from(text_height)).value());
         }
     }
     set_tile_value(e, tile, TRAIT_HEIGHT, height, 0);
     let total = e.get(this, ListBox::fTotalListHeight);
-    let total = super::narrow(f64::from(total) + f64::from(height));
+    let total = super::narrow((x87_step(f64::from(total)) + f64::from(height)).value());
     e.set(this, ListBox::fTotalListHeight, total);
 }
 
@@ -7245,7 +7245,7 @@ pub fn list_box_scroll_to_highlight(e: &mut Engine, this: Ptr<ListBox>) {
         let step: i32 = if above { -1 } else { 1 };
         let value_trait = text_to_trait(e, TEXT_CURRENT_VALUE);
         let value = tile_value(e, scroll_bar, value_trait);
-        let moved = super::narrow(f64::from(step) + f64::from(value));
+        let moved = super::narrow((x87_step(f64::from(step)) + f64::from(value)).value());
         let value_trait = text_to_trait(e, TEXT_CURRENT_VALUE);
         set_tile_value(e, scroll_bar, value_trait, moved, 0);
         let value_trait = text_to_trait(e, TEXT_CURRENT_VALUE);
@@ -9338,20 +9338,30 @@ pub fn update_range_slider(e: &mut Engine, option: Ptr) {
             crate::dispatch::forward::startmenu_forward_float_at_object(e)
         );
 
-        let diff = f64::from(current) - f64::from(setting_float(e, SLIDER_MINIMUM_SETTING));
+        let diff = (x87_step(f64::from(current))
+            - f64::from(setting_float(e, SLIDER_MINIMUM_SETTING)))
+        .value();
         let max = setting_float(e, SLIDER_MAXIMUM_SETTING);
         let min = setting_float(e, SLIDER_MINIMUM_SETTING);
-        let first = super::narrow(diff / (f64::from(max) - f64::from(min)));
+        let first =
+            super::narrow((x87_step(diff) / (x87_step(f64::from(max)) - f64::from(min))).value());
         let last = last_step(e, option);
-        let value = slider_step_index(e, super::narrow(last * f64::from(first)));
+        let value = slider_step_index(
+            e,
+            super::narrow((x87_step(last) * f64::from(first)).value()),
+        );
         e.mem.set_u32(option.addr() + 0x14, value);
         let min = setting_float(e, SLIDER_MINIMUM_SETTING);
-        let diff = 1.0 - f64::from(min);
+        let diff = (x87_step(1.0) - f64::from(min)).value();
         let max = setting_float(e, SLIDER_MAXIMUM_SETTING);
         let min = setting_float(e, SLIDER_MINIMUM_SETTING);
-        let second = super::narrow(diff / (f64::from(max) - f64::from(min)));
+        let second =
+            super::narrow((x87_step(diff) / (x87_step(f64::from(max)) - f64::from(min))).value());
         let last = last_step(e, option);
-        let default = slider_step_index(e, super::narrow(last * f64::from(second)));
+        let default = slider_step_index(
+            e,
+            super::narrow((x87_step(last) * f64::from(second)).value()),
+        );
         e.mem.set_u32(option.addr() + 0x18, default);
     }
 }

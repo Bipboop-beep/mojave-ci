@@ -19,6 +19,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `bhkCharacterListener` (Xbox PDB), 0x70 bytes (offsets checked
@@ -156,7 +157,7 @@ pub fn bhk_character_listener_ctor(
     e.set(this, BhkCharacterListener::iNumCollisions, 0);
     e.set(this, BhkCharacterListener::bStickyCollisions, false);
     let divisor = e.call(CRT_00ECA0A0, &args![x87_quiet(slope) as f64]).f64() as f32;
-    let cast_depth = (step_height as f64 / divisor as f64) * max_slope as f64;
+    let cast_depth = ((x87_step(step_height as f64) / divisor as f64) * max_slope as f64).value();
     e.set(this, BhkCharacterListener::fCastDepth, cast_depth as f32);
     this
 }
@@ -218,7 +219,7 @@ fn merge_support_height(e: &mut Engine, slot: u32, height: f32, unset: f32, half
         x87_quiet(height)
     } else {
         let sum = (height as f64 + current as f64) as f32;
-        (sum as f64 * half) as f32
+        (x87_step(sum as f64) * half).single()
     };
     e.mem.set_f32(slot, value);
 }

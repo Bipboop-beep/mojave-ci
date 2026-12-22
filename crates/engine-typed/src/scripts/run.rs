@@ -16,6 +16,7 @@
 use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_load32, x87_quiet};
 use engine_core::{args, typed_call, Engine};
 
@@ -159,15 +160,18 @@ pub fn script_run(
             float_at_c(e, Ptr::new(ELAPSED_TIME_OBJECT))
         );
         let delay = f64::from(e.mem.f32(me + QUEST_DELAY));
-        e.mem.set_f32(me + QUEST_DELAY, to_float(delay - elapsed));
+        e.mem
+            .set_f32(me + QUEST_DELAY, (x87_step(delay) - elapsed).single());
         let elapsed: f64 = typed_call!(
             FAMILY,
             0x0084_d030,
             float_at_c(e, Ptr::new(ELAPSED_TIME_OBJECT))
         );
         let buffer = f64::from(e.mem.f32(me + GET_SECONDS_BUFFER));
-        e.mem
-            .set_f32(me + GET_SECONDS_BUFFER, to_float(elapsed + buffer));
+        e.mem.set_f32(
+            me + GET_SECONDS_BUFFER,
+            (x87_step(elapsed) + buffer).single(),
+        );
         if e.mem.f32(me + QUEST_DELAY) > 0.0 {
             return false;
         }
@@ -211,7 +215,7 @@ pub fn script_run(
                 );
                 let delay = f64::from(e.mem.f32(me + QUEST_DELAY));
                 e.mem
-                    .set_f32(me + QUEST_DELAY, to_float(quest_delay + delay));
+                    .set_f32(me + QUEST_DELAY, (x87_step(quest_delay) + delay).single());
             } else {
                 let setting = e
                     .call(QUEST_DELAY_ACCESSOR, &args![QUEST_DELAY_SETTING])

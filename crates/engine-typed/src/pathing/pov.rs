@@ -8,6 +8,7 @@ use crate::culling::layout::NiPoint3;
 use crate::native::{float_precision, to_float, Real};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The `double` of the float 0.001 the crossing test compares with (`01016978`).
@@ -465,7 +466,7 @@ fn crossing_fraction(a: f32, b: f32) -> f32 {
     if float_precision() {
         a / (a - b)
     } else {
-        to_float(f64::from(a) / (f64::from(a) - f64::from(b)))
+        (x87_step(f64::from(a)) / (x87_step(f64::from(a)) - f64::from(b))).single()
     }
 }
 
@@ -540,7 +541,7 @@ pub fn crossing(
     let mut s2 = if float_precision() {
         s1 + s3 - s4
     } else {
-        to_float(f64::from(s1) + f64::from(s3) - f64::from(s4))
+        (x87_step(f64::from(s1)) + f64::from(s3) - f64::from(s4)).single()
     };
     let a = typed_call!(FAMILY, 0x0040_8840, super::point::abs(e, s2));
     // FCOMP m64; TEST AH,5: measured again when below 0.001.
@@ -668,7 +669,7 @@ pub fn segment_within(
         if float_precision() {
             radius * radius > squared
         } else {
-            f64::from(radius) * f64::from(radius) > f64::from(squared)
+            (x87_step(f64::from(radius)) * f64::from(radius)).value() > f64::from(squared)
         }
     })
 }

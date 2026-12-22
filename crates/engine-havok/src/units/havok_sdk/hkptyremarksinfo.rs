@@ -16,6 +16,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `hkpTyremarksInfo` (unconfirmed name), the fields the code reads.
@@ -282,7 +283,7 @@ fn update_wheel(
     let above = (f64::from(x87_quiet(e.mem.f32(state + 0xc8))) - f64::from(x87_quiet(min))) as f32;
     let strength = if above > 0.0 {
         let range = f64::from(x87_quiet(max)) - f64::from(x87_quiet(min));
-        let scaled = (f64::from(above) * (STRENGTH_RANGE / range)) as f32;
+        let scaled = (x87_step(f64::from(above)) * (x87_step(STRENGTH_RANGE) / range)).single();
         if f64::from(scaled) > STRENGTH_RANGE {
             STRENGTH_MAX
         } else {
@@ -296,8 +297,8 @@ fn update_wheel(
     let near_vector = load_vec(e, state + 0x10);
     let origin = load_vec(e, state);
     let base: Vec4 = std::array::from_fn(|lane| BASE_SCALE * near_vector[lane] + origin[lane]);
-    let edge = (NEGATIVE_HALF * f64::from(radius)) as f32;
-    let side = (f64::from(radius) * HALF) as f32;
+    let edge = (x87_step(NEGATIVE_HALF) * f64::from(radius)).single();
+    let side = (x87_step(f64::from(radius)) * HALF).single();
     let mut centre: Vec4 = std::array::from_fn(|lane| side * rotated[lane] + base[lane]);
     centre[0] = (f64::from(centre[0]) + f64::from(step[0])) as f32;
     centre[3] = (f64::from(centre[3]) + f64::from(step[3])) as f32;

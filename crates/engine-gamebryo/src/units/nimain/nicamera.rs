@@ -24,6 +24,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::{NiAVObject, NiTArray};
+use engine_core::x87::x87_step;
 
 /// `NiCamera`'s virtual table.
 const NI_CAMERA_VTABLE: u32 = 0x0109_cb9c;
@@ -293,10 +294,11 @@ fn set_world_to_cam(e: &mut Engine, this: Ptr<NiCamera>, row: u32, column: u32, 
 /// Row `row` of the matrix applied to a point, summed in the order the code
 /// adds: `((m0 * x + m1 * y) + m2 * z) + m3`.
 fn transform_row(e: &Engine, this: Ptr<NiCamera>, row: u32, x: f64, y: f64, z: f64) -> f64 {
-    world_to_cam(e, this, row, 0) * x
-        + world_to_cam(e, this, row, 1) * y
-        + world_to_cam(e, this, row, 2) * z
-        + world_to_cam(e, this, row, 3)
+    (x87_step(world_to_cam(e, this, row, 0)) * x
+        + x87_step(world_to_cam(e, this, row, 1)) * y
+        + x87_step(world_to_cam(e, this, row, 2)) * z
+        + world_to_cam(e, this, row, 3))
+    .value()
 }
 
 /// [`transform_row`] as the x87 code runs it on the point at `point`: `FLD` the
@@ -353,7 +355,7 @@ fn squared_length(e: &Engine, vector: u32) -> f32 {
     let x = e.mem.f32(vector) as f64;
     let y = e.mem.f32(vector + 4) as f64;
     let z = e.mem.f32(vector + 8) as f64;
-    ((y * y + x * x) + z * z) as f32
+    ((x87_step(y) * y + x87_step(x) * x) + x87_step(z) * z).single()
 }
 
 /// Copies `words` 32-bit words.
@@ -405,7 +407,7 @@ pub fn fn_00a6fa30(
     let unsigned = |value: u32| {
         let signed = value as i32 as f64;
         if (value as i32) < 0 {
-            signed + bias
+            (x87_step(signed) + bias).value()
         } else {
             signed
         }
@@ -538,14 +540,14 @@ fn map_to_port(e: &mut Engine, this: Ptr<NiCamera>, out_x: Ptr, out_y: Ptr) {
     let top = e.get(this, NiCamera::m_kPort_m_top) as f64;
     let bottom = e.get(this, NiCamera::m_kPort_m_bottom) as f64;
     let x = e.mem.f32(out_x.addr()) as f64;
-    let scaled_x = ((right - left) * half * x) as f32;
+    let scaled_x = ((x87_step(right) - left) * half * x).single();
     e.mem.set_f32(out_x.addr(), scaled_x);
     let y = e.mem.f32(out_y.addr()) as f64;
-    let scaled_y = ((top - bottom) * half * y) as f32;
+    let scaled_y = ((x87_step(top) - bottom) * half * y).single();
     e.mem.set_f32(out_y.addr(), scaled_y);
-    let shifted_x = ((right + left) * half + scaled_x as f64) as f32;
+    let shifted_x = ((x87_step(right) + left) * half + scaled_x as f64).single();
     e.mem.set_f32(out_x.addr(), shifted_x);
-    let shifted_y = (half * (bottom + top) + scaled_y as f64) as f32;
+    let shifted_y = (x87_step(half) * (x87_step(bottom) + top) + scaled_y as f64).single();
     e.mem.set_f32(out_y.addr(), shifted_y);
 }
 
@@ -660,8 +662,9 @@ pub fn fn_00a70080(e: &mut Engine, this: Ptr<NiCamera>, sphere: Ptr) -> bool {
     let dx = (cx - world_translation(e, this, 0)) as f32;
     let dy = (cy - world_translation(e, this, 1)) as f32;
     let dz = (cz - world_translation(e, this, 2)) as f32;
-    let distance = ((dy as f64 * axis[1] as f64 + dx as f64 * axis[0] as f64)
-        + axis[2] as f64 * dz as f64) as f32;
+    let distance = ((x87_step(dy as f64) * axis[1] as f64 + x87_step(dx as f64) * axis[0] as f64)
+        + x87_step(axis[2] as f64) * dz as f64)
+        .single();
     let mut near = (distance as f64 - radius) as f32;
     let far = (distance as f64 + radius) as f32;
     // 00a70102 FCOM far with 0, TEST AH,0x41, JP 00a70118: only an ordered
@@ -721,8 +724,9 @@ pub fn ni_camera_look_at_world_point(
         let transposed = direction + 0x48;
         let update_data = direction + 0x6c;
         for axis in 0..3 {
-            let value =
-                world_translation(e, this, axis) - e.mem.f32(target.addr() + 4 * axis) as f64;
+            let value = (x87_step(world_translation(e, this, axis))
+                - e.mem.f32(target.addr() + 4 * axis) as f64)
+                .value();
             e.mem.set_f32(direction + 4 * axis, value as f32);
         }
         // Each test is FCOMP, TEST AH,0x5 and a parity jump (00a7020f JNP
@@ -784,8 +788,10 @@ pub fn fn_00a703a0(
     out_origin: Ptr,
     out_direction: Ptr,
 ) {
-    let along_column2 = |e: &Engine, row: u32| (a as f64 * world_rotation(e, this, row, 2)) as f32;
-    let along_column1 = |e: &Engine, row: u32| (b as f64 * world_rotation(e, this, row, 1)) as f32;
+    let along_column2 =
+        |e: &Engine, row: u32| (x87_step(a as f64) * world_rotation(e, this, row, 2)).single();
+    let along_column1 =
+        |e: &Engine, row: u32| (x87_step(b as f64) * world_rotation(e, this, row, 1)).single();
     if e.get(this, NiCamera::m_kViewFrustum_m_bOrtho) {
         for row in 0..3 {
             let value = e.mem.f32(this.addr() + WORLD_ROTATE + 4 * (3 * row));
@@ -793,14 +799,17 @@ pub fn fn_00a703a0(
         }
         e.call(POINT_NORMALIZE, &args![out_direction]);
         for axis in 0..3 {
-            let moved = world_translation(e, this, axis) + along_column2(e, axis) as f64;
-            let moved = moved as f32 as f64 + along_column1(e, axis) as f64;
+            let moved = (x87_step(world_translation(e, this, axis))
+                + along_column2(e, axis) as f64)
+                .value();
+            let moved = (x87_step(moved as f32 as f64) + along_column1(e, axis) as f64).value();
             e.mem.set_f32(out_origin.addr() + 4 * axis, moved as f32);
         }
     } else {
         for row in 0..3 {
-            let moved = world_rotation(e, this, row, 0) + along_column2(e, row) as f64;
-            let moved = moved as f32 as f64 + along_column1(e, row) as f64;
+            let moved =
+                (x87_step(world_rotation(e, this, row, 0)) + along_column2(e, row) as f64).value();
+            let moved = (x87_step(moved as f32 as f64) + along_column1(e, row) as f64).value();
             e.mem.set_f32(out_direction.addr() + 4 * row, moved as f32);
         }
         e.call(POINT_NORMALIZE, &args![out_direction]);
@@ -861,14 +870,15 @@ pub fn ni_camera_screen_space_bound_bound(
         e.mem.set_f32(delta, dx);
         e.mem.set_f32(delta + 4, dy);
         e.mem.set_f32(delta + 8, dz);
-        let inverse_depth = (1.0 / (far as f64 - near as f64)) as f32;
+        let inverse_depth = (x87_step(1.0) / (x87_step(far as f64) - near as f64)).single();
         let axis = [
             world_rotation(e, this, 0, 0) as f32,
             world_rotation(e, this, 1, 0) as f32,
             world_rotation(e, this, 2, 0) as f32,
         ];
-        let along = ((axis[1] as f64 * dy as f64 + axis[0] as f64 * dx as f64)
-            + axis[2] as f64 * dz as f64) as f32;
+        let along = ((x87_step(axis[1] as f64) * dy as f64 + x87_step(axis[0] as f64) * dx as f64)
+            + x87_step(axis[2] as f64) * dz as f64)
+            .single();
         let depth = (along as f64 - near as f64) as f32;
         if ortho {
             e.mem.set_f32(out_min.addr() + 8, 0.0);
@@ -963,7 +973,7 @@ fn projected_ranges(
             return None;
         }
         let numerator = transform_row(e, this, row, x, y, z);
-        Some((numerator / w as f64) as f32)
+        Some((x87_step(numerator) / w as f64).single())
     };
     // First pair: d x column1 gives the x range.
     for row in 0..3 {
@@ -1218,12 +1228,19 @@ pub fn fn_00a71080(
         }
         let frustum_top = e.get(this, NiCamera::m_kViewFrustum_m_fTop) as f64;
         let frustum_bottom = e.get(this, NiCamera::m_kViewFrustum_m_fBottom) as f64;
-        let fraction_y = ((y as f64 - bottom as f64) / (top as f64 - bottom as f64)) as f32;
-        let view_y = (fraction_y as f64 * (frustum_top - frustum_bottom) + frustum_bottom) as f32;
+        let fraction_y = ((x87_step(y as f64) - bottom as f64)
+            / (x87_step(top as f64) - bottom as f64))
+            .single();
+        let view_y = (x87_step(fraction_y as f64) * (x87_step(frustum_top) - frustum_bottom)
+            + frustum_bottom)
+            .single();
         let frustum_right = e.get(this, NiCamera::m_kViewFrustum_m_fRight) as f64;
         let frustum_left = e.get(this, NiCamera::m_kViewFrustum_m_fLeft) as f64;
-        let fraction_x = ((x as f64 - left as f64) / (right as f64 - left as f64)) as f32;
-        let view_x = (fraction_x as f64 * (frustum_right - frustum_left) + frustum_left) as f32;
+        let fraction_x =
+            ((x87_step(x as f64) - left as f64) / (x87_step(right as f64) - left as f64)).single();
+        let view_x = (x87_step(fraction_x as f64) * (x87_step(frustum_right) - frustum_left)
+            + frustum_left)
+            .single();
         e.call(
             0x00a7_03a0,
             &args![this, view_x, view_y, out_origin, out_direction],

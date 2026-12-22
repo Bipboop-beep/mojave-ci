@@ -200,8 +200,8 @@ pub fn get_cell_list_for_obstacle(e: &mut Engine, obstacle: u32, cells: u32) -> 
                     );
                     let highest = e.global::<f32>(POSITIVE_FLOAT_MAX);
                     let cell_size = e.global::<f64>(CELL_SIZE_DOUBLE);
-                    let high_y = (e.mem.f32(low + 4) as f64 + cell_size) as f32;
-                    let high_x = (e.mem.f32(low) as f64 + cell_size) as f32;
+                    let high_y = (x87_step(e.mem.f32(low + 4) as f64) + cell_size).single();
+                    let high_x = (x87_step(e.mem.f32(low) as f64) + cell_size).single();
                     typed_call!(
                         leaf::FAMILY,
                         0x0041_6870,
@@ -270,7 +270,8 @@ pub fn overlapping_navmeshes(e: &mut Engine, obstacle: u32, found: u32) -> bool 
                         if bounds_known {
                             let top = e.mem.f32(high + 8);
                             let margin = e.global::<f64>(NAVMESH_TOP_MARGIN_DOUBLE);
-                            e.mem.set_f32(high + 8, (f64::from(top) + margin) as f32);
+                            e.mem
+                                .set_f32(high + 8, (x87_step(f64::from(top)) + margin).single());
                             let data = pointer_get(e, obstacle);
                             let bounds_max = data + AABB_MAX;
                             let data = pointer_get(e, obstacle);

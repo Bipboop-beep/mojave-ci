@@ -2705,7 +2705,7 @@ pub fn fn_00961e30(e: &mut Engine, this: Ptr<PlayerCharacter>, enable: u8) -> u8
         let eye_height = f64::from(e.get(this, PlayerCharacter::fEyeHeight));
         let height = f64::from(e.mem.f32(camera + 8));
         e.mem
-            .set_f32(camera + 8, (scale * eye_height + height) as f32);
+            .set_f32(camera + 8, (x87_step(scale) * eye_height + height).single());
         let extra = e.call(ADD_24_TO_ADDRESS, &args![this]).u32();
         let heading = e.mem.f32(extra + 8);
         e.set(this, PlayerCharacter::fUFOCameraHeading, heading);
@@ -3842,7 +3842,8 @@ pub fn fn_00963bf0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
         }
         let elapsed = e.call(READ_FLOAT_AT_C, &args![FRAME_TIME_OBJECT]).f64();
         let timer = f64::from(e.mem.f32(action + 4));
-        e.mem.set_f32(action + 4, (timer - elapsed) as f32);
+        e.mem
+            .set_f32(action + 4, (x87_step(timer) - elapsed).single());
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
 }
@@ -6221,9 +6222,9 @@ fn approach_image_space(
     limit: f32,
 ) -> f32 {
     let rate = setting_float(e, rate_setting);
-    let per_second = 1.0 / f64::from(rate);
+    let per_second = (x87_step(1.0) / f64::from(rate)).value();
     let frame = e.call(READ_FLOAT_AT_C, &args![FRAME_TIME_OBJECT]).f32();
-    let step = (f64::from(frame) * per_second) as f32;
+    let step = (x87_step(f64::from(frame)) * per_second).single();
     let moved = if current < target {
         (f64::from(current) + f64::from(step)) as f32
     } else {

@@ -2,6 +2,7 @@ use super::HkpVehicleDefaultAnalogDriverInput;
 use super::HkpVehicleDriverInputAnalogStatus;
 use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 fn pedal(
     e: &mut Engine,
     this: Ptr<HkpVehicleDefaultAnalogDriverInput>,
@@ -121,7 +122,7 @@ pub fn calc_steering_input(
     if point > a {
         // FSUB dword deadZone; FMUL dword initialSlope; FSTP/FLD; FMUL dword sign.
         let y = crate::native::to_float(rounded(
-            rounded(wide(a) - dead_zone_m) * x87_m32(slope.to_bits()),
+            rounded((x87_step(wide(a)) - dead_zone_m).value()) * x87_m32(slope.to_bits()),
         ));
         return x87_quiet(crate::native::to_float(rounded(
             wide(y) * x87_m32(sign.to_bits()),
@@ -131,9 +132,9 @@ pub fn calc_steering_input(
     let span = rounded(wide(x87_quiet(point)) - dead_zone_m);
     let c = crate::native::to_float(rounded(wide(x87_quiet(slope)) * span));
     // FSUBRP ST2 (1 - c); FSUB dword deadZone; FSUBRP ST3; FDIVRP ST2.
-    let one_minus_c = rounded(1.0 - wide(c));
+    let one_minus_c = rounded((x87_step(1.0) - wide(c)).value());
     let q = crate::native::to_float(rounded(
-        one_minus_c / rounded(rounded(1.0 - dead_zone_m) - span),
+        one_minus_c / rounded(rounded((x87_step(1.0) - dead_zone_m).value()) - span),
     ));
     // FLD point; FSUBP ST3 (a - point); FMULP ST2; FADDP.
     let z = crate::native::to_float(rounded(

@@ -20,6 +20,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 pub(crate) use super::navmeshsearchclosepoint::AStarNodeNavMeshSearch as AStarNode;
 
@@ -551,7 +552,7 @@ pub fn nav_mesh_search_set_node_data(
         .u32();
     let distance = e.call(VECTOR_LENGTH, &args![difference]).f64() as f32;
     let one_hundredth: f64 = e.global(ONE_HUNDREDTH);
-    let heuristic = (distance as f64 * one_hundredth) as f32;
+    let heuristic = (x87_step(distance as f64) * one_hundredth).single();
     e.call(NODE_SET_HEURISTIC, &args![node, heuristic.to_bits()]);
     e.mem.free(scratch);
     e.mem.free(center);
@@ -739,7 +740,7 @@ fn connect_edge(
             .f64();
         let first = e.call(0x006a_78f0, &engine_core::args![request]).f32() as f64;
         let second = e.call(0x006a_78f0, &engine_core::args![request]).f32() as f64;
-        if second * first < measure {
+        if (x87_step(second) * first).value() < measure {
             return;
         }
     }
@@ -854,14 +855,14 @@ fn connect_edge(
         .u32();
     if e.call(TRIANGLE_FLAG_40, &args![record]).bool() {
         let one_hundredth: f64 = e.global(ONE_HUNDREDTH);
-        cost = (cost as f64 * one_hundredth) as f32;
+        cost = (x87_step(cost as f64) * one_hundredth).single();
     }
 
     if !request.is_null() && e.call(REQUEST_AVOID_NODES, &args![request]).u32() != 0 {
         let avoid = e.call(REQUEST_AVOID_NODES, &args![request]).u32();
         let avoid_cost = e.call(AVOID_COST_FOR_POINT, &args![avoid, l.center]).f64() as f32;
         if avoid_cost as f64 > zero {
-            cost = ((avoid_cost as f64 + 1.0) * cost as f64) as f32;
+            cost = ((x87_step(avoid_cost as f64) + 1.0) * cost as f64).single();
         }
     }
 
@@ -890,7 +891,7 @@ fn connect_edge(
                 );
                 let avoid_node = e.mem.u32(slot);
                 let value = e.call(STATIC_AVOID_NODE_COST, &args![avoid_node]).f64();
-                sum = (value + sum as f64) as f32;
+                sum = (x87_step(value) + sum as f64).single();
                 index += 1;
             }
             cost = (cost as f64 * sum as f64) as f32;
@@ -919,12 +920,12 @@ fn connect_edge(
         .u32();
     let width = e.call(FLAT_LENGTH, &args![span]).f64() as f32;
     let scale = float_global(e, EDGE_WIDTH_SCALE);
-    let ratio = (1.0 - width as f64 / scale as f64) as f32;
+    let ratio = (x87_step(1.0) - x87_step(width as f64) / scale as f64).single();
     e.mem.set_f32(l.ratio, ratio);
     e.call(CLAMP, &args![l.ratio, 0.0f32.to_bits(), 1.0f32.to_bits()]);
     let ratio = e.mem.f32(l.ratio);
     let half: f64 = e.global(HALF);
-    cost = ((ratio as f64 * half + half) * cost as f64) as f32;
+    cost = ((x87_step(ratio as f64) * half + half) * cost as f64).single();
     cost = (cost as f64 * side_cost as f64) as f32;
     cost = (cost as f64 * bad_link_cost as f64) as f32;
     cost = (cost as f64 * door_cost as f64) as f32;
@@ -952,14 +953,14 @@ fn connect_edge(
         let turn = e.call(FLOAT_FUNCTION_408840, &args![wrapped]).f64() as f32;
         let start_distance = e.call(VECTOR_LENGTH, &args![from_goal]).f64() as f32;
         let pi: f64 = e.global(PI_DOUBLE);
-        let expected = (((pi - turn as f64) * start_distance as f64) / pi) as f32;
+        let expected = (((x87_step(pi) - turn as f64) * start_distance as f64) / pi).single();
         let distance = e.call(VECTOR_LENGTH, &args![to_goal]).f64() as f32;
         let excess = (distance as f64 - expected as f64) as f32;
         let penalty = e
             .call(FLOAT_FUNCTION_408840, &args![excess.to_bits()])
             .f64();
         let penalty_scale: f32 = e.global(TURN_PENALTY_SCALE);
-        cost = (penalty * penalty_scale as f64 * cost as f64) as f32;
+        cost = (x87_step(penalty) * penalty_scale as f64 * cost as f64).single();
     }
 
     let total = (fn_006a7f50(e, node.cast()) as f64 + cost as f64) as f32;
@@ -1075,9 +1076,11 @@ pub fn nav_mesh_search_is_goal_node(
                 let z = e.mem.f32(difference + 8);
                 let z_squared = (z as f64 * z as f64) as f32;
                 let quarter: f64 = e.global(QUARTER);
-                let first = e.call(REQUEST_VALUE_9B0BD0, &args![request]).f64() * quarter;
+                let first = (x87_step(e.call(REQUEST_VALUE_9B0BD0, &args![request]).f64())
+                    * quarter)
+                    .value();
                 let second = e.call(REQUEST_VALUE_9B0BD0, &args![request]).f64();
-                (length as f64) < second * first && length > z_squared
+                (length as f64) < (x87_step(second) * first).value() && length > z_squared
             });
             if near {
                 return true;

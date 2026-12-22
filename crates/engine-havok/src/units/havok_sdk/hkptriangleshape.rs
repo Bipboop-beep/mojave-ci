@@ -18,6 +18,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use super::hkpsphereshape::{
     copy_vec, dot3, inverse_length, load_bits, load_vec, mask_of, maxps, minps, movhlps, movlhps,
@@ -388,7 +389,7 @@ fn triangle_cast(e: &mut Engine, me: u32, input: u32, out: u32) -> bool {
     // x87 differences, stored as `float`s.
     let u = (from_dot as f64 - plane as f64) as f32;
     let v = (to_dot as f64 - plane as f64) as f32;
-    let product = u as f64 * v as f64;
+    let product = (x87_step(u as f64) * v as f64).value();
     // `FCOMP`: crossing when the product is below zero (or NaN); else only
     // a start exactly on the plane with an end off it continues.
     let crossing = product < 0.0 || product.is_nan() || (u == 0.0 && v != 0.0);
@@ -409,7 +410,7 @@ fn triangle_cast(e: &mut Engine, me: u32, input: u32, out: u32) -> bool {
     let to_b = zip_with(b, point, |p, q| p - q);
     let to_c = zip_with(c, point, |p, q| p - q);
     let factor: f64 = e.global(EDGE_THRESHOLD_FACTOR);
-    let threshold = (normal_squared as f64 * factor) as f32;
+    let threshold = (x87_step(normal_squared as f64) * factor).single();
     // `FCOM`: a miss when the threshold is above the edge value (or NaN).
     let inside_a = dot3(cross(to_a, to_b), normal);
     if !(threshold <= inside_a) {

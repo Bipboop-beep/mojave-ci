@@ -9,6 +9,7 @@ use crate::havok::mesh_pools::sub_ps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 const LEAF_WIDE: u32 = 0x8000_0000;
 
 const NONE_WIDE: u32 = 0x7fff_ffff;
@@ -380,7 +381,7 @@ pub(in crate::havok) fn partition_primitives(
     } else {
         0
     };
-    let centre = crate::native::to_float(f64::from(sums[axis]) * e.mem.f64(DOUBLE_HALF));
+    let centre = (x87_step(f64::from(sums[axis])) * e.mem.f64(DOUBLE_HALF)).single();
     let tolerance = e.mem.f32(SPLIT_TOLERANCE);
     let upper_gap = crate::native::to_float(f64::from(box_max[axis]) - f64::from(centre));
     let lower_gap = crate::native::to_float(f64::from(centre) - f64::from(box_min[axis]));

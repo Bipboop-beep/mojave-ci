@@ -16,6 +16,7 @@ use crate::dispatch;
 use crate::native::{float_precision, to_float, Real};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{typed_call, Engine};
 use std::cmp::Ordering;
 
@@ -406,7 +407,7 @@ pub fn crossing_at(
     let t = if float_precision() {
         third / (third - fourth)
     } else {
-        to_float(f64::from(third) / (f64::from(third) - f64::from(fourth)))
+        (x87_step(f64::from(third)) / (x87_step(f64::from(third)) - f64::from(fourth))).single()
     };
     e.with_stack(0x24, |e, locals| {
         let slot = |i: u32| locals.byte_add(0xc * i).cast::<NiPoint3>();

@@ -7,6 +7,7 @@ use super::{copy_words, extra_init, simple_list_init, EXTRA_PAYLOAD};
 use crate::anim_keys::narrow;
 use crate::crt;
 use crate::crt::low_half;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_fsincos32, x87_load32, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine, Ptr};
 
@@ -182,7 +183,7 @@ pub fn rotation_matrix(e: &mut Engine, this: u32, angle: f32, x: f32, y: f32, z:
     let sine = f64::from(f32::from_bits(sine));
     let cosine = f64::from(f32::from_bits(cosine));
     let (x, y, z) = (f64::from(x), f64::from(y), f64::from(z));
-    let one_minus_cos = f64::from(narrow(1.0 - cosine));
+    let one_minus_cos = f64::from(narrow((x87_step(1.0) - cosine).value()));
     let xx = f64::from(narrow(x * x));
     let yy = f64::from(narrow(y * y));
     let zz = f64::from(narrow(z * z));
@@ -193,15 +194,15 @@ pub fn rotation_matrix(e: &mut Engine, this: u32, angle: f32, x: f32, y: f32, z:
     let y_sin = f64::from(narrow(y * sine));
     let z_sin = f64::from(narrow(z * sine));
     let matrix = [
-        xx * one_minus_cos + cosine,
-        xy + z_sin,
-        xz - y_sin,
-        xy - z_sin,
-        yy * one_minus_cos + cosine,
-        yz + x_sin,
-        xz + y_sin,
-        yz - x_sin,
-        zz * one_minus_cos + cosine,
+        (x87_step(xx) * one_minus_cos + cosine).value(),
+        (x87_step(xy) + z_sin).value(),
+        (x87_step(xz) - y_sin).value(),
+        (x87_step(xy) - z_sin).value(),
+        (x87_step(yy) * one_minus_cos + cosine).value(),
+        (x87_step(yz) + x_sin).value(),
+        (x87_step(xz) + y_sin).value(),
+        (x87_step(yz) - x_sin).value(),
+        (x87_step(zz) * one_minus_cos + cosine).value(),
     ];
     for (offset, value) in (0..36u32).step_by(4).zip(matrix) {
         e.mem.set_f32(this.wrapping_add(offset), narrow(value));

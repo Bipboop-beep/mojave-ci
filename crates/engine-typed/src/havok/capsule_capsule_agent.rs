@@ -13,6 +13,7 @@ use super::sdk;
 use crate::native::to_float;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// Profiling labels: the capsule-capsule label and the shared end label.
@@ -124,7 +125,8 @@ pub fn static_get_penetrations(
     let radius_b = e.mem.u32(shape_b + 0x10);
     let radius_sum =
         to_float(f64::from(f32::from_bits(radius_b)) + f64::from(f32::from_bits(radius_a)));
-    let below = f64::from(squared) < f64::from(radius_sum) * f64::from(radius_sum);
+    let below =
+        f64::from(squared) < (x87_step(f64::from(radius_sum)) * f64::from(radius_sum)).value();
     if below {
         e.vcall(collector.addr(), 4, &args![body_a, body_b]);
     }

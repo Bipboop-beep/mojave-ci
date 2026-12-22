@@ -12,6 +12,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `6.0`, `15.0`, `10.0` (`double`): the fade curve's coefficients.
 const SIX: u32 = 0x0103_4208;
@@ -67,16 +68,16 @@ pub fn fn_00c5d2b0(e: &mut Engine, t: f32) -> f32 {
     let six: f64 = e.global(SIX);
     let fifteen: f64 = e.global(FIFTEEN);
     let ten: f64 = e.global(TEN);
-    let fifth = t * t * t * t * t * six;
-    let fourth = t * t * t * t * fifteen;
-    let third = t * t * t * ten;
+    let fifth = (x87_step(t) * t * t * t * t * six).value();
+    let fourth = (x87_step(t) * t * t * t * fifteen).value();
+    let third = (x87_step(t) * t * t * ten).value();
     f32::from_bits(x87_store32(x87_add(x87_sub(fifth, fourth), third)))
 }
 
 // Translated from 00c5d300 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Linear interpolation `(b - a) * t + a`, rounded to a float.
 pub fn fn_00c5d300(_e: &mut Engine, t: f32, a: f32, b: f32) -> f32 {
-    ((b as f64 - a as f64) * t as f64 + a as f64) as f32
+    ((x87_step(b as f64) - a as f64) * t as f64 + a as f64).single()
 }
 
 /// The word at `table + 4 * index` (the exe's signed index arithmetic).
@@ -116,7 +117,7 @@ pub fn fn_00c5d320(e: &mut Engine, x: f32) -> f32 {
             e.mem.set_u32(entry_address(PERMUTATION, i), i);
             let random = e.call(RAND, &[]).u32();
             let value = signed_remainder(random, 0x1ff).wrapping_sub(0x100);
-            let gradient = (value as i32 as f64 / scale) as f32;
+            let gradient = (x87_step(value as i32 as f64) / scale).single();
             e.mem.set_f32(entry_address(GRADIENTS, i), gradient);
             i = i.wrapping_add(1);
         }
@@ -143,13 +144,13 @@ pub fn fn_00c5d320(e: &mut Engine, x: f32) -> f32 {
         e.set_global(TABLES_BUILT, 1.0f32);
     }
     let offset: f64 = e.global(OFFSET);
-    let shifted = (x as f64 + offset) as f32;
+    let shifted = (x87_step(x as f64) + offset).single();
     let cell = e.call(FTOL, &args![quiet(shifted) as f64]).u32() & 0xff;
     let next = cell.wrapping_add(1) & 0xff;
     let whole = e.call(FTOL, &args![quiet(shifted) as f64]).i32();
     let fraction = (shifted as f64 - whole as f64) as f32;
     let one: f64 = e.global(ONE);
-    let fraction_less_one = (fraction as f64 - one) as f32;
+    let fraction_less_one = (x87_step(fraction as f64) - one).single();
     let fade = e.call(0x00c5_d2b0, &args![quiet(fraction)]).f32();
     let index = e.mem.u32(entry_address(PERMUTATION, cell));
     let gradient = e.mem.f32(entry_address(GRADIENTS, index));

@@ -33,6 +33,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `Controls` (engine map), PC layout. Only the fields these functions
@@ -560,7 +561,7 @@ pub fn fn_00a24280(e: &mut Engine, this: Ptr<Controls>, control: i32) {
                     let difference = old.wrapping_sub(new);
                     if e.call(ABSOLUTE_VALUE, &args![difference]).i32() == 9000 {
                         let half = e.global::<f64>(HALF);
-                        let scaled = f64::from(difference) * half;
+                        let scaled = (x87_step(f64::from(difference)) * half).value();
                         new = new.wrapping_add(e.call(FTOL, &args![scaled]).i32());
                     } else if e.call(ABSOLUTE_VALUE, &args![difference]).i32() == 27000 {
                         new = 0x7b0c;

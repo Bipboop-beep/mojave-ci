@@ -1211,13 +1211,13 @@ fn scaled_sums(sums: &[i32], factor: f64, out: &mut [u32]) -> usize {
     }
     if control & 0x0300 != 0 {
         for (value, &sum) in out.iter_mut().zip(sums) {
-            *value = x87_store32(f64::from(sum) * factor);
+            *value = x87_store32((x87_step(f64::from(sum)) * factor).value());
         }
         return 0;
     }
     let mut helped = 0;
     for (value, &sum) in out.iter_mut().zip(sums) {
-        let bits = x87_store32(f64::from(sum) * factor);
+        let bits = x87_store32((x87_step(f64::from(sum)) * factor).value());
         *value = if (sum.unsigned_abs() < 1 << 29) & normal_or_zero(f32::from_bits(bits)) {
             bits
         } else {
@@ -1397,9 +1397,9 @@ const TEXTURE_PREFERENCES: u32 = 0x011a_9598;
 #[inline]
 fn float_floor(sse2: bool, value: f32) -> f64 {
     let mut truncated = f32::from_bits(x87_store32(f64::from(ftol_body(sse2, f64::from(value)))));
-    let difference = f64::from(value) - f64::from(truncated);
+    let difference = (x87_step(f64::from(value)) - f64::from(truncated)).value();
     if !(difference >= 0.0) {
-        truncated = f32::from_bits(x87_store32(f64::from(truncated) - 1.0));
+        truncated = f32::from_bits(x87_store32((x87_step(f64::from(truncated)) - 1.0).value()));
     }
     f64::from(truncated)
 }

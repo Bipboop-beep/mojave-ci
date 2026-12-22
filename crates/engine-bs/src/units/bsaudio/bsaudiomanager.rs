@@ -45,6 +45,7 @@
 use crate::prelude::*;
 use crate::types::{BSSimpleList, NiTPointerList, NiTPointerMap};
 use crate::units::bsaudio::bssoundhandle::BSSoundHandle;
+use engine_core::x87::x87_step;
 #[allow(unused_imports)]
 use engine_core::x87::{x87_add, x87_div, x87_mul, x87_sub};
 
@@ -1553,7 +1554,7 @@ pub fn fn_00adac30(e: &mut Engine, this: Ptr<BSAudioManager>, volume: f32, flags
     let master = e.get(this, BSAudioManager::fMasterVolume) as f64;
     let master_secondary = e.get(this, BSAudioManager::fMasterSecondaryVolume) as f64;
     let multiplier = e.global::<f32>(MASTER_VOLUME_MULT) as f64;
-    let scaled = (((master * master_secondary) * multiplier) * volume as f64) as f32;
+    let scaled = (((x87_step(master) * master_secondary) * multiplier) * volume as f64).single();
     let category = |e: &Engine,
                     volume_field: Field<BSAudioManager, f32>,
                     secondary: Field<BSAudioManager, f32>| {
@@ -1568,7 +1569,7 @@ pub fn fn_00adac30(e: &mut Engine, this: Ptr<BSAudioManager>, volume: f32, flags
             BSAudioManager::fMusicVolume,
             BSAudioManager::fMusicSecondaryVolume,
         );
-        return ((scaled as f64 * music) * music_secondary) as f32;
+        return ((x87_step(scaled as f64) * music) * music_secondary).single();
     }
     let (category_volume, category_secondary) = if flags & 8 != 0 {
         category(
@@ -1601,7 +1602,7 @@ pub fn fn_00adac30(e: &mut Engine, this: Ptr<BSAudioManager>, volume: f32, flags
             BSAudioManager::fEffectsSecondaryVolume,
         )
     };
-    ((category_volume * category_secondary) * scaled as f64) as f32
+    ((x87_step(category_volume) * category_secondary) * scaled as f64).single()
 }
 
 // Translated from 00adad60 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2903,7 +2904,7 @@ fn update_sound(
             kind(e) & 0x10 != 0 || kind(e) & 0x400_0000 != 0 || kind(e) & 0x200_0000 != 0;
         if attenuated
             && kind(e) & 0x200_0000 == 0
-            && distance as f64 > maximum as f64 * e.mem.f64(RANGE_MARGIN)
+            && distance as f64 > (x87_step(maximum as f64) * e.mem.f64(RANGE_MARGIN)).value()
         {
             e.vcall(sound, SOUND_SLOT_STOP, &[]);
             e.vcall(sound, SOUND_SLOT_SET_INAUDIBLE, &[1]);

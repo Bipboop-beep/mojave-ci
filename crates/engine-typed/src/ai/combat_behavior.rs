@@ -1895,7 +1895,7 @@ pub fn high_process_guard_call_for_help(e: &mut Engine, _this: Ptr, actor: Ptr, 
                 != 0)
         {
             let hour = engine_core::typed_call!(crate::save::FAMILY, 0x0086_7da0, crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR_INSTANCE)); registers CALENDAR_INSTANCE).f64();
-            let earlier = crate::native::to_float(hour - e.mem.f64(ONE_HOUR_BACK));
+            let earlier = (x87_step(hour) - e.mem.f64(ONE_HOUR_BACK)).single();
             let process = engine_core::typed_call!(
                 engine_core::typed::leaf::FAMILY,
                 0x008d_8520,
@@ -1997,14 +1997,14 @@ pub fn high_process_finish_dying(e: &mut Engine, this: Ptr, actor: Ptr) {
         let diff = if last_hour <= hour {
             crate::native::to_float(f64::from(hour) - f64::from(last_hour))
         } else {
-            crate::native::to_float((f64::from(last_hour) + e.mem.f64(GLOBAL)) - f64::from(hour))
+            ((x87_step(f64::from(last_hour)) + e.mem.f64(GLOBAL)) - f64::from(hour)).single()
         };
         let scale = f64::from(engine_core::typed_call!(
             crate::save::FAMILY,
             0x0086_7950,
             crate::save::calendar::calendar_get_time_scale(e, crate::word_as(CALENDAR))
         ));
-        let limit = scale * e.mem.f64(GLOBAL_2);
+        let limit = (x87_step(scale) * e.mem.f64(GLOBAL_2)).value();
         dead = f64::from(diff) < limit;
     }
     if e.vcall(this.addr(), SLOT, &args![]).u32() != 0 {
@@ -2106,9 +2106,9 @@ pub fn high_process_find_special_idleto_play(
     if reference != 0 {
         let eye = engine_core::typed_call!(super::FAMILY, 0x008b_e940, super::actor_p6b::eye_level(e, crate::word_as(actor)); registers actor).f64();
         let location = e.vcall(actor, SLOT, &args![]).u32();
-        let height = f64::from(e.mem.f32(location + FIELD_8)) + eye;
+        let height = (x87_step(f64::from(e.mem.f32(location + FIELD_8))) + eye).value();
         let lowered = e.vcall(actor, SLOT_2, &args![]).f64();
-        let limit = crate::native::to_float(height - lowered);
+        let limit = (x87_step(height) - lowered).single();
         let target_location = e.vcall(reference, SLOT, &args![]).u32();
         let target_height = e.mem.f32(target_location + FIELD_8);
         if (limit < target_height) || e.vcall(reference, SLOT_3, &args![]).bool() {
@@ -4371,13 +4371,13 @@ pub fn combat_state_destruct(e: &mut Engine, this: Ptr) {
 pub fn combatcontroller_query_elapsed_limit(e: &mut Engine, this: Ptr) -> f32 {
     const ELAPSED_LIMIT: u32 = 0x0101_7b70;
     let now = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_5dd0, crate::cell_refs::fields::extradataobjects_read_hit_clock(e); registers ).f64();
-    let elapsed = now - f64::from(e.mem.f32(this.addr()));
+    let elapsed = (x87_step(now) - f64::from(e.mem.f32(this.addr()))).value();
     let limit = e.mem.f64(ELAPSED_LIMIT);
     if elapsed > limit {
         crate::native::to_float(limit)
     } else {
         let now = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_5dd0, crate::cell_refs::fields::extradataobjects_read_hit_clock(e); registers ).f64();
-        crate::native::to_float(now - f64::from(e.mem.f32(this.addr())))
+        (x87_step(now) - f64::from(e.mem.f32(this.addr()))).single()
     }
 }
 
@@ -4415,10 +4415,8 @@ pub fn combat_controller_determine_power_attack_deltas(e: &mut Engine, this: Ptr
         if forward_allowed && (f64::from(distance) > zero) {
             let attacker = super::components::component_attacker_of(e, this);
             let scale = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_7400, crate::cell_refs::refr_ownership::scale(e, crate::word_as(attacker)); registers attacker).f64();
-            e.mem.set_f32(
-                range_slot,
-                crate::native::to_float(scale * f64::from(distance)),
-            );
+            e.mem
+                .set_f32(range_slot, (x87_step(scale) * f64::from(distance)).single());
             e.mem
                 .set_u8(this.byte_add(B_HAS_FORWARD_ATTACKS).addr(), u8::from(true));
         } else {

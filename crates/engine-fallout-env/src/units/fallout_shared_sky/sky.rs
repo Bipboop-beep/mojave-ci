@@ -1935,8 +1935,9 @@ pub fn fn_0063c690(e: &mut Engine, this: Ptr<Sky>, dest: Ptr, source: Ptr, light
 /// `this` and returns `this`.
 pub fn fn_0063c8a0(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
     for channel in 0..3u32 {
-        let sum = e.mem.f32(this.addr() + 4 * channel) as f64
-            + e.mem.f32(other.addr() + 4 * channel) as f64;
+        let sum = (x87_step(e.mem.f32(this.addr() + 4 * channel) as f64)
+            + e.mem.f32(other.addr() + 4 * channel) as f64)
+            .value();
         e.mem.set_f32(this.addr() + 4 * channel, sum as f32);
     }
     this

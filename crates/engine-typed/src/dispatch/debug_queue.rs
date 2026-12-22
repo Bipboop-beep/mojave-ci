@@ -1,6 +1,7 @@
 //! Debug text queues, projected labels and floating text lifetimes.
 use super::FAMILY;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 
 use engine_core::types::{BSSimpleArray, BSStringT, NiColorA, NiTPointerList};
 use engine_core::units::platform::MEMORY_MANAGER;
@@ -172,7 +173,7 @@ fn default_color(e: &mut Engine) -> [f32; 4] {
         (packed >> 8) & 0xff,
         packed & 0xff,
     ]
-    .map(|byte| crate::native::to_float(f64::from(byte) / divisor))
+    .map(|byte| (x87_step(f64::from(byte)) / divisor).single())
 }
 
 fn store_color(e: &mut Engine, data: Ptr<DebugTextData>, color: Ptr) {
@@ -439,7 +440,7 @@ fn handle_print_item(
                     0x00ec_62c0,
                     crate::crt::math::ftol2_sse(
                         e,
-                        f64::from(width) * scale
+                        (x87_step(f64::from(width)) * scale).value()
                     );
                     registers f64::from(width) * scale
                 )
@@ -975,7 +976,7 @@ pub fn reset(e: &mut Engine, this: Ptr<DebugText>) {
         0x00ec_62c0,
         crate::crt::math::ftol2_sse(
             e,
-            f64::from(line_height) + bias
+            (x87_step(f64::from(line_height)) + bias).value()
         );
         registers f64::from(line_height) + bias
     )

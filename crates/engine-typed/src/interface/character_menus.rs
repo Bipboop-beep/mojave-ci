@@ -2964,7 +2964,7 @@ fn set_cursor_fade(e: &mut Engine, value: u32) {
 
 fn set_property_color(e: &mut Engine, scratch: u32, property: u32, color: u32) {
     let divisor: f64 = e.global(COLOR_DIVISOR);
-    let channel = |value: u32| narrow(value as f64 / divisor);
+    let channel = |value: u32| narrow((x87_step(value as f64) / divisor).value());
     let red = channel(color & 0xff);
     let green = channel((color & 0xffff) >> 8 & 0xff);
     let blue = channel(color >> 16 & 0xff);
@@ -3958,11 +3958,11 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
             if turn_size > dead_zone && turn_size > zoom_size {
                 let ratio = if turn > 0 {
                     let denominator = limit.wrapping_sub(dead_zone);
-                    narrow(turn.wrapping_sub(dead_zone) as f64 / denominator as f64)
+                    narrow((x87_step(turn.wrapping_sub(dead_zone) as f64) / denominator as f64).value())
                 } else {
                     let negative_limit: i32 = e.global(AXIS_LIMIT_NEGATIVE);
                     let denominator = negative_limit.wrapping_add(dead_zone);
-                    narrow(turn.wrapping_neg().wrapping_sub(dead_zone) as f64 / denominator as f64)
+                    narrow((x87_step(turn.wrapping_neg().wrapping_sub(dead_zone) as f64) / denominator as f64).value())
                 };
 
 
@@ -4013,7 +4013,7 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
                     } else {
                         x87_copy_f32(e, WHEEL_ZOOM_STEP_BACK)
                     };
-                    let target = narrow(e.mem.f32(base + 0xc8) as f64 + step as f64);
+                    let target = narrow((x87_step(e.mem.f32(base + 0xc8) as f64) + step as f64).value());
                     e.mem.set_f32(base + 0xc8, target);
                     let limited = engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_ebd0, crate::draw_f::helpers::float_min(e, crate::word_as(target), 1.0f32));
                     let clamped = engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(limited), 0.0f32));
@@ -4034,8 +4034,8 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
             let moved = x87_mul(elapsed_ms, e.global::<f64>(ZOOM_RATE_DOUBLE));
             e.mem.set_f32(base + 0xcc, narrow(x87_add(moved, velocity)));
             let mut step = narrow(x87_mul(elapsed_ms, x87_m32(e.mem.u32(base + 0xcc))));
-            if (target as f64) < rest as f64 + step as f64 {
-                step = narrow(target as f64 - rest as f64);
+            if (target as f64) < (x87_step(rest as f64) + step as f64).value() {
+                step = narrow((x87_step(target as f64) - rest as f64).value());
             }
             let moved = typed_call!(crate::interface::FAMILY, 0x007b_1b60, crate::interface::character_menus::race_sex_menu_zoom_player(e, this, step, 0); inline);
             engine_core::typed_call!(crate::interface::FAMILY, 0x007a_dc60, crate::interface::methods::race_sex_menu_set_flag(e, crate::word_as(this), 6u32, crate::word_as(moved != 0)); words this, 6u32, moved != 0);
@@ -4046,8 +4046,8 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
             let moved = x87_mul(elapsed_ms, e.global::<f64>(ZOOM_RATE_DOUBLE));
             e.mem.set_f32(base + 0xcc, narrow(x87_sub(velocity, moved)));
             let mut step = narrow(x87_mul(elapsed_ms, x87_m32(e.mem.u32(base + 0xcc))));
-            if target as f64 > rest as f64 + step as f64 {
-                step = narrow(target as f64 - rest as f64);
+            if target as f64 > (x87_step(rest as f64) + step as f64).value() {
+                step = narrow((x87_step(target as f64) - rest as f64).value());
             }
             let moved = typed_call!(crate::interface::FAMILY, 0x007b_1b60, crate::interface::character_menus::race_sex_menu_zoom_player(e, this, step, 0); inline);
             engine_core::typed_call!(crate::interface::FAMILY, 0x007a_dc60, crate::interface::methods::race_sex_menu_set_flag(e, crate::word_as(this), 6u32, crate::word_as(moved != 0)); words this, 6u32, moved != 0);

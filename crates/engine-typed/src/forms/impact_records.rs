@@ -3293,10 +3293,10 @@ pub fn round_health_up(e: &mut Engine, value: f32) -> f32 {
     let zero: f64 = e.global(ZERO);
 
     #[allow(clippy::neg_cmp_op_on_partial_ord)]
-    let below_or_unordered = !(truncated as f64 - value as f64 >= zero);
+    let below_or_unordered = !((x87_step(truncated as f64) - value as f64).value() >= zero);
     let result = if below_or_unordered {
         let one: f64 = e.global(DESTRUCTIBLE_ONE);
-        truncated as f64 + one
+        (x87_step(truncated as f64) + one).value()
     } else {
         truncated as f64
     };
@@ -3540,7 +3540,7 @@ pub fn repair_stage_health(e: &mut Engine, this: Ptr<BGSDestructibleObjectForm>,
     }
     if previous_percentage < percentage {
         let hundred: f64 = e.global(HUNDRED);
-        let new_health = to_float(previous_percentage as f64 / hundred * max as f64);
+        let new_health = (x87_step(previous_percentage as f64) / hundred * max as f64).single();
         let list = engine_core::typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
@@ -3794,7 +3794,7 @@ pub fn time_to_matching_stage(
     let data = e.get(this, BGSDestructibleObjectForm::pData);
     let total_health = e.get(data, DestructibleObjectData::iHealth);
     let mut total = 0.0f32;
-    let mut threshold = to_float((total_health as f64 * percentage as f64) / hundred);
+    let mut threshold = ((x87_step(total_health as f64) * percentage as f64) / hundred).single();
     let mut previous_rate = 0u32;
     let mut index = 0u32;
     loop {
@@ -3809,9 +3809,10 @@ pub fn time_to_matching_stage(
                 break;
             }
             let health = e.get(data, DestructibleObjectData::iHealth);
-            let here = to_float((health as f64 * stage_percentage as f64) / hundred);
-            total =
-                to_float(((threshold as f64 - here as f64) / previous_rate as f64) + total as f64);
+            let here = ((x87_step(health as f64) * stage_percentage as f64) / hundred).single();
+            total = (((x87_step(threshold as f64) - here as f64) / previous_rate as f64)
+                + total as f64)
+                .single();
             threshold = here;
             let explosion = e.get(stage, DestructibleObjectStage::pExplosion);
             if !explosion.is_null() {
@@ -4608,7 +4609,7 @@ pub fn pick_children(
         crate::scripts::run::float_at_c(e, crate::word_as(locals))
     );
     e.mem.free(locals);
-    if radius + distance as f64 > length {
+    if (x87_step(radius) + distance as f64).value() > length {
         let children = e.vcall(node.addr(), 0xc, &[]).u32();
         if children != 0 {
             let count = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0043_b480, crate::dispatch::scene::child_count(e, crate::word_as(children)); registers children).i32();
@@ -4658,13 +4659,13 @@ pub fn make_tri_point(e: &mut Engine, radius: f32, color: Ptr, add_property: boo
     let vertices = super::file_records::component_new_array(e, 12, 6, POINT3_EMPTY_CONSTRUCTOR);
     let scratch = e.mem.alloc(12);
     let square_root_of_two: f64 = e.global(SQUARE_ROOT_OF_TWO);
-    let apex = to_float(radius as f64 * square_root_of_two);
+    let apex = (x87_step(radius as f64) * square_root_of_two).single();
     store_point(e, scratch, vertices, 0.0, 0.0, apex);
     store_point(e, scratch, vertices + 12, -radius, radius, 0.0);
     store_point(e, scratch, vertices + 24, radius, radius, 0.0);
     store_point(e, scratch, vertices + 36, radius, -radius, 0.0);
     store_point(e, scratch, vertices + 48, -radius, -radius, 0.0);
-    let apex_below = to_float(-(radius as f64) * square_root_of_two);
+    let apex_below = (-x87_step(radius as f64) * square_root_of_two).single();
     store_point(e, scratch, vertices + 60, 0.0, 0.0, apex_below);
     e.mem.free(scratch);
     let colors = super::file_records::component_new_array(e, 16, 6, COLOR_ELEMENT_CONSTRUCTOR);
@@ -6243,7 +6244,10 @@ pub fn normalize_direction(e: &mut Engine, vector: Ptr) {
     let base = vector.addr();
     let (x, y, z) = (e.mem.f32(base), e.mem.f32(base + 4), e.mem.f32(base + 8));
 
-    let squared = to_float(x as f64 * x as f64 + y as f64 * y as f64 + z as f64 * z as f64);
+    let squared = (x87_step(x as f64) * x as f64
+        + x87_step(y as f64) * y as f64
+        + x87_step(z as f64) * z as f64)
+        .single();
     let scale = if squared.to_bits() == 0 {
         0.0f32
     } else {
@@ -8989,21 +8993,21 @@ pub fn tes_race_get_body_mod_texture_name(e: &mut Engine, this: Ptr, npc: u32, n
 pub fn dodge_score(e: &mut Engine, style: Ptr, skill: i32, fatigue: f32, attacking: bool) -> f32 {
     let skill_double = skill as f64;
     let speed_mult = engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_6d90, crate::pathing::pathfind_request_fields::crouch_height(e, crate::word_as(style)); registers style).f64();
-    let speed_term = speed_mult * skill_double;
+    let speed_term = (x87_step(speed_mult) * skill_double).value();
     let speed_base = engine_core::typed_call!(crate::ai::FAMILY, 0x0099_e040, crate::ai::fields::combatstate_read_f32_at_bc(e, crate::word_as(style)); registers style).f64();
-    let speed = to_float(speed_base + speed_term);
-    let one_minus_fatigue = 1.0 - fatigue as f64;
+    let speed = (x87_step(speed_base) + speed_term).single();
+    let one_minus_fatigue = (x87_step(1.0) - fatigue as f64).value();
     let fatigue_mult = engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_2c40, crate::pathing::pathfind_accessors::max_distance(e, crate::word_as(style)); registers style).f64();
-    let fatigue_term = fatigue_mult * one_minus_fatigue;
+    let fatigue_term = (x87_step(fatigue_mult) * one_minus_fatigue).value();
     let fatigue_base = engine_core::typed_call!(crate::forms::FAMILY, 0x0048_ee50, crate::forms::component_parts::float_at_b8(e, crate::word_as(style)); registers style).f64();
-    let fatigue_part = to_float(fatigue_base + fatigue_term);
+    let fatigue_part = (x87_step(fatigue_base) + fatigue_term).single();
     let dodge_chance = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0064_4a30,
         crate::forms::fields::combatformulas_read_i8_at_58(e, crate::word_as(style))
     ))
     .u8() as i8;
-    let mut score = to_float((dodge_chance as f64 + speed as f64) + fatigue_part as f64);
+    let mut score = ((x87_step(dodge_chance as f64) + speed as f64) + fatigue_part as f64).single();
     let situation_mult = if attacking {
         engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -9078,7 +9082,7 @@ pub fn combat_formulas_calc_weapon_damage(
     if let Some(index) = bonus_index {
         if !owner.is_null() {
             let value = e.vcall(owner.addr(), 0xc, &args![index]).f64();
-            attack_bonus = to_float(value + attack_bonus as f64);
+            attack_bonus = (x87_step(value) + attack_bonus as f64).single();
         }
     }
 
@@ -9102,7 +9106,7 @@ pub fn combat_formulas_calc_weapon_damage(
         };
         let mult = setting(e, SETTING_DAMAGE_ARM_CONDITION_MULT);
         let base = setting(e, SETTING_DAMAGE_ARM_CONDITION_BASE);
-        arm_factor = to_float(base as f64 + mult as f64 * arms as f64);
+        arm_factor = (x87_step(base as f64) + x87_step(mult as f64) * arms as f64).single();
     }
 
     let skill_value = if owner.is_null() {
@@ -9128,10 +9132,10 @@ pub fn combat_formulas_calc_weapon_damage(
         let hundredth: f64 = e.global(ONE_HUNDREDTH_DOUBLE);
         let skill_mult = e.mem.f32(skill_mult_pointer);
         let skill_base = e.mem.f32(skill_base_pointer);
-        skill_factor = to_float(
-            skill_value as f64 * hundredth * skill_mult as f64 * arm_factor as f64
-                + skill_base as f64,
-        );
+        skill_factor =
+            (x87_step(skill_value as f64) * hundredth * skill_mult as f64 * arm_factor as f64
+                + skill_base as f64)
+                .single();
     }
     let scaled = to_float(skill_factor as f64 * scale as f64);
 
@@ -9185,7 +9189,7 @@ pub fn combat_formulas_calc_weapon_damage(
                         &args![weapon, mod_active as u32, 0u32, actor],
                     )
                     .u8();
-                ammo_bonus = to_float(projectiles as f64 * factor);
+                ammo_bonus = (x87_step(projectiles as f64) * factor).single();
             }
         }
     }
@@ -9212,7 +9216,7 @@ pub fn combat_formulas_calc_weapon_damage(
         ))
         .f32();
         let five_hundredths: f64 = e.global(FIVE_HUNDREDTHS_DOUBLE);
-        perk_mult = to_float(value as f64 * five_hundredths + 1.0);
+        perk_mult = (x87_step(value as f64) * five_hundredths + 1.0).single();
     }
     let mut weapon_mult = 1.0f32;
     if !weapon.is_null()
@@ -9242,12 +9246,11 @@ pub fn combat_formulas_calc_weapon_damage(
         }
     }
 
-    to_float(
-        (((weapon_damage as f64 + ammo_bonus as f64) * scaled as f64 + attack_bonus as f64)
-            * condition_mult as f64)
-            * weapon_mult as f64
-            * perk_mult as f64,
-    )
+    ((((x87_step(weapon_damage as f64) + ammo_bonus as f64) * scaled as f64 + attack_bonus as f64)
+        * condition_mult as f64)
+        * weapon_mult as f64
+        * perk_mult as f64)
+        .single()
 }
 
 // Typed from 00645d00
@@ -9521,7 +9524,7 @@ pub fn combat_rating(
     };
     let ten: f64 = e.global(TEN_DOUBLE);
     if weapon_class == 3 {
-        figure = to_float(figure as f64 / ten);
+        figure = (x87_step(figure as f64) / ten).single();
     } else if weapon_class == 4 {
         figure = 0.0;
     }
@@ -9555,7 +9558,7 @@ pub fn combat_rating(
                     ))
                     .bool()))
         {
-            figure = to_float(figure as f64 / ten_thousand);
+            figure = (x87_step(figure as f64) / ten_thousand).single();
         }
     }
     figure
@@ -9575,14 +9578,14 @@ pub fn knockdown_test(e: &mut Engine, target: Ptr, amount: i32) -> bool {
     }
     let amount_double = amount as f64;
     let maximum = e.vcall(target.addr(), 0x4, &args![0x10u32]).f64();
-    let fraction = to_float(amount_double / maximum);
-    let percent_of_maximum = to_float(fraction as f64 * hundred);
+    let fraction = (x87_step(amount_double) / maximum).single();
+    let percent_of_maximum = (x87_step(fraction as f64) * hundred).single();
     let base_threshold = setting(e, SETTING_KNOCKDOWN_BASE_HEALTH_THRESHOLD);
     if !parity_even(x87_compare(base_threshold as f64, percent_of_maximum as f64) & 0x05) {
         return true;
     }
     let fraction = to_float(amount_double / health as f64);
-    let percent_of_health = to_float(fraction as f64 * hundred);
+    let percent_of_health = (x87_step(fraction as f64) * hundred).single();
     let current_threshold = setting(e, SETTING_KNOCKDOWN_CURRENT_HEALTH_THRESHOLD);
     if parity_even(x87_compare(current_threshold as f64, percent_of_health as f64) & 0x05) {
         return false;
@@ -9597,28 +9600,29 @@ pub fn knockdown_test(e: &mut Engine, target: Ptr, amount: i32) -> bool {
         )
     );
     let ten: f64 = e.global(TEN_DOUBLE);
-    let agility_scaled = to_float(agility * ten);
+    let agility_scaled = (x87_step(agility) * ten).single();
     let agil_base_pointer =
         super::components::component_setting_pointer(e, SETTING_KNOCKDOWN_AGIL_BASE);
     let agil_mult_pointer =
         super::components::component_setting_pointer(e, SETTING_KNOCKDOWN_AGIL_MULT);
     let agil_mult = e.mem.f32(agil_mult_pointer);
     let agil_base = e.mem.f32(agil_base_pointer);
-    let resistance = to_float(agil_mult as f64 * agility_scaled as f64 + agil_base as f64);
+    let resistance =
+        (x87_step(agil_mult as f64) * agility_scaled as f64 + agil_base as f64).single();
     let damage_base_pointer =
         super::components::component_setting_pointer(e, SETTING_KNOCKDOWN_DAMAGE_BASE);
     let damage_mult_pointer =
         super::components::component_setting_pointer(e, SETTING_KNOCKDOWN_DAMAGE_MULT);
     let damage_mult = e.mem.f32(damage_mult_pointer);
     let damage_base = e.mem.f32(damage_base_pointer);
-    let force = to_float(amount_double * damage_mult as f64 + damage_base as f64);
+    let force = (x87_step(amount_double) * damage_mult as f64 + damage_base as f64).single();
     let mut chance = to_float(force as f64 / resistance as f64);
     let chance_limit = setting(e, SETTING_KNOCKDOWN_CHANCE);
     if !parity_even(x87_compare(chance_limit as f64, chance as f64) & 0x41) {
         chance = setting(e, SETTING_KNOCKDOWN_CHANCE);
     }
     let thousand: f64 = e.global(THOUSAND_DOUBLE);
-    chance = to_float(chance as f64 * thousand);
+    chance = (x87_step(chance as f64) * thousand).single();
     let roll = random(e) % 1000;
     let threshold = float_to_int(e, chance as f64);
     (roll as i32) < threshold
@@ -9659,11 +9663,11 @@ pub fn blend_gravity(e: &mut Engine, first: f32, second: f32) -> f32 {
     let mult_pointer = super::components::component_setting_pointer(e, SETTING_ARROW_GRAVITY_MULT);
     let mult = e.mem.f32(mult_pointer);
     let base = e.mem.f32(base_pointer);
-    let gravity = to_float(base as f64 - second_copy as f64 * mult as f64);
-    let strong = first as f64 * gravity as f64;
-    let one_minus_first = 1.0 - first as f64;
+    let gravity = (x87_step(base as f64) - x87_step(second_copy as f64) * mult as f64).single();
+    let strong = (x87_step(first as f64) * gravity as f64).value();
+    let one_minus_first = (x87_step(1.0) - first as f64).value();
     let weak = setting(e, SETTING_ARROW_WEAK_GRAVITY);
-    let mut result = to_float(weak as f64 * one_minus_first + strong);
+    let mut result = (x87_step(weak as f64) * one_minus_first + strong).single();
     let zero: f64 = e.global(ZERO_DOUBLE);
     if !parity_even(x87_compare(result as f64, zero) & 0x05) {
         result = 0.0;
@@ -9703,10 +9707,10 @@ pub fn stance_spread(
     }
     if walking {
         let walking_penalty = setting(e, SETTING_WALKING_SPREAD_PENALTY);
-        spread = to_float(walking_penalty as f64 / perk_factor as f64 + spread as f64);
+        spread = (x87_step(walking_penalty as f64) / perk_factor as f64 + spread as f64).single();
     } else if running {
         let running_penalty = setting(e, SETTING_RUNNING_SPREAD_PENALTY);
-        spread = to_float(running_penalty as f64 / perk_factor as f64 + spread as f64);
+        spread = (x87_step(running_penalty as f64) / perk_factor as f64 + spread as f64).single();
     }
     if !aimed {
         let unaimed = setting(e, SETTING_UNAIMED_SPREAD_PENALTY);
@@ -9804,7 +9808,8 @@ pub fn stance_spread(
     spread = to_float(spread as f64 + skill_penalty as f64);
     let wobble = setting(e, SETTING_WOBBLE_TO_SKILL_CONVERSION);
     let hundredth: f64 = e.global(ONE_HUNDREDTH_DOUBLE);
-    let skill_scale = to_float(1.0 - skill_float as f64 * wobble as f64 * hundredth);
+    let skill_scale =
+        (x87_step(1.0) - x87_step(skill_float as f64) * wobble as f64 * hundredth).single();
     spread = to_float(spread as f64 * skill_scale as f64);
     let minimum = setting(e, SETTING_MIN_GUN_SPREAD_VALUE);
     if x87_compare(minimum as f64, spread as f64) & 0x41 == 0 {
@@ -9818,7 +9823,7 @@ pub fn condition_multiplier(e: &mut Engine, condition: f32) -> f32 {
     let threshold: f64 = e.global(HALF_DOUBLE);
     if x87_compare(condition as f64, threshold) & 0x41 != 0 {
         let one: f64 = e.global(ONE_DOUBLE);
-        to_float(1.0 - (threshold - condition as f64) * one)
+        (x87_step(1.0) - (x87_step(threshold) - condition as f64) * one).single()
     } else {
         1.0
     }
@@ -9857,7 +9862,7 @@ pub fn owner_value_fraction(e: &mut Engine, owner: Ptr, weapon: Ptr) -> f32 {
         let factor = engine_core::typed_call!(crate::ai::FAMILY, 0x008d_1eb0, crate::ai::character::equipped_weight(e, crate::word_as(weapon)); registers weapon).f64();
         if x87_compare(factor, zero) & 0x01 == 0 {
             let factor = engine_core::typed_call!(crate::ai::FAMILY, 0x008d_1eb0, crate::ai::character::equipped_weight(e, crate::word_as(weapon)); registers weapon).f64();
-            result = to_float(factor * result as f64);
+            result = (x87_step(factor) * result as f64).single();
         }
     }
     result
@@ -9918,7 +9923,7 @@ pub fn skill_penalty(e: &mut Engine, required: u32, skill: u32, bonus: u32) -> f
         let shortfall = required.wrapping_sub(skill).wrapping_sub(bonus);
         let shortfall_float = to_float(shortfall as f64);
         let ten: f64 = e.global(TEN_DOUBLE);
-        let tenths = to_float(shortfall_float as f64 / ten);
+        let tenths = (x87_step(shortfall_float as f64) / ten).single();
         let rounded = engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0047_6b20,

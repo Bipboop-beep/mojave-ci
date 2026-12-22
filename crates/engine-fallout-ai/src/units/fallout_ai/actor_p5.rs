@@ -617,7 +617,7 @@ pub fn fn_008b0dd0(e: &mut Engine, this: Ptr<Actor>, selector: i32) -> f32 {
             value = (value as f64 * scale as f64) as f32;
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this));
             let base = e.vcall(process, 0x42c, &args![]).f64();
-            value = (base + value as f64) as f32;
+            value = (x87_step(base) + value as f64).single();
             e.set(this, Actor::fGunSkillVATS, value);
         }
         _ => {}
@@ -1665,8 +1665,8 @@ pub fn actor_is_at_point(
             }
             let margin: f64 = e.global(0x0101_db88);
             let z = e.mem.f32(actor_position + 8);
-            let low = (z as f64 - margin) as f32;
-            let high = ((z as f64 + height as f64) + margin) as f32;
+            let low = (x87_step(z as f64) - margin).single();
+            let high = ((x87_step(z as f64) + height as f64) + margin).single();
             let point_z = e.mem.f32(point.addr() + 8);
             if low < point_z && point_z < high {
                 e.mem.set_f32(delta + 8, 0.0);
@@ -3127,7 +3127,7 @@ pub fn actor_script_dismember(
         // 008b5244: the actor-value owner's +0xc takes one word (RET 4); the third
         // argument pushed first is the last word of the actor's +0x3ac (RET 0xc).
         let current = e.vcall(this.addr() + 0xa4, 0xc, &args![value as u32]).f64();
-        let doubled = (current + current) as f32;
+        let doubled = (x87_step(current) + current).single();
         e.vcall(this.addr(), 0x3ac, &args![value as u32, doubled, third]);
     }
     e.call(

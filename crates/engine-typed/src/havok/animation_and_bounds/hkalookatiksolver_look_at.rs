@@ -5,6 +5,7 @@ use crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_collect
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 #[allow(clippy::too_many_arguments)] // Preserve the upstream calling convention.
 fn solve_in_frame(
     e: &mut Engine,
@@ -179,13 +180,13 @@ fn solve_in_frame(
         let l = x87_load32(squared_distance);
         let s = x87_load32(squared_root);
         let t = x87_load32(squared_ratio);
-        let scaled_distance = rounded(l * factor);
-        let product = rounded(rounded(factor * s) * t);
+        let scaled_distance = rounded((x87_step(l) * factor).value());
+        let product = rounded(rounded((x87_step(factor) * s).value()) * t);
         let difference = rounded(product - rounded(s * scaled_distance));
-        let sum = rounded(rounded(l * l) + difference);
+        let sum = rounded(rounded((x87_step(l) * l).value()) + difference);
         let sum = rounded(rounded(scaled_distance * t) + sum);
-        let sum = rounded(sum + rounded(s * s));
-        let total = rounded(rounded(t * t) + sum);
+        let sum = rounded(sum + rounded((x87_step(s) * s).value()));
+        let total = rounded(rounded((x87_step(t) * t).value()) + sum);
         let total_bits = store_float(total);
         let total_root = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(f32::from_bits(total_bits).abs())); registers f64::from(f32::from_bits(total_bits).abs()))
             .f64();

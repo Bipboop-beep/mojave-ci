@@ -382,14 +382,14 @@ pub fn compass_angle(e: &mut Engine, x1: f32, y1: f32, z1: f32, x2: f32, y2: f32
     });
     let me = player(e);
     let heading = e.vcall(me, SLOT_HEADING, &args![0u32]).f64();
-    let mut angle = narrow(f64::from(direction) - heading);
+    let mut angle = narrow((x87_step(f64::from(direction)) - heading).value());
     if f64::from(angle) <= global_f64(e, ANGLE_LOW) {
-        angle = narrow(f64::from(angle) + global_f64(e, ANGLE_TURN));
+        angle = narrow((x87_step(f64::from(angle)) + global_f64(e, ANGLE_TURN)).value());
     } else if f64::from(angle) > global_f64(e, ANGLE_HIGH) {
-        angle = narrow(global_f64(e, ANGLE_TURN) - f64::from(angle));
+        angle = narrow((x87_step(global_f64(e, ANGLE_TURN)) - f64::from(angle)).value());
     }
-    angle = narrow(f64::from(angle) * global_f64(e, DEGREES_PER_RADIAN));
-    narrow(f64::from(angle) * global_f64(e, ANGLE_SCALE))
+    angle = narrow((x87_step(f64::from(angle)) * global_f64(e, DEGREES_PER_RADIAN)).value());
+    narrow((x87_step(f64::from(angle)) * global_f64(e, ANGLE_SCALE)).value())
 }
 
 /// `BlinkTile`'s timing or delay at `period`: from the breakpoint's setting towards the shortest's
@@ -497,7 +497,12 @@ pub fn blink_tile(e: &mut Engine, tile: Ptr, period: f32, amplitude: f32) {
         set_float(e, t, ALPHA, 0.0);
         set_int(e, t, alpha_down, 0);
         let now = e.call(TIMER_TICKS, &args![TIMER]).u32();
-        set_float(e, t, BLINK_NEXT, narrow(f64::from(now) + f64::from(delay)));
+        set_float(
+            e,
+            t,
+            BLINK_NEXT,
+            narrow((x87_step(f64::from(now)) + f64::from(delay)).value()),
+        );
     } else {
         let next = get_float(e, t, BLINK_NEXT);
         let now = e.call(TIMER_TICKS, &args![TIMER]).u32();

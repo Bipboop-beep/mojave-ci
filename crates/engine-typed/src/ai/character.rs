@@ -36,6 +36,7 @@ use crate::{
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The `Actor` destructor body.
@@ -286,7 +287,7 @@ fn add_worn_armour(e: &mut Engine, this: Ptr, total: u32, per_item: u32) {
         );
         if armour != 0 && !seen.contains(&armour) {
             let value = e.call(per_item, &args![item, value_owner(this)]).f64();
-            let sum = value + f64::from(e.mem.f32(field(this, total)));
+            let sum = (x87_step(value) + f64::from(e.mem.f32(field(this, total)))).value();
             e.mem.set_u32(field(this, total), to_float(sum).to_bits());
             seen.push(armour);
         }
@@ -880,10 +881,10 @@ pub fn clothing_value(e: &mut Engine, this: Ptr) -> f32 {
                     )
                 ));
                 let scale_at = setting_value(e, scale);
-                let product = f64::from(e.mem.f32(scale_at)) * value;
+                let product = (x87_step(f64::from(e.mem.f32(scale_at))) * value).value();
                 let base_at = setting_value(e, base);
-                let sum = f64::from(e.mem.f32(base_at)) + product;
-                total = to_float(sum + f64::from(total));
+                let sum = (x87_step(f64::from(e.mem.f32(base_at))) + product).value();
+                total = (x87_step(sum) + f64::from(total)).single();
             }
             typed_call!(
                 crate::cell_refs::FAMILY,

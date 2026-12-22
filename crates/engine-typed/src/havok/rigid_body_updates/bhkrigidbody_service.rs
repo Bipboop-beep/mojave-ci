@@ -9,6 +9,7 @@ use crate::havok::rigid_body_serialization::bhkrigidbodyt_object::subtract;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 
 fn property_record(e: &mut Engine, body: u32) -> u32 {
     let property = e.with_stack(8, |e, out| {
@@ -192,9 +193,9 @@ pub fn blends_the_velocity_towards_the_target(
     );
     if world != 0 {
         let gravity = e.mem.f32(world + 0x10 + 8);
-        linear[2] = crate::native::to_float(
-            linear[2] as f64 - (gravity as f64 * blend as f64) / rate as f64,
-        );
+        linear[2] = (x87_step(linear[2] as f64)
+            - (x87_step(gravity as f64) * blend as f64) / rate as f64)
+            .single();
     }
     let body = hk_body(e, this);
     let old_linear = load_vector(

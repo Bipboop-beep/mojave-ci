@@ -5,6 +5,7 @@ use crate::havok::capsule_triangle_agent::copy_vec;
 use crate::havok::simple_contacts::hkpsimplecollisionresponse_agent::cross;
 use crate::havok::simple_contacts::hkpsimplecollisionresponse_agent::rows_times;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 type Vec4 = [f32; 4];
 
 const DETERMINANT_FLOOR: u32 = 0x010d_a2b8;
@@ -136,7 +137,7 @@ pub fn hk_simple_constraint_util_init_info(
     let middle_diagonal = f64::from(e.mem.f32(info + 0x144));
     let upper = f64::from(x87_quiet(e.mem.f32(info + 0x154)));
     let right = f64::from(e.mem.f32(info + 0x148));
-    let minor = crate::native::to_float(last_diagonal * middle_diagonal - upper * right);
+    let minor = (x87_step(last_diagonal) * middle_diagonal - x87_step(upper) * right).single();
     let divisor = if f64::from(minor) < e.mem.f64(MINOR_LIMIT) {
         x87_quiet(e.mem.f32(MINOR_FLOOR))
     } else {

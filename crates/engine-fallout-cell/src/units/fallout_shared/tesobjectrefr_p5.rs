@@ -1105,7 +1105,8 @@ pub fn tes_object_refr_add_addon_nodes(e: &mut Engine, node: u32) -> bool {
                     e.call(0x0056_c7d0, &args![created_node, 0u32]);
                 }
                 let tick = e.call(0x0048_7f50, &args![]).u32();
-                let seed = ((tick % 1000) as f64 / e.global::<f64>(RANDOM_DIVISOR)) as f32;
+                let seed =
+                    (x87_step((tick % 1000) as f64) / e.global::<f64>(RANDOM_DIVISOR)).single();
                 e.call(0x0057_84f0, &args![created, seed]);
                 e.vcall(node, 0xdc, &args![created, 1u32]);
                 added = true;
@@ -3777,13 +3778,14 @@ fn rebuild_bound(e: &mut Engine, node: u32) {
     if rotated {
         let mut angle = angle;
         if angle < 0.0 {
-            angle = (f64::from(angle) + e.global::<f64>(TWO_PI)) as f32;
+            angle = (x87_step(f64::from(angle)) + e.global::<f64>(TWO_PI)).single();
             e.mem.set_f32(angle_at, angle);
         }
-        let to_half = (f64::from(angle) - e.global::<f64>(HALF_PI)) as f32;
+        let to_half = (x87_step(f64::from(angle)) - e.global::<f64>(HALF_PI)).single();
         let mut swap = float_abs(e, to_half) < e.global::<f64>(ROTATION_THRESHOLD);
         if !swap {
-            let to_three_half = (f64::from(angle) - e.global::<f64>(THREE_HALF_PI)) as f32;
+            let to_three_half =
+                (x87_step(f64::from(angle)) - e.global::<f64>(THREE_HALF_PI)).single();
             swap = float_abs(e, to_three_half) < e.global::<f64>(QUARTER_TURN_THRESHOLD);
         }
         if swap {
@@ -3792,7 +3794,7 @@ fn rebuild_bound(e: &mut Engine, node: u32) {
             e.mem.set_u32(extent_at + 4, a);
             rotated = false;
         }
-        let to_full = (f64::from(angle) - e.global::<f64>(TWO_PI)) as f32;
+        let to_full = (x87_step(f64::from(angle)) - e.global::<f64>(TWO_PI)).single();
         if float_abs(e, to_full) < e.global::<f64>(FULL_TURN_THRESHOLD) {
             rotated = false;
         }

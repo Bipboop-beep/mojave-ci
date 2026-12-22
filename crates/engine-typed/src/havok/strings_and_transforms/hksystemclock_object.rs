@@ -1,5 +1,6 @@
 use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 const BUSY_LOOP_ITERATIONS: u32 = 5000;
 
 const CACHED_TICKS_PER_SECOND: u32 = 0x0126_9cc8;
@@ -15,7 +16,7 @@ const QUERY_PERFORMANCE_FREQUENCY: u32 = 0x00fd_f0a4;
 fn unsigned_as_double(value: u64) -> f64 {
     let low = (value & 0x7fff_ffff_ffff_ffff) as i64 as f64;
     let top = (value & 0x8000_0000_0000_0000) as i64 as f64;
-    rounded(low + -top)
+    rounded((x87_step(low) + -top).value())
 }
 
 // Typed from 00dd8e20
@@ -47,7 +48,7 @@ pub fn hk_windows_system_clock_get_ticks_per_second(e: &mut Engine, this: Ptr) -
             e.call(QUERY_PERFORMANCE_FREQUENCY, &args![CACHED_TICKS_PER_SECOND]);
             let ticks = unsigned_as_double(second.wrapping_sub(first));
             let performance = unsigned_as_double(end.wrapping_sub(start));
-            let ratio = rounded(ticks / performance);
+            let ratio = rounded((x87_step(ticks) / performance).value());
             if smallest > ratio {
                 smallest = ratio;
             }
@@ -55,7 +56,7 @@ pub fn hk_windows_system_clock_get_ticks_per_second(e: &mut Engine, this: Ptr) -
     });
     let frequency = u64::from(e.mem.u32(CACHED_TICKS_PER_SECOND + 4)) << 32
         | u64::from(e.mem.u32(CACHED_TICKS_PER_SECOND));
-    let product = rounded(smallest * unsigned_as_double(frequency));
+    let product = rounded((x87_step(smallest) * unsigned_as_double(frequency)).value());
     let rate = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62f6, crate::crt::math::ftol2_x87(e, product); registers product);
     e.mem.set_u32(CACHED_TICKS_PER_SECOND, rate.eax);
     e.mem.set_u32(CACHED_TICKS_PER_SECOND + 4, rate.edx);

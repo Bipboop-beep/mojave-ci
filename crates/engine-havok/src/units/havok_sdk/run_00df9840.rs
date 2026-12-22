@@ -150,7 +150,7 @@ fn perpendicular_axes(edge: Vec4) -> (usize, usize) {
 pub fn fn_00df9ae0(e: &mut Engine, seed: u32) -> f32 {
     let bits = 0x3039u32.wrapping_sub(seed.wrapping_mul(0x3e39_b193)) & 0x7fff_ffff;
     let scale: f64 = e.global(RANDOM_SCALE);
-    (bits as i32 as f64 * scale) as f32
+    (x87_step(bits as i32 as f64) * scale).single()
 }
 
 // Translated from 00df9b50 (decompiled, FalloutNV.exe 1.4.0.525)

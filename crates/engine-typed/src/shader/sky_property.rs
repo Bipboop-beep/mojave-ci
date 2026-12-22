@@ -11,6 +11,7 @@ use super::bs_shader::release_reference;
 use crate::image;
 use crate::native::{float_precision, round_to_24_bits};
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
@@ -411,7 +412,7 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: u32) -> u32 {
 
 /// One colour channel times the scale, rounded as the x87 rounds it on this thread.
 fn channel(e: &Engine, at: u32, scale: f64) -> f64 {
-    let product = f64::from(f32::from_bits(e.mem.u32(at))) * scale;
+    let product = (x87_step(f64::from(f32::from_bits(e.mem.u32(at)))) * scale).value();
     if float_precision() {
         round_to_24_bits(product)
     } else {

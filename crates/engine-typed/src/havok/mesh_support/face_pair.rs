@@ -1,6 +1,7 @@
 use crate::havok::contact_storage::terrain_cast_havok::stored;
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 
 // Typed from 00e2d6c0
 pub fn closest_pair(e: &mut Engine, a: u32, b: u32, out: u32, first: u32, second: u32) {
@@ -10,13 +11,13 @@ pub fn closest_pair(e: &mut Engine, a: u32, b: u32, out: u32, first: u32, second
     for i in (0..e.mem.i32(a + 16)).rev() {
         let p = a + 0xf70 + i as u32 * 80;
         let x = f64::from(e.mem.f32(p + 64));
-        if x * x > f64::from(best) {
+        if (x87_step(x) * x).value() > f64::from(best) {
             continue;
         }
         for j in (1..e.mem.i32(b + 16)).rev() {
             let q = b + 0xf70 + j as u32 * 80;
             let y = f64::from(e.mem.f32(q + 64));
-            if y * y > f64::from(best) {
+            if (x87_step(y) * y).value() > f64::from(best) {
                 continue;
             }
             let product = |k: u32| e.mem.f32(p + k) * e.mem.f32(q + k);
@@ -25,23 +26,27 @@ pub fn closest_pair(e: &mut Engine, a: u32, b: u32, out: u32, first: u32, second
                 continue;
             }
             let cos = f64::from(dot);
-            let u = stored(x - cos * y);
-            let v = stored(y - cos * x);
+            let u = stored((x87_step(x) - x87_step(cos) * y).value());
+            let v = stored((x87_step(y) - x87_step(cos) * x).value());
             let (w, score) = match (u > eps, v > eps) {
                 (true, true) => {
                     let flip = v > u;
                     let ratio = f64::from(if flip { u / v } else { v / u });
                     let den = 1. + ratio;
                     let big = stored(1. / den);
-                    let small = stored(ratio * f64::from(big));
+                    let small = stored((x87_step(ratio) * f64::from(big)).value());
                     let w = if flip { [small, big] } else { [big, small] };
                     let norm = 1. + 2. * ratio * cos + ratio * ratio;
-                    let separation = if flip { y + ratio * x } else { x + ratio * y };
+                    let separation = if flip {
+                        (x87_step(y) + x87_step(ratio) * x).value()
+                    } else {
+                        (x87_step(x) + x87_step(ratio) * y).value()
+                    };
                     (w, stored(separation * separation / norm))
                 }
-                (true, false) => ([1., 0.], stored(x * x)),
-                (false, true) => ([0., 1.], stored(y * y)),
-                _ => ([0.5, 0.5], stored(-x * x)),
+                (true, false) => ([1., 0.], stored((x87_step(x) * x).value())),
+                (false, true) => ([0., 1.], stored((x87_step(y) * y).value())),
+                _ => ([0.5, 0.5], stored((-x87_step(x) * x).value())),
             };
             if score < best {
                 best = score;

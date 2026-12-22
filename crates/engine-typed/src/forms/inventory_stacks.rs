@@ -1,6 +1,7 @@
 use engine_core::args;
 use engine_core::prelude::*;
 use engine_core::types::NiTMap;
+use engine_core::x87::x87_step;
 
 use super::actor_base_data::{node_item, node_next};
 use crate::geometry::{low_byte, low_half, word_of};
@@ -1148,7 +1149,7 @@ pub fn item_change_set_item_health(
 pub fn round_to_multiple(e: &mut Engine, value: f32, step: f32) -> f32 {
     let quotient = to_float(value as f64 / step as f64);
     let whole = float_to_int(e, quotient as f64);
-    let fraction = quotient as f64 - whole as f64;
+    let fraction = (x87_step(quotient as f64) - whole as f64).value();
     let half: f64 = e.global(HALF_DOUBLE);
 
     let carry = if fraction < half { 0 } else { 1 };

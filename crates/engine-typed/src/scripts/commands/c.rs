@@ -9,6 +9,7 @@ use super::{
 use crate::scripts::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// Size of the stack buffer the editor ID commands parse their text into.
@@ -761,7 +762,7 @@ pub fn fn_005cc4f0(e: &mut Engine, a: ScriptArgs) -> bool {
             ));
             let one: f64 = e.global(ONE);
             #[allow(clippy::cast_possible_truncation)] // The hour stored as a float.
-            let value = (hour - one) as f32;
+            let value = (x87_step(hour) - one).single();
             let process = saved_acquire_object(e, actor);
             typed_call!(
                 crate::dispatch::FAMILY,

@@ -28,6 +28,7 @@
 use crate::prelude::*;
 use crate::types::{NiAVObject, NiTArray};
 use crate::units::nimain::nicamera::NiCamera;
+use engine_core::x87::x87_step;
 
 /// Address of the `BSSceneGraph` vtable.
 pub(crate) const BS_SCENE_GRAPH_VTABLE: u32 = 0x010c_2714;
@@ -452,7 +453,7 @@ pub fn bs_scene_graph_set_camera_fov(
     .cast::<NiCamera>();
     let lod_adjust = |e: &mut Engine| {
         let default_fov = load_float(e, DEFAULT_FOV);
-        let value = (fov as f64 / default_fov) as f32;
+        let value = (x87_step(fov as f64) / default_fov).single();
         e.set(target, NiCamera::m_fLODAdjust, value);
     };
     if camera.is_null() {
@@ -477,20 +478,23 @@ pub fn bs_scene_graph_set_camera_fov(
         e.mem.set_f32(frustum + FRUSTUM_FAR, far);
         let near = x87_quiet(e.mem.f32(NEAR_DISTANCE));
         e.mem.set_f32(frustum + FRUSTUM_NEAR, near);
-        let ratio_far_near =
-            (load_float(e, frustum + FRUSTUM_FAR) / load_float(e, frustum + FRUSTUM_NEAR)) as f32;
+        let ratio_far_near = (x87_step(load_float(e, frustum + FRUSTUM_FAR))
+            / load_float(e, frustum + FRUSTUM_NEAR))
+        .single();
         e.set(target, NiCamera::m_fMaxFarNearRatio, ratio_far_near);
 
-        let port_height =
-            load_float(e, target.addr() + 0x108) - load_float(e, target.addr() + 0x10c);
-        let port_width =
-            load_float(e, target.addr() + 0x104) - load_float(e, target.addr() + 0x100);
+        let port_height = (x87_step(load_float(e, target.addr() + 0x108))
+            - load_float(e, target.addr() + 0x10c))
+        .value();
+        let port_width = (x87_step(load_float(e, target.addr() + 0x104))
+            - load_float(e, target.addr() + 0x100))
+        .value();
         let renderer = e.mem.u32(RENDERER_GLOBAL);
         let (mut vertical, mut horizontal) = if renderer != 0 {
             let rows = e.call(RENDERER_HEIGHT, &args![renderer]).u32();
-            let vertical = (rows as f64 * port_height) as f32;
+            let vertical = (x87_step(rows as f64) * port_height).single();
             let columns = e.call(RENDERER_WIDTH, &args![renderer]).u32();
-            (vertical, (columns as f64 * port_width) as f32)
+            (vertical, (x87_step(columns as f64) * port_width).single())
         } else {
             (port_height as f32, port_width as f32)
         };
@@ -513,7 +517,7 @@ pub fn bs_scene_graph_set_camera_fov(
             1.0f32
         } else {
             let aspect: f64 = e.global(ASPECT_0_75);
-            (aspect / (vertical as f64 / horizontal as f64)) as f32
+            (x87_step(aspect) / (x87_step(vertical as f64) / horizontal as f64)).single()
         };
         let (ratio, scale) = (ratio as f64, scale as f64);
 
@@ -612,10 +616,10 @@ pub fn bs_scene_graph_set_view_distance_based_on_frame_rate(
     }
     let time = x87_quiet(frame_time) as f64;
     let low = e.mem.i32(AUTO_VIEW_LOW_FRAME_RATE) as f64;
-    if !greater(time, 1.0 / low) {
+    if !greater(time, (x87_step(1.0) / low).value()) {
         let hi = e.mem.i32(AUTO_VIEW_HI_FRAME_RATE) as f64;
         // `TEST AH,5`, `JP`: continue only when `time < 1 / hi` (ordered).
-        if !less(time, 1.0 / hi) {
+        if !less(time, (x87_step(1.0) / hi).value()) {
             return;
         }
     }
@@ -626,14 +630,14 @@ pub fn bs_scene_graph_set_view_distance_based_on_frame_rate(
     let zero: f64 = e.global(ZERO);
     let low = e.mem.i32(AUTO_VIEW_LOW_FRAME_RATE) as f64;
     let hi = e.mem.i32(AUTO_VIEW_HI_FRAME_RATE) as f64;
-    let s = ((((1.0 / time) - low) * one) / hi) as f32;
+    let s = ((((x87_step(1.0) / time) - low) * one) / hi).single();
     if greater(s as f64, one) {
         goal = far;
     } else if greater(s as f64, zero) {
-        goal = ((far as f64 - min as f64) * s as f64 + goal as f64) as f32;
+        goal = ((x87_step(far as f64) - min as f64) * s as f64 + goal as f64).single();
     }
     let current = load_float(e, AUTO_VIEW_CURRENT_FAR);
-    let difference = (goal as f64 - current) as f32;
+    let difference = (x87_step(goal as f64) - current).single();
     let distance = e.call(FABS, &args![difference as f64]).f64() as f32;
     let step: f64 = e.global(AUTO_VIEW_STEP);
     if !greater(distance as f64, step) {
@@ -646,7 +650,7 @@ pub fn bs_scene_graph_set_view_distance_based_on_frame_rate(
             e.mem.set_u32(frustum.addr() + 4 * word, value);
         }
         let current = load_float(e, AUTO_VIEW_CURRENT_FAR);
-        let moved = (difference as f64 * time + current) as f32;
+        let moved = (x87_step(difference as f64) * time + current).single();
         e.mem.set_f32(AUTO_VIEW_CURRENT_FAR, moved);
         e.mem
             .set_f32(frustum.addr() + FRUSTUM_FAR, x87_quiet(moved));

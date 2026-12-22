@@ -41,6 +41,7 @@ use crate::native::to_float;
 use crate::{animation, cell_refs, dispatch, extra_data, game_update, multibound};
 use crate::{pathing, scene, scene_node, slot_target};
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
 };
@@ -1575,7 +1576,7 @@ fn lit_scene(
         ),
         double_at(e, ONE),
     ));
-    let half = to_float(f64::from(height) / double_at(e, TWO));
+    let half = (x87_step(f64::from(height)) / double_at(e, TWO)).single();
     let z = to_float(f64::from(f32::from_bits(z)) + f64::from(half));
     let z = z.to_bits();
     let mut total;
@@ -1657,7 +1658,7 @@ fn lit_scene(
         total = to_float(f64::from(amount) + f64::from(total));
     }
     let total = f32::from_bits(x87_quiet_bits(total.to_bits()));
-    to_float(f64::from(total) * double_at(e, HUNDRED))
+    (x87_step(f64::from(total)) * double_at(e, HUNDRED)).single()
 }
 
 /// `00404010` of a point's floats twice (`f(x, f(y, z))`), each loaded with `FLD` and the inner

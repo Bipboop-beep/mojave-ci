@@ -427,7 +427,7 @@ fn add_crossing_point(
         0x0084_d030,
         crate::scripts::run::float_at_c(e, crate::word_as(plane))
     );
-    let numerator = -constant + along_inside;
+    let numerator = (-x87_step(constant) + along_inside).value();
     let along_difference = typed_call!(
         leaf::FAMILY,
         0x004b_6190,
@@ -435,7 +435,7 @@ fn add_crossing_point(
     )
     .into_ret()
     .f64();
-    let mut t = crate::native::to_float(numerator / along_difference);
+    let mut t = (x87_step(numerator) / along_difference).single();
     if tolerant {
         let tolerance: f64 = e.global(CLIP_PARAMETER_TOLERANCE);
         let one: f64 = e.global(ONE);
@@ -3350,7 +3350,7 @@ pub fn copy_decal_parameters(
     ni_pointer_assign(e, t + Decal::spQueryTexture.off, Ptr::NULL);
     let angle = e.mem.f32(info_address + info::ANGLE_DEGREES);
     let degrees_to_radians: f64 = e.global(DEGREES_TO_RADIANS);
-    let radians = crate::native::to_float(angle as f64 * degrees_to_radians);
+    let radians = (x87_step(angle as f64) * degrees_to_radians).single();
     let limit = crate::native::to_float(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(radians)); registers radians).f64());
     e.set_global(CLIP_ANGLE_LIMIT, limit);
     let floor: f64 = e.global(CLIP_ANGLE_FLOOR);
@@ -4540,7 +4540,7 @@ pub fn bstempeffectsimpledecal_clip_mesh(e: &mut Engine, this: Ptr<Decal>, geome
             .f64();
             let length = engine_core::typed_call!(crate::pathing::FAMILY, 0x0045_7990, crate::pathing::point::length(e, crate::word_as(cross)); registers cross).f64();
             let limit = e.global::<f32>(CLIP_ANGLE_LIMIT);
-            if length * (limit as f64) < facing {
+            if (x87_step(length) * limit as f64).value() < facing {
                 e.mem.set_u32(polygon_indices, a);
                 e.mem.set_u32(polygon_indices + 4, b);
                 e.mem.set_u32(polygon_indices + 8, c);

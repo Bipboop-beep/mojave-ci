@@ -2592,7 +2592,7 @@ pub fn fn_009bf370(e: &mut Engine, this: Ptr<Projectile>, delta: f32, x: u32, y:
         let value = e.vcall(shooter + 0xA4, 8, &args![0x33u32]).i32();
         if value > 0 {
             let scale = e.call(0x0071_6440, &args![]).f64();
-            delta = ((1.0 / scale) * delta as f64) as f32;
+            delta = ((x87_step(1.0) / scale) * delta as f64).single();
         }
     }
     e.with_stack(3 * NI_POINT3_SIZE + NI_POINT3_SIZE, |e, locals| {
@@ -4030,7 +4030,7 @@ fn apply_update_force(e: &mut Engine, this: Ptr<Projectile>, time: f32) {
 pub fn fn_009bf300(e: &mut Engine, this: Ptr<Projectile>, delta: f32) {
     let delta = x87_quiet(delta);
     let speed = e.call(0x0096_69c0, &args![this]).f64();
-    let distance = (speed * delta as f64) as f32;
+    let distance = (x87_step(speed) * delta as f64).single();
     let [x, y, z] = e.with_stack(NI_POINT3_SIZE, |e, point| {
         typed_call!(
             leaf::FAMILY,

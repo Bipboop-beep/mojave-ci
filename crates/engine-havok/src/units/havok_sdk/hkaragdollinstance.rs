@@ -20,6 +20,7 @@ use crate::units::havok_sdk::hkakeyframehierarchyutility::{
 use crate::units::havok_sdk::hkpsphereshape::{
     dot3, load_bits, load_vec, refined_reciprocal, shufps, store_vec, unpckhps, Vec4,
 };
+use engine_core::x87::x87_step;
 
 /// The memory router (`0x00c8_5750`): its field `+0` is the bump cursor of the stack-like arena and
 /// its field `+0x10` the allocator, whose virtual functions at `+4` (allocate a block), `+0xc`
@@ -451,7 +452,7 @@ pub fn fn_00ce1ca0(
             let velocity = if x87_quiet(e.mem.f32(SMALLEST_ROTATION)) < length {
                 e.call(QUATERNION_AXIS, &args![rotation_between, angular_velocity]);
                 let angle = e.call(QUATERNION_ANGLE, &args![rotation_between]).f64();
-                let rate = (angle * f64::from(inverse)) as f32;
+                let rate = (x87_step(angle) * f64::from(inverse)).single();
                 mul4(splat(rate), load_vec(e, angular_velocity))
             } else {
                 [0.0; 4]

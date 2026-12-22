@@ -299,7 +299,7 @@ fn timer_now(e: &Engine) -> u32 {
 #[allow(clippy::cast_possible_truncation)]
 fn seconds_since(e: &Engine, stamp: u32) -> f32 {
     let factor = e.mem.f64(MILLISECONDS_TO_SECONDS);
-    (f64::from(timer_now(e).wrapping_sub(stamp)) * factor) as f32
+    (x87_step(f64::from(timer_now(e).wrapping_sub(stamp))) * factor).single()
 }
 
 /// The player.
@@ -918,10 +918,10 @@ fn pathing_shortcut(e: &mut Engine, this: Ptr, request: u32, frame: u32) -> Opti
     let fifty = e.mem.f64(FIFTY);
 
     let origin_position = position_of(e, origin, frame + 0xd8);
-    let water = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(actor)); registers actor).f64() + fifty;
+    let water = (x87_step(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(actor)); registers actor).f64()) + fifty).value();
     let origin_below = f64::from(e.mem.f32(origin_position + 8)) < water;
     let destination_position = position_of(e, destination, frame + 0xcc);
-    let water = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(actor)); registers actor).f64() + fifty;
+    let water = (x87_step(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(actor)); registers actor).f64()) + fifty).value();
     let destination_below = f64::from(e.mem.f32(destination_position + 8)) < water;
     if !same_area || origin_below || destination_below {
         return None;
@@ -932,7 +932,7 @@ fn pathing_shortcut(e: &mut Engine, this: Ptr, request: u32, frame: u32) -> Opti
     subtract(e, start, frame + 0xe8, goal);
     let horizontal = f64::from(length_xy_squared(e, frame + 0xe8));
     let radius = target_radius(e, request);
-    if !(radius * radius >= horizontal) {
+    if !((x87_step(radius) * radius).value() >= horizontal) {
         return None;
     }
     let height = fpu_copy(e.mem.f32(frame + 0xe8 + 8));
@@ -1505,7 +1505,7 @@ fn path_end_is_too_far(e: &mut Engine, m: u32) -> bool {
         f64::from(length_xy_squared(e, scratch + 12))
     });
     let radius = target_radius(e, request(e, m));
-    let reach = radius * radius;
+    let reach = (x87_step(radius) * radius).value();
     reach < horizontal || reach.is_nan() || horizontal.is_nan()
 }
 
@@ -2080,7 +2080,7 @@ fn first_segment_fraction(e: &mut Engine, m: u32) -> f32 {
         )
     });
     let travelled = e.vcall(handler(e, m), 0x18, &[]).f64();
-    (travelled / f64::from(length)) as f32
+    (x87_step(travelled) / f64::from(length)).single()
 }
 
 // Typed from 009ddb30
@@ -2711,7 +2711,7 @@ fn unstick_in_frame(e: &mut Engine, this: Ptr, frame: u32) {
             pathing::point::length_2d(e, Ptr::new(difference))
         ));
         let radius = target_radius(e, request(e, m));
-        if radius + radius < distance {
+        if (x87_step(radius) + radius).value() < distance {
             stuck = true;
         }
     }

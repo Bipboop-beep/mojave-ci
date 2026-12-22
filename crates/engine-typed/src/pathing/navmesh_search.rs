@@ -21,6 +21,7 @@ use crate::image;
 use crate::native::{float_precision, Real};
 use engine_core::ptr::{Inline, Ptr};
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 image! {
@@ -1284,7 +1285,7 @@ fn connect_edge<R: Real>(
         ));
         let first = f64::from(typed_call!(FAMILY, 0x006a_78f0, center_radius(e, request)));
         let second = f64::from(typed_call!(FAMILY, 0x006a_78f0, center_radius(e, request)));
-        if second * first < measure {
+        if (x87_step(second) * first).value() < measure {
             return;
         }
     }

@@ -2009,7 +2009,7 @@ pub fn get_unclamped_z_angle_from_vector(e: &mut Engine, vector: Ptr) -> f32 {
     let mut angle = e.inline_helper().call(0x004b_1460, &args![ratio]).f32();
     if y < 0.0f32 {
         let half_turn = e.mem.f64(HALF_TURN);
-        angle = crate::native::to_float(f64::from(angle) + half_turn);
+        angle = (x87_step(f64::from(angle)) + half_turn).single();
     }
     angle
 }
@@ -2031,11 +2031,11 @@ pub fn globalfunc_get_half_turn(e: &mut Engine, from: f32, to: f32, direction: P
         if difference.partial_cmp(&0.0f32) != Some(std::cmp::Ordering::Less) {
             if f64::from(difference) > half_turn {
                 e.mem.set_f32(direction.addr(), negative_one);
-                difference = crate::native::to_float(full_turn - f64::from(difference));
+                difference = (x87_step(full_turn) - f64::from(difference)).single();
             }
         } else {
             if f64::from(difference) <= negative_half_turn {
-                difference = crate::native::to_float(f64::from(difference) + full_turn);
+                difference = (x87_step(f64::from(difference)) + full_turn).single();
             } else {
                 e.mem.set_f32(direction.addr(), negative_one);
             }

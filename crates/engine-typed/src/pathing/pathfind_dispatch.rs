@@ -15,6 +15,7 @@ use super::{pathbuilder, FAMILY};
 use crate::native::{float_precision, to_float};
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_mul;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// `ECX` = setting object: the address of its `float` value.
@@ -117,7 +118,7 @@ pub fn pathing_init(e: &mut Engine) -> bool {
         let radians = if float_precision() {
             to_float(x87_mul(f64::from(degrees), degrees_to_radians))
         } else {
-            to_float(f64::from(degrees) * degrees_to_radians)
+            (x87_step(f64::from(degrees)) * degrees_to_radians).single()
         };
         let result = typed_call!(
             crate::dispatch::FAMILY,

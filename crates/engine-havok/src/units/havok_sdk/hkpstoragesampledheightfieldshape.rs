@@ -16,6 +16,7 @@ use crate::units::havok_sdk::hkpboxmotion::{add, mul, sub};
 use crate::units::havok_sdk::hkpsphereshape::{
     copy_vec, inverse_length, load_vec, store_vec, sum3, ZERO_F32,
 };
+use engine_core::x87::x87_step;
 
 /// The class's vtable.
 const HEIGHT_FIELD_VTABLE: u32 = 0x010c_fb34;
@@ -194,8 +195,9 @@ fn sample_cell(
                 (wide(h01) - wide(h00)) as f32,
             )
         };
-        let height =
-            ((wide(h00) + wide(slope_row) * wide(fz)) + wide(slope_column) * wide(fx)) as f32;
+        let height = ((x87_step(wide(h00)) + x87_step(wide(slope_row)) * wide(fz))
+            + x87_step(wide(slope_column)) * wide(fx))
+        .single();
         CellSample {
             slope_column,
             slope_row,
@@ -207,19 +209,20 @@ fn sample_cell(
         let h10 = height_at(e, field, column.wrapping_add(1), row);
         let h01 = height_at(e, field, column, row.wrapping_add(1));
         let limit = e.mem.f64(ONE_F64);
-        let (slope_column, slope_row, height) = if wide(fz) + wide(fx) > limit {
+        let (slope_column, slope_row, height) = if (x87_step(wide(fz)) + wide(fx)).value() > limit {
             let h11 = height_at(e, field, column.wrapping_add(1), row.wrapping_add(1));
             let slope_column = (wide(h11) - wide(h01)) as f32;
             let slope_row = (wide(h11) - wide(h10)) as f32;
-            let near = wide(h10) + wide(slope_row) * wide(fz);
-            let height = ((wide(fx) - limit) * wide(slope_column) + near) as f32;
+            let near = (x87_step(wide(h10)) + x87_step(wide(slope_row)) * wide(fz)).value();
+            let height = ((x87_step(wide(fx)) - limit) * wide(slope_column) + near).single();
             (slope_column, slope_row, height)
         } else {
             let h00 = height_at(e, field, column, row);
             let slope_column = (wide(h10) - wide(h00)) as f32;
             let slope_row = (wide(h01) - wide(h00)) as f32;
-            let height =
-                ((wide(h00) + wide(slope_row) * wide(fz)) + wide(slope_column) * wide(fx)) as f32;
+            let height = ((x87_step(wide(h00)) + x87_step(wide(slope_row)) * wide(fz))
+                + x87_step(wide(slope_column)) * wide(fx))
+            .single();
             (slope_column, slope_row, height)
         };
         CellSample {
@@ -300,8 +303,8 @@ pub fn hkp_storage_sampled_height_field_shape_collide_spheres(
             store_vec(e, out, normal);
             let radius = e.mem.f32(cursor + 0xc);
             let distance = if e.mem.u8(field + 0x1c) == 0 {
-                let above = wide(scaled[1]) - wide(cell.height);
-                (above * wide(e.mem.f32(field + 0x24)) - wide(radius)) as f32
+                let above = (x87_step(wide(scaled[1])) - wide(cell.height)).value();
+                (x87_step(above) * wide(e.mem.f32(field + 0x24)) - wide(radius)).single()
             } else {
                 let origin = [
                     cell.corner_column as f32,

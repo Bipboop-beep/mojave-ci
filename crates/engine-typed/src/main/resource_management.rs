@@ -1264,8 +1264,8 @@ pub fn fallout_audio_apply_settings_from_master_file(
     }
     let five: f64 = e.global(FIVE);
     let hundred: f64 = e.global(ONE_HUNDRED);
-    let near = to_float(minimum as f64 * five);
-    let far = to_float(maximum as f64 * hundred);
+    let near = (x87_step(minimum as f64) * five).single();
+    let far = (x87_step(maximum as f64) * hundred).single();
 
     engine_core::typed_call!(
         crate::bs_audio::FAMILY,
@@ -1822,7 +1822,7 @@ pub fn in_hearing_range(e: &mut Engine, object: u32, x: f32, y: f32, z: f32, sca
         crate::game_update::cells::sound_range(e, crate::word_as(object))
     );
     let hundred: f64 = e.global(ONE_HUNDRED);
-    let reach = to_float((byte as f64 * hundred) * scale as f64);
+    let reach = ((x87_step(byte as f64) * hundred) * scale as f64).single();
     let differences = [x - listener_x, y - listener_y, z - listener_z];
     for difference in differences {
         let distance = engine_core::typed_call!(

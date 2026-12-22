@@ -10,6 +10,7 @@ use super::layout::NavMeshTriangle;
 use super::{double_global, float, float_global, real, FAMILY};
 use crate::archives;
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The vtable of `BSSimpleArray<AStarNode<NavMeshPOVSearchNode, NavMeshPOVSearchLink>,1024>`
@@ -2501,9 +2502,9 @@ fn connect_tangent(e: &mut Engine, this: Ptr, c: &Connection, k: u32) -> bool {
             let total = f32::from_bits(to_float(arc).to_bits()) * sum + real::<f32>(eac);
             float(total)
         } else {
-            let sum = real::<f64>(factor) + real::<f64>(e0);
-            let sum = sum + real::<f64>(ea4);
-            let total = arc * sum + real::<f64>(eac);
+            let sum = (x87_step(real::<f64>(factor)) + real::<f64>(e0)).value();
+            let sum = (x87_step(sum) + real::<f64>(ea4)).value();
+            let total = (x87_step(arc) * sum + real::<f64>(eac)).value();
             float(total)
         };
         e.mem.set_u32(ebp - 0xac, total.to_bits());
@@ -2592,7 +2593,7 @@ fn connect_pov(e: &mut Engine, this: Ptr, c: &Connection) -> bool {
     let squared = if float_precision() {
         float(real::<f32>(height) * real::<f32>(height))
     } else {
-        float(real::<f64>(height) * real::<f64>(height))
+        float((x87_step(real::<f64>(height)) * real::<f64>(height)).value())
     };
     e.mem.set_u32(ebp - 0x90, squared.to_bits());
     let h = f32::from_bits(e.mem.u32(ebp - 0x48));

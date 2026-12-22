@@ -58,6 +58,7 @@ use crate::prelude::*;
 use crate::types::{BSSimpleArray, BSSimpleList, BSStringT, NiTPointerList, NiTPointerMap};
 use crate::units::platform::MEMORY_MANAGER;
 use crate::Inline;
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------------
 // Layouts
@@ -5654,8 +5655,10 @@ fn run_action(e: &mut Engine, this: Ptr<TileValue>, action: u32, stack: Ptr, cha
         VA_ROUND => {
             let quotient = (current64 / operand64) as f32;
             let truncated = float_to_int(e, quotient);
-            let round_up =
-                not_less(quotient as f64 - truncated as f64, e.global::<f64>(HALF)) as i32;
+            let round_up = not_less(
+                (x87_step(quotient as f64) - truncated as f64).value(),
+                e.global::<f64>(HALF),
+            ) as i32;
             let multiple = float_to_int(e, quotient).wrapping_add(round_up);
             Some((operand64 * multiple as f64) as f32)
         }

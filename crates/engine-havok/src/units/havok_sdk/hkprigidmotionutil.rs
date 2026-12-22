@@ -12,6 +12,7 @@ use crate::units::havok_sdk::hkpsphereshape::{
     load_bits, load_vec, movhlps, movlhps, rcp_estimate, shufps, store_bits, store_vec, sum3,
     unpckhps, unpcklps, zip_with, Vec4,
 };
+use engine_core::x87::x87_step;
 
 /// The CRT square root (`00ec6040`, argument and result in `ST0`).
 const X87_SQRT: u32 = 0x00ec_6040;
@@ -116,7 +117,7 @@ fn step_motion(e: &mut Engine, info: u32, state: u32, frame: u32) {
     store_vec(e, frame + 0x50, velocity);
     let speed_squared = sum3(mul(velocity, velocity));
     let top_speed = e.mem.f32(QUALITY_TABLE + quality * 4);
-    let limit_squared = f64::from(top_speed) * f64::from(top_speed);
+    let limit_squared = (x87_step(f64::from(top_speed)) * f64::from(top_speed)).value();
     if f64::from(speed_squared) > limit_squared {
         let speed = x87_root(e, speed_squared);
         let inverse = (1.0 / f64::from(speed)) as f32;
@@ -141,12 +142,12 @@ fn step_motion(e: &mut Engine, info: u32, state: u32, frame: u32) {
     let raw_step = e.mem.f32(info + 8);
     let half = e.mem.f64(HALF);
     let angular_velocity = load_vec(e, state + 0xe0);
-    let half_step = (f64::from(raw_step) * half) as f32;
+    let half_step = (x87_step(f64::from(raw_step)) * half).single();
     store_vec(e, frame + 0x50, angular_velocity);
     let half_angle = mul(splat(half_step), angular_velocity);
     store_vec(e, frame + 0x40, half_angle);
     let angle_squared = sum3(mul(half_angle, half_angle));
-    let angle_estimate = (f64::from(angle_squared) * e.mem.f64(ANGLE_FACTOR)) as f32;
+    let angle_estimate = (x87_step(f64::from(angle_squared)) * e.mem.f64(ANGLE_FACTOR)).single();
     // The largest angle step the quality allows, capped at the float constant when above
     // `0.9`.
     let allowed = e.mem.f32(QUALITY_TABLE + angular_quality * 4);
@@ -164,10 +165,11 @@ fn step_motion(e: &mut Engine, info: u32, state: u32, frame: u32) {
         // Small step: the series of the cosine of the estimate.
         let estimate = f64::from(angle_estimate);
         let squared = (estimate * estimate) as f32;
-        let first = 1.0 - first_coefficient * estimate;
-        let second = first - second_coefficient * f64::from(squared);
-        let third = f64::from(squared) * (estimate * third_coefficient);
-        cosine = (second - third) as f32;
+        let first = (x87_step(1.0) - x87_step(first_coefficient) * estimate).value();
+        let second = (x87_step(first) - x87_step(second_coefficient) * f64::from(squared)).value();
+        let third =
+            (x87_step(f64::from(squared)) * (x87_step(estimate) * third_coefficient)).value();
+        cosine = (x87_step(second) - third).single();
         kept_angle = angle_estimate;
     } else {
         // Large step: the angular velocity and the half angle are scaled down so that the
@@ -181,10 +183,10 @@ fn step_motion(e: &mut Engine, info: u32, state: u32, frame: u32) {
         let scaled_angle = mul(splat(factor), load_vec(e, frame + 0x40));
         store_vec(e, frame + 0x40, scaled_angle);
         let squared = f64::from(allowed_squared);
-        let first = 1.0 - first_coefficient * squared;
-        let second = first - second_coefficient * f64::from(fourth);
-        let third = f64::from(fourth) * (squared * third_coefficient);
-        cosine = (second - third) as f32;
+        let first = (x87_step(1.0) - x87_step(first_coefficient) * squared).value();
+        let second = (x87_step(first) - x87_step(second_coefficient) * f64::from(fourth)).value();
+        let third = (x87_step(f64::from(fourth)) * (x87_step(squared) * third_coefficient)).value();
+        cosine = (x87_step(second) - third).single();
         kept_angle = allowed_squared;
     }
     e.mem.set_f32(frame + 0x4c, cosine);
@@ -198,7 +200,7 @@ fn step_motion(e: &mut Engine, info: u32, state: u32, frame: u32) {
     store_vec(e, state + 0xa0, add(delta, delta));
     let angle = x87_root(e, kept_angle);
     let rotated = load_bits(e, frame + 0x30);
-    let angle_pi = (f64::from(angle) * e.mem.f64(PI)) as f32;
+    let angle_pi = (x87_step(f64::from(angle)) * e.mem.f64(PI)).single();
     e.mem.set_f32(state + 0xac, angle_pi);
     store_bits(e, state + 0x80, rotated);
     e.call(SET_ROTATION, &args![state + 0x10, state + 0x80]);

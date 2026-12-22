@@ -436,14 +436,14 @@ pub fn fn_00564010(e: &mut Engine, manager: Ptr, buffer: Ptr, blend: f32) {
 /// duration plus `blend`; every record is added with `00a59c90`.
 fn add_velocity_run(e: &mut Engine, node: u32, sequence: u32, blend: f32) {
     let duration = e.call(SEQUENCE_DURATION, &args![sequence]).f64();
-    let total = (duration + f64::from(blend)) as f32;
+    let total = (x87_step(duration) + f64::from(blend)).single();
     let mut start = (f64::from(blend) - f64::from(total)) as f32;
     let zero: f64 = e.global(ZERO_DOUBLE);
     if f64::from(start) < zero {
         start = 0.0;
     }
     let divisor: f64 = e.global(STEP_DIVISOR);
-    let mut step = (f64::from(total) / divisor) as f32;
+    let mut step = (x87_step(f64::from(total)) / divisor).single();
     let smallest: f64 = e.global(MIN_STEP_DOUBLE);
     if f64::from(step) < smallest {
         step = e.global(MIN_STEP_FLOAT);
@@ -2827,7 +2827,7 @@ pub fn tes_object_refr_get_marker_at_index(
 pub fn fn_00568650(e: &mut Engine, this: Ptr) -> f32 {
     let raw = e.mem.u16(this.addr() + 0xc);
     let divisor: f64 = e.global(HEADING_DIVISOR);
-    (f64::from(raw) / divisor) as f32
+    (x87_step(f64::from(raw)) / divisor).single()
 }
 
 // Translated from 00568680 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -7,6 +7,7 @@ use super::bhklimitedhingeconstraint::{
 };
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `bhkSpringAction` (0x10 bytes, vtable `010c955c`, RTTI-confirmed): a `bhkBinaryAction`
 /// (vtable `010c5ef4`, RTTI-confirmed) over a `bhkAction` (vtable `0102016c`); the Havok
@@ -156,7 +157,7 @@ pub fn bhk_spring_action_create_clone(e: &mut Engine, this: Ptr, process_info: u
 /// stored back as a `float`).
 fn scale_float(e: &mut Engine, address: u32, scale: f64) {
     let value = f64::from(x87_quiet(e.mem.f32(address)));
-    e.mem.set_f32(address, (value * scale) as f32);
+    e.mem.set_f32(address, (x87_step(value) * scale).single());
 }
 
 // Translated from 00cc2d20 (decompiled, FalloutNV.exe 1.4.0.525)

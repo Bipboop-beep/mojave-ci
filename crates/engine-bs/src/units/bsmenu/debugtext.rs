@@ -41,6 +41,7 @@
 use crate::prelude::*;
 use crate::types::{BSSimpleArray, BSStringT, NiColorA, NiTPointerList};
 use crate::units::platform::MEMORY_MANAGER;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `DebugText::DebugTextData` (Xbox PDB), 0x2C bytes: the text drawn at
@@ -346,7 +347,7 @@ fn default_color(e: &mut Engine) -> [f32; 4] {
         (packed >> 8) & 0xff,
         packed & 0xff,
     ]
-    .map(|byte| (byte as f64 / divisor) as f32)
+    .map(|byte| (x87_step(byte as f64) / divisor).single())
 }
 
 /// Writes the color to `Color` of the entry: copied as four words from
@@ -747,7 +748,9 @@ pub fn debug_text_reset(e: &mut Engine, this: Ptr<DebugText>) {
         0.0
     };
     let bias: f64 = e.global(LINE_HEIGHT_BIAS);
-    let font_height = e.call(FTOL, &args![line_height as f64 + bias]).i32();
+    let font_height = e
+        .call(FTOL, &args![(x87_step(line_height as f64) + bias).value()])
+        .i32();
     e.set(this, DebugText::iFontHeight, font_height);
     for column in 0..3 {
         let rows: i32 = if e.call(GET_FULL_HELP, &[]).bool() {
@@ -1207,7 +1210,9 @@ fn handle_print_item(
             let mut width = 0x4b0i32;
             if e.mem.u8(WIDE_FLAG) != 0 {
                 let scale: f64 = e.global(WRAP_WIDTH_SCALE);
-                width = e.call(FTOL, &args![width as f64 * scale]).i32();
+                width = e
+                    .call(FTOL, &args![(x87_step(width as f64) * scale).value()])
+                    .i32();
             }
             e.mem.set_i32(sizes.addr(), width);
             e.mem.set_i32(sizes.addr() + 4, 0);

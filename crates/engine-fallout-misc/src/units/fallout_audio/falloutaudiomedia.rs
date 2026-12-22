@@ -610,18 +610,19 @@ pub fn fn_0082fec0(e: &mut Engine, kind: i32, attenuation: f32) -> f32 {
     let level = e.call(0x0082ffd0, &args![base]).f32() as f64;
     let two_thousand: f64 = e.global(0x0107_3490);
     let hundred: f64 = e.global(0x0101_7a40);
-    let mut decibels = (level * two_thousand + attenuation as f64 * hundred) as f32;
+    let mut decibels =
+        (x87_step(level) * two_thousand + x87_step(attenuation as f64) * hundred).single();
     if (decibels as f64) < e.global::<f64>(0x0102_d268) {
         decibels = global_float(e, 0x0107_cc20);
     } else if decibels as f64 > e.global::<f64>(0x0101_2060) {
         decibels = 0.0;
     }
-    let exponent = (decibels as f64 / two_thousand) as f32;
+    let exponent = (x87_step(decibels as f64) / two_thousand).single();
     let ten = global_float(e, 0x0101_7b78);
     let factor = e.call(0x004d_d130, &args![ten, quiet(exponent)]).f64() as f32;
     let audio = e.call(AUDIO_INSTANCE, &[]).u32();
     let master = e.call(0x00ad_79f0, &args![audio]).f64();
-    let mut volume = (master * factor as f64) as f32;
+    let mut volume = (x87_step(master) * factor as f64).single();
     if (volume as f64) < e.global::<f64>(0x0103_2980) {
         volume = global_float(e, 0x0101_41cc);
     } else if volume as f64 > hundred {

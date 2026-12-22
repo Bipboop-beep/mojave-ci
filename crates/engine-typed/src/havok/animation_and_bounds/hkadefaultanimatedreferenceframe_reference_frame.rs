@@ -8,6 +8,7 @@ use crate::havok::mesh_pools::sub_ps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 use std::cmp::Ordering;
 
 const ONES_INTERPOLATION: u32 = 0x010e_c7f0;
@@ -266,13 +267,13 @@ pub fn hka_default_animated_reference_frame_get_reference_frame(
     } else if ordered(0.0, f64::from(time), Ordering::Greater) {
         load_vec(e, keys)
     } else {
-        let scaled = f64::from(time) / f64::from(step);
+        let scaled = (x87_step(f64::from(time)) / f64::from(step)).value();
         let mut index = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,scaled); registers scaled).u32();
         if index == last {
             index = index.wrapping_sub(1);
         }
         let fraction =
-            crate::native::to_float(scaled - f64::from(i32::from_ne_bytes(index.to_ne_bytes())));
+            (x87_step(scaled) - f64::from(i32::from_ne_bytes(index.to_ne_bytes()))).single();
         let base = keys.wrapping_add(index << 4);
         let first = load_vec(e, base);
         let second = load_vec(e, base.wrapping_add(0x10));
@@ -347,13 +348,13 @@ pub fn hka_default_animated_reference_frame_project(
     let upper = e.mem.f64(ANGLE_UPPER_LIMIT);
     let period = e.mem.f64(ANGLE_PERIOD);
     let lower = e.mem.f64(ANGLE_LOWER_LIMIT);
-    let distance = |angle: f32| f64::from(angle) - f64::from(reference);
+    let distance = |angle: f32| (x87_step(f64::from(angle)) - f64::from(reference)).value();
     let mut angle = angle;
     while ordered(distance(angle), upper, Ordering::Greater) {
-        angle = crate::native::to_float(f64::from(angle) - period);
+        angle = (x87_step(f64::from(angle)) - period).single();
     }
     while ordered(distance(angle), lower, Ordering::Less) {
-        angle = crate::native::to_float(f64::from(angle) + period);
+        angle = (x87_step(f64::from(angle)) + period).single();
     }
     e.mem.set_f32(out + 0xc, angle);
 }
@@ -619,7 +620,7 @@ pub fn sample_transform_track(
     if (last as i32) < 0 {
         span += f64::from(e.mem.f32(TWO_POW_32));
     }
-    let position = x87_quiet(crate::native::to_float(ratio * span));
+    let position = x87_quiet((x87_step(ratio) * span).single());
     // FISTP of a NaN or of a value outside the 64-bit range stores the "integer indefinite"
     // (0x8000000000000000), whose low dword is 0.
     let index = if position.is_nan() || position.abs() >= (1u64 << 63) as f32 {

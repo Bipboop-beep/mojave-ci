@@ -6,6 +6,7 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::types::NiTArray;
 use engine_core::x87::fistp_chop64;
+use engine_core::x87::x87_step;
 #[allow(clippy::cast_possible_truncation)]
 fn low_word(n: u32) -> u16 {
     n as u16
@@ -161,7 +162,7 @@ fn slot(e: &Engine, array: Objects, index: u32) -> u32 {
 fn random_fraction(e: &mut Engine) -> u32 {
     let drawn = typed_call!(crate::crt::FAMILY, 0x00ec_adb8, crate::crt::math::rand(e));
     let scale = e.mem.f64(RAND_SCALE);
-    to_float(f64::from(drawn) / scale).to_bits()
+    (x87_step(f64::from(drawn)) / scale).single().to_bits()
 }
 
 /// The stored fraction is single precision, but the product is rounded at thread precision.

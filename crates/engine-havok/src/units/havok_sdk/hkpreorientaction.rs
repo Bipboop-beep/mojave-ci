@@ -17,6 +17,7 @@ use crate::prelude::*;
 use crate::units::havok_sdk::hkpsphereshape::{
     copy_vec, inverse_length, load_bits, load_vec, shufps, store_vec, sum3, zip_with, Vec4,
 };
+use engine_core::x87::x87_step;
 
 /// `hkpUnaryAction::hkpUnaryAction` (`00d2b260`, `this`, then the entity and a word).
 const UNARY_ACTION_CONSTRUCT: u32 = 0x00d2_b260;
@@ -199,7 +200,7 @@ pub fn hkp_reorient_action_apply_action(e: &mut Engine, this: Ptr, info: Ptr) {
     let damping_step = (f64::from(damping) * f64::from(time_step)) as f32;
     let angular_velocity = load_vec(e, entity + 0x1c0);
     let strength = x87_quiet(e.mem.f32(me + 0x40));
-    let turn = ((f64::from(strength) * f64::from(angle)) * f64::from(time_step)) as f32;
+    let turn = ((x87_step(f64::from(strength)) * f64::from(angle)) * f64::from(time_step)).single();
     let turn_part = zip_with([turn; 4], rotated_axis, |a, b| a * b);
     let damping_part = zip_with([damping_step; 4], angular_velocity, |a, b| a * b);
     let applied = zip_with(turn_part, damping_part, |a, b| a - b);

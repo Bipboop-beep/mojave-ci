@@ -2,6 +2,7 @@ use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 use crate::havok::bv_tree_agent3::zip_with;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 fn sphere_cast(e: &mut Engine, radius: f32, rays: u32, out: u32) -> bool {
     let radius_squared = crate::native::to_float(radius as f64 * radius as f64);
     let from = load_vec(e, rays);
@@ -15,9 +16,8 @@ fn sphere_cast(e: &mut Engine, radius: f32, rays: u32, out: u32) -> bool {
     }
     let length_squared = dot3(direction, direction);
     let hundred: f64 = e.global(HUNDRED);
-    let threshold =
-        crate::native::to_float((length_squared as f64 * radius_squared as f64) * hundred);
-    let along_squared = along as f64 * along as f64;
+    let threshold = ((x87_step(length_squared as f64) * radius_squared as f64) * hundred).single();
+    let along_squared = (x87_step(along as f64) * along as f64).value();
     let ones = load_vec(e, ONES_RAY_UTIL);
 
     let (start_offset, start_along, start): (f32, f32, Vec4) = if (threshold as f64) < along_squared
@@ -35,9 +35,9 @@ fn sphere_cast(e: &mut Engine, radius: f32, rays: u32, out: u32) -> bool {
     };
     let gap =
         crate::native::to_float(sum3(start.map(|lane| lane * lane)) as f64 - radius_squared as f64);
-    let discriminant = crate::native::to_float(
-        start_along as f64 * start_along as f64 - length_squared as f64 * gap as f64,
-    );
+    let discriminant = (x87_step(start_along as f64) * start_along as f64
+        - x87_step(length_squared as f64) * gap as f64)
+        .single();
 
     if discriminant <= 0.0 {
         return false;

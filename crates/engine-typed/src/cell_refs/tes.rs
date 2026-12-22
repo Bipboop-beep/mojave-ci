@@ -4342,11 +4342,11 @@ pub fn fn_00457880(e: &mut Engine, this: Ptr<TES>, pos: Ptr) -> u32 {
 // Typed from 004578c0
 /// `this -= other` on three floats (a `NiPoint3`); returns `this`.
 pub fn fn_004578c0(e: &mut Engine, this: Ptr<NiPoint3>, other: Ptr<NiPoint3>) -> Ptr<NiPoint3> {
-    let x = e.get(this, NiPoint3::x) as f64 - e.get(other, NiPoint3::x) as f64;
+    let x = (x87_step(e.get(this, NiPoint3::x) as f64) - e.get(other, NiPoint3::x) as f64).value();
     e.set(this, NiPoint3::x, native::to_float(x));
-    let y = e.get(this, NiPoint3::y) as f64 - e.get(other, NiPoint3::y) as f64;
+    let y = (x87_step(e.get(this, NiPoint3::y) as f64) - e.get(other, NiPoint3::y) as f64).value();
     e.set(this, NiPoint3::y, native::to_float(y));
-    let z = e.get(this, NiPoint3::z) as f64 - e.get(other, NiPoint3::z) as f64;
+    let z = (x87_step(e.get(this, NiPoint3::z) as f64) - e.get(other, NiPoint3::z) as f64).value();
     e.set(this, NiPoint3::z, native::to_float(z));
     this
 }

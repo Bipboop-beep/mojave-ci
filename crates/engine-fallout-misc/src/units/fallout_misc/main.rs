@@ -19,6 +19,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------------------------------
 // Callees and globals shared by the functions of this file.
@@ -160,7 +161,7 @@ pub fn shader_timer(e: &mut Engine, mode: i32) -> f32 {
             }
             let milliseconds = e.call(TIMER_GET_MILLISECONDS, &args![TIMER]).u32();
             let per_second: f64 = e.global(MILLISECONDS_PER_SECOND);
-            (milliseconds as f64 / per_second) as f32
+            (x87_step(milliseconds as f64) / per_second).single()
         }
         1 => {
             if e.call(IS_IN_MENU_MODE, &args![]).bool() {
@@ -171,7 +172,7 @@ pub fn shader_timer(e: &mut Engine, mode: i32) -> f32 {
         0 => {
             let hour = e.call(CALENDAR_GET_HOUR, &args![CALENDAR]).f32();
             let sixty: f64 = e.global(SIXTY);
-            (hour as f64 * sixty * sixty) as f32
+            (x87_step(hour as f64) * sixty * sixty).single()
         }
         _ => 0.0,
     }
@@ -2108,7 +2109,7 @@ pub fn fn_0086d480(_e: &mut Engine) -> u32 {
 pub fn fn_0086d4c0(e: &mut Engine, this: Ptr, count: u32) {
     let value: f64 = if count != 0 {
         let per_second: f64 = e.global(MILLISECONDS_PER_SECOND);
-        per_second / count as f64
+        (x87_step(per_second) / count as f64).value()
     } else {
         0.0
     };
@@ -3652,7 +3653,7 @@ pub fn fn_0086ff40(e: &mut Engine) -> u8 {
 // Translated from 0086ff50 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Adds `seconds` to the `float` at `011c96fc`.
 pub fn fn_0086ff50(e: &mut Engine, seconds: f32) {
-    let total = e.global::<f32>(0x011c_96fc) as f64 + seconds as f64;
+    let total = (x87_step(e.global::<f32>(0x011c_96fc) as f64) + seconds as f64).value();
     e.set_global(0x011c_96fc, total as f32);
 }
 

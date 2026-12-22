@@ -3,6 +3,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 use crate::x87::rsqrt_estimate;
 
@@ -102,7 +103,8 @@ pub fn bhk_character_state_jumping_update(e: &mut Engine, _unused_0: Ptr, contro
     let sum = sum_of_squares(scaled);
     let scale = inverse_length(sum, zero, half, three);
     let length = sum * scale;
-    let product = (f64::from(height) * (f64::from(length) + f64::from(length))) as f32;
+    let product =
+        (x87_step(f64::from(height)) * (x87_step(f64::from(length)) + f64::from(length))).single();
     let root = x87_quiet(e.call(X87_SQRT, &args![f64::from(product)]).f32());
     let speed = -root;
     let launch = scaled.map(|lane| speed * (scale * lane));

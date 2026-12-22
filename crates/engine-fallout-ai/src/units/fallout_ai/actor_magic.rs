@@ -1431,7 +1431,7 @@ pub fn actor_update_magic(e: &mut Engine, this: Ptr, use_game_time: bool, use_fi
                 .call(CALENDAR_GET_TIME_SCALE, &args![CALENDAR_OBJECT])
                 .f64();
             let seconds: f64 = e.global(SECONDS_PER_HOUR_01012640);
-            (seconds / time_scale) as f32
+            (x87_step(seconds) / time_scale).single()
         } else if use_fixed_step {
             quiet(e.global::<f32>(FIXED_STEP_01017D00))
         } else {
@@ -1568,8 +1568,10 @@ pub fn actor_get_radiation_resistance_mult(e: &mut Engine, this: Ptr) -> f32 {
             mix = 0.0;
         }
         let factor: f64 = e.global(FACTOR_01016408);
-        e.mem
-            .set_f32(actor + 0x19c, (1.0 - mix as f64 * factor) as f32);
+        e.mem.set_f32(
+            actor + 0x19c,
+            (x87_step(1.0) - x87_step(mix as f64) * factor).single(),
+        );
     }
     quiet(e.mem.f32(actor + 0x19c))
 }
@@ -1797,8 +1799,9 @@ pub fn actor_update_alpha(e: &mut Engine, this: Ptr) {
             }
         }
     }
-    let mut alpha = (((base_factor as f64 * flag_factor as f64) * process_factor as f64)
-        * alpha_mult as f64) as f32;
+    let mut alpha = (((x87_step(base_factor as f64) * flag_factor as f64) * process_factor as f64)
+        * alpha_mult as f64)
+        .single();
     if actor == player(e) {
         if never_set {
             let setting = e.call(FN_00403E20, &args![SETTING_011D1B38]).u32();

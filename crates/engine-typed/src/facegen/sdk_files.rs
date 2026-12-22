@@ -38,6 +38,7 @@
 
 use engine_core::abi::Arg;
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_add, x87_div, x87_load64, x87_mul, x87_quiet_bits};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
@@ -2263,7 +2264,9 @@ pub fn point_scale(e: &mut Engine, this: Ptr, result: Ptr, scale: f32) -> Ptr {
     let single = float_precision();
     let mut product = [0f32; 3];
     for (value, i) in product.iter_mut().zip(0u32..) {
-        let exact = f64::from(scale) * f64::from(e.mem.f32(this.addr().wrapping_add(4 * i)));
+        let exact = (x87_step(f64::from(scale))
+            * f64::from(e.mem.f32(this.addr().wrapping_add(4 * i))))
+        .value();
         *value = to_float(if single {
             round_to_24_bits(exact)
         } else {
@@ -3730,7 +3733,7 @@ const INT_MAXIMUM: u32 = 0x010a_2f90;
 /// Two `int`s' sum (`cdecl`): `FILD`, `FIADD` (the exact sum rounded to the running precision),
 /// `0x80000000` below -2147483648, `0x7fffffff` above 2147483647, else converted by `_ftol2`.
 pub fn add_saturated_i32(e: &mut Engine, a: i32, b: i32) -> u32 {
-    let exact = f64::from(a) + f64::from(b);
+    let exact = (x87_step(f64::from(a)) + f64::from(b)).value();
     let sum = if float_precision() {
         round_to_24_bits(exact)
     } else {

@@ -3,6 +3,7 @@ use super::shared::zip_with;
 use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
 use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
 use crate::havok::capsule_triangle_agent::copy_vec;
+use engine_core::x87::x87_step;
 
 use super::shared::cross;
 use super::shared::inverse_length;
@@ -114,14 +115,14 @@ pub fn walk_support_faces(e: &mut Engine, this: Ptr, face: Ptr) -> Ptr {
                 let normal = load_vec(e, current);
                 let crossed = cross(d, normal);
                 let f = sum3(zip_with(crossed, p, |a, b| a * b));
-                let bound = f as f64 * f.abs() as f64;
-                let threshold = crate::native::to_float(d_squared as f64 * tiny);
+                let bound = (x87_step(f as f64) * f.abs() as f64).value();
+                let threshold = (x87_step(d_squared as f64) * tiny).single();
                 if threshold as f64 > bound {
                     let neighbour = e.mem.u32(e.mem.u32(slot + 8) + 0xc);
                     let own = e.mem.f32(face.addr() + 0x40);
                     let theirs = e.mem.f32(neighbour + 0x40);
                     let positive = 0.0 < own;
-                    let nearer = own as f64 * nine_tenths > theirs as f64;
+                    let nearer = (x87_step(own as f64) * nine_tenths).value() > theirs as f64;
                     if !positive || !nearer {
                         excluded = e.mem.u32(current + 0x18 + 0x10 * slot_index);
                         done = e.mem.u32(neighbour + 0x44) == 3;
@@ -245,7 +246,7 @@ pub fn refine_support_direction(
         let half: f64 = e.global(HALF_DOUBLE);
         let mut step = 1.0f32;
         loop {
-            step = crate::native::to_float(step as f64 * shrink);
+            step = (x87_step(step as f64) * shrink).single();
             let d = load_vec(e, base + 0x60);
             let abs_x = d[0].abs();
             let abs_y = d[1].abs();
@@ -298,7 +299,7 @@ pub fn refine_support_direction(
                     )
                 );
             }
-            step = crate::native::to_float(step as f64 * half);
+            step = (x87_step(step as f64) * half).single();
             // `FCOM`: the loop goes on only while the step is above the limit.
             let limit: f32 = e.global(SMALL_STEP);
             let go_on = step > limit;

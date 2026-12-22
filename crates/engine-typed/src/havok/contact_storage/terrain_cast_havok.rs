@@ -1,5 +1,6 @@
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
+use engine_core::x87::x87_step;
 fn interpolate(from: f32, to: f32, t: f32) -> f32 {
     use engine_core::x87::{x87_add, x87_mul, x87_sub};
     stored(x87_add(
@@ -237,7 +238,7 @@ pub fn cast(
             stride[i] = 1. / direction[i].abs();
             next[i] = stored(engine_core::x87::x87_mul(
                 engine_core::x87::x87_sub(f64::from(edge[i]), f64::from(origin[i])),
-                f64::from(stride[i]) * f64::from(step[i]),
+                (x87_step(f64::from(stride[i])) * f64::from(step[i])).value(),
             ));
             let t = next[i] - stride[i];
             if t > previous {

@@ -425,7 +425,7 @@ pub fn hk_pseudo_random_generator_get_random_vector11(e: &mut Engine, this: Ptr,
                 f64::from(engine_core::x87::x87_quiet(fld_value))
             };
         }
-        let unit = crate::native::to_float(value * scale);
+        let unit = (x87_step(value) * scale).single();
         let drawn =
             crate::native::to_float((f64::from(engine_core::x87::x87_quiet(unit)) * two) - 1.0f64);
         e.mem.set_f32(out.addr() + VALUE * lane, drawn);
@@ -2847,7 +2847,7 @@ pub fn get_f32(e: &mut Engine, seed: u32) -> f32 {
     const RANDOM_SCALE: u32 = 0x0102_29b8;
     let bits = VALUE.wrapping_sub(seed.wrapping_mul(STRIDE)) & MASK;
     let scale = e.mem.f64(RANDOM_SCALE);
-    crate::native::to_float(f64::from(i32::from_ne_bytes(bits.to_ne_bytes())) * scale)
+    (x87_step(f64::from(i32::from_ne_bytes(bits.to_ne_bytes()))) * scale).single()
 }
 
 // Typed from 00dfb0b0

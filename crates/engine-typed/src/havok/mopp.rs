@@ -12,6 +12,7 @@
 use super::{agents, FAMILY};
 use crate::native::{to_float, Real};
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::x87::{fistp, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
 
@@ -114,7 +115,7 @@ pub fn obb_query_aabb(e: &mut Engine, this: Ptr, code: Ptr, bounds: Ptr, output:
 pub fn shape_query_aabb(e: &mut Engine, this: Ptr, aabb: Ptr, buffer: u32, capacity: u32) -> u32 {
     let at = this.addr();
     let offset = load(e, at.wrapping_add(0x20));
-    let step = to_float(QUERY_RANGE / f64::from(e.mem.f32(at.wrapping_add(0x2c))));
+    let step = (x87_step(QUERY_RANGE) / f64::from(e.mem.f32(at.wrapping_add(0x2c)))).single();
     let (min, max) = (
         load(e, aabb.addr()),
         load(e, aabb.addr().wrapping_add(0x10)),

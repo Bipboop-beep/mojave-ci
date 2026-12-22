@@ -14,6 +14,7 @@
 use super::refs;
 use crate::crt;
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_step;
 use engine_core::{args, typed_call, Engine};
 
 /// The tiles' critical section.
@@ -1368,7 +1369,7 @@ fn run_action(e: &mut Engine, me: u32, action: u32, stack: u32, changed: &mut bo
             let quotient = (current64 / operand64) as f32;
             let truncated = float_to_int(e, quotient);
             let round_up = i32::from(not_less(
-                f64::from(quotient) - f64::from(truncated),
+                (x87_step(f64::from(quotient)) - f64::from(truncated)).value(),
                 e.mem.f64(HALF_DOUBLE),
             ));
             let multiple = float_to_int(e, quotient).wrapping_add(round_up);

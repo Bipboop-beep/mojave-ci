@@ -342,7 +342,7 @@ fn actor_value_percentage(e: &mut Engine, this: Ptr<Actor>, actor_value: u32) ->
         1.0
     } else {
         let current = e.vcall(this.addr() + 0xa4, 0x0c, &args![actor_value]).f32();
-        current as f64 / base as f64
+        (x87_step(current as f64) / base as f64).value()
     };
     result as f32
 }
@@ -929,7 +929,7 @@ pub fn fn_008929a0(
             let animation_time = e.call(ANIMATION_FLOAT_D0, &args![animation]).f32() as f64;
             let start = e.call(SEQUENCE_FLOAT_30, &args![sequence]).f32() as f64;
             let length = e.call(SEQUENCE_FLOAT_48, &args![sequence]).f32() as f64;
-            let end = ((start + animation_time) + length) as f32;
+            let end = ((x87_step(start) + animation_time) + length).single();
             let transform = e
                 .call(ANIMATION_ZERO_GLOBAL_TRANSFORM, &args![sequence])
                 .ptr::<()>();
@@ -2021,8 +2021,9 @@ pub fn fn_00894f90(e: &mut Engine, this: Ptr<Actor>, directions: u8) -> u32 {
         let movement_speed = e
             .call(ANIMATION_MOVEMENT_SPEED, &args![animation, movement_group])
             .u16() as i16;
-        speed_multiplier =
-            ((walk_speed as f64 / f64::from(movement_speed)) * speed_multiplier as f64) as f32;
+        speed_multiplier = ((x87_step(walk_speed as f64) / f64::from(movement_speed))
+            * speed_multiplier as f64)
+            .single();
     }
     e.call(0x0089_50f0, &args![animation, speed_multiplier]);
     wanted
@@ -2618,7 +2619,10 @@ pub fn fn_00897de0(
     e.call(PACKAGE_SET_BYTE_94, &args![flee, 0u32]);
     let own_value = e.call(PACKAGE_FLOAT_90, &args![flee]).f32() as f64;
     let minus_one: f64 = e.global(MINUS_ONE_DOUBLE);
-    e.call(0x0089_8250, &args![flee, (own_value * minus_one) as f32]);
+    e.call(
+        0x0089_8250,
+        &args![flee, (x87_step(own_value) * minus_one).single()],
+    );
     e.call(0x0089_8280, &args![flee, arg_4]);
     if arg_4 != 0 {
         e.call(PACKAGE_CALL_67A720, &args![flee, 0u32]);
@@ -2647,7 +2651,7 @@ pub fn fn_00898200(e: &mut Engine, this: Ptr, flag: u8) {
 // Translated from 00898250 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Adds `value` to the `float` at `+0x90`.
 pub fn fn_00898250(e: &mut Engine, this: Ptr, value: f32) {
-    let sum = e.mem.f32(this.addr() + 0x90) as f64 + value as f64;
+    let sum = (x87_step(e.mem.f32(this.addr() + 0x90) as f64) + value as f64).value();
     e.mem.set_f32(this.addr() + 0x90, sum as f32);
 }
 
@@ -6011,8 +6015,9 @@ pub fn fn_0089fcf0(
                 &args![this, target, 0u32, 0u32],
             )
             .f32();
-        let quarter_reach = (e.vcall(this.addr(), ACTOR_SLOT_REACH, &args![]).f64()
-            * double_constant(e, QUARTER)) as f32;
+        let quarter_reach = (x87_step(e.vcall(this.addr(), ACTOR_SLOT_REACH, &args![]).f64())
+            * double_constant(e, QUARTER))
+        .single();
         let reach = e.vcall(this.addr(), ACTOR_SLOT_REACH, &args![]).f64();
         if distance as f64 > x87_add(reach, quarter_reach as f64) {
             return;
@@ -9177,7 +9182,7 @@ pub fn actor_restore_full_health_and_conditions(e: &mut Engine, this: Ptr<Actor>
     for actor_value in [0x10u32, 0x16] {
         let current = e.vcall(this.addr() + 0xa4, 0x14, &args![actor_value]).f32();
         if (current as f64) < e.global::<f64>(ZERO_DOUBLE) {
-            let amount = (-(current as f64) + e.global::<f64>(ONE_DOUBLE)) as f32;
+            let amount = (-x87_step(current as f64) + e.global::<f64>(ONE_DOUBLE)).single();
             e.call(ACTOR_RESTORE_ACTOR_VALUE, &args![this, actor_value, amount]);
         }
     }
@@ -9623,7 +9628,7 @@ fn detection_level_against_actor(
             .call(SETTING_GET_VALUE_POINTER, &args![SETTING_VIEW_CONE_ANGLE])
             .u32();
         let radians: f64 = e.global(DEGREES_TO_RADIANS);
-        let angle = (e.mem.f32(angle_ptr) as f64 * radians) as f32;
+        let angle = (x87_step(e.mem.f32(angle_ptr) as f64) * radians).single();
         let point = e.call(ACTOR_VIEW_CONE_TARGET, &args![other]).u32();
         let in_cone = e
             .call(ACTOR_IS_POINT_IN_VIEW_CONE, &args![this, point, angle])
@@ -10855,7 +10860,8 @@ pub fn fn_008a2fa0(e: &mut Engine, this: Ptr<Actor>, out: Ptr) -> u32 {
             let height = e.call(ACTOR_GET_HEIGHT, &args![this]).f64();
             let share: f64 = e.global(EYE_HEIGHT_SHARE);
             let z = e.mem.f32(position + 8) as f64;
-            e.mem.set_f32(position + 8, (height * share + z) as f32);
+            e.mem
+                .set_f32(position + 8, (x87_step(height) * share + z).single());
             let actor_position = e.vcall(this.addr(), ACTOR_SLOT_POSITION, &args![]).u32();
             e.call(VECTOR_ADD_ASSIGN, &args![position, actor_position]);
         }
@@ -10920,7 +10926,7 @@ pub fn fn_008a3100(e: &mut Engine, this: Ptr<Actor>, dt: f32) {
     e.mem
         .set_f32(this.addr() + 0x74, (update_timer as f64 - dt as f64) as f32);
     let process_timer = e.vcall(process, PROCESS_SLOT_264, &args![]).f64();
-    let reduced = (process_timer - dt as f64) as f32;
+    let reduced = (x87_step(process_timer) - dt as f64).single();
     e.vcall(process, PROCESS_SLOT_268, &args![reduced]);
     let process_target = e.vcall(process, ACQUIRE_OBJECT_SLOT_678, &args![]).u32();
     let package = e.vcall(process, PROCESS_SLOT_27C, &args![]).u32();
@@ -11048,12 +11054,12 @@ pub fn fn_008a3100(e: &mut Engine, this: Ptr<Actor>, dt: f32) {
                     .u32();
                 let radians: f64 = e.global(DEGREES_TO_RADIANS);
                 let share: f64 = e.global(HEAD_TURN_SHARE);
-                let mut limit = (e.mem.i32(degrees) as f64 * radians * share) as f32;
+                let mut limit = (x87_step(e.mem.i32(degrees) as f64) * radians * share).single();
                 if e.call(0x008a_3b30, &args![this]).u8() != 0 {
                     let degrees = e
                         .call(SETTING_GET_INT_POINTER, &args![SETTING_INT_11CDA1C])
                         .u32();
-                    limit = (e.mem.i32(degrees) as f64 * radians * share) as f32;
+                    limit = (x87_step(e.mem.i32(degrees) as f64) * radians * share).single();
                 }
                 let magnitude = e.call(ABSOLUTE_VALUE, &args![turned]).f64();
                 if (limit as f64) < magnitude {
@@ -11627,7 +11633,7 @@ pub fn fn_008a46c0(e: &mut Engine, this: Ptr<Actor>, other: Ptr<Actor>) -> f32 {
     let mut score = x87_div(numerator, x87_sub(thousand, setting)) as f32;
     let half: f64 = e.global(HALF_DOUBLE);
     if line_of_sight == 0 {
-        score = (score as f64 * half) as f32;
+        score = (x87_step(score as f64) * half).single();
     }
     let acquire = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this));
     let targeted = e.vcall(acquire, ACQUIRE_OBJECT_SLOT_678, &args![]).u32();
@@ -11636,7 +11642,7 @@ pub fn fn_008a46c0(e: &mut Engine, this: Ptr<Actor>, other: Ptr<Actor>) -> f32 {
         score = (x87_add(head_timer as f64, 1.0) * score as f64) as f32;
     }
     if e.vcall(other.addr(), ACTOR_SLOT_22C, &args![0u32]).bool() {
-        score = (score as f64 * half) as f32;
+        score = (x87_step(score as f64) * half).single();
     }
     score
 }
@@ -11695,10 +11701,10 @@ pub fn actor_can_head_track(
         let two_pi: f64 = e.global(TWO_PI_DOUBLE);
         let minus_pi: f64 = e.global(MINUS_PI_DOUBLE);
         if turn as f64 > pi {
-            turn = (turn as f64 - two_pi) as f32;
+            turn = (x87_step(turn as f64) - two_pi).single();
         }
         if (turn as f64) < minus_pi {
-            turn = (turn as f64 + two_pi) as f32;
+            turn = (x87_step(turn as f64) + two_pi).single();
         }
         let targeted = e.vcall(process, ACQUIRE_OBJECT_SLOT_678, &args![]).u32();
         let turn_limit: f32 = if other.addr() == targeted {
@@ -14419,15 +14425,16 @@ fn hit_me_ov2_body(
     let high = hit_setting(e, HIT_SETTING_FIRST_A);
     let low = hit_setting(e, HIT_SETTING_FIRST_B);
     let span = (high as f64 - low as f64) as f32;
-    let step = span as f64 * percent as f64 * e.global::<f64>(HIT_PERCENT_SCALE);
+    let step =
+        (x87_step(span as f64) * percent as f64 * e.global::<f64>(HIT_PERCENT_SCALE)).value();
     let low = hit_setting(e, HIT_SETTING_FIRST_B);
-    let mut first = (low as f64 + step) as f32;
+    let mut first = (x87_step(low as f64) + step).single();
     let high = hit_setting(e, HIT_SETTING_SECOND_A);
     let low = hit_setting(e, HIT_SETTING_SECOND_B);
     let span = (high as f64 - low as f64) as f32;
-    let step = span as f64 * second_amount as f64;
+    let step = (x87_step(span as f64) * second_amount as f64).value();
     let low = hit_setting(e, HIT_SETTING_SECOND_B);
-    let second = (low as f64 + step) as f32;
+    let second = (x87_step(low as f64) + step).single();
     if second_amount as f64 > e.global::<f64>(HIT_SECOND_CUTOFF) {
         first = 0.0;
     }
@@ -14520,9 +14527,9 @@ fn hit_me_ov2_body(
     }
     if second as f64 != zero && full_hit {
         let one = e.global::<f64>(HIT_ONE_DOUBLE);
-        let x = (e.mem.f32(direction) as f64 + one) as f32;
+        let x = (x87_step(e.mem.f32(direction) as f64) + one).single();
         e.mem.set_f32(direction, x);
-        let y = (e.mem.f32(direction + 4) as f64 + one) as f32;
+        let y = (x87_step(e.mem.f32(direction + 4) as f64) + one).single();
         e.mem.set_f32(direction + 4, y);
         e.call(VECTOR_NORMALIZE, &args![direction]);
         e.call(VECTOR_SCALE, &args![direction, scaled_second, first]);

@@ -517,7 +517,7 @@ pub fn clamp_angle(e: &mut Engine, angle: f32) -> f32 {
     let full_turn: f64 = e.global(FULL_TURN);
     let full_turn_float: f32 = e.global(FULL_TURN_FLOAT);
     if angle < 0.0 {
-        let shifted = (angle as f64 + full_turn) as f32;
+        let shifted = (x87_step(angle as f64) + full_turn).single();
         e.call(0x004b_1500, &engine_core::args![shifted, full_turn_float])
             .f32()
     } else if angle as f64 >= full_turn {
@@ -560,7 +560,7 @@ pub fn get_unclamped_z_angle_from_vector(e: &mut Engine, vector: Ptr<NiPoint3>) 
     let mut angle = e.inline_helper().call(0x004b_1460, &args![ratio]).f32();
     if y < 0.0 {
         let half_turn: f64 = e.global(HALF_TURN);
-        angle = (angle as f64 + half_turn) as f32;
+        angle = (x87_step(angle as f64) + half_turn).single();
     }
     angle
 }
@@ -581,10 +581,10 @@ pub fn fn_004b15e0(e: &mut Engine, from: f32, to: f32, direction: Ptr) -> f32 {
         if !(difference < 0.0) {
             if difference as f64 > half_turn {
                 e.mem.set_f32(direction.addr(), negative_one);
-                difference = (full_turn - difference as f64) as f32;
+                difference = (x87_step(full_turn) - difference as f64).single();
             }
         } else if difference as f64 <= negative_half_turn {
-            difference = (difference as f64 + full_turn) as f32;
+            difference = (x87_step(difference as f64) + full_turn).single();
         } else {
             e.mem.set_f32(direction.addr(), negative_one);
         }
@@ -1035,7 +1035,7 @@ pub fn fn_004b2800(
     let length = e.call(POINT3_LENGTH, &args![centre_to_origin]).f64();
     let radius = e.call(BOUND_RADIUS, &args![locals]).f64();
     e.mem.free(locals);
-    if radius + distance as f64 > length {
+    if (x87_step(radius) + distance as f64).value() > length {
         let children = e.vcall(node.addr(), 0xc, &[]).u32();
         if children != 0 {
             let count = e.call(CHILD_COUNT, &args![children]).i32();
@@ -1190,13 +1190,13 @@ pub fn make_tri_point(e: &mut Engine, radius: f32, color: Ptr, add_property: boo
     let vertices = new_array(e, 12, 6, POINT3_EMPTY_CONSTRUCTOR);
     let scratch = e.mem.alloc(12);
     let square_root_of_two: f64 = e.global(SQUARE_ROOT_OF_TWO);
-    let apex = (radius as f64 * square_root_of_two) as f32;
+    let apex = (x87_step(radius as f64) * square_root_of_two).single();
     store_point(e, scratch, vertices, 0.0, 0.0, apex);
     store_point(e, scratch, vertices + 12, -radius, radius, 0.0);
     store_point(e, scratch, vertices + 24, radius, radius, 0.0);
     store_point(e, scratch, vertices + 36, radius, -radius, 0.0);
     store_point(e, scratch, vertices + 48, -radius, -radius, 0.0);
-    let apex_below = (-(radius as f64) * square_root_of_two) as f32;
+    let apex_below = (-x87_step(radius as f64) * square_root_of_two).single();
     store_point(e, scratch, vertices + 60, 0.0, 0.0, apex_below);
     e.mem.free(scratch);
     let colors = new_array(e, 16, 6, COLOR_ELEMENT_CONSTRUCTOR);

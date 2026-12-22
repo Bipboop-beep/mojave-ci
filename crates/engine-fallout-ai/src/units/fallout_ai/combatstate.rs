@@ -1557,7 +1557,7 @@ pub fn fn_00999260(e: &mut Engine, this: Ptr<CombatState>) {
         let plan = e.call(0x0098_0070, &args![controller]).u32();
         let value = e.call(0x0049_5460, &args![plan]).f32();
         let hundred: f64 = e.global(HUNDRED_DOUBLE);
-        let chance = (value as f64 / hundred) as f32;
+        let chance = (x87_step(value as f64) / hundred).single();
         if e.call(0x004d_ff00, &args![x87_quiet_bits(chance.to_bits())])
             .bool()
         {
@@ -2446,7 +2446,7 @@ pub fn combat_state_get_last_seen_target_firing_location(
     let target = target(e, this);
     let offset = e.call(0x009a_8460, &args![target, 2u32, 1u32]).f64();
     let z = e.get(out, NiPoint3::z);
-    e.set(out, NiPoint3::z, (offset + z as f64) as f32);
+    e.set(out, NiPoint3::z, (x87_step(offset) + z as f64).single());
     true
 }
 

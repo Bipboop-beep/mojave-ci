@@ -3824,7 +3824,7 @@ pub fn scale_attack_movement(e: &mut Engine, actor: Ptr, action: u32, out: Ptr<N
         let anim_group = engine_core::typed_call!(crate::animation::FAMILY, 0x0048_f7f0, crate::animation::anim_object::sequence_group(e, crate::word_as(sequence_group))).addr();
         let end = engine_core::typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(anim_group), 2u32); registers anim_group, 2u32).f64();
         let start = engine_core::typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(anim_group), 0u32); registers anim_group, 0u32).f64();
-        let duration = to_float(end - start);
+        let duration = (x87_step(end) - start).single();
         let vector = engine_core::typed_call!(crate::animation::FAMILY, 0x005f_4c90, crate::animation::anim_group::speed(e, crate::word_as(anim_group), crate::word_as(base))).addr();
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x0045_bb20, crate::dispatch::math::times(e, crate::word_as(vector), crate::word_as(scaled), crate::word_as(x87_quiet(duration))));
         let scale = to_float(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_7400, crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor)); registers actor).f64());
@@ -3861,7 +3861,7 @@ pub fn attack_hit_time(e: &mut Engine, actor: Ptr, action: u32) -> f32 {
             let anim_group = engine_core::typed_call!(crate::animation::FAMILY, 0x0048_f7f0, crate::animation::anim_object::sequence_group(e, crate::word_as(sequence_group))).addr();
             let hit = engine_core::typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(anim_group), 1u32); registers anim_group, 1u32).f64();
             let start = engine_core::typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(anim_group), 0u32); registers anim_group, 0u32).f64();
-            Some(to_float(hit - start))
+            Some((x87_step(hit) - start).single())
         });
         if let Some(time) = time {
             return time;
@@ -4608,7 +4608,7 @@ pub fn nearest_other_member(
             );
             if other == preferred.addr() {
                 let divisor: f64 = e.global(TWO_AND_QUARTER_DOUBLE);
-                squared = to_float(f64::from(squared) / divisor);
+                squared = (x87_step(f64::from(squared)) / divisor).single();
             }
             if best > squared {
                 best = squared;

@@ -21,6 +21,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 use std::cmp::Ordering;
 
 /// Size of a sector.
@@ -269,7 +270,7 @@ pub fn hk_agent1n_machine_warp_time(
 fn contact_relation(e: &Engine, this: u32, other: u32, a: f32, sum: f32, limit: u32) -> u32 {
     let load = |base: u32, lane: u32| e.mem.f32(base + 4 * lane);
     let difference: [f32; 3] =
-        std::array::from_fn(|i| load(this, i as u32) - load(other, i as u32));
+        std::array::from_fn(|i| (x87_step(load(this, i as u32)) - load(other, i as u32)).value());
     let other_normal: [f32; 3] = std::array::from_fn(|i| load(other, 4 + i as u32));
     let this_normal: [f32; 3] = std::array::from_fn(|i| load(this, 4 + i as u32));
     // Sums of three products, added as `(second + first) + third` the way the lanes are.

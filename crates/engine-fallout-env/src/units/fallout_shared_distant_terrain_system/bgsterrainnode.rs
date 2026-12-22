@@ -18,6 +18,7 @@ use super::bgsdistantobjectblock::other_shapes;
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::NiPoint3;
+use engine_core::x87::x87_step;
 
 /// `00401000` (cdecl): allocates the given number of bytes.
 const ALLOCATE: u32 = 0x0040_1000;
@@ -320,7 +321,7 @@ fn manager_world(e: &mut Engine, this: Ptr<BGSTerrainNode>) -> u32 {
 /// The node's square in units: `iLevel * 4096` as a `float`.
 fn node_size(e: &Engine, this: Ptr<BGSTerrainNode>) -> f32 {
     let level = e.get(this, BGSTerrainNode::iLevel) as u64 as f64;
-    (level * e.global::<f64>(UNITS_PER_CELL)) as f32
+    (x87_step(level) * e.global::<f64>(UNITS_PER_CELL)).single()
 }
 
 /// The distance from `position` to the node's square, as the update and
@@ -417,10 +418,12 @@ pub fn bgs_terrain_node_constructor(
         let size = ((level << 12) as u64 as f64) as f32;
         let cell_x = e.get(this, BGSTerrainNode::sBaseCellX) as f64;
         let cell_y = e.get(this, BGSTerrainNode::sBaseCellY) as f64;
-        let center_x = (cell_x * units_per_cell + size as f64 * one_half) as f32;
-        let center_y = (cell_y * units_per_cell + size as f64 * one_half) as f32;
-        let base_x = (cell_x * units_per_cell) as f32;
-        let base_y = (cell_y * units_per_cell) as f32;
+        let center_x =
+            (x87_step(cell_x) * units_per_cell + x87_step(size as f64) * one_half).single();
+        let center_y =
+            (x87_step(cell_y) * units_per_cell + x87_step(size as f64) * one_half).single();
+        let base_x = (x87_step(cell_x) * units_per_cell).single();
+        let base_y = (x87_step(cell_y) * units_per_cell).single();
         let radius = e.with_stack(0x24, |e, locals| {
             let base = locals.addr();
             let built = base + 0x0c;
@@ -1075,7 +1078,7 @@ pub fn fn_006fe830(
 ) -> f64 {
     let one_half: f64 = e.global(ONE_HALF);
     let size = x87_quiet(size);
-    let half = (size as f64 * one_half) as f32;
+    let half = (x87_step(size as f64) * one_half).single();
     let (corner_x, corner_y) = e.with_stack(0x18, |e, locals| {
         let center = locals.addr();
         let halves = center + 8;
@@ -1217,7 +1220,7 @@ pub fn fn_006feb20(e: &mut Engine, this: Ptr<BGSTerrainNode>, position: Ptr<NiPo
 /// within).
 pub fn fn_006fec00(e: &mut Engine, this: Ptr<BGSTerrainNode>, position: Ptr<NiPoint3>) -> bool {
     let level = e.get(this, BGSTerrainNode::iLevel) as u64 as f64;
-    let half = (level * e.global::<f64>(HALF_CELL)) as f32 as f64;
+    let half = (x87_step(level) * e.global::<f64>(HALF_CELL)).single() as f64;
     let center = this.at(BGSTerrainNode::Center);
     for (point_offset, center_field) in [(4, NiPoint3::y), (0, NiPoint3::x)] {
         let point = e.mem.f32(position.addr() + point_offset) as f64;

@@ -2944,7 +2944,7 @@ pub fn race_sex_menu_on_face_slider_change(e: &mut Engine, this: Ptr<RaceSexMenu
             .inline_helper()
             .call(0x007b_3740, &engine_core::args![Ptr::<()>::new(option)])
             .i32();
-        let scaled = (value as f64 / e.global::<f64>(TENTH_DIVISOR)) as f32;
+        let scaled = (x87_step(value as f64) / e.global::<f64>(TENTH_DIVISOR)).single();
         let word = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, option));
         let id = word_at_four(e, option);
         e.call(
@@ -4205,7 +4205,7 @@ fn property_in_world_range(e: &mut Engine, object: u32, low: i32, high: i32) -> 
 /// through the `NiColorA` constructor `00414430`.
 fn set_property_color(e: &mut Engine, scratch: u32, property: u32, color: u32) {
     let divisor: f64 = e.global(COLOR_DIVISOR);
-    let channel = |value: u32| (value as f64 / divisor) as f32;
+    let channel = |value: u32| (x87_step(value as f64) / divisor).single();
     let red = channel(color & 0xff);
     let green = channel((color & 0xffff) >> 8 & 0xff);
     let blue = channel(color >> 16 & 0xff);

@@ -1128,10 +1128,10 @@ pub fn fn_0096db30(e: &mut Engine, _this: Ptr<ProcessLists>, delta: f32, flag: u
                 if level != 0 {
                     let milliseconds = e.call(0x0082_5c00, &args![FRAME_TIMER]).u32();
                     let divisor: f64 = e.global(MILLISECONDS_PER_SECOND);
-                    let now = milliseconds as f64 / divisor;
+                    let now = (x87_step(milliseconds as f64) / divisor).value();
                     let process = actor_process(e, object);
                     let x = e.call(0x007d_f1f0, &args![process]).f32();
-                    delta = (now - x as f64) as f32;
+                    delta = (x87_step(now) - x as f64).single();
                 }
                 e.vcall(object, 0x348, &args![delta, flag]);
                 if level == 0 {
@@ -1160,7 +1160,7 @@ fn advance_actor_for_fast_travel(e: &mut Engine, actor: u32) {
     let mut elapsed = (hour as f64 - last as f64) as f32;
     if last > hour {
         let day: f64 = e.global(HOURS_PER_DAY);
-        elapsed = ((hour as f64 + day) - last as f64) as f32;
+        elapsed = ((x87_step(hour as f64) + day) - last as f64).single();
     }
     let small: f64 = e.global(SMALL_TIME);
     let mut has_follow_package = false;
@@ -3406,7 +3406,7 @@ pub fn fn_009723f0(e: &mut Engine, this: Ptr<ProcessLists>) {
     e.set(
         this,
         ProcessLists::fCrimeUpdateTimer,
-        (count as f64 + ten) as f32,
+        (x87_step(count as f64) + ten).single(),
     );
 }
 
@@ -6393,8 +6393,10 @@ pub fn fn_00977cb0(e: &mut Engine, this: Ptr<ProcessLists>, kind: u32, owned: u3
 pub fn fn_009781a0(e: &mut Engine, this: Ptr<ProcessLists>) {
     let step: f64 = e.global(0x0101_1598);
     let timer = e.mem.f32(this.addr() + 0x154);
-    e.mem
-        .set_f32(this.addr() + 0x154, (timer as f64 + step) as f32);
+    e.mem.set_f32(
+        this.addr() + 0x154,
+        (x87_step(timer as f64) + step).single(),
+    );
 }
 
 // Translated from 009781d0 (decompiled, FalloutNV.exe 1.4.0.525)

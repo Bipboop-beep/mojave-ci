@@ -3,6 +3,7 @@ use super::{
     with_heap_context, with_heap_context_at,
 };
 use engine_core::typed::leaf;
+use engine_core::x87::x87_step;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Layout, Ptr};
 
@@ -1150,7 +1151,7 @@ pub fn allocate_static_data_for_tree_type(e: &mut Engine, tree_type: Ptr<TreeTyp
 
             let half_constant = e.global::<f64>(ONE_HALF);
             let width = e.get(tree_type, TreeType::width);
-            let half = crate::native::to_float(f64::from(width) * half_constant);
+            let half = (x87_step(f64::from(width)) * half_constant).single();
             let height = x87_quiet_bits(e.get(tree_type, TreeType::height).to_bits());
             let uv = TreeType::uv.off + tree_type.addr();
             let [left, top, right, bottom] = [0, WORD_SIZE, 2 * WORD_SIZE, 3 * WORD_SIZE]

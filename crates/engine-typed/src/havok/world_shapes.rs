@@ -93,7 +93,7 @@ fn component_collidable_half_radius(e: &mut Engine, collidable: u32) -> f32 {
     const HALF_DOUBLE: u32 = 0x0101_1588;
     let owner = e.mem.u32(collidable + FIELD_78);
     let radius = f64::from(engine_core::x87::x87_quiet(e.mem.f32(owner + FIELD_8)));
-    crate::native::to_float(radius * e.mem.f64(HALF_DOUBLE))
+    (x87_step(radius) * e.mem.f64(HALF_DOUBLE)).single()
 }
 
 fn component_construct_in_place_3(e: &mut Engine, object: u32) {
@@ -434,7 +434,7 @@ pub fn flt_min_initialize_step(e: &mut Engine, this: Ptr, index: u32, value: f32
     let sum = crate::native::to_float(f64::from(old) + f64::from(value));
     let half = e.mem.f64(HALF);
     e.mem
-        .set_f32(slot, crate::native::to_float(f64::from(sum) * half));
+        .set_f32(slot, (x87_step(f64::from(sum)) * half).single());
 }
 
 // Typed from 00c74550

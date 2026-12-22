@@ -409,9 +409,21 @@ pub fn script_get_angle_condition_function(
         ];
         let degrees_per_radian: f64 = e.global(DEGREES_PER_RADIAN);
         match axis {
-            0x58 => set_result(e, result, angles[0] as f64 * degrees_per_radian),
-            0x59 => set_result(e, result, angles[1] as f64 * degrees_per_radian),
-            0x5a => set_result(e, result, angles[2] as f64 * degrees_per_radian),
+            0x58 => set_result(
+                e,
+                result,
+                (x87_step(angles[0] as f64) * degrees_per_radian).value(),
+            ),
+            0x59 => set_result(
+                e,
+                result,
+                (x87_step(angles[1] as f64) * degrees_per_radian).value(),
+            ),
+            0x5a => set_result(
+                e,
+                result,
+                (x87_step(angles[2] as f64) * degrees_per_radian).value(),
+            ),
             _ => {}
         }
         if trace_enabled(e) {
@@ -476,9 +488,21 @@ pub fn script_get_starting_angle_condition_function(
         });
         let degrees_per_radian: f64 = e.global(DEGREES_PER_RADIAN);
         match axis {
-            0x58 => set_result(e, result, angles[0] as f64 * degrees_per_radian),
-            0x59 => set_result(e, result, angles[1] as f64 * degrees_per_radian),
-            0x5a => set_result(e, result, angles[2] as f64 * degrees_per_radian),
+            0x58 => set_result(
+                e,
+                result,
+                (x87_step(angles[0] as f64) * degrees_per_radian).value(),
+            ),
+            0x59 => set_result(
+                e,
+                result,
+                (x87_step(angles[1] as f64) * degrees_per_radian).value(),
+            ),
+            0x5a => set_result(
+                e,
+                result,
+                (x87_step(angles[2] as f64) * degrees_per_radian).value(),
+            ),
             _ => {}
         }
         if trace_enabled(e) {
@@ -2575,11 +2599,13 @@ fn sky_weather_flag_share(
     ))
     .ptr::<()>();
     let last_share = if !last.is_null() && weather_test(e, last) {
-        1.0 - typed_call!(
-            crate::forms::FAMILY,
-            0x0064_47d0,
-            crate::forms::fields::combatformulas_read_f32_at_f4(e, crate::word_as(sky))
-        ) as f64
+        (x87_step(1.0)
+            - typed_call!(
+                crate::forms::FAMILY,
+                0x0064_47d0,
+                crate::forms::fields::combatformulas_read_f32_at_f4(e, crate::word_as(sky))
+            ) as f64)
+            .value()
     } else {
         0.0
     };
@@ -4318,7 +4344,7 @@ pub fn script_get_heading_angle_condition_function(
         let facing = e
             .vcall(mobile.addr(), VSLOT_MOBILE_Z_ANGLE, &args![0u32])
             .f64();
-        let mut angle = direction_angle as f64 - facing;
+        let mut angle = (x87_step(direction_angle as f64) - facing).value();
         let minus_pi = e.global::<f64>(DOUBLE_MINUS_PI);
         let pi = e.global::<f64>(DOUBLE_PI);
         let two_pi = e.global::<f64>(DOUBLE_TWO_PI);
@@ -4329,7 +4355,7 @@ pub fn script_get_heading_angle_condition_function(
             angle -= two_pi;
         }
         let degrees = e.global::<f64>(DEGREES_PER_RADIAN);
-        set_result(e, result, angle * degrees);
+        set_result(e, result, (x87_step(angle) * degrees).value());
     }
     if trace_enabled(e) {
         // "Heading Angle: %0.2f"
@@ -5826,7 +5852,11 @@ pub fn script_get_vats_target_height_condition_function(
                     let player = e.global::<u32>(PLAYER);
                     let player_position = e.vcall(player, VSLOT_GET_POSITION, &args![]).ptr::<()>();
                     let player_z = e.mem.f32(player_position.addr() + 8);
-                    set_result(e, result, target_z as f64 - player_z as f64);
+                    set_result(
+                        e,
+                        result,
+                        (x87_step(target_z as f64) - player_z as f64).value(),
+                    );
                 }
             }
         }

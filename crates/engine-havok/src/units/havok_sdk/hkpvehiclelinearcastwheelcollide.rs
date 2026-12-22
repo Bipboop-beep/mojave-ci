@@ -17,6 +17,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 layout! {
     /// `hkpVehicleLinearCastWheelCollide` (names unconfirmed).
@@ -501,7 +502,7 @@ pub fn get_collision_output_from_cast_result(
             e.call(GET_POINT_VELOCITY, &args![other, out, a + 0x10]);
             (lanes(e, a), lanes(e, a + 0x10))
         });
-        let r = (MINUS_ONE / f64::from(d)) as f32;
+        let r = (x87_step(MINUS_ONE) / f64::from(d)).single();
         let normal = lanes(e, out_at + 0x10);
         let relative = sum_xyz(std::array::from_fn(|i| (va[i] - vb[i]) * normal[i]));
         e.mem
@@ -592,9 +593,9 @@ pub fn calc_aabb_of_wheel(
     );
     let radius_bits = e.mem.u32(params);
     let radius = x87_quiet(f32::from_bits(radius_bits));
-    let h1 = ((f64::from(f) + f64::from(radius)) * HALF) as f32;
+    let h1 = ((x87_step(f64::from(f)) + f64::from(radius)) * HALF).single();
     let width = x87_quiet(e.mem.f32(params + 8));
-    let h2 = (HALF * f64::from(width)) as f32;
+    let h2 = (x87_step(HALF) * f64::from(width)).single();
     let states = e
         .get(this, HkpVehicleLinearCastWheelCollide::m_wheel_states)
         .addr();

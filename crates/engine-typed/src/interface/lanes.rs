@@ -12,6 +12,7 @@ use super::framed::component_flag;
 use super::framed::component_hud_set_text;
 use super::framed::component_now;
 use super::framed::component_setting_int;
+use engine_core::x87::x87_step;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 pub(super) fn component_is_actor(e: &mut Engine, reference: u32) -> bool {
@@ -784,9 +785,9 @@ pub fn loading_menu_get_player_level_progress(e: &mut Engine) -> f32 {
         );
     }
     let span = i32::from_ne_bytes(high.wrapping_sub(low).to_ne_bytes());
-    crate::native::to_float(
-        (f64::from(current) - f64::from(i32::from_ne_bytes(low.to_ne_bytes()))) / f64::from(span),
-    )
+    ((x87_step(f64::from(current)) - f64::from(i32::from_ne_bytes(low.to_ne_bytes())))
+        / f64::from(span))
+    .single()
 }
 
 // Typed from 007a22d0

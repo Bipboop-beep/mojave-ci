@@ -16,6 +16,7 @@ use crate::prelude::*;
 use crate::units::fallout_shared::bgsdecalmanager::{
     BGSDecalEmitter, BGSDecalManager, DecalPlacement,
 };
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------
 // Constants
@@ -600,7 +601,7 @@ pub fn fn_004a4220(e: &mut Engine, this: Ptr) -> u32 {
 pub fn fn_004a4260(e: &mut Engine, this: Ptr) -> f32 {
     let ticks = e.call(ELAPSED_TICKS, &args![this]).u32();
     let factor = e.global::<f64>(TICK_SCALE);
-    (ticks as f64 * factor) as f32
+    (x87_step(ticks as f64) * factor).single()
 }
 
 // Translated from 004a4240 (decompiled, FalloutNV.exe 1.4.0.525)

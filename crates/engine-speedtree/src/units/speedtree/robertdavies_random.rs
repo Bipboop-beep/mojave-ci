@@ -15,6 +15,7 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+use engine_core::x87::x87_step;
 
 /// `_ftol2_sse` (`00ec62c0`): truncates the float in ST0 to an integer in
 /// EAX. The uniform form takes the value as an `f64` argument.
@@ -161,7 +162,7 @@ pub fn random_raw(e: &mut Engine) -> f32 {
     // `FLD double` then `FSTP float`: the new state rounded to a float.
     let state_as_float = next as f64 as f32;
     let scale: f64 = e.global(RAW_SCALE);
-    (state_as_float as f64 * scale) as f32
+    (x87_step(state_as_float as f64) * scale).single()
 }
 
 // Translated from 00b43390 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -189,7 +190,7 @@ pub fn random_next(e: &mut Engine, _this: Ptr) -> f32 {
     }
     let raw = e.call(0x00b4_3310, &[]).f32();
     let table_size: f64 = e.global(TABLE_SIZE);
-    let index = float_to_int(e, raw as f64 * table_size);
+    let index = float_to_int(e, (x87_step(raw as f64) * table_size).value());
     // Two calls of the empty index check, as the exe makes them.
     e.call(0x00b4_3480, &args![index as u32]);
     e.call(0x00b4_3480, &args![index as u32]);
@@ -358,7 +359,7 @@ pub fn pos_gen_build(e: &mut Engine, this: Ptr<PosGen>, symmetric: u8) {
     }
     let entries = if symmetric != 0 {
         let two: f64 = e.global(TWO);
-        count as f64 * two
+        (x87_step(count as f64) * two).value()
     } else {
         count as f64
     };

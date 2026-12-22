@@ -3350,7 +3350,7 @@ pub fn loading_menu_get_player_level_progress(e: &mut Engine) -> f32 {
         );
     }
     let span = high.wrapping_sub(low) as i32;
-    ((current as f64 - (low as i32) as f64) / span as f64) as f32
+    ((x87_step(current as f64) - (low as i32) as f64) / span as f64).single()
 }
 
 // Translated from 0078d670 (decompiled, FalloutNV.exe 1.4.0.525)

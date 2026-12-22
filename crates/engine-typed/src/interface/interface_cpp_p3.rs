@@ -9,6 +9,7 @@ use super::interface_cpp::in_place;
 use crate::{dispatch, pathing};
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 
 /// `004b71d0`: whether the interface manager is ready (a `bool`).
 const MANAGER_IS_READY: u32 = 0x004b_71d0;
@@ -184,7 +185,7 @@ pub fn fn_00709d40(e: &mut Engine) -> bool {
 /// A double product as the float the main thread's 24-bit precision rounds it to.
 #[inline(always)]
 fn times(value: f32, factor: f64) -> f32 {
-    super::narrow(f64::from(value) * factor)
+    super::narrow((x87_step(f64::from(value)) * factor).value())
 }
 
 // Typed from 00709d50

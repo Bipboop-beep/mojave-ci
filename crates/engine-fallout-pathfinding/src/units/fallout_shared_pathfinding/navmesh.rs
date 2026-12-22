@@ -27,6 +27,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::types::{BSSimpleArray, NiTPointerMap};
+use engine_core::x87::x87_step;
 
 // ---------------------------------------------------------------------------
 // Layouts and constants
@@ -1597,7 +1598,7 @@ pub fn fn_006908f0(e: &mut Engine, this: Ptr<NavMesh>) -> bool {
         let origin = if horizontal == 1 { x } else { y };
         let mut border = (origin << 12) as f32;
         if far {
-            border = (((origin << 12) as f64) + cell_width) as f32;
+            border = (x87_step((origin << 12) as f64) + cell_width).single();
         }
         let (x_coordinate, y_coordinate) = if horizontal == 1 {
             (border, 0.0f32)

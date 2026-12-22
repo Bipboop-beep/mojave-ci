@@ -1016,7 +1016,7 @@ pub fn fn_0087eac0(e: &mut Engine, this: Ptr<Actor>, package: Ptr, flag_a: bool,
         if timer as f64 > zero {
             let timer = e.vcall(process_address, 0x1e0, &args![]).f32();
             let factor: f64 = e.global(0x0101_a6b0);
-            let negated = (timer as f64 * factor) as f32;
+            let negated = (x87_step(timer as f64) * factor).single();
             e.vcall(process_address, 0x1e4, &args![negated]);
             e.vcall(process_address, 0x214, &args![]);
             e.vcall(process_address, 0x294, &args![this]);
@@ -1710,11 +1710,11 @@ pub fn fn_0087fb40(e: &mut Engine, this: Ptr<Actor>, target: Ptr, amount: f32) {
     if entry != 0 {
         let entry: Ptr<DispositionModifier> = Ptr::new(entry);
         let disposition = e.vcall(this.addr(), 0x344, &args![target, 0u32]).i32();
-        let sum = disposition as f64 + amount as f64;
+        let sum = (x87_step(disposition as f64) + amount as f64).value();
         let zero: f64 = e.global(0x0101_2060);
         let hundred: f64 = e.global(0x0101_7a40);
         if sum < zero {
-            amount = (amount as f64 - sum) as f32;
+            amount = (x87_step(amount as f64) - sum).single();
         } else if sum > hundred {
             let total = float_to_int(e, amount as f64).wrapping_add(disposition);
             let excess = total.wrapping_sub(100);
@@ -2171,7 +2171,7 @@ pub fn fn_00880700(e: &mut Engine, this: Ptr<Actor>, index: u32, amount: f32) {
                 let maximum = e.mem.i32(record + 0x98) as f64;
                 if amount as f64 >= maximum {
                     let one: f64 = e.global(0x0101_2070);
-                    amount = (maximum - one) as f32;
+                    amount = (x87_step(maximum) - one).single();
                 }
             }
         }
@@ -3150,16 +3150,16 @@ pub fn fn_00881860(e: &mut Engine, this: Ptr<Actor>, force: bool) -> bool {
         e.call(POINT_SUBTRACT, &args![target, to_player, player_position]);
         let player_radius = e.call(ACTOR_GET_RADIUS, &args![player]).f64();
         let own_radius = e.call(ACTOR_GET_RADIUS, &args![this]).f64();
-        let reach = (own_radius + player_radius) as f32;
+        let reach = (x87_step(own_radius) + player_radius).single();
         let distance = e.call(POINT_LENGTH_SQUARED, &args![to_player]).f64();
         let one_and_half = double_at(e, ONE_AND_HALF_DOUBLE);
-        let limit = reach as f64 * reach as f64 * one_and_half * one_and_half;
+        let limit = (x87_step(reach as f64) * reach as f64 * one_and_half * one_and_half).value();
         if limit > distance {
             e.call(REQUEST_CONSTRUCTOR, &args![request]);
             e.call(REQUEST_SET_ACTOR, &args![request, player]);
-            let inner = (reach as f64 * one_and_half) as f32;
+            let inner = (x87_step(reach as f64) * one_and_half).single();
             e.call(REQUEST_SET_RADIUS, &args![request, inner]);
-            let outer = (reach as f64 * double_at(e, THREE_DOUBLE)) as f32;
+            let outer = (x87_step(reach as f64) * double_at(e, THREE_DOUBLE)).single();
             e.call(REQUEST_SET_OUTER_RADIUS, &args![request, outer]);
             e.call(REQUEST_SUBMIT, &args![request, target]);
             e.call(REQUEST_DESTRUCTOR, &args![request]);

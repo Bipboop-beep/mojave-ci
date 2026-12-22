@@ -1,5 +1,6 @@
 pub(super) use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 const STATIC_UNPACK_40: (u32, u32) = (0x0126_efac, 0x0126_efa8);
 const STEPS_2047_DOUBLE: u32 = 0x010e_c948;
 pub(super) fn complete_quaternion(e: &mut Engine, out: Ptr, largest: usize, negative: bool) {
@@ -7,7 +8,7 @@ pub(super) fn complete_quaternion(e: &mut Engine, out: Ptr, largest: usize, nega
     let mut accumulator = 1.0;
     for lane in 0..4 {
         let value = x87_load32(e.mem.u32(out_address + 4 * lane));
-        accumulator = rounded(accumulator - rounded(value * value));
+        accumulator = rounded(accumulator - rounded((x87_step(value) * value).value()));
     }
     let remainder = float_round_trip(accumulator);
     let root = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,remainder); registers remainder).f64());
@@ -35,7 +36,7 @@ pub(super) fn ensure_scale(
     let word = e.mem.u32(guard);
     e.mem.set_u32(guard, word | 1);
     let root = float_round_trip(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,argument); registers argument).f64());
-    let product = rounded(root * e.mem.f64(step_address));
+    let product = rounded((x87_step(root) * e.mem.f64(step_address)).value());
     let value = if reciprocal {
         rounded(1.0 / product)
     } else {
@@ -84,9 +85,9 @@ pub fn pack_40_and_its_unpacker_round_trip(e: &mut Engine, packed: Ptr, out: Ptr
     let scale = x87_load32(e.mem.u32(STATIC_UNPACK_40.1));
     let steps = [v0, v1, v2].map(|field| i32::from(field as i16) - 0x7ff);
     let values = [
-        store_float(rounded(f64::from(steps[0]) * scale)),
-        store_float(rounded(f64::from(steps[1]) * scale)),
-        store_float(rounded(scale * f64::from(steps[2]))),
+        store_float(rounded((x87_step(f64::from(steps[0])) * scale).value())),
+        store_float(rounded((x87_step(f64::from(steps[1])) * scale).value())),
+        store_float(rounded((x87_step(scale) * f64::from(steps[2])).value())),
     ];
     place_components(e, out, largest, values);
     let negative = e.mem.u8(base + 4) & 0x40 != 0;
@@ -105,9 +106,9 @@ pub fn pack_48_and_its_unpacker_round_trip(e: &mut Engine, packed: Ptr, out: Ptr
     let scale = x87_load32(e.mem.u32(STATIC_UNPACK_48.1));
     let steps = [w0, w1, w2].map(|word| i32::from((word & 0x7fff) as i16) - 0x3fff);
     let values = [
-        store_float(rounded(f64::from(steps[0]) * scale)),
-        store_float(rounded(f64::from(steps[1]) * scale)),
-        store_float(rounded(scale * f64::from(steps[2]))),
+        store_float(rounded((x87_step(f64::from(steps[0])) * scale).value())),
+        store_float(rounded((x87_step(f64::from(steps[1])) * scale).value())),
+        store_float(rounded((x87_step(scale) * f64::from(steps[2])).value())),
     ];
     place_components(e, out, largest, values);
     let lanes: [f32; 4] = [0, 4, 8, 12].map(|offset| e.mem.f32(out.addr() + offset));

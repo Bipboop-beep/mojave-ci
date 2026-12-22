@@ -430,23 +430,28 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
     let width = e.call(0x004d_ee70, &args![renderer]).u32() as f64 as f32;
     let renderer = e.call(0x0043_c4b0, &args![]).u32();
     let height = e.call(0x004d_ee10, &args![renderer]).u32() as f64 as f32;
-    let ratio = width as f64 / height as f64;
+    let ratio = (x87_step(width as f64) / height as f64).value();
     let aspect = ratio as f32;
-    let scale = (e.global::<f64>(THREE_QUARTERS) / ratio) as f32;
+    let scale = (x87_step(e.global::<f64>(THREE_QUARTERS)) / ratio).single();
     let camera = e.call(0x0045_c670, &args![]).u32();
     let fov = e.call(0x0099_e040, &args![camera]).f64();
-    let angle = (fov * e.global::<f64>(DEGREES_TO_RADIANS) * e.global::<f64>(HALF)
-        + e.mem.f32(ebp + 0x30) as f64) as f32;
+    let angle = (x87_step(fov) * e.global::<f64>(DEGREES_TO_RADIANS) * e.global::<f64>(HALF)
+        + e.mem.f32(ebp + 0x30) as f64)
+        .single();
     let t = f64::from(e.call(0x0057_dd70, &args![quiet(angle)]).f32());
     e.mem.set_f32(frustum, (-t * scale as f64) as f32);
     let t = f64::from(e.call(0x0057_dd70, &args![quiet(angle)]).f32());
     e.mem.set_f32(frustum + 4, (t * scale as f64) as f32);
     let t = f64::from(e.call(0x0057_dd70, &args![quiet(angle)]).f32());
-    e.mem
-        .set_f32(frustum + 0xc, (-t * aspect as f64 * scale as f64) as f32);
+    e.mem.set_f32(
+        frustum + 0xc,
+        (-x87_step(t) * aspect as f64 * scale as f64).single(),
+    );
     let t = f64::from(e.call(0x0057_dd70, &args![quiet(angle)]).f32());
-    e.mem
-        .set_f32(frustum + 8, (t * aspect as f64 * scale as f64) as f32);
+    e.mem.set_f32(
+        frustum + 8,
+        (x87_step(t) * aspect as f64 * scale as f64).single(),
+    );
     let camera = e.call(0x0045_c670, &args![]).u32();
     let node = e.call(0x0066_29f0, &args![camera]).u32();
     let source = e.call(0x0045_bbe0, &args![node]).u32();
@@ -480,7 +485,7 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
                 .u32();
             let length = e.call(0x0045_7990, &args![difference]).f64();
             let radius = e.call(0x0084_d030, &args![bound_copy]).f64();
-            let gap = (length - radius) as f32;
+            let gap = (x87_step(length) - radius).single();
             let children = e.call(0x0045_6fc0, &args![cell, 2u32]).u32();
             let child = e.call(0x0043_b4a0, &args![children, quad]).u32();
             let data = e.call(0x0066_29f0, &args![child]).u32();
@@ -617,9 +622,9 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
 /// Moves a grid point's x and y by -256 (the `double` at `0x0102_31d8`).
 fn shift_to_quad_center(e: &mut Engine, point: u32) {
     let half = e.global::<f64>(QUAD_HALF_SIZE);
-    let value = (e.mem.f32(point) as f64 - half) as f32;
+    let value = (x87_step(e.mem.f32(point) as f64) - half).single();
     e.mem.set_f32(point, value);
-    let value = (e.mem.f32(point + 4) as f64 - half) as f32;
+    let value = (x87_step(e.mem.f32(point + 4) as f64) - half).single();
     e.mem.set_f32(point + 4, value);
 }
 
@@ -736,9 +741,9 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
         leaf::same_word(e, at(ebp, -0x20))
     );
     let degrees = e.global::<f64>(DEGREES_TO_RADIANS);
-    let upper_angle = (e.mem.u8(ebp + 0x4c) as f64 * degrees) as f32;
+    let upper_angle = (x87_step(e.mem.u8(ebp + 0x4c) as f64) * degrees).single();
     let upper = e.call(0x0057_e960, &args![quiet(upper_angle)]).f32();
-    let lower_angle = (e.mem.u8(ebp + 0x50) as f64 * degrees) as f32;
+    let lower_angle = (x87_step(e.mem.u8(ebp + 0x50) as f64) * degrees).single();
     let lower = e.call(0x0057_e960, &args![quiet(lower_angle)]).f32();
     let range = e.mem.f32(ebp + 0x3c) as f64;
     e.mem.set_f32(ebp + 0x3c, (range * range) as f32);
@@ -751,7 +756,7 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
     }
     let span = (e.call(0x0057_ce60, &args![]).i32() << 8) as f32;
     let spacing = e.mem.f32(entry + 8);
-    let mut steps = float_to_int(e, span as f64 / spacing as f64) as u16;
+    let mut steps = float_to_int(e, (x87_step(span as f64) / spacing as f64).value()) as u16;
     let total = e.call(0x0057_ce60, &args![]).i32() << 8;
     let divisor = e.call(0x0043_d4d0, &args![DENSITY_SOURCE]).u32();
     let limit = (total / e.mem.i32(divisor)) as u16;
@@ -769,8 +774,8 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
     for r in 0..i32::from(steps) {
         for c in 0..i32::from(steps) {
             let n = f64::from(steps);
-            let along_y = (c as f64 * (span as f64 / n)) as f32;
-            let along_x = (r as f64 * (span as f64 / n)) as f32;
+            let along_y = (x87_step(c as f64) * (x87_step(span as f64) / n)).single();
+            let along_x = (x87_step(r as f64) * (x87_step(span as f64) / n)).single();
             let offset = typed_call!(
                 leaf::FAMILY,
                 0x0041_6870,
@@ -779,14 +784,16 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
             let base_point = e.mem.u32(ebp + 0x1c);
             e.call(0x0043_9e90, &args![base_point, position, offset]);
             let three = e.global::<f64>(THREE);
-            let mut v = (c as f64 * (three / n)) as f32;
-            let mut u = (r as f64 * (three / n)) as f32;
+            let mut v = (x87_step(c as f64) * (x87_step(three) / n)).single();
+            let mut u = (x87_step(r as f64) * (x87_step(three) / n)).single();
             let col = e.call(0x0040_6d90, &args![quiet(u)]).i32();
             let row = e.call(0x0040_6d90, &args![quiet(v)]).i32();
             u = (u as f64 - col as f64) as f32;
             v = (v as f64 - row as f64) as f32;
             let chance = interpolate_chance(e, ebp, row, col, u, v);
-            let chance = truncate_to_i64(chance as f64 * e.global::<f64>(CHANCE_SCALE)) as i32;
+            let chance =
+                truncate_to_i64((x87_step(chance as f64) * e.global::<f64>(CHANCE_SCALE)).value())
+                    as i32;
             if chance == 0 {
                 continue;
             }
@@ -796,12 +803,14 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
             }
             e.mem.set_f32(height, 0.0);
             let jitter = e.call(0x004d_fea0, &args![]).f64() as f32;
-            let px =
-                (jitter as f64 * e.mem.f32(entry + 8) as f64 + e.mem.f32(position) as f64) as f32;
+            let px = (x87_step(jitter as f64) * e.mem.f32(entry + 8) as f64
+                + e.mem.f32(position) as f64)
+                .single();
             e.mem.set_f32(position, px);
             let jitter = e.call(0x004d_fea0, &args![]).f64() as f32;
-            let py = (jitter as f64 * e.mem.f32(entry + 8) as f64 + e.mem.f32(position + 4) as f64)
-                as f32;
+            let py = (x87_step(jitter as f64) * e.mem.f32(entry + 8) as f64
+                + e.mem.f32(position + 4) as f64)
+                .single();
             e.mem.set_f32(position + 4, py);
             let px = quiet(e.mem.f32(position));
             let px = e.call(0x0040_4040, &args![px]).f64() as f32;
@@ -849,7 +858,7 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
             let ceiling = e.global::<f64>(NORMAL_LIMIT);
             for i in 0..3 {
                 let slot = normal + 4 * i;
-                let value = (e.mem.f32(slot) as f64 * half + half) as f32;
+                let value = (x87_step(e.mem.f32(slot) as f64) * half + half).single();
                 e.mem.set_f32(slot, value);
                 // TEST AH,1; JNZ: NaN keeps its value (0057e715).
                 if e.mem.f32(slot) as f64 >= ceiling {
@@ -869,10 +878,10 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
                 let tes = e.global::<u32>(TES_POINTER);
                 e.call(0x0045_7520, &args![tes, position, colour]);
             }
-            let brightness = (e.mem.f32(colour) as f64 * e.global::<f64>(RED_WEIGHT)
-                + e.mem.f32(colour + 4) as f64 * e.global::<f64>(GREEN_WEIGHT)
-                + e.mem.f32(colour + 8) as f64 * e.global::<f64>(BLUE_WEIGHT))
-                as f32;
+            let brightness = (x87_step(e.mem.f32(colour) as f64) * e.global::<f64>(RED_WEIGHT)
+                + x87_step(e.mem.f32(colour + 4) as f64) * e.global::<f64>(GREEN_WEIGHT)
+                + x87_step(e.mem.f32(colour + 8) as f64) * e.global::<f64>(BLUE_WEIGHT))
+            .single();
             let moved = e
                 .call(0x0043_9ef0, &args![position, at(ebp, -0x134), ebp + 0x24])
                 .u32();
@@ -969,12 +978,18 @@ fn passes_kind_test(e: &mut Engine, ebp: u32, h: f32) -> bool {
     let depth = f64::from(e.mem.u16(ebp + 0x40));
     let h = h as f64;
     match e.mem.u32(ebp + 0x44) {
-        0 => not_below(h, water - depth),
-        1 => not_above(water, h) && not_above(h, water + depth),
-        2 => not_above(h, water - depth),
-        3 => not_below(water, h) && not_below(h, water - depth),
-        4 => not_below(h, water + depth) || not_above(h, water - depth),
-        5 => not_above(h, water + depth) && not_below(h, water - depth),
+        0 => not_below(h, (x87_step(water) - depth).value()),
+        1 => not_above(water, h) && not_above(h, (x87_step(water) + depth).value()),
+        2 => not_above(h, (x87_step(water) - depth).value()),
+        3 => not_below(water, h) && not_below(h, (x87_step(water) - depth).value()),
+        4 => {
+            not_below(h, (x87_step(water) + depth).value())
+                || not_above(h, (x87_step(water) - depth).value())
+        }
+        5 => {
+            not_above(h, (x87_step(water) + depth).value())
+                && not_below(h, (x87_step(water) - depth).value())
+        }
         _ => true,
     }
 }

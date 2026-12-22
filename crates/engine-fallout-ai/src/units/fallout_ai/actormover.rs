@@ -892,12 +892,12 @@ fn pathing_shortcut(
     let fifty: f64 = e.global(FIFTY);
 
     let origin_position = e.call(GET_POSITION, &args![origin, frame + 0xd8]).u32();
-    let water = e.call(GET_WATER_HEIGHT, &args![actor]).f64() + fifty;
+    let water = (x87_step(e.call(GET_WATER_HEIGHT, &args![actor]).f64()) + fifty).value();
     let origin_below = (e.mem.f32(origin_position + 8) as f64) < water;
     let destination_position = e
         .call(GET_POSITION, &args![destination, frame + 0xcc])
         .u32();
-    let water = e.call(GET_WATER_HEIGHT, &args![actor]).f64() + fifty;
+    let water = (x87_step(e.call(GET_WATER_HEIGHT, &args![actor]).f64()) + fifty).value();
     let destination_below = (e.mem.f32(destination_position + 8) as f64) < water;
     if !same_area || origin_below || destination_below {
         return None;
@@ -911,7 +911,7 @@ fn pathing_shortcut(
     let horizontal = e.call(POINT_LENGTH_SQUARED_XY, &args![frame + 0xe8]).f64();
     let radius = e.call(REQUEST_TARGET_RADIUS, &args![request]).f64();
     let radius_again = e.call(REQUEST_TARGET_RADIUS, &args![request]).f64();
-    if !(radius_again * radius >= horizontal) {
+    if !((x87_step(radius_again) * radius).value() >= horizontal) {
         return None;
     }
     let height = e.mem.f32(frame + 0xe8 + 8);
@@ -1515,7 +1515,7 @@ fn path_end_is_too_far(e: &mut Engine, this: Ptr<ActorMover>) -> bool {
     let request = current_request(e, this);
     let radius_again = e.call(REQUEST_TARGET_RADIUS, &args![request]).f64();
     // 9dc729 FCOMP, 9dc72e TEST AH,1, 9dc731 JNZ to the failure: unordered counts as too far.
-    let reach = radius_again * radius;
+    let reach = (x87_step(radius_again) * radius).value();
     reach < horizontal || reach.is_nan() || horizontal.is_nan()
 }
 
@@ -2212,7 +2212,7 @@ fn first_segment_fraction(e: &mut Engine, this: Ptr<ActorMover>) -> f32 {
     });
     let handler = e.get(this, ActorMover::pCurrentPathHandler).addr();
     let travelled = e.vcall(handler, 0x18, &[]).f64();
-    (travelled / length as f64) as f32
+    (x87_step(travelled) / length as f64).single()
 }
 
 // Translated from 009ddb30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2669,7 +2669,7 @@ fn timer_now(e: &mut Engine) -> u32 {
 fn seconds_since(e: &mut Engine, stamp: u32) -> f32 {
     let now = timer_now(e);
     let factor: f64 = e.global(MILLISECONDS_TO_SECONDS);
-    (now.wrapping_sub(stamp) as f64 * factor) as f32
+    (x87_step(now.wrapping_sub(stamp) as f64) * factor).single()
 }
 
 // Translated from 009de490 (decompiled, FalloutNV.exe 1.4.0.525)

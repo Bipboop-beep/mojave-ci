@@ -1732,7 +1732,7 @@ pub fn fn_006cb6a0(
             let req = request(e, this);
             let first_radius = e.call(REQUEST_TARGET_RADIUS, &[req]).f64();
             let second_radius = e.call(REQUEST_TARGET_RADIUS, &[req]).f64();
-            if second_radius * first_radius > planar {
+            if (x87_step(second_radius) * first_radius).value() > planar {
                 let offset = call_u32(e, POINT3_SUBTRACT, &[f.at(-0x4c), f.at(-0xa4), f.at(-0x58)]);
                 let height = f64::from(e.mem.f32(offset + 8));
                 if height > e.global::<f64>(HEIGHT_LOW_0106B9F0) {
@@ -2445,8 +2445,9 @@ fn below_ground(e: &mut Engine, location: u32, point_out: u32, height_out: u32) 
     let cell = call_u32(e, LOCATION_GET_CELL, &[location]);
     let point = location_point(e, location, point_out);
     let tes = e.global::<u32>(TES_POINTER);
-    let ground = e.call(TES_GROUND_HEIGHT, &[tes, point, cell]).f64()
-        + e.global::<f64>(GROUND_OFFSET_0104F2F0);
+    let ground = (x87_step(e.call(TES_GROUND_HEIGHT, &[tes, point, cell]).f64())
+        + e.global::<f64>(GROUND_OFFSET_0104F2F0))
+    .value();
     let point = location_point(e, location, height_out);
     f64::from(e.mem.f32(point + 8)) < ground
 }

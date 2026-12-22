@@ -642,7 +642,8 @@ pub fn fn_00870bd0(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
         let aspect_setting = e.call(SETTING_FLOAT_PTR, &args![0x011d_ea8cu32]).u32();
         let aspect = e.call(0x0070_6e70, &args![]).f32();
         let scale: f64 = e.global(0x0101_1588);
-        let factor = ((aspect as f64 * e.mem.f32(aspect_setting) as f64) * scale) as f32;
+        let factor =
+            ((x87_step(aspect as f64) * e.mem.f32(aspect_setting) as f64) * scale).single();
         let inner_width = (width as f64 * factor as f64) as f32;
         let margin = (width as f64 - inner_width as f64) as f32;
         if margins_enabled {
@@ -1012,7 +1013,7 @@ fn pick_shadow_casters_and_walk_lights(e: &mut Engine, scene: u32, limit: i32) {
         let partial = e.call(FLOAT_HELPER_A, &args![x, y]).f32();
         let largest = e.call(FLOAT_HELPER_A, &args![partial, z]).f32();
         let scale: f64 = e.global(0x0102_1928);
-        let threshold = largest as f64 * scale;
+        let threshold = (x87_step(largest as f64) * scale).value();
         let process = e.vcall(actor, 0x1d0, &args![]).u32();
         let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, process));
         let radius = e.call(0x0084_d030, &args![bound]).f32() as f64;
@@ -2028,7 +2029,7 @@ pub fn fn_00872f50(
                         &engine_core::args![Ptr::<()>::new(created), 0u32],
                     )
                     .u32();
-                let ratio = (width as f64 * scale) / target_width as f64;
+                let ratio = ((x87_step(width as f64) * scale) / target_width as f64).value();
                 let width_ratio = e.call(FLOAT_HELPER_C, &args![ratio, 1.0f32]).f64() as f32;
                 let height = e.call(0x004d_ee70, &args![renderer]).u32();
                 let target_height = e
@@ -2037,7 +2038,7 @@ pub fn fn_00872f50(
                         &engine_core::args![Ptr::<()>::new(created), 0u32],
                     )
                     .u32();
-                let ratio = (height as f64 * scale) / target_height as f64;
+                let ratio = ((x87_step(height as f64) * scale) / target_height as f64).value();
                 let height_ratio = e.call(FLOAT_HELPER_C, &args![ratio, 1.0f32]).f64() as f32;
                 set_ratio_color(e, width_ratio, height_ratio);
             }
