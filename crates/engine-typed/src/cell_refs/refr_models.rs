@@ -1,4 +1,4 @@
-use crate::cell_refs::object_refr_p2::set_velocity;
+use crate::cell_refs::object_refr_p2::update_scene_object;
 use crate::native::to_float;
 use engine_core::prelude::*;
 #[allow(unused_imports)]
@@ -122,7 +122,7 @@ pub fn fn_00567490(e: &mut Engine, this: Ptr<TESObjectREFR>, value: f32) {
                     crate::word_as(scale)
                 )
             );
-            set_velocity(e, first_person, 0.0, 0, 0);
+            update_scene_object(e, first_person, 0.0, 0, 0);
         }
         let player = e.global::<u32>(GLOBAL_PLAYER);
         typed_call!(
@@ -141,7 +141,7 @@ pub fn fn_00567490(e: &mut Engine, this: Ptr<TESObjectREFR>, value: f32) {
             0x0044_0490,
             crate::animation::bone::set_scale(e, crate::word_as(node), crate::word_as(scale))
         );
-        set_velocity(e, node, 0.0, 0, 0);
+        update_scene_object(e, node, 0.0, 0, 0);
         if e.vcall(me, 0x100, &args![]).bool() {
             let controller = typed_call!(
                 crate::ai::FAMILY,

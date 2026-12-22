@@ -5135,8 +5135,8 @@ fn idle_redraw_hand(
 
 /// State 11 (`CA_GAME_INTRO_DEAL_ANIM`): the selected start card is dealt
 /// onto the selected track card (`0074df90` first, the player's selection
-/// cleared, the confirm sound). At the end the hand is redrawn, the
-/// opponent's last hand card selected, the deck count shown, state 0x15.
+/// cleared, the confirm sound). At the end the hand is redrawn, on the
+/// opponent's side the player's last hand card selected, the deck count shown, state 0x15.
 fn idle_intro_deal(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let menu = this.addr();
     let side = idle_side(e, this);
@@ -5482,19 +5482,19 @@ fn idle_place_card(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
 }
 
 /// State 13's joker search: the first card of the selected track row
-/// gives a suit (its word +0xb4) and a value (+0xb8); for each track and
+/// gives a value (its word +0xb4) and a suit (+0xb8); for each track and
 /// row up to the first empty row, a card other than the selected one whose
-/// +0xb4 matches (or, for suit 1, whose +0xb8 matches) has its row (the
+/// +0xb4 matches (or, for value 1, an ace, whose +0xb8 matches) has its row (the
 /// stack local at `EBP-0x264`) appended to the track's `jokerLocations`.
 /// Clears `iSelectedTrack`.
 fn idle_collect_jokers(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
     let menu = this.addr();
     let track = e.mem.u32(menu + 0xe30);
     let row = e.mem.u32(menu + 0xe34);
-    let suit = card_b4(e, card_track(menu, track, row), 0);
+    let value = card_b4(e, card_track(menu, track, row), 0);
     let track = e.mem.u32(menu + 0xe30);
     let row = e.mem.u32(menu + 0xe34);
-    let value = card_b8(e, card_track(menu, track, row), 0);
+    let suit = card_b8(e, card_track(menu, track, row), 0);
     let row_slot = ebp - 0x264;
     for track in 0..6u32 {
         e.mem.set_u32(row_slot, 0);
@@ -5504,10 +5504,10 @@ fn idle_collect_jokers(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {
             if array_size(e, cards) == 0 {
                 break;
             }
-            let matches = if suit != 1 {
-                card_b4(e, cards, 0) == suit
+            let matches = if value != 1 {
+                card_b4(e, cards, 0) == value
             } else {
-                card_b8(e, cards, 0) == value
+                card_b8(e, cards, 0) == suit
             };
             if matches && (track != e.mem.u32(menu + 0xe30) || row != e.mem.u32(menu + 0xe34)) {
                 let locations = menu.wrapping_add(track << 4) + JOKER_LOCATIONS;
@@ -6230,7 +6230,8 @@ fn idle_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput) {
 /// after a press, `iPrevValue` the value at the press) moves by the
 /// difference (states 5 or 6 for 1 to 4 steps, 8 or 9 for more), and a
 /// press records the value and `00747d00`'s position. In state 0, only when
-/// `004b71d0` is false, the pending key or stick steps the meter by x every 0.25 s.
+/// `004b71d0` is false, the pending key or stick steps the meter by x when the
+/// last idle tick is more than 0.25 past the stored one (ticks, not seconds: at every later tick).
 fn idle_deck_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput) {
     let menu = this.addr();
     if input.x != 0 {
@@ -6673,14 +6674,14 @@ fn idle_game_input(e: &mut Engine, this: Ptr<CaravanMenu>, input: &mut IdleInput
 /// player's last hand card is selected (track and selected card and object
 /// cleared), the byte toggled and state 0 with the controls enabled and
 /// `CAF_AI` cleared. Otherwise the byte is cleared and the opponent's move
-/// (`0074fdc0` into the stack package at `EBP-0x31c`: count +8, hand card
+/// (`0074fdc0` into the stack package at `EBP-0x31c`: action type +8, hand card
 /// +0x14, track +0xc, row +0x10) is made: while setting up the tracks
-/// (`CAF_TRACK_SETUP`) a discard (count 6: the hand card swapped with the
+/// (`CAF_TRACK_SETUP`) a discard (type 6: the hand card swapped with the
 /// next deck card, a new random next card, state 0xc with the byte set) or
 /// the deal onto the highest free opponent track (5 down to 3, state 0xb);
 /// otherwise a discard (6: state 0xe, the hand card replaced by the next
 /// deck card when there is one), a track discard (5: state 0xf, the
-/// track's direction cleared) or a placement (state 0xd; without a next
+/// track's value cleared) or a placement (state 0xd; without a next
 /// deck card the opponent's deck objects are hidden first). With the debug
 /// byte `011d9184` the package is printed.
 fn idle_next_turn(e: &mut Engine, this: Ptr<CaravanMenu>, ebp: u32) {

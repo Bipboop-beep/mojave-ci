@@ -10,13 +10,12 @@
 //! **Native.** Between these and the AI family's other functions (`Actor::IsInFaction`, the
 //! generic location getter) the calls are typed calls; the other families' typed functions are
 //! typed calls too (the leaves' list node and next, the form id; the extra data's faction changes
-//! and their creation; the faction's word at +0x48; the reaction form's reaction). Three
-//! one-instruction callees are done in place, as `Actor::IsInFaction` does them: the reference's
-//! base form (`004181e0`, +0x20), its extra data list (`005d43c0`, +0x44) and the base form's
-//! faction list (`005d8a70`, +0x2c of the form's +0x30). The actor's slot 0x48 is called through the slot, the log line on
-//! an overflow (`005b5e40`) by address, as a fix can replace it, and every other callee by
-//! address, as the exe calls it. The stack frames and the buffers in them are the exe's: the
-//! merge writes them through the buffer word it gets.
+//! and their creation; the faction's word at +0x48; the reaction form's reaction). So are the
+//! reference's base form (`004181e0`), its extra data list (`005d43c0`) and the base form's faction
+//! list (`005d8a70`, +0x2c of the form's +0x30). The actor's slot 0x48 is called through the slot,
+//! the log line on an overflow (`005b5e40`) by address, as a fix can replace it, and every other
+//! callee by address, as the exe calls it. The stack frames and the buffers in them are the exe's:
+//! the merge writes them through the buffer word it gets.
 //!
 //! **Threads and floats.** These run on main and on the AI threads; there are no floats.
 

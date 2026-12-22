@@ -499,7 +499,7 @@ const SETTING_VATS_ALWAYS_HIT: u32 = 0x011d_b114;
 /// the VATS object (`VATS`, its methods `VATS::SetMode`, `VATS::GetCount`).
 const VATS: u32 = 0x011f_2250;
 /// a byte the menu clears (also cleared with VATS mode 0).
-const FOV_MOVING_FLAG: u32 = 0x011a_3b31;
+const FOV_REACHED_FLAG: u32 = 0x011a_3b31;
 /// a byte of the unit, cleared when the menu closes.
 const CLOSING_FLAG: u32 = 0x011d_b0cd;
 /// a `BSSimpleList` of the unit (cleared when the menu closes).
@@ -1051,7 +1051,7 @@ pub fn vats_menu_close(e: &mut Engine) {
                 crate::word_as(0u32)
             )
         );
-        e.set_global::<u8>(FOV_MOVING_FLAG, 0);
+        e.set_global::<u8>(FOV_REACHED_FLAG, 0);
         return;
     }
     if vats_menu(e) != 0 {
@@ -1154,7 +1154,7 @@ pub fn vats_menu_close(e: &mut Engine) {
                 crate::word_as(0u32)
             )
         );
-        e.set_global::<u8>(FOV_MOVING_FLAG, 0);
+        e.set_global::<u8>(FOV_REACHED_FLAG, 0);
         release_global(e, STRANGER_ACTOR);
         release_global(e, FORTUNE_ACTOR);
     } else {
@@ -8174,10 +8174,8 @@ fn scan(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
                 }
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             }
-            // The row's heading ends the wait only once a part has been measured: with none
-            // the average is 0/0, and every part still without a chance would get no number at
-            // all (shown as 0%, no attack taken). It waits for the first measured part, or for
-            // the 2000 ms as the original.
+            // Always true here, after the 2000 ms: as in the exe, the average is 0/0 when no
+            // part has been measured.
             if waited || count > 0 {
                 let object = engine_core::typed_call!(
                     crate::interface::FAMILY,
@@ -10071,7 +10069,7 @@ pub fn list_box_unsigned_int_add_item(
     this: Ptr<ListBox>,
     item: u32,
     text: u32,
-    position: u32,
+    compare: u32,
     template: u32,
 ) -> u32 {
     let container = e.get(this, ListBox::pContainerRect).addr();
@@ -10164,7 +10162,7 @@ pub fn list_box_unsigned_int_add_item(
         })
     };
     let list = this.addr() + 4;
-    if position != 0 {
+    if compare != 0 {
         let list_item = new_item(e);
         typed_call!(
             crate::magic::FAMILY,
@@ -10173,7 +10171,7 @@ pub fn list_box_unsigned_int_add_item(
                 e,
                 crate::word_as(list),
                 crate::word_as(list_item),
-                crate::word_as(position)
+                crate::word_as(compare)
             )
         );
         if typed_call!(
@@ -10478,10 +10476,10 @@ fn menu_set_text(e: &mut Engine, offset: u32, setting: u32) {
     );
 }
 
-/// The perk companion of `VATSMenu::Create`: the default object `index`
-/// cached in `cache` (when its slot `0xE4` answers true) is placed near
+/// The perk companion of `VATSMenu::Create`: the default object cached in
+/// `cache` (when its slot `0xE4` answers true) is placed near
 /// the player (its scene object's rotation `006a9540` and position
-/// `0043c490`; the offset from the rotation's first column, `004b55c0(i,
+/// `0043c490`; the offset from the rotation's second column, `004b55c0(i,
 /// 1)`, scaled by the float at `0104fca0` through `00439180` and added
 /// through `004578c0`) by `004698a0` on `*011c3f2c` into `slot`, then
 /// `008a6840(1)`, `HighProcess::SkipFadeIn` and an alpha of 0.0.

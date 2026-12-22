@@ -27,7 +27,7 @@
 //! and flag tests compare it.
 
 use super::actor_alert::form_id;
-use super::actor_ammo::setting as setting_float;
+use super::actor_ammo::setting_address;
 use super::actor_dialogue::allocate as operator_new;
 use super::actor_dialogue::target_holder as target_of;
 use super::actor_melee::audio;
@@ -1340,7 +1340,7 @@ pub fn expire_said_once(e: &mut Engine, this: Ptr) {
         }
         let item = item_of(e, node);
         let payload = e.mem.u32(item);
-        let hours = setting_float(e, SAID_ONCE_HOURS);
+        let hours = setting_address(e, SAID_ONCE_HOURS);
         let hour = stored(x87_add(
             x87_load32(e.mem.u32(payload.wrapping_add(8))),
             x87_m32(e.mem.u32(hours)),
@@ -1448,7 +1448,7 @@ pub fn voice_done_callback(e: &mut Engine, value: u32, suppress_setting: u8) {
             }
         }
         if suppress_setting == 0 {
-            let setting = setting_float(e, LIP_SETTING);
+            let setting = setting_address(e, LIP_SETTING);
             let value = quiet_at(e, setting);
             e.mem.set_u32(LIP_VALUE, value);
         }

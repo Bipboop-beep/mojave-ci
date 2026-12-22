@@ -947,6 +947,7 @@ pub fn high_process_process_cannibal(e: &mut Engine, this: Ptr, actor: Ptr) {
 }
 
 // Typed from 00905820
+/// Appends the word at `item` to the list `this`; a zero word is not added.
 pub fn highprocess_update_operator_new(e: &mut Engine, this: Ptr, item: Ptr) {
     const FIELD_4: u32 = 4;
     const ARGUMENT: u32 = 8;

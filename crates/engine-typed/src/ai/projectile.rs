@@ -7446,7 +7446,7 @@ pub fn fn_009c0090(e: &mut Engine, this: Ptr<Projectile>) -> bool {
 
 /// `00404010(00408840(a), 00408840(b))` in the order `RunTargetPick` makes
 /// the calls: `b` first.
-fn pick_min_of_two(e: &mut Engine, a: f32, b: f32) -> f32 {
+fn pick_max_of_two(e: &mut Engine, a: f32, b: f32) -> f32 {
     let rb = to_float(f64::from(typed_call!(
         crate::pathing::FAMILY,
         0x0040_8840,
@@ -7473,7 +7473,7 @@ fn pick_axis_ratio(e: &mut Engine, offset: u32, extent: u32) -> f32 {
     };
     let z = ratio(e, 8);
     let y = ratio(e, 4);
-    let yz = pick_min_of_two(e, y, z);
+    let yz = pick_max_of_two(e, y, z);
     let x = ratio(e, 0);
     let rx = to_float(f64::from(typed_call!(
         crate::pathing::FAMILY,

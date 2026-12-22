@@ -62,9 +62,9 @@ const RTTI_TES_SCRIPTABLE_FORM: u32 = 0x0118_3254;
 const RTTI_MOBILE_OBJECT: u32 = 0x0118_4920;
 /// A form's name slot.
 const NAME_SLOT: u32 = 0x130;
-/// Globals: the player, the object manager, the pair lookup's object.
+/// Globals: the player, the `BGSSaveLoadGame` object, the pair lookup's object.
 const PLAYER: u32 = 0x011d_ea3c;
-const OBJECT_MANAGER: u32 = 0x011d_df38;
+const SAVE_LOAD_GAME: u32 = 0x011d_df38;
 const PAIR_LOOKUP_OBJECT: u32 = 0x011e_0e80;
 const PAIR_LOOKUP: u32 = 0x0097_24e0;
 const PACKAGE_NEW: u32 = 0x0067_0b90;
@@ -1310,7 +1310,7 @@ fn load_payload(
                 let object = e.call(PACKAGE_NEW, &args![0x17u32]).u32();
                 e.mem.set_u32(extra.wrapping_add(0x0c), object);
                 let id = id_of(e, object);
-                let manager = e.mem.u32(OBJECT_MANAGER);
+                let manager = e.mem.u32(SAVE_LOAD_GAME);
                 engine_core::typed_call!(
                     crate::save::FAMILY,
                     0x0084_aa30,
@@ -1703,11 +1703,12 @@ fn load_form_or_id(e: &mut Engine, buffer: u32, at: u32) {
 }
 
 /// [`load_payload`]'s dismembered limbs (type 0x5f): the list's one is taken out (not deleted);
-/// without one, the owner's change begins (`008b6820`) when the buffer's flags have 0x20000 and the
-/// owner's slot 0x1d0 answers. A new one is loaded (fields, a form, counted records of flag bytes,
-/// the fourth from buffer version 0x10, and their forms, those that name nothing dropped). The old
-/// one, compared with it (`00430660`), is deleted; the new one is added and the owner's change ends
-/// (`008b6ae0`) unless the compare answered true.
+/// without one, the owner's dismembered limbs are cleared (`008b6820`) when the buffer's flags have
+/// 0x20000 and the owner's slot 0x1d0 answers. A new one is loaded (fields, a form, counted records
+/// of flag bytes, the fourth from buffer version 0x10, and their forms, those that name nothing
+/// dropped). The old one, compared with it (`00430660`), is deleted; the new one is added. Unless
+/// the compare answered true, the owner's limbs are cleared before that and created after it
+/// (`008b6ae0`).
 fn load_limbs(e: &mut Engine, this: u32, buffer: u32, owner: u32, marks: &[u8; 0x93]) {
     let existing = marked(e, this, marks, 0x5f);
     if existing != 0 {
@@ -1802,12 +1803,13 @@ fn load_limbs(e: &mut Engine, this: u32, buffer: u32, owner: u32, marks: &[u8; 0
 
 /// [`load_payload`]'s leveled creature (type 0x2e: the base form at +0xc, the template at +0x10):
 /// both forms and the marker loaded. The owner is told (slot 0x1cc) when its template changed, or
-/// when the object manager's flag (`0042ce10`) is clear. A template change the buffer's save kind
-/// does not allow (0x08000020) drops the owner's container changes and refreshes it. With an owner,
-/// both forms and a base form that takes a template, the creature is made for the pair and set as
-/// the owner's base; else the old forms come back, or the extra data goes. A creature that does not
-/// exist yet is built (0x20c bytes for an actor kind, slot 0x218, else 0x160) and loaded (slot
-/// 0x5c) with the buffer's save kind, flags and flag bit set for it and put back after.
+/// when the flag of the `BGSSaveLoadGame` object (`0042ce10`) is clear. A template change the
+/// buffer's save kind does not allow (0x08000020) drops the owner's container changes and refreshes
+/// it. With an owner, both forms and a base form that takes a template, the creature is made for
+/// the pair and set as the owner's base; else the old forms come back, or the extra data goes. A
+/// creature that does not exist yet is built (0x20c bytes for an actor kind, slot 0x218, else
+/// 0x160) and loaded (slot 0x5c) with the buffer's save kind, flags and flag bit set for it and put
+/// back after.
 fn load_leveled_creature(e: &mut Engine, this: u32, buffer: u32, owner: u32, marks: &[u8; 0x93]) {
     let extra = marked_or_new(e, this, marks, 0x2e);
     let old_base = word_at(e, extra, 0x0c);
@@ -1826,7 +1828,7 @@ fn load_leveled_creature(e: &mut Engine, this: u32, buffer: u32, owner: u32, mar
     if template_changed {
         e.vcall(owner, 0x1cc, &args![0u32, 0u32]);
     } else {
-        let manager = e.mem.u32(OBJECT_MANAGER);
+        let manager = e.mem.u32(SAVE_LOAD_GAME);
         if !typed_call!(FAMILY, 0x0042_ce10, classes::flag_2_of_244(e, manager)) {
             e.vcall(owner, 0x1cc, &args![0u32, 0u32]);
         }

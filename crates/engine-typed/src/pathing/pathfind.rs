@@ -394,7 +394,8 @@ pub fn refresh_los_grid_map(
 /// negative; the dot product of the heading direction `(sin, cos, 0)` with the vector to the
 /// triangle center is negative). Otherwise it walks the navmesh triangles along the segment from
 /// the triangle center to the location (`00698060`, `0068f460`, crossing into other navmeshes of
-/// the map), collecting the visited triangles with their open-edge counts (`edge_neighbour_count`).
+/// the map), collecting the visited triangles with their counts of edges that have a neighbour
+/// (`edge_neighbour_count`).
 /// When the walk reaches the location's own triangle the visited triangles get those counts as
 /// (positive) scores and widen the map's `iMaxScore`; when it is blocked (no matching edge, an edge
 /// whose extra info is 1, or a navmesh outside the map) they get the counts negated as scores of
@@ -1127,10 +1128,10 @@ pub fn score_los_map(
 /// With `single_navmesh` the list gets the location's own navmesh (false without navmesh info).
 /// Otherwise it starts from the cells: the location's cell when it is an interior cell, else the
 /// exterior cells around the location's cell (3 by 3) that overlap the square. Every cell's
-/// navmeshes are added; then, for each navmesh in the list (the list grows while it is walked),
-/// the neighbouring navmeshes its info lists (`NavMeshInfo` arrays at +0x24 and +0x34) are added
-/// when they are not in the list yet, lie in the same cell (interior) or worldspace (exterior) as
-/// the location and have bounds that overlap the square.
+/// navmeshes are added. Then, in both cases, for each navmesh in the list (the list grows while it
+/// is walked), the neighbouring navmeshes its info lists (`NavMeshInfo` arrays at +0x24 and +0x34)
+/// are added when they are not in the list yet, lie in the same cell (interior) or worldspace
+/// (exterior) as the location and have bounds that overlap the square.
 ///
 /// Returns false when the location has no cell or the list ends up empty.
 #[allow(clippy::cast_possible_truncation)]
@@ -2608,11 +2609,11 @@ pub fn first_tangent_back(
 // Typed from 006da7c0
 /// `Pathing::ProfilePathing` (Xbox PDB): a profiling routine that makes `count` random points in
 /// the cell (or in a 1000 by 1000 square for an interior cell, around the origin) and runs one
-/// kind of pathing over them. `mode` 0 compares the two implementations of the polygon test over
+/// kind of pathing over them. `mode` 0 compares the two tests for the crossing of two segments over
 /// four consecutive points (`006b9e90` and `006ba010`) and prints a message when they differ;
-/// mode 1 runs a cover search (`006d62e0`) from every point; mode 2 (whose points come from
-/// `Pathing::FindPointOnNavMesh` (`006d7110`) around the position, retried until it succeeds)
-/// solves a base path request from the position to every point.
+/// mode 1 runs a cover search (`006d62e0`) from the position with every point as the threat; mode 2
+/// (whose points come from `Pathing::FindPointOnNavMesh` (`006d7110`) around the position, retried
+/// until it succeeds) solves a base path request from the position to every point.
 ///
 /// Always returns 0.0 (also when the position has no navmesh info).
 #[allow(clippy::cast_possible_truncation)]

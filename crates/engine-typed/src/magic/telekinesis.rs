@@ -149,16 +149,16 @@ fn draw_contact_side(e: &mut Engine, holder: u32, scale: u32, rows: u32, point: 
 /// (`__RTDynamicCast`), else the owner at +0x650; when its slot +0x30C answers false nothing
 /// happens. The other side is the reference of the word +0x48 (`hit`), an actor when its slot
 /// +0x100 answers true. When `004b5950` answers non-zero for the word +0x48, a missing actor,
-/// an actor whose slot +0x22C (with 0) answers true, a saved acquire object whose slot +0x40C
+/// an actor whose slot +0x22C (with 0) answers true, an actor's process whose slot +0x40C
 /// is neither 0 nor 6, or an actor whose slot +0x214 is 4 or 9 end it. So do the player's word
 /// +0x638 being `hit`, and `008ace90` on the actor answering true.
 ///
-/// With `bDrawSpellContact:General` set, a node is put under each side's 3D object at that
-/// object's rotation and position ([`draw_contact_side`]). The contact point (the record's
-/// first three words) is copied; with the setting set a marker is added there (`MakeTriPoint`
-/// with 5.0, `TES::AddTempDebugObject` for 50.0). Then the caster's word +0x94 and, on it,
-/// `MagicCaster::GetCasterAsActor`, the slot +0x100 of `hit` again (both answers unused), and
-/// the caster's slot +0x304 with the point, the object `004b5a80` gives for `004b59f0`'s answer
+/// With `bDrawSpellContact:General` set, each side's shape builds its display geometry into a
+/// new node, which gets the 3D object's rotation and position ([`draw_contact_side`]). The contact
+/// point (the record's first three words) is copied; with the setting set a marker is added there
+/// (`MakeTriPoint` with 5.0, `TES::AddTempDebugObject` for 50.0). Then the caster's word +0x94 and,
+/// on it, `MagicCaster::GetCasterAsActor`, the slot +0x100 of `hit` again (both answers unused),
+/// and the caster's slot +0x304 with the point, the object `004b5a80` gives for `004b59f0`'s answer
 /// (or 0), `hit` and 0.
 pub fn contact(e: &mut Engine, this: Ptr, contact: u32) {
     let first = e.mem.u32(contact.wrapping_add(0x20));

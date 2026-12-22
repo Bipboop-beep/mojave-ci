@@ -1642,7 +1642,7 @@ pub fn tesobjectrefr_test_get_ref_persists(
     first_flag: u8,
     second_flag: u8,
 ) -> bool {
-    const GROUP_DATA_VTABLE_PTR: u32 = 0x0118_7020;
+    const GROUP_RECORD_TAG: u32 = 0x0118_7020;
     const FIELD_C: u32 = 0xc;
     const LIMIT: u32 = 6;
     const LIMIT_2: u32 = 7;
@@ -1650,7 +1650,7 @@ pub fn tesobjectrefr_test_get_ref_persists(
     const FIELD_8: u32 = 8;
     const LIMIT_4: u32 = 8;
     const SLOT: u32 = 0x110;
-    if group.is_null() || e.mem.u32(group.addr()) != e.mem.u32(GROUP_DATA_VTABLE_PTR) {
+    if group.is_null() || e.mem.u32(group.addr()) != e.mem.u32(GROUP_RECORD_TAG) {
         return false;
     }
     let cell = super::reference_queries::component_save_parent_cell(e, this);

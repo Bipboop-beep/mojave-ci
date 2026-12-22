@@ -364,10 +364,10 @@ pub fn point_in_obstacle_box(
 /// cross(u, v)` and `v = -(w x u)`; `v`, `w`, `u` become the columns `0`, `1`, `2` of `Orientation`.
 /// The eight corners of the aabb are mapped by `transpose(Orientation) * rotation` into the
 /// obstacle's frame, then to world space (`Orientation * corner + Center`); a world corner whose x
-/// or y is within `15.0` of a multiple of `4096.0` (a cell border) is moved by `30.0` and its local
-/// counterpart recomputed. `BoxMin` and `BoxMax` are the bounds of the local corners, `aabbMin` and
-/// `aabbMax` those of the world corners, and `iLastUpdateTime` is set from the clock (`00825c00` on
-/// `011f6394`). Returns true.
+/// or y leaves a remainder of less than `15.0` from `4096.0` (just past a cell border, on the side
+/// away from zero) is moved by `30.0` and its local counterpart recomputed. `BoxMin` and `BoxMax`
+/// are the bounds of the local corners, `aabbMin` and `aabbMax` those of the world corners, and
+/// `iLastUpdateTime` is set from the clock (`00825c00` on `011f6394`). Returns true.
 #[allow(clippy::cast_possible_truncation)] // The exe pushes the cell-border coordinate via a double.
 pub fn prepare_obstacle(e: &mut Engine, data: u32) -> bool {
     let rigid_body = pointer_get(e, data + P_RIGID_BODY);
@@ -595,7 +595,7 @@ pub fn prepare_obstacle(e: &mut Engine, data: u32) -> bool {
         let edge = e.global::<f32>(BOX_EDGE_MARGIN);
         for index in 0..8u32 {
             let world = corners_world + 12 * index;
-            // x, then y: a coordinate near a cell border is pushed past it.
+            // x, then y: a coordinate just past a cell border is pushed further.
             for (axis, difference, result) in [(0u32, 0x390u32, 0x39cu32), (1, 0x3a8, 0x3b4)] {
                 let coordinate = e.mem.f32(world + 4 * axis);
                 let remainder = typed_call!(

@@ -13,7 +13,7 @@ pub fn fn_009ac9c0(
     e: &mut Engine,
     definition: Ptr,
     owner: Ptr,
-    actor_cause: Ptr,
+    exploded: Ptr,
     cell: Ptr,
     x: u32,
     y: u32,
@@ -210,19 +210,19 @@ pub fn fn_009ac9c0(
             crate::cell_refs::refr_members::set_fade_node_reference(
                 e,
                 crate::word_as(explosion),
-                crate::word_as(actor_cause)
+                crate::word_as(exploded)
             )
         );
-        if !actor_cause.is_null()
+        if !exploded.is_null()
             && typed_call!(
                 crate::refr_3d::FAMILY,
                 0x0057_2c80,
-                crate::refr_3d::queries::fn_00572c80(e, crate::word_as(actor_cause))
+                crate::refr_3d::queries::fn_00572c80(e, crate::word_as(exploded))
             )
             .into_ret()
             .bool()
         {
-            e.vcall(actor_cause.addr(), 0x48, &args![4u32]);
+            e.vcall(exploded.addr(), 0x48, &args![4u32]);
         }
         if !typed_call!(
             crate::ai::FAMILY,
@@ -1286,10 +1286,10 @@ pub fn explosion_init_3d(e: &mut Engine, this: Ptr) {
                     let random = typed_call!(crate::scene::FAMILY, 0x004d_fec0, crate::scene::unplaced_a_004::rng_signed_unit(e, crate::word_as(source))).into_ret().f64();
                     (x87_step(random) * e.global::<f64>(0x0102_0758)).value()
                 };
-                let x = quiet_f32((x87_step(random_coordinate(e)) + e.global::<f64>(0x0102_f070)).single());
+                let z = quiet_f32((x87_step(random_coordinate(e)) + e.global::<f64>(0x0102_f070)).single());
                 let y = quiet_f32(to_float(random_coordinate(e)));
-                let z = quiet_f32(to_float(random_coordinate(e)));
-                typed_call!(crate::forms::FAMILY, 0x004b_c1f0, crate::forms::run_004baf10::fn_004bc1f0(e, crate::word_as(collision), crate::word_as(z), crate::word_as(y), crate::word_as(x)));
+                let x = quiet_f32(to_float(random_coordinate(e)));
+                typed_call!(crate::forms::FAMILY, 0x004b_c1f0, crate::forms::run_004baf10::fn_004bc1f0(e, crate::word_as(collision), crate::word_as(x), crate::word_as(y), crate::word_as(z)));
 
                 let raw = typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, crate::word_as(0x14u32))).into_ret().u32();
                 let collision_object = if raw == 0 {
@@ -1431,8 +1431,8 @@ pub fn explosion_init_3d(e: &mut Engine, this: Ptr) {
 }
 
 /// Repeats the game's cell/world callback sequence. Both sites construct a
-/// zero point and pass it to the node helper between the world calls.
-fn refresh_explosion_havok(e: &mut Engine, this: Ptr, node: u32, point: u32) {
+/// `NiUpdateData` (time and flags 0) and pass it to the node's update between the world calls.
+fn refresh_explosion_havok(e: &mut Engine, this: Ptr, node: u32, update_data: u32) {
     let cell = typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,
@@ -1488,7 +1488,7 @@ fn refresh_explosion_havok(e: &mut Engine, this: Ptr, node: u32, point: u32) {
         0x0043_d410,
         crate::game_update::frame::update_data_new(
             e,
-            crate::word_as(point),
+            crate::word_as(update_data),
             crate::word_as(0.0f32),
             crate::word_as(0u32),
             crate::word_as(0u32)
@@ -1497,7 +1497,7 @@ fn refresh_explosion_havok(e: &mut Engine, this: Ptr, node: u32, point: u32) {
     typed_call!(
         crate::scene::FAMILY,
         0x00a5_9c60,
-        crate::scene::walk::update(e, crate::word_as(node), crate::word_as(point))
+        crate::scene::walk::update(e, crate::word_as(node), crate::word_as(update_data))
     );
     let cell = typed_call!(
         crate::ai_queries::FAMILY,
@@ -2132,8 +2132,8 @@ pub fn explosion_ctor_ov2(
 }
 
 // Typed from 009b0e00
-/// Finds a reference's target record, setting only currently zero flag bytes, or appends a newly
-/// allocated record.
+/// Finds a reference's target record, setting only currently zero flag bytes, or puts a newly
+/// allocated record at the head of the list.
 // open: compiler SEH cleanup after record/list construction failure is not modeled.
 pub fn fn_009b0e00(e: &mut Engine, this: Ptr, reference: Ptr, first: u8, second: u8) -> Ptr {
     let mut node = this.addr().wrapping_add(0xa4);
@@ -2297,7 +2297,7 @@ pub fn fn_009b0f80(e: &mut Engine, this: Ptr) -> f32 {
 }
 
 // Typed from 009afef0
-/// Pushes eligible rigid bodies from the phantom into the explosion's force list.
+/// Pushes the eligible rigid bodies of the phantom (`Explosion::PushRigidBody`, at once).
 pub fn fn_009afef0(e: &mut Engine, this: Ptr) {
     let phantom = typed_call!(
         leaf::FAMILY,
@@ -2509,16 +2509,16 @@ pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {
         return;
     }
 
-    // The exe's locals: the target vector at EBP-0x20, the direction at EBP-0x2c, the position
-    // at EBP-0x38, the two filter out words at EBP-0x3c (009b09c6) and EBP-0x58 (009b0a6d), the
-    // impulse at EBP-0x70 and its scaled copy at EBP-0x64, the torque at EBP-0x7c, the angular
-    // product at EBP-0x94 (`EBP + 0xffffff6c`, 009b0b9d) and the scaled torque at EBP-0x88
-    // (`EBP + 0xffffff78`, 009b0b8f). Each gets a slot of its own here, in another order; no
-    // local is reached through another's address.
+    // The exe's locals: the target vector at EBP-0x20, the body's position at EBP-0x2c, the
+    // direction from the explosion to it at EBP-0x38, the two filter out words at EBP-0x3c
+    // (009b09c6) and EBP-0x58 (009b0a6d), the impulse at EBP-0x70 and its scaled copy at EBP-0x64,
+    // the torque at EBP-0x7c, the angular product at EBP-0x94 (`EBP + 0xffffff6c`, 009b0b9d) and
+    // the scaled torque at EBP-0x88 (`EBP + 0xffffff78`, 009b0b8f). Each gets a slot of its own
+    // here, in another order; no local is reached through another's address.
     e.with_stack(0xbc, |e, frame| {
         let target_vector = Ptr::<()>::new(frame.addr());
-        let direction = Ptr::<()>::new(frame.addr() + 0x20);
-        let position = Ptr::<()>::new(frame.addr() + 0x38);
+        let body_position = Ptr::<()>::new(frame.addr() + 0x20);
+        let direction = Ptr::<()>::new(frame.addr() + 0x38);
         let impulse = Ptr::<()>::new(frame.addr() + 0x70);
         let torque = Ptr::<()>::new(frame.addr() + 0x7c);
         let scaled_impulse = Ptr::<()>::new(frame.addr() + 0x64);
@@ -2527,7 +2527,7 @@ pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {
         let output = Ptr::<()>::new(frame.addr() + 0x98);
         let second_output = Ptr::<()>::new(frame.addr() + 0x9c);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, target_vector));
-        typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, direction));
+        typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, body_position));
         let target_vector_object = e
             .vcall(rigid_body.addr(), 0xf0, &args![target_vector])
             .u32();
@@ -2536,7 +2536,7 @@ pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {
             0x0045_8620,
             crate::cell_refs::tes_p2::fn_00458620(
                 e,
-                crate::word_as(direction),
+                crate::word_as(body_position),
                 crate::word_as(target_vector_object)
             )
         );
@@ -2547,8 +2547,8 @@ pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {
             0x0043_9ef0,
             crate::pathing::point::subtract(
                 e,
+                crate::word_as(body_position),
                 crate::word_as(direction),
-                crate::word_as(position),
                 crate::word_as(position_vector)
             )
         );
@@ -2557,7 +2557,7 @@ pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {
         typed_call!(
             crate::dispatch::FAMILY,
             0x004a_0c10,
-            crate::dispatch::math::normalize(e, crate::word_as(position))
+            crate::dispatch::math::normalize(e, crate::word_as(direction))
         );
 
         let filter = typed_call!(
@@ -2583,7 +2583,7 @@ pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {
                 0x004a_51b0,
                 crate::cell_refs::methods::bgsprimitive_get_stride(
                     e,
-                    crate::word_as(position),
+                    crate::word_as(direction),
                     crate::word_as(2u32)
                 )
             )
@@ -2717,7 +2717,7 @@ pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {
             0x0045_bb20,
             crate::dispatch::math::times(
                 e,
-                crate::word_as(position),
+                crate::word_as(direction),
                 crate::word_as(impulse),
                 crate::word_as(magnitude)
             )
@@ -2899,7 +2899,7 @@ pub fn fn_009b1630(e: &mut Engine, _this: Ptr, target: Ptr, part: i32, distance:
 
 // Typed from 009b22c0
 /// Loads version-gated explosion fields, resolves the weapon and actor-cause forms.
-// open: compiler SEH cleanup for a partially initialized actor-cause allocation is not modeled.
+// open: compiler SEH cleanup for a partially initialized magic-caster allocation is not modeled.
 pub fn fn_009b22c0(e: &mut Engine, this: Ptr, buffer: Ptr) {
     e.call(0x0093_2a00, &args![this, buffer]);
     for (offset, size) in [
@@ -3026,8 +3026,8 @@ pub fn fn_009b22c0(e: &mut Engine, this: Ptr, buffer: Ptr) {
         );
     });
 
-    e.with_stack(1, |e, has_actor_cause| {
-        e.mem.set_u8(has_actor_cause.addr(), 1);
+    e.with_stack(1, |e, has_caster| {
+        e.mem.set_u8(has_caster.addr(), 1);
         if e.vcall(buffer.addr(), 0, &args![]).u8() > 6 {
             typed_call!(
                 crate::save::FAMILY,
@@ -3035,17 +3035,17 @@ pub fn fn_009b22c0(e: &mut Engine, this: Ptr, buffer: Ptr) {
                 crate::save::load_game_buffer::load_raw(
                     e,
                     crate::word_as(buffer),
-                    crate::word_as(has_actor_cause),
+                    crate::word_as(has_caster),
                     crate::word_as(1u32)
                 )
             );
         }
-        if e.mem.u8(has_actor_cause.addr()) == 0 {
+        if e.mem.u8(has_caster.addr()) == 0 {
             return;
         }
 
-        let mut actor_cause = e.mem.u32(this.addr() + 0xdc);
-        if actor_cause == 0 {
+        let mut caster = e.mem.u32(this.addr() + 0xdc);
+        if caster == 0 {
             let allocation = typed_call!(
                 crate::crt::FAMILY,
                 0x0040_1000,
@@ -3053,7 +3053,7 @@ pub fn fn_009b22c0(e: &mut Engine, this: Ptr, buffer: Ptr) {
             )
             .into_ret()
             .u32();
-            actor_cause = if allocation == 0 {
+            caster = if allocation == 0 {
                 0
             } else {
                 typed_call!(
@@ -3067,7 +3067,7 @@ pub fn fn_009b22c0(e: &mut Engine, this: Ptr, buffer: Ptr) {
                 )
                 .addr()
             };
-            e.mem.set_u32(this.addr() + 0xdc, actor_cause);
+            e.mem.set_u32(this.addr() + 0xdc, caster);
         }
         for offset in [0x18, 0x1c, 0x20] {
             typed_call!(
@@ -3076,7 +3076,7 @@ pub fn fn_009b22c0(e: &mut Engine, this: Ptr, buffer: Ptr) {
                 crate::save::load_game_buffer::load_form_id_into(
                     e,
                     crate::word_as(buffer),
-                    crate::word_as(actor_cause.wrapping_add(offset))
+                    crate::word_as(caster.wrapping_add(offset))
                 )
             );
         }
@@ -4321,7 +4321,7 @@ fn explosion_emit_decals(
     effect: u32,
     location: u32,
 ) {
-    let minimum = quiet_f32(
+    let maximum = quiet_f32(
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_40c0,
@@ -4330,7 +4330,7 @@ fn explosion_emit_decals(
         .into_ret()
         .f32(),
     );
-    let maximum = quiet_f32(
+    let minimum = quiet_f32(
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_40a0,
@@ -4345,8 +4345,8 @@ fn explosion_emit_decals(
             0x0047_6b70,
             crate::forms::operations::random_float(
                 e,
-                crate::word_as(maximum),
-                crate::word_as(minimum)
+                crate::word_as(minimum),
+                crate::word_as(maximum)
             )
         )
         .into_ret()
@@ -4722,7 +4722,7 @@ fn explosion_decal_for_hit(
     e.mem.set_u32(frame.at(0x860), location);
     e.mem.set_f32(frame.at(0x84c), quiet_f32(heading));
     e.mem.set_u8(frame.at(0x820), random_mode);
-    let red = low_byte(
+    let flag_bit_1 = low_byte(
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_4140,
@@ -4731,8 +4731,8 @@ fn explosion_decal_for_hit(
         .into_ret()
         .u32(),
     );
-    e.mem.set_u8(frame.at(0x81b), red);
-    let green = low_byte(
+    e.mem.set_u8(frame.at(0x81b), flag_bit_1);
+    let flag_bit_2 = low_byte(
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_4180,
@@ -4741,8 +4741,8 @@ fn explosion_decal_for_hit(
         .into_ret()
         .u32(),
     );
-    e.mem.set_u8(frame.at(0x81c), green);
-    let blue = low_byte(
+    e.mem.set_u8(frame.at(0x81c), flag_bit_2);
+    let flag_bit_0 = low_byte(
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_4100,
@@ -4751,7 +4751,7 @@ fn explosion_decal_for_hit(
         .into_ret()
         .u32(),
     );
-    e.mem.set_u8(frame.at(0x81d), blue);
+    e.mem.set_u8(frame.at(0x81d), flag_bit_0);
     let scale = quiet_f32(
         typed_call!(
             crate::cell_refs::FAMILY,
@@ -5251,20 +5251,20 @@ pub fn explosion_process_targets(e: &mut Engine, this: Ptr) {
             )
             .into_ret()
             .f32();
-            let radiation = typed_call!(
+            let image_space_radius = typed_call!(
                 crate::ai::FAMILY,
                 0x008d_01e0,
                 crate::ai::run_008cfbc0::speed(e, crate::word_as(this))
             )
             .into_ret()
             .f32();
-            let falloff = if radiation as f64 > e.global::<f64>(0x0101_2060) {
+            let falloff = if image_space_radius as f64 > e.global::<f64>(0x0101_2060) {
                 typed_call!(
                     crate::forms::FAMILY,
                     0x0064_7920,
                     crate::forms::impact_records::combat_formulas_calc_explosion_power(
                         e,
-                        crate::word_as(radiation),
+                        crate::word_as(image_space_radius),
                         crate::word_as(distance)
                     )
                 )

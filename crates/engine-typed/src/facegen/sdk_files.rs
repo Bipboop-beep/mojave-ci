@@ -2945,15 +2945,15 @@ fn write_offsets<R: Real>(
 /// `fffWriteTriFile_ov2` (Xbox PDB; `cdecl`: the open `FutBinaryFileC`, the mesh): writes a `.tri`
 /// file. The header (0x38 bytes, `writeHeader`): the model vertex count (`numModelVtx`), the
 /// triangle, quad, named-entry, modifier, differential and statistical morph counts, the texture
-/// count and flag bit 0 (set with no texture data, with texture pairs for the model vertices, or
-/// with all three texture vectors matching the vertex, triangle and quad counts, the texture count
-/// then the pairs'), and the extra vertex count. Then the vertices, triangles, quads, the named
-/// entries (a word, the name), the modifiers (a word, a point, the name), the texture data, each
-/// differential morph (its name and its offsets, [`write_offsets`]) and each statistical morph (its
-/// name, its index count and indices). The statistical index counts must add up to the extra
-/// vertex count, else `futSetLastError(0xb, "Invalid morph data during TRI file save.")`. Every
-/// write (the file's virtual `write`) that fails answers false; the name vectors are freed on
-/// every way out.
+/// count and flag bit 0 (set with as many texture pairs as model vertices and no other texture
+/// data, or with any pairs and the other two texture vectors matching the triangle and quad counts,
+/// the texture count then the pairs'; else both 0), and the extra vertex count. Then the vertices,
+/// triangles, quads, the named entries (a word, the name), the modifiers (a word, a point, the
+/// name), the texture data, each differential morph (its name and its offsets, [`write_offsets`])
+/// and each statistical morph (its name, its index count and indices). The statistical index counts
+/// must add up to the extra vertex count, else
+/// `futSetLastError(0xb, "Invalid morph data during TRI file save.")`. Every write (the file's
+/// virtual `write`) that fails answers false; the name vectors are freed on every way out.
 pub fn fff_write_tri_file_ov2(e: &mut Engine, file: Ptr, mesh: u32) -> bool {
     let file = file.addr();
     e.with_stack(0x100, |e, frame| {
@@ -3186,9 +3186,10 @@ fn uniform_in<R: Real>(e: &mut Engine) -> R {
 }
 
 // Typed from 00ac6220
-/// A uniform draw in [0, 1) (`cdecl`, no arguments): seeds the C generator once (`srand` of the low
-/// word of `_time64(0)`), then builds a `double` from four `rand()` draws (`sum = rand() + sum *
-/// 32768`) and answers `sum / 32768^4` in `ST0`. A draw (0 to 0x7fff) is a float exactly.
+/// A uniform draw from 0 to 1 (exactly 1 only when the sum rounds up; `cdecl`, no arguments): seeds
+/// the C generator once (`srand` of the low word of `_time64(0)`), then builds a `double` from four
+/// `rand()` draws (`sum = rand() + sum * 32768`) and answers `sum / 32768^4` in `ST0`. A draw (0 to
+/// 0x7fff) is a float exactly.
 pub fn uniform_draw(e: &mut Engine) -> f64 {
     if float_precision() {
         uniform_in::<f32>(e).wide()
@@ -3380,7 +3381,8 @@ fn assign_part(e: &mut Engine, string: u32, to: u32, position: u32, count: u32) 
 /// Splits a path (`cdecl`: the path string by value, then the directory, name and extension strings
 /// to fill). The name starts after the last `\`, `/` or `:` (`rfind`); a `:` after a separator, a
 /// path ending there or a last `.` right there refuse (false). The extension starts after the last
-/// `.` (none: the path's end; a `.` before the name's start also counts as none), asserting it lies
+/// `.` (none: the path's end; with a `.` before the name's start the name runs to the path's end,
+/// while the extension still starts after that `.`), asserting it lies
 /// past the name's start (`algs source`, 0xaa). The three parts are `substr`s assigned to the out
 /// strings; true. The path is destroyed on every way out.
 pub fn split_path(
@@ -3460,7 +3462,7 @@ fn is_separator(e: &Engine, at: u32) -> bool {
 /// The part of a path after its root (`cdecl`, a C string): null for none or an empty path; after a
 /// drive's `:` not followed by a separator, the rest; otherwise after the first separator
 /// (`strpbrk "\\/"`), and for a path starting with two separators (a network path: a server and a share), after the
-/// two following ones. An empty rest is null.
+/// two following ones. An empty rest is null, except after a drive's `:`.
 pub fn path_after_root(e: &mut Engine, path: u32) -> u32 {
     if path == 0 || e.mem.u8(path) == 0 {
         return 0;

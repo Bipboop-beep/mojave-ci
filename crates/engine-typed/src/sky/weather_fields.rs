@@ -3,7 +3,7 @@
 use engine_core::prelude::*;
 
 // Typed from 0063c460
-/// The global byte that selects the underwater fog path.
+/// The global byte that makes the fog update skip its last, camera-distance step.
 pub fn water_flag(e: &mut Engine) -> u8 {
     e.global(0x0119_f188)
 }

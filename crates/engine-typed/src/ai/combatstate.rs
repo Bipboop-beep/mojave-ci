@@ -1919,7 +1919,7 @@ struct WeaponContext {
 /// The weapon rating part of `009993c0` (no forced weapon): `frame` is its
 /// stack frame (see [`INVENTORY_FRAME`]); the local weapon list is at
 /// `EBP-0x68`, the ammunition list at `EBP-0x54`. Each weapon entry is
-/// 0x14 bytes: weapon, health (+4), DPS (+8), optimal range (+0xc), in-range
+/// 0x14 bytes: weapon, health (+4), DPS (+8), maximum range (+0xc), in-range
 /// flag (+0x10).
 fn rate_weapons(e: &mut Engine, this: Ptr<CombatState>, frame: Ptr, context: WeaponContext) {
     let WeaponContext {

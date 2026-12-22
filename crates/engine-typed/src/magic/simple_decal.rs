@@ -333,7 +333,7 @@ pub fn fn_0068cb60(
 }
 
 /// The normal and colour of decal vertex `next` (the common tail of the
-/// three vertex-creating paths of [`fn_0068cb60`]): the normal is copied,
+/// two vertex-creating paths of [`fn_0068cb60`]): the normal is copied,
 /// the colour is the decal's `fVertexColor` with alpha
 /// `max(0, (dot(decal normal, normal) / length - limit) * reciprocal)`.
 fn add_vertex_data(

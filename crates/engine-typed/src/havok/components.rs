@@ -4861,7 +4861,7 @@ pub fn hk_default_builtin_type_registry_reinitialize(e: &mut Engine, this: Ptr) 
     const VALUE: u16 = 0x20;
     const VTABLE_CLASS_NAMES_FIRST: u32 = 0x010c_f7d4;
     const FIELD_8: u32 = 8;
-    const VTABLE_CLASS_NAMES_AUX: u32 = 0x010c_f830;
+    const HAVOK_VERSION: u32 = 0x010c_f830;
     const FIELD_C: u32 = 0xc;
     const VTABLE_CLASS_NAMES: u32 = 0x010c_f804;
     const CLASS_NAME_REGISTRY: u32 = 0x0126_9b14;
@@ -4880,7 +4880,7 @@ pub fn hk_default_builtin_type_registry_reinitialize(e: &mut Engine, this: Ptr) 
     e.mem.set_u16(names + FIELD_6, 1);
     e.mem.set_u16(names + FIELD_4, VALUE);
     e.mem.set_u32(names, VTABLE_CLASS_NAMES_FIRST);
-    e.mem.set_u32(names + FIELD_8, VTABLE_CLASS_NAMES_AUX);
+    e.mem.set_u32(names + FIELD_8, HAVOK_VERSION);
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d8_7790,

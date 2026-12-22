@@ -195,7 +195,7 @@ fn phantom_slot(e: &Engine, this: Ptr<TESObjectREFR>) -> u32 {
 }
 
 /// The reference's `NiTransform` that `InitHavokForPrimitiveTrigger` builds:
-/// identity matrix constructor (`00476a80`), the orientation copied over it
+/// its constructor (`00476a80`, stores nothing), the orientation copied into it
 /// (`GetOrientation`, `0056fa00`), the position (virtual `+0x1f4`) at
 /// `+0x24` and scale 1.0 at `+0x30`. Returns the 0x34-byte block.
 fn build_trigger_transform(e: &mut Engine, me: u32, locals: &mut Locals) -> u32 {

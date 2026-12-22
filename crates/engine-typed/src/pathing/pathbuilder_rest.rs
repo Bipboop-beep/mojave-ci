@@ -96,7 +96,7 @@ const GAP_FACTOR: u32 = 0x0101_1590;
 const SHORT_SPAN: u32 = 0x0102_8338;
 /// `double`: actor radius above which large-creature rules apply.
 const LARGE_RADIUS: u32 = 0x0106_c948;
-/// `double`: added to the ground height before comparing a point with it.
+/// `double`: added to the water height before comparing a point with it.
 const GROUND_OFFSET: u32 = 0x0104_f2f0;
 /// `float`: the reach used for a door node instead of the target radius.
 const DOOR_REACH: u32 = 0x0101_e33c;
@@ -3018,9 +3018,9 @@ pub fn fn_006cde50(
     })
 }
 
-/// Lifts the height of `point` to the ground height (`0045cbc0` on the
-/// navmesh's cell, `0059bb30`) when it is below ground plus the offset.
-fn lift_to_ground(e: &mut Engine, holder: u32, point: u32, height_slot: u32) {
+/// Lifts the height of `point` to the water height (`0045cbc0` on the
+/// navmesh's cell, `0059bb30`) when it is below that plus the offset.
+fn lift_to_water(e: &mut Engine, holder: u32, point: u32, height_slot: u32) {
     let navmesh = call_u32(e, NI_POINTER_GET, &[holder]);
     let cell = call_u32(e, NAVMESH_CELL, &[navmesh]);
     let tes = e.global::<u32>(TES_POINTER);
@@ -3102,7 +3102,7 @@ pub fn fn_006ce2d0(e: &mut Engine, this: Ptr<PathBuilder>, node: u32, next: u32,
                 [-0xe0, -0xc8, -0xd4],
                 f.at(-0x40),
             );
-            lift_to_ground(e, holder, point, f.at(-0x50));
+            lift_to_water(e, holder, point, f.at(-0x50));
             let triangle = u32::from(e.mem.u16(f.at(-0x14)));
             let navmesh = call_u32(e, NI_POINTER_GET, &[holder]);
             let info = call_u32(e, NAVMESH_GET_INFO, &[navmesh]);
@@ -3190,7 +3190,7 @@ pub fn fn_006ce2d0(e: &mut Engine, this: Ptr<PathBuilder>, node: u32, next: u32,
                 crate::word_as(triangle)
             )
         );
-        lift_to_ground(e, holder, f.at(-0x90), f.at(-0x94));
+        lift_to_water(e, holder, f.at(-0x90), f.at(-0x94));
         let location = node_location(e, node);
         let info = call_u32(e, LOCATION_GET_BEST_NAVMESH_INFO, &[location]);
         let local = f.at(-0x14c);

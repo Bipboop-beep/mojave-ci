@@ -50,7 +50,7 @@ const WIDESCREEN: u32 = 0x011f_9426;
 const VIEWPORT: u32 = 0x011a_d840;
 const NEAR_SETTING: u32 = 0x0120_3144;
 const FOV_SETTING: u32 = 0x0120_3150;
-const WIDESCREEN_WIDTH: u32 = 0x011f_9434;
+const OFFSCREEN_HEIGHT: u32 = 0x011f_9434;
 const FRUSTUM_SCALE: u32 = 0x0101_6264;
 const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
 const HALF_ANGLE: u32 = 0x0107_4b98;
@@ -1286,8 +1286,8 @@ pub fn love_tester_menu_init_camera(e: &mut Engine, _this: Ptr) -> u32 {
                 crate::word_as(ratio)
             )
         );
-        let width = if e.mem.u8(WIDESCREEN) != 0 {
-            e.mem.i32(WIDESCREEN_WIDTH)
+        let height = if e.mem.u8(WIDESCREEN) != 0 {
+            e.mem.i32(OFFSCREEN_HEIGHT)
         } else {
             typed_call!(
                 crate::cell_refs::FAMILY,
@@ -1297,14 +1297,14 @@ pub fn love_tester_menu_init_camera(e: &mut Engine, _this: Ptr) -> u32 {
             .into_ret()
             .i32()
         };
-        let height = typed_call!(
+        let width = typed_call!(
             crate::cell_refs::FAMILY,
             0x004d_c1f0,
             crate::cell_refs::fields::renderer_read_render_width(e)
         )
         .into_ret()
         .i32();
-        let aspect = x87_store32(x87_div(f64::from(width), f64::from(height)));
+        let aspect = x87_store32(x87_div(f64::from(height), f64::from(width)));
         let scale = x87_quiet_bits(e.mem.u32(FRUSTUM_SCALE));
         let angle = typed_call!(
             crate::game_update::FAMILY,
@@ -2050,13 +2050,13 @@ pub fn love_tester_menu_load_button_and_text_images(e: &mut Engine, this: Ptr) {
     });
 }
 /// Float constants the code loads: π/2 (`0101ff38`), π (`0102b3c8`), the tilt
-/// (`01074b90`), the height limit (a double, 640.0, `01074b88`), the two placements
+/// (`01074b90`), the width limit (a double, 640.0, `01074b88`), the two placements
 /// (`01074b7c`, `01074b80`), the light radius scale (a double, `0102fc70`) and the light's
 /// grey level (`01019de0`).
 const HALF_PI: u32 = 0x0101_ff38;
 const PI: u32 = 0x0102_b3c8;
 const TILT: u32 = 0x0107_4b90;
-const HEIGHT_LIMIT: u32 = 0x0107_4b88;
+const WIDTH_LIMIT: u32 = 0x0107_4b88;
 const TALL_PLACE: u32 = 0x0107_4b7c;
 const SMALL_PLACE: u32 = 0x0107_4b80;
 const RADIUS_SCALE: u32 = 0x0102_fc70;
@@ -2271,7 +2271,7 @@ fn add_glow(e: &mut Engine, text: u32, string: u32, second_string: u32, slot: u3
 /// textures. The rotation is `MakeXRotation(π/2)` times `004a0c90(π)`, then times
 /// `MakeXRotation` of the tilt (`NiMatrix3::operator*`, each product copied back). Each
 /// model gets `00440490(1.0)`, the translation (0, `01074b7c`, `01074b80`) when the screen
-/// height (`00706e50`) is at most 640.0, else (0, `01074b7c`, `01074b7c`), and the rotation
+/// width (`00706e50`) is at most 640.0, else (0, `01074b7c`, `01074b7c`), and the rotation
 /// (`0043fa80`); then each is updated at 0.0 (`0043d410`, `00a59c60`).
 fn init_models(e: &mut Engine, frame: Frame) {
     for (field, model) in [(0x5cu32, DYNAMIC_MODEL), (0x60, CABINET_MODEL)] {
@@ -2360,14 +2360,14 @@ fn init_models(e: &mut Engine, frame: Frame) {
     )
     .addr();
     copy_matrix(e, product, rotation);
-    let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+    let width = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0070_6e50,
         crate::interface::interface_cpp_p2::fn_00706e50(e)
     ))
     .f64();
     // FCOMP double; TEST AH,0x41; JP: set when below or equal (not when unordered).
-    let small = height <= e.mem.f64(HEIGHT_LIMIT);
+    let small = width <= e.mem.f64(WIDTH_LIMIT);
     let last = if small { SMALL_PLACE } else { TALL_PLACE };
     for field in [0x5cu32, 0x60] {
         let model = e.mem.u32(menu(e) + field);

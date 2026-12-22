@@ -412,7 +412,7 @@ fn add_extra_copy_from(e: &mut Engine, list: u32, extra: u32, caller: u32, calle
         let object = new_object(e, size, |e, block| {
             super::objects::construct_at(e, construct, block, &[])
         });
-        // The audio buoy marker's copy is the dispatch family's empty body (`004534f0`, `RET 8`),
+        // The audio buoy marker's copy is the dispatch family's empty body (`004534f0`, `RET 4`),
         // done in place: nothing.
         if copy == 0x0058_9770 {
             typed_call!(

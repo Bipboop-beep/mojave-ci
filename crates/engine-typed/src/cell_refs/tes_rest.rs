@@ -550,8 +550,8 @@ pub fn tes_tes(
         crate::cell_refs::fields::tes_write_global_u32_5(e, crate::word_as(0x0057_7ca0u32))
     );
 
-    // `GridCellArray`: constructed, then its second virtual (reference
-    // count increment) is called.
+    // `GridCellArray`: constructed, then its second virtual
+    // (`GridCellArray::Init`) is called.
     let grid_cells = typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -1569,7 +1569,8 @@ pub fn fn_00451020(e: &mut Engine, this: Ptr<TES>, out: Ptr, margin: f32) {
 }
 
 // Typed from 004512c0
-/// Moves the loaded grid to the position `pos` and loads it.
+/// Centres the loaded grid on `iCurrentGridX`/`iCurrentGridY` and loads it. `pos` is only read with
+/// `reload`, for the point `0057d0a0` gets.
 pub fn fn_004512c0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, reload: u8) {
     let data_handler: u32 = e.global(DATA_HANDLER);
     if data_handler == 0 {

@@ -140,11 +140,11 @@ const QUERY_PERFORMANCE_FREQUENCY: u32 = 0x00fd_f0a4;
 const QUERY_PERFORMANCE_COUNTER: u32 = 0x00fd_f0a0;
 /// The global `TES` object.
 const TES_OBJECT: u32 = 0x011d_ea10;
-/// A global object whose virtual at [`CAMERA_POSITION_SLOT`] returns the
-/// address of the player's camera position (a `NiPoint3`).
-const CAMERA_POSITION_OWNER: u32 = 0x011d_ea3c;
+/// The player reference, whose virtual at [`PLAYER_POSITION_SLOT`] returns the
+/// address of its position (a `NiPoint3`).
+const PLAYER: u32 = 0x011d_ea3c;
 /// Slot of that virtual.
-const CAMERA_POSITION_SLOT: u32 = 0x1f4;
+const PLAYER_POSITION_SLOT: u32 = 0x1f4;
 /// The global `ProcessLists` object.
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// The filter `IS_MODEL_NODE` tests the node the owner object returns
@@ -354,11 +354,11 @@ fn target_name(e: &mut Engine, decal: Ptr) -> u32 {
     .u32()
 }
 
-/// Copies the player camera's position (the `NiPoint3` the camera object's
-/// virtual at `+0x1f4` returns) to `to`.
-fn load_camera_position(e: &mut Engine, to: u32) {
-    let owner = e.global::<u32>(CAMERA_POSITION_OWNER);
-    let source = e.vcall(owner, CAMERA_POSITION_SLOT, &args![]).u32();
+/// Copies the player's position (the `NiPoint3` its virtual at `+0x1f4`
+/// returns) to `to`.
+fn load_player_position(e: &mut Engine, to: u32) {
+    let owner = e.global::<u32>(PLAYER);
+    let source = e.vcall(owner, PLAYER_POSITION_SLOT, &args![]).u32();
     copy_words(e, to, source, 3);
 }
 
@@ -1316,12 +1316,12 @@ fn add_decal_type_1(
         return;
     }
     // 8 bytes each for the frequency and the two counters, 12 for the
-    // camera position copy and 12 for the offset.
+    // player position copy and 12 for the offset.
     e.with_stack(0x40, |e, frame| {
         let f = frame.addr();
         let (frequency, start, end) = (f, f + 8, f + 0x10);
-        let (camera, offset) = (f + 0x18, f + 0x24);
-        load_camera_position(e, camera);
+        let (player_position, offset) = (f + 0x18, f + 0x24);
+        load_player_position(e, player_position);
         let difference = typed_call!(
             crate::pathing::FAMILY,
             0x0043_9ef0,
@@ -1329,7 +1329,7 @@ fn add_decal_type_1(
                 e,
                 crate::word_as(p),
                 crate::word_as(offset),
-                crate::word_as(camera)
+                crate::word_as(player_position)
             )
         )
         .addr();
@@ -1419,12 +1419,12 @@ fn log_skin_limit(e: &mut Engine) {
     }
 }
 
-/// Distance from the camera position stored at `f` (12 bytes) to the near
+/// Distance from the player position stored at `f` (12 bytes) to the near
 /// surface of the `NiBound` at `bound_source`: the length of the vector
-/// from the bound's centre to the camera minus the radius. `f + 0x0c`
+/// from the bound's centre to the player minus the radius. `f + 0x0c`
 /// receives a copy of the bound and `f + 0x1c` the difference vector.
 fn distance_to_bound(e: &mut Engine, f: u32, bound_source: u32) -> f32 {
-    let (camera, bound, offset) = (f, f + 0x0c, f + 0x1c);
+    let (player_position, bound, offset) = (f, f + 0x0c, f + 0x1c);
     copy_words(e, bound, bound_source, 4);
     let centre = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, bound));
     let difference = typed_call!(
@@ -1434,7 +1434,7 @@ fn distance_to_bound(e: &mut Engine, f: u32, bound_source: u32) -> f32 {
             e,
             crate::word_as(centre),
             crate::word_as(offset),
-            crate::word_as(camera)
+            crate::word_as(player_position)
         )
     )
     .addr();
@@ -1479,7 +1479,7 @@ fn add_decal_type_2(
     {
         e.with_stack(0x30, |e, frame| {
             let f = frame.addr();
-            load_camera_position(e, f);
+            load_player_position(e, f);
             let bound_source = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, target));
             let distance = distance_to_bound(e, f, bound_source);
             if projected_decal_allowed(e, distance, force) {
@@ -1494,7 +1494,7 @@ fn add_decal_type_2(
     if setting_flag(e, SETTING_SKINNED_DECALS) && source_object != 0 {
         e.with_stack(0x30, |e, frame| {
             let f = frame.addr();
-            load_camera_position(e, f);
+            load_player_position(e, f);
             let node = e.vcall(source_object, 0x1d0, &args![]).u32();
             let bound_source = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, node));
             let distance = distance_to_bound(e, f, bound_source);
@@ -3181,7 +3181,7 @@ pub fn fn_004a2d50(e: &mut Engine, this: Ptr<BGSDecalEmitter>) {
             )
         );
 
-        // The ray: along the effect's Z column, jittered, lowered with the
+        // The ray: along row 2 of the effect's rotation, jittered, lowered with the
         // effect's progress.
         let pointer = typed_call!(
             crate::game_update::FAMILY,

@@ -55,8 +55,7 @@ const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ONE_AND_HALF_DOUBLE: u32 = 0x0101_6ff0;
 const THREE_DOUBLE: u32 = 0x0102_1928;
-/// The actor's process (+0x68) and its last-seen time (+0x120); the player's package it waits on
-/// (+0x208).
+/// The actor's last-seen time (+0x120); the package the player waits on (the player's +0x208).
 const LAST_SEEN: u32 = 0x120;
 const PLAYER_WAIT_PACKAGE: u32 = 0x208;
 

@@ -35,7 +35,7 @@ const SOURCE_FILE: u32 = 0x0108_d9f0;
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
 /// The process lists object.
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-/// A settings object whose first byte enables the debug drawing (`00408d60`
+/// A settings object whose byte at +4 enables the debug drawing (`00408d60`
 /// returns the address of that byte).
 const DEBUG_DRAW_SETTING: u32 = 0x011f_197c;
 /// RGBA components of the debug colors (`float` constants).
@@ -97,7 +97,7 @@ fn new_object(e: &mut Engine, size: u32, constructor: u32, extra: &[u32]) -> u32
     e.call(constructor, &words).u32()
 }
 
-/// The shared tail of `00991310` and `00991770`: detaches the debug node
+/// The end of `00991310` and a middle step of `00991770`: detaches the debug node
 /// from the object it hangs on and clears the `NiPointer` at +0x38.
 fn clear_debug_geometry(e: &mut Engine, manager: u32) {
     let pointer = manager.wrapping_add(0x38);
@@ -375,7 +375,7 @@ pub fn fn_00991770(e: &mut Engine, this: Ptr<CombatManager>) {
     {
         return;
     }
-    let player_process = typed_call!(
+    let player_cell = typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,
         crate::ai_queries::queries::word_at_40(e, crate::word_as(player))
@@ -385,7 +385,7 @@ pub fn fn_00991770(e: &mut Engine, this: Ptr<CombatManager>) {
     if typed_call!(
         crate::dispatch::FAMILY,
         0x0052_4cf0,
-        crate::dispatch::forward::tesobjectweap_forward(e, crate::word_as(player_process))
+        crate::dispatch::forward::tesobjectweap_forward(e, crate::word_as(player_cell))
     )
     .into_ret()
     .u32()
@@ -599,7 +599,7 @@ fn draw_debug_actor(e: &mut Engine, manager: u32, actor: u32) {
 }
 
 /// The last block of `00991770`: gives the debug node its property, prepares
-/// it, attaches it to the player's process object and updates it.
+/// it, attaches it to child node 1 of the player's parent cell and updates it.
 fn finish_debug_node(e: &mut Engine, this: Ptr<CombatManager>) {
     let pointer = this.addr() + 0x38;
     let block = typed_call!(
@@ -656,7 +656,7 @@ fn finish_debug_node(e: &mut Engine, this: Ptr<CombatManager>) {
         )
     );
     let player = e.global::<u32>(PLAYER_CHARACTER);
-    let process = typed_call!(
+    let player_cell = typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,
         crate::ai_queries::queries::word_at_40(e, crate::word_as(player))
@@ -666,7 +666,7 @@ fn finish_debug_node(e: &mut Engine, this: Ptr<CombatManager>) {
     let attach_target = typed_call!(
         crate::dispatch::FAMILY,
         0x0052_4cf0,
-        crate::dispatch::forward::tesobjectweap_forward(e, crate::word_as(process))
+        crate::dispatch::forward::tesobjectweap_forward(e, crate::word_as(player_cell))
     )
     .into_ret()
     .u32();

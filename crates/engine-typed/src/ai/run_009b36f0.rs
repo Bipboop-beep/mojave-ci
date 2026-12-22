@@ -1115,9 +1115,9 @@ pub fn attached_reference(e: &mut Engine, this: Ptr) -> u32 {
 /// by `(f, f, f, 0)`, `f = (100 - the player's value 0x23) / 100.0 * 0.9 + 0.1`, and set
 /// back (`00561690`). Then, with an empty impact list (`008256d0` on `+0x88`), when
 /// `009c2c80` allows it and `Projectile::AddImpact` takes it: a set `target` whose slot
-/// `+0x100` is true pushes the node (`TESHavokUtilities::AddVelocity` with the zero point
-/// and 1); otherwise, at age 0.0 (`00885bd0`), `bounce` and the byte at `+0x90` set.
-/// True then, false otherwise.
+/// `+0x100` is true stops the node (`TESHavokUtilities::AddVelocity` with the zero point and
+/// 1, which sets the velocity instead of adding to it); otherwise, at age 0.0 (`00885bd0`),
+/// `bounce` and the byte at `+0x90` set. True then, false otherwise.
 #[allow(clippy::too_many_arguments)]
 pub fn grenade_impact(
     e: &mut Engine,

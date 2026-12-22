@@ -523,8 +523,7 @@ pub fn fn_00818110(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 /// The force of an explosion (`00649300` with the cost and the area truncated) on
-/// something at `distance`, the three other words given; lowered to the setting at
-/// `011d1884`.
+/// something at `distance`, the three other words given.
 fn explosion_force(e: &mut Engine, effect: u32, cost: f32, distance: u32, rest: [u32; 3]) -> u32 {
     let area = typed_call!(
         crate::magic::FAMILY,

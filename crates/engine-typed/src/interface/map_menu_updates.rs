@@ -803,7 +803,7 @@ fn copy_point(e: &mut Engine, to: u32, from: u32) {
     }
 }
 
-/// `DoClick` id 0xC on the world map (0x20) and the local map (0x21): the
+/// `DoClick` id 0xC on the local map (0x20) and the world map (0x21): the
 /// marker position from the map tile's centre (`004b71d0` set) or from the
 /// cursor, the world position (`MapToWorldCoord`), its world space, the
 /// north-rotation adjustment, the sound and the confirmation message box.
@@ -1762,7 +1762,7 @@ fn run_note_conversation(e: &mut Engine, this: Ptr<MapMenu>, note: u32, handle: 
     }
 }
 
-/// `DoClick` id 0x1a: on the local map (0x21), when the map was not dragged
+/// `DoClick` id 0x1a: on the world map (0x21), when the map was not dragged
 /// (the map tile still at `WorldMapDragStart`, or `004b71d0` set), fast
 /// travel is offered (trait `0xfaf` of tile 11 and `0093d660` on the player)
 /// to the marker the clicked tile's `"_MarkerIndex"` picks from the world map

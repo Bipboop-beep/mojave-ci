@@ -125,7 +125,7 @@ const PERK_LABEL: u32 = 0x011d_4678;
 const RANKS_LABEL: u32 = 0x011d_3b2c;
 const OR_LABEL: u32 = 0x011d_324c;
 const LEVEL_LABEL: u32 = 0x011d_40e4;
-/// The texts: `"%s: %s %d"`, `"%s: "`, `", "`, `"%s %s%d %s "`, `"%s %s%d, "`, `"%s %s%d"`,
+/// The texts: `"%s: %s %d"`, `"%s: "`, `", "`, `" %s%s%d %s "`, `"%s%s%d, "`, `"%s%s%d"`,
 /// `"%s %d"`, `"%s"`, `"--"`, `"\n\n"`, `"%s: %d\n\n"`, and the two comparisons (`" "` and `" < "`).
 const HEADING_RANKS: u32 = 0x0104_7040;
 const HEADING: u32 = 0x0104_7038;

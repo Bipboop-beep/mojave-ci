@@ -146,8 +146,8 @@ const PROXIMITY_SQUARED: u32 = 0x0108_a7a0;
 const ONE: u32 = 0x0101_2070;
 /// `5.0` (`double`).
 const EVENT_MAX_AGE: u32 = 0x0102_0998;
-/// `5.0` (`float`).
-const RADIUS_FLOOR: u32 = 0x0101_712c;
+/// `5.0` (`float`): the most the level adds to the radius.
+const RADIUS_LEVEL_CAP: u32 = 0x0101_712c;
 /// `20.0`, `55.0`, `2.0`, `40.0` (`double`s).
 const LEVEL_DIVISOR: u32 = 0x0102_fc70;
 const RADIUS_BASE: u32 = 0x0108_d6e0;
@@ -762,21 +762,21 @@ fn update_target(
             return;
         }
         let radius: f32 = if max_event_level > 0 {
-            let floor = x87_quiet_bits(e.global::<u32>(RADIUS_FLOOR));
+            let cap = x87_quiet_bits(e.global::<u32>(RADIUS_LEVEL_CAP));
             let scaled =
                 (x87_step(max_event_level as f64) / e.global::<f64>(LEVEL_DIVISOR)).single();
-            let larger = typed_call!(
+            let smaller = typed_call!(
                 crate::draw_f::FAMILY,
                 0x0040_ebd0,
                 crate::draw_f::helpers::float_min(
                     e,
                     crate::word_as(x87_quiet_bits(scaled.to_bits())),
-                    crate::word_as(floor)
+                    crate::word_as(cap)
                 )
             )
             .into_ret()
             .f64();
-            (x87_step(larger) + e.global::<f64>(RADIUS_BASE)).single()
+            (x87_step(smaller) + e.global::<f64>(RADIUS_BASE)).single()
         } else {
             let threshold = level_setting_int(e);
             let difference = max_event_level.wrapping_sub(threshold);

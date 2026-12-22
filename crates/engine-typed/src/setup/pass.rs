@@ -844,10 +844,10 @@ fn timed<R>(column: Column, body: impl FnOnce() -> R) -> R {
 /// accumulator's +0x3a on when the image-space water group is active and the pass not skipped) with
 /// the player's first-person node hidden; the world draw's first half (handed to the drawing thread
 /// when it is on), the overlay target drawn when `overlay`, the second half; the shadow scene
-/// node's end of the sorted accumulation, the two short passes, the threads' wait when more than one,
-/// the camera motion test when asked, the sun's query on `object` when it is set (`00642860` on it
-/// first), the pass bytes cleared and the node's flag put back. The exception frame's unwinding and
-/// the security cookie are not the exe's work here (as in the translation).
+/// node's end of the sorted accumulation, the two short passes, the AI thread's semaphore released
+/// when more than one, the camera motion test when asked, the sun's query on `object` when it is
+/// set (`00642860` on it first), the pass bytes cleared and the node's flag put back. The exception
+/// frame's unwinding and the security cookie are not the exe's work here (as in the translation).
 pub fn world_pass(
     e: &mut Engine,
     this: Ptr,

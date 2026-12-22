@@ -94,7 +94,7 @@ const M_MIN_TURN_TIME: u32 = 0x9c;
 /// A character controller's bodies (`00c6fd20` +0x60c then +0xc, `00c6fd40` +0x630 then +0xc,
 /// `00c6fd60` +0x638 then +0xc0).
 const C_SUPPORT: u32 = 0x60c;
-const C_STANDING: u32 = 0x630;
+const C_BUMPED_BODY: u32 = 0x630;
 const C_BUMPED: u32 = 0x638;
 
 /// The singletons and globals.
@@ -317,7 +317,7 @@ pub fn age_actions(e: &mut Engine, this: u32) {
 }
 
 // Typed from 00967950
-/// The reference of the body the player's character controller stands on (`00c6fd40`), when it
+/// The reference of the body the player's character controller bumped (`00c6fd40`), when it
 /// is not the support body (`00c6fd20`) and its owner has a reference word; else 0.
 pub fn standing_reference(e: &mut Engine, this: u32) -> u32 {
     let controller = char_controller(e, this);
@@ -325,11 +325,11 @@ pub fn standing_reference(e: &mut Engine, this: u32) -> u32 {
         return 0;
     }
     let support = controller_body(e, controller, C_SUPPORT, 0xc);
-    let standing = controller_body(e, controller, C_STANDING, 0xc);
-    if support == standing {
+    let bumped = controller_body(e, controller, C_BUMPED_BODY, 0xc);
+    if support == bumped {
         return 0;
     }
-    match body_reference_word(e, standing) {
+    match body_reference_word(e, bumped) {
         0 => 0,
         word => e.call(FIND_REFERENCE_FOR_3D, &args![word]).u32(),
     }

@@ -144,7 +144,7 @@ const AUDIO: u32 = 0x011f_6d98;
 const CONTROLS: u32 = 0x011f_35cc;
 const WORLD_ROOT: u32 = 0x011d_eb7c;
 const WORLD_FLAG: u32 = 0x011c_3c0d;
-const FAST_TRAVEL_REACTOR: u32 = 0x011d_e134;
+const SAVE_LOAD_MANAGER: u32 = 0x011d_e134;
 const CELL_TRACKER: u32 = 0x011c_3b3c;
 const ZERO_VECTOR: u32 = 0x011f_426c;
 const VATS_SOUND_HANDLE: u32 = 0x011f_6df0;
@@ -186,7 +186,7 @@ const FORM_ID_8CD8C: u32 = 0x0008_cd8c;
 /// The settings.
 const ACTIVATE_INTERVAL_SETTING: u32 = 0x011c_d5c8;
 const AMMO_SWAP_SETTING: u32 = 0x011c_d158;
-const FAST_TRAVEL_PROMPT_DELAY: u32 = 0x011c_d62c;
+const DEATH_RELOAD_TIME: u32 = 0x011c_d62c;
 const VIEW_TOGGLE_HOLD_TIME: u32 = 0x011c_de8c;
 const CHASE_SETTING: u32 = 0x011d_0b08;
 const COMBAT_YIELD_WINDOW: u32 = 0x011c_e3a8;
@@ -209,15 +209,15 @@ const WALK_SPEED_SETTING: u32 = 0x011e_0b78;
 const YIELD_INTERVAL: u32 = 0x011c_edb8;
 const WAIT_MESSAGE_NOT_HERE: u32 = 0x011d_20ac;
 const WAIT_MESSAGE_PLAYER_STATE: u32 = 0x011d_28b0;
-const WAIT_MESSAGE_PROCESS_LISTS: u32 = 0x011d_2e50;
+const WAIT_MESSAGE_ENEMIES_NEAR: u32 = 0x011d_2e50;
 const WAIT_MESSAGE_IN_AIR: u32 = 0x011d_3e20;
-const FAST_TRAVEL_PROMPT_BUTTON_B: u32 = 0x011d_400c;
+const DEATH_MESSAGE_LOAD_BUTTON: u32 = 0x011d_400c;
 const WAIT_MESSAGE_ACTOR_STATE: u32 = 0x011d_4474;
-const FAST_TRAVEL_PROMPT_BUTTON_A: u32 = 0x011d_4528;
+const DEATH_MESSAGE_MENU_BUTTON: u32 = 0x011d_4528;
 const WAIT_MESSAGE_MAGIC: u32 = 0x011d_47d4;
-const WAIT_MESSAGE_ENEMIES_NEAR: u32 = 0x011d_4948;
+const WAIT_MESSAGE_UNDER_WATER: u32 = 0x011d_4948;
 const WAIT_MESSAGE_BUSY: u32 = 0x011d_4b10;
-const FAST_TRAVEL_PROMPT_TEXT: u32 = 0x011d_4b40;
+const DEATH_MESSAGE_TEXT: u32 = 0x011d_4b40;
 /// The update's own globals (the exe's statics).
 const AI_ACTIVATE_TIMER: u32 = 0x011e_0bc4;
 const ALERT_SOUND_TIME: u32 = 0x011e_0ba8;
@@ -240,7 +240,7 @@ const AIM_HOLD_TIME: u32 = 0x011e_07b0;
 const LOOK_SPEED: u32 = 0x011a_3b40;
 const MARKER_FRAMES: u32 = 0x011e_0bb4;
 const MARKER_OBJECT: u32 = 0x011e_07ec;
-const FAST_TRAVEL_PROMPT_SHOWN: u32 = 0x011e_07c0;
+const DEATH_MESSAGE_SHOWN: u32 = 0x011e_07c0;
 const MOVE_SPEED: u32 = 0x011a_3b3c;
 const ORBIT_ANGLE: u32 = 0x011e_0bb8;
 const ORBIT_HEADING: u32 = 0x011e_08f4;
@@ -254,7 +254,7 @@ const VANITY_ORBITING: u32 = 0x011e_07b9;
 const VIEW_TOGGLE_HELD: u32 = 0x011e_07c1;
 const AUTO_VANITY_STARTED: u32 = 0x011e_07c3;
 const AI_ACTIVATE_STARTED: u32 = 0x011e_0bc8;
-const FAST_TRAVEL_PROMPT_TIMER: u32 = 0x011a_3b34;
+const DEATH_RELOAD_TIMER: u32 = 0x011a_3b34;
 const TRACKED_CELL: u32 = 0x011e_0bb0;
 const VATS_ENDED_FLAG: u32 = 0x011f_21d0;
 const VATS_ENDED_THIRD_PERSON: u32 = 0x011f_21d1;
@@ -1682,44 +1682,41 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             );
             let mover = e.mem.u32(this.wrapping_add(F_MOVER));
             e.vcall(mover, 0x14, &args![delta]);
-            let chase_scale = setting(e, FAST_TRAVEL_PROMPT_DELAY);
-            if chase_scale as f64 > zero {
+            let reload_time = setting(e, DEATH_RELOAD_TIME);
+            if reload_time as f64 > zero {
                 let mode = e.mem.u32(this.wrapping_add(0x108));
                 if mode == 2 || e.mem.u32(this.wrapping_add(0x108)) == 1 {
-                    let value: f32 = e.mem.f32(FAST_TRAVEL_PROMPT_TIMER);
+                    let value: f32 = e.mem.f32(DEATH_RELOAD_TIMER);
                     if (value as f64) < zero {
                         typed_call!(
                             interface::FAMILY,
                             0x0070_9c40,
                             interface::interface_cpp_p3::interface_set_gun_scope_visible(e, 0)
                         );
-                        let setting = setting(e, FAST_TRAVEL_PROMPT_DELAY);
-                        e.mem.set_f32(FAST_TRAVEL_PROMPT_TIMER, setting);
+                        let setting = setting(e, DEATH_RELOAD_TIME);
+                        e.mem.set_f32(DEATH_RELOAD_TIMER, setting);
                     }
-                    let value: f32 = e.mem.f32(FAST_TRAVEL_PROMPT_TIMER);
+                    let value: f32 = e.mem.f32(DEATH_RELOAD_TIMER);
                     let value = value - delta;
-                    e.mem.set_f32(FAST_TRAVEL_PROMPT_TIMER, value);
+                    e.mem.set_f32(DEATH_RELOAD_TIMER, value);
                     if (value as f64) < zero {
-                        e.mem
-                            .set_f32(FAST_TRAVEL_PROMPT_TIMER, e.mem.f32(TIMER_RESET));
-                        let reactor = e.mem.u32(FAST_TRAVEL_REACTOR);
+                        e.mem.set_f32(DEATH_RELOAD_TIMER, e.mem.f32(TIMER_RESET));
+                        let save_manager = e.mem.u32(SAVE_LOAD_MANAGER);
                         if !typed_call!(
                             crate::save::FAMILY,
                             0x0085_12f0,
                             crate::save::manager_ops::bgssaveloadmanager_load_most_recent_save_game(
                                 e,
-                                crate::word_as(reactor)
+                                crate::word_as(save_manager)
                             )
                         ) {
                             engine_core::typed_call!(crate::interface::FAMILY, 0x007d0a70, crate::interface::menu_selection::start_choose_main_menu(e); registers );
                         }
                     }
                 } else {
-                    e.mem
-                        .set_f32(FAST_TRAVEL_PROMPT_TIMER, e.mem.f32(TIMER_RESET));
+                    e.mem.set_f32(DEATH_RELOAD_TIMER, e.mem.f32(TIMER_RESET));
                 }
-            } else if e.mem.u32(this.wrapping_add(0x108)) == 2
-                && e.mem.u8(FAST_TRAVEL_PROMPT_SHOWN) == 0
+            } else if e.mem.u32(this.wrapping_add(0x108)) == 2 && e.mem.u8(DEATH_MESSAGE_SHOWN) == 0
             {
                 e.vcall(this, 0x2a0, &args![]);
                 typed_call!(
@@ -1727,15 +1724,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     0x0070_9c40,
                     interface::interface_cpp_p3::interface_set_gun_scope_visible(e, 0)
                 );
-                let reactor = e.mem.u32(FAST_TRAVEL_REACTOR);
+                let save_manager = e.mem.u32(SAVE_LOAD_MANAGER);
                 if typed_call!(
                     crate::save::FAMILY,
                     0x0085_1230,
-                    crate::save::manager::fn_00851230(e, crate::word_as(reactor))
+                    crate::save::manager::fn_00851230(e, crate::word_as(save_manager))
                 ) {
-                    let text_a = e.mem.u32(FAST_TRAVEL_PROMPT_BUTTON_A.wrapping_add(4));
-                    let text_b = e.mem.u32(FAST_TRAVEL_PROMPT_BUTTON_B.wrapping_add(4));
-                    let text_c = e.mem.u32(FAST_TRAVEL_PROMPT_TEXT.wrapping_add(4));
+                    let text_a = e.mem.u32(DEATH_MESSAGE_MENU_BUTTON.wrapping_add(4));
+                    let text_b = e.mem.u32(DEATH_MESSAGE_LOAD_BUTTON.wrapping_add(4));
+                    let text_c = e.mem.u32(DEATH_MESSAGE_TEXT.wrapping_add(4));
                     e.call(
                         0x0070_3e80,
                         &args![
@@ -1755,7 +1752,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 } else {
                     engine_core::typed_call!(crate::interface::FAMILY, 0x007d0a70, crate::interface::menu_selection::start_choose_main_menu(e); registers );
                 }
-                e.mem.set_u8(FAST_TRAVEL_PROMPT_SHOWN, 1);
+                e.mem.set_u8(DEATH_MESSAGE_SHOWN, 1);
             }
             e.vcall(this, 0x1e0, &args![]);
             let ahead: f32 = e.mem.f32(MOVE_SPEED);
@@ -1966,14 +1963,13 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 controls::control_state(e, main_state, 0x1a, 1)
             ) != 0
             {
-                let reactor = e.mem.u32(FAST_TRAVEL_REACTOR);
+                let save_manager = e.mem.u32(SAVE_LOAD_MANAGER);
                 if typed_call!(
                     crate::save::FAMILY,
                     0x0085_09f0,
-                    crate::save::manager_ops::fn_008509f0(e, crate::word_as(reactor))
+                    crate::save::manager_ops::fn_008509f0(e, crate::word_as(save_manager))
                 ) {
-                    e.mem
-                        .set_f32(FAST_TRAVEL_PROMPT_TIMER, e.mem.f32(TIMER_RESET));
+                    e.mem.set_f32(DEATH_RELOAD_TIMER, e.mem.f32(TIMER_RESET));
                 }
             }
             'activation: {
@@ -3531,7 +3527,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 if e.call(0x0088_5520, &args![this, position, parent, distance])
                     .bool()
                 {
-                    show_text(e, WAIT_MESSAGE_ENEMIES_NEAR, icon);
+                    show_text(e, WAIT_MESSAGE_UNDER_WATER, icon);
                 } else {
                     let player = e.mem.u32(PLAYER_SINGLETON);
                     let interior = engine_core::typed_call!(
@@ -3551,7 +3547,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                             crate::word_as(interior as u32)
                         )
                     ) {
-                        show_text(e, WAIT_MESSAGE_PROCESS_LISTS, icon);
+                        show_text(e, WAIT_MESSAGE_ENEMIES_NEAR, icon);
                     } else {
                         let player = e.mem.u32(PLAYER_SINGLETON);
                         let controller = e.call(0x0093_06d0, &args![player]).u32();
@@ -3707,11 +3703,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             controls::control_state(e, main_state, 0x19, 1)
         ) != 0
         {
-            let reactor = e.mem.u32(FAST_TRAVEL_REACTOR);
+            let save_manager = e.mem.u32(SAVE_LOAD_MANAGER);
             typed_call!(
                 crate::save::FAMILY,
                 0x0085_09a0,
-                crate::save::manager_ops::fn_008509a0(e, crate::word_as(reactor))
+                crate::save::manager_ops::fn_008509a0(e, crate::word_as(save_manager))
             );
         }
         if typed_call!(
@@ -3720,11 +3716,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             controls::control_state(e, main_state, 0x1a, 1)
         ) != 0
         {
-            let reactor = e.mem.u32(FAST_TRAVEL_REACTOR);
+            let save_manager = e.mem.u32(SAVE_LOAD_MANAGER);
             typed_call!(
                 crate::save::FAMILY,
                 0x0085_09f0,
-                crate::save::manager_ops::fn_008509f0(e, crate::word_as(reactor))
+                crate::save::manager_ops::fn_008509f0(e, crate::word_as(save_manager))
             );
         }
         // xNVSE's `GetControlState_VATSHook` (the call at 00942884): 0 with the mods' V.A.T.S.

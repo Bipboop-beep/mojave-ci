@@ -232,7 +232,7 @@ fn nav_mesh_add_cell(e: &mut Engine, cell: u32) {
 /// 50), and makes the actor the command runs on say the sound: through the
 /// actor's virtual slot `0x284` with the name formatted into a `BSStringT`,
 /// then the actor's process gets slot `0x310(1)` and slot `0x318(duration)`.
-/// Only an actor with a saved acquire object in a process of type 0 takes
+/// Only an actor with a process (its word +0x68), of type 0, takes
 /// part; otherwise the command returns false. The 512-byte copy of the name
 /// the game makes with `strcpy_s` is unused afterwards but kept, and the
 /// check of the always non-null pointer to the name is left out.
@@ -778,7 +778,7 @@ pub fn fn_005bd240(e: &mut Engine, a: ScriptArgs) -> bool {
     if let Some(form_id) = form_id {
         // 005bd2dd: `006c0720` takes no word (plain RET, no stack read); the pushed id is
         // the word of `006c1150` (RET 4).
-        let entry = typed_call!(
+        let manager = typed_call!(
             crate::pathing::FAMILY,
             0x006c_0720,
             crate::pathing::obstacle_manager::instance(e)
@@ -789,7 +789,7 @@ pub fn fn_005bd240(e: &mut Engine, a: ScriptArgs) -> bool {
             0x006c_1150,
             crate::pathing::obstacle_manager::queue_navmesh_disable(
                 e,
-                crate::word_as(entry),
+                crate::word_as(manager),
                 crate::word_as(form_id)
             )
         );
@@ -806,7 +806,7 @@ pub fn fn_005bd300(e: &mut Engine, a: ScriptArgs) -> bool {
     };
     if let Some(form_id) = form_id {
         // As above: the id is the word of `006c1130` (RET 4).
-        let entry = typed_call!(
+        let manager = typed_call!(
             crate::pathing::FAMILY,
             0x006c_0720,
             crate::pathing::obstacle_manager::instance(e)
@@ -817,7 +817,7 @@ pub fn fn_005bd300(e: &mut Engine, a: ScriptArgs) -> bool {
             0x006c_1130,
             crate::pathing::obstacle_manager::queue_navmesh_enable(
                 e,
-                crate::word_as(entry),
+                crate::word_as(manager),
                 crate::word_as(form_id)
             )
         );
@@ -1412,10 +1412,10 @@ pub fn fn_005be190(e: &mut Engine, a: ScriptArgs) -> bool {
 ///   `0x1a0(0)` says so;
 /// - when the player is the killer the experience for the actor is given to
 ///   the player (from the actor's level, creature flag and the player's
-///   `+0x7b8` value, rounded, through the player's slot `0x488`);
+///   `+0x7b8` value, rounded down, through the player's slot `0x488`);
 /// - a life state of 6 is reset to 0;
-/// - without a task queue (`008c7aa0` false) the actor is killed directly
-///   (`Actor::Kill`) and dismembered when `part` is set; with one, the kill
+/// - when the running thread may do it (`008c7aa0` false) the actor is killed
+///   directly (`Actor::Kill`) and dismembered when `part` is set; else the kill
 ///   and the dismember data are queued (`TaskQueueInterface::QueueActorKill`)
 ///   and the killer is stored in the actor (`+0xc0`).
 pub fn fn_005be2a0(e: &mut Engine, a: ScriptArgs) -> bool {
@@ -3123,7 +3123,7 @@ pub fn script_force_close_file(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005bfe90
-/// Fills in a 0x74-byte request from the camera and submits it.
+/// Fills in a 0x7c-byte request from the camera and submits it.
 pub fn fn_005bfe90(e: &mut Engine, a: ScriptArgs) -> bool {
     let holder = typed_call!(
         crate::game_update::FAMILY,

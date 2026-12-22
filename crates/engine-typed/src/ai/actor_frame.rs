@@ -8,8 +8,8 @@
 //! processes and the actors ask most (`00880580`, `008805f0`, `008803a0`, `HighProcess`'
 //! `009002b0`) and the knock-down test; and the one-load getters the hottest of those ask (the
 //! processes' animation, character controller, knock state, arrows, generic location, run-once
-//! package, creature lip-sync animation and its start time; the 3D's word +0x18; the actor's byte
-//! +0x145, life state test and base form's immobile test; a global).
+//! package, creature lip-sync animation and its start time; the 3D's parent node (+0x18); the
+//! actor's byte +0x145, life state test and base form's immobile test; a global).
 //!
 //! Each actor and process slot whose target is one of these (or a typed function of another
 //! family) is made as that typed call when it holds exactly that body: the `Actor` vtable
@@ -18,11 +18,11 @@
 //! +0x360; the `HighProcess` vtable (`01087864`) holds `00602150` at +0x1b8,
 //! `008d8540` at +0x40c, `008d83e0` at +0x20c, `009002b0` at +0x398 and `009076a0` at +0x30. The
 //! process slots 0x22c (`007fa950`, every class: the ai queries family's typed call), 0x6b8
-//! (`008d9300`, `00acbb70`), 0x3e4 (`008da230`, `00acb7e0`) and 0x454 (`00915d40`) are answered
-//! in place. Any other target goes through the slot. The one-load callees are done in place (the
-//! process at +0x68, its level at +0x28, the base form at +0x20, the parent cell at +0x40, the
-//! extra data list at +0x44, a setting's value at +4, the frame time at the timer's +0xc, the VATS
-//! state's +8, the empty profiling call `00483710`).
+//! (`00acbb70` only, see [`flash_of`]), 0x3e4 (`008da230`, `00acb7e0`) and 0x454 (`00915d40`) are
+//! answered in place. Any other target goes through the slot. The one-load callees are done in
+//! place (the process at +0x68, its level at +0x28, the base form at +0x20, the parent cell at
+//! +0x40, the extra data list at +0x44, a setting's value at +4, the frame time at the timer's
+//! +0xc, the VATS state's +8, the empty profiling call `00483710`).
 //!
 //! **Threads and floats.** `00886360` runs on main (the middle-high level) and on AI thread 1 (the
 //! high level); `00888070` on AI thread 1; the actor values on every thread. The floats are moved
@@ -30,9 +30,9 @@
 //! operation on two floats stored as a float (the timers less the frame time, the VATS scale, the
 //! modified actor value's sum), which is the exe's result at either precision. Two computed values
 //! depend on the thread's precision and follow the float rule (`crate::native`): the dead body's
-//! wait added to the hour counter before the compare, and the animation's time in milliseconds
-//! before its 64-bit truncation: each one x87 operation at the running thread's precision with one
-//! rounding (`x87_add`, `x87_mul`).
+//! death time added to the reset-time setting before the compare, and the animation's time in
+//! milliseconds before its 64-bit truncation: each one x87 operation at the running thread's
+//! precision with one rounding (`x87_add`, `x87_mul`).
 
 use super::middle_low_process::{calendar_day, current_package, procedure};
 use super::{
@@ -267,7 +267,7 @@ pub fn process_animation(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 // Typed from 009611e0
-/// The word at +0x18 (an actor's 3D, in the animation step).
+/// The word at +0x18: a `NiAVObject`'s parent node.
 pub fn word_at_18(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.u32(this.addr().wrapping_add(0x18))
 }
@@ -553,10 +553,10 @@ fn f32_of(value: i32) -> f32 {
 /// component (+0x100) slot 8 gives the base (an integer stored as a float), the actor's slot 0x48c
 /// the modifier (stored as a float) and a flag. A flagged value that is not a stat (`0047f060`)
 /// is the modifier; with the actor's slot 0x21c true and the value's flag 0x1000 (`00406d70`), the
-/// base; without the flag 0x800, the actor's slot 0x360, the flag 0x80 or (`00566950` and index
-/// 0x10), the base. Otherwise a flagged stat takes the modifier as its base, and `0066ed60(owner
-/// or 0, index, &result)` decides: false gives the base; true gives the result, plus the base with
-/// the flag 0x40 or the modifier's flag.
+/// base; without the flag 0x800, the actor's slot 0x360, the flag 0x80 or (for the index 0x10,
+/// health) a teammate of the player (`00566950`), the base. Otherwise a flagged stat takes the
+/// modifier as its base, and `0066ed60(owner or 0, index, &result)` decides: false gives the base;
+/// true gives the result, plus the base with the flag 0x40 or the modifier's flag.
 pub fn actor_value_modified(e: &mut Engine, this: Ptr, index: u32) -> f32 {
     let actor = owner_actor(this);
     let component = e.mem.u32(actor.wrapping_add(0x20)).wrapping_add(0x100);
@@ -799,8 +799,8 @@ pub fn non_player_step(e: &mut Engine, this: Ptr, time: f32, _unused: u32) {
 /// A process above level 0, or the player sleeping, gets the timed update (`008b3230`: the time,
 /// the sleep update time while the player sleeps, 0.0 in combat) and `Actor::UpdateMagic(0, 0)`.
 /// Then a dead or unprocessed actor gets [`dead_body_step`]; a living one [`package_step`]. Mode 1
-/// at level 0 updates the magic unless the combat test holds; a reference with a base form that
-/// is not the player, above level 0, gets [`move_out_of_cell`].
+/// at level 0 updates the magic again (the exe's test there, `0047c850`, is always false); a
+/// reference with a base form that is not the player, above level 0, gets [`move_out_of_cell`].
 pub fn update(e: &mut Engine, this: Ptr, time: f32) {
     let actor = this.addr();
     if typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, actor))
@@ -926,9 +926,10 @@ fn reset_merchant_container(e: &mut Engine, actor: u32) {
 /// player killed it and the player's process has not seen it (slot 0xf8), then starts again from
 /// the float at `01017718`. In life state 1, an essential (`0087f3d0`) actor with the setting at
 /// `011e0888` gets its slot 0x324(0, 0, 1), else the process's slot 0x10. Then a non-essential
-/// actor with `0087f4a0` whose cell is not loaded (`004511e0`) and whose process's wait (slot
-/// 0x69c, asked again) is not 0.0 (a NaN is not) goes onto the temporary change list once the hour
-/// counter (`011ca160`'s value) plus the wait is below the calendar's hours (`00867e30`).
+/// actor with `0087f4a0` whose cell is not loaded (`004511e0`) and whose process's
+/// death time (slot 0x69c, asked again) is not 0.0 (a NaN is not) goes onto the temporary change
+/// list once the reset-time setting (`011ca160`) plus the death time is below the calendar's hours
+/// (`00867e30`).
 fn dead_body_step(e: &mut Engine, actor: u32, player: u32, step: f32) {
     if life_state(e, actor) != 1 {
         let process = process_of(e, actor);
@@ -994,16 +995,16 @@ fn dead_body_step(e: &mut Engine, actor: u32, player: u32, step: f32) {
     if process == 0 {
         return;
     }
-    let wait = e.vcall(process, 0x69c, &[]).f64();
+    let death_time = e.vcall(process, 0x69c, &[]).f64();
     // `TEST AH, 0x44`, `JNP`: equal to 0.0 skips; a NaN goes on.
-    if wait == 0.0 {
+    if death_time == 0.0 {
         return;
     }
     let process = process_of(e, actor);
-    let wait = e.vcall(process, 0x69c, &[]).f64();
-    let hours = e.mem.u32(setting(0x011c_a160));
+    let death_time = e.vcall(process, 0x69c, &[]).f64();
+    let reset_time = e.mem.u32(setting(0x011c_a160));
     // `FILD qword`, `FADD double` at the thread's precision (one rounding), `FSTP double`.
-    let due = x87_add(f64::from(hours), wait);
+    let due = x87_add(f64::from(reset_time), death_time);
     let now = typed_call!(
         crate::dispatch::FAMILY,
         0x0086_7e30,
@@ -1125,8 +1126,8 @@ fn package_step(e: &mut Engine, actor: u32, player: u32, time: f32) {
 
 // Typed from 00888070
 /// The animation step (`thiscall(actor, time)`, `RET 4`; the actor's slot 0x268) of an actor whose
-/// 3D (slot 0x1d0, asked twice) has a word +0x18: `00567050`, the process's slot 0x41c; for a
-/// creature (slot 0x21c), an animation that has group 0xe1 (`00494710`) and a process with a
+/// 3D (slot 0x1d0, asked twice) has a parent node (+0x18): `00567050`, the process's slot 0x41c;
+/// for a creature (slot 0x21c), an animation that has group 0xe1 (`00494710`) and a process with a
 /// lip-sync animation (its slot 0x748), its fraction at the count of 33 ms steps the animation's
 /// time (in milliseconds, truncated to 64 bits) is past the start time (slot 0x750) goes to
 /// `0049bdc0`, and a count past its end clears the process's slots 0x744 and 0x74c. A dying actor
@@ -1139,8 +1140,8 @@ fn package_step(e: &mut Engine, actor: u32, player: u32, time: f32) {
 pub fn animation_step(e: &mut Engine, this: Ptr, time: f32) {
     let actor = this.addr();
     if reference_3d(e, actor) != 0 {
-        let skeleton = reference_3d(e, actor);
-        if e.mem.u32(skeleton.wrapping_add(0x18)) != 0 {
+        let object_3d = reference_3d(e, actor);
+        if e.mem.u32(object_3d.wrapping_add(0x18)) != 0 {
             animation_body(e, actor, time);
         }
     }
@@ -1158,7 +1159,7 @@ fn milliseconds(e: &Engine, animation: u32) -> u32 {
     u32::from_le_bytes([b0, b1, b2, b3])
 }
 
-/// The body of [`animation_step`] once the 3D's word +0x18 is set.
+/// The body of [`animation_step`] once the 3D has a parent node.
 fn animation_body(e: &mut Engine, actor: u32, time: f32) {
     e.call(0x0056_7050, &args![actor]);
     let process = process_of(e, actor);
@@ -1180,13 +1181,13 @@ fn animation_body(e: &mut Engine, actor: u32, time: f32) {
         lip_synch_step(e, actor, animation);
     }
     if e.mem.u8(actor.wrapping_add(DEAD_FLAG)) != 0 && process_of(e, actor) != 0 {
-        let collision = typed_call!(
+        let object_3d = typed_call!(
             dispatch::FAMILY,
             0x0043_fcd0,
             dispatch::scene::reference_3d(e, Ptr::new(actor))
         )
         .addr();
-        if collision != 0 {
+        if object_3d != 0 {
             death_section(e, actor, animation);
         }
     }

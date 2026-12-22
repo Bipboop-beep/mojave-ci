@@ -30,7 +30,7 @@
 //! exe's `FCOMP` and flag tests compare it; an integer becomes a float as `FILD` and `FSTP` make
 //! it, and the decal's variant an integer through `_ftol2`.
 
-use super::actor_ammo::setting as setting_float;
+use super::actor_ammo::setting_address;
 use super::actor_core_packages::point_subtract as subtract;
 use super::actor_steps::process;
 use super::{
@@ -75,16 +75,17 @@ const COLOR_CHANNEL_MAX: u32 = 0x0101_e568;
 const DECAL_VARIANT_RANGE: u32 = 0x0101_e570;
 const HIT_SHAKE_STRENGTH: u32 = 0x0102_918c;
 /// The `GameSetting`s the swing reads: the reach without a weapon form (an integer), the reach
-/// of the weapon types 0 to 2 and the rest, the weight's exponent, the push's factor, the speed
-/// limit, the boost for a biped's body and the byte that turns the humanoid effect off.
+/// of the weapon types 0 to 2 and the rest, the weight's upper limit, the push's factor, the body
+/// mass below which the push shrinks, the boost for a biped's body and the byte that turns the
+/// humanoid effect off.
 const SETTING_RANGE_DEFAULT: u32 = 0x011d_10d4;
 const SETTING_RANGE_KIND_0: u32 = 0x011d_0ec4;
 const SETTING_RANGE_KIND_1: u32 = 0x011d_1128;
 const SETTING_RANGE_KIND_2: u32 = 0x011d_0484;
 const SETTING_RANGE_OTHER: u32 = 0x011d_1050;
-const SETTING_WEIGHT_EXPONENT: u32 = 0x011c_f77c;
+const SETTING_WEIGHT_LIMIT: u32 = 0x011c_f77c;
 const SETTING_IMPULSE_FACTOR: u32 = 0x011c_fb90;
-const SETTING_SPEED_LIMIT: u32 = 0x011c_f66c;
+const SETTING_FULL_PUSH_MASS: u32 = 0x011c_f66c;
 const SETTING_BODY_BOOST: u32 = 0x011c_eb08;
 const SETTING_NO_HUMANOID_EFFECT: u32 = 0x011d_f7f8;
 /// The VATS object `00525430` is asked about.
@@ -382,8 +383,8 @@ pub fn play_pickup_sound(e: &mut Engine, this: Ptr, item: Ptr, up: u8, flag: u8)
 /// radii record (+0x30, [`radius_1a8`] and [`radius_1b8`]) and points (+0x38, +0x44). A target
 /// whose slot 0x21c says so and slot 0x38c does not, or without a body (`0043fcd0`), is left
 /// alone. The direction comes from the points (and the actor's 3D and weapon position), unitized
-/// and scaled; the strength from `006466e0`, times 2.5 of the first radius, and for a hit beyond
-/// the second radius with the distance squared within twice it the falloff
+/// and scaled; the strength is `006466e0`'s, or with a radii record 2.5 times the first radius, and
+/// for a hit beyond the second radius with the distance squared within twice it the falloff
 /// `((2r^2 - d^2) / r^2) * 0.9 + 0.1` (at least 0.1, `00404010`), beyond that 0.1. The body's
 /// forces go (`00cb9650`), its motion is set (`00c6a350`, `00a59c60`) and the impulse applied
 /// (`0062b660`).
@@ -658,7 +659,7 @@ fn play_impact_sound(
 /// unless slot 0x21c or `004997b0` say otherwise), a creature's (slot 0x444) or the hands'
 /// (`00646310`), plus the weapon form's `00645c20` when slot 0x360 and `00525430` hold. With a
 /// physics body hit: its push (from the 3D point to the weapon position, the weapon's or the worn
-/// armour's weight, capped by the speed, boosted for a biped), the collision sound (`008acff0`),
+/// armour's weight, less for a light body, boosted for a biped), the collision sound (`008acff0`),
 /// the action flags 0x80 and 0x100, the decals of the material's impact record (one for each
 /// collider of the decal caster whose material matches), the effect's spark and the record's two
 /// sounds, and the damage to a reference that answers slot 0x224 (or is a weapon, 0x28). Without
@@ -707,7 +708,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
             2 => SETTING_RANGE_KIND_2,
             _ => SETTING_RANGE_OTHER,
         };
-        let value = setting_float(e, setting);
+        let value = setting_address(e, setting);
         range = quiet_at(e, value);
     }
     if physics_cell == 0 || hit_caster == 0 {
@@ -921,19 +922,19 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
             if weapon_form != 0 {
                 weight = x87_store32(f64::from(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_e380, crate::forms::inventory_updates::tes_object_weap_get_form_weight(e, crate::word_as(weapon_form), crate::word_as(0u32)))));
             } else {
-                let chest = typed_call!(
+                let left_hand = typed_call!(
                     FAMILY,
                     0x0089_1b90,
                     actor_p2_items::armor_being_worn(e, this, 3u32)
                 );
-                let hands = typed_call!(
+                let right_hand = typed_call!(
                     FAMILY,
                     0x0089_1b90,
                     actor_p2_items::armor_being_worn(e, this, 4u32)
                 );
-                if chest != 0 || hands != 0 {
+                if left_hand != 0 || right_hand != 0 {
                     weight = 0;
-                    for item in [chest, hands] {
+                    for item in [left_hand, right_hand] {
                         if item != 0 {
                             let form = word_at_8(e, item);
                             let part = typed_call!(
@@ -948,7 +949,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     weight = 0;
                     humanoid_effect = false;
                 }
-                for item in [chest, hands] {
+                for item in [left_hand, right_hand] {
                     if item != 0 {
                         typed_call!(
                             crate::cell_refs::FAMILY,
@@ -993,23 +994,23 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     }
                 }
             }
-            let exponent = setting_float(e, SETTING_WEIGHT_EXPONENT);
-            let exponent = f32::from_bits(quiet_at(e, exponent));
+            let weight_limit = setting_address(e, SETTING_WEIGHT_LIMIT);
+            let weight_limit = f32::from_bits(quiet_at(e, weight_limit));
             let weight = typed_call!(
                 draw_f::FAMILY,
                 0x0040_ebd0,
-                draw_f::helpers::float_min(e, f32::from_bits(weight), exponent)
+                draw_f::helpers::float_min(e, f32::from_bits(weight), weight_limit)
             );
             let weight = stored(f64::from(weight));
-            let factor = setting_float(e, SETTING_IMPULSE_FACTOR);
+            let factor = setting_address(e, SETTING_IMPULSE_FACTOR);
             let factor = f32::from_bits(quiet_at(e, factor));
             let scaled = times(e, direction, push_unit, factor);
             times(e, scaled, push, weight);
-            let speed = x87_store32(engine_core::typed_call!(crate::scene::FAMILY, 0x004b_4ea0, crate::scene::unplaced_a_004::motion_get_mass(e, crate::word_as(body_object))).f64());
-            let limit = setting_float(e, SETTING_SPEED_LIMIT);
-            if x87_load32(e.mem.u32(limit)) > x87_load32(speed) {
-                let limit = setting_float(e, SETTING_SPEED_LIMIT);
-                let ratio = x87_store32(x87_div(x87_load32(speed), x87_m32(e.mem.u32(limit))));
+            let mass = x87_store32(engine_core::typed_call!(crate::scene::FAMILY, 0x004b_4ea0, crate::scene::unplaced_a_004::motion_get_mass(e, crate::word_as(body_object))).f64());
+            let limit = setting_address(e, SETTING_FULL_PUSH_MASS);
+            if x87_load32(e.mem.u32(limit)) > x87_load32(mass) {
+                let limit = setting_address(e, SETTING_FULL_PUSH_MASS);
+                let ratio = x87_store32(x87_div(x87_load32(mass), x87_m32(e.mem.u32(limit))));
                 scale_by(e, push, f32::from_bits(ratio));
             }
             let filter = typed_call!(
@@ -1022,7 +1023,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                 0x0062_4070,
                 havok::filter::biped_layer(e, filter)
             ) {
-                let boost = setting_float(e, SETTING_BODY_BOOST);
+                let boost = setting_address(e, SETTING_BODY_BOOST);
                 let boost = f32::from_bits(quiet_at(e, boost));
                 scale_by(e, push, boost);
             }

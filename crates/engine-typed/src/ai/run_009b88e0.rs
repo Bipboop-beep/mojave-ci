@@ -521,9 +521,9 @@ fn aim(e: &mut Engine, this: Ptr, locals: [u32; 5]) {
     );
 }
 
-/// The bounce: the reflected direction of the projectile (`009b7010` times -1.0,
-/// normalized, minus the normal times twice its dot with the normal) scaled by the
-/// `Setting` `0x011ce1dc` times the shooter's speed, added to the node's velocity.
+/// The bounce: the reflected direction of the projectile (with `r` = `009b7010` times -1.0,
+/// normalized: the normal times twice its dot with `r`, minus `r`) scaled by the `Setting`
+/// `0x011ce1dc` times the shooter's speed replaces the node's velocity.
 fn reflect_velocity(e: &mut Engine, this: Ptr, node: u32, impact: u32) {
     e.with_stack(0xe0, |e, frame| {
         let base = frame.addr() + 0xe0;

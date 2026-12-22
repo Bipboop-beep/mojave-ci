@@ -431,8 +431,8 @@ fn spawn_particles_in<R: Real>(
 ///   matrix when the velocity points straight down, the identity otherwise; the result times the
 ///   speed is the new velocity.
 /// - Age `time - age`, life span `lifeSpan + (rand()/32767 - 0.5) * lifeSpanVar`, generation + 1,
-///   last update `time - age`; position, colour, radius, size, rotation angle and speed and axis
-///   copied where both systems have them; then `InitializeNewParticle`.
+///   last update `time` minus that new age; position, colour, radius, size, rotation angle and
+///   speed and axis copied where both systems have them; then `InitializeNewParticle`.
 ///
 /// The locals live in a frame laid out as the exe's (offsets from the stack pointer after the
 /// prologue), since the matrix helpers take their addresses.

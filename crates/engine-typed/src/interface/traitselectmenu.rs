@@ -11,13 +11,13 @@ const CURRENT_VALUE_NAME: u32 = 0x0107_02d8;
 const STICK_X: u32 = 0x011d_8a5e;
 const STICK_Y: u32 = 0x011d_8a62;
 /// Constants: 10.0 (`01020758`), 0.1 (`0101ffa0`), 0.001 (`01016978`), 1.0
-/// (`01012070`), 0.0 (`01012060`) and 8.0 (`010240b0`) as `double`s; 48.0 (`0101e340`),
+/// (`01012070`), 0.0 (`01012060`) and 8.0 (`010240b0`) as `double`s; 32.0 (`0101e340`),
 /// 64.0 (`0101e6ec`), 0.05 (`010181bc`) and -0.05 (`01050e24`) as `float`s.
 const TEN_DOUBLE: u32 = 0x0102_0758;
 const TENTH_DOUBLE: u32 = 0x0101_ffa0;
 const THOUSANDTH_DOUBLE: u32 = 0x0101_6978;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
-const CHECKMARK_48: u32 = 0x0101_e340;
+const CHECKMARK_32: u32 = 0x0101_e340;
 const CHECKMARK_64: u32 = 0x0101_e6ec;
 
 /// The tile at `index` (`pTiles`).
@@ -162,7 +162,7 @@ pub fn trait_select_menu_do_idle(e: &mut Engine, this: Ptr) {
         .u32();
         let since = now.wrapping_sub(e.mem.u32(base + 0x80));
         let zero = x87_store32(0.0);
-        let low = x87_quiet_bits(e.global::<u32>(CHECKMARK_48));
+        let low = x87_quiet_bits(e.global::<u32>(CHECKMARK_32));
         let high = x87_quiet_bits(e.global::<u32>(CHECKMARK_64));
         let (first, second) = if since < 0x32 {
             (zero, zero)

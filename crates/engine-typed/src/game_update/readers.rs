@@ -26,7 +26,7 @@ const CONTROLS: u32 = 0x011f_35cc;
 const WORLD_ROOT: u32 = 0x011d_eb7c;
 /// The platform swap: enabled (`011d8a84`), its word (`011d8a80`), its setting (`011d8c4c`).
 const PLATFORM_SWAP_ENABLED: u32 = 0x011d_8a84;
-const PLATFORM_SWAP_WORD: u32 = 0x011d_8a80;
+const INTERFACE_MANAGER: u32 = 0x011d_8a80;
 const PLATFORM_SWAP_SETTING: u32 = 0x011d_8c4c;
 /// The world's flag the free flight reads (`011c3c0d`).
 const WORLD_FLAG: u32 = 0x011c_3c0d;
@@ -149,7 +149,7 @@ pub fn temporary_view(e: &mut Engine, player: u32) -> bool {
 }
 
 // Typed from 004d1360
-/// Whether the player's weight mode (+0x7bc) is 1.
+/// Whether hardcore mode is on: the player's +0x7bc is 1.
 pub fn weight_mode_one(e: &mut Engine, player: u32) -> bool {
     e.mem.u32(player.wrapping_add(WEIGHT_MODE)) == 1
 }
@@ -196,16 +196,16 @@ pub fn set_animation_speed(e: &mut Engine, animation: u32, speed: f32) {
 
 // Typed from 004b71d0
 /// Whether the platform's buttons are swapped: with the swap enabled (`011d8a84`), whether its
-/// setting (`011d8c4c`) is off (its byte +4 is 0, `004b9930`, in place). The exe also reads the
-/// swap's word (`004b7210`) and drops it: not read.
+/// setting (`011d8c4c`) is off (its byte +4 is 0, `004b9930`, in place). The exe also
+/// gets the `InterfaceManager` singleton (`004b7210`) and drops it: not read.
 pub fn platform_swap(e: &mut Engine) -> bool {
     e.mem.u8(PLATFORM_SWAP_ENABLED) != 0 && e.mem.u8(PLATFORM_SWAP_SETTING.wrapping_add(4)) == 0
 }
 
 // Typed from 004b7210
-/// The platform swap's word (`011d8a80`).
+/// `InterfaceManager::GetSingleton`: the word at `011d8a80`.
 pub fn platform_swap_word(e: &mut Engine) -> u32 {
-    e.mem.u32(PLATFORM_SWAP_WORD)
+    e.mem.u32(INTERFACE_MANAGER)
 }
 
 // Typed from 004b9930

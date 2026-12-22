@@ -20,9 +20,9 @@
 //! clothing value are the translation's double arithmetic, rounded to a float where the exe stores
 //! one (`crate::native::to_float`); every other float is moved, compared or quieted.
 
-use super::actor_ammo::setting as setting_value;
+use super::actor_ammo::setting_address;
 use super::actor_core_packages::is_interrupt as is_interrupt_package;
-use super::actor_limbs::world_node as object_type;
+use super::actor_limbs::parent_node as object_type;
 use super::actor_package::field;
 use super::{
     actor_alert, actor_ammo, actor_core, actor_core_packages, actor_p2_update, actor_save_buffer,
@@ -323,9 +323,9 @@ pub fn armor_rating(e: &mut Engine, this: Ptr) -> f32 {
     if f64::from(e.mem.f32(field(this, ARMOR_RATING))) < zero {
         add_worn_armour(e, this, ARMOR_RATING, WORN_ITEM_RATING);
     }
-    let cap_at = setting_value(e, SETTING_ARMOUR_CAP);
+    let cap_at = setting_address(e, SETTING_ARMOUR_CAP);
     if f64::from(e.mem.f32(cap_at)) > zero {
-        let cap_at = setting_value(e, SETTING_ARMOUR_CAP);
+        let cap_at = setting_address(e, SETTING_ARMOUR_CAP);
         let cap = e.mem.f32(cap_at);
         let rating = e.mem.f32(field(this, ARMOR_RATING));
         typed_call!(
@@ -884,9 +884,9 @@ pub fn clothing_value(e: &mut Engine, this: Ptr) -> f32 {
                         crate::word_as(item)
                     )
                 ));
-                let scale_at = setting_value(e, scale);
+                let scale_at = setting_address(e, scale);
                 let product = (x87_step(f64::from(e.mem.f32(scale_at))) * value).value();
-                let base_at = setting_value(e, base);
+                let base_at = setting_address(e, base);
                 let sum = (x87_step(f64::from(e.mem.f32(base_at))) + product).value();
                 total = (x87_step(sum) + f64::from(total)).single();
             }
@@ -910,7 +910,7 @@ pub fn clothing_value(e: &mut Engine, this: Ptr) -> f32 {
 // Typed from 008d3290
 /// The float value of the setting `fCharacterDefaultTurningSpeed` (`011cd0fc`).
 pub fn default_turning_speed(e: &mut Engine, _this: Ptr) -> f32 {
-    let at = setting_value(e, SETTING_OF_8D3290);
+    let at = setting_address(e, SETTING_OF_8D3290);
     e.mem.f32(at)
 }
 

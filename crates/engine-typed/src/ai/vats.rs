@@ -3316,11 +3316,11 @@ fn pick_shot(e: &mut Engine, this: Ptr<Vats>, head: u32) {
 }
 
 /// Starts the head command's camera shot (`009c7717` to `009c7d48`): the shot's time becomes the
-/// camera timer (at most the threshold constant, else the setting), the minimum timer is raised to
-/// the setting when below it, the camera is initialized for the target (or the current actor), the
-/// first and second view targets are chosen by the shot's two mode words (0: the preferred or
-/// default target, 1: a tracked reference, 2: the hit body part's node, then the target's
-/// object, then the preferred target), and the image-space modifier is created or updated.
+/// camera timer (when above the threshold constant, else the setting does), the minimum timer is
+/// raised to the setting when below it, the camera is initialized for the target (or the current
+/// actor), the first and second view targets are chosen by the shot's two mode words (0: the
+/// preferred or default target, 1: a tracked reference, 2: the hit body part's node, then the
+/// target's object, then the preferred target), and the image-space modifier is created or updated.
 fn start_camera_shot(e: &mut Engine, this: Ptr<Vats>, head: u32) {
     let camera = e.get(this, Vats::pCamera).addr();
     let shot_time = typed_call!(

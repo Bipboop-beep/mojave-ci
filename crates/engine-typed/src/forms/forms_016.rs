@@ -2412,7 +2412,8 @@ pub mod gameplayformulas {
         0
     }
     // Typed from 00648810
-    /// The one-value formula through the combine helper.
+    /// One value: `third / second` over the setting `011d1998`, to the power of one over the
+    /// setting `011d198c` (`004dd130`), plus the terms that `mode` adds.
     #[allow(clippy::too_many_arguments)]
     pub fn fn_00648810(
         e: &mut Engine,
@@ -2485,7 +2486,7 @@ pub mod gameplayformulas {
         }
     }
     // Typed from 00648c10
-    /// A whole number from a scaled float, plus one when odd.
+    /// A whole number from a scaled float, plus one when `second` is even and `first % 2` is 1.
     pub fn fn_00648c10(e: &mut Engine, first: i32, second: i32) -> i32 {
         let scaled = x87_mul(f64::from(first), e.mem.f64(SCALE_DOUBLE));
         let sum = x87_store32(x87_add(scaled, e.mem.f64(OFFSET_DOUBLE)));

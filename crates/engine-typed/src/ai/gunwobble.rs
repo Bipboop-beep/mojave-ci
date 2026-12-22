@@ -10,7 +10,8 @@ const NAMES: u32 = 0x011e_00e0;
 const READY: u32 = 0x0118_5520;
 
 // Typed from 008d66b0
-/// `InitGunWobble`: clears the two tables of twelve words at `0x011e0110` and `0x011e00e0`.
+/// `InitGunWobble`: clears the first twelve bytes of each of the two tables at `0x011e0110` and
+/// `0x011e00e0`.
 pub fn fn_008d66b0(e: &mut Engine) {
     typed_call!(
         crate::crt::FAMILY,

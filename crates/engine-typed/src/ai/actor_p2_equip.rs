@@ -380,9 +380,9 @@ fn equip_torch_sound(e: &mut Engine, actor: u32, form: u32, is_player: bool) {
     });
 }
 
-/// The statistics `EquipObject` counts for a potion an actor with slot 0x360 uses: 9 for a food
-/// item, else 6, 8, 7 or 0x1a when the potion is one of four default objects (0, 3, 2, 0x15), else
-/// 0x13 for water.
+/// The statistics `EquipObject` counts for a potion an actor with slot 0x360 uses: 9 for an
+/// addictive one (`pAddictionItem`), else 6, 8, 7 or 0x1a when the potion is one of four default
+/// objects (0, 3, 2, 0x15), else 0x13 for water.
 fn count_potion_statistic(e: &mut Engine, potion: u32) {
     if typed_call!(
         magic::FAMILY,

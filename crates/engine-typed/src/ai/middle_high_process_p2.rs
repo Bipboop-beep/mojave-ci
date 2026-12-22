@@ -680,9 +680,9 @@ pub fn middle_high_process_init_load_game(
     }
 }
 
-/// Gets the player into a furniture mark's pose at load: sets the
-/// actor's marker state and sit/sleep state through the process's slot
-/// +0x4D8, for the player also the first person flag.
+/// Gets the actor into a furniture mark's pose at load: sets its marker
+/// state and sit/sleep state and plays the furniture idle (the process's slot
+/// +0x4D8, `LoadDynamicIdle`), for the player also the first person flag.
 fn finish_load_enter_furniture(e: &mut Engine, p: u32, actor: u32, reference: u32) {
     let player: u32 = e.global(PLAYER);
     let index = u32::from(e.mem.u8(p + 0x144));
@@ -1552,7 +1552,7 @@ const MAGIC_ITEM_FORM_ID: u32 = 0x0040_a1e0;
 /// `MagicTarget::GetMagicTargetFormID` (Xbox PDB), `(target)`.
 const MAGIC_TARGET_FORM_ID: u32 = 0x0082_54c0;
 
-/// Saves `size` bytes of the process at `offset`.
+/// Saves the `size` bytes at `address`.
 fn save_field(e: &mut Engine, buffer: u32, address: u32, size: u32) {
     typed_call!(
         crate::save::FAMILY,
@@ -3896,7 +3896,8 @@ const VATS: u32 = 0x011f_2250;
 const VATS_TARGET: u32 = 0x011f_21cc;
 
 /// The attack rate of the process's weapon for the shot counters:
-/// `1 / (GetAttackSpeed(form, HasModEffectActive(item, 8)) * base rate)`.
+/// `GetAttackSpeed(form, HasModEffectActive(item, 8)) * base rate`; the callers take its
+/// reciprocal.
 fn automatic_shot_interval(e: &mut Engine, p: u32, form: u32) -> f32 {
     let base = typed_call!(
         crate::magic::FAMILY,
@@ -4861,7 +4862,7 @@ const PATROL_RADIUS_MARGIN: f64 = 50.0;
 const PATROL_HEIGHT_LIMIT_SQUARED: f64 = 32400.0;
 
 /// The distance (at `reference`) the patrol travel and arrival checks use:
-/// 32.0 by default, the speed limit (`006e25d0`) for type 0x30 bases or the
+/// 32.0 by default, the default target radius (`006e25d0`) for type 0x30 bases or the
 /// patrol base form, combined with the package radius by max (`00404010`).
 fn patrol_radius(e: &mut Engine, p: u32, actor: u32, reference: u32) -> f32 {
     let mut radius = x87_quiet(e.global::<f32>(PATROL_DEFAULT_RADIUS));

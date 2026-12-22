@@ -40,8 +40,8 @@ const SECONDS_PER_HOUR: u32 = 0x0101_2640;
 const WAIT_STEP: u32 = 0x0108_48d0;
 /// A `float` the update subtracts the acquire object's value from.
 const ACQUIRE_TIME: u32 = 0x011e_0358;
-/// The distance (`double`) beyond which a teleport door's arrival counts as
-/// wrong.
+/// The squared XY distance (`double`, 10000: 100 units) beyond which a teleport
+/// door's arrival counts as wrong.
 const DOOR_ARRIVAL_TOLERANCE: u32 = 0x0102_f078;
 /// `"PATHFINDING: Actor %s used teleport door %s in cell %s and was not
 /// moved to the expected pathing location, check teleport marker"`.

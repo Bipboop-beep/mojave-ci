@@ -92,8 +92,8 @@ const FLAGS_OBJECT: u32 = 0x011d_df38;
 /// A byte global tested before the FaceGen body texture palette is cleared
 /// and before skin complexion is adjusted (its meaning is not confirmed).
 const PALETTE_FLAG: u32 = 0x011c_5cb4;
-/// Setting objects whose string value (`00408d60` gives its address) the
-/// biped code tests for "not empty" (which settings they are is not
+/// Setting objects whose byte value (`00408d60` gives its address) the
+/// biped code tests for non-zero (which settings they are is not
 /// confirmed): `SETTING_FACE` alone, and the pair `004abfa0` tests.
 const SETTING_FACE: u32 = 0x011c_5ef0;
 /// Three-word global (zero) copied into a cloned node's translation
@@ -352,8 +352,8 @@ fn stack_free(e: &mut Engine, block: Ptr) {
     e.mem.free(block.addr());
 }
 
-/// Whether the string setting object at `setting` holds a non-empty text.
-fn setting_text_set(e: &mut Engine, setting: u32) -> bool {
+/// Whether the byte setting object at `setting` is on (not zero).
+fn setting_byte_set(e: &mut Engine, setting: u32) -> bool {
     let text = typed_call!(
         crate::game_update::FAMILY,
         0x0040_8d60,
@@ -1063,7 +1063,7 @@ pub fn fn_004abd30(e: &mut Engine, this: Ptr<BipedAnim>, first: u32, second: Ptr
             .into_ret()
             .u32();
             if is_face_gen_slot(e, this, slot)
-                && setting_text_set(e, SETTING_FACE)
+                && setting_byte_set(e, SETTING_FACE)
                 && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0043_faf0,
@@ -1521,7 +1521,7 @@ fn load_part(
     if flag == 0
         && is_face_gen_slot(e, this, slot)
         && requester.addr() != player
-        && setting_text_set(e, SETTING_FACE)
+        && setting_byte_set(e, SETTING_FACE)
         && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_faf0,
@@ -2573,9 +2573,9 @@ pub fn biped_anim_attach_skinned_object(
             )
             .into_ret()
             .u32();
-            let mut light = 0;
-            while light < count {
-                let item = e.mem.u32(items + 4 * light);
+            let mut bone = 0;
+            while bone < count {
+                let item = e.mem.u32(items + 4 * bone);
                 if node_name(e, Ptr::new(item)).is_null() {
                     let parent_name = if typed_call!(
                         crate::ai::FAMILY,
@@ -2600,9 +2600,9 @@ pub fn biped_anim_attach_skinned_object(
                     let own_name = node_name(e, node);
                     e.call(
                         LOG,
-                        &args![UNNAMED_BONE_FORMAT, light, parent_name, own_name],
+                        &args![UNNAMED_BONE_FORMAT, bone, parent_name, own_name],
                     );
-                    light += 1;
+                    bone += 1;
                     continue;
                 }
                 let root = e.get(this, BipedAnim::root);
@@ -2630,12 +2630,12 @@ pub fn biped_anim_attach_skinned_object(
                         crate::cell_refs::components::bipedanim_set_step(
                             e,
                             crate::word_as(data),
-                            crate::word_as(light),
+                            crate::word_as(bone),
                             crate::word_as(bone_node)
                         )
                     );
                 }
-                light += 1;
+                bone += 1;
             }
             if !attach_to.is_null() {
                 typed_call!(

@@ -4281,6 +4281,7 @@ pub fn tes_condition_update_frame_bytes(e: &mut Engine, this: Ptr, targets: u32)
 }
 
 // Typed from 005f65d0
+/// Whether the list `this` holds the word at `wanted`.
 pub fn get_offset(e: &mut Engine, this: Ptr, wanted: Ptr) -> bool {
     const FIELD_4: u32 = 4;
     let mut node = this.addr();

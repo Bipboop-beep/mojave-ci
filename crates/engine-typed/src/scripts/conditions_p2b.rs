@@ -942,7 +942,7 @@ pub fn script_get_weapon_health_perc_condition_function(
 
 // Typed from 005a5330
 /// `Script::IsGreetingPlayerConditionFunction`: 1.0 when the actor's process says (virtual
-/// `+0x30c`) yes and the reference's parent world is the one in the player global (`011dea3c`).
+/// `+0x30c`) yes and the actor's word at +0x70 is the player (`011dea3c`).
 pub fn script_is_greeting_player_condition_function(
     e: &mut Engine,
     reference: Ptr,

@@ -3368,9 +3368,10 @@ fn go_between_hears(e: &mut Engine, nodes: u32, actor: u32, cell: u32) -> bool {
 /// slot 0x22c (with 0), `00440da0` or `00440d80` are left out, as are those whose alarm package
 /// (type 0x15 package of `009344a0`) already has the crime (`AlarmPackage::IsCrimeInList`,
 /// `009ec810`). An actor that shares the cell of the target, or is in the same world space with
-/// neither cell blocking, is added when it is within the alarm distance of the target; otherwise
-/// the go-between list decides. First calls `00632d20` on `reference` with 1. The followers loop
-/// that the compiled code has (a list node that starts as 0) never runs and is left out.
+/// at least one of the two cells not interior, is added when it is within the alarm distance of the
+/// target; otherwise the go-between list decides. First calls `00632d20` on `reference` with 1. The
+/// followers loop that the compiled code has (a list node that starts as 0) never runs and is left
+/// out.
 pub fn send_actors_yell_alarm(e: &mut Engine, this: Ptr, reference: u32, nodes: u32) -> u32 {
     let list = new_list(e);
     let target = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference));
@@ -7416,15 +7417,15 @@ pub fn fn_00977c90(e: &mut Engine, this: Ptr, value: f32) {
 // Typed from 009777a0
 /// Per-frame update of the radiation the actors receive from the radiation sources. The sources
 /// come from an iterator (`009c1a50` on the object at `011c95c8`, first element `004b9ba0`,
-/// advanced by `006b7f20`) whose extra data (`005d43c0`) gives a radius (`00422320`) and an inner
-/// radius (`00422450`). For every level-0 actor whose process's value at +0x43c (`00977c70`)
-/// exceeds the setting `011d0db0`, the radiation it gets from the source (`00648e50(inner,
-/// radius, distance)` times the actor's `008c4330` resistance) is, when it exceeds the setting
-/// `011cd874` and the process's current level (`00904430`), either turned into an avoid pathing
-/// area (`009042a0`), an avoid package (`008982c0`) or a move mode request (`008b39f0(0x200)`),
-/// depending on the actor and process, and stored in the process (`00977c90`); the level is then
-/// pushed back to the process (slot 0x768). The player gets the same treatment, and
-/// `bPlayerInRadiationArea` (+0x15c) is set when any amount was positive. When the iterator has
+/// advanced by `006b7f20`) whose extra data (`005d43c0`) gives a radius (`00422320`) and a
+/// radiation amount (`00422450`). For every level-0 actor whose process's value at +0x43c
+/// (`00977c70`) exceeds the setting `011d0db0`, the radiation it gets from the source
+/// (`00648e50(radiation, radius, distance)` times the actor's `008c4330` resistance) is, when it
+/// exceeds the setting `011cd874` and the process's current level (`00904430`), either turned into
+/// an avoid pathing area (`009042a0`), an avoid package (`008982c0`) or a move mode request
+/// (`008b39f0(0x200)`), depending on the actor and process, and stored in the process (`00977c90`);
+/// the level is then pushed back to the process (slot 0x768). The player gets the same treatment,
+/// and `bPlayerInRadiationArea` (+0x15c) is set when any amount was positive. When the iterator has
 /// just run out, the byte at `011f12d8` is cleared and every actor's and the player's level is
 /// reset (slot 0x768 with 0.0).
 pub fn fn_009777a0(e: &mut Engine, this: Ptr) {

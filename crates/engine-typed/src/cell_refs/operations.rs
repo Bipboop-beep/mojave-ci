@@ -3917,6 +3917,7 @@ pub fn teswater_query(e: &mut Engine, value: f32) -> f32 {
 }
 
 // Typed from 004e4470
+/// The cosine of `value`.
 pub fn teswater_query_2(e: &mut Engine, value: f32) -> f32 {
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -3926,6 +3927,7 @@ pub fn teswater_query_2(e: &mut Engine, value: f32) -> f32 {
 }
 
 // Typed from 004e44b0
+/// The sine of `value`.
 pub fn teswater_query_3(e: &mut Engine, value: f32) -> f32 {
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,

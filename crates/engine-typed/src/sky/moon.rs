@@ -80,7 +80,7 @@ const PHASE_INDEX: u32 = 0x011c_ca80;
 /// the format names them (inside the allocation scope); the angles,
 /// speed, height offset and size taken from the arguments, the position 0 and the last
 /// update `FLT_MAX`, the pointers emptied and the texture update off. Returns `this`.
-#[allow(clippy::too_many_arguments)] // The exe's constructor signature: eight words on the stack.
+#[allow(clippy::too_many_arguments)] // The exe's constructor signature: `this` and seven words on the stack.
 pub fn moon_constructor(
     e: &mut Engine,
     this: Ptr,

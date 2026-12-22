@@ -33,7 +33,7 @@
 
 use super::actor_frame::process_of;
 use super::actor_limbs::child_count;
-use super::actor_p2_update::force_next_update as is_teammate;
+use super::actor_p2_update::is_teammate;
 use super::actor_p2_update::player_animation;
 use super::actor_p7::in_combat;
 use super::actor_package::package_type;

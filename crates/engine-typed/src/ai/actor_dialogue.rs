@@ -41,7 +41,6 @@ use std::cmp::Ordering;
 const PLAYER: u32 = 0x011d_ea3c;
 /// 0.0 as a double, which the item value is compared with.
 const ZERO_DOUBLE: u32 = 0x0101_2060;
-/// The actor's process (+0x68).
 /// The settings: the second location's added radius, the weapon node's scale.
 const RADIUS_SETTING: u32 = 0x011c_cf38;
 const SCALE_SETTING: u32 = 0x011c_ec34;
@@ -138,7 +137,7 @@ fn first_person_animation(e: &mut Engine) -> u32 {
 }
 
 /// The value a setting holds (`00403e20` gives its address).
-pub(super) fn setting(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
     let at = typed_call!(
         game_update::FAMILY,
         0x0040_3e20,
@@ -147,7 +146,7 @@ pub(super) fn setting(e: &mut Engine, setting: u32) -> u32 {
     e.mem.u32(at)
 }
 
-/// The item value of the process's item (slot 0x148, `0044ddc0`), or 0 without an item.
+/// The item value of the process's item (slot 0x148, `0044ddc0`); the item is not tested for null.
 fn process_item_value(e: &mut Engine, process: u32) -> u32 {
     let item = e.vcall(process, 0x148, &[]).u32();
     typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item))
@@ -227,32 +226,32 @@ pub fn start_conversation(e: &mut Engine, this: Ptr, source: u32) -> bool {
     let process = fetched_process(e, actor);
     e.vcall(process, 0x22c, &[]);
     let process = process_of(e, actor);
-    let talker = e.vcall(process, 0x128, &[]).u32();
+    let talk_target = e.vcall(process, 0x128, &[]).u32();
     let mut partner = 0u32;
-    let mut partner_extra = 0u32;
-    if talker == 0 {
+    let mut talking_activator = 0u32;
+    if talk_target == 0 {
         let process = fetched_process(e, actor);
         e.vcall(process, 0x8c, &args![actor]);
     }
     let process = process_of(e, actor);
-    let talker = e.vcall(process, 0x128, &[]).u32();
-    if talker == 0 {
+    let talk_target = e.vcall(process, 0x128, &[]).u32();
+    if talk_target == 0 {
         return false;
     }
-    if e.vcall(talker, 0xfc, &[]).bool() {
-        partner = talker;
+    if e.vcall(talk_target, 0xfc, &[]).bool() {
+        partner = talk_target;
     } else {
-        let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, talker));
+        let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, talk_target));
         if u32::from(typed_call!(
             crate::dispatch::FAMILY,
             0x0040_1170,
             crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
         )) == 0x16
         {
-            let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, talker));
-            let talking = record_talking_actor(e, talker, form);
+            let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, talk_target));
+            let talking = record_talking_actor(e, talk_target, form);
             partner = e.mem.u32(talking.wrapping_add(0xc));
-            partner_extra = partner;
+            talking_activator = partner;
         }
     }
     if partner == 0 || fetched_process(e, partner) == 0 {
@@ -283,12 +282,12 @@ pub fn start_conversation(e: &mut Engine, this: Ptr, source: u32) -> bool {
     }
     let memory = allocate(e, 0xd0);
     let package = if memory != 0 {
-        let getter_is_zero = typed_call!(
+        let use_idle_manager = typed_call!(
             FAMILY,
             0x005f_36f0,
             movement::word_at_34(e, Ptr::new(source))
         ) == 0;
-        engine_core::typed_call!(crate::ai::FAMILY, 0x009e_dd80, crate::ai::combat_procedures::dialogue_package_dialogue_package(e, crate::word_as(memory), crate::word_as(0u32), crate::word_as(actor), crate::word_as(partner), crate::word_as(partner_extra), crate::word_as(0u32), crate::word_as(getter_is_zero)); words memory, 0u32, actor, partner, partner_extra, 0u32, getter_is_zero).addr()
+        engine_core::typed_call!(crate::ai::FAMILY, 0x009e_dd80, crate::ai::combat_procedures::dialogue_package_dialogue_package(e, crate::word_as(memory), crate::word_as(0u32), crate::word_as(actor), crate::word_as(partner), crate::word_as(talking_activator), crate::word_as(0u32), crate::word_as(use_idle_manager)); words memory, 0u32, actor, partner, talking_activator, 0u32, use_idle_manager).addr()
     } else {
         0
     };
@@ -487,10 +486,10 @@ pub fn start_conversation(e: &mut Engine, this: Ptr, source: u32) -> bool {
 /// Starts a scripted conversation with `partner` (`thiscall`, `RET 0x24`, `AL`): a `Conversation`
 /// on `topic` (unless the partner is the player) and a dialogue package (`DialoguePackage`, type
 /// 0x1c) set up from the arguments and the process's current package (slot 0x22c), run by this
-/// actor and, unless `option_c` without `option_d`, by a partner that is neither the player nor
-/// this actor; true.
+/// actor and, unless `target_continue_moving` without `target_move_toward_starter`, by a partner
+/// that is neither the player nor this actor; true.
 ///
-/// False without a process, a partner or the partner's process, for a mobile partner entering
+/// False without a process, a partner or the partner's process, for an actor partner entering
 /// furniture (`008c13d0`), for this actor while its slot 0x22c answers true and limb 1 or 2 is
 /// dismembered, when the conversation has no first item (it is deleted), and when the partner
 /// doesn't take the package (this actor's slot 0x288 is told). `location` and `second_location`
@@ -504,11 +503,11 @@ pub fn start_scripted_conversation(
     location: Ptr,
     second_location: Ptr,
     head_track: bool,
-    option_a: bool,
+    continue_moving: bool,
     option_b: bool,
     topic: u32,
-    option_c: bool,
-    option_d: bool,
+    target_continue_moving: bool,
+    target_move_toward_starter: bool,
 ) -> bool {
     let actor = this.addr();
     let partner = partner.addr();
@@ -516,16 +515,16 @@ pub fn start_scripted_conversation(
         return false;
     }
     let current_package = process_slot(e, actor, 0x22c, &[]);
-    let mut mobile = 0u32;
+    let mut partner_actor = 0u32;
     if partner != 0 && e.vcall(partner, 0x100, &[]).bool() {
-        mobile = partner;
+        partner_actor = partner;
     }
     if partner == 0
-        || (mobile != 0
+        || (partner_actor != 0
             && typed_call!(
                 FAMILY,
                 0x008c_13d0,
-                actor_p7::is_trying_to_enter_furniture(e, word_as(mobile))
+                actor_p7::is_trying_to_enter_furniture(e, word_as(partner_actor))
             ))
         || fetched_process(e, partner) == 0
     {
@@ -625,17 +624,21 @@ pub fn start_scripted_conversation(
     typed_call!(
         FAMILY,
         0x008b_2860,
-        set_byte_be(e, Ptr::new(package), u8::from(option_a))
+        set_byte_be(e, Ptr::new(package), u8::from(continue_moving))
     );
     typed_call!(
         FAMILY,
         0x008b_2880,
-        set_byte_bf(e, Ptr::new(package), u8::from(option_c))
+        set_byte_bf(e, Ptr::new(package), u8::from(target_continue_moving))
     );
     typed_call!(
         forms::FAMILY,
         0x0067_2aa0,
-        forms::package::set_dialogue_do_not_control_target(e, package, u8::from(option_c))
+        forms::package::set_dialogue_do_not_control_target(
+            e,
+            package,
+            u8::from(target_continue_moving)
+        )
     );
     typed_call!(
         forms::FAMILY,
@@ -645,7 +648,7 @@ pub fn start_scripted_conversation(
     typed_call!(
         FAMILY,
         0x008b_28a0,
-        set_byte_c0(e, Ptr::new(package), u8::from(option_d))
+        set_byte_c0(e, Ptr::new(package), u8::from(target_move_toward_starter))
     );
     e.with_stack(0xc4, |e, frame| {
         let (first, second) = (frame.addr() + 0x90, frame.addr() + 0x9c);
@@ -698,7 +701,15 @@ pub fn start_scripted_conversation(
             );
         }
         let result = scripted_package_run(
-            e, actor, partner, package, second, option_a, option_b, option_c, option_d,
+            e,
+            actor,
+            partner,
+            package,
+            second,
+            continue_moving,
+            option_b,
+            target_continue_moving,
+            target_move_toward_starter,
         );
         typed_call!(
             crate::forms::FAMILY,
@@ -723,18 +734,18 @@ fn scripted_package_run(
     partner: u32,
     package: u32,
     second: u32,
-    option_a: bool,
+    continue_moving: bool,
     option_b: bool,
-    option_c: bool,
-    option_d: bool,
+    target_continue_moving: bool,
+    target_move_toward_starter: bool,
 ) -> bool {
-    let count = typed_call!(
+    let location_radius = typed_call!(
         forms::FAMILY,
         0x0067_6280,
         forms::package_place::location_radius_for(e, package, actor)
     );
-    let added = setting(e, RADIUS_SETTING);
-    let sum = x87_add(x87_load32(added), f64::from(count as u32));
+    let added = setting_bits(e, RADIUS_SETTING);
+    let sum = x87_add(x87_load32(added), f64::from(location_radius as u32));
     let [b0, b1, b2, b3, ..] = fistp_chop64(sum).to_le_bytes();
     let radius = u32::from_le_bytes([b0, b1, b2, b3]);
     typed_call!(
@@ -789,7 +800,7 @@ fn scripted_package_run(
             crate::word_as(partner)
         )
     );
-    if option_a {
+    if continue_moving {
         let process = process_of(e, actor);
         e.vcall(process, 0x288, &args![actor, 2u32]);
     } else if option_b {
@@ -804,7 +815,10 @@ fn scripted_package_run(
             dispatch::refs::nothing_1(e, process)
         );
     }
-    if partner != e.mem.u32(PLAYER) && partner != actor && (!option_c || option_d) {
+    if partner != e.mem.u32(PLAYER)
+        && partner != actor
+        && (!target_continue_moving || target_move_toward_starter)
+    {
         e.vcall(partner, 0x2f4, &args![package, 1u32, 1u32]);
         if typed_call!(
             ai_queries::FAMILY,
@@ -824,26 +838,27 @@ fn scripted_package_run(
                 crate::word_as(actor)
             )
         );
-        let state = if option_a { 2u32 } else { 1 };
+        let state = if continue_moving { 2u32 } else { 1 };
         process_slot(e, partner, 0x288, &args![partner, state]);
     }
     true
 }
 
 // Typed from 008b2860
-/// The dialogue package's byte +0xbe set (`thiscall`, `RET 4`).
+/// The dialogue package's byte +0xbe (the actor keeps moving) set (`thiscall`, `RET 4`).
 pub fn set_byte_be(e: &mut Engine, this: Ptr, value: u8) {
     e.mem.set_u8(this.addr().wrapping_add(0xbe), value);
 }
 
 // Typed from 008b2880
-/// The dialogue package's byte +0xbf set (`thiscall`, `RET 4`).
+/// The dialogue package's byte +0xbf (the target keeps moving) set (`thiscall`, `RET 4`).
 pub fn set_byte_bf(e: &mut Engine, this: Ptr, value: u8) {
     e.mem.set_u8(this.addr().wrapping_add(0xbf), value);
 }
 
 // Typed from 008b28a0
-/// The dialogue package's byte +0xc0 set (`thiscall`, `RET 4`).
+/// The dialogue package's byte +0xc0 (the target moves toward the starter) set (`thiscall`,
+/// `RET 4`).
 pub fn set_byte_c0(e: &mut Engine, this: Ptr, value: u8) {
     e.mem.set_u8(this.addr().wrapping_add(0xc0), value);
 }
@@ -1051,12 +1066,12 @@ fn new_add_rotation(e: &mut Engine) -> u32 {
 }
 
 // Typed from 008b2c30
-/// The player's weapon node rotation scaled: only for the player with a process whose item
-/// (slot 0x148) answers slot 0x454. The node named for the item's kind (`008d6970`, with the
-/// animation's time and the rotation matrix it fills) is found in the 3D (`004aae30`) and given a
-/// `bhkBlendCollisionObjectAddRotation` (a new one, or a copy of a blend collision object that is
-/// not one yet); the matrix's Euler angles times the scale (the gun skill cache `008b0dd0` of
-/// selector 2, times a setting unless attacking) make the rotation, multiplied into the identity
+/// The player's weapon node rotation scaled: only for the player with a process that has an item
+/// (slot 0x148) and whose slot 0x454 answers true. The node named for the item's kind (`008d6970`,
+/// with the animation's time and the rotation matrix it fills) is found in the 3D (`004aae30`) and
+/// given a `bhkBlendCollisionObjectAddRotation` (a new one, or a copy of a blend collision object
+/// that is not one yet); the matrix's Euler angles times the scale (the gun skill cache `008b0dd0`
+/// of selector 2, times a setting unless attacking) make the rotation, multiplied into the identity
 /// and set on the collision object (`004f0110`).
 pub fn scale_weapon_node(e: &mut Engine, this: Ptr) {
     let actor = this.addr();
@@ -1128,7 +1143,7 @@ pub fn scale_weapon_node(e: &mut Engine, this: Ptr) {
         )
         .to_bits();
         if !typed_call!(FAMILY, 0x0089_4900, actor_steps::is_attacking(e, this)) {
-            let factor = setting(e, SCALE_SETTING);
+            let factor = setting_bits(e, SCALE_SETTING);
             scale = x87_mul_store32(scale, factor);
         }
         let collision = typed_call!(

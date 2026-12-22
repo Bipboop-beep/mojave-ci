@@ -1634,7 +1634,7 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
         return;
     }
 
-    if e.mem.u8(VANITY_ACTIVE) != 0 && e.mem.u8(FOV_MOVING_FLAG) != 0 {
+    if e.mem.u8(VANITY_ACTIVE) != 0 && e.mem.u8(FOV_REACHED_FLAG) != 0 {
         let camera = typed_call!(
             crate::game_update::FAMILY,
             0x0045_c670,
@@ -1931,14 +1931,14 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
                 0x007f_3bd0,
                 crate::interface::operations::vatsmenu_set_vats_menu(e, crate::word_as(1u32))
             );
-            e.mem.set_u8(FOV_MOVING_FLAG, 1);
+            e.mem.set_u8(FOV_REACHED_FLAG, 1);
         } else {
             typed_call!(
                 crate::interface::FAMILY,
                 0x007f_3bd0,
                 crate::interface::operations::vatsmenu_set_vats_menu(e, crate::word_as(0u32))
             );
-            e.mem.set_u8(FOV_MOVING_FLAG, 0);
+            e.mem.set_u8(FOV_REACHED_FLAG, 0);
         }
         return;
     }
@@ -1951,7 +1951,7 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
         e.mem.set_u32(LAST_VATS_TARGET, 0);
         e.set(this, PlayerCharacter::fWorldFOV, world_target);
         e.set(this, PlayerCharacter::f1stPersonFOV, first_person_target);
-        e.mem.set_u8(FOV_MOVING_FLAG, 1);
+        e.mem.set_u8(FOV_REACHED_FLAG, 1);
         return;
     }
 
@@ -1965,10 +1965,10 @@ pub fn fn_0095de30(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
     let first_person = e.get(this, PlayerCharacter::f1stPersonFOV);
     let (first_person, reached) = approach_reporting(first_person, first_person_target, step);
     e.set(this, PlayerCharacter::f1stPersonFOV, first_person);
-    e.mem.set_u8(FOV_MOVING_FLAG, reached as u8);
+    e.mem.set_u8(FOV_REACHED_FLAG, reached as u8);
 }
 
-/// Shows the message box the skill-advance code uses: `text`, the callback
+/// Shows the message box the poison code uses: `text`, the callback
 /// [`fn_0095e900`] (`0095e900`), the button count and button texts (a
 /// zero-terminated list), as the game pushes them.
 fn show_message_box(e: &mut Engine, text: u32, buttons: &[u32]) {
@@ -1988,7 +1988,7 @@ fn show_message_box(e: &mut Engine, text: u32, buttons: &[u32]) {
 
 /// The failure message of [`fn_0095e6f0`]: setting `0011d38b8` is the only
 /// button, `message_setting` the text.
-fn show_skill_failure_message(e: &mut Engine, message_setting: u32) {
+fn show_poison_failure_message(e: &mut Engine, message_setting: u32) {
     let button = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3df0,
@@ -2007,7 +2007,8 @@ fn show_skill_failure_message(e: &mut Engine, message_setting: u32) {
 }
 
 // Typed from 0095e6f0
-/// Starts an advance of the item the player holds: with `item` zero nothing happens.
+/// Asks the player to confirm applying the poison `item` to the held weapon: with `item` zero
+/// nothing happens.
 pub fn fn_0095e6f0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32) {
     if item == 0 {
         return;
@@ -2021,7 +2022,7 @@ pub fn fn_0095e6f0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32) {
         0
     };
     if weapon == 0 {
-        show_skill_failure_message(e, SETTING_POISON_NO_WEAPON_MESSAGE);
+        show_poison_failure_message(e, SETTING_POISON_NO_WEAPON_MESSAGE);
         return;
     }
     if typed_call!(
@@ -2041,7 +2042,7 @@ pub fn fn_0095e6f0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32) {
         .i32()
             != 0x26
     {
-        show_skill_failure_message(e, SETTING_POISON_NO_WEAPON_MESSAGE);
+        show_poison_failure_message(e, SETTING_POISON_NO_WEAPON_MESSAGE);
         return;
     }
     if typed_call!(
@@ -2053,7 +2054,7 @@ pub fn fn_0095e6f0(e: &mut Engine, this: Ptr<PlayerCharacter>, item: u32) {
     .u32()
         != 0
     {
-        show_skill_failure_message(e, SETTING_POISON_ALREADY_POISONED_MESSAGE);
+        show_poison_failure_message(e, SETTING_POISON_ALREADY_POISONED_MESSAGE);
         return;
     }
     e.set(this, PlayerCharacter::pPendingPoison, Ptr::new(item));
@@ -4127,8 +4128,9 @@ const DOUBLE_TWO_PI: u32 = 0x0101_ff48;
 const FIRST_STATE_OBJECT_SLOT: u32 = 0x011e_0d54;
 /// Function-local static: the second of the two state objects of [`fn_0095de30`].
 const SECOND_STATE_OBJECT_SLOT: u32 = 0x011e_0d50;
-/// Byte flag written by the field-of-view update ([`fn_0095de30`]).
-const FOV_MOVING_FLAG: u32 = 0x011a_3b31;
+/// Byte flag of the field-of-view update ([`fn_0095de30`]): 1 when the first-person field has
+/// reached its target, 0 while it moves.
+const FOV_REACHED_FLAG: u32 = 0x011a_3b31;
 /// `Script::SetActionFlag` (Xbox PDB), cdecl `(0, extra data list, flag)`.
 const SCRIPT_SET_ACTION_FLAG: u32 = 0x005a_c750;
 /// Stores its byte argument at +4.

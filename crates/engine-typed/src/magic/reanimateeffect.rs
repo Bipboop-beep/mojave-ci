@@ -723,9 +723,9 @@ pub fn reanimate_effect_update(e: &mut Engine, this: Ptr<ReanimateEffect>, secon
             rise(e, this, actor, caster, seconds.to_bits(), ebp);
         });
     } else if state == STATE_RAGDOLL {
-        let biped = e.vcall(actor, 0x1e4, &[]).u32();
+        let actor_animation = e.vcall(actor, 0x1e4, &[]).u32();
         let node = e.vcall(actor, 0x1d0, &[]).u32();
-        if node != 0 && biped != 0 {
+        if node != 0 && actor_animation != 0 {
             e.set(this, ReanimateEffect::iState, STATE_STANDING);
             typed_call!(
                 crate::ai::FAMILY,
@@ -741,7 +741,7 @@ pub fn reanimate_effect_update(e: &mut Engine, this: Ptr<ReanimateEffect>, secon
                 0x0049_4740,
                 crate::animation::anim_object::play_group(
                     e,
-                    crate::word_as(biped),
+                    crate::word_as(actor_animation),
                     crate::word_as(0u32),
                     crate::word_as(0u32),
                     crate::word_as(0xffff_ffffu32),

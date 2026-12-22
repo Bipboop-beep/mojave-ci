@@ -488,7 +488,7 @@ pub(super) fn add_constant_entry(e: &mut Engine, this: u32, slot: u32, words: [u
 }
 
 // Typed from 00bb0a80
-/// A vtable entry at `010b9050`... the precipitation shader's `CreateConstantMaps`, no stack
+/// The vtable entry at `010b8f9c`, the precipitation shader's `CreateConstantMaps`, no stack
 /// words: when the pixel constant map (+0x30) is null, one of kind 2 is made with the ambient
 /// colour (register 0); when the vertex one (+0x34) is null, one of kind 0 is made with the
 /// world-view-projection transpose (0x20000009, 4) and six point entries (eye position 8,

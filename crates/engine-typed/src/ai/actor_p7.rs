@@ -36,7 +36,7 @@
 use super::actor_core_packages::is_interrupt as is_interrupt_package;
 use super::actor_core_values::form_of as base_form;
 use super::actor_dialogue::allocate;
-use super::actor_dialogue::setting as setting_float_bits;
+use super::actor_dialogue::setting_bits as setting_float_bits;
 use super::actor_dialogue::target_holder as package_target;
 use super::actor_frame::process_of as process_field;
 use super::actor_magic::runtime_cast as cast;
@@ -970,8 +970,8 @@ pub fn start_package_22(e: &mut Engine, this: Ptr, target: Ptr, _unread: u32) {
 /// `taken_from` (`extra_value` stands for the count without an item). Only for the player: its
 /// theft counter grows; the stolen weight (above 0) times its factor goes to the process (slot
 /// 0x4a4). The witness is the reference itself when it is an actor that reacts (slot 0x218), else
-/// the owner's actor (an `NPC_` owner, through the process lists: karma lost unless its faction
-/// flag 2; a faction: karma lost unless its alignment is 2 or 4). A living witness that detects the
+/// the owner's actor, through the process lists (a faction: karma lost unless its flag 2 is set; an
+/// `NPC_` owner: karma lost unless its alignment is 2 or 4). A living witness that detects the
 /// player gets a crime of kind 0 on its crime list, its minor crimes and faction's minor crime;
 /// then it attacks (theft byte set and stamped today), or, under the report limit, starts the
 /// package of type 0x22, or says the topic 9.

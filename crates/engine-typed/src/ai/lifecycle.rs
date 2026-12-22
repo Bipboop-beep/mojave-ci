@@ -1205,6 +1205,7 @@ pub fn highprocess_destruct(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 009058e0
+/// Constructs the idle form array with `size` entries.
 pub fn highprocess_destruct_2(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     const IDLE_FORM_ARRAY_VTABLE: u32 = 0x0108_8450;
     e.mem.set_u32(this.addr(), IDLE_FORM_ARRAY_VTABLE);

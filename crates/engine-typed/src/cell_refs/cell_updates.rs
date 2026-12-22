@@ -205,9 +205,9 @@ fn attach_or_queue(
     }
 }
 
-/// Takes `node` out of the portal graph and off its parent (or, while
-/// attaches are queued, queues the removal).
-fn leave_portal_graph(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr, node: u32) {
+/// Queues `node` for the portal graph (`00c5b1c0`) and takes it off its
+/// parent (or, while attaches are queued, queues that).
+fn join_portal_graph(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr, node: u32) {
     let graph = typed_call!(
         crate::dispatch::FAMILY,
         0x009d_9f20,
@@ -263,8 +263,8 @@ fn attach_under_child(
     attach_or_queue(e, reference, |_| node, |e| child_node(e, this, index));
 }
 
-/// Adds `node` to the portal graph (the graph's other add, `00c5b370`).
-fn add_to_portal_graph(e: &mut Engine, this: Ptr<TESObjectCELL>, node: u32) {
+/// Queues the removal of `node` from the portal graph (`00c5b370`).
+fn remove_from_portal_graph(e: &mut Engine, this: Ptr<TESObjectCELL>, node: u32) {
     let graph = typed_call!(
         crate::dispatch::FAMILY,
         0x009d_9f20,
@@ -298,11 +298,11 @@ fn add_to_portal_graph(e: &mut Engine, this: Ptr<TESObjectCELL>, node: u32) {
 }
 
 /// Either of the two placements `fn_005497c0` and `fn_0054a070` repeat: an
-/// actor goes under child 0 of the cell's 3D, anything else leaves the
-/// portal graph. Reads the actor test twice, as the original does.
+/// actor goes under child 0 of the cell's 3D, anything else into the portal
+/// graph.
 fn place_by_kind(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr, node: u32) {
     if !is_actor(e, reference) {
-        leave_portal_graph(e, this, reference, node);
+        join_portal_graph(e, this, reference, node);
     } else {
         attach_under_child(e, this, reference, node, 0);
     }
@@ -621,7 +621,7 @@ fn multi_bound_attach(
                 .into_ret()
                 .u32()
             {
-                add_to_portal_graph(e, this, node);
+                remove_from_portal_graph(e, this, node);
                 attach_or_queue(
                     e,
                     reference,
@@ -648,7 +648,7 @@ fn multi_bound_attach(
         .into_ret()
         .u32();
         if parent != slot_get(e, room_slot) {
-            add_to_portal_graph(e, this, node);
+            remove_from_portal_graph(e, this, node);
             attach_or_queue(e, reference, |_| node, |e| slot_get(e, room_slot));
         }
     }
@@ -1109,13 +1109,13 @@ fn walk_room_entry(
         };
         let manager = e.global::<u32>(TASK_MANAGER_POINTER);
         e.vcall(manager, TASK_MANAGER_SLOT_QUEUE, &args![task]);
-        add_to_portal_graph_of_cell(e, this, reference);
+        remove_from_portal_graph_of_cell(e, this, reference);
     }
 }
 
-/// The tail of a room entry that queued a task: adds the reference's 3D to
-/// the cell's portal graph (`00c5b370`).
-fn add_to_portal_graph_of_cell(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr) {
+/// The tail of a room entry that queued a task: queues the removal of the
+/// reference's 3D from the cell's portal graph (`00c5b370`).
+fn remove_from_portal_graph_of_cell(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr) {
     let graph = typed_call!(
         crate::dispatch::FAMILY,
         0x009d_9f20,
@@ -1150,8 +1150,9 @@ fn add_to_portal_graph_of_cell(e: &mut Engine, this: Ptr<TESObjectCELL>, referen
 }
 
 /// The portal graph search of [`fn_0054a070`]: the single room of the cell's
-/// portal graph whose bound intersects the 3D takes it; if several do it goes
-/// under child 4. Returns whether it placed the 3D.
+/// portal graph whose bound intersects the 3D takes it; if several do it
+/// stays when its parent is child 4 and is placed by its kind otherwise.
+/// Returns whether it placed the 3D.
 fn search_portal_graph(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr) -> bool {
     let graph = typed_call!(
         crate::cell_refs::FAMILY,

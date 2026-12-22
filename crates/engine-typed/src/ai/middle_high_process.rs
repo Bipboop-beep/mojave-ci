@@ -1406,14 +1406,14 @@ pub fn middle_high_process_middle_high_copy(
     );
     copy_word(e, p, source, 0x218);
     copy_word(e, p, source, 0x21c);
-    let controller = e.vcall(source, 0x4f8, &[]).u32();
+    let shader_property = e.vcall(source, 0x4f8, &[]).u32();
     typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
         crate::scene::helpers::pointer_assign(
             e,
             crate::word_as(p + 0x220),
-            crate::word_as(controller)
+            crate::word_as(shader_property)
         )
     );
     let effects = word(e, p, 0x1b8);
@@ -2098,8 +2098,8 @@ pub fn middle_high_process_process_remove_worn(
 }
 
 /// Slot 0x824 (`SetupPathFinding`) with `actor`, the three floats at
-/// `point` and the target's cell and worldspace (computed first, in that
-/// order, as the pushes run; `point_of` gives the point's address).
+/// `point` and the target's cell and worldspace (computed first, the
+/// worldspace before the cell, as the pushes run; `point_of` gives the point's address).
 fn setup_path_to(
     e: &mut Engine,
     p: u32,
@@ -7328,7 +7328,7 @@ pub fn middle_high_process_update(e: &mut Engine, this: Ptr<MiddleHighProcess>, 
     );
 }
 
-/// A reference target that the package's slot 0x22C (with 1) refuses while
+/// A reference target whose own slot 0x22C (with 1) refuses it while
 /// the package is not created makes the package never run (`SetNeverRun`)
 /// and gives 0; otherwise the reference.
 fn checked_reference_target(e: &mut Engine, package: u32, reference: u32) -> u32 {
@@ -8382,8 +8382,8 @@ fn get_up_if_sitting(e: &mut Engine, p: u32, actor: u32) {
     }
 }
 
-/// The end-of-procedure block of [`middle_high_process_update_ov2`] for a
-/// high-level actor. Returns true when `Update_ov2` returns at once.
+/// The end-of-procedure block of [`middle_high_process_update_ov2`] for an
+/// actor at the middle-high process level. Returns true when `Update_ov2` returns at once.
 fn update_ov2_procedure_done(e: &mut Engine, p: u32, actor: u32) -> bool {
     if typed_call!(
         crate::ai::FAMILY,
@@ -10536,7 +10536,7 @@ pub fn middle_high_process_set_current_weapon(
 }
 
 /// `ClearGunWobble(table[OBJECT_GROUP_INDEX(form)], animation)` for the
-/// weapon's group: both player animations when the process's animation is
+/// weapon's group: the player's first-person model and own 3D when the process's animation is
 /// the player's first, else one for the `005585e0` word of the animation
 /// or `group`.
 fn clear_gun_wobbles(e: &mut Engine, p: u32, group: u32) {

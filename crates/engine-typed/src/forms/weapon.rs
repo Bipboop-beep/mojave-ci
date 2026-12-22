@@ -771,8 +771,8 @@ fn load_chunk(e: &mut Engine, this: Ptr<TesObjectWeap>, file: Ptr, chunk: u32) {
         CHUNK_NAM9 => load_word_into(e, file, LOAD_NAM_NAM9, &[weapon]),
         CHUNK_WNAM => load_word_into(e, file, LOAD_NAM_WNAM, &[weapon]),
         CHUNK_VNAM => {
-            // The word is not cleared first; it is read straight from the
-            // chunk.
+            // The exe does not clear the word first, which only a chunk shorter
+            // than it could show.
             let level = read_chunk_u32(e, file, 0);
             let level = if level > 3 { 1 } else { level };
             e.set(this, TesObjectWeap::eSoundLevel, level);
@@ -1039,12 +1039,12 @@ const HALF: u32 = 0x0101_6248;
 const CONTROLS_MANAGER_POINTER: u32 = 0x011d_ea0c;
 /// Virtual slots of the actor's process: `0x440` (shots per trigger pull,
 /// `AL`), `0x448` (one word), `0x42c` (recoil, `ST0`), `0x274` (the target
-/// handle), `0x27c` (the package location).
+/// handle), `0x27c` (the current package).
 const PROCESS_SHOT_COUNT_SLOT: u32 = 0x440;
 const PROCESS_SET_SHOT_COUNT_SLOT: u32 = 0x448;
 const PROCESS_RECOIL_SLOT: u32 = 0x42c;
 const PROCESS_TARGET_HANDLE_SLOT: u32 = 0x274;
-const PROCESS_PACKAGE_LOCATION_SLOT: u32 = 0x27c;
+const PROCESS_CURRENT_PACKAGE_SLOT: u32 = 0x27c;
 /// Virtual slots of the actor: `0x428` (its combat target), `0x3f0` (called
 /// with the number of shots fired), `0x360` (`AL`), `0x3c8` (called with
 /// the held item, a `float` and `0`), `0x1e4` (its current animation).
@@ -1637,7 +1637,8 @@ fn fire_from_node(e: &mut Engine, shot: &mut Fire) {
 }
 
 /// The debug line along the fire node: finds or creates a red cylinder
-/// named by `011c621c` under the node's parent and attaches it.
+/// named by `011c621c` under the fire node (under its parent when it is not a
+/// node itself) and attaches it.
 fn fire_debug_cylinder(e: &mut Engine, shot: &Fire) {
     let frame = shot.frame;
     let pointer = frame + FIRE_DEBUG_POINTER;
@@ -1879,7 +1880,7 @@ fn fire_base_spread(e: &mut Engine, shot: &Fire) -> f32 {
 }
 
 /// For an actor other than the player: aims at the combat target (or the
-/// package location when it has none) and adds the actor's stat and recoil
+/// current package's target when it has none) and adds the actor's stat and recoil
 /// to the spread. Returns the combat target, or `None` when the function
 /// ends here (a target without a firing point).
 fn fire_aim_at_target(e: &mut Engine, shot: &mut Fire, spread: &mut f32) -> Option<u32> {
@@ -2149,23 +2150,23 @@ fn fire_debug_box(e: &mut Engine, shot: &Fire) {
     );
 }
 
-/// Aiming without a combat target: the actor's package location, when its
+/// Aiming without a combat target: the actor's current package, when its
 /// type is `0x10` and the target handle resolves, gives the point to aim at
 /// (the projected point for the weapon's projectile, else the target's
-/// firing location); a location that is the package's own reference aims a
+/// firing location); a target that is the package's location reference aims a
 /// fixed distance along the actor's heading. Returns `None` when the handle
 /// does not resolve (the function ends).
 fn fire_aim_at_package(e: &mut Engine, shot: &mut Fire) -> Option<()> {
     let frame = shot.frame;
     let process = shot.process;
-    if e.vcall(process, PROCESS_PACKAGE_LOCATION_SLOT, &[]).u32() == 0 {
+    if e.vcall(process, PROCESS_CURRENT_PACKAGE_SLOT, &[]).u32() == 0 {
         return Some(());
     }
-    let location = e.vcall(process, PROCESS_PACKAGE_LOCATION_SLOT, &[]).u32();
+    let package = e.vcall(process, PROCESS_CURRENT_PACKAGE_SLOT, &[]).u32();
     if typed_call!(
         crate::ai_queries::FAMILY,
         0x0041_ca90,
-        crate::ai_queries::queries::package_type(e, crate::word_as(location))
+        crate::ai_queries::queries::package_type(e, crate::word_as(package))
     )
     .into_ret()
     .u32()
@@ -2247,13 +2248,13 @@ fn fire_aim_at_package(e: &mut Engine, shot: &mut Fire) -> Option<()> {
             crate::word_as(frame + FIRE_MUZZLE)
         )
     );
-    let location = e.vcall(process, PROCESS_PACKAGE_LOCATION_SLOT, &[]).u32();
+    let package = e.vcall(process, PROCESS_CURRENT_PACKAGE_SLOT, &[]).u32();
     let reference = typed_call!(
         crate::forms::FAMILY,
         0x0067_6140,
         crate::forms::package_place::location_reference(
             e,
-            crate::word_as(location),
+            crate::word_as(package),
             crate::word_as(shot.actor)
         )
     )
@@ -2303,7 +2304,7 @@ fn fire_aim_at_package(e: &mut Engine, shot: &mut Fire) -> Option<()> {
 }
 
 /// Rumbles the controller for the player's shot (two strengths) when the
-/// shooter is the player holding a weapon item or the ammo is a Rock-It
+/// shooter is the player with an ammo item or the ammo is a Rock-It
 /// launcher's, outside menu mode.
 fn fire_rumble(e: &mut Engine, shot: &Fire) {
     let by_player = shot.reference.addr() == shot.player

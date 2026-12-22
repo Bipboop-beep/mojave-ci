@@ -4511,6 +4511,7 @@ pub fn middlehighprocess_forward_to_member_queued_file_pointer_release(e: &mut E
 }
 
 // Typed from 00915ef0
+/// Whether the actor's pathing failed (`008b3b90`); the process is not read.
 pub fn middlehighprocess_forward_actor_byte_70(e: &mut Engine, _this: Ptr, actor: u32) -> u8 {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::ai::FAMILY,

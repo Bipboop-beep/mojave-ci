@@ -426,7 +426,7 @@ const TRIANGLE_COMPARE: u32 = 0x0069_b1b0;
 
 const TRIANGLE_COMPARE_2: u32 = 0x0069_b2a0;
 
-const DESCENDING_COMPARE: u32 = 0x006b_fb30;
+const ASCENDING_COMPARE: u32 = 0x006b_fb30;
 
 /// The count of the array at `array` (`0044ddc0`, the word at +8).
 fn array_count(e: &mut Engine, array: u32) -> u32 {
@@ -1316,7 +1316,7 @@ pub fn build_border_edges(e: &mut Engine, this: Ptr) {
 
 /// The pair step the portal bookkeeping shares (`006be950` and `006bc3e0`): with the stack
 /// entries `first` and `second` (0x1c bytes from `first`: the two 0xc-byte halves and a flag
-/// byte), the sorted search `0049f7d0` (`006bfb70`) for `first` in `list`; a found index goes
+/// byte), the linear search `0049f7d0` (`006bfb70`) for `first` in `list`; a found index goes
 /// once into `indices` (searched with `00719b20` and `009a3830`, appended through `007cb2e0`),
 /// otherwise `first` is added to the list's +0x10 (`0069b310`) unless it is there. Then `second`
 /// is added to `list` unless it is there.
@@ -1372,7 +1372,7 @@ fn remove_listed_portals(e: &mut Engine, list: u32, indices: u32) {
         crate::interface::lifecycle::recipemenu_invoke_qsort(
             e,
             crate::word_as(indices),
-            crate::word_as(DESCENDING_COMPARE)
+            crate::word_as(ASCENDING_COMPARE)
         )
     );
     let mut position = array_count(e, indices).wrapping_sub(1) as i32;
@@ -1696,16 +1696,16 @@ fn split_edge_halves(e: &mut Engine, this: Ptr, edge: u32, middle: u32, kind: u3
 /// (the obstacle's) where it crosses a kind-3 or kind-4 edge (the cut's border) that shares no
 /// vertex with it. The crossing point comes from `006ba100` (cdecl: the border edge's two
 /// positions, the edge's two positions, the stack point, prepared by `006815c0`). When it lies
-/// within 0.0001 (`0101_41cc`, as a `float`) of one of the four ends (the border edge's first,
-/// then second, then the edge's first, then second, each distance the length `00595c80` of
-/// `00439ef0`'s difference), that vertex is used and only the other edge is split; otherwise a
-/// new vertex is made (`00690fe0` on the navmesh with a copy of the point in an `006240d0`
-/// record, `006bf3c0` with 1, 0, 1, appended to +0x1c) and both are split. A split edge's halves
-/// (`006bf4d0`) are marked at +0x2e and take its +0x16 word, its +0x18/+0x19 flags on the matching
-/// half, its +0x1c object (`006e5cc0`) and, for the border edge, its +0x20 data (`006bc870`) and
-/// +0x2c word. The split edges are released and removed (`006bf8f0`, the later index first) with
-/// the outer index following, the halves appended to +0x30, and the search moves to the next
-/// obstacle edge.
+/// within 0.01 (a squared distance below the `float` 0.0001 at `0101_41cc`) of one of the four ends
+/// (the border edge's first, then second, then the edge's first, then second, each squared distance
+/// `00595c80` of `00439ef0`'s difference), that vertex is used and only the other edge is split;
+/// otherwise a new vertex is made (`00690fe0` on the navmesh with a copy of the point in an
+/// `006240d0` record, `006bf3c0` with 1, 0, 1, appended to +0x1c) and both are split. A split
+/// edge's halves (`006bf4d0`) are marked at +0x2e and take its +0x16 word, its +0x18/+0x19 flags on
+/// the matching half, its +0x1c object (`006e5cc0`) and, for the border edge, its +0x20 data
+/// (`006bc870`) and +0x2c word. The split edges are released and removed (`006bf8f0`, the later
+/// index first) with the outer index following, the halves appended to +0x30, and the search moves
+/// to the next obstacle edge.
 pub fn split_edges(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let edges = base + 0x30;

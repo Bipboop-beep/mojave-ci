@@ -58,8 +58,8 @@ const WATER_COLORS: u32 = 0x011f_f3b8;
 const WATER_WORD_A3C: u32 = 0x011c_7a3c;
 const WATER_PAIR: u32 = 0x011f_4980;
 const WATER_OBJECT: u32 = 0x011c_7a54;
-const WATER_LIST_BEC: u32 = 0x011c_7bec;
-const WATER_LIST_AFC: u32 = 0x011c_7afc;
+const SETTING_MAX_EXTERIOR_REFLECTIONS: u32 = 0x011c_7bec;
+const SETTING_MAX_INTERIOR_REFLECTIONS: u32 = 0x011c_7afc;
 const WATER_WORD_A44: u32 = 0x011c_7a44;
 const WATER_WORD_A40: u32 = 0x011c_7a40;
 const WATER_UNDERWATER: u32 = 0x011c_7a59;
@@ -567,23 +567,29 @@ pub fn fn_004e1650(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + 0x48, 0);
     e.mem.set_u32(base + 0x98, 0);
     e.mem.set_u8(base + 0x9c, 0);
-    let first = typed_call!(
+    let value = typed_call!(
         crate::multibound::FAMILY,
         0x0043_d4d0,
-        crate::multibound::getters::setting_value(e, crate::word_as(WATER_LIST_BEC))
+        crate::multibound::getters::setting_value(
+            e,
+            crate::word_as(SETTING_MAX_EXTERIOR_REFLECTIONS)
+        )
     )
     .into_ret()
     .u32();
-    let word = e.mem.u32(first);
+    let word = e.mem.u32(value);
     e.set_global(WATER_WORD_A44, word);
-    let first = typed_call!(
+    let value = typed_call!(
         crate::multibound::FAMILY,
         0x0043_d4d0,
-        crate::multibound::getters::setting_value(e, crate::word_as(WATER_LIST_AFC))
+        crate::multibound::getters::setting_value(
+            e,
+            crate::word_as(SETTING_MAX_INTERIOR_REFLECTIONS)
+        )
     )
     .into_ret()
     .u32();
-    let word = e.mem.u32(first);
+    let word = e.mem.u32(value);
     e.set_global(WATER_WORD_A40, word);
     this
 }

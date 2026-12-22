@@ -484,7 +484,7 @@ pub fn patrol_actor_package_data_load_game(e: &mut Engine, this: Ptr, buffer: u3
         0x0048_39c0,
         crate::forms::tesform::form_by_id(e, id)
     );
-    // __RTDynamicCast (00ec43fb) — not converted.
+    // `__RTDynamicCast` (`00ec43fb`), called by address.
     let package = e
         .call(
             DYNAMIC_CAST,
@@ -594,10 +594,10 @@ fn sideways_part(e: &mut Engine, half_pi: f64, angle: f32, forward: f32) -> f64 
 // Typed from 009e9e50
 /// Builds the player move vector each frame from input or animation data.
 /// The vector starts cleared. Unless `00886b30` (on the player, with the
-/// vector) fills it, it comes from the animation: the first-person
-/// animation (`GetAnimation(0)`), or the third-person one (`(1)`) when
-/// `004eaf60` (the player's byte +0x64A) is clear and the two differ in
-/// `004301b0(1)` or there is no first-person one; `00494390` writes the
+/// vector) fills it, it comes from the animation: the third-person
+/// animation (`GetAnimation(0)`), or the first-person one (`(1)`) when
+/// `004eaf60` (the player's byte +0x64A) is clear and the two agree in
+/// `004301b0(1)` or there is no third-person one; `00494390` writes the
 /// animation's movement into it. A character controller (`MobileObject::
 /// GetCharController` + 0x410) for which `008b7320` is true clears it
 /// again. With any of the move bits `0xF` set (and the player's slot 0x2E8
@@ -631,26 +631,26 @@ pub fn player_mover_update(e: &mut Engine, this: Ptr, seconds: f32) {
             crate::game_update::readers::third_person(e, player)
         ) == 0
         {
-            let third_person = typed_call!(
+            let first_person = typed_call!(
                 crate::game_update::FAMILY,
                 0x0095_0a60,
                 crate::game_update::player_steps::animation(e, player, 1u8)
             );
-            let keep_first = animation != 0 && {
-                let third_group = typed_call!(
+            let keep_third = animation != 0 && {
+                let first_group = typed_call!(
                     crate::extra_data::FAMILY,
                     0x0043_01b0,
-                    crate::extra_data::objects::sequence_word(e, third_person, 1i32)
+                    crate::extra_data::objects::sequence_word(e, first_person, 1i32)
                 );
-                let first_group = typed_call!(
+                let third_group = typed_call!(
                     crate::extra_data::FAMILY,
                     0x0043_01b0,
                     crate::extra_data::objects::sequence_word(e, animation, 1i32)
                 );
-                third_group != first_group
+                first_group != third_group
             };
-            if !keep_first {
-                animation = third_person;
+            if !keep_third {
+                animation = first_person;
             }
         }
 

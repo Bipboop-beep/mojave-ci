@@ -150,7 +150,6 @@ fn add_ripple(e: &mut Engine, position: u32) {
             0x0070_ec90,
             crate::multibound::getters::word_at_64(e, Ptr::new(tes))
         );
-        // ADD_RIPPLE (0x004e8510) is not yet converted.
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_8510,
@@ -244,7 +243,7 @@ fn water_group_call(e: &mut Engine, queued: u32, direct: u32, water: u32, target
                 f32::from_bits(value)
             )
         ),
-        // REMOVE_FROM_WATER_GROUP (0x004e5df0) is not yet converted.
+        // Any other target, such as `004e5df0`, by its address.
         _ => {
             e.call(direct, &args![water_system, water, target, value]);
         }
@@ -1375,12 +1374,12 @@ pub fn carry_out_removal(e: &mut Engine, this: Ptr, removal: u32) {
 
 // Typed from 0062ff10
 /// Water test of a rigid body: out of range (the distance from `point`,
-/// `004586d0`, above `range`) it deactivates the object when it has layer
-/// 0x88 and is active (`00c9d600`) and returns false. In range, writes the
+/// `004586d0`, above `range`) it deactivates the object when it has one of
+/// the flags 0x88 (at +0x10) and is active (`00c9d600`) and returns false. In range, writes the
 /// water level to `level` (the zone's height through `004a3e90`, or the cell
-/// table at the body's cell, `00630120`) and returns whether the body's top
+/// table at the body's cell, `00630120`) and returns whether the body's position z
 /// (`00458700` term 2) is not above level plus setting `011d1248`, else the
-/// object's layer 0x88 test. False without a body or object.
+/// object's flags 0x88 test. False without a body or object.
 #[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn water_test(
     e: &mut Engine,
@@ -1536,16 +1535,16 @@ pub fn water_test(
 
 // Typed from 00630170
 /// Buoyancy of a rigid body at water `level` over `delta` seconds; `in_zone`
-/// picks the layer (0x80 in a zone, else 8). When the level is below the
-/// bottom of the object's bounds: if the object has the layer, splashes it
-/// (`0062e970`) and returns 2; clears the layer. Else, for an active body
+/// picks the object's flag (at +0x10: 0x80 in a zone, else 8). When the level
+/// is below the bottom of the object's bounds: if the object has the flag,
+/// splashes it (`0062e970`) and returns 2; clears the flag. Else, for an active body
 /// (`00c8cce0`) with a shape: the submerged ratio between a quarter and
 /// 0.85 of the height (not positive: returns 0 at once), a buoyancy factor
 /// (`0062b310`, replaced by the constants of the ratio bands), the upward
 /// force (`00631140`, with a torque for long thin shapes, `00630bb0`), the
 /// counter force on mass (`00631100`), damped linear velocity (settings
 /// `011d0478`, `011d0cf0`, `011d0ee8`) and angular velocity (`011d0580`);
-/// then, without the layer, sets it, splashes and returns 1; finally
+/// then, without the flag, sets it, splashes and returns 1; finally
 /// `0084d310(body map, body, 1)`. Returns 0 otherwise.
 #[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn buoyancy_of(
@@ -1584,12 +1583,12 @@ pub fn buoyancy_of(
         );
         e.vcall(object, 0xf8, &args![bounds]);
         let bottom = component(e, bounds, 2);
-        let layer = if in_zone { 0x80u32 } else { 8 };
+        let zone_flag = if in_zone { 0x80u32 } else { 8 };
         if !(f64::from(x87_quiet(level)) >= f64::from(bottom)) {
             if typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0056_31e0,
-                crate::cell_refs::operations::tesobjectrefr_test(e, Ptr::new(object), layer)
+                crate::cell_refs::operations::tesobjectrefr_test(e, Ptr::new(object), zone_flag)
             ) {
                 let height = typed_call!(
                     crate::cell_refs::FAMILY,
@@ -1609,7 +1608,7 @@ pub fn buoyancy_of(
                 crate::havok::unplaced_a_006::set_or_clear_flags_10(
                     e,
                     crate::word_as(object),
-                    crate::word_as(layer),
+                    crate::word_as(zone_flag),
                     crate::word_as(0u32)
                 )
             );
@@ -1636,7 +1635,7 @@ pub fn buoyancy_of(
         if !typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_31e0,
-            crate::cell_refs::operations::tesobjectrefr_test(e, Ptr::new(object), layer)
+            crate::cell_refs::operations::tesobjectrefr_test(e, Ptr::new(object), zone_flag)
         ) {
             engine_core::typed_call!(
                 crate::havok::FAMILY,
@@ -1644,7 +1643,7 @@ pub fn buoyancy_of(
                 crate::havok::unplaced_a_006::set_or_clear_flags_10(
                     e,
                     crate::word_as(object),
-                    crate::word_as(layer),
+                    crate::word_as(zone_flag),
                     crate::word_as(1u32)
                 )
             );

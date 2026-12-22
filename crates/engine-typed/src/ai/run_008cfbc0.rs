@@ -463,7 +463,8 @@ pub fn set_post_force(e: &mut Engine, this: Ptr, value: u8) {
 /// when the mass (`004b5400`) is below the `011cf114` setting, times the `011ce224` setting,
 /// goes as an impulse (`0062aea0`, `005dbf20`, `00627920`) along the direction to `0081f1e0`
 /// on the body's `004ae750` object at the point, between two `00483710` calls on the object.
-/// Without a body, or already pushed, nothing happens (the mark is set all the same).
+/// Without a body, or already pushed, nothing happens; when slot 0x98 gives null only the mark is
+/// set.
 #[allow(clippy::too_many_arguments)]
 pub fn push(
     e: &mut Engine,

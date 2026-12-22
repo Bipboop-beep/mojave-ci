@@ -829,9 +829,10 @@ pub fn fn_00798450(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Typed from 0079aba0
 /// `MapMenu::UpdateMenu` (Xbox PDB): with a map menu and the Pip-Boy's query byte set, the date and
 /// time (`"%s, %d:%02d"`-style format of the calendar's date string, the hour and the minutes) as
-/// tile 1's and tile 0's text (and handed to the player between); outside English, the titles of
-/// tiles 11 and 12 (`_title_1` to `_title_5` from settings, then their title values recalculated),
-/// the tab line's child 0x24 and the headline from settings; then `UpdateCurrentPage`.
+/// tile 1's text and the player's location name (`00578870`) as tile 0's; outside English, the
+/// titles of tiles 11 and 12 (`_title_1` to `_title_5` from settings, then their title values
+/// recalculated), the tab line's child 0x24 and the headline from settings; then
+/// `UpdateCurrentPage`.
 pub fn map_menu_update_menu(e: &mut Engine) {
     if singleton(e) == 0 {
         return;

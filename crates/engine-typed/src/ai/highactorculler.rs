@@ -17,12 +17,12 @@ pub fn high_actor_culler_operate(e: &mut Engine, this: Ptr, object: Ptr) {
         return;
     }
     e.vcall(culler + 8, 0x44, &args![node]);
-    let actor = e.vcall(node, 0x10, &args![]).u32();
-    if actor == 0
+    let av_object = e.vcall(node, 0x10, &args![]).u32();
+    if av_object == 0
         || typed_call!(
             crate::cell_refs::FAMILY,
             0x0055_2470,
-            crate::cell_refs::cell_state::has_cell_world_flag(e, crate::word_as(actor))
+            crate::cell_refs::cell_state::has_cell_world_flag(e, crate::word_as(av_object))
         )
         .into_ret()
         .bool()
@@ -31,7 +31,7 @@ pub fn high_actor_culler_operate(e: &mut Engine, this: Ptr, object: Ptr) {
     }
     e.with_stack(0x10, |e, bound| {
         let bound = bound.addr();
-        let world = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, actor));
+        let world = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, av_object));
         for i in 0..4 {
             let value = e.mem.u32(world + 4 * i);
             e.mem.set_u32(bound + 4 * i, value);
@@ -183,7 +183,11 @@ pub fn high_actor_culler_operate(e: &mut Engine, this: Ptr, object: Ptr) {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x008d_6f10,
-                    crate::ai::methods::invoke_mask(e, crate::word_as(actor), crate::word_as(1u32))
+                    crate::ai::methods::invoke_mask(
+                        e,
+                        crate::word_as(av_object),
+                        crate::word_as(1u32)
+                    )
                 );
             }
         }
