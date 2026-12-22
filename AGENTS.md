@@ -8,7 +8,5 @@
 - Never create documentation files without explicit approval.
 - Never append session summaries, progress logs, handovers or implementation histories.
 - Prefer executable tests. Explain surprising constraints beside the code.
-- Maintainers track work in Linear and link the PR or verified commit. External contributors can use GitHub alone.
-- Follow CONTRIBUTING.md for authority over principles, architecture and vanilla deviations.
-- Require independent review of the final revision, including agent policy changes.
-- Merge or publish only with explicit authority.
+- Follow CONTRIBUTING.md for roles, authority, evidence, work tracking and integration on `main`.
+- Before publishing a release, posting publicly or writing to anyone outside the project, follow the approval rules in CONTRIBUTING.md.

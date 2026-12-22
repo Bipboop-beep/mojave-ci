@@ -50,8 +50,9 @@ interface and changing default gameplay are separate decisions.
 ## Architecture decisions
 
 Reserve a row for an approved decision that constrains future work across
-subsystems or would be costly to reverse. Link the approving PR when
-available. Keep routine implementation choices in code and review.
+subsystems or would be costly to reverse. Link the commit or issue that
+records the approval when available. Keep routine implementation choices
+in code and commit messages.
 
 | ID | Decision | Reason |
 | --- | --- | --- |
@@ -63,8 +64,8 @@ available. Keep routine implementation choices in code and review.
 
 Apply the [vanilla rule](README.md#what-stays-vanilla). Describe the need,
 compare the proposed change with the original, test affected saves and
-mods, and obtain technical lead approval. Review the combined effect before
-each release. Record only approved changes to observable behavior.
+mods, and obtain approval from the NVCI lead. Review the combined effect
+before each release. Record only approved changes to observable behavior.
 
 | Original behavior | Change | Reason | Evidence and approval |
 | --- | --- | --- | --- |

@@ -2,7 +2,7 @@
 
 Read the [project principles](README.md#eleven-principles) and the
 [target architecture](ARCHITECTURE.md). You can contribute entirely through
-GitHub. A Linear account is optional.
+GitHub. Linear is internal to maintainers.
 
 ## Start with the problem
 
@@ -12,9 +12,8 @@ mods. Remove personal data. Keep game files, private saves and credentials
 out of reports, tests and commits.
 
 Maintainers track accepted work, priority, blockers and milestones in Linear.
-Link the GitHub discussion there. Keep review evidence on the pull request
-and publish installation and version notes in GitHub Releases. The website
-points to those sources. Avoid parallel roadmaps and session logs.
+Link the GitHub discussion there. Publish installation and version notes in
+GitHub Releases. Avoid parallel roadmaps and session logs.
 
 ## Build and checks
 
@@ -33,8 +32,8 @@ change. Use locked dependencies and run the same checks locally and in CI.
 
 ## Engineering rules
 
-- Keep changes small enough to review. Respect module boundaries. Explain
-  surprising constraints beside the code and capture behavior in tests.
+- Respect module boundaries. Explain surprising constraints beside the code
+  and capture behavior in tests.
 - Prefer safe Rust. Justify each unsafe operation with its safety conditions.
   Remove obsolete code, unexplained fallbacks and redundant dependencies.
 - Check origin, permission, license, attribution and alternatives before
@@ -44,28 +43,49 @@ change. Use locked dependencies and run the same checks locally and in CI.
   isolated profiles. Record results for the same route, inputs and load order.
   Protect originals throughout.
 
+## Integrating changes
+
+Keep changes small, tested and revertible. Maintainers commit them directly
+to `main` and keep no long-lived branches. For their own work, a pull request
+is a very rare, justified exception for a critical change. Routine changes
+need no review. When the risk is high, check early, reduce the risk and have
+test evidence for the exact state before pushing it.
+
+After concurrent changes, integrate again and repeat the affected checks
+before pushing. After the push, watch CI and fix or revert a failure promptly.
+Never force-push.
+
+External contributors offer a change as a pull request from a fork.
+A maintainer integrates accepted work on `main` and preserves authorship.
+
 ## Definition of done
 
-For each pull request, link the issue or describe the objective and acceptance
-criteria. Keep the evidence in the PR. Before merging, verify that
+Link the issue or describe the objective in the commit message, along with
+what was tested and on which state. Put longer evidence in the linked issue.
+Work is done when
 
-- the implementation meets the criteria and has no hidden placeholders,
+- the implementation meets the objective and has no hidden placeholders,
 - relevant tests, regression checks and comparisons pass,
 - gameplay, save and mod impact is understood, with measurements for
   performance-sensitive changes,
-- provenance is clear and existing documentation remains accurate,
-- an independent reviewer has checked the final revision and all required
-  checks pass on the commit to be merged.
+- provenance is clear and existing documentation remains accurate.
+
+After integration, maintainers link the verified commit from the Linear issue
+and close it once its criteria are met.
 
 Update documentation only when a documented rule, interface, behavior or
 architecture changes. Replace obsolete text. New documents require explicit
 approval and a lasting need that an existing section cannot meet.
 
+## Roles and authority
+
 The owner, [5omeOtherGuy](https://github.com/5omeOtherGuy), appoints the
 NVCI lead and decides changes to project principles and publication.
-The NVCI lead handles technical decisions, including architecture and
-vanilla exceptions, within those principles. Maintainers can find the
-current assignment in the NVCI project in Linear. Contributors can reach
-the lead through a GitHub issue or PR. Merge or publish only with authority.
-After integration, link the merged PR or verified commit from the Linear
-issue and close it once its criteria are met.
+The NVCI lead, Fable, handles technical decisions, including architecture and
+vanilla exceptions, within those principles. All of the project's own
+implementation, testing and review is done by agents. Workers run on
+Opus 5.6. No GPT models are used. Contributors can reach the lead through
+a GitHub issue.
+
+Messages to people outside the project and public posts need the owner's
+explicit approval and an independent review of the final text.
