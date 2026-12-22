@@ -3175,6 +3175,21 @@ mod terrain_cast_havok {
                 let far = |r: &mut Random| r.between(-0.5 * last, 1.5 * last);
                 [[far(r), far(r)], [far(r), far(r)]]
             }
+            // It enters the grid exactly on a line, which then counts as passed.
+            "from outside along a line" => {
+                let line = from[0].floor();
+                let outside = if r.between(0., 1.) < 0.5 {
+                    -2.
+                } else {
+                    last + 2.
+                };
+                let [start, end] = [[near(r, outside, 1.5), line], [from[1], line]];
+                if r.between(0., 1.) < 0.5 {
+                    [start, end]
+                } else {
+                    [start, end].map(|[across, along]| [along, across])
+                }
+            }
             // The last cells before the far side, where the start's cell is found by rounding.
             "at the sides" => {
                 let side = if r.between(0., 1.) < 0.5 { last } else { 0. };
@@ -3290,6 +3305,7 @@ mod terrain_cast_havok {
             "long",
             "from corner to corner",
             "from outside",
+            "from outside along a line",
             "at the sides",
             "beside the lines",
             "almost along the lines",
