@@ -31,9 +31,10 @@
 //! 3. The typed version with each `typed_call!` into a named family direct (Rust calls, with the call
 //!    log still seeing them), against run 2, call for call. A `typed_call!` naming the wrong function
 //!    shows here, and one whose address is in another family stops here. An address in no named
-//!    family goes by address, as it does in play with that family off, but the function it names then
-//!    hasn't run at all, so [`Report::assert_same`] fails on it unless the test says so with
-//!    [`Diff::goes_by_address`]. [`Report::direct_calls`] says how many went direct. This run needs
+//!    family goes by address, as it does in play with that family off: its translation runs
+//!    ([`Report::unnamed`] lists it). That every such call names the right function, and that each of
+//!    those functions has a comparison of its own, `crates/nvinspect/tests/native_tests.rs` checks for
+//!    all natives. [`Report::direct_calls`] says how many went direct. This run needs
 //!    debug assertions: under `--release` it is skipped and [`Report::direct_runs`] says 0. Where
 //!    run 2 never asked whether a typed call goes direct, run 3 would be run 2 again and is not made
 //!    ([`Report::direct_skipped`]).
@@ -483,8 +484,7 @@ impl Diff {
     /// A family the typed runs have on, as play would: its members go over their translations, after
     /// the setup, and each `typed_call!` into it goes direct on the direct run. Call again for another
     /// family, as many as the call tree reaches. A `typed_call!` into a family nobody names goes by
-    /// address on every run, so the function it names runs nowhere: [`Report::assert_same`] fails on
-    /// it unless [`Diff::goes_by_address`] lists its address. The translation run stays translations
+    /// address on every run: its translation runs ([`Report::unnamed`]). The translation run stays translations
     /// only.
     ///
     /// The setup may not put a double over a member ([`Diff::run`] stops): the typed runs would replace
@@ -502,9 +502,8 @@ impl Diff {
         self.family(family)
     }
 
-    /// `typed_call!`s at these addresses go by address in this test on purpose: no family it names
-    /// holds them, and their direct branch runs in another test. Without this a `typed_call!` in no named
-    /// family fails [`Report::assert_same`], because the function it names has run nowhere.
+    /// Leaves these addresses out of [`Report::unnamed`]: `typed_call!`s this test sends by address on purpose.
+    /// No test needs it to pass.
     pub fn goes_by_address(mut self, addrs: &[u32]) -> Diff {
         self.by_address.extend_from_slice(addrs);
         self
@@ -2614,8 +2613,7 @@ pub struct Report {
     /// named holds its address, and the direct branch has run nowhere.
     pub direct_calls: usize,
     /// The addresses of `typed_call!`s on those runs that no named family holds and
-    /// [`Diff::goes_by_address`] doesn't list: the functions they name ran nowhere, so
-    /// [`Report::assert_same`] fails.
+    /// [`Diff::goes_by_address`] doesn't list: their translations ran.
     pub unnamed: Vec<u32>,
     /// Differences found.
     pub found: usize,
@@ -2647,23 +2645,16 @@ impl Report {
         }
     }
 
-    /// Stops the test when nothing ran, anything differed, or a `typed_call!`'s function ran nowhere.
+    /// Stops the test when nothing ran or anything differed.
     #[track_caller]
     pub fn assert_same(&self) {
         assert!(self.runs > 0, "nothing ran: no case was generated");
         assert!(self.found == 0, "{self}");
-        assert!(
-            self.unnamed.is_empty(),
-            "typed_call! at {:08x?} went by address: no family this test names holds it, so the \
-             function it names ran nowhere. Name its family with `.family(..)`, or list the address \
-             in `.goes_by_address(..)` when another test runs it",
-            self.unnamed
-        );
     }
 
-    /// Whether something ran, nothing differed and every `typed_call!`'s function ran.
+    /// Whether something ran and nothing differed.
     pub fn is_same(&self) -> bool {
-        self.runs > 0 && self.found == 0 && self.unnamed.is_empty()
+        self.runs > 0 && self.found == 0
     }
 }
 
@@ -3473,7 +3464,7 @@ mod tests {
             report.first[0].what,
             Found::StoppedAlike {
                 message: "read of unmapped memory at 03000000".to_string(),
-                after: None,
+                after: Some(0x0040_2000),
             }
         );
         let report = diff().expect_stops(|_| true).run();
@@ -3698,8 +3689,7 @@ mod tests {
     }
 
     /// A function with a `typed_call!` and a test that names no family: everything goes by address,
-    /// as in play with that family off, so the function the `typed_call!` names ran nowhere. That fails
-    /// unless the test says it means it.
+    /// as in play with that family off, and the report names it.
     #[test]
     fn a_typed_call_with_no_family_named_goes_by_address() {
         fn right(e: &mut Engine, x: u32) -> u32 {
@@ -3712,34 +3702,11 @@ mod tests {
         assert_eq!(report.direct_calls, 0);
         if cfg!(debug_assertions) {
             assert_eq!(report.unnamed, [0x0040_2200]);
-            assert!(!report.is_same());
-            let stopped = catch_unwind(AssertUnwindSafe(|| report.assert_same()));
-            assert!(stopped.is_err());
         }
-        let report = diff.goes_by_address(&[0x0040_2200]).run();
         report.assert_same();
-        assert_eq!(report.direct_calls, 0);
         assert!(report.is_same());
-    }
-
-    /// The hole this closes: the wrong function inside a `typed_call!` whose family the test doesn't
-    /// name runs nowhere and compares equal, so only the report's `unnamed` catches it.
-    #[test]
-    fn the_wrong_function_in_an_unnamed_family_does_not_pass() {
-        if !cfg!(debug_assertions) {
-            return;
-        }
-        fn not_the_member(_: &mut Engine, _: u32) -> u32 {
-            0xdead
-        }
-        fn wrong(e: &mut Engine, x: u32) -> u32 {
-            let got: u32 = crate::typed_call!(FAMILY_ID, 0x0040_2200, not_the_member(e, x));
-            got + 1
-        }
-        let report = diff_of_caller(crate::entry!(0x0040_2000, wrong(u32) -> u32)).run();
-        assert_eq!(report.found, 0, "{report}");
-        assert!(!report.is_same());
-        assert!(catch_unwind(AssertUnwindSafe(|| report.assert_same())).is_err());
+        let report = diff.goes_by_address(&[0x0040_2200]).run();
+        assert!(report.unnamed.is_empty());
     }
 
     /// A setup that registers at a watched address where nothing was, on one side only: a double on
@@ -5314,7 +5281,7 @@ mod tests {
             e.call(CALLEE, &[1]);
         }
         fn by_address(e: &mut Engine) {
-            e.call(0x0040_2100, &[]);
+            e.call(0x0040_2180, &[]);
         }
         fn in_place(e: &mut Engine) {
             real(e);
@@ -5333,7 +5300,7 @@ mod tests {
                 .control_words(&[OTHER_THREADS])
                 .setup(|e, _| {
                     e.map(0x0200_0000, 0x10);
-                    let (at, f) = crate::entry!(0x0040_2100, real());
+                    let (at, f) = crate::entry!(0x0040_2180, real());
                     e.register(at, f);
                     e.register_double(CALLEE, |_, _| Ret::default());
                     vec![]

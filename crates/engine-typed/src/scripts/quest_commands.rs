@@ -5245,10 +5245,11 @@ pub fn reset_dialogue_flags(e: &mut Engine) -> bool {
         let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let topic = e.mem.u32(data);
         if topic != 0 {
-            let mut inner = {
-                let parameters = args![topic];
-                e.call(0x005d_8a70, &parameters).u32()
-            };
+            let mut inner = engine_core::typed_call!(
+                engine_core::typed::shared::FAMILY,
+                0x005d_8a70,
+                engine_core::typed::shared::address_plus_2c(e, topic)
+            );
             while inner != 0 {
                 let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, inner));
                 let item = e.mem.u32(data);

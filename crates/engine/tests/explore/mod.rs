@@ -159,8 +159,8 @@ const FLAGS: [u32; 6] = [
     0x00a2_4180,
 ];
 
-/// Made-up callees whose answer a caller takes as a buffer's length.
-const COUNTS: [u32; 4] = [0x009d_2510, 0x0096_11e0, 0x0040_1660, 0x0086_4a60];
+/// Made-up callees whose answer is a byte or a length.
+const COUNTS: [u32; 5] = [0x009d_2510, 0x0096_11e0, 0x0040_1660, 0x0086_4a60, 0x0057_2d10];
 
 /// Made-up callees whose answer is a form its caller works on, or 0.
 const FORMS: [u32; 3] = [0x0061_a310, 0x0061_9d00, 0x0048_39c0];
@@ -274,6 +274,9 @@ fn find(addr: u32, seed: u32, said: &Worlds, runs: &mut u32) -> Result<World, St
     for _ in 0..GROWTH {
         *runs += 1;
         let mut e = Engine::new_untyped_from_kept_table();
+        // A comparison starts with these, so its addresses are the ones found here.
+        e.with_stack(8, |_, _| ());
+        e.tls();
         // In the thread block too, where the C runtime reads it, as a comparison sets it.
         set_x87_control_word(&mut e, words[ended]);
         let args = build(&mut e, seed, &world, said);

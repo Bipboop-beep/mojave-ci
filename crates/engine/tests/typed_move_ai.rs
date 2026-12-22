@@ -780,6 +780,7 @@ fn engage_target_update_states() {
                 0x0109_1000,
                 0x0119_e000,
                 0x011a_0000,
+                0x011a_4000,
                 0x011a_c000,
                 0x011c_4000,
                 0x011c_e000,
@@ -808,6 +809,10 @@ fn engage_target_update_states() {
             let mover = e.mem.alloc(0x100);
             e.mem.set_u32(attacker + 0x190, mover);
             e.mem.set_f32(0x0102_90b8, 2.0);
+            // The movement flags of the mover's states.
+            for (n, flags) in [0x100, 0x100, 0x400, 0x200, 0x200].into_iter().enumerate() {
+                e.mem.set_u32(0x011a_4884 + 4 * n as u32, flags);
+            }
             // `TES` with an empty navigation mesh map.
             let tes = e.mem.alloc(0x100);
             let nav_mesh_map = e.mem.alloc(0x100);

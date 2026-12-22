@@ -703,4 +703,19 @@ worlds! {
     tes_world_space_adjust_map_marker_coord: 0x0058_8e40, [Object(0), Object(1), Small], floats: true,
         answers: [],
         data: [(0x0101_2060, 0x0000_0000), (0x0101_2064, 0x0000_0000), (0x0101_2070, 0x0000_0000), (0x0101_2074, 0x3ff0_0000), (0x0101_6248, 0x3f00_0000)];
+    map_marker_data_load: 0x0043_8ca0, [Object(0), Object(1)], floats: false,
+        answers: [0x0047_26b0, 0x0047_26f0, 0x0047_2890, 0x0048_7050, 0x0047_2840, 0x0047_27f0, 0x0047_24f0],
+        data: [];
+    ni_form_array_get_index_for_form: 0x004d_6100, [Object(0), Word], floats: false,
+        answers: [],
+        data: [];
+    grid_cell_array_ctor: 0x004b_a280, [Object(0)], floats: true,
+        answers: [0x0063_3c90, 0x0040_3d30, 0x0066_b0d0],
+        data: [];
+    fn_004d50e0: 0x004d_50e0, [Object(0), Word], floats: true,
+        answers: [],
+        data: [(0x0101_1590, 0x0000_0000), (0x0101_1594, 0x4000_0000), (0x0102_0998, 0x0000_0000), (0x0102_099c, 0x4014_0000)];
+    fn_004d5a90: 0x004d_5a90, [Object(0)], floats: true,
+        answers: [],
+        data: [(0x0102_09a8, 0x2000_0000), (0x0102_09ac, 0x3fa1_1111)];
 }

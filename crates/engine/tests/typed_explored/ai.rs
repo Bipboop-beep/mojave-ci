@@ -898,4 +898,85 @@ worlds! {
     virtual_actor_path_handler_use_door_at_node: 0x009e_ad90, [Object(0), Word], floats: true,
         answers: [0x008c_7aa0, 0x0087_b650, 0x0087_b190, 0x0057_5830, 0x0057_3170, 0x0047_4cb0, 0x0055_d520, 0x0093_34b0],
         data: [(0x0102_f078, 0x0000_0000), (0x0102_f07c, 0x40c3_8800)];
+    bs_linear_task_thread_thread_proc: 0x008c_7720, [Object(0)], floats: false,
+        answers: [0x0044_24e0, 0x0044_2550],
+        data: [];
+    fn_009ab390: 0x009a_b390, [Object(0), Float], floats: true,
+        answers: [0x009c_3190, 0x009b_c8f0, 0x004a_0c10, 0x004b_13c0, 0x00a5_9400, 0x0093_44a0, 0x008b_0dd0, 0x004b_da70, 0x0052_4b80, 0x0052_4be0, 0x0047_6b70, 0x004e_44b0, 0x004e_4470, 0x0057_57d0, 0x0057_5770, 0x0057_57a0, 0x008b_bc10, 0x0052_4c40, 0x0057_5830, 0x009b_f470],
+        data: [(0x0101_ff50, 0x40c9_0fdb), (0x0102_2958, 0x461c_4000), (0x0102_3128, 0xa000_0000), (0x0102_312c, 0x3f91_df46), (0x0103_1148, 0x47ae_147b), (0x0103_114c, 0x3f84_7ae1), (0x0105_3114, 0xc170_0000)];
+    dialogue_package_speak: 0x009e_e0a0, [Object(0), Word], floats: true,
+        answers: [0x0093_4250, 0x0093_3150, 0x00ad_9060, 0x00ad_bfd0, 0x0043_8470, 0x0083_c850, 0x0040_48e0, 0x0040_37d0, 0x0040_47f0, 0x0040_6d30, 0x00ad_7480, 0x00ad_8be0, 0x00ad_8b60, 0x00ad_8f20, 0x00ad_8870, 0x0070_5210, 0x00ec_408c],
+        data: [(0x0101_2060, 0x0000_0000), (0x0101_2064, 0x0000_0000), (0x0101_62c0, 0x4000_0000), (0x0101_7b78, 0x4120_0000), (0x0101_b268, 0x4248_0000)];
+    character_progression_force_level: 0x008d_5300, [Object(0), Word], floats: false,
+        answers: [0x0087_f9f0, 0x0064_8b50, 0x0047_dfe0, 0x008d_5270, 0x007d_f4e0, 0x007d_f5d0],
+        data: [];
+    flame_projectile_update_projectile: 0x009b_34c0, [Object(0), Float], floats: true,
+        answers: [0x0043_f8d0, 0x009c_6330, 0x0057_5830, 0x009c_3190, 0x0057_8060, 0x0057_8170, 0x009b_c8f0],
+        data: [(0x0101_2060, 0x0000_0000), (0x0101_2064, 0x0000_0000), (0x0101_2070, 0x0000_0000), (0x0101_2074, 0x3ff0_0000), (0x0102_90d0, 0x4000_0000), (0x0102_90d4, 0x3fd3_3333)];
+    fn_009f1600: 0x009f_1600, [Word, Word], floats: true,
+        answers: [0x0056_8e50, 0x0057_5d10, 0x0057_23b0, 0x0056_9160, 0x0057_85e0, 0x0089_1db0, 0x006d_cd70, 0x0056_8fa0, 0x006d_ce10, 0x006d_62c0],
+        data: [(0x0101_e704, 0x4300_0000), (0x0102_2454, 0x4448_0000)];
+    high_actor_culler_operate: 0x008d_6d40, [Object(0), Object(1)], floats: true,
+        answers: [0x0041_3f40, 0x00c4_7150],
+        data: [];
+    missile_projectile_update_projectile: 0x009b_8030, [Object(0), Float], floats: true,
+        answers: [0x009b_abe0, 0x009b_c8f0, 0x004b_5820, 0x0062_c250, 0x009c_6330, 0x0057_5830, 0x009b_f470, 0x009c_5f30, 0x009c_6030, 0x0045_7990, 0x009b_f300, 0x004b_3890, 0x0045_8e20, 0x00a6_8bf0, 0x0043_f8d0, 0x0055_d520, 0x009c_3190],
+        data: [(0x0101_2060, 0x0000_0000), (0x0101_2064, 0x0000_0000)];
+    fn_008d54e0: 0x008d_54e0, [Word, Word], floats: false,
+        answers: [],
+        data: [];
+    fn_008d6bb0: 0x008d_6bb0, [Object(0), Word], floats: false,
+        answers: [0x00a6_94a0, 0x00aa_13e0, 0x00c4_fb10, 0x0066_b0d0, 0x00c3_5e00, 0x00c4_6970, 0x004a_ddc0, 0x0043_9920],
+        data: [];
+    fn_00906f80: 0x0090_6f80, [Object(0), Small, Small, Small], floats: false,
+        answers: [],
+        data: [];
+    fn_00937fd0: 0x0093_7fd0, [], floats: false,
+        answers: [],
+        data: [];
+    fn_009380e0: 0x0093_80e0, [Object(0)], floats: false,
+        answers: [],
+        data: [];
+    fn_0096a850: 0x0096_a850, [Object(0)], floats: false,
+        answers: [0x0096_af30, 0x0096_ad30, 0x0096_ae90],
+        data: [];
+    fn_0096ad30: 0x0096_ad30, [Object(0), Word], floats: false,
+        answers: [0x0096_afc0, 0x004e_de70],
+        data: [];
+    fn_00982630: 0x0098_2630, [Object(0), Object(1)], floats: true,
+        answers: [0x0045_7990, 0x0040_4040],
+        data: [(0x0101_e568, 0x0000_0000), (0x0101_e56c, 0x406f_e000), (0x0102_31d8, 0x0000_0000), (0x0102_31dc, 0x4070_0000), (0x0102_40b0, 0x0000_0000), (0x0102_40b4, 0x4020_0000), (0x0102_f070, 0x0000_0000), (0x0102_f074, 0x4040_0000)];
+    fn_00984290: 0x0098_4290, [Object(0)], floats: false,
+        answers: [0x0040_1030, 0x0063_f7b0, 0x007b_9000],
+        data: [];
+    fn_0098f960: 0x0098_f960, [Object(0), Word, Word, Word], floats: false,
+        answers: [0x00ec_7230],
+        data: [];
+    fn_009a3b20: 0x009a_3b20, [Object(0), Word, Word, Word], floats: false,
+        answers: [0x00ec_7230],
+        data: [];
+    fn_009a49b0: 0x009a_49b0, [Object(0), Word, Float], floats: true,
+        answers: [],
+        data: [(0x0101_1590, 0x0000_0000), (0x0101_1594, 0x4000_0000)];
+    fn_009a60e0: 0x009a_60e0, [Word, Float], floats: true,
+        answers: [0x009a_6ae0, 0x009a_64d0, 0x0042_2700, 0x0088_b880],
+        data: [(0x0101_6970, 0x7f7f_ffff)];
+    fn_009aa1b0: 0x009a_a1b0, [Word, Word], floats: true,
+        answers: [0x0000_0000],
+        data: [];
+    fn_009d69f0: 0x009d_69f0, [Object(0), Word, Float, Word], floats: true,
+        answers: [0x0063_3c90],
+        data: [];
+    fn_009ed350: 0x009e_d350, [Object(0), Word], floats: false,
+        answers: [],
+        data: [];
+    fn_009f25f0: 0x009f_25f0, [Object(0), Word], floats: false,
+        answers: [0x0067_9a90, 0x0048_39c0, 0x00ec_43fb, 0x0090_5330, 0x0063_f7b0],
+        data: [];
+    fn_009f6d50: 0x009f_6d50, [Object(0)], floats: true,
+        answers: [0x0045_7fe0],
+        data: [(0x0101_e704, 0x4300_0000), (0x0102_31a0, 0x4400_0000), (0x0103_2adc, 0x4380_0000)];
+    fn_009f8fa0: 0x009f_8fa0, [Object(0), Object(1), Object(2), Word], floats: false,
+        answers: [0x00ec_7230],
+        data: [];
 }

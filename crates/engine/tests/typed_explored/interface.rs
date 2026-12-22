@@ -724,4 +724,25 @@ worlds! {
     fn_007f7280: 0x007f_7280, [Object(0), Word, Small], floats: true,
         answers: [0x00a0_11b0, 0x007f_7380],
         data: [];
+    fn_007ab820: 0x007a_b820, [Word], floats: true,
+        answers: [],
+        data: [(0x0101_2060, 0x0000_0000), (0x0101_2064, 0x0000_0000)];
+    fn_007c58f0: 0x007c_58f0, [Object(0), Word], floats: false,
+        answers: [0x0094_4460, 0x007c_56e0, 0x007c_5760],
+        data: [];
+    fn_007e66a0: 0x007e_66a0, [Object(0), Word, Word], floats: false,
+        answers: [0x0040_37f0, 0x007e_65b0],
+        data: [];
+    fn_007f7380: 0x007f_7380, [Object(0), Word, Word], floats: true,
+        answers: [0x0071_5860, 0x00a0_1860, 0x00a0_11b0, 0x00a0_12d0, 0x0044_59e0, 0x0040_1030, 0x0047_02f0, 0x0072_6090],
+        data: [(0x0101_2070, 0x0000_0000), (0x0101_2074, 0x3ff0_0000)];
+    fn_007faa20: 0x007f_aa20, [Object(0)], floats: true,
+        answers: [0x0063_3c90, 0x0066_b0d0, 0x00ec_adb8],
+        data: [];
+    fn_007c0870: 0x007c_0870, [Object(0)], floats: false,
+        answers: [0x0096_9b20, 0x0045_a5e0, 0x00b5_d180, 0x0057_2160, 0x0066_b0d0, 0x00ec_5fce, 0x00a1_c520],
+        data: [];
+    tutorial_menu_create: 0x007e_8890, [Word, Of(&[0, 1, 0x6b00, 0x100])], floats: true,
+        answers: [0x00a0_1b00, 0x00a0_3c90, 0x00ec_43fb, 0x00a1_dc70, 0x00a0_11b0, 0x00a0_1530, 0x00a0_12d0, 0x00a0_1350, 0x0048_39c0, 0x0070_0320, 0x0040_6f60, 0x0040_37d0, 0x007e_9060, 0x007e_9010, 0x00a1_dc20],
+        data: [(0x0102_3cd8, 0x437f_0000), (0x0107_04e8, 0x0000_0000), (0x0107_04ec, 0x4059_8000), (0x0107_04f0, 0x0000_0000), (0x0107_04f4, 0x40b7_7600)];
 }

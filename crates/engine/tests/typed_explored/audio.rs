@@ -1,7 +1,7 @@
 //! The explored worlds of the functions in `engine_typed::audio`: what each takes, which callees answer made-up words and
 //! the constants it reads.
 
-use super::explore::Arg::{Float, Small, Word};
+use super::explore::Arg::{Float, Object, Small, Word};
 
 worlds! {
     fn_008374b0: 0x0083_74b0, [Word], floats: false,
@@ -40,4 +40,7 @@ worlds! {
     fn_0083ac30: 0x0083_ac30, [Word, Word, Word, Small], floats: true,
         answers: [0x004b_da70, 0x0082_eca0, 0x00ad_78e0, 0x00ad_8ce0, 0x0045_7fe0, 0x00ad_89e0, 0x00ad_88f0, 0x00ad_7480, 0x00ad_8f20, 0x00ad_9030, 0x00ad_8b60, 0x00ad_8830, 0x00ad_8be0],
         data: [(0x0101_6970, 0x7f7f_ffff), (0x0101_7a40, 0x0000_0000), (0x0101_7a44, 0x4059_0000), (0x0102_0998, 0x0000_0000), (0x0102_099c, 0x4014_0000)];
+    fn_00837410: 0x0083_7410, [Object(0)], floats: true,
+        answers: [0x0083_7480],
+        data: [];
 }

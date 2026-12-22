@@ -154,4 +154,7 @@ worlds! {
     fn_0040e3c0: 0x0040_e3c0, [Object(0), Word], floats: false,
         answers: [0x00ec_43fb],
         data: [];
+    open_effect_start: 0x0082_6190, [Object(0)], floats: false,
+        answers: [0x00ec_43fb, 0x0056_9160, 0x0056_91b0, 0x0056_92a0],
+        data: [];
 }
