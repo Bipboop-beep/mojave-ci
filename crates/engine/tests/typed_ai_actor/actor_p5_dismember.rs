@@ -692,6 +692,7 @@ fn actor_p5_dismember_ray_and_node() {
     .goes_by_address(&[0x0052_5340])
     .goes_by_address(&[0x00c7_f690])
     .goes_by_address(&[0x0063_2ca0, 0x0063_2c30, 0x0063_2c60])
+    .goes_by_address(&[0x0056_ded0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -732,6 +733,7 @@ fn actor_p5_dismember_part_model() {
     .max_cases(48)
     .goes_by_address(&[0x0043_fa80])
     .goes_by_address(&[0x00a5_d2c0])
+    .goes_by_address(&[0x004f_a6f0, 0x005d_8a70])
     .run()
     .assert_same();
 }
@@ -772,6 +774,7 @@ fn actor_p5_dismember_dismember() {
     })
     .control_words(&[OTHER_THREADS])
     .goes_by_address(&[0x005f_bf20])
+    .goes_by_address(&[0x0064_6e50])
     .run()
     .assert_same();
 }
@@ -788,6 +791,7 @@ fn actor_p5_dismember_pick_and_script() {
     })
     .control_words(&[OTHER_THREADS])
     .goes_by_address(&[0x005f_bf20])
+    .goes_by_address(&[0x0064_6e50])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -798,6 +802,7 @@ fn actor_p5_dismember_pick_and_script() {
         vec![w.actor, 0x77, case.word(1), 0x66]
     })
     .goes_by_address(&[0x005f_bf20])
+    .goes_by_address(&[0x0064_6e50])
     .run()
     .assert_same();
 }

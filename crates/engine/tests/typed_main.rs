@@ -991,6 +991,7 @@ fn main_global_wrappers() {
             world(e);
             vec![e.mem.alloc(0x10), c.word(1)]
         })
+        .goes_by_address(&[0x0045_0770])
         .run()
         .assert_same();
     Diff::new(entry!(0x0086bf10, unit::fn_0086bf10(Ptr, u32) -> Ptr))
@@ -1544,6 +1545,7 @@ fn main_entry() {
         .goes_by_address(&[0x006f_f610, 0x006f_f620, 0x006f_f580, 0x006f_f880])
         .goes_by_address(&[0x00ec_1800, 0x0045_6520, 0x00aa_47c0])
         .goes_by_address(&[0x004b_4a30, 0x004d_eb30, 0x004d_ef20])
+        .goes_by_address(&[0x004e_0540, 0x0062_2bc0, 0x0062_6f10, 0x0071_7e50])
         .run()
         .assert_same();
     // The single-instance check ends it early.
@@ -1714,6 +1716,7 @@ fn main_entry() {
         .goes_by_address(&[0x006f_f610, 0x006f_f620, 0x006f_f580, 0x006f_f880])
         .goes_by_address(&[0x00ec_1800, 0x0045_6520, 0x00aa_47c0])
         .goes_by_address(&[0x004b_4a30, 0x004d_eb30, 0x004d_ef20])
+        .goes_by_address(&[0x004e_0540, 0x0062_2bc0, 0x0062_6f10, 0x0071_7e50])
         .run()
         .assert_same();
     // The game is in the background: audio and the loading thread are suspended.
@@ -2635,6 +2638,7 @@ fn idle_init_tes() {
             })
             .goes_by_address(&[0x0045_0c50])
             .goes_by_address(&[0x0046_2f40, 0x0046_5040])
+            .goes_by_address(&[0x0044_fb20, 0x0046_3070, 0x0093_8180, 0x0099_0f20])
             .run()
             .assert_same();
     }
@@ -2806,6 +2810,7 @@ fn idle_init_scene_graph() {
         .goes_by_address(&[0x0060_aeb0])
         .goes_by_address(&[0x00a5_b950, 0x00a7_5650, 0x00a8_7810, 0x00a8_81e0])
         .goes_by_address(&[0x00c5_03d0])
+        .goes_by_address(&[0x004b_c1f0, 0x004b_c450])
         .run()
         .assert_same();
 }
@@ -3005,6 +3010,7 @@ fn idle_menu_list_walk() {
                 e.register(0x0048_3710, nothing);
                 vec![e.mem.alloc(0x20)]
             })
+            .goes_by_address(&[0x0071_7e50])
             .run()
             .assert_same();
     }
@@ -3176,6 +3182,7 @@ fn idle_audio_update() {
             vec![e.mem.alloc(0x10)]
         })
         .goes_by_address(&[0x00ad_8930])
+        .goes_by_address(&[0x0083_9ab0, 0x0083_9d30])
         .run()
         .assert_same();
 }
@@ -3242,6 +3249,7 @@ fn idle_ai_tasks() {
             vec![e.mem.alloc(0x20)]
         })
         .goes_by_address(&[0x0054_ae30])
+        .goes_by_address(&[0x0099_1600])
         .run()
         .assert_same();
     }
@@ -4132,6 +4140,7 @@ fn main_p2_arrays() {
         e.mem.set_u32(value, c.word(2));
         vec![arr, c.word(1), value]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4185,6 +4194,7 @@ fn main_p2_frame_helpers() {
             .goes_by_address(&[0x008c_94e0])
             .goes_by_address(&[0x0099_1dc0])
             .goes_by_address(&[0x00ad_8930])
+            .goes_by_address(&[0x0083_9ab0, 0x0083_9d30])
             .run()
             .assert_same();
     }
@@ -5829,6 +5839,7 @@ fn misc_018_screenshot() {
             m18_screen_world(e);
             vec![0]
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_8860, misc_018::fn_00878860(u32)))

@@ -2600,6 +2600,7 @@ fn cp_0058a450_destructor() {
             vec![this]
         })
         .goes_by_address(&[0x0058_a650, 0x0067_1d10, 0x0068_15c0])
+        .goes_by_address(&[0x004d_6100])
         .run()
         .assert_same();
 }
@@ -2702,6 +2703,7 @@ fn cp_0058a9e0_load() {
             vec![this, file]
         })
         .goes_by_address(&[0x0068_15c0])
+        .goes_by_address(&[0x004d_6100, 0x005f_fbf0])
         .run()
         .assert_same();
 }
@@ -2838,6 +2840,7 @@ fn cp_0058aef0_init_parents() {
             0x0084_e3a0,
             0x0055_9450,
         ])
+        .goes_by_address(&[0x004d_6100])
         .run()
         .assert_same();
 }
@@ -3174,6 +3177,7 @@ fn cp_0058b730_remove_child() {
             }
             vec![this, if w0 == 0 { 0 } else { 0x9000 }]
         })
+        .goes_by_address(&[0x004d_6100])
         .run()
         .assert_same();
 }

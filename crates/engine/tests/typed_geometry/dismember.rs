@@ -451,6 +451,7 @@ fn dismember_get_viewer_strings() {
     })
     .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d510])
     .goes_by_address(&[0x00a8_6920])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
     assert!(FORMATS.load(Ordering::Relaxed) > 0);

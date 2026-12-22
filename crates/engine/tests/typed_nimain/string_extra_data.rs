@@ -229,6 +229,7 @@ fn string_extra_data_stream_io_and_viewer_strings() {
         let strings = make_viewer_strings(e, if c.word(0) == 1 { 1 } else { 8 }, 2);
         vec![obj, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

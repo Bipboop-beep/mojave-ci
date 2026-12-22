@@ -200,6 +200,7 @@ fn geometry_create_branches() {
         .inputs(&[Input::Of(BRANCH_CASES)])
         .setup(|e, case| vec![branch_setup(e, case.word(0)).0])
         .goes_by_address(&[0x005c_a4f0])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }
@@ -294,6 +295,7 @@ fn geometry_create_branches_floats() {
             vec![model]
         })
         .goes_by_address(&[0x005c_a4f0])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

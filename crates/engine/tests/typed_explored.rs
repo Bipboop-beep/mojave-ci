@@ -5,6 +5,8 @@
 
 use engine as _;
 use engine_core::typed::diff::Diff;
+use engine_core::typed::leaf::LEAVES;
+use engine_core::typed::shared::SHARED;
 use engine_typed::FAMILIES;
 use explore::{Explore, Worlds};
 
@@ -54,12 +56,25 @@ fn check(addr: u32, said: Worlds) {
     let Some(native) = native else {
         panic!("{addr:08x} has no native function")
     };
-    FAMILIES
-        .iter()
-        .fold(Diff::new(native), |diff, family| {
-            diff.family_with_doubles(family)
-        })
-        .explore(addr, said)
-        .run()
-        .assert_same();
+    // A made-up tree can send a function a few thousand calls deep into itself.
+    let test = move || {
+        FAMILIES
+            .iter()
+            .chain([&&LEAVES, &&SHARED])
+            .fold(Diff::new(native), |diff, family| {
+                diff.family_with_doubles(family)
+            })
+            .compares_calls_to_stand_ins()
+            .explore(addr, said)
+            .run()
+            .assert_same();
+    };
+    let ran = std::thread::Builder::new()
+        .stack_size(1 << 30)
+        .spawn(test)
+        .expect("a thread for the test")
+        .join();
+    if let Err(stop) = ran {
+        std::panic::resume_unwind(stop);
+    }
 }

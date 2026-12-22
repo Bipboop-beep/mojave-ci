@@ -286,6 +286,7 @@ fn strip_system_thunks_and_rendering_match_translation() {
         let strings = make_viewer_strings(e, case.word(0) as u16, 0, 4);
         vec![sys, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 
@@ -669,6 +670,7 @@ fn strip_data_mutations_and_serialization_match_translation() {
         let strings = make_viewer_strings(e, case.word(0) as u16, 0, 4);
         vec![data, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -926,6 +928,7 @@ fn mesh_system_passes_and_lifecycle_match_translation() {
         let strings = make_viewer_strings(e, case.word(0) as u16, 0, 4);
         vec![sys, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 
@@ -1248,6 +1251,7 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
         let strings = make_viewer_strings(e, case.word(0) as u16, 0, 4);
         vec![data, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

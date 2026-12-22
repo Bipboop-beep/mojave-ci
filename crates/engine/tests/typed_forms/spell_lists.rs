@@ -339,6 +339,7 @@ fn legacy_load_checks_block_lengths_missing_ids_and_versioned_duplicates() {
             });
             vec![list, c.word(0), 0x81000000]
         })
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }

@@ -1566,6 +1566,7 @@ mod hkpackfiledata_dispatch {
             e.mem.set_u32(data + 0x30, case.word(0));
             args![data].to_vec()
         })
+        .goes_by_address(&[0x00cb_1a60])
         .run()
         .assert_same();
     }
@@ -1871,6 +1872,7 @@ mod hkpackfilewriter_link {
                 e.register_double(0x00c8_5690, |e, a| Ret { eax: e.mem.alloc(a[1]), ..Ret::default() });
                 args![this, 0x500u32, leaf, tag].to_vec()
             })
+            .goes_by_address(&[0x00cb_1930])
             .run()
             .assert_same();
     }
@@ -1922,6 +1924,7 @@ mod hkpackfilewriter_link {
             store.borrow_mut().insert((this + 0x14, 0x2000), 4);
             args![this, 0x500u32, 0x1001u32, 0u32, 0u32].to_vec()
         })
+        .goes_by_address(&[0x00cb_1930])
         .run()
         .assert_same();
     }
@@ -2466,6 +2469,7 @@ mod hkpackfiledata_sdk {
                 }
                 args![data].to_vec()
             })
+            .goes_by_address(&[0x00cb_1fe0])
             .run()
             .assert_same();
     }

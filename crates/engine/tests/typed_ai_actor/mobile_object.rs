@@ -822,6 +822,7 @@ fn mobile_object_construction_and_destruction_leave_the_process_lists() {
         .in_world(VARIANTS, &[], |_, w, _| vec![w.this])
         .plain()
         .goes_by_address(&[0x0057_6760])
+        .goes_by_address(&[0x0055_a430])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_1e80, mobile_object::delete_process(Ptr)))
@@ -861,6 +862,7 @@ fn mobile_object_deletion_cleans_up_the_other_mobile_objects() {
             vec![w.this, case.word(1)]
         })
         .plain()
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1219,6 +1221,7 @@ fn mobile_object_save_and_load() {
     Diff::new(entry!(0x0093_2070, mobile_object::save_game(Ptr, Ptr)))
         .in_world(PROCESS_OR_NOT, &[], |_, w, _| vec![w.this, w.buffer])
         .plain()
+        .goes_by_address(&[0x0055_e940])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_20e0, mobile_object::load_game(Ptr, Ptr, Ptr)))
@@ -1236,6 +1239,7 @@ fn mobile_object_save_and_load() {
             },
         )
         .plain()
+        .goes_by_address(&[0x0055_ec40])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1321,6 +1325,7 @@ fn mobile_object_load_steps_demote_by_the_hours_passed() {
     // The level set's `MobileObject::GetCurrentProcessType` (`00931850`) reads the level
     // (`0045cd60`) in place; the body's own level reads stay.
     .ignore_calls(&[0x0093_1850])
+    .goes_by_address(&[0x0056_27c0])
     .run()
     .assert_same();
 }

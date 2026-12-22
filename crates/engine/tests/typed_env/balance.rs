@@ -136,6 +136,7 @@ impl ArrowCases for Diff {
 fn lodge() {
     Diff::new(entry!(0x0062_a7e0, balance::lodge(Ptr, Ptr)))
         .arrow_cases()
+        .goes_by_address(&[0x005a_e3d0, 0x0062_1990])
         .run()
         .assert_same();
 }
@@ -143,6 +144,7 @@ fn lodge() {
 fn dislodge() {
     Diff::new(entry!(0x0062_ab60, balance::dislodge(Ptr, Ptr)))
         .arrow_cases()
+        .goes_by_address(&[0x0062_1990])
         .run()
         .assert_same();
 }

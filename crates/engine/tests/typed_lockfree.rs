@@ -3437,6 +3437,7 @@ fn string_hash() {
             e.mem.set_u32(w.map + 8, case.word(1));
             vec![w.map, name(e, case.word(0))]
         })
+        .translation_calls_plainly(&[0x0044_ddc0])
         .run()
         .assert_same();
 }

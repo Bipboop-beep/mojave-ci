@@ -2245,6 +2245,7 @@ fn global_data_0084be40_load_global_data() {
         vec![case.word(0), e.mem.alloc(0x40)]
     })
     .goes_by_address(&[0x0099_3440])
+    .goes_by_address(&[0x004d_6020])
     .run()
     .assert_same();
 }
@@ -2278,6 +2279,7 @@ fn global_data_0084bcd0_save_global_data() {
         global_data_world(e);
         vec![case.word(0), e.mem.alloc(0x40)]
     })
+    .goes_by_address(&[0x004d_5fa0])
     .run()
     .assert_same();
 }

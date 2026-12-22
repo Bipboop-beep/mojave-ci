@@ -3702,6 +3702,7 @@ fn inventory_find_form_type() {
         3 => prepare_form_type_search_matches_the_form_type_byte(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -3839,6 +3840,7 @@ fn inventory_inventory_changes_get_best_food() {
         6 => prepare_best_food_changes_pass_also_sees_the_first_passes_alchemy_item(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -3862,6 +3864,7 @@ fn inventory_inventory_changes_get_gold_amount() {
         5 => prepare_gold_amount_adds_the_container_and_the_changes(e, 5),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -3883,6 +3886,7 @@ fn inventory_inventory_changes_remove_stolen_items() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_stolen_items_are_taken_back_with_the_list_that_has_another_owner(e))
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -3903,6 +3907,7 @@ fn inventory_leveled_item_form() {
         2 => prepare_leveled_item_form_is_found_by_its_position_among_the_leveled_items(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -3926,6 +3931,7 @@ fn inventory_inventory_changes_duplicate_all_items() {
         3 => prepare_duplicating_a_scripted_item_clones_its_form_without_the_script(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005a_e380, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -3950,6 +3956,7 @@ fn inventory_lookup_by_form_id() {
         6 => prepare_form_id_query_looks_at_the_container_and_the_references_of_the_lists(e, 6),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -3971,6 +3978,7 @@ fn inventory_find_script_on_form() {
         3 => prepare_script_query_finds_a_form_whose_virtual_says_so(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -3993,6 +4001,7 @@ fn inventory_find_scripted_item() {
         4 => prepare_scripted_item_query_looks_at_each_form_once(e, 4),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -4020,6 +4029,7 @@ fn inventory_inventory_changes_get_inventory_item() {
         4 => prepare_inventory_item_with_an_entry_adds_the_container_count_and_copies_lists(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005a_e380, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -4041,6 +4051,7 @@ fn inventory_sum_inventory_value() {
         3 => prepare_inventory_value_sums_container_and_changes_with_the_filters(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -4077,6 +4088,7 @@ fn inventory_collect_leveled_objects() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_leveled_items_of_the_container_are_expanded_once(e))
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -4096,6 +4108,8 @@ fn inventory_convert_container_objects() {
     .max_calls(4096)
     .setup(|e, _| prepare_container_objects_become_entries_with_their_own_extra_list(e))
     .goes_by_address(&[0x0048_72e0])
+    .ignore_calls(&[0x0040_eb10])
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -4133,6 +4147,7 @@ fn inventory_collect_scripted_stacks() {
         2 => prepare_stacks_of_script_forms_get_their_scripts_run(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -4257,6 +4272,7 @@ fn inventory_visit_item_stacks() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x0048_0db0])
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }

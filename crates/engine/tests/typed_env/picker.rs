@@ -243,6 +243,7 @@ fn pick() {
                 distance + 4,
             ]
         })
+        .goes_by_address(&[0x004a_3c20, 0x004a_3f10, 0x004b_4f00])
         .run()
         .assert_same();
 }

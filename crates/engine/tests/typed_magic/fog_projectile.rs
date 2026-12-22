@@ -208,6 +208,7 @@ fn add_debug_sphere() {
         .goes_by_address(&[0x0043_9410])
         .goes_by_address(&[0x00a5_b950, 0x00a7_5650])
         .goes_by_address(&[0x00c5_6680])
+        .goes_by_address(&[0x004b_c450])
         .run()
         .assert_same();
 }

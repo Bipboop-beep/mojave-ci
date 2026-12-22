@@ -2445,6 +2445,7 @@ fn script_commands_p4_show_quest_targets() {
         c4_args(e, 0x40)
     })
     .goes_by_address(&[0x0040_6f60])
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -2722,6 +2723,7 @@ fn script_commands_p4_quest_log_commands() {
             }
             c4_args(e, 0x40)
         })
+        .goes_by_address(&[0x004b_1070, 0x004b_10a0])
         .run()
         .assert_same();
     // The walk ends at a node without data.
@@ -2850,6 +2852,7 @@ fn script_commands_p4_lock_and_unlock() {
             c4_args(e, if case.word(0) != 0 { reference } else { 0 })
         })
         .goes_by_address(&[0x0056_8e50, 0x0056_90a0])
+        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
     Diff::new(
@@ -2875,6 +2878,7 @@ fn script_commands_p4_lock_and_unlock() {
         c4_args(e, if case.word(0) != 0 { reference } else { 0 })
     })
     .goes_by_address(&[0x0056_8e50])
+    .goes_by_address(&[0x0050_1930, 0x0055_d520])
     .run()
     .assert_same();
 }
@@ -3289,6 +3293,7 @@ fn script_commands_p4_move_base() {
         ]
     })
     .goes_by_address(&[0x0057_5d70])
+    .goes_by_address(&[0x0056_20e0, 0x0057_3800, 0x0057_5830, 0x0095_2c30])
     .run()
     .assert_same();
 }
@@ -3366,6 +3371,7 @@ fn script_commands_p4_move_to_commands() {
         words
     })
     .goes_by_address(&[0x0057_5d70])
+    .goes_by_address(&[0x0057_3800, 0x0057_5830, 0x0095_2c30])
     .run()
     .assert_same();
 }
@@ -3440,6 +3446,7 @@ fn script_commands_p4_move_to_fade() {
             words
         })
         .goes_by_address(&[0x0057_5d70, 0x008f_e9e0])
+        .goes_by_address(&[0x0057_3800, 0x0057_5830, 0x0095_2c30])
         .run()
         .assert_same();
 }
@@ -3489,6 +3496,7 @@ fn script_commands_p4_move_to_quest_target() {
         c4_args(e, 0x40)
     })
     .goes_by_address(&[0x0057_5d70])
+    .goes_by_address(&[0x0095_2c30])
     .run()
     .assert_same();
 }
@@ -3621,6 +3629,7 @@ fn script_commands_p4_remaining_commands() {
         c4_parse(e, true, &[form]);
         c4_args(e, 0x40)
     })
+    .goes_by_address(&[0x0094_c950])
     .run()
     .assert_same();
     // The two flag-setting commands.
@@ -3696,6 +3705,7 @@ fn script_commands_p4_worn_items() {
             c4_args(e, actor)
         })
         .goes_by_address(&[0x005f_9e00])
+        .goes_by_address(&[0x0060_6540])
         .run()
         .assert_same();
 }
@@ -4027,6 +4037,7 @@ fn scripts_stage_cleanup_clears_the_list_and_the_member() {
             vec![stage_with_items(e, &items)]
         })
         .goes_by_address(&[0x0040_37f0])
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -4050,6 +4061,7 @@ fn scripts_stage_finds_the_first_item_with_the_byte() {
         e.mem.set_u32(stage + 4, list);
         vec![stage, case.word(1) & 0xff]
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -4080,6 +4092,7 @@ fn scripts_stage_clear_item_list_deletes_every_item() {
         vec![stage_with_items(e, &items)]
     })
     .goes_by_address(&[0x0040_37f0])
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -4470,6 +4483,7 @@ fn scripts_quest_target_init_item_resolves_the_reference() {
         });
         vec![target, quest]
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -5459,6 +5473,7 @@ fn scripts_stage_item_init_item_resolves_after_the_script() {
         vec![item, quest, stage]
     })
     .goes_by_address(&[0x0046_e8a0])
+    .goes_by_address(&[0x004f_ffe0, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -5538,6 +5553,7 @@ fn scripts_stage_item_set_done_logs_and_runs() {
         e.mem.set_u8(header + 0x10, 1);
         vec![item, case.word(1) & 1]
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -5707,6 +5723,7 @@ fn scripts_quest_init_item_runs_the_components() {
             vec![quest]
         })
         .goes_by_address(&[0x005e_c210, 0x0048_cd90])
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -5909,6 +5926,7 @@ fn scripts_quest_load_reads_each_chunk_kind() {
     .goes_by_address(&[0x0047_2890])
     .goes_by_address(&[0x0048_cd90])
     .goes_by_address(&[0x0050_3210])
+    .goes_by_address(&[0x0048_e3d0, 0x005e_c370, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6173,6 +6191,7 @@ fn scripts_stage_init_items_runs_each_item() {
         vec![stage, quest]
     })
     .goes_by_address(&[0x0046_e8a0])
+    .goes_by_address(&[0x004f_ffe0, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6214,6 +6233,7 @@ fn scripts_quest_stage_mark_done_sets_every_item() {
             case.word(1) & 1,
         ]
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -7217,6 +7237,7 @@ fn scripts_say_handler_runs_or_says() {
     })
     .goes_by_address(&[0x0061_b320])
     .goes_by_address(&[0x00ad_8e60])
+    .goes_by_address(&[0x0057_5830])
     .run()
     .assert_same();
 }

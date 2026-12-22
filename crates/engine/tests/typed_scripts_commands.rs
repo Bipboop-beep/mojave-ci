@@ -556,6 +556,7 @@ fn scripts_stop_magic_effect() {
         parse(e, scenario != 6, &[form_param, (-1.0f32).to_bits()]);
         script_words(this, 0)
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -975,6 +976,7 @@ fn scripts_quest_walkers() {
             e.mem.set_f64(result, 4.5);
             script_words(0, result)
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -997,6 +999,7 @@ fn scripts_reference_and_event_commands() {
         let this = if case.word(0) != 0 { 0x0040_0000 } else { 0 };
         script_words(this, 0)
     })
+    .goes_by_address(&[0x0055_f970])
     .run()
     .assert_same();
     Diff::new(
@@ -1031,6 +1034,7 @@ fn scripts_reference_and_event_commands() {
             e.mem.set_u8(tls + 0x268, u8::from(case.word(1) != 0));
             script_words(reference, 0)
         })
+        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
     Diff::new(

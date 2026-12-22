@@ -61,6 +61,7 @@ fn update_low_attack() {
             e.register_double(0x008a_8dd0, |_, _| false.into_ret());
             vec![p]
         })
+        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }

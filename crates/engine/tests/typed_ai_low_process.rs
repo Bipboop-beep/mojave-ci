@@ -536,7 +536,7 @@ const ACTOR_VALUE_OWNER: u32 = 0xa8;
 /// (0xfc, yes), a request's first slot (0xc), the mover's move flags (0x20, none), the request's
 /// can't-open-doors test (0x21c, no), the actor value owner's aggression (0x30, 1) and walk and run
 /// speeds (0x38 and 0x3c, 1.0), the actor's (0x458 and 0x45c, 1.0), the escorted item's target
-/// object test (0xe4, no), `EndInterruptPackage`'s actor slot 0x4c and process slot 0x714, the
+/// object test (0xe4, no), the activated base's test (0x124, done), `EndInterruptPackage`'s actor slot 0x4c and process slot 0x714, the
 /// door procedure's process test (0x1bc, no), and under `CombatController::UpdatePackageData`
 /// the base form's combat style (0x188, none), which the actor's combat style asks last
 /// (`008a7ffd`), and the process slots it calls (0x94, 0xa4 and 0x128 at `00980c74`, `00980c94`
@@ -545,6 +545,7 @@ const QUIET_SLOTS: &[(u32, u32)] = &[
     (0x350, 0),
     (0x254, 0),
     (0x20c, 0),
+    (0x124, 1),
     (0x294, 0),
     (0xfc, 1),
     (0xc, 0),
@@ -4571,6 +4572,7 @@ fn acquire_ambush_and_guard() {
     .assert_same();
     Diff::new(entry!(0x0090_8f70, low_process::process_acquire(Ptr, Ptr)))
         .in_world_5(&MOST_TURNS, process_actor_5)
+        .goes_by_address(&[0x004c_ffe0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -5059,7 +5061,7 @@ trait InWorld6 {
 impl InWorld6 for Diff {
     fn in_world_6(self, seeds: &'static [u32], words: fn(&mut World) -> Vec<u32>) -> Diff {
         self.family(&AI)
-            .family(&CELL_REFS)
+            .family_with_doubles(&CELL_REFS)
             .family(&leaf::LEAVES)
             .family(&AI_QUERIES)
             .family(&CRT)
@@ -5195,6 +5197,8 @@ fn escort_activate_acquire_and_missed_packages() {
         w.seed_part_5(e);
         w.seed_part_6(e);
         w.seed_activate_byte_8(e);
+        // The reference's own activation has its tests in `typed_cell_refs`.
+        e.register(0x0057_3170, |_, _| 1u32.into_ret());
         activate_words(&mut w)
     })
     .goes_by_address(&[0x0042_5fd0])

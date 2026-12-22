@@ -633,6 +633,7 @@ fn load() {
             e.mem.set_u8(file + FILE_SWAPPED_AT, case.word(1) as u8);
             vec![this, file]
         })
+        .goes_by_address(&[0x00ba_52d0])
         .run()
         .assert_same();
 }
@@ -788,6 +789,7 @@ fn setup_particle_shader() {
         };
         vec![this, target, word]
     })
+    .goes_by_address(&[0x0073_3fd0, 0x0081_0550])
     .run()
     .assert_same();
 }
@@ -906,6 +908,7 @@ fn texture_effect_data() {
         };
         vec![this, node, first, second]
     })
+    .goes_by_address(&[0x0068_a830, 0x00b6_68b0])
     .run()
     .assert_same();
 }
@@ -1007,6 +1010,7 @@ fn start_texture_shader() {
     .shader()
     .inputs(&SCENES)
     .setup(scene)
+    .goes_by_address(&[0x00b6_75c0])
     .run()
     .assert_same();
 }
@@ -1020,6 +1024,7 @@ fn stop_texture_shader() {
     .shader()
     .inputs(&SCENES)
     .setup(scene)
+    .goes_by_address(&[0x00b6_75c0])
     .run()
     .assert_same();
 }

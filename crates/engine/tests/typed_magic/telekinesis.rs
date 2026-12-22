@@ -564,6 +564,7 @@ fn contact() {
         .goes_by_address(&[0x004b_29b0])
         .goes_by_address(&[0x00a7_4410])
         .goes_by_address(&[0x0062_4b10])
+        .goes_by_address(&[0x0063_2d40])
         .run()
         .assert_same();
 }
@@ -1014,6 +1015,7 @@ fn create_spring_with_and_without_an_object() {
         .goes_by_address(&[0x004b_5260])
         .goes_by_address(&[0x00b4_dec0])
         .goes_by_address(&[0x0061_f580])
+        .goes_by_address(&[0x0095_f930])
         .run()
         .assert_same();
 }

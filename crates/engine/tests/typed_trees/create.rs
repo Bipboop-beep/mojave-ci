@@ -172,6 +172,7 @@ fn create_tree() {
     })
     .goes_by_address(&[0x00a5_b950, 0x00a5_d2c0, 0x00a5_d680])
     .goes_by_address(&[0x00aa_7830])
+    .goes_by_address(&[0x0056_92d0])
     .run()
     .assert_same();
 }
@@ -266,6 +267,7 @@ fn create_tree_of_a_form() {
             form_world(e, tree, case.word(1) != 0, case.word(2))
         })
         .goes_by_address(&[0x00a5_b950])
+        .goes_by_address(&[0x0056_92d0, 0x0056_9350])
         .run()
         .assert_same();
 }

@@ -708,6 +708,7 @@ fn viewer_distances_flags_and_extra_data() {
             e.register_double(0x00a5_bdd0, move |_, _| ret(extra));
             vec![node, strings]
         })
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

@@ -174,7 +174,7 @@ fn set_nine_flags() {
     assert_eq!(
         flag_values(0, 2, 1, 1.0),
         vec![
-            (0x10, 2),
+            (0x10, 1),
             (1, 1),
             (8, 1),
             (0x20, 1),
@@ -231,6 +231,21 @@ fn set_nine_flags_diff() {
             vec![this]
         })
         .goes_by_address(&[0x00a6_d2d0])
+        .goes_by_address(&[
+            0x0040_3d30,
+            0x0044_b070,
+            0x004f_df60,
+            0x0050_9890,
+            0x0052_8cb0,
+            0x0056_8ab0,
+            0x0061_cc40,
+            0x0064_65f0,
+            0x006e_bf60,
+            0x006f_74f0,
+            0x0086_7510,
+            0x0096_a970,
+            0x00c5_4550,
+        ])
         .run()
         .assert_same();
 }

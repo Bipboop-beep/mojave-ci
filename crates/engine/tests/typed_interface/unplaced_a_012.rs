@@ -320,7 +320,7 @@ fn truncated_float_at_44_calls_ftol2_across_rounding_modes() {
 
 #[test]
 fn cursor_scale_ratio_divides_asymmetric_floats_across_rounding_modes() {
-    const PAIRS: &[(f32, f64)] = &[
+    const PAIRS: &[(f32, f32)] = &[
         (1280.375, 720.125),
         (1366.25, 768.3),
         (-1920.75, 1080.7),
@@ -342,7 +342,7 @@ fn cursor_scale_ratio_divides_asymmetric_floats_across_rounding_modes() {
             ..Ret::default()
         });
         e.register_double(SCREEN_HEIGHT_FN, move |_, _| Ret {
-            st0: den,
+            st0: f64::from(den),
             ..Ret::default()
         });
         vec![]
@@ -545,19 +545,20 @@ fn foreground_mouse_settings_read_and_quiet_floats() {
 
 #[test]
 fn screen_half_extents_match_across_rounding_modes() {
-    const SAMPLES: &[f64] = &[
+    const SAMPLES: &[f32] = &[
         1280.375,
         -720.125,
         1366.7,
-        0.333_333_333_333_333_3,
+        0.333_333_34,
         -0.0,
-        f64::from_bits(0x7ff0_0000_0000_0001), // sNaN
+        f32::from_bits(0x7fc0_1234),
     ];
     let make_setup = |callee: u32| {
         move |e: &mut Engine, case: &engine_core::typed::diff::Case| {
             map_page(e, DOUBLE_TWO);
             e.mem.set_u64(DOUBLE_TWO, 2.0f64.to_bits());
-            let v = SAMPLES[case.word(0) as usize];
+            // Both getters answer a single.
+            let v = f64::from(SAMPLES[case.word(0) as usize]);
             e.register_double(callee, move |_, _| Ret {
                 st0: v,
                 ..Ret::default()
@@ -570,7 +571,7 @@ fn screen_half_extents_match_across_rounding_modes() {
         0x0071_1e20,
         unplaced_a_012::neg_half_screen_width() -> f32
     ))
-    .family(&INTERFACE)
+    .family_with_doubles(&INTERFACE)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(make_setup(SCREEN_WIDTH_FN))
@@ -581,7 +582,7 @@ fn screen_half_extents_match_across_rounding_modes() {
         0x0071_1e40,
         unplaced_a_012::half_screen_width() -> f32
     ))
-    .family(&INTERFACE)
+    .family_with_doubles(&INTERFACE)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(make_setup(SCREEN_WIDTH_FN))
@@ -592,7 +593,7 @@ fn screen_half_extents_match_across_rounding_modes() {
         0x0071_1e60,
         unplaced_a_012::neg_half_screen_height() -> f32
     ))
-    .family(&INTERFACE)
+    .family_with_doubles(&INTERFACE)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(make_setup(SCREEN_HEIGHT_FN))
@@ -603,7 +604,7 @@ fn screen_half_extents_match_across_rounding_modes() {
         0x0071_1e80,
         unplaced_a_012::half_screen_height() -> f32
     ))
-    .family(&INTERFACE)
+    .family_with_doubles(&INTERFACE)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(make_setup(SCREEN_HEIGHT_FN))

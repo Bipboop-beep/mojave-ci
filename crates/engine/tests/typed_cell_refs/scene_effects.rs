@@ -7932,6 +7932,7 @@ fn scene_actor_process_check() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00ad_8e60])
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -8126,6 +8127,7 @@ fn scene_visit_parent_cells() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x004b_5260, 0x00c8_12d0, 0x00c6_a350])
+    .goes_by_address(&[0x0056_d7e0])
     .run()
     .assert_same();
 }
@@ -8237,6 +8239,7 @@ fn scene_tes_object_refr_trans_change_callback() {
         0x00a6_aa40,
     ])
     .goes_by_address(&[0x00a5_92c0])
+    .goes_by_address(&[0x0057_3800, 0x0057_5830])
     .run()
     .assert_same();
 }
@@ -8556,6 +8559,7 @@ fn scene_merge_faction_changes() {
         2 => prepare_faction_merge_adds_entries_the_map_has_with_a_zero_value(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005d_8a70])
     .run()
     .assert_same();
 }
@@ -8813,6 +8817,7 @@ fn scene_play_dialogue_line() {
 _=>unreachable!(),
 })
        .goes_by_address(&[0x00ad_8830, 0x00ad_8e60, 0x00ad_8be0, 0x00ad_8f20])
+.goes_by_address(&[0x0061_f170])
 .run().assert_same();
 }
 
@@ -8873,6 +8878,7 @@ fn scene_set_node_direction() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00ca_4120, 0x00ca_36a0])
+    .goes_by_address(&[0x0056_ded0, 0x0056_df80])
     .run()
     .assert_same();
 }
@@ -8919,6 +8925,7 @@ fn scene_copy_talking_object() {
             4 => prepare_talking_object_with_an_unknown_process_kind_gets_no_process(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0057_5830])
         .run()
         .assert_same();
 }
@@ -8940,6 +8947,7 @@ fn scene_tes_object_refr_remove_from_all_water() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x0063_1370])
+    .goes_by_address(&[0x004e_5fe0])
     .run()
     .assert_same();
 }
@@ -8996,6 +9004,7 @@ fn scene_tes_object_cell_remove_reference() {
         0x0056_a250,
         0x0090_5330,
     ])
+    .goes_by_address(&[0x0054_5590])
     .run()
     .assert_same();
 }
@@ -9100,6 +9109,7 @@ fn scene_tes_object_cell_add_reference() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x0054_55c0, 0x0058_7d10, 0x0056_a250])
+    .goes_by_address(&[0x0054_5560])
     .run()
     .assert_same();
 }
@@ -9122,6 +9132,7 @@ fn scene_tes_object_cell_attach_reference_3d() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00c3_35d0])
+    .goes_by_address(&[0x0056_94c0])
     .run()
     .assert_same();
 }

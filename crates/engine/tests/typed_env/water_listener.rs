@@ -296,6 +296,7 @@ fn splash_waits_for_timer_and_plays_when_surface_allows() {
         setting(e, 0x011d_135c, 4.0);
         vec![this, object, 10.0f32.to_bits()]
     })
+    .goes_by_address(&[0x0056_0bc0])
     .run()
     .assert_same();
 }
@@ -365,6 +366,7 @@ fn play_splash_effects_picks_sound_and_starts_particles() {
             3.0f32.to_bits(),
         ]
     })
+    .goes_by_address(&[0x004a_0c90, 0x004e_8510])
     .run()
     .assert_same();
 }

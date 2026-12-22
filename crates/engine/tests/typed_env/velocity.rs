@@ -92,6 +92,7 @@ impl VelocityCases for Diff {
 fn change_linear() {
     Diff::new(entry!(0x0062_b8d0, velocity::change_linear(Ptr, Ptr, bool)))
         .velocity_cases(false)
+        .goes_by_address(&[0x004b_4d50])
         .run()
         .assert_same();
 }
@@ -100,6 +101,7 @@ fn change_linear() {
 fn linear_tree() {
     Diff::new(entry!(0x0062_b930, velocity::linear_tree(Ptr, Ptr, bool)))
         .velocity_cases(false)
+        .goes_by_address(&[0x004b_4d50])
         .run()
         .assert_same();
 }
@@ -111,6 +113,7 @@ fn change_angular() {
         velocity::change_angular(Ptr, Ptr, bool)
     ))
     .velocity_cases(true)
+    .goes_by_address(&[0x004b_4d50])
     .run()
     .assert_same();
 }
@@ -119,6 +122,7 @@ fn change_angular() {
 fn angular_tree() {
     Diff::new(entry!(0x0062_bae0, velocity::angular_tree(Ptr, Ptr, bool)))
         .velocity_cases(true)
+        .goes_by_address(&[0x004b_4d50])
         .run()
         .assert_same();
 }

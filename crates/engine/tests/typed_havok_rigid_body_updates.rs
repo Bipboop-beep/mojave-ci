@@ -80,6 +80,7 @@ mod bhkrigidbody_dispatch {
             });
             args![if case.word(0) == 0 { body } else { Ptr::NULL }].to_vec()
         })
+        .goes_by_address(&[0x00ca_9360])
         .run()
         .assert_same();
     }
@@ -130,6 +131,7 @@ mod bhkrigidbody_dispatch {
             args![strings, c.word(0)].to_vec()
         })
         .goes_by_address(&[0x0096_ae90, 0x0096_a610])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }

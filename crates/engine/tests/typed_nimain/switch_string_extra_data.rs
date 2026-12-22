@@ -256,6 +256,7 @@ fn switch_string_extra_data_streaming_and_viewer_strings() {
             strings,
         ]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

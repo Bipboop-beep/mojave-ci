@@ -702,6 +702,7 @@ fn source_cube_map_factories_destructor_load_and_viewer() {
         let strings = make_viewer_strings(e, 2, 4);
         vec![map, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

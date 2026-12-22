@@ -282,6 +282,7 @@ fn collision_data_abv_initialize_and_viewer_strings() {
         let arr = alloc_viewer_strings(e, case.word(1) as u16, case.word(1) as u16, 4);
         vec![cd, arr]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

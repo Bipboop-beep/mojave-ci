@@ -592,6 +592,7 @@ fn ci_asin() {
             e.map(0x010f_3000, 0x2000);
             words(case.f64(0)).to_vec()
         }))
+        .translation_calls_plainly(&[0x00ed_773e])
         .run()
         .assert_same();
 }

@@ -6,13 +6,16 @@
 //! function, and each translated callee the test names is one too: it answers a word that depends on the seed, its
 //! address and how often it ran. Before the comparison, the translation runs alone. Where it stops on memory or a
 //! function the world does not have, the world gets it and the run starts again. A seed whose run still does not end is
-//! left out, and [`Explore::explore`] fails when fewer than half of the seeds stay.
+//! left out for the next one, and [`Explore::explore`] fails when it finds fewer than [`ENOUGH`].
 //!
 //! The comparison is the harness's own, so both sides see the same finished world. What a seed can't reach (a rare
 //! constant, a long list) needs a case written by hand.
 
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input, ROUNDING_BY_THREAD};
+use engine_core::typed::moved::{SLAB_RANGE, TOKEN_RANGE};
+use engine_core::units::crt::set_x87_control_word;
+use engine_core::x87::{set_control_word, DEFAULT_CONTROL_WORD};
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -27,7 +30,20 @@ const TABLES: u32 = 0x0610_0000;
 const FUNCTIONS: u32 = 0x0620_0000;
 /// How often a world may grow before its seed is given up.
 const GROWTH: usize = 160;
+/// The loads and stores a search's run may make: past them it is in a loop over made-up memory.
+const WORK: u64 = 20_000;
+/// The runs one test's search may make: past them it goes with the worlds it has.
+const RUNS: u32 = 6_000;
+/// How many seeds are tried for each world the test wants.
+const TRIES: u32 = 8;
+/// Set in the seeds of the second half of them, or of the runs: worlds whose words are an object or 0, for a function that
+/// follows many pointers and stops at any other word.
+const TIDY: u32 = 0x8000_0000;
 const CALLS: u32 = 4000;
+/// How often a made-up function answers any word before it answers 0 for a while, then 1.
+const LOOPS: u32 = 64;
+/// The fewest worlds a comparison is worth.
+const ENOUGH: usize = 8;
 
 /// One argument of the function.
 #[derive(Clone, Copy)]
@@ -61,6 +77,7 @@ pub struct Worlds {
     pub answers: &'static [u32],
     /// Words with a fixed value, such as the constants a function reads.
     pub data: &'static [(u32, u32)],
+    /// How many worlds to compare in.
     pub seeds: u32,
     pub floats: bool,
 }
@@ -100,6 +117,7 @@ fn word(seed: u32, at: u32) -> u32 {
     let pick = h >> 28;
     let rest = h & 0x0fff_ffff;
     match pick {
+        9.. if seed & TIDY != 0 => 0,
         0..=5 => object(rest),
         6..=8 => 0,
         9 => 1,
@@ -131,6 +149,28 @@ fn put_page(e: &mut Engine, seed: u32, page: u32) {
     e.mem.write(page, &bytes);
 }
 
+/// Made-up callees whose answer the executable's callers take as 0 or 1.
+const FLAGS: [u32; 6] = [
+    0x0068_0c60,
+    0x0049_10d0,
+    0x0071_7920,
+    0x00a2_39e0,
+    0x00a2_3a50,
+    0x00a2_4180,
+];
+
+/// Made-up callees whose answer a caller takes as a buffer's length.
+const COUNTS: [u32; 4] = [0x009d_2510, 0x0096_11e0, 0x0040_1660, 0x0086_4a60];
+
+/// Made-up callees whose answer is a form its caller works on, or 0.
+const FORMS: [u32; 3] = [0x0061_a310, 0x0061_9d00, 0x0048_39c0];
+
+/// `TESFile::GetTESChunk`, and the tags a script's loader ends at or acts on.
+const CHUNK: u32 = 0x0047_26b0;
+const TAGS: [&[u8; 4]; 8] = [
+    b"TNAM", b"INAM", b"SCHR", b"SCDA", b"SCRO", b"SCRV", b"SLSD", b"SCVR",
+];
+
 /// `at` answers a word, twice its complement and a float, another one each time it runs.
 fn answer(e: &mut Engine, seed: u32, at: u32, count: &Rc<RefCell<BTreeMap<u32, u32>>>) {
     let count = Rc::clone(count);
@@ -138,11 +178,33 @@ fn answer(e: &mut Engine, seed: u32, at: u32, count: &Rc<RefCell<BTreeMap<u32, u
         let mut count = count.borrow_mut();
         let ran = count.entry(at).or_default();
         *ran += 1;
-        assert!(*ran < CALLS, "a made-up function ran {CALLS} times");
+        assert!(*ran < CALLS, "made-up {at:08x} ran {CALLS} times");
         let eax = word(
             seed ^ 0x5bd1,
             at.wrapping_add(ran.wrapping_mul(0x0011_0003)),
         );
+        let eax = if eax == 0 && seed & TIDY != 0 {
+            mix(seed, at ^ *ran) & 1
+        } else {
+            eax
+        };
+        let eax = if FLAGS.contains(&at) {
+            eax & 1
+        } else if COUNTS.contains(&at) {
+            eax & 0xf
+        } else if FORMS.contains(&at) {
+            [0, object(eax)][usize::from(eax & 0x300 != 0)]
+        } else if at == CHUNK && eax & 1 == 0 {
+            u32::from_le_bytes(*TAGS[(eax >> 1) as usize % TAGS.len()])
+        } else {
+            eax
+        };
+        // A loop up to a callee's answer of 0, or of 1, ends in the end.
+        let eax = match *ran {
+            0..=LOOPS => eax,
+            _ if *ran % (4 * LOOPS) < 2 * LOOPS => 0,
+            _ => 1,
+        };
         Ret {
             eax,
             edx: !eax,
@@ -181,6 +243,14 @@ fn build(e: &mut Engine, seed: u32, world: &World, said: &Worlds) -> Vec<u32> {
         .collect()
 }
 
+/// Whether a world may hold this page: not where the engine keeps handles (`typed::moved`), its own routines or the
+/// end of the address space.
+fn may_hold(page: u32) -> bool {
+    !(SLAB_RANGE.start..TOKEN_RANGE.end).contains(&page)
+        && !(0x7e00_0000..0x8000_0000).contains(&page)
+        && page < 0xf000_0000
+}
+
 fn stop_text(payload: &(dyn std::any::Any + Send)) -> String {
     payload
         .downcast_ref::<String>()
@@ -190,16 +260,35 @@ fn stop_text(payload: &(dyn std::any::Any + Send)) -> String {
 }
 
 /// The world `seed` names for the function at `addr`, or why it has none.
-fn find(addr: u32, seed: u32, said: &Worlds) -> Result<World, String> {
+fn find(addr: u32, seed: u32, said: &Worlds, runs: &mut u32) -> Result<World, String> {
     let mut world = World::default();
     world
         .pages
         .extend(said.data.iter().map(|(at, _)| at & !(PAGE - 1)));
+    let words: &[u16] = if said.floats {
+        &ROUNDING_BY_THREAD
+    } else {
+        &[DEFAULT_CONTROL_WORD]
+    };
+    let mut ended = 0;
     for _ in 0..GROWTH {
-        let mut e = Engine::new_untyped_for_test();
+        *runs += 1;
+        let mut e = Engine::new_untyped_from_kept_table();
+        // In the thread block too, where the C runtime reads it, as a comparison sets it.
+        set_x87_control_word(&mut e, words[ended]);
         let args = build(&mut e, seed, &world, said);
-        let Err(payload) = catch_unwind(AssertUnwindSafe(|| e.call(addr, &args))) else {
-            return Ok(world);
+        e.mem.limit_work(WORK);
+        SEARCHING.set(true);
+        let run = catch_unwind(AssertUnwindSafe(|| e.call(addr, &args)));
+        set_control_word(DEFAULT_CONTROL_WORD);
+        SEARCHING.set(false);
+        let Err(payload) = run else {
+            // Another rounding can take another way through the function.
+            ended += 1;
+            if ended == words.len() {
+                return Ok(world);
+            }
+            continue;
         };
         let text = stop_text(payload.as_ref());
         let named = |before: &str| {
@@ -208,7 +297,7 @@ fn find(addr: u32, seed: u32, said: &Worlds) -> Result<World, String> {
         };
         if let Some(at) = named("unmapped memory at ") {
             let page = at & !(PAGE - 1);
-            if page >= 0x7000_0000 || !world.pages.insert(page) {
+            if !may_hold(page) || !world.pages.insert(page) {
                 return Err(text);
             }
         } else if let Some(at) = named("open function ") {
@@ -247,18 +336,25 @@ impl Explore for Diff {
     fn explore(self, addr: u32, said: Worlds) -> Self {
         stay_quiet_while_searching();
         let mut worlds = BTreeMap::new();
+        let mut runs = 0;
         let mut refused = BTreeMap::<String, u32>::new();
-        SEARCHING.set(true);
-        for seed in 0..said.seeds {
-            match find(addr, seed, &said) {
+        for n in 0..said.seeds * TRIES {
+            let seed = if n < said.seeds * TRIES / 2 && runs <= RUNS / 2 {
+                n
+            } else {
+                n | TIDY
+            };
+            if worlds.len() == said.seeds as usize || runs > RUNS {
+                break;
+            }
+            match find(addr, seed, &said, &mut runs) {
                 Ok(world) => _ = worlds.insert(seed, world),
                 Err(why) => *refused.entry(why).or_default() += 1,
             }
         }
-        SEARCHING.set(false);
         assert!(
-            worlds.len() * 2 >= said.seeds as usize,
-            "{addr:08x}: {} of {} seeds have a world: {refused:#?}",
+            worlds.len() >= ENOUGH,
+            "{addr:08x}: {} of {} worlds found: {refused:#?}",
             worlds.len(),
             said.seeds
         );

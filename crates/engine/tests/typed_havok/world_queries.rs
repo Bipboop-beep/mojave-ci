@@ -5626,6 +5626,7 @@ fn world_nearest_ray_hit() {
             17 => prepare_ray_test_visits_the_children(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0056_df80])
         .run()
         .assert_same();
 }
@@ -5774,6 +5775,7 @@ fn world_set_filter_layer() {
         1 => prepare_filter_word_low_bits_are_replaced(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0062_6cb0])
     .run()
     .assert_same();
 }
@@ -6285,6 +6287,7 @@ fn world_bhk_world_get_viewer_strings() {
     .max_calls(4096)
     .setup(|e, _| prepare_viewer_strings_append_the_flags_and_counters_in_order(e))
     .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d510])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

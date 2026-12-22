@@ -313,6 +313,7 @@ fn screen_elements_data_lifecycle_and_io() {
         let strings = make_viewer_strings(e, if c.word(0) != 0 { 0 } else { 20 }, 20);
         vec![this, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

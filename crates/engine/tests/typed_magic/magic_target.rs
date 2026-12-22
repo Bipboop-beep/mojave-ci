@@ -733,6 +733,7 @@ fn magic_target_update_walk() {
         vec![this, 0.25f32.to_bits()]
     })
     .goes_by_address(&[0x00ad_8ce0])
+    .goes_by_address(&[0x00ec_43fb])
     .run()
     .assert_same();
 }
@@ -772,6 +773,7 @@ fn magic_target_update_gate() {
         vec![this, case.f32(3).to_bits()]
     })
     .goes_by_address(&[0x00ad_8ce0])
+    .goes_by_address(&[0x00ec_43fb])
     .run()
     .assert_same();
 }
@@ -862,6 +864,7 @@ fn magic_target_update_wear_off() {
     })
     .goes_by_address(&[0x0052_9ae0])
     .goes_by_address(&[0x00ad_8ce0])
+    .goes_by_address(&[0x00ec_43fb])
     .run()
     .assert_same();
 }
@@ -1749,6 +1752,7 @@ fn magic_target_check_add_effect_refusals() {
     })
     .goes_by_address(&[0x0040_4040])
     .goes_by_address(&[0x00ec_8364, 0x005a_e3d0])
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -2132,6 +2136,7 @@ fn magic_target_check_add_effect_copy() {
     })
     .goes_by_address(&[0x0040_4040])
     .goes_by_address(&[0x00ec_8364, 0x005a_e3d0])
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }

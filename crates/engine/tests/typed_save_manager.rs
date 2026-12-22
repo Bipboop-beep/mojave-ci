@@ -1128,6 +1128,7 @@ fn save_00850d60() {
         .goes_by_address(MANAGER_BY_ADDRESS)
         .goes_by_address(&[0x0057_5d70])
         .goes_by_address(&[0x00a7_4410])
+        .goes_by_address(&[0x009c_a410])
         .run()
         .assert_same();
 }
@@ -1576,6 +1577,7 @@ fn save_00850b40() {
             vec![buffer]
         })
         .goes_by_address(MANAGER_BY_ADDRESS)
+        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -1855,6 +1857,7 @@ fn save_00851620() {
         })
         .goes_by_address(MANAGER_BY_ADDRESS)
         .goes_by_address(&[0x0090_5330])
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -1915,6 +1918,7 @@ fn save_008517c0() {
         vec![manager, buffer, c.word(0), c.word(1)]
     })
     .goes_by_address(MANAGER_BY_ADDRESS)
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }

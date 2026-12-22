@@ -4412,6 +4412,7 @@ fn shape_bhk_liquid_action_update() {
         7 => prepare_update_keeps_the_property_holder_in_the_aligned_exe_frame(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0043_90c0])
     .run()
     .assert_same();
 }
@@ -4765,6 +4766,7 @@ fn shape_bhk_ni_tri_strips_shape_get_viewer_strings() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00a7_d330, 0x00a7_d4d0, 0x00a7_d510])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -5196,6 +5198,7 @@ fn shape_split_mesh_parts() {
         1 => prepare_conversion_drops_a_sub_part_without_triangles(e),
         _ => unreachable!(),
     })
+    .translation_calls_plainly(&[0x00cc_b9a0])
     .run()
     .assert_same();
 }

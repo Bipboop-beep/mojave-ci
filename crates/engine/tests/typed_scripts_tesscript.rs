@@ -1054,6 +1054,7 @@ fn scripts_run_delayed_actions() {
         vec![]
     })
     .goes_by_address(&[0x0090_5330])
+    .goes_by_address(&[0x0057_3f40, 0x0057_4400])
     .run()
     .assert_same();
 }
@@ -1276,6 +1277,7 @@ fn scripts_buffer_differs() {
         });
         vec![this, buffer]
     })
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -1993,6 +1995,7 @@ fn scripts_script_init() {
         e.register(0x00aa_3e40, |e, a| ret(e.mem.alloc(a[1].max(0x10))));
         vec![this, buffer]
     })
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }

@@ -1977,6 +1977,15 @@ fn fn_00453dc0_switches_the_loaded_cell() {
     .goes_by_address(&[0x00c6_a640])
     .goes_by_address(&[0x0058_eeb0])
     .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
+    .goes_by_address(&[
+        0x0043_d410,
+        0x004b_a490,
+        0x005a_e380,
+        0x0096_11e0,
+        0x00a5_9c60,
+        0x00c6_6310,
+        0x00c6_8f00,
+    ])
     .run()
     .assert_same();
 }

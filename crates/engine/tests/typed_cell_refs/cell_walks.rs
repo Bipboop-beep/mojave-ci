@@ -1050,6 +1050,7 @@ fn references_in_range_through_doors() {
         let cell = if case.word(0) % 11 == 7 { 0 } else { w.cell };
         range_args(e, case, cell)
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -1088,6 +1089,7 @@ fn references_in_range_through_doors_rounds_the_room_by_thread() {
                 0x0071_0000,
             ]
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
     }
@@ -1313,6 +1315,7 @@ fn determine_coc_placement() {
         without_nulls(e, &w);
         vec![w.cell, junk(e, 12), junk(e, 12)]
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -1436,6 +1439,7 @@ fn reattach_references() {
         })
         .goes_by_address(&[0x0047_5400, 0x0047_7090])
         .goes_by_address(&[0x004b_1480, 0x004d_0360])
+        .goes_by_address(&[0x0052_7080])
         .run()
         .assert_same();
 }
@@ -1617,6 +1621,7 @@ fn new_marker_reference() {
         vec![w.cell, source]
     })
     .goes_by_address(&[0x0057_4b30, 0x005a_e3d0])
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }

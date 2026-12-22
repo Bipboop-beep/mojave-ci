@@ -691,6 +691,7 @@ fn update_compass_diff() {
     .goes_by_address(&[0x0076_b960])
     .goes_by_address(&[0x0055_5ad0])
     .goes_by_address(&[0x0076_53f0, 0x0047_0470, 0x0047_0440])
+    .goes_by_address(&[0x005a_e380, 0x0094_8030])
     .run()
     .assert_same();
 }

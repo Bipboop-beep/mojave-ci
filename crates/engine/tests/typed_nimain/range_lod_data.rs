@@ -393,6 +393,7 @@ fn range_lod_data_math_queries_and_io() {
         let strings = make_viewer_strings(e, if c.word(1) != 0 { 0 } else { 8 }, 8);
         vec![obj, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

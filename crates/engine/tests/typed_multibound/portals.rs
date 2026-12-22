@@ -235,6 +235,7 @@ fn graph_membership() {
         .goes_by_address(&[0x0043_a010])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(graph_case)
+        .goes_by_address(&[0x0055_9a70])
         .run()
         .assert_same();
 
@@ -243,6 +244,7 @@ fn graph_membership() {
         .goes_by_address(&[0x0043_a010])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(graph_case)
+        .goes_by_address(&[0x0055_9a70])
         .run()
         .assert_same();
 

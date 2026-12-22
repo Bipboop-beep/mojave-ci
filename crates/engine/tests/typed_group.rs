@@ -253,6 +253,7 @@ fn add_member() {
             });
             vec![group, if mode == 0 { 0 } else { actor }]
         })
+        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }

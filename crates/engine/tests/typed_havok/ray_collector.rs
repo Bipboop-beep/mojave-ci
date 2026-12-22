@@ -96,6 +96,7 @@ fn configure_layer() {
         });
         vec![object, c.word(0), source]
     })
+    .goes_by_address(&[0x00ec_7810])
     .run()
     .assert_same();
 }
@@ -165,6 +166,7 @@ fn construct_query() {
             e.register(0x00ec_7810, |_, a| (1u64 << a[2]).into_ret());
             vec![object, 0x25, c.word(0)]
         })
+        .goes_by_address(&[0x00ec_7810])
         .run()
         .assert_same();
 }

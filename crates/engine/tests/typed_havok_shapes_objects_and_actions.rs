@@ -803,6 +803,7 @@ mod bhkpositionconstraintmotor_object {
             e.mem.set_u32(word, 0x42);
             args![0x5000u32, strings].to_vec()
         })
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }

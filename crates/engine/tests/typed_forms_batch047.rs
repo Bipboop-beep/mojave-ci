@@ -200,6 +200,7 @@ fn idle_load_conditions_and_link_ids() {
                 ],
             )
         })
+        .goes_by_address(&[0x005f_fbf0])
         .run()
         .assert_same();
 }
@@ -329,6 +330,7 @@ fn idle_inserts_into_root_child_or_loose_arrays() {
             });
             vec![idle]
         })
+        .goes_by_address(&[0x004d_6100, 0x0060_04f0, 0x0060_0690, 0x0061_bc10])
         .run()
         .assert_same();
 }
@@ -378,6 +380,7 @@ fn idle_reorders_followers_and_reports_duplicates() {
             });
             vec![idle, if mode == 0 { 0 } else { array }]
         })
+        .goes_by_address(&[0x0061_bc10, 0x0061_bd20, 0x0061_bdc0])
         .run()
         .assert_same();
 }
@@ -428,6 +431,7 @@ fn screen_load_locations_and_legacy_warning() {
             )
         })
         .goes_by_address(&[0x0048_e3d0])
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -699,6 +703,7 @@ fn leveled_resolution_removes_missing_objects_and_reports_global() {
             e.register_double(0x0047_4cb0, move |_, _| (mode & 1).into_ret());
             vec![list, if mode == 0 { 0 } else { owner }]
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -974,6 +979,7 @@ fn light_stop_particles_descends_and_skips_missing_properties() {
         .goes_by_address(&[0x0043_b480, 0x0043_b4a0, 0x00a5_9d30, 0x0050_d640])
         .inputs(&[MODES])
         .setup(|e, c| light_tree(e, c.word(0)))
+        .goes_by_address(&[0x004b_c450])
         .run()
         .assert_same();
 }
@@ -999,6 +1005,7 @@ fn light_model_node_wraps_non_nodes_and_handles_failed_allocations() {
             e.register_double(0x00a5_ecb0, |_, a| a[0].into_ret());
             vec![form, 0x1234]
         })
+        .goes_by_address(&[0x0050_fe50])
         .run()
         .assert_same();
 }

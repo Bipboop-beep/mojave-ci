@@ -719,6 +719,7 @@ mod hkpconvexpenetrationutil_dispatch {
             scripted_step(e, vec![(1, case.word(0) as i32 + 1)]);
             args![this, 0x77u32].to_vec()
         })
+        .goes_by_address(&[0x00df_9fe0])
         .run()
         .assert_same();
     }

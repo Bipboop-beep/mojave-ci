@@ -948,6 +948,7 @@ fn update_can_use_idle() {
         let idle = [0, w.idle, 0x0500_0000][case.word(1) as usize];
         vec![w.actor, idle]
     })
+    .goes_by_address(&[0x0060_0560, 0x0060_0630, 0x0060_07f0])
     .run()
     .assert_same();
 }

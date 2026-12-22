@@ -402,6 +402,7 @@ fn get_viewer_strings_adds_the_name_and_index() {
         vec![this, strings]
     })
     .goes_by_address(&[0x00a7_d330, 0x00a7_d4d0])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

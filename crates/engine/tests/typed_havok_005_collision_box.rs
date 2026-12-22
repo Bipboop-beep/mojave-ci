@@ -234,6 +234,7 @@ mod collision_box {
             vec![this, array]
         })
         .goes_by_address(&[0x00a7_d330])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }

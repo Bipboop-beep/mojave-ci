@@ -298,6 +298,7 @@ fn members() {
 fn viewer_strings() {
     Diff::new(entry!(0x00bb_3940, tree::leaf_strings(Ptr, u32)))
         .with_viewer_strings(0x00b7_1450)
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     Diff::new(entry!(0x00bb_3390, tree::textured_strings(Ptr, u32)))

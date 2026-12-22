@@ -132,7 +132,6 @@ fn save_header_numbers_manual_saves_tracks_measurement_and_places_deferred_pixel
         0x004d_c200,
         0x004d_c1f0,
         0x00ec_62c0,
-        0x0048_12f0,
         0x0064_dac0,
         0x0047_20a0,
         0x0085_58a0,
@@ -157,9 +156,18 @@ fn save_header_numbers_manual_saves_tracks_measurement_and_places_deferred_pixel
         e.mem.set_u32(game + 0x8c, u32::MAX);
         e.mem.set_u32(game + 0xa8, kind);
         e.mem.set_u8(game + 0x75, 0x7d);
-        for page in [0x011a_2000, 0x0103_5000, 0x0120_2000] {
+        for page in [0x011a_2000, 0x0103_5000, 0x0107_f000, 0x0120_2000] {
             e.map(page, 4096);
         }
+        e.mem.set_cstr(0x0107_fad4, b"quicksave");
+        e.mem.set_cstr(0x0107_fae0, b"autosave");
+        let name = e.mem.alloc(32);
+        let text: &[u8] = match kind {
+            1 => b"my quicksave 7",
+            2 => b"autosave 7",
+            _ => b"Save 7",
+        };
+        e.mem.set_cstr(name, text);
         e.mem.set_u32(0x011a_2224, signature);
         e.mem.set_u32(0x0120_2d98, 42);
         e.mem.set_f64(0x0103_56d8, 24.0);
@@ -201,9 +209,6 @@ fn save_header_numbers_manual_saves_tracks_measurement_and_places_deferred_pixel
         e.register_double(0x004d_c200, |_, _| 1920i32.into_ret());
         e.register_double(0x004d_c1f0, |_, _| 1080i32.into_ret());
         e.register_double(0x00ec_62c0, |_, _| 2u64.into_ret());
-        e.register_double(0x0048_12f0, move |_, a| {
-            ((kind == 1 && a[1] == 0x0107_fad4) || (kind == 2 && a[1] == 0x0107_fae0)).into_ret()
-        });
         e.register_double(0x0064_dac0, move |_, _| pixels.into_ret());
         e.register_double(0x0047_20a0, |e, a| e.mem.u32(a[0]).into_ret());
         for addr in [
@@ -221,8 +226,9 @@ fn save_header_numbers_manual_saves_tracks_measurement_and_places_deferred_pixel
                 Ret::default()
             });
         }
-        vec![game, file, if kind == 0 { 0 } else { signature }]
+        vec![game, file, if kind == 0 { 0 } else { name }]
     })
+    .goes_by_address(&[0x00ec_7750])
     .run()
     .assert_same();
     save_picture::on_for_tests(None);

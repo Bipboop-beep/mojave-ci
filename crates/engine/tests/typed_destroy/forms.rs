@@ -500,14 +500,14 @@ fn destroy_from_0060bcf0() {
     Diff::new(
         entry!(0x0061_cb30, destroy::testopicinfo_scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
     )
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .with_destroy(0x0061_6dc0)
     .run()
     .assert_same();
     Diff::new(
         entry!(0x0061_ce10, destroy::testopicinfo_scalar_deleting_destructor_2(Ptr, u32) -> Ptr),
     )
-    .family(&FORMS)
+    .family_with_doubles(&FORMS)
     .with_destroy(0x0061_ceb0)
     .run()
     .assert_same();

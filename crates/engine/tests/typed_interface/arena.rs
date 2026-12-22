@@ -116,7 +116,7 @@ const SEED: u32 = LOG + LOG_SIZE - 8;
 /// A logging stand-in at `at`: its answer by the number of calls so far and the world's seed (words on
 /// the log page), so the same call answers differently in each seed's world: a function that leaves
 /// early on its first callee's answer goes on in another seed.
-fn stand_in(e: &mut Engine, at: u32) {
+pub fn stand_in(e: &mut Engine, at: u32) {
     e.register_double(at, move |e, words| {
         let calls = e.mem.u32(CALLS);
         e.mem.set_u32(CALLS, calls + 1);
@@ -1120,6 +1120,9 @@ pub trait InArena {
     /// at `callees`; `plain`: the family's functions the translation reaches with a plain Rust call.
     /// What the family does in place is left out of the translation's calls.
     fn in_arena(self, args: &'static [Arg], callees: &'static [u32], plain: &[u32]) -> Diff;
+    /// Stand-ins over these members of the family, each with a test of its own, once the world is
+    /// built: for a function that only hands on to them.
+    fn standing_in_for(self, members: &'static [u32]) -> Diff;
     /// The same with no stand-in at `without`'s addresses (their real functions run) and their
     /// calls left out of the translation's too: for a typed function that leaves out work whose
     /// result the exe never uses.
@@ -1223,6 +1226,10 @@ impl InArena for Diff {
                 ..Default::default()
             },
         )
+    }
+
+    fn standing_in_for(self, members: &'static [u32]) -> Diff {
+        self.standing_in(&engine_typed::interface::INTERFACE, members, stand_in)
     }
 
     fn in_arena(self, args: &'static [Arg], callees: &'static [u32], plain: &[u32]) -> Diff {

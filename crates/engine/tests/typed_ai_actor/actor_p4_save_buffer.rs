@@ -552,6 +552,7 @@ fn actor_p4_save_buffer_save_and_load() {
     .goes_by_address(&[0x004c_8c10])
     .goes_by_address(&[0x0066_e920])
     .goes_by_address(&[0x0047_0440])
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }

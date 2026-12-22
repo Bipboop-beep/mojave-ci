@@ -104,6 +104,7 @@ fn creature_damage_uses_cached_hand_to_hand_state_or_queries_model() {
             });
             vec![part]
         })
+        .goes_by_address(&[0x0060_0700])
         .run()
         .assert_same();
 }
@@ -300,6 +301,7 @@ fn creature_initialization_handles_unresolved_self_and_inherited_sounds() {
             vec![base]
         })
         .goes_by_address(&[0x0048_d400, 0x0047_beb0])
+        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -370,6 +372,7 @@ fn creature_worn_items_reset_process_and_restore_save_state() {
         }
         vec![e.mem.alloc(0x160), reference, 0x1234, c.word(1), c.word(2)]
     })
+    .goes_by_address(&[0x0057_5400])
     .run()
     .assert_same();
 }
@@ -574,6 +577,16 @@ fn creature_template_selection_masks_and_component_groups() {
         }
         vec![dst + 0x30, if matches!(mode, 2 | 3) { src } else { 0 }]
     })
+    .goes_by_address(&[
+        0x0050_7780,
+        0x0059_bb30,
+        0x005f_8bb0,
+        0x005f_9ad0,
+        0x005f_9af0,
+        0x005f_9b10,
+        0x005f_9b30,
+        0x0071_7e50,
+    ])
     .run()
     .assert_same();
 }
@@ -735,6 +748,7 @@ fn creature_load_retries_sound_chunks_and_converts_old_records() {
             e.mem.set_u32(form + 0xc, 123);
             vec![form, file]
         })
+        .goes_by_address(&[0x0050_3210, 0x0050_3240, 0x005f_8bb0])
         .run()
         .assert_same();
 }
@@ -943,5 +957,5 @@ fn creature_activation_dialogue_package_and_both_g54_sites() {
  .setup(|e,c|{
     let mode=c.word(0);
     activation_world(e,mode,if matches!(mode,13|14){c.word(1)}else{0})
- }).run().assert_same();
+ }).goes_by_address(&[0x0055_d520, 0x0061_9df0, 0x009c_8950]).run().assert_same();
 }

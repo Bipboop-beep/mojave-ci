@@ -525,6 +525,7 @@ fn sky_property_viewer_strings() {
             0x00a7_d5e0,
         ])
         .goes_by_address(&[0x00c4_bb40])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }

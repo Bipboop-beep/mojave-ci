@@ -93,7 +93,7 @@ use std::fmt;
 use std::io::Write as _;
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, Once, PoisonError};
+use std::sync::{Mutex, Once, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 /// The words tried for an integer or pointer-sized argument, the plainest first.
@@ -420,6 +420,8 @@ pub struct Diff {
     setup: Option<Setup>,
     ignored_calls: Vec<u32>,
     plain_callees: Vec<u32>,
+    /// [`Diff::compares_calls_to_stand_ins`].
+    stand_in_calls_only: bool,
     by_address: Vec<u32>,
     local_words: Vec<LocalWord>,
     control_words: Option<Vec<u16>>,
@@ -448,6 +450,7 @@ impl Diff {
             setup: None,
             ignored_calls: Vec::new(),
             plain_callees: Vec::new(),
+            stand_in_calls_only: false,
             by_address: Vec::new(),
             local_words: Vec::new(),
             control_words: None,
@@ -519,6 +522,26 @@ impl Diff {
         self
     }
 
+    /// `stand_in` over each of `addrs`, members of the named `family`, after the setup made so far:
+    /// for a function that only hands on to a callee with a test of its own, so that callee's
+    /// whole call tree does not run here again.
+    pub fn standing_in(
+        mut self,
+        family: &'static Family,
+        addrs: &'static [u32],
+        stand_in: fn(&mut Engine, u32),
+    ) -> Diff {
+        self.fixture_families |= family.id.bit();
+        let made = self.setup.take().expect("the setup, before what stands in");
+        self.setup(move |e, case| {
+            let words = made(e, case);
+            for &at in addrs {
+                stand_in(e, at);
+            }
+            words
+        })
+    }
+
     /// Callees the translation calls and the typed version does not call at all, because it does
     /// their work in its own body with no call: left out of the translation's calls at every depth,
     /// with the calls made under them (a typed callee does their work in place too). Below the
@@ -557,6 +580,17 @@ impl Diff {
             );
         }
         self.plain_callees.extend_from_slice(addrs);
+        self
+    }
+
+    /// Only calls to the setup's doubles, to overridable functions and to addresses nothing is
+    /// registered at compare. A callee that runs as itself is left out of both sides' calls, not what it
+    /// calls: whether a side calls it, does its work in place or reaches it with a plain Rust call, what it
+    /// does to memory, what it returns and its own calls to a double still compare. For tests in made-up
+    /// memory, where a wrong word changes what the callee reads; a test that has to pin the words of a
+    /// call to a real function puts a double there.
+    pub fn compares_calls_to_stand_ins(mut self) -> Diff {
+        self.stand_in_calls_only = true;
         self
     }
 
@@ -784,7 +818,10 @@ impl Diff {
                         case,
                         word,
                         Branch::ByAddress,
-                        Found::StoppedAlike { message: a.clone() },
+                        Found::StoppedAlike {
+                            message: a.clone(),
+                            after: typed.calls.last().map(|c| c.addr),
+                        },
                     );
                 }
             }
@@ -885,7 +922,17 @@ impl Diff {
                 typed: b.ret,
             });
         }
-        compare_calls(a, b, ignored, plain, tolerance, &mut tally, &mut found);
+        let only_stand_ins = self.stand_in_calls_only && branch == Branch::ByAddress;
+        compare_calls(
+            a,
+            b,
+            ignored,
+            plain,
+            only_stand_ins,
+            tolerance,
+            &mut tally,
+            &mut found,
+        );
         if a.control_word != b.control_word {
             found(Found::ControlWord {
                 translation: a.control_word,
@@ -1118,13 +1165,20 @@ fn same_registered(watched: &Watched, a: &Side, b: &Side) {
     }
 }
 
+/// The addresses of `data/overridable.tsv`.
+fn overridable() -> &'static HashSet<u32> {
+    static ALL: OnceLock<HashSet<u32>> = OnceLock::new();
+    ALL.get_or_init(|| {
+        include_str!("../../data/overridable.tsv")
+            .lines()
+            .filter_map(|line| u32::from_str_radix(line.split('\t').next()?, 16).ok())
+            .collect()
+    })
+}
+
 /// Stops the test when `addr` is in `data/overridable.tsv`.
 fn refuse_overridable(addr: u32, why: &str) {
-    let hex = format!("{addr:08x}\t");
-    if include_str!("../../data/overridable.tsv")
-        .lines()
-        .any(|l| l.starts_with(&hex))
-    {
+    if overridable().contains(&addr) {
         panic!("{addr:08x} is overridable: {why}");
     }
 }
@@ -1484,12 +1538,14 @@ impl PageHashes {
                 self.pages.insert(at, (page, Vec::new()));
             }
             let seen = &mut self.pages[at].1;
-            let raw = e.mem.page_bytes(page);
-            let found = match seen.iter().position(|s| s.key == key && s.bytes == raw) {
+            let found = match seen
+                .iter()
+                .position(|s| s.key == key && e.mem.page_is(page, &s.bytes))
+            {
                 Some(found) => found,
                 None => {
                     seen.truncate(PAGE_CONTENTS - 1);
-                    seen.insert(0, make(page, key, raw));
+                    seen.insert(0, make(page, key, e.mem.page_bytes(page)));
                     0
                 }
             };
@@ -2188,11 +2244,13 @@ fn without_subtrees(calls: &[Seen], drop: impl Fn(&Seen) -> bool) -> Vec<&Seen> 
 /// second, the typed version's, at every depth. With a `tolerance` ([`Diff::float_ulps`],
 /// [`Diff::float_abs`]) the `f32` words, in the call's words, behind them and in memory, compare
 /// within it.
+#[allow(clippy::too_many_arguments)]
 fn compare_calls(
     a: &Side,
     b: &Side,
     ignored: &[u32],
     plain: &[u32],
+    only_stand_ins: bool,
     tolerance: Option<Tolerance>,
     tally: &mut Tally,
     found: &mut impl FnMut(Found),
@@ -2203,13 +2261,19 @@ fn compare_calls(
     // alike, while its own call to one still shows. A plain callee's call (not what it calls) on the
     // typed side only, at every depth: the translation's plain Rust call isn't logged and the typed
     // version's is, so a translation that calls it by address after all still shows.
-    let a_calls = without_subtrees(&a.calls, |c| ignored.contains(&c.addr));
+    let compared = |side: &Side, addr: u32| {
+        !only_stand_ins
+            || !matches!(side.engine.registered_identity(addr), Some((_, false)))
+            || overridable().contains(&addr)
+    };
+    let mut a_calls = without_subtrees(&a.calls, |c| ignored.contains(&c.addr));
+    a_calls.retain(|c| compared(a, c.addr));
     let b_top = b.calls.first().map_or(0, |c| c.depth);
     let b_calls: Vec<&Seen> = without_subtrees(&b.calls, |c| {
         ignored.contains(&c.addr) && c.depth > b_top + 1
     })
     .into_iter()
-    .filter(|c| !plain.contains(&c.addr))
+    .filter(|c| !plain.contains(&c.addr) && compared(b, c.addr))
     .collect();
     // Without a tolerance no float is recorded apart, so this one is never used.
     let t = tolerance.unwrap_or(Tolerance { ulps: 0, abs: 0.0 });
@@ -2377,7 +2441,11 @@ pub enum Found {
     },
     /// Both stopped alike where the test didn't expect it ([`Diff::expect_stops`]), or at an
     /// untranslated address: nothing after the stop was compared.
-    StoppedAlike { message: String },
+    StoppedAlike {
+        message: String,
+        /// The last outgoing call before it.
+        after: Option<u32>,
+    },
     /// [`Diff::expect_stops`] said this input stops, and neither side did.
     ExpectedStop,
     /// The return value, bit for bit.
@@ -2447,10 +2515,11 @@ impl fmt::Display for Difference {
             Found::Stop { translation, typed } => {
                 write!(f, "stop: translation {translation:?}, typed {typed:?}")
             }
-            Found::StoppedAlike { message } => write!(
+            Found::StoppedAlike { message, after } => write!(
                 f,
-                "both stopped, so nothing after it was compared: {message:?} (a test of the stop \
-                 says `.expect_stops(|_| true)`; an open function needs a double)"
+                "both stopped, last call {:08x}, so nothing after it was compared: {message:?} (a \
+                 test of the stop says `.expect_stops(|_| true)`; an open function needs a double)",
+                after.unwrap_or(0)
             ),
             Found::ExpectedStop => {
                 write!(f, "the test says this input stops, and neither side did")
@@ -3403,7 +3472,8 @@ mod tests {
         assert_eq!(
             report.first[0].what,
             Found::StoppedAlike {
-                message: "read of unmapped memory at 03000000".to_string()
+                message: "read of unmapped memory at 03000000".to_string(),
+                after: None,
             }
         );
         let report = diff().expect_stops(|_| true).run();
@@ -4946,7 +5016,7 @@ mod tests {
             .run();
         assert_eq!(report.found, 1, "{report}");
         assert!(
-            matches!(&report.first[0].what, Found::StoppedAlike { message } if message.starts_with("call budget spent")),
+            matches!(&report.first[0].what, Found::StoppedAlike { message, .. } if message.starts_with("call budget spent")),
             "{report}"
         );
     }
@@ -5233,6 +5303,48 @@ mod tests {
             .run();
         assert_eq!(report.found, 1, "{report}");
         assert!(matches!(report.first[0].what, Found::Memory { .. }));
+    }
+
+    /// One side does the work of a callee that runs as itself in place: only what the callee does
+    /// compares, and a call to a double still does.
+    #[test]
+    fn compares_calls_to_stand_ins_leaves_out_callees_that_run_as_themselves() {
+        fn real(e: &mut Engine) {
+            e.mem.set_u32(0x0200_0000, 5);
+            e.call(CALLEE, &[1]);
+        }
+        fn by_address(e: &mut Engine) {
+            e.call(0x0040_2100, &[]);
+        }
+        fn in_place(e: &mut Engine) {
+            real(e);
+        }
+        fn without_the_store(e: &mut Engine) {
+            e.call(CALLEE, &[1]);
+        }
+        fn another_word(e: &mut Engine) {
+            e.mem.set_u32(0x0200_0000, 5);
+            e.call(CALLEE, &[2]);
+        }
+        let diff = |typed: Diff| {
+            typed
+                .translation(crate::entry!(0x0040_2000, by_address()).1)
+                .compares_calls_to_stand_ins()
+                .control_words(&[OTHER_THREADS])
+                .setup(|e, _| {
+                    e.map(0x0200_0000, 0x10);
+                    let (at, f) = crate::entry!(0x0040_2100, real());
+                    e.register(at, f);
+                    e.register_double(CALLEE, |_, _| Ret::default());
+                    vec![]
+                })
+                .run()
+        };
+        diff(Diff::new(crate::entry!(0x0040_2000, in_place()))).assert_same();
+        let report = diff(Diff::new(crate::entry!(0x0040_2000, without_the_store())));
+        assert!(matches!(report.first[0].what, Found::BeforeCall { .. }));
+        let report = diff(Diff::new(crate::entry!(0x0040_2000, another_word())));
+        assert!(matches!(report.first[0].what, Found::Call { .. }));
     }
 
     #[test]

@@ -1144,6 +1144,7 @@ fn collision_primitive_uses_the_world_and_layer() {
         ])
         .setup(|e, c| vec![collision_world(e, c.word(0), c.word(1), false)])
         .goes_by_address(&[0x00c4_2f70])
+        .goes_by_address(&[0x0056_7490, 0x0056_ded0])
         .run()
         .assert_same();
 }
@@ -1169,6 +1170,7 @@ fn collision_wrapper_builds_the_companion_and_adds_the_body() {
             vec![r]
         })
         .goes_by_address(&[0x00c4_2f70])
+        .goes_by_address(&[0x0056_7490, 0x0056_ded0])
         .run()
         .assert_same();
 }
@@ -1459,6 +1461,7 @@ fn detach_uses_the_current_cell_for_water_cleanup() {
             vec![r]
         })
         .goes_by_address(&[0x0059_bb30])
+        .goes_by_address(&[0x0054_56e0])
         .run()
         .assert_same();
 }
@@ -1506,6 +1509,7 @@ fn set_3d_tes_object_refr_set_3d() {
     .goes_by_address(&[0x004a_4c50])
     .goes_by_address(&[0x0056_8e50])
     .goes_by_address(&[0x008c_ddd0])
+    .goes_by_address(&[0x0056_8480, 0x009c_9e90])
     .run()
     .assert_same();
 }
@@ -1727,6 +1731,7 @@ fn equip_passes_the_actor_and_model_to_the_jip_hook() {
             e.on_site_for_test(EQUIP, equip_hook);
             vec![r, item]
         })
+        .goes_by_address(&[0x004a_b750, 0x004a_eed0, 0x0055_d520])
         .run()
         .assert_same();
 }
@@ -1737,6 +1742,7 @@ fn equip_fn_00571760() {
         .in_world()
         .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 0x100])])
         .setup(|e, case| vec![actor(e, case.word(0)), case.word(1)])
+        .goes_by_address(&[0x004a_b750, 0x004a_eed0, 0x0055_d520])
         .run()
         .assert_same();
 }
@@ -1922,6 +1928,7 @@ fn queries_tes_object_refr_get_delta_for_angle() {
         vec![r, out, angle.to_bits()]
     })
     .goes_by_address(&[0x004b_1480])
+    .goes_by_address(&[0x004a_0c90])
     .run()
     .assert_same();
 }
@@ -2222,6 +2229,7 @@ fn creature_model_attachments_walk_the_package_and_select_a_parent() {
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, CONTROL])])
         .setup(|e, case| vec![creature_models(e, case.word(0), case.word(1))])
         .goes_by_address(&[0x00a5_d2c0])
+        .goes_by_address(&[0x004a_de40, 0x004a_e250, 0x0071_7e50])
         .run()
         .assert_same();
 }

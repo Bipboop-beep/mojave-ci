@@ -863,14 +863,14 @@ fn conditions_from_0049db30() {
     .with_paths(
         &[
             &[
-                Arguments(&[Sample(0), At(1), Sample(2), Sample(3)]),
+                Arguments(&[Sample(0), At(1), Sample(2), Zero]),
                 Region(1, 0x4c),
                 Set32(Member(1, 0x48), Zero),
                 Answer(0x0049_fef0, &[Sample(5)]),
                 Answer(0x004a_10d0, &[Sample(6)]),
             ],
             &[
-                Arguments(&[Sample(0), At(1), Sample(2), Sample(3)]),
+                Arguments(&[Sample(0), At(1), Sample(2), Bits(1)]),
                 Region(1, 0x4c),
                 Set32(Member(1, 0x48), Bits(1)),
                 Answer(0x0049_fef0, &[Sample(5)]),

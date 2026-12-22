@@ -508,6 +508,7 @@ fn particle_meshes_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 2);
         vec![this, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

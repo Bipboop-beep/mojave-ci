@@ -964,6 +964,7 @@ fn script_get_disposition_condition_function_is_the_translation() {
         set_answer(e, 0x0055_d520, 0x0101_5890);
         vec![actor, target, 0, result(e)]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -991,6 +992,7 @@ fn script_get_unconscious_condition_function_is_the_translation() {
         set_answer(e, 0x0055_d520, 0x0101_5890);
         vec![actor, 0, 0, result(e)]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -1018,6 +1020,7 @@ fn script_get_restrained_condition_function_is_the_translation() {
         set_answer(e, 0x0055_d520, 0x0101_5890);
         vec![actor, 0, 0, result(e)]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -2052,6 +2055,7 @@ fn script_get_detection_level_condition_function_is_the_translation() {
         set_answer(e, 0x0055_d520, 0x0101_5890);
         vec![reference, target, 0, result(e)]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }

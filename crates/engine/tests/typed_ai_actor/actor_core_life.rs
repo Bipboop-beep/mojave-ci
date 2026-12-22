@@ -837,6 +837,7 @@ fn actor_core_construction() {
         .max_cases(24)
         .integer_only()
         .goes_by_address(&[0x00ca_0dc0])
+        .goes_by_address(&[0x004e_de70, 0x0096_a970, 0x0096_afc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_d890, actor_core::init_fields(Ptr, u8)))
@@ -847,6 +848,7 @@ fn actor_core_construction() {
         .max_cases(24)
         .goes_by_address(&[0x005f_65d0])
         .goes_by_address(&[0x00ca_0dc0])
+        .goes_by_address(&[0x004e_de70, 0x0096_a970, 0x0096_afc0])
         .run()
         .assert_same();
 }
@@ -877,6 +879,7 @@ fn actor_core_destruction() {
         .goes_by_address(&[0x004c_8c10])
         .goes_by_address(&[0x0057_6760])
         .goes_by_address(&[0x00ad_8ce0, 0x00ad_8d10])
+        .goes_by_address(&[0x0055_a430, 0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -910,6 +913,7 @@ fn actor_core_ragdoll_set_up() {
     .max_cases(48)
     .integer_only()
     .goes_by_address(&[0x0060_7810, 0x00c7_5ad0])
+    .goes_by_address(&[0x0055_d520, 0x0063_d040])
     .run()
     .assert_same();
 }
@@ -949,6 +953,7 @@ fn actor_core_default_inventory() {
         .integer_only()
         .goes_by_address(&[0x004d_1960])
         .goes_by_address(&[0x0048_72e0])
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }

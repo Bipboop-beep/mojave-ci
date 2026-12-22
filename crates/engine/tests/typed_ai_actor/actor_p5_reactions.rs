@@ -767,6 +767,7 @@ fn actor_p5_reactions_attack_and_help() {
     )
     .ignore_calls(FIGHT_REACTION_IN_PLACE)
     .max_cases(64)
+    .goes_by_address(&[0x005d_8a70])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -786,6 +787,7 @@ fn actor_p5_reactions_attack_and_help() {
     )
     .ignore_calls(FIGHT_REACTION_IN_PLACE)
     .max_cases(64)
+    .goes_by_address(&[0x005d_8a70])
     .run()
     .assert_same();
 }

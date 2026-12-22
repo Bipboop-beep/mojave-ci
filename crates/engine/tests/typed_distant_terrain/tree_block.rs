@@ -2883,6 +2883,7 @@ fn attaches_tree_geometry_and_shader_buffers_once_then_hides_queued_ids() {
     .family_with_doubles(&engine_typed::shader::SHADER)
     .goes_by_address(&[0x0049_fa20])
     .goes_by_address(&[0x0062_40d0])
+    .goes_by_address(&[0x0043_a080])
     .run()
     .assert_same();
     assert!(computed.get() > 0);

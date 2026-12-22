@@ -741,6 +741,7 @@ fn agd_equality_streaming_and_viewer_strings() {
         let strings = make_viewer_strings(e, 2, 4);
         vec![entry, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 
@@ -786,6 +787,7 @@ fn agd_equality_streaming_and_viewer_strings() {
         let strings = make_viewer_strings(e, 2, 4);
         vec![agd, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

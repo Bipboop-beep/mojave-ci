@@ -164,6 +164,13 @@ fn container_activation_checks_ownership_key_reentry_lockpicking_and_theft() {
         .goes_by_address(CALLS)
         .inputs(&[CASES])
         .setup(|e, c| scenario(e, c.word(0), CALLS))
+        .goes_by_address(&[
+            0x0047_a560,
+            0x0050_21a0,
+            0x0056_91f0,
+            0x0057_3170,
+            0x00ad_8830,
+        ])
         .run()
         .assert_same();
 }
@@ -199,6 +206,16 @@ fn door_activation_handles_locked_random_faded_and_immediate_travel() {
         .goes_by_address(CALLS)
         .inputs(&[CASES])
         .setup(|e, c| scenario(e, c.word(0), CALLS))
+        .goes_by_address(&[
+            0x0047_a560,
+            0x0050_21a0,
+            0x0056_91f0,
+            0x0057_3170,
+            0x0057_3800,
+            0x0057_5830,
+            0x0071_7e50,
+            0x00ad_8830,
+        ])
         .run()
         .assert_same();
 }

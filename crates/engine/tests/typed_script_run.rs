@@ -555,6 +555,7 @@ fn scripts_set_variable_and_action_flags() {
             // The double: high word from the input, low word a pattern (a signalling NaN's payload).
             vec![l, case.word(0), 0x0000_0001, case.word(1)]
         })
+        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
     // The empty-list exits: a variable list whose first node has no item (the list of a script
@@ -599,6 +600,7 @@ fn scripts_set_variable_and_action_flags() {
             e.mem.set_u32(ANSWER_NAME, 0x0050_2000);
             vec![l, 1, 0, 0x3ff8_0000]
         })
+        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
     // The action list: whole, none, a first node with no item (an empty list), an item-0 node in

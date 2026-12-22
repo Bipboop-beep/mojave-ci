@@ -38,7 +38,8 @@ fn cursor_height_is_sampled_twice_before_truncation() {
             e.register_double(0x0071_5da0, move |e, _| {
                 let n = e.mem.u32(manager);
                 e.mem.set_u32(manager, n + 1);
-                float(if n == 0 { 719.999_999 } else { 721.5 })
+                // The exe rounds the height to a single when it stores it.
+                float(f64::from(if n == 0 { 719.999_94_f32 } else { 721.5 }))
             });
             e.register_double(0x00ec_62c0, |_, a| Ret {
                 eax: a[0],

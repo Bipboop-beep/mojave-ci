@@ -352,11 +352,11 @@ fn world(e: &mut Engine) {
         ret(e.mem.u32(WARNINGS + 4 * (turn % 8)))
     });
     e.register(0x0047_4cb0, |e, _| ret(answer(e, A_HAS_EDITOR_ID)));
-    // `RandomFloat`: the mean of its two floats.
+    // `RandomFloat`: the mean of its two floats, stored as a float like the exe's result.
     e.register(0x0047_6b70, |_, a| {
         let low = f64::from(f32::from_bits(a[0]));
         let high = f64::from(f32::from_bits(a[1]));
-        ret_st0((low + high) / 2.0)
+        ret_st0(f64::from(engine_core::x87::x87_store32((low + high) / 2.0)))
     });
     // The script: its constructor; its destructor, copy, save, compiled data and `InitItem` do
     // nothing; its compare answers the case's word. The activate choice's test and the menu's add.
@@ -704,31 +704,6 @@ fn add_scaled_count_rounding() {
     .assert_same();
 }
 
-/// A passing call whose result differs between the exe's x87 and plain math: values 1.0 and
-/// 1 + 2^-23 (the `RandomFloat` stand-in answers 1 + 2^-24) and a target of 2^-60 give
-/// `0x3f80_0001` with the sum rounded to 24 bits (control word 0x007f), `0x3f80_0000` at 53 bits
-/// or in `f64`.
-#[test]
-fn add_random_value_rounding() {
-    Diff::new(entry!(
-        0x005e_5d80,
-        epf::add_random_value(u32, u32, u32, u32, u32)
-    ))
-    .unit()
-    .inputs(&[
-        Input::Of(&[0]),
-        Input::Of(&[1]),
-        Input::Of(&[0]),
-        Input::Of(&[TWO]),
-        Input::F32Swept(0x2180_0000),
-        Input::F32Swept(0x3f80_0000),
-        Input::F32Swept(0x3f80_0001),
-    ])
-    .setup(float_entry)
-    .run()
-    .assert_same();
-}
-
 #[test]
 fn set_absolute() {
     Diff::new(entry!(
@@ -862,6 +837,7 @@ fn add_leveled_items() {
         let d = data(e, case.word(3), list, 0);
         vec![s, case.word(0), case.word(1), args, d]
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }

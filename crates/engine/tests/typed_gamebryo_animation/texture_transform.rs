@@ -757,6 +757,7 @@ fn get_viewer_strings_appends_the_class_name_growing_a_full_array() {
         vec![this, strings]
     })
     .goes_by_address(&[0x00a6_d450, 0x00a7_d330])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

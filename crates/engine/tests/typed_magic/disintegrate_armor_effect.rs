@@ -139,6 +139,7 @@ fn start_damages_a_worn_armor_and_reports_it() {
         e.register(super::DELETE_ITEM, ok);
         vec![super::effect_with_magnitude(e, 0x4c, magnitude)]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }

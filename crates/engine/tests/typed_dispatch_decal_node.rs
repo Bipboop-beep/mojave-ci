@@ -592,6 +592,7 @@ fn decal_node_clear_and_detach() {
         vec![this]
     })
     .goes_by_address(BY_ADDRESS)
+    .goes_by_address(&[0x004e_e920])
     .run()
     .assert_same();
 }
@@ -668,6 +669,7 @@ fn decal_node_destroy_list() {
             vec![list]
         })
         .goes_by_address(BY_ADDRESS)
+        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }

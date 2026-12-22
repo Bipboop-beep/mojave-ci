@@ -748,6 +748,7 @@ fn script_get_aggro_radius_violated_condition_function_is_the_translation() {
         set_answer(e, 0x0041_ca90, case.word(2));
         vec![REF, 0, 0, result(e)]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -769,6 +770,7 @@ fn script_get_concussed_condition_function_is_the_translation() {
         set_answer(e, 0x0082_2cf0, case.word(2));
         vec![REF, 0, 0, result(e)]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -816,6 +818,7 @@ fn script_get_radiation_level_condition_function_is_the_translation() {
         }
         vec![REF, 0, 0, result(e)]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -1237,6 +1240,7 @@ fn script_get_ignore_crime_condition_function_is_the_translation() {
         set_answer(e, 0x0055_d520, 0x0100_0020);
         vec![REF, 0, 0, result(e)]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -1316,6 +1320,7 @@ fn script_get_force_hit_reaction_condition_function_is_the_translation() {
         set_answer(e, 0x0055_d520, 0x0100_0020);
         vec![REF, 0, 0, result(e)]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }

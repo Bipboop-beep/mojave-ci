@@ -241,6 +241,7 @@ fn walk_speed_combines_equipment_injury_and_actor_overrides() {
                 (flags >> 3) & 1,
             ]
         })
+        .goes_by_address(&[0x0064_6cb0])
         .run()
         .assert_same();
 }
@@ -423,6 +424,7 @@ fn biped_save_writes_both_variants_and_restores_byte_order() {
             }
             vec![model]
         })
+        .goes_by_address(&[0x0050_3210])
         .run()
         .assert_same();
 }
@@ -480,6 +482,7 @@ fn biped_attachment_falls_back_and_applies_loaded_constraints() {
             e.register_double(0x0040_c110, |_, _| Ret::default());
             vec![model, 0x4560, c.word(0), 7]
         })
+        .goes_by_address(&[0x004a_bad0])
         .run()
         .assert_same();
 }
@@ -589,6 +592,7 @@ fn ammunition_resolves_projectile_consumption_and_effect_list() {
             e.register_double(0x0092_3000, |_, a| (a[0] + 0xd4).into_ret());
             vec![ammo]
         })
+        .goes_by_address(&[0x0047_b6a0])
         .run()
         .assert_same();
 }
@@ -681,6 +685,7 @@ fn ammunition_effect_text_preserves_double_precision_and_unknown_codes() {
             });
             vec![effect, e.mem.alloc(64), 64]
         })
+        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -833,6 +838,7 @@ fn caravan_deck_handles_null_empty_and_occupied_lists() {
                 c.word(0),
             )
         })
+        .goes_by_address(&[0x0050_3210, 0x005a_e3d0])
         .run()
         .assert_same();
 }

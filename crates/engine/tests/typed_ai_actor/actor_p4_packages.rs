@@ -822,6 +822,7 @@ fn actor_p4_packages_new_packages() {
         0x0057_5d70,
         0x006d_7110,
     ])
+    .goes_by_address(&[0x0043_90c0])
     .run()
     .assert_same();
 }

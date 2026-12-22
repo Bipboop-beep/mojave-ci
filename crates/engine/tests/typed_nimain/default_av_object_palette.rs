@@ -392,6 +392,7 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
         let strings = make_viewer_strings(e, 2, 4);
         vec![pal, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

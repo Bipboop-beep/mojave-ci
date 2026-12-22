@@ -747,6 +747,7 @@ fn engage_target_update_states() {
             0x0099_e190,
             0x009a_0260,
             0x00fd_f060,
+            0x00fd_f1c0,
         ])
         .ignore_calls(&[0x0055_9450])
         .inputs(&[
@@ -770,6 +771,9 @@ fn engage_target_update_states() {
                 0x0101_d000,
                 0x0101_e000,
                 0x0102_3000,
+                0x0102_9000,
+                0x0104_e000,
+                0x0106_b000,
                 0x0107_1000,
                 0x0108_e000,
                 0x0109_0000,
@@ -803,6 +807,12 @@ fn engage_target_update_states() {
             let object = e.mem.alloc(0x100);
             let mover = e.mem.alloc(0x100);
             e.mem.set_u32(attacker + 0x190, mover);
+            e.mem.set_f32(0x0102_90b8, 2.0);
+            // `TES` with an empty navigation mesh map.
+            let tes = e.mem.alloc(0x100);
+            let nav_mesh_map = e.mem.alloc(0x100);
+            e.mem.set_u32(0x011d_ea10, tes);
+            e.mem.set_u32(tes + 0xbc, nav_mesh_map);
             let actor_vt = e.mem.alloc(0x800);
             let obj_vt = e.mem.alloc(0x800);
             let pos = e.mem.alloc(0x10);
@@ -816,7 +826,11 @@ fn engage_target_update_states() {
             e.register_double(0xdead_01f4, move |_, _| pos.into_ret());
 
             e.mem.set_u32(attacker, actor_vt);
+            // The values the process caches, asked of the actor.
+            e.mem.set_u32(attacker + 0xa8, actor_vt);
             e.mem.set_u32(attacker + 0x68, object);
+            // Its child cell table: no parent cell there either, so no world space.
+            e.mem.set_u32(attacker + 0x18, obj_vt);
             e.mem.set_u32(target, actor_vt);
             e.mem.set_u32(object, obj_vt);
 
@@ -838,6 +852,10 @@ fn engage_target_update_states() {
             e.register_double(0x0099_e190, |_, _| 0u32.into_ret());
             e.register_double(0x009a_0260, |_, _| 0u32.into_ret());
             e.register_double(0x00fd_f060, |_, _| 0u32.into_ret());
+            // The mover fills in the path request and starts it, functions with tests of their own.
+            e.register_double(0x009d_bc90, |_, _| 0u32.into_ret());
+            e.register_double(0x009d_ba30, |_, _| 1u32.into_ret());
+            e.register_double(0x00fd_f1c0, |_, _| 0u32.into_ret());
 
             vec![p]
         })

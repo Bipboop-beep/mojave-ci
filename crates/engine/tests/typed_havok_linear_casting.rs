@@ -341,6 +341,7 @@ mod hkplinearparametriccurve_geometry {
             e.mem.write(out, &[0x6b; 16]);
             args![this, parameter, out].to_vec()
         })
+        .goes_by_address(&[0x00cb_fef0])
         .run()
         .assert_same();
     }
@@ -583,6 +584,7 @@ mod hkplinearparametriccurve_link {
             store(e, query, point);
             args![this, start, query, out].to_vec()
         })
+        .goes_by_address(&[0x00cb_fef0])
         .run()
         .assert_same();
     }
@@ -624,6 +626,7 @@ mod hkplinearparametriccurve_link {
             let parameter = [0.0f32, 0.37, 1.13, 1.67, 2.29, -0.45, 3.41][c.word(0) as usize];
             args![this, parameter].to_vec()
         })
+        .goes_by_address(&[0x00cb_fef0])
         .run()
         .assert_same();
     }
@@ -1340,6 +1343,7 @@ mod hkplinearparametriccurve_record {
             let parameter = [0.37f32, -0.29, 2.41][case.word(0) as usize];
             args![this, parameter, out].to_vec()
         })
+        .goes_by_address(&[0x00cb_fef0])
         .run()
         .assert_same();
     }
@@ -1682,7 +1686,7 @@ args![cache, 0x77u32+case.word(0), 0x88u32].to_vec()
         let cache = e.mem.alloc(0x24);
         e.mem.write(cache, &[if case.word(0)==0 {0xcd}else{0x55}; 0x24]);
 args![cache].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00cb_1fe0]).run().assert_same();
     }
 }
 mod hkplimitedhingeconstraintdata_scene {
@@ -1804,7 +1808,7 @@ mod hkpkeyframedrigidmotion_sdk {
         e.mem.set_u32(this + 0x118, 0x1234);
         e.mem.set_u16(this + 0x11c, 9);
 args![this, 5u32+case.word(0), 6u32].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00c8_6530]).run().assert_same();
     }
 }
 mod hkpkdtreeworldlinearcaster_traversal {

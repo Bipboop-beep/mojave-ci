@@ -480,6 +480,7 @@ fn faction_reciprocal_reactions_report_then_repair() {
             });
             vec![]
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -664,6 +665,7 @@ fn climate_default_weather_success_and_failed_cast() {
             });
             vec![form]
         })
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -818,6 +820,7 @@ fn flora_harvest_roll_script_allocation_and_player_messages() {
             ]
         })
         .goes_by_address(&[0x00ad_8830])
+        .goes_by_address(&[0x0057_4fa0])
         .run()
         .assert_same();
 }

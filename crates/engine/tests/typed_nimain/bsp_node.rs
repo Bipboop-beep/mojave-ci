@@ -297,6 +297,7 @@ fn bsp_node_visibility_streaming_equality_clone_and_dtor() {
             let strings = make_viewer_strings(e, 2, 4);
             vec![this, strings]
         })
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 

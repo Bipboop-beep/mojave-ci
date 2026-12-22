@@ -647,6 +647,7 @@ fn uv_controller_streams_clone_and_viewer_strings() {
         vec![this.addr(), strings]
     })
     .goes_by_address(&[TIME_CONTROLLER_GET_VIEWER_STRINGS])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

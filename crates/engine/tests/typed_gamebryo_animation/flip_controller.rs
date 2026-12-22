@@ -656,6 +656,7 @@ fn animation_flip_construct() {
         e.mem.write(this, &[0xaa; SIZE as usize]);
         vec![this]
     })
+    .goes_by_address(&[0x005e_0ba0])
     .run()
     .assert_same();
 }
@@ -788,6 +789,7 @@ fn animation_flip_create_object() {
             vec![]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x005e_0ba0])
         .run()
         .assert_same();
 }
@@ -873,6 +875,7 @@ fn animation_flip_create_clone() {
         vec![this, 0x4000]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x005e_0ba0])
     .run()
     .assert_same();
 }

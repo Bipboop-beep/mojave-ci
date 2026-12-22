@@ -5092,6 +5092,7 @@ fn process_lists_p3_effect_task_and_shutdown() {
             e.register(0x004a_42a0, logged::<0x115>);
             vec![lists, case.word(1)]
         })
+        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }

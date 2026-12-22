@@ -16,7 +16,8 @@ trait SavedEffect {
 
 impl SavedEffect for Diff {
     fn with_save_version(self) -> Self {
-        self.family(&magic::MAGIC).goes_by_address(&[SAVE_VERSION])
+        self.family_with_doubles(&magic::MAGIC)
+            .goes_by_address(&[SAVE_VERSION])
     }
 }
 

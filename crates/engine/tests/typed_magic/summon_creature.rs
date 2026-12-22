@@ -560,6 +560,7 @@ fn score_and_comparison() {
         ])
         .inputs(&[Input::Of(words)])
         .setup(setup)
+        .goes_by_address(&[0x004a_0c90])
         .run()
         .assert_same();
     // The comparison's answers: -1 (the first scores more), 1 (the second does), 0 (equal)
@@ -610,6 +611,7 @@ fn score_and_comparison() {
             }
             vec![first, second]
         })
+        .goes_by_address(&[0x004a_0c90])
         .run()
         .assert_same();
 }
@@ -661,6 +663,7 @@ fn fits_when_nothing_is_in_the_way() {
         .goes_by_address(&[0x004a_3f70])
         .goes_by_address(&[0x0057_b0a0])
         .goes_by_address(&[0x0059_bb30])
+        .goes_by_address(&[0x004a_3c20, 0x004a_3da0, 0x004a_3eb0])
         .run()
         .assert_same();
 }
@@ -693,6 +696,7 @@ fn do_summon_places_or_reports() {
         })
         .goes_by_address(&[0x0057_5d70])
         .goes_by_address(&[0x0059_bb30])
+        .goes_by_address(&[0x0055_d520, 0x0057_5830])
         .run()
         .assert_same();
 }

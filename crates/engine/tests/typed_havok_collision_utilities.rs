@@ -1863,7 +1863,7 @@ mod hkpconstraintatom_sdk {
         }
         e.mem.set_u32(body_a + 0x50, 0xaaaa_0000);
 args![atom, 0u32, body_a, 0u32, body_b, 0u32].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00cd_4bf0, 0x00cd_55b0]).run().assert_same();
     }
 
     #[test]

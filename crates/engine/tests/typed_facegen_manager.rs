@@ -832,6 +832,7 @@ fn manager_model_map() {
         vec![map, case.word(0)]
     })
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0064_fe10, manager::model_map_destruct(Ptr<_>)))
@@ -842,6 +843,7 @@ fn manager_model_map() {
             vec![model_map(e, 2, case.word(0), &[b"Head", b"Hat"])]
         })
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
     // The dump: none to three nodes, some without an entry (an entry always has a model: the exe
@@ -1514,6 +1516,7 @@ fn manager_string_map() {
     .inputs(&[Input::Flag])
     .setup(map_setup)
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1524,6 +1527,7 @@ fn manager_string_map() {
     .inputs(&[Input::Flag])
     .setup(map_setup)
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
     Diff::new(entry!(

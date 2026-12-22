@@ -762,7 +762,7 @@ trait Case {
 
 impl Case for Diff {
     fn animation_case(self) -> Diff {
-        self.family(&CELL_REFS)
+        self.family_with_doubles(&CELL_REFS)
             .family(&leaf::LEAVES)
             .goes_by_address(BY_ADDRESS)
     }
@@ -973,6 +973,7 @@ fn build_kf_file_list() {
         .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
         .stack_bytes(0x500)
         .goes_by_address(&[0x005a_e3d0])
+        .goes_by_address(&[0x0060_0700])
         .run()
         .assert_same();
 }

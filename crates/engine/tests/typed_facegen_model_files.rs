@@ -1036,6 +1036,7 @@ fn facegen_model_files_queue_face() {
         })
         .max_cases(200)
         .goes_by_address(&[0x0061_41f0])
+        .goes_by_address(&[0x0060_4310])
         .run()
         .assert_same();
 }

@@ -996,6 +996,7 @@ mod hkserializeutil_dispatch {
                 let _frame = next_frame(e, 0x1c);
                 args![world, err, 0x7002u32+case.word(0), registry].to_vec()
             })
+            .goes_by_address(&[0x00cb_1cb0])
             .run()
             .assert_same();
     }
@@ -1455,6 +1456,7 @@ mod hkstatisticsprocess_dispatch {
                 let _frame = e.next_stack_local(CONSTRUCTOR_FRAME_SIZE);
                 args![this, source].to_vec()
             })
+            .goes_by_address(&[0x00e0_bd40])
             .run()
             .assert_same();
     }
@@ -3728,6 +3730,7 @@ mod hkserverprocesshandler_object {
 
                 args![this, name, 0x99u32+case.word(0)].to_vec()
             })
+            .goes_by_address(&[0x00d6_05d0])
             .run()
             .assert_same();
     }
@@ -3760,6 +3763,7 @@ mod hkserverprocesshandler_object {
             let _frame = e.next_stack_local(0x10);
             args![this, step].to_vec()
         })
+        .goes_by_address(&[0x00dd_9660])
         .run()
         .assert_same();
     }
@@ -3797,6 +3801,7 @@ mod hkserverprocesshandler_object {
                 let _frame = e.next_stack_local(0x20);
                 args![this, commands, 0x1111u32+case.word(0), 0x2222u32].to_vec()
             })
+            .goes_by_address(&[0x00cb_1fe0])
             .run()
             .assert_same();
     }
@@ -4847,6 +4852,7 @@ mod hkserverprocesshandler_sdk {
             let (this, _, _log) = consume_setup(e, false);
             args![this, 0xc2u32 + case.word(0)].to_vec()
         })
+        .goes_by_address(&[0x00dd_8fe0])
         .run()
         .assert_same();
     }
@@ -5660,6 +5666,7 @@ args![0x1111u32, 0x2222u32, 0x3333u32, 0x4444u32, 0x5555u32+case.word(0)].to_vec
             });
             args![0xe000u32, record, source, 0x7001u32 + case.word(0)].to_vec()
         })
+        .goes_by_address(&[0x00dc_0cd0])
         .run()
         .assert_same();
     }
@@ -5885,7 +5892,7 @@ args![this, case.word(0)].to_vec()
         e.mem.set_u32(PROCESS_REGISTRY, registry);
 
 args![this, 1u32+case.word(0)].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00dd_92f0, 0x00dd_9600]).run().assert_same();
     }
 }
 mod hkstatisticsprocess_sweep {

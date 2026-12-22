@@ -7092,6 +7092,7 @@ fn state_render_test_views() {
             _ => unreachable!(),
         })
         .goes_by_address(&[0x0052_4ac0])
+        .goes_by_address(&[0x004a_0c90])
         .run()
         .assert_same();
 }
@@ -7261,6 +7262,7 @@ fn state_tes_object_cell_init_item() {
         10 => prepare_init_item_finishes_a_pending_save_game_load(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x004f_ffe0])
     .run()
     .assert_same();
 }
@@ -7468,6 +7470,7 @@ fn state_tes_object_cell_save_references() {
         1 => prepare_saving_references_filters_sorts_and_saves(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -7802,6 +7805,7 @@ fn state_build_interior_world() {
         0x00c9_0db0,
     ])
     .goes_by_address(&[0x0061_f460, 0x0062_42a0])
+    .goes_by_address(&[0x004a_3f10, 0x0054_c030])
     .run()
     .assert_same();
 }
@@ -7821,6 +7825,7 @@ fn state_build_exterior_world() {
         })
         .goes_by_address(&[0x00c6_81c0, 0x00c6_a640, 0x00c6_8750, 0x00c9_0db0])
         .goes_by_address(&[0x0061_f460, 0x0062_42a0])
+        .goes_by_address(&[0x004a_3f10])
         .run()
         .assert_same();
 }
@@ -7868,6 +7873,7 @@ fn state_tes_object_cell_render_test_cell() {
         5 => prepare_the_test_cell_is_rendered_from_the_reference_positions(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }

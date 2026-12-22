@@ -564,6 +564,7 @@ mod dispatch_ops {
             nothing(e, AABB_TREE_CAST_RAY);
             args![mgr, ray, filter_source, 0x9999u32].to_vec()
         })
+        .goes_by_address(&[0x00d9_8ca0])
         .run()
         .assert_same();
     }
@@ -715,6 +716,7 @@ mod dispatch_ops {
             SOURCE_CONSTRUCT,
             0x00d9_e000,
         ])
+        .goes_by_address(&[0x00d9_78d0])
         .run()
         .assert_same();
     }
@@ -751,6 +753,7 @@ mod service_ops {
             0x00c9_3920,
             0x00d0_4350,
             0x00d0_8560, 0x00d9_c180])
+        .goes_by_address(&[0x00cb_1fe0])
         .run()
         .assert_same();
     }
@@ -897,6 +900,7 @@ mod callback_ops {
         .inputs(&[Input::Of(&[0x4444, 0x5555])])
         .setup(|e, case| key_args(e, case.word(0)))
         .goes_by_address(&[0x00c8_5750, 0x00cb_1980])
+        .goes_by_address(&[0x00cb_1870])
         .run()
         .assert_same();
     }
@@ -912,6 +916,7 @@ mod callback_ops {
         .inputs(&[Input::Of(&[0x4444, 0x5555])])
         .setup(|e, case| key_args(e, case.word(0)))
         .goes_by_address(&[0x00c8_5750, 0x00cb_1980])
+        .goes_by_address(&[0x00cb_1870])
         .run()
         .assert_same();
     }

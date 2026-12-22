@@ -1662,6 +1662,7 @@ fn global_data_0084bcd0() {
             e.register(0x0046_dd00, |_, _| ret(0x5600));
             vec![c.word(0), 0x6000]
         })
+        .goes_by_address(&[0x004d_5fa0])
         .run()
         .assert_same();
 }
@@ -1897,6 +1898,7 @@ fn global_data_0084be40() {
             vec![c.word(0), 0x6000]
         })
         .goes_by_address(&[0x0099_3440])
+        .goes_by_address(&[0x004d_6020])
         .run()
         .assert_same();
 }
@@ -2010,6 +2012,7 @@ fn global_data_0084c330() {
             e.register(0x0107_f710, |_, _| Ret::default());
             vec![c.word(0), 0x6000, c.word(1)]
         })
+        .goes_by_address(&[0x004d_60c0])
         .run()
         .assert_same();
 }

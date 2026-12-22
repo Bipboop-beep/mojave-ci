@@ -1798,6 +1798,7 @@ fn rounding_remap_subnormal_product() {
             vec![g, 5, rect]
         })
         .goes_by_address(&[0x0065_f550, 0x0066_2820])
+        .goes_by_address(&[0x0060_bed0, 0x0060_c270, 0x0065_fe40])
         .run()
         .assert_same();
     }

@@ -1185,6 +1185,7 @@ fn animation_update() {
             }
             vec![this, case.word(0)]
         })
+        .goes_by_address(&[0x0040_eb10])
         .run()
         .assert_same();
 }
@@ -1264,6 +1265,7 @@ fn animation_head_track_vector() {
         };
         vec![this, x, y, z, 0x5555]
     })
+    .goes_by_address(&[0x0043_90c0])
     .run()
     .assert_same();
 }

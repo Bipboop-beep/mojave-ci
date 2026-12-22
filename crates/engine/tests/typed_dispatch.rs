@@ -2005,6 +2005,7 @@ fn reaction() {
             let l = entries(e, 0x55, case.word(1) == 0);
             vec![block(e, 0x14, &[0, 0, 0, 0, l]), case.word(0)]
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -2529,7 +2530,7 @@ fn products_sum_in_the_exe_order() {
 /// An actor's height `h = k * 2^-52` with `k = (2^54 + 2^30 + 1) / 3`, so `0.75 * h` is exactly
 /// `1 + 2^-24 + 2^-54`. Under 24 bits `FMUL` rounds that up (above the tie) to 1 + 2^-23; under
 /// 53 bits it rounds to 1 + 2^-24 (a quarter of a unit is dropped) and `FSTP` then breaks the tie to
-/// the even 1.0. The typed version's `f64` product rounds as the 53-bit one: 1.0 under both words.
+/// the even 1.0.
 #[test]
 fn location_on_reference_at_24_bits_rounds_the_rise_once() {
     let mut e = Engine::new_untyped_for_test();
@@ -2554,7 +2555,7 @@ fn location_on_reference_at_24_bits_rounds_the_rise_once() {
             let slot = refs::location_on_reference(e, Ptr::new(actor));
             e.mem.u32(slot + 8)
         });
-        assert_eq!(got, ONE, "typed, control word {word:04x}");
+        assert_eq!(got, expected, "typed, control word {word:04x}");
     }
 }
 
@@ -3259,6 +3260,7 @@ fn scene_run_queued() {
         words(e, PENDING_LOCK, &[0, 0]);
         vec![]
     })
+    .goes_by_address(&[0x004e_e920, 0x0054_a070])
     .run()
     .assert_same();
 }
@@ -5031,6 +5033,7 @@ fn misc_018_set_at_grow() {
         e.mem.set_u16(this + 0xe, (case.word(1) & 3) as u16);
         vec![this, case.word(0), case.word(1)]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -5534,6 +5537,7 @@ fn misc_018_seen_draw() {
         };
         vec![this, node, e.mem.alloc(0x10), c.word(0)]
     })
+    .goes_by_address(&[0x004b_c1f0])
     .run()
     .assert_same();
 }

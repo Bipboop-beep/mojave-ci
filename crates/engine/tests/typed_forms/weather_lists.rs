@@ -99,6 +99,7 @@ fn comparison_scans_each_candidate_without_consuming_matches() {
             });
             vec![left, right]
         })
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -208,6 +209,7 @@ fn save_reads_swap_mode_on_both_sides_of_the_chunk() {
             });
             vec![list, u32::from_le_bytes(*b"WLST")]
         })
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -275,6 +277,7 @@ fn load_truncates_partial_records_and_reports_failed_reads_and_unresolved_weathe
                 if mode == 5 { 0 } else { owner },
             ]
         })
+        .goes_by_address(&[0x005a_e3d0, 0x0083_fd60])
         .run()
         .assert_same();
 }

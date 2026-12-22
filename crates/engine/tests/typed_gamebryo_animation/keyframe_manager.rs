@@ -531,6 +531,7 @@ fn load_binary_reads_sequences_or_the_old_link_table() {
         0x00a6_5300,
         0x00a6_6150,
     ])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

@@ -1800,6 +1800,7 @@ fn speedtree_expand_extents() {
     .goes_by_address(&[0x0064_df10, 0x0065_f2b0, 0x0066_2820])
     .goes_by_address(&[0x00aa_7830])
     .goes_by_address(&[0x0065_d3a0, 0x0065_e000])
+    .goes_by_address(&[0x0060_bed0, 0x0060_c270, 0x0065_fe40])
     .run()
     .assert_same();
 }
@@ -1939,6 +1940,7 @@ fn rounding_leaf_corners_wind_and_extents() {
                 .goes_by_address(&[0x0064_df10, 0x0065_f2b0, 0x0066_2820])
                 .goes_by_address(&[0x00aa_7830])
                 .goes_by_address(&[0x0065_d3a0, 0x0065_e000])
+                .goes_by_address(&[0x0060_bed0, 0x0060_c270, 0x0065_fe40])
                 .run()
                 .assert_same();
         }
@@ -2062,6 +2064,7 @@ fn leaf_empty_ranges_and_cached_corners() {
             .goes_by_address(&[0x0064_df10, 0x0065_f2b0, 0x0066_2820])
             .goes_by_address(&[0x00aa_7830])
             .goes_by_address(&[0x0065_d3a0, 0x0065_e000])
+            .goes_by_address(&[0x0060_bed0, 0x0060_c270, 0x0065_fe40])
             .run()
             .assert_same();
     }
@@ -2257,6 +2260,7 @@ fn invalid_texture_and_wrapped_lod() {
     .goes_by_address(&[0x0064_df10, 0x0065_f2b0, 0x0066_2820])
     .goes_by_address(&[0x00aa_7830])
     .goes_by_address(&[0x0065_d3a0, 0x0065_e000])
+    .goes_by_address(&[0x0060_bed0, 0x0060_c270, 0x0065_fe40])
     .run()
     .assert_same();
     Diff::new(entry!(

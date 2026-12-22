@@ -222,6 +222,7 @@ fn dynamic_mass() {
             });
             vec![body]
         })
+        .goes_by_address(&[0x004b_4ea0])
         .run()
         .assert_same();
 }

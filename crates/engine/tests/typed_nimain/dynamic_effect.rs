@@ -259,6 +259,7 @@ fn dynamic_effect_equality_streaming_and_viewer_strings() {
         let strings = make_viewer_strings(e, 12, 4);
         vec![this, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

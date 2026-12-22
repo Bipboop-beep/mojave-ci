@@ -362,6 +362,7 @@ fn viewer_strings() {
         e.mem.set_u16(strings + 0xa, 4);
         args![0x900u32, strings].to_vec()
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

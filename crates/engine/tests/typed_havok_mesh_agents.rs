@@ -756,6 +756,7 @@ mod hkpmeshweldingutility_convex_pairs {
 
                 args![0u32, collection, case.word(0), 0u32, 0u32].to_vec()
             })
+            .goes_by_address(&[0x00dd_cdd0])
             .run()
             .assert_same();
     }
@@ -788,6 +789,7 @@ mod hkpmeshweldingutility_convex_pairs {
             e.mem.set_f32(records, 2.5);
             args![records].to_vec()
         })
+        .goes_by_address(&[0x00dd_ce80, 0x00dd_eb70])
         .run()
         .assert_same();
     }
@@ -950,6 +952,7 @@ mod hkpmeshweldingutility_dispatch {
                 store(e, z, [1.0+case.word(0) as f32, 1.0, 0.0, 5.0]);
                 args![x, y, z].to_vec()
             })
+            .goes_by_address(&[0x00cb_ff80])
             .run()
             .assert_same();
     }
@@ -1760,6 +1763,7 @@ mod hkpmoppbvtreeshape_object {
             });
             args![shape, result, 0x77u32, output, 0x88u32 + case.word(0)].to_vec()
         })
+        .goes_by_address(&[0x00dd_4870])
         .run()
         .assert_same();
     }

@@ -4463,6 +4463,7 @@ mod hkpsimulation_vector {
                 let info = e.mem.alloc(0x80);
                 args![PASS_THIS, bodies, 2i32-case.word(0) as i32, info, PASS_CALLBACK, 0u32].to_vec()
             })
+            .goes_by_address(&[0x00cb_1870, 0x00cb_18f0, 0x00cb_1fe0])
             .run()
             .assert_same();
     }

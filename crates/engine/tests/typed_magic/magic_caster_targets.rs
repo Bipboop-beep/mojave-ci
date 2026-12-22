@@ -276,6 +276,7 @@ fn get_touch_target_takes_the_nearest_candidate() {
         e.register_double(0x0300_01d0, |_, _| ret(1));
         vec![this]
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -331,6 +332,7 @@ fn the_area_collection_adds_the_player() {
         e.register_double(0x0043_0830, move |_, _| ret(caster));
         vec![this, spell, 2, 1, 2, 3, e.mem.alloc(0x10)]
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }

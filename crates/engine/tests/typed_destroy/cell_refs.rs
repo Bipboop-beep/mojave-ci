@@ -226,35 +226,35 @@ fn destroy_from_004a71f0() {
     Diff::new(
         entry!(0x004a_71f0, destroy::bgsprimitive_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .with_destroy(0x004a_7220)
     .run()
     .assert_same();
     Diff::new(entry!(0x004a_7bf0, destroy::bs_multi_bound_sphere_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x004a_7c20).run().assert_same();
     Diff::new(entry!(0x004a_fbc0, destroy::ni_t_pointer_map_object_object_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x004a_ffa0).run().assert_same();
     Diff::new(entry!(0x004a_fbf0, destroy::ni_t_pointer_map_object_bool_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x004b_00a0).run().assert_same();
-    Diff::new(entry!(0x004b_01c0, destroy::ni_t_map_base_object_object_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x004b_0000).run().assert_same();
-    Diff::new(entry!(0x004b_01f0, destroy::ni_t_map_base_object_bool_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x004b_0100).run().assert_same();
+    Diff::new(entry!(0x004b_01c0, destroy::ni_t_map_base_object_object_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family_with_doubles(&CELL_REFS).with_destroy(0x004b_0000).run().assert_same();
+    Diff::new(entry!(0x004b_01f0, destroy::ni_t_map_base_object_bool_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family_with_doubles(&CELL_REFS).with_destroy(0x004b_0100).run().assert_same();
     Diff::new(
         entry!(0x004d_5850, destroy::lip_synch_anim_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
     .with_destroy(0x004d_5080)
     .run()
     .assert_same();
-    Diff::new(entry!(0x004d_e3f0, destroy::setting_t_ini_pref_setting_collection_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x004d_e420).run().assert_same();
-    Diff::new(entry!(0x004d_eae0, destroy::bs_splatter_extra_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x004d_eb10).run().assert_same();
+    Diff::new(entry!(0x004d_e3f0, destroy::setting_t_ini_pref_setting_collection_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family_with_doubles(&CELL_REFS).with_destroy(0x004d_e420).run().assert_same();
+    Diff::new(entry!(0x004d_eae0, destroy::bs_splatter_extra_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family_with_doubles(&CELL_REFS).with_destroy(0x004d_eb10).run().assert_same();
     Diff::new(entry!(0x004e_52c0, destroy::teswater_scalar_deleting_destructor(u32, u32) -> u32))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
         .with_destroy(0x004e_d3e0)
         .run()
         .assert_same();
     Diff::new(entry!(0x004e_bb00, destroy::image_space_effect_param_scalar_deleting_destructor(u32, u32) -> u32)).with_destroy(0x004e_ba90).run().assert_same();
-    Diff::new(entry!(0x004e_d830, destroy::ni_t_pointer_map_tes_object_refr_p_tes_object_refr_p_scalar_deleting_destructor(u32, u32) -> u32)).family(&CELL_REFS).with_destroy(0x004e_d9d0).run().assert_same();
-    Diff::new(entry!(0x004e_d860, destroy::ni_t_pointer_map_tes_water_form_p_bool_scalar_deleting_destructor(u32, u32) -> u32)).family(&CELL_REFS).with_destroy(0x004e_dad0).run().assert_same();
-    Diff::new(entry!(0x004e_d890, destroy::ni_t_pointer_map_tes_object_refr_p_wading_water_data_p_scalar_deleting_destructor(u32, u32) -> u32)).family(&CELL_REFS).with_destroy(0x004e_dbd0).run().assert_same();
-    Diff::new(entry!(0x004e_dd20, destroy::ni_t_map_base_tes_object_refr_p_tes_object_refr_p_scalar_deleting_destructor(u32, u32) -> u32)).family(&CELL_REFS).with_destroy(0x004e_da30).run().assert_same();
-    Diff::new(entry!(0x004e_dd50, destroy::ni_t_map_base_tes_water_form_p_bool_scalar_deleting_destructor(u32, u32) -> u32)).family(&CELL_REFS).with_destroy(0x004e_db30).run().assert_same();
-    Diff::new(entry!(0x004e_dd80, destroy::ni_t_map_base_tes_object_refr_p_wading_water_data_p_scalar_deleting_destructor(u32, u32) -> u32)).family(&CELL_REFS).with_destroy(0x004e_dc30).run().assert_same();
+    Diff::new(entry!(0x004e_d830, destroy::ni_t_pointer_map_tes_object_refr_p_tes_object_refr_p_scalar_deleting_destructor(u32, u32) -> u32)).family_with_doubles(&CELL_REFS).with_destroy(0x004e_d9d0).run().assert_same();
+    Diff::new(entry!(0x004e_d860, destroy::ni_t_pointer_map_tes_water_form_p_bool_scalar_deleting_destructor(u32, u32) -> u32)).family_with_doubles(&CELL_REFS).with_destroy(0x004e_dad0).run().assert_same();
+    Diff::new(entry!(0x004e_d890, destroy::ni_t_pointer_map_tes_object_refr_p_wading_water_data_p_scalar_deleting_destructor(u32, u32) -> u32)).family_with_doubles(&CELL_REFS).with_destroy(0x004e_dbd0).run().assert_same();
+    Diff::new(entry!(0x004e_dd20, destroy::ni_t_map_base_tes_object_refr_p_tes_object_refr_p_scalar_deleting_destructor(u32, u32) -> u32)).family_with_doubles(&CELL_REFS).with_destroy(0x004e_da30).run().assert_same();
+    Diff::new(entry!(0x004e_dd50, destroy::ni_t_map_base_tes_water_form_p_bool_scalar_deleting_destructor(u32, u32) -> u32)).family_with_doubles(&CELL_REFS).with_destroy(0x004e_db30).run().assert_same();
+    Diff::new(entry!(0x004e_dd80, destroy::ni_t_map_base_tes_object_refr_p_wading_water_data_p_scalar_deleting_destructor(u32, u32) -> u32)).family_with_doubles(&CELL_REFS).with_destroy(0x004e_dc30).run().assert_same();
     Diff::new(entry!(0x0052_7c40, destroy::exteriorcellloader_scalar_deleting_destructor_1(Ptr, u32) -> Ptr))
             .with_destroy(0x0052_7c70).run().assert_same();
     Diff::new(entry!(0x0052_7f90, destroy::exteriorcellloader_scalar_deleting_destructor_2(Ptr, u32) -> Ptr))
@@ -298,7 +298,7 @@ fn destroy_from_00541a30() {
     Diff::new(
         entry!(0x0055_a3d0, destroy::tesobjectrefr_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
+    .family_with_doubles(&CELL_REFS)
     .with_destroy(0x0055_a430)
     .run()
     .assert_same();

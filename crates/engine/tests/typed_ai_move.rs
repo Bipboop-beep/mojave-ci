@@ -1236,6 +1236,7 @@ fn move_step_helpers() {
         movement_step::set_proxy_value(Ptr<_>, u32)
     ))
     .on_handle(&WORDS)
+    .goes_by_address(&[0x004a_3f10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1243,6 +1244,7 @@ fn move_step_helpers() {
         movement_step::set_value_40(Ptr<_>, u32)
     ))
     .on_handle(&WORDS)
+    .goes_by_address(&[0x004a_3f10])
     .run()
     .assert_same();
     Diff::new(entry!(0x0088_7b70, movement_step::set_byte_5c(Ptr<_>, u8)))

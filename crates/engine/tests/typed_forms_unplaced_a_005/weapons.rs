@@ -344,6 +344,7 @@ fn weapon_copy_runs_all_components_and_fields() {
             });
             vec![this, src]
         })
+        .goes_by_address(&[0x004a_b500])
         .run()
         .assert_same();
 }
@@ -430,6 +431,7 @@ fn weapon_compare_hits_every_mismatch_and_equal_path() {
             }
             vec![a, b]
         })
+        .goes_by_address(&[0x004a_b500])
         .run()
         .assert_same();
 }

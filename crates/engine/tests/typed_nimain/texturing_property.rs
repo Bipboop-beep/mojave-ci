@@ -1133,6 +1133,7 @@ fn texturing_property_decal_stream_equality_and_viewer() {
         let strings = make_viewer_strings(e, 2, 4);
         vec![prop, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

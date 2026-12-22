@@ -288,6 +288,7 @@ fn text_and_byte() {
             e.register(0x004d_eed0, |_, _| ret(0));
             words(e)
         })
+        .goes_by_address(&[0x004d_eed0])
         .run()
         .assert_same();
 }
@@ -357,6 +358,7 @@ fn update_reference() {
             e.register(0x005a_e3d0, |_, _| ret(0));
             args
         })
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }

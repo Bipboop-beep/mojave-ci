@@ -509,6 +509,7 @@ fn magic_alchemy_item_init_item() {
     })
     .goes_by_address(&[0x0047_8be0])
     .goes_by_address(&[0x0048_cd90])
+    .goes_by_address(&[0x0047_b6a0])
     .run()
     .assert_same();
 }

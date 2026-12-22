@@ -613,6 +613,7 @@ fn writes_from_004ffba0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0050_0960, operations::terminal_menu_item_construct(Ptr) -> Ptr))
+        .goes_by_address(&[0x0050_0940])
         .with_paths(
             &[&[
                 Arguments(&[At(0)]),
@@ -632,6 +633,7 @@ fn writes_from_004ffba0() {
         operations::terminal_menu_item_run_result_script(Ptr, u32)
     ))
     .family(&FORMS)
+    .goes_by_address(&[0x0050_0940])
     .with_paths(
         &[&[
             Arguments(&[At(0), Sample(1)]),

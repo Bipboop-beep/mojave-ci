@@ -286,7 +286,7 @@ fn idle_world(e: &mut Engine, case: &Case) -> Vec<u32> {
     // The screen: width, right edge, compass width, inset (each an `ST0` answer).
     for (at_fn, value) in [
         (0x0071_5da0u32, f64::from(screen)),
-        (0x0071_5d40, f64::from(screen) - 10.5),
+        (0x0071_5d40, f64::from(screen - 10.5)),
         (0x0071_77c0, 64.25),
         (INTERFACE_RECORD_VALUE, 12.0),
     ] {

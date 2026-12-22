@@ -584,6 +584,7 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
         let strings = make_viewer_strings(e, 1, 4);
         vec![this, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

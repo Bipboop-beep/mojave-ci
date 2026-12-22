@@ -207,6 +207,7 @@ fn hud_list_and_menu_constructors() {
         });
         vec![item]
     })
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 

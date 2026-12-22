@@ -190,6 +190,13 @@ fn topic_selection_orders_links_filters_candidates_and_uses_said_fallback() {
         entry!(0x0061_a7d0,dialogue_selection::pick_topic_info(Ptr,Ptr,u32,u32,u8,u32,u32)->u32),
     )
     .selection_cases(false)
+    .goes_by_address(&[
+        0x005a_e3d0,
+        0x005d_8a70,
+        0x0061_9df0,
+        0x0061_bc10,
+        0x0071_7e50,
+    ])
     .run()
     .assert_same();
 }
@@ -199,6 +206,7 @@ fn linked_selection_tests_quest_exclusion_group_end_and_random_choice() {
         entry!(0x0061_af30,dialogue_selection::pick_linked_info(Ptr,Ptr,u32,u32,u8,u32)->u32),
     )
     .selection_cases(true)
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }

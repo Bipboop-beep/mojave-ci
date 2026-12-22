@@ -6300,6 +6300,7 @@ fn motion_save_binary() {
         1 => prepare_save_binary_writes_the_counts_and_swaps_the_cinfo_around_the_base(e, 1),
         _ => unreachable!(),
     })
+    .translation_calls_plainly(&[0x00c8_d0d0])
     .run()
     .assert_same();
 }
@@ -6941,6 +6942,7 @@ fn motion_get_viewer_strings() {
         0x00c9_d6b0,
     ])
     .goes_by_address(&[0x00c8_ee20, 0x00c8_d4a0])
+    .translation_calls_plainly(&[0x00c8_d0d0])
     .run()
     .assert_same();
 }

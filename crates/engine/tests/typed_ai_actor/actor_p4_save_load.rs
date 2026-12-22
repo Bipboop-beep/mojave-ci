@@ -659,6 +659,7 @@ fn actor_p4_save_load_size_and_save() {
     // 67 and 8: the blocks' tag and length, and the forms at +0xc0, +0x148 and +0x70 saved.
     .on_world(&[6, 8, 11, 30, 63, 67], |_, w| vec![w.actor, w.flags])
     .goes_by_address(&[0x0085_7a10])
+    .goes_by_address(&[0x0055_e940])
     .run()
     .assert_same();
 }
@@ -740,6 +741,7 @@ fn actor_p4_save_load_revert_and_init_loads() {
     })
     .goes_by_address(&[0x0054_8230])
     .goes_by_address(&[0x0057_5d70])
+    .goes_by_address(&[0x0055_f5f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -751,6 +753,7 @@ fn actor_p4_save_load_revert_and_init_loads() {
     })
     .goes_by_address(&[0x0040_a300])
     .goes_by_address(&[0x0081_e440])
+    .goes_by_address(&[0x0055_f780])
     .run()
     .assert_same();
 }

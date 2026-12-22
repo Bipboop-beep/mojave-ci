@@ -792,6 +792,7 @@ fn select_power_attack() {
             0x009c_efd0,
             0x0088_46e0,
         ])
+        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -976,6 +977,7 @@ fn pick_attack() {
             0x0048_7f50,
         ])
         .goes_by_address(&[0x00aa_5230])
+        .goes_by_address(&[0x0051_f5f0, 0x0064_4810])
         .run()
         .assert_same();
 }
@@ -1294,6 +1296,7 @@ fn probe_movement() {
             e.register_double(0x006d_d6f0, |_, _| false.into_ret());
             vec![limits, actor, direction]
         })
+        .goes_by_address(&[0x004a_0c90])
         .run()
         .assert_same();
 }

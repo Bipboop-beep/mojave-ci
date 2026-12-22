@@ -8672,6 +8672,7 @@ fn records_bgs_destructible_object_form_spawn_debris_at_debris_nodes() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00c4_55a0])
+    .goes_by_address(&[0x004f_a6f0])
     .run()
     .assert_same();
 }
@@ -8812,6 +8813,7 @@ fn records_create_stage_explosions() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00c4_55a0])
+    .goes_by_address(&[0x009a_c9c0])
     .run()
     .assert_same();
 }
@@ -9254,6 +9256,7 @@ fn records_compare_weather() {
         6 => prepare_compare_checks_sounds_layers_and_blocks(e, 6),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -9400,6 +9403,7 @@ fn records_tes_object_weap_save() {
         4 => prepare_save_swaps_the_blocks_around_the_chunk_on_a_big_endian_save(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0048_cca0])
     .run()
     .assert_same();
 }
@@ -9491,6 +9495,7 @@ fn records_compare_races() {
             18 => prepare_compare_finds_each_kind_of_difference(e, 18),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }

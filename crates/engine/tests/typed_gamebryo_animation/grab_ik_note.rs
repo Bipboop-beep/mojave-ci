@@ -340,6 +340,7 @@ fn get_viewer_strings_falls_through_the_switches() {
     })
     .goes_by_address(&[0x00a5_d6e0])
     .goes_by_address(&[0x00a7_d550, 0x00a7_d5e0])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

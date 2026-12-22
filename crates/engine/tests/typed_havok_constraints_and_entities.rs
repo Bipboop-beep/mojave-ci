@@ -412,6 +412,7 @@ mod bhkentity_group {
             e.mem.set_u32(tls + SCOPE_WORD, 7);
             args![this, strings].to_vec()
         })
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }

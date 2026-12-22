@@ -708,6 +708,7 @@ fn init_3d_places_the_node_and_starts_the_sequence() {
     .goes_by_address(&[0x0043_fa80])
     .goes_by_address(&[0x00a5_9660])
     .goes_by_address(&[PROCESS_SELECTIVE_UPDATE])
+    .goes_by_address(&[0x0047_a520])
     .run()
     .assert_same();
 }
@@ -836,6 +837,7 @@ fn controller_setup_reuses_or_builds_one() {
         })
         .goes_by_address(&[0x00c6_9ee0, 0x00c6_a350])
         .goes_by_address(&[0x0054_71e0])
+        .goes_by_address(&[0x0056_20e0])
         .run()
         .assert_same();
 }
@@ -919,6 +921,7 @@ fn update_flies_and_stops_beyond_the_distance() {
             e.register_double(SEQUENCE_WORD, move |_, _| ret(u32::from(unfinished)));
             vec![this, 0]
         })
+        .goes_by_address(&[0x0047_a520])
         .run()
         .assert_same();
 }
@@ -1144,6 +1147,7 @@ fn explode_scales_moves_and_finds_targets() {
             u32::from(flag),
         ]
     })
+    .goes_by_address(&[0x0047_a520, 0x0057_5830])
     .run()
     .assert_same();
 }
@@ -1415,6 +1419,7 @@ fn constructor_initialises_fields_and_counts_other_casters() {
         ]
     })
     .goes_by_address(&[0x0054_8230, 0x0055_32a0])
+    .goes_by_address(&[0x0081_dd00, 0x0081_e570, 0x0081_eba0])
     .run()
     .assert_same();
 }

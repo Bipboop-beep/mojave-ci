@@ -3029,6 +3029,7 @@ fn path_no_path_update() {
         3 => prepare_no_path_update_turns_towards_the_look_at_point(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x009e_8790])
     .run()
     .assert_same();
 }
@@ -3154,6 +3155,7 @@ fn path_advance_tether() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x005c_3420])
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }

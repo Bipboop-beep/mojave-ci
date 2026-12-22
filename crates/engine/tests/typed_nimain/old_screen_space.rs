@@ -774,6 +774,7 @@ fn screen_geometry_lifecycle_and_io() {
         let strings = make_viewer_strings(e, 8, 4);
         vec![obj, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -950,6 +951,7 @@ fn screen_geometry_data_lifecycle_and_equality() {
         vec![data, strings]
     })
     .goes_by_address(&[0x0096_ae90])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -1355,6 +1357,7 @@ fn screen_polygon_suite() {
         let strings = make_viewer_strings(e, 2, 4);
         vec![poly, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -1508,6 +1511,7 @@ fn screen_space_camera_suite() {
         vec![cam, strings]
     })
     .goes_by_address(&[0x0096_ae90])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 

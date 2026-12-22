@@ -384,6 +384,7 @@ mod bhkshape_object {
             args![this, array].to_vec()
         })
         .goes_by_address(&[0x00c8_78c0, 0x0096_ae90, 0x00a7_d330])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -742,6 +743,7 @@ mod bhksimpleshapephantom_object {
             args![this, array].to_vec()
         })
         .goes_by_address(&[0x00c9_ed30, 0x0096_ae90, 0x00a7_d330])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -1057,6 +1059,7 @@ mod bhksphereshape_object {
             args![this, array].to_vec()
         })
         .goes_by_address(&[0x0096_ae90, 0x00a7_d330])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -1406,6 +1409,7 @@ mod bhkshapephantom_service {
         })
         .goes_by_address(&[0x0096_ae90, 0x0045_8620, 0x00a5_9af0])
         .goes_by_address(&[0x0062_4b10])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }

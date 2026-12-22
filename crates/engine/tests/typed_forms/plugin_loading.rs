@@ -5677,6 +5677,7 @@ fn record_sort_classes_and_races() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_classes_and_races_are_sorted_by_name(e))
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -6079,6 +6080,7 @@ fn record_destroy_thread_files() {
         1 => prepare_destroying_the_per_thread_copies_deletes_them_and_the_map(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -6457,6 +6459,7 @@ fn record_unregister_file() {
         2 => prepare_unregistering_one_of_several_removes_only_its_keys(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -6494,6 +6497,7 @@ fn record_destroy_handler() {
         1 => prepare_destructor_skips_the_objects_that_are_not_there(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -6683,6 +6687,7 @@ fn record_generate_default_objects() {
         1 => prepare_existing_default_objects_are_kept(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0040_ca50, 0x0063_c8f0])
     .run()
     .assert_same();
 }

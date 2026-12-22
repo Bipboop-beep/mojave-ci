@@ -835,6 +835,9 @@ pub struct Mem {
     check: Option<Box<BlockCheck>>,
     /// The block check looks at every store ([`Mem::enable_block_check`] with `store`).
     check_store: bool,
+    /// The loads and stores this memory still makes ([`Mem::limit_work`]); `None` for any number.
+    #[cfg(any(test, feature = "test-support"))]
+    work_left: Option<Box<std::sync::atomic::AtomicU64>>,
     /// A store diagnostic or the store track is on (the one test every store makes).
     store_diag: bool,
     /// A store diagnostic is on: the write watch, the block check's store mode, the touch census or
@@ -1482,6 +1485,8 @@ impl Mem {
             watch: None,
             check: None,
             check_store: false,
+            #[cfg(any(test, feature = "test-support"))]
+            work_left: None,
             store_diag: false,
             other_diag: false,
             track: None,
@@ -1527,6 +1532,8 @@ impl Mem {
             watch: None,
             check: None,
             check_store: false,
+            #[cfg(any(test, feature = "test-support"))]
+            work_left: None,
             store_diag: false,
             other_diag: false,
             track: None,
@@ -2587,6 +2594,16 @@ impl Mem {
         self.bytes(page, PAGE as u32)
     }
 
+    /// Whether the mapped page at `page` holds `bytes`, compared where it lies.
+    #[cfg(any(test, feature = "test-support"))]
+    pub(crate) fn page_is(&self, page: u32, bytes: &[u8]) -> bool {
+        assert!(self.is_mapped(page) && page & (PAGE as u32 - 1) == 0);
+        let at = self.host_page((page >> PAGE_BITS) as usize).cast_const();
+        // SAFETY: the page is mapped and changes its state only through `&mut self`; nothing stores
+        // while the slice lives, which is this comparison.
+        unsafe { std::slice::from_raw_parts(at, PAGE) == bytes }
+    }
+
     /// Page `p`'s byte in the table of mapped pages ([`MAPPED`], [`KEPT`] or [`UNMAPPED`]; `p`
     /// an address shifted down by [`PAGE_BITS`], so below [`PAGES`]).
     #[inline(always)]
@@ -2905,6 +2922,10 @@ impl Mem {
     #[inline(always)]
     fn load<const N: usize>(&self, a: u32) -> [u8; N] {
         debug_assert!(N <= 8);
+        #[cfg(any(test, feature = "test-support"))]
+        if self.work_left.is_some() {
+            self.count_work();
+        }
         let p = self.host_at(a);
         if self.fast_at(a) {
             // SAFETY: the `N` bytes start in a mapped page and end in it or in the next one,
@@ -2912,6 +2933,22 @@ impl Mem {
             return unsafe { std::ptr::read_unaligned(p.cast::<[u8; N]>()) };
         }
         self.load_slow(a)
+    }
+
+    /// From here on this memory makes `accesses` loads and stores and stops the run at the next one, so
+    /// that a loop over made-up memory ends (`tests/explore`). It also stops at a block over 1 MB.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn limit_work(&mut self, accesses: u64) {
+        self.work_left = Some(Box::new(std::sync::atomic::AtomicU64::new(accesses)));
+    }
+
+    #[cfg(any(test, feature = "test-support"))]
+    #[cold]
+    fn count_work(&self) {
+        let Some(left) = &self.work_left else { return };
+        let before = left.load(std::sync::atomic::Ordering::Relaxed);
+        assert!(before > 0, "work limit reached");
+        left.store(before - 1, std::sync::atomic::Ordering::Relaxed);
     }
 
     /// The word at `a` when [`Mem::u32`] reads it without [`Mem::read`] (its page and the next
@@ -2966,6 +3003,10 @@ impl Mem {
     /// Writes the `N` bytes `b` at `a`, as [`Mem::load`] reads them.
     #[inline(always)]
     fn store<const N: usize>(&self, a: u32, b: [u8; N]) {
+        #[cfg(any(test, feature = "test-support"))]
+        if self.work_left.is_some() {
+            self.count_work();
+        }
         // One test for both diagnostics (the write watch, the block check's store mode), so a
         // normal run pays a single predictable branch per store.
         if self.store_diag {
@@ -3194,6 +3235,11 @@ impl Mem {
     /// freed small block never comes back for another pool's request (a 12-byte object's block
     /// not for a 16-byte one), unless the quick stacks, over their bound, moved it on.
     pub fn alloc(&mut self, size: u32) -> u32 {
+        #[cfg(any(test, feature = "test-support"))]
+        assert!(
+            self.work_left.is_none() || size <= 1 << 20,
+            "a block over the work limit's size"
+        );
         let timer = crate::hitch::heap_timer();
         let addr = self.alloc_untimed(size);
         crate::hitch::heap_timer_end(timer);

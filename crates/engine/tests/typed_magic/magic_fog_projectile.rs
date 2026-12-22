@@ -323,6 +323,7 @@ fn constructor_initialises_the_fog() {
     })
     .goes_by_address(&[0x0054_8230, 0x0055_32a0])
     .goes_by_address(&[0x00ad_8ce0])
+.goes_by_address(&[0x0081_dd00, 0x0081_e570, 0x0081_eba0])
 .run()
     .assert_same();
 }
@@ -518,6 +519,7 @@ fn init_3d_scales_the_area_effect_and_starts_the_idle() {
         .goes_by_address(&[0x0043_fa80])
         .goes_by_address(&[0x00a5_9660])
         .goes_by_address(&[PROCESS_SELECTIVE_UPDATE])
+        .goes_by_address(&[0x0047_a520])
         .run()
         .assert_same();
 }
@@ -629,6 +631,7 @@ fn controller_setup_asks_the_reference_first() {
         .goes_by_address(&[0x004b_5260])
         .goes_by_address(&[0x00c6_a350])
         .goes_by_address(&[0x0054_71e0])
+        .goes_by_address(&[0x0056_20e0])
         .run()
         .assert_same();
 }
@@ -701,6 +704,7 @@ fn update_ages_and_pulses() {
     })
     .goes_by_address(&[0x00ad_8ce0])
     .control_words(&super::ROUNDING_BY_THREAD)
+    .goes_by_address(&[0x0081_c320])
     .run()
     .assert_same();
 }

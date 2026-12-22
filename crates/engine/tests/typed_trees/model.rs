@@ -642,6 +642,7 @@ fn model_create_geometry() {
     .goes_by_address(&[0x00a7_4480, 0x00a7_b630])
     .goes_by_address(&[0x00bb_33c0, 0x00bb_3070, 0x00bb_3950, 0x00bb_3ba0])
     .goes_by_address(&[0x005c_a4f0])
+    .goes_by_address(&[0x006e_5cc0, 0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -674,6 +675,7 @@ fn model_create_geometry_trunk() {
     .goes_by_address(&[0x00a7_4480, 0x00a7_b630])
     .goes_by_address(&[0x00bb_33c0, 0x00bb_3070, 0x00bb_3950, 0x00bb_3ba0])
     .goes_by_address(&[0x005c_a4f0])
+    .goes_by_address(&[0x006e_5cc0, 0x0096_ad30])
     .run()
     .assert_same();
 }

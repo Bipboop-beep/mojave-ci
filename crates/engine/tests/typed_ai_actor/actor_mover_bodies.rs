@@ -1266,6 +1266,7 @@ fn actor_mover_pathing_requests() {
         .assert_same();
     Diff::new(entry!(0x009d_ba30, actor_mover::request_path(Ptr, Ptr) -> bool))
         .on_world(&[Input::Of(FEW)], false, |_, w, _| vec![w.mover, w.given])
+        .goes_by_address(&[0x004e_de70, 0x0096_afc0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1275,6 +1276,7 @@ fn actor_mover_pathing_requests() {
     .on_world(&[Input::Of(FEW), Input::Of(RADII)], false, |_, w, case| {
         vec![w.mover, w.position, w.cell, 1, case.word(1), 0x0bad_a001]
     })
+    .goes_by_address(&[0x004e_de70, 0x0096_afc0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1423,6 +1425,7 @@ fn actor_mover_pathing_failures() {
         .on_world(&[Input::Of(FEW)], false, |_, w, _| {
             vec![w.mover, w.position]
         })
+        .goes_by_address(&[0x0057_3800, 0x0057_5830])
         .run()
         .assert_same();
 }

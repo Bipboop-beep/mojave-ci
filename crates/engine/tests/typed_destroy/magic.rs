@@ -46,7 +46,7 @@ fn destroy_from_00402c60() {
         .with_destroy(0x0040_5310)
         .run()
         .assert_same();
-    Diff::new(entry!(0x0040_5400, destroy::ni_t_string_template_map_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&MAGIC).with_destroy(0x0040_5250).run().assert_same();
+    Diff::new(entry!(0x0040_5400, destroy::ni_t_string_template_map_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family_with_doubles(&MAGIC).with_destroy(0x0040_5250).run().assert_same();
     Diff::new(entry!(0x0040_7200, destroy::scalar_deleting_destructor_3(Ptr, u32) -> Ptr))
         .with_destroy(0x0040_7230)
         .run()
@@ -64,14 +64,14 @@ fn destroy_from_00402c60() {
     Diff::new(
         entry!(0x0058_e890, destroy::spellitem_scalar_deleting_destructor_2(Ptr, u32) -> Ptr),
     )
-    .family(&MAGIC)
+    .family_with_doubles(&MAGIC)
     .with_destroy(0x0058_e8c0)
     .run()
     .assert_same();
     Diff::new(
         entry!(0x005e_9830, destroy::spellitem_scalar_deleting_destructor_3(Ptr, u32) -> Ptr),
     )
-    .family(&MAGIC)
+    .family_with_doubles(&MAGIC)
     .with_destroy(0x005e_9860)
     .run()
     .assert_same();
@@ -96,7 +96,7 @@ fn destroy_from_00402c60() {
     Diff::new(
         entry!(0x0068_85a0, destroy::ni_skin_instance_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&MAGIC)
+    .family_with_doubles(&MAGIC)
     .with_destroy(0x00a8_5580)
     .run()
     .assert_same();

@@ -6105,6 +6105,7 @@ fn command_toggle_actor_processing() {
             1 => prepare_actor_ai_flag_commands_work_on_actors_only(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -6138,6 +6139,7 @@ fn command_query_actor_processing() {
             1 => prepare_actor_ai_flag_commands_work_on_actors_only(e, 3),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -6232,6 +6234,7 @@ fn command_refresh_singletons() {
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_two_singletons_get_their_plus_4_member_handed_back(e))
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -6276,6 +6279,7 @@ fn command_script_reload_current_climate() {
             _ => unreachable!(),
         })
         .goes_by_address(&[0x0047_34d0])
+        .goes_by_address(&[0x0063_c8f0])
         .run()
         .assert_same();
 }
@@ -6380,6 +6384,7 @@ fn command_mark_matching_references() {
             1 => prepare_mark_matching_references_without_this_obj_does_nothing(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -6485,6 +6490,7 @@ fn command_show_world_graph() {
             1 => prepare_world_scene_graph_command_fills_the_window_from_the_reference(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x004d_65a0])
         .run()
         .assert_same();
 }
@@ -6518,6 +6524,7 @@ fn command_script_test_code() {
             1 => prepare_test_code_prints_the_loaded_area_in_megabytes(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x004a_8bb0])
         .run()
         .assert_same();
 }
@@ -6736,6 +6743,7 @@ fn command_visit_matching_references() {
         .setup(|e, _| {
             prepare_visit_matching_references_calls_slot_320_on_the_matching_references(e)
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -6772,6 +6780,7 @@ fn command_script_toggle_collision_function() {
         4 => prepare_collision_toggle_inverts_the_flag_of_a_reference_or_asks_the_tes(e, 4),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -6833,6 +6842,7 @@ fn command_script_get_dlc_count_function() {
         2 => prepare_get_dlc_count_is_zero_without_a_list_and_fails_when_the_parse_fails(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -6890,6 +6900,7 @@ fn command_script_toggle_ai() {
             4 => prepare_toggle_ai_works_on_an_actor_or_on_all_ai(e, 4),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -6997,6 +7008,7 @@ fn command_script_set_target_refraction_fire() {
         4 => prepare_set_target_refraction_fire_passes_the_period(e, 4),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -7103,6 +7115,7 @@ fn command_script_set_target_refraction() {
         4 => prepare_set_target_refraction_applies_the_limited_power(e, 4),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -7123,6 +7136,7 @@ fn command_transfer_items() {
             4 => prepare_transfer_gives_the_target_the_base_form_and_the_worn_entry(e, 4),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0095_2c30])
         .run()
         .assert_same();
 }
@@ -7163,6 +7177,7 @@ fn command_script_activate_function() {
             7 => prepare_activate_runs_with_the_action_flags_and_guards_against_nesting(e, 7),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0057_2d50, 0x0057_3170])
         .run()
         .assert_same();
 }
@@ -7258,6 +7273,7 @@ fn command_script_output_texture_use_map() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x0040_6f60, TEXTURE_USE_MAP_WRITE_TO_FILE])
+    .goes_by_address(&[0x004a_a3d0, 0x004a_a890, 0x004a_abb0])
     .run()
     .assert_same();
 }
@@ -7277,6 +7293,7 @@ fn command_toggle_seen_data() {
             3 => prepare_seen_data_drawing_in_an_exterior_walks_the_grid(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x004a_0c90])
         .run()
         .assert_same();
 }
@@ -7295,6 +7312,7 @@ fn command_show_reference_graph() {
             4 => prepare_scene_graph_command_for_another_reference_is_titled_with_its_name(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }
@@ -7314,6 +7332,7 @@ fn command_create_marker() {
             3 => prepare_marker_command_keeps_positive_values_and_defaults_negative_ones(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x004a_0c90])
         .run()
         .assert_same();
 }
@@ -7341,6 +7360,7 @@ fn command_add_item() {
             _ => unreachable!(),
         })
         .goes_by_address(&[0x0048_18e0, 0x0048_21a0])
+        .goes_by_address(&[0x0060_6540])
         .run()
         .assert_same();
 }
@@ -7362,6 +7382,7 @@ fn command_script_show_quest_stages_function() {
         5 => prepare_show_quest_stages_stops_at_a_node_without_a_stage(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -7423,6 +7444,7 @@ fn command_script_test_local_map() {
             0x00a6_aa40,
         ])
         .goes_by_address(&[0x00a7_4410])
+        .goes_by_address(&[0x004a_0c90, 0x004b_c1f0])
         .run()
         .assert_same();
 }
@@ -7448,6 +7470,7 @@ fn command_script_output_mem_stats() {
             _ => unreachable!(),
         })
         .goes_by_address(&[0x00aa_47c0])
+        .goes_by_address(&[0x0044_3270])
         .run()
         .assert_same();
 }

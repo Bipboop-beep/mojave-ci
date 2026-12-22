@@ -3638,6 +3638,7 @@ fn abd_apply_template() {
     .goes_by_address(&[0x0046_2480])
     .goes_by_address(&[0x0065_d3a0, 0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
     .goes_by_address(&[0x00aa_5140])
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -4006,6 +4007,7 @@ fn abd_compare_component() {
         let source = abd_source(e, if case.word(0) != 0 { other } else { 0 });
         vec![this, source]
     })
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -4186,6 +4188,7 @@ fn abd_init_item() {
             set_files(e, owner, &[a, b]);
             vec![c, owner]
         })
+        .goes_by_address(&[0x0040_eb10])
         .run()
         .assert_same();
 }
@@ -4534,6 +4537,7 @@ fn abd_save_size() {
             let c = save_setup(e, case, 2);
             vec![c, case.word(3)]
         })
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -5495,6 +5499,7 @@ fn ab_save_size() {
             let a = ab_save_setup(e, case, case.word(5) != 0);
             vec![a, case.word(4)]
         })
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -5548,6 +5553,7 @@ fn ab_save_game_block_too_big() {
             e.map(STREAM + 0xf000, 0x2000);
             vec![a, 0x10]
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -8477,6 +8483,7 @@ fn ob_clone_3d() {
         })
         .goes_by_address(&[0x0043_fa80, 0x0044_7010])
         .goes_by_address(&[0x00a5_d2c0])
+        .goes_by_address(&[0x0055_d520, 0x0056_9410])
         .run()
         .assert_same();
 }
@@ -9737,6 +9744,7 @@ fn pk_find_current_package() {
         }
         vec![list, reference]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -13624,6 +13632,7 @@ fn pl_actor_at_ref_target() {
         .goes_by_address(LOCKFREE_HELPERS)
         .pl_actor_word(&[0, 15, 0xffff_ff00])
         .goes_by_address(&[0x0057_1600])
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -13675,6 +13684,7 @@ fn pl_follow_target() {
             }
             vec![package, actor, case.word(2)]
         })
+        .goes_by_address(&[0x0096_2720])
         .run()
         .assert_same();
 }
@@ -17042,6 +17052,7 @@ fn caravan_deck_compare() {
             e.register_double(0x005a_e380, move |_, _| ret(words[1]));
             vec![this, other]
         })
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -18224,6 +18235,7 @@ fn media_controller_differs() {
             e.register_double(0x0f30_0000, move |_, _| ret(third));
             vec![this, other]
         })
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -19084,6 +19096,7 @@ fn ls_copy_and_compare() {
             set_answer(e, COMPONENTS_COMPARE, case.word(2));
             vec![this, source]
         })
+        .goes_by_address(&[0x0047_c540, 0x00ec_43fb])
         .run()
         .assert_same();
 }

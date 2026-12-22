@@ -1793,6 +1793,7 @@ fn process_update_barks() {
             vec![]
         })
         .goes_by_address(&[0x008d_5e30])
+        .goes_by_address(&[0x008d_6050])
         .run()
         .assert_same();
 }

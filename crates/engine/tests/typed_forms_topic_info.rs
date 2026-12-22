@@ -908,6 +908,7 @@ fn detailed_string() {
             let string = e.mem.alloc(8);
             vec![i, string]
         })
+        .goes_by_address(&[0x0044_0e30])
         .run()
         .assert_same();
 }
@@ -987,6 +988,7 @@ fn conversation_init_item() {
         };
         vec![d, owner]
     })
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -1004,6 +1006,7 @@ fn construct() {
             e.mem.set_u32(NEW_FAILS_AT, case.word(1));
             vec![i, case.word(0)]
         })
+        .goes_by_address(&[0x0087_ce80])
         .run()
         .assert_same();
 }
@@ -1068,12 +1071,14 @@ fn clear_data() {
         .unit()
         .inputs(&CLEARING)
         .setup(|e, case| vec![clearing_info(e, case)])
+        .goes_by_address(&[0x0063_f7b0, 0x0071_7e50])
         .run()
         .assert_same();
     Diff::new(entry!(0x0061_ceb0, topic_info::destructor(u32)))
         .unit()
         .inputs(&CLEARING)
         .setup(|e, case| vec![clearing_info(e, case)])
+        .goes_by_address(&[0x0063_f7b0, 0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -1096,6 +1101,7 @@ fn leave_topic() {
             let t = e.mem.u32(i + OWNER_TOPIC);
             vec![i, t]
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
     Diff::new(entry!(0x0061_d250, topic_info::clear_topics(u32)))
@@ -1109,6 +1115,7 @@ fn leave_topic() {
             Input::Of(&[0]),
         ])
         .setup(|e, case| vec![clearing_info(e, case)])
+        .goes_by_address(&[0x0063_f7b0])
         .run()
         .assert_same();
 }
@@ -1161,6 +1168,7 @@ fn init_item() {
             e.mem.set_u32(i + OWNER_TOPIC, owner);
             vec![i]
         })
+        .goes_by_address(&[0x0063_9b40, 0x0063_f7b0])
         .run()
         .assert_same();
 }
@@ -1378,6 +1386,7 @@ fn run_result() {
             set_slot(e, 0xfc, case.word(5));
             vec![i, case.word(1), reference]
         })
+        .goes_by_address(&[0x005a_c740, 0x005d_43c0])
         .run()
         .assert_same();
 }
@@ -1489,6 +1498,7 @@ fn save_game_hooks() {
             set_slot(e, 0xf0, case.word(1));
             vec![i, buffer]
         })
+        .goes_by_address(&[0x0086_4980])
         .run()
         .assert_same();
     Diff::new(entry!(0x0061_db80, topic_info::save_flags(u32, u32)))
@@ -1576,6 +1586,7 @@ fn copy() {
             e.mem.set_u32(NEW_FAILS_AT, case.word(6));
             vec![this, source]
         })
+        .goes_by_address(&[0x0063_9b40, 0x0063_f7b0, 0x0087_ce80])
         .run()
         .assert_same();
 }

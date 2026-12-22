@@ -3076,6 +3076,7 @@ fn fs_00591410_inits_the_music_type() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -3707,6 +3708,7 @@ fn fs_00591a40_picks_a_file() {
             f29_list(e, this + 0x28, &items);
             vec![this]
         })
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -3861,6 +3863,7 @@ fn fs_00590f40_compares_messages() {
             }
             vec![this, other]
         })
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -5219,6 +5222,7 @@ fn npc_record_save_walks_head_parts_and_preserves_matrix_float_bits() {
         });
         vec![npc]
     })
+    .goes_by_address(&[0x0060_2170])
     .run()
     .assert_same();
 }

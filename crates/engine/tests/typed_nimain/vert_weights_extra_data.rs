@@ -174,6 +174,7 @@ fn vert_weights_extra_data_destructor_load_and_viewers() {
         let strings = make_viewer_strings(e, if c.word(0) == 0 { 1 } else { 8 }, 4);
         vec![this, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

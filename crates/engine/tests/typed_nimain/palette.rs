@@ -428,6 +428,7 @@ fn palette_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 5);
         vec![this, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

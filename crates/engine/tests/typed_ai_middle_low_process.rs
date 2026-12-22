@@ -1345,6 +1345,7 @@ fn update() {
         })
         .ignore_calls(UPDATE_LEFT_OUT)
         .goes_by_address(&[0x0047_02f0])
+        .goes_by_address(&[0x0055_d520])
         .run()
         .assert_same();
 }

@@ -382,6 +382,7 @@ fn unplaced_b_g5_strnicmp_wcsicmp_and_makepath() {
                 _ => vec![s1, s3],
             }
         })
+        .goes_by_address(&[0x00ec_bf60])
         .run()
         .assert_same();
 }

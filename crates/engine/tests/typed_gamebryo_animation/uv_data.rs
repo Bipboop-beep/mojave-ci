@@ -346,6 +346,7 @@ fn uv_data_load_save_and_viewer_strings() {
         vec![this.addr(), strings]
     })
     .goes_by_address(&[NI_GET_VIEWER_STRING, NI_GET_VIEWER_STRING_UINT])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

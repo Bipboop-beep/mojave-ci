@@ -217,6 +217,7 @@ fn choose_layers() {
             e.map(0x0126_7000, 8192);
             vec![0, c.word(0)]
         })
+        .goes_by_address(&[0x00ec_7810])
         .run()
         .assert_same();
 }

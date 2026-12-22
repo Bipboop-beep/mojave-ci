@@ -1411,6 +1411,7 @@ fn rotation_viewer_strings_append_every_field() {
         vec![this, strings]
     })
     .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d550])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -1647,6 +1648,7 @@ fn spawn_viewer_strings_append_every_field() {
         vec![this, strings]
     })
     .goes_by_address(&[0x00a7_d330, 0x00a7_d490, 0x00a7_d550])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -2014,6 +2016,7 @@ fn turbulence_viewer_strings_append_the_name_and_frequency() {
         vec![this, strings]
     })
     .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -2271,6 +2274,7 @@ fn vortex_update_skips_hands_over_or_attenuates() {
             vec![this, case.word(5), data]
         })
         .goes_by_address(&[0x0053_d1a0])
+        .goes_by_address(&[0x0043_90c0])
         .run()
         .assert_same();
 }
@@ -2306,6 +2310,7 @@ fn vortex_viewer_strings_append_the_name_and_direction() {
         vec![e.mem.alloc(0x3c), strings]
     })
     .goes_by_address(&[0x00a7_d330])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -2747,6 +2752,7 @@ fn collider_viewer_strings_name_the_object_or_none() {
         vec![this, strings]
     })
     .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -3085,6 +3091,7 @@ fn volume_viewer_strings_name_the_emitter_object_when_set() {
         vec![this, strings]
     })
     .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -3267,6 +3274,7 @@ fn sphere_viewer_strings_append_the_name_and_the_radius() {
         vec![this, strings]
     })
     .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

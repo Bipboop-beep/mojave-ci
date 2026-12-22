@@ -269,6 +269,7 @@ fn color_modifier_all_functions_match_translation() {
         let strings = make_viewer_strings(e, case.word(0) as u16, 0, 4);
         vec![m, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -410,6 +411,7 @@ fn cylinder_emitter_all_functions_match_translation() {
         let strings = make_viewer_strings(e, case.word(0) as u16, 0, 8);
         vec![em, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -667,6 +669,7 @@ fn psys_data_all_functions_match_translation() {
         let strings = make_viewer_strings(e, case.word(0) as u16, 0, 4);
         vec![d, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -817,6 +820,7 @@ fn emitter_base_all_functions_match_translation() {
         let strings = make_viewer_strings(e, case.word(0) as u16, 0, 8);
         vec![em, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -1005,6 +1009,7 @@ fn emitter_ctlr_data_all_functions_match_translation() {
         let strings = make_viewer_strings(e, case.word(1) as u16, 0, 4);
         vec![d, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

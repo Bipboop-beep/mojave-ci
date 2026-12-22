@@ -433,6 +433,7 @@ fn viewer_strings() {
             }
             vec![p, strings]
         })
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

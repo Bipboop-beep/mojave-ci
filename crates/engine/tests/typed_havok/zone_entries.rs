@@ -82,6 +82,7 @@ fn assign_target_member() {
             });
             vec![e.mem.alloc(36), c.word(0)]
         })
+        .goes_by_address(&[0x004a_3f10])
         .run()
         .assert_same();
 }
@@ -367,6 +368,7 @@ fn register_contact() {
         ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .setup(|e, c| prepare_pair(e, c.word(0)))
+        .goes_by_address(&[0x004a_3f10])
         .run()
         .assert_same();
 }

@@ -905,6 +905,7 @@ fn copy() {
             }
             vec![this, other]
         })
+        .goes_by_address(&[0x0063_f7b0])
         .run()
         .assert_same();
 }
@@ -988,6 +989,7 @@ fn clear_items() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x0063_f7b0])
         .run()
         .assert_same();
 }
@@ -1109,6 +1111,7 @@ fn activate() {
         };
         vec![this, r, activator, 0x11, 0x22, 0x33]
     })
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }

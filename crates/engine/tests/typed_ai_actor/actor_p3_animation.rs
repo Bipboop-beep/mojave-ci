@@ -70,6 +70,7 @@ fn actor_p3_attacks() {
         });
         vec![ACTOR, case.word(0)]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
     Diff::new(entry!(0x0089_4940, actor_p3::fn_00894940(Ptr<Actor>)))

@@ -378,6 +378,7 @@ fn compute() {
     .goes_by_address(&[0x00aa_7830])
     .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .goes_by_address(&[0x0065_d3a0, 0x0065_e000])
+    .goes_by_address(&[0x0060_bed0, 0x0060_c270, 0x0065_fe40])
     .run()
     .assert_same();
 
@@ -394,6 +395,7 @@ fn compute() {
     .goes_by_address(&[0x00aa_7830])
     .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .goes_by_address(&[0x0065_d3a0, 0x0065_e000])
+    .goes_by_address(&[0x0060_bed0, 0x0060_c270, 0x0065_fe40])
     .run()
     .assert_same();
     assert!(

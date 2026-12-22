@@ -126,6 +126,7 @@ fn sorting_bound() {
             e.mem.set_u16(list + 14, 4);
             vec![node, list]
         })
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

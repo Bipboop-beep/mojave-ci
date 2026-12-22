@@ -194,6 +194,7 @@ fn load_binary_reads_the_name_reference_and_object_names() {
     })
     .goes_by_address(&[0x00a5_d610])
     .goes_by_address(&[0x00a6_45b0, 0x00a6_4ce0])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -308,6 +309,7 @@ fn add_appends_a_name_copy_and_the_controller() {
         vec![t, name, controller]
     })
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -414,6 +416,7 @@ fn constructor_sets_up_arrays_and_copies_the_name() {
     })
     .goes_by_address(&[0x00aa_1070])
     .goes_by_address(&[0x00a5_d3a0])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

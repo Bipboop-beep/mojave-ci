@@ -69,6 +69,7 @@ fn ammo_form_and_indexed_list_with_head_fallback() {
             }
             vec![component]
         })
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -186,6 +187,7 @@ fn item_extra_owner_rank_global_and_condition() {
             if case == 1 { 0 } else { form },
         ]
     })
+    .ignore_calls(&[0x0040_eb10])
     .run()
     .assert_same();
 }

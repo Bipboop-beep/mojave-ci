@@ -593,6 +593,15 @@ fn contacts_update() {
         .float_sweep(FLOAT_SWEEP)
         .expect_stops(update_stops)
         .goes_by_address(&[0x00aa_5230])
+        .goes_by_address(&[
+            0x0062_b0a0,
+            0x0062_d350,
+            0x0062_d4b0,
+            0x0062_e150,
+            0x0063_0100,
+            0x0063_0b40,
+            0x0083_7550,
+        ])
         .run()
         .assert_same();
 }
@@ -682,6 +691,15 @@ fn contacts_update_slow_body() {
         ])
         .max_cases(64)
         .goes_by_address(&[0x00aa_5230])
+        .goes_by_address(&[
+            0x0062_b0a0,
+            0x0062_d350,
+            0x0062_d4b0,
+            0x0062_e150,
+            0x0063_0100,
+            0x0063_0b40,
+            0x0083_7550,
+        ])
         .run()
         .assert_same();
 }
@@ -719,6 +737,15 @@ fn contacts_update_rounding() {
         .max_cases(128)
         .float_sweep(FLOAT_SWEEP)
         .goes_by_address(&[0x00aa_5230])
+        .goes_by_address(&[
+            0x0062_b0a0,
+            0x0062_d350,
+            0x0062_d4b0,
+            0x0062_e150,
+            0x0063_0100,
+            0x0063_0b40,
+            0x0083_7550,
+        ])
         .run()
         .assert_same();
 }

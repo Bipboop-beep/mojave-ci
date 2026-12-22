@@ -218,6 +218,7 @@ fn point_light_get_viewer_strings() {
         let this = light(e, [0x3f80_0000, 0x3f00_0000, 0x3e80_0000]);
         vec![this, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

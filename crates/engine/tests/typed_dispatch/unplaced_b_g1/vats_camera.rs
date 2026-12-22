@@ -1167,6 +1167,7 @@ fn menu_topic_construct_destruct_responses_diff() {
             c.word(1),
         ]
     })
+    .goes_by_address(&[0x005d_8a70, 0x0071_7e50])
     .run()
     .assert_same();
 
@@ -1289,6 +1290,7 @@ fn bs_simple_list_sort_and_save_helpers_diff() {
         e.register_double(VT_FN, |_, a| (a[1] as i32 - a[0] as i32).into_ret());
         vec![head, VT_FN]
     })
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 

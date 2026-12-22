@@ -515,6 +515,7 @@ mod bhkragdollconstraint_conversion {
             args![this, array].to_vec()
         })
         .goes_by_address(&[0x004a_3970, 0x00a5_9af0, 0x0096_ae90])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -1753,6 +1754,7 @@ args![0x1234u32+case.word(0), source, list].to_vec()
         })
         .goes_by_address(&[0x00a2_9680])
         .goes_by_address(&[0x00aa_4d80])
+        .goes_by_address(&[0x00d1_fa20])
         .run()
         .assert_same();
     }
@@ -2099,6 +2101,7 @@ mod bhkragdollpenetrationutil_object {
             })
             .goes_by_address(&[0x00ec_62f6])
             .goes_by_address(&[0x00aa_4d80])
+            .goes_by_address(&[0x00d1_fa20])
             .run()
             .assert_same();
     }
@@ -2425,6 +2428,7 @@ mod bhkrigidbodyt_object {
             0x00a5_9af0,
             0x00a7_d330,
         ])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -2797,6 +2801,7 @@ mod bhkrefobject_sdk {
             args![this, array].to_vec()
         })
         .goes_by_address(&[0x0096_ae90, 0x0040_6d00, 0x00a5_d6e0, 0x00a7_d330])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }

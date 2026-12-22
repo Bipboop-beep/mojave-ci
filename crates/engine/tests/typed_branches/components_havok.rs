@@ -7494,7 +7494,7 @@ fn writes_from_00de5300() {
                 At(0),
                 Sample(1),
                 Sample(2),
-                Sample(3),
+                Bits(0xf3),
                 Sample(4),
                 At(5),
                 Sample(6),

@@ -1446,6 +1446,7 @@ fn header_0084d4b0_saves_the_header() {
         let file = header_save_engine(e, &log, false, 100);
         vec![file]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -1471,6 +1472,7 @@ fn header_0084d4b0_saves_without_a_screenshot() {
         e.mem.set_f64(RATIO_LIMIT, 0.75);
         vec![file]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -2741,6 +2743,7 @@ fn initial_0084f330_loads_the_initial_data() {
         vec![buffer, reference, 4]
     })
     .goes_by_address(&[0x0056_2020])
+    .goes_by_address(&[0x0057_3800, 0x0057_5830])
     .run()
     .assert_same();
 }

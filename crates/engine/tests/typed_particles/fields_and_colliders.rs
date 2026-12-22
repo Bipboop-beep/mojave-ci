@@ -329,6 +329,7 @@ fn radial_field_methods_match_translation() {
         let strings = make_viewer_strings(e, case.word(0) as u16, 0, 4);
         vec![m, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -592,6 +593,7 @@ fn planar_collider_lifecycle_and_io_match_translation() {
         let strings = make_viewer_strings(e, case.word(1) as u16, 0, 4);
         vec![col, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -782,6 +784,7 @@ fn mesh_update_methods_match_translation() {
         let strings = make_viewer_strings(e, case.word(0) as u16, 0, 4);
         vec![make_mesh_update_modifier(e, &[], 0), strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 

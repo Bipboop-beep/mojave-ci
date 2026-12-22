@@ -781,6 +781,7 @@ mod hkpconvexlistagent_list_agents {
             0x00d3_3600,
             0x00d3_3ef0,
         ])
+        .goes_by_address(&[0x00d4_2020])
         .run()
         .assert_same();
     }

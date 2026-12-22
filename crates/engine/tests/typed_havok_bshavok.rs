@@ -1228,6 +1228,7 @@ mod capsule_shape {
             vec![this, 0x7000, 0x7010]
         })
         .goes_by_address(&[0x004b_4db0])
+        .goes_by_address(&[0x00d2_2dc0])
         .run()
         .assert_same();
     }
@@ -1383,6 +1384,7 @@ mod capsule_shape {
             vec![this, strings]
         })
         .goes_by_address(&[0x00a7_d330])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }

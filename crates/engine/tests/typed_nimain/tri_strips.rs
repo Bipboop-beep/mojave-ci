@@ -185,6 +185,7 @@ fn tri_strips_constructors_rtti_render_clone_triangle_and_viewers() {
         let strings = make_viewer_strings(e, c.word(0) as u16, 4);
         vec![this, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

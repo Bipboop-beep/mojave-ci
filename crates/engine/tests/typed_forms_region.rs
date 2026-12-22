@@ -389,6 +389,7 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
             Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
         ])
         .setup(setup)
+        .translation_calls_plainly(&[0x00ec_a228])
         .run()
         .assert_same();
     let case =
@@ -1584,6 +1585,7 @@ fn weather_update_clears_stale_weather_before_lookup_and_cast() {
             weather_head(e, data + MEMBER, 0x1234_5678, 1);
             vec![this]
         })
+        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -4243,6 +4245,7 @@ fn points_match_checks_x_before_y() {
             let (this, other) = comparison_points(e, case.word(0));
             vec![this, other]
         })
+        .goes_by_address(&[0x0040_eb10])
         .run()
         .assert_same();
 }
@@ -4261,6 +4264,7 @@ fn point_and_value_match_rejects_null_or_mismatched_inputs() {
             let value = if case == 4 { 7.25f32 } else { 7.125 };
             vec![this, other, value.to_bits()]
         })
+        .goes_by_address(&[0x0040_eb10])
         .run()
         .assert_same();
 }

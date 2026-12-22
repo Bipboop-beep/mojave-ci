@@ -132,6 +132,7 @@ fn screen_elements_all_functions() {
         let strings = make_viewer_strings(e, if c.word(0) != 0 { 0 } else { 8 }, 8);
         vec![this, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

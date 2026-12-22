@@ -759,6 +759,7 @@ fn test_point_in_frustum() {
             case.word(1),
         ]
     })
+    .goes_by_address(&[0x0062_40d0])
     .run()
     .assert_same();
 }
@@ -837,6 +838,7 @@ fn lookup_text_key_time() {
         }
         vec![obj, name, text]
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -1592,6 +1594,7 @@ fn splatter_add() {
             };
             vec![5, duration]
         })
+        .goes_by_address(&[0x004e_08a0])
         .run()
         .assert_same();
 }
@@ -1638,6 +1641,7 @@ fn list_push_item() {
             e.mem.set_u32(item, 0xface_b00c);
             vec![patterned(e, 0x10), item]
         })
+        .goes_by_address(&[0x0055_9a70])
         .run()
         .assert_same();
 }
@@ -1678,6 +1682,7 @@ impl MapDestructorCases for Diff {
 fn map_destruct_31f4() {
     Diff::new(entry!(0x004e_d9d0, u4::map_destruct_31f4(Ptr)))
         .map_destructor()
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -1686,6 +1691,7 @@ fn map_destruct_31f4() {
 fn map_base_destruct_3254() {
     Diff::new(entry!(0x004e_da30, u4::map_base_destruct_3254(Ptr)))
         .map_destructor()
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -1694,6 +1700,7 @@ fn map_base_destruct_3254() {
 fn map_destruct_3214() {
     Diff::new(entry!(0x004e_dad0, u4::map_destruct_3214(Ptr)))
         .map_destructor()
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -1702,6 +1709,7 @@ fn map_destruct_3214() {
 fn map_base_destruct_3274() {
     Diff::new(entry!(0x004e_db30, u4::map_base_destruct_3274(Ptr)))
         .map_destructor()
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -1710,6 +1718,7 @@ fn map_base_destruct_3274() {
 fn wading_water_map_destruct() {
     Diff::new(entry!(0x004e_dbd0, u4::wading_water_map_destruct(Ptr)))
         .map_destructor()
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -1718,6 +1727,7 @@ fn wading_water_map_destruct() {
 fn wading_water_map_base_destruct() {
     Diff::new(entry!(0x004e_dc30, u4::wading_water_map_base_destruct(Ptr)))
         .map_destructor()
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }

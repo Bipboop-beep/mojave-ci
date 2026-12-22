@@ -625,6 +625,7 @@ fn look_at_update() {
         let (this, target, out) = update_world(e, case);
         vec![this, case.f32(7).to_bits(), target, out]
     })
+    .goes_by_address(&[0x004a_0c90])
     .run()
     .assert_same();
 }
@@ -877,6 +878,7 @@ fn look_at_get_viewer_strings() {
             vec![this, strings]
         })
         .goes_by_address(&[0x00a7_d330, 0x00a7_d5a0])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

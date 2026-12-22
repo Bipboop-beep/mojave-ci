@@ -862,6 +862,7 @@ fn actor_p6_faction_and_contacts() {
             0x00ec_62c0,
         ])
         .goes_by_address(&[0x00aa_5230])
+        .goes_by_address(&[0x0062_be90])
         .run()
         .assert_same();
     Diff::new(entry!(0x008b_9220, actor_p6::contact_list(Ptr) -> Ptr))
@@ -1258,6 +1259,7 @@ fn actor_p6_use_weapon_package() {
         ]
     })
     .moves_floats()
+    .goes_by_address(&[0x0067_d470])
     .run()
     .assert_same();
 }
@@ -1286,6 +1288,7 @@ fn actor_p6_karma_and_greeting() {
     .on_world(&[Input::Of(&[1, 0])], |w, case| {
         vec![w.actor, if case.word(1) == 0 { 0 } else { w.other }]
     })
+    .goes_by_address(&[0x005d_8a70])
     .run()
     .assert_same();
     Diff::new(entry!(

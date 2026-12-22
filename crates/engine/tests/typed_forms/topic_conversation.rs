@@ -151,6 +151,7 @@ fn conversation_clears_old_items_runs_results_and_follows_unused_topics() {
                 if mode == 4 { 0 } else { topic },
             ]
         })
+        .goes_by_address(&[0x005a_e380, 0x0061_b9d0, 0x0061_f170])
         .run()
         .assert_same();
 }

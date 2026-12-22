@@ -735,6 +735,7 @@ fn load_all_temp_data() {
         .setup(|e, case| vec![file_world(e, case.word(0), false).cell])
         .goes_by_address(&[0x0047_39b0, 0x0046_23f0])
         .goes_by_address(&[0x0047_23a0, 0x0047_34d0, 0x0047_3ff0])
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -745,6 +746,7 @@ fn file_count() {
         .file_case()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![file_world(e, case.word(0), false).cell])
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }

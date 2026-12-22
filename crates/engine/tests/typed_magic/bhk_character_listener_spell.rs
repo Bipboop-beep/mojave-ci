@@ -114,6 +114,7 @@ fn fn_00806f20_stores_velocity_for_untested_entries_except_kind_0x1e() {
             let (source, table) = rig(e, 3, &[0, 0, 0]);
             vec![0x1000, source, table]
         })
+        .goes_by_address(&[0x004a_3f10])
         .run()
         .assert_same();
 }
@@ -138,6 +139,7 @@ fn fn_00806f20_stops_at_the_players_entry() {
             let (source, table) = rig(e, 4, &[1, 1, 1, 1]);
             vec![0x1000, source, table]
         })
+        .goes_by_address(&[0x004a_3f10])
         .run()
         .assert_same();
 }

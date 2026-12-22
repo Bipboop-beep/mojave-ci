@@ -1822,6 +1822,7 @@ mod hkmatrix3_service {
                 let m = matrix(e, columns);
                 args![m, 0.001f32 + 0.001 * case.word(0) as f32].to_vec()
             })
+            .translation_calls_plainly(&[0x00cd_4b60])
             .run()
             .assert_same();
     }

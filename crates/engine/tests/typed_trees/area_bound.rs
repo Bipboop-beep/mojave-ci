@@ -340,6 +340,7 @@ fn area_bound_copy_box() {
             }
             vec![dirty(e, 0x30), from]
         })
+        .goes_by_address(&[0x004a_3f10])
         .run()
         .assert_same();
 }
@@ -738,6 +739,7 @@ fn area_bound_loaded_bounds() {
     .translation_calls_plainly(COLLIDABLE_LOCK)
     .max_cases(MAX_CASES)
     .setup(boxes)
+    .goes_by_address(&[0x004a_3f10, 0x0056_ded0])
     .run()
     .assert_same();
 }

@@ -491,6 +491,7 @@ fn multibound_add() {
             vec![t, c]
         })
         .goes_by_address(&[0x0043_9f50])
+        .goes_by_address(&[0x005d_8a70])
         .run()
         .assert_same();
 }
@@ -2537,6 +2538,7 @@ fn multibound_room_members() {
         .local_at(0x00c3_a250, 1, 4)
         .goes_by_address(&[0x00c3_a250])
         .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
+        .goes_by_address(&[0x0055_9a70])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_9ad0, room::remove_occluder(Ptr, u32)))

@@ -1026,6 +1026,7 @@ fn object_net_save_postlink_destructors_equality_and_viewer() {
         e.mem.set_u16(strings + 0xe, 2);
         vec![obj, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

@@ -49,6 +49,7 @@ fn actor_p3_hits() {
         0x0089_9cb0,
         &[Arg::This, Arg::Ptr, Arg::Byte, Arg::Ptr, Arg::Byte],
     )
+    .goes_by_address(&[0x0083_97f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -66,7 +67,7 @@ fn actor_p3_hits() {
         actor_p3::actor_hit_me(Ptr<Actor>, Ptr<HitData>, u8)
     ))
     .goes_by_address(&[0x004b_dcc0])
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(GOES_BY_ADDRESS)
     .setup(|e, _| {
         quiet(e, 0x0089_a760);
@@ -373,6 +374,7 @@ fn actor_p3_life_state() {
         0x00ad_8b30,
     ])
     .goes_by_address(&[0x0057_4900])
+    .goes_by_address(&[0x004d_5a90])
     .run()
     .assert_same();
     // The playback delay and the lip sync word at the thread's precision (008a29ed..008a29f3,
@@ -397,7 +399,7 @@ fn actor_p3_life_state() {
             u8,
         ) -> f32
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(GOES_BY_ADDRESS)
     .setup(|e, _| {
         quiet(e, 0x008a_20d0);
@@ -473,7 +475,7 @@ fn actor_p3_life_state() {
             u8,
         ) -> f32
     ))
-    .family(&engine_typed::ai::AI)
+    .family_with_doubles(&engine_typed::ai::AI)
     .goes_by_address(GOES_BY_ADDRESS)
     .goes_by_address(&[0x0057_4900])
     .setup(|e, _| {

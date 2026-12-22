@@ -1771,6 +1771,7 @@ fn forward_from_0066e910() {
             e.mem.set_u32(0x011c_4b48, 0);
             vec![head]
         })
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
     Diff::new(entry!(0x0076_a3d0, forward::hackingmenu_forward_2(Ptr, Ptr) -> bool))

@@ -234,6 +234,7 @@ fn floats_extra_data_copy_clone_equality_save_and_viewer_strings() {
         }
         vec![this, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

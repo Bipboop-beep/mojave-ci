@@ -92,6 +92,7 @@ fn start_damages_the_held_weapon_and_reports_it() {
         e.register(0x0070_3c00, ok);
         vec![super::effect_with_magnitude(e, 0x48, magnitude)]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }

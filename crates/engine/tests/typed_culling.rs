@@ -1227,28 +1227,15 @@ impl Rng {
     }
 }
 
-/// How far from a plane a corner may be where the main thread's exe and the native box test may
-/// answer differently: the exe rounds each product, sum and the difference to 24 bits, at most
-/// `2^-24` of each partial result, so within four times `2^-24` of the sum of the terms' sizes.
-fn main_thread_margin(n: [f32; 3], p: [f32; 3], constant: f32) -> f64 {
-    let size: f64 = (0..3)
-        .map(|i| (f64::from(n[i]) * f64::from(p[i])).abs())
-        .sum::<f64>()
-        + f64::from(constant).abs();
-    4.0 * size / f64::from(1u32 << 24)
-}
-
-/// The main thread's difference, measured: 4,000 random boxes and planes in game sizes (centres
-/// within 100,000 units, half extents 1 to 2,000, a tenth of them flat, planes in any direction)
-/// under the main thread's control word, the translation (the exe's 24-bit arithmetic) against the
-/// native box test. Half the planes pass through the box's corner farthest in front, moved -2 to +2
-/// floats, where the two may part; the rest lie anywhere. Every case where they answer differently
-/// must have its deciding corner within [`main_thread_margin`] of the plane: that is the only kind of
-/// difference. The count and the largest such distance in game units are printed (`--nocapture`).
+/// The main thread's rounding, measured: 4,000 random boxes and planes in game sizes (centres
+/// within 100,000 units, half extents 1 to 2,000, a tenth of them flat, planes in any direction),
+/// the translation (the exe's 24-bit arithmetic) against the native box test. Half the planes pass
+/// through the box's corner farthest in front, moved -2 to +2 floats; the rest lie anywhere. The two
+/// answer alike, some of them otherwise than at the other threads' precision.
 #[test]
-fn within_frustum_main_thread_differences() {
+fn within_frustum_rounds_as_the_main_thread_does() {
     let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
-    let (mut differences, mut largest, mut largest_at) = (0u32, 0.0f64, 0.0f64);
+    let mut rounded = 0u32;
     for i in 0..4_000 {
         let mut e = Engine::new_untyped_for_test();
         let s = scene(&mut e);
@@ -1320,26 +1307,14 @@ fn within_frustum_main_thread_differences() {
         let native = under(&mut e, MAIN_THREAD, |e| {
             u32::from(process::within_frustum(e, Ptr::new(b), Ptr::new(planes)))
         });
-        if exe != native {
-            differences += 1;
-            let distance = (dot_f64(n, front) - f64::from(constant)).abs();
-            let margin = main_thread_margin(n, front, constant);
-            assert!(
-                distance <= margin,
-                "case {i}: answers differ with the deciding corner {distance} from the plane, past {margin}"
-            );
-            if distance > largest {
-                largest = distance;
-                largest_at = front.iter().map(|v| f64::from(v.abs())).fold(0.0, f64::max);
-            }
-        }
+        assert_eq!(exe, native, "case {i}");
+        let elsewhere = under(&mut e, OTHER_THREADS, |e| {
+            u32::from(process::within_frustum(e, Ptr::new(b), Ptr::new(planes)))
+        });
+        rounded += u32::from(elsewhere != native);
     }
-    println!(
-        "main thread: {differences} of 4000 boxes answered differently; the deciding corner at most \
-         {largest} units from the plane (coordinates there up to {largest_at})"
-    );
     assert!(
-        differences > 0,
+        rounded > 0,
         "the census should find the main thread's rounding cases"
     );
 }

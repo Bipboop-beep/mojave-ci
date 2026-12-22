@@ -153,6 +153,7 @@ fn get_viewer_strings_adds_the_name_and_the_manager_flag() {
         vec![this, strings]
     })
     .goes_by_address(&[0x00a6_d830, 0x00a7_d330, 0x00a7_d370])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

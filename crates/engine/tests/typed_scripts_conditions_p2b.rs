@@ -301,6 +301,7 @@ fn script_get_offers_service_condition_function_is_the_translation() {
         set_answer(e, 0x008a_c680, case.word(1));
         vec![REF, 0, 0, result(e)]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -610,6 +611,7 @@ fn script_is_actor_evil_condition_function_is_the_translation() {
         set_answer(e, 0x0056_78a0, case.word(1));
         vec![REF, 0, 0, result(e)]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -633,6 +635,7 @@ fn script_is_actor_victim_condition_function_is_the_translation() {
             .set_u32(tls + 0x26c, if case.word(2) != 0 { BASE } else { FORM });
         vec![REF, 0, 0, result(e)]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }

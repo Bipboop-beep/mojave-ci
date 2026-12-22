@@ -192,6 +192,7 @@ fn update_class_list() {
         vec![list, 17]
     })
     .goes_by_address(&[0x00c8_5750, 0x00e0_4d30, 0x00cb_1a90, 0x00a2_9680])
+    .goes_by_address(&[0x00cb_1fe0])
     .run()
     .assert_same();
 }

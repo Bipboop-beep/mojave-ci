@@ -207,6 +207,7 @@ fn texture_and_persistent_src_renderer_data() {
         e.mem.set_u16(strings + 0x0e, 4);
         vec![0x1000, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

@@ -94,6 +94,7 @@ fn clone_pool_construct() {
             vec![this]
         })
         .goes_by_address(BY_ADDRESS)
+        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }

@@ -478,6 +478,7 @@ fn smoother_small_helpers_and_allocators() {
         setup_small_alloc_world(e, c.word(0) != 0);
         vec![make_smoother(e)]
     })
+    .goes_by_address(&[0x006f_2510])
     .run()
     .assert_same();
 
@@ -492,6 +493,7 @@ fn smoother_small_helpers_and_allocators() {
         setup_small_alloc_world(e, true);
         vec![alloc_filled(e, 0x40), c.word(0)]
     })
+    .goes_by_address(&[0x006f_2510])
     .run()
     .assert_same();
 
@@ -650,6 +652,7 @@ fn smoother_corridor_building() {
         push_fixture_word(e, this + RIGHT_VERTS, v0);
         vec![this, make_pt(e, POINTS[1]), make_pt(e, POINTS[2])]
     })
+    .goes_by_address(&[0x0062_40d0])
     .run()
     .assert_same();
 
@@ -668,6 +671,7 @@ fn smoother_corridor_building() {
         unplaced_a_011::add_left_vertex(Ptr, u32, u32)
     ))
     .with(side_case)
+    .goes_by_address(&[0x0062_40d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -794,6 +798,7 @@ fn smoother_splits_and_inserts() {
         let new_s = make_pt(e, [0.625, 1.1875, -0.125]);
         vec![this, index, left, old_s, new_s]
     })
+    .goes_by_address(&[0x0062_40d0])
     .run()
     .assert_same();
 
@@ -813,6 +818,7 @@ fn smoother_splits_and_inserts() {
         let index = mode & 1;
         vec![this, index, left]
     })
+    .goes_by_address(&[0x0062_40d0])
     .run()
     .assert_same();
 }
@@ -924,6 +930,7 @@ fn smoother_shrinking_and_validation() {
         }
         vec![this, 1, radius.to_bits(), left]
     })
+    .goes_by_address(&[0x0062_40d0])
     .run()
     .assert_same();
 
@@ -986,6 +993,7 @@ fn smoother_shrinking_and_validation() {
         let left_edges = read_words(e, this + LEFT_EDGES);
         vec![this, right_edges[1], left_edges[0], 0]
     })
+    .goes_by_address(&[0x0062_40d0])
     .run()
     .assert_same();
 
@@ -1350,6 +1358,7 @@ fn smoother_avoidance_corridor_and_top_level() {
         });
         vec![this]
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
     fetches.assert_complete();
@@ -1543,6 +1552,7 @@ fn smoother_avoidance_corridor_and_top_level() {
         });
         vec![this]
     })
+    .goes_by_address(&[0x0062_40d0])
     .run()
     .assert_same();
 

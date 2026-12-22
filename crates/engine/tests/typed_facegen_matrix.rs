@@ -195,6 +195,7 @@ fn facegen_matrix_product() {
     })
     .max_cases(520)
     .max_calls(200_000)
+    .goes_by_address(&[0x0060_bed0, 0x0060_c270])
     .run()
     .assert_same();
 }
@@ -282,6 +283,7 @@ fn facegen_matrix_shape_statistic() {
     })
     .max_cases(520)
     .max_calls(200_000)
+    .goes_by_address(&[0x0060_bed0, 0x0060_c270])
     .run()
     .assert_same();
 }

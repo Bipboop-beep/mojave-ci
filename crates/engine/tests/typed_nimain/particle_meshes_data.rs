@@ -496,6 +496,7 @@ fn particle_meshes_data_get_viewer_strings() {
         let this = e.mem.alloc(0x78);
         vec![this, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

@@ -818,6 +818,7 @@ fn facegen_keyframe_merge_morph_data_from() {
         let weight = if denormal { 0.5 } else { case.f32(3) };
         vec![first, second, weight.to_bits(), case.word(4), case.word(5)]
     })
+    .goes_by_address(&[0x0040_eb10])
     .run()
     .assert_same();
 }

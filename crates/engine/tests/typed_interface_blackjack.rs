@@ -713,6 +713,7 @@ fn blackjack_unnamed_00739970_diff() {
         interface::blackjack_menu::fn_00739970(Ptr, u8)
     ))
     .in_blackjack(&[Arg::Object, Arg::Byte], &[0], put_blackjack, 400)
+    .goes_by_address(&[0x004b_c1f0])
     .run()
     .assert_same();
 }
@@ -773,6 +774,7 @@ fn blackjack_set_bet_chips_diff() {
     ))
     .in_blackjack(&[Arg::Object], &[0], put_blackjack, 2000)
     .goes_by_address(&[0x0043_d410, 0x00a5_9c60])
+    .goes_by_address(&[0x004b_c1f0])
     .run()
     .assert_same();
 }
@@ -800,6 +802,7 @@ fn blackjack_prepare_3d_elements_diff() {
         0x00b5_ca70,
     ])
     .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0])
+    .goes_by_address(&[0x004b_c1f0])
     .run()
     .assert_same();
 }

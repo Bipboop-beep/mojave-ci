@@ -1579,7 +1579,7 @@ fn tes_update_grid_lights_paths() {
 #[test]
 fn bgsprimitive_query_point3_scaled_paths() {
     Diff::new(entry!(0x004a_4e90, reference_updates::bgsprimitive_query_point3_scaled(u32, Ptr, u32) -> u32))
-        .family(&CELL_REFS)
+        .family_with_doubles(&CELL_REFS)
 .family(&engine_typed::dispatch::DISPATCH)
 .family(&LEAVES)
 .with_paths(

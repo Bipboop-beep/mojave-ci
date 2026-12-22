@@ -201,6 +201,7 @@ fn vis_controller_load_link_and_viewer_strings() {
         vec![this, strings]
     })
     .goes_by_address(&[TIME_CONTROLLER_GET_VIEWER_STRINGS, NI_GET_VIEWER_STRING])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

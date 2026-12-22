@@ -503,6 +503,7 @@ fn mathb_range_exit() {
         w.extend(doubles(&[case.f64(3), -0.75]));
         w
     }))
+    .translation_calls_plainly(&[0x00ed_2720])
     .run()
     .assert_same();
 }

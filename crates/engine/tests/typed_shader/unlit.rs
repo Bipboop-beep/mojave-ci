@@ -418,6 +418,7 @@ fn shader_initialization() {
 fn viewer_strings() {
     Diff::new(entry!(0x00b6_ff20, unlit::viewer_strings(Ptr, u32)))
         .with_viewer_strings(0x00b6_ff20)
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_1520, unlit::splatter_strings(Ptr, u32)))

@@ -626,6 +626,7 @@ fn attach_light_builds_places_and_attaches_the_light() {
         })
         .goes_by_address(&[0x0050_dd50])
         .goes_by_address(&[0x0059_bb30])
+        .goes_by_address(&[0x004b_c1f0])
         .run()
         .assert_same();
 }

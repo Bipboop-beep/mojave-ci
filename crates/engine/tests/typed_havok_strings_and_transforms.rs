@@ -1812,7 +1812,7 @@ mod hkversionreporter_scene {
         };
         let writer = e.mem.alloc(0x10);
 args![writer].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00cb_bd80]).run().assert_same();
     }
 }
 mod hkswepttransformutil_sdk {

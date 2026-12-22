@@ -810,6 +810,7 @@ fn caravan_has_all_tiles() {
 fn caravan_half_screen_x() {
     Diff::new(entry!(0x00747d00, interface::caravan_menu::fn_00747d00(Ptr) -> i32))
         .in_caravan(&[Arg::Ptr], &[0, 1, 2, 3], put_caravan, 400)
+        .goes_by_address(&[0x004d_c1f0, 0x004d_c200])
         .run()
         .assert_same();
 }
@@ -877,6 +878,7 @@ fn caravan_select_whole_track() {
         interface::caravan_menu::caravan_menu_select_whole_track(Ptr<CaravanMenu>, u32)
     ))
     .in_caravan(&[Arg::Ptr, Arg::Small], &[0, 1, 2, 3], put_caravan, 400)
+    .goes_by_address(&[0x004b_c1f0])
     .run()
     .assert_same();
 }
@@ -888,6 +890,7 @@ fn caravan_deselect_whole_track() {
         interface::caravan_menu::caravan_menu_deselect_whole_track(Ptr<CaravanMenu>, u32)
     ))
     .in_caravan(&[Arg::Ptr, Arg::Small], &[0, 1, 2, 3], put_caravan, 400)
+    .goes_by_address(&[0x004b_c1f0])
     .run()
     .assert_same();
 }
@@ -899,6 +902,7 @@ fn caravan_deselect_track_card() {
         interface::caravan_menu::caravan_menu_deselect_track_card(Ptr<CaravanMenu>)
     ))
     .in_caravan(&[Arg::Ptr], &[0, 1, 2, 3], put_caravan, 400)
+    .goes_by_address(&[0x004b_c1f0])
     .run()
     .assert_same();
 }
@@ -1032,6 +1036,7 @@ fn caravan_prepare_caravan_data() {
     .in_caravan(&[Arg::Ptr], &[0, 1, 2, 3], put_caravan, 4000)
     .goes_by_address(&[0x00ec_6f20])
     .goes_by_address(&[0x007c_b2e0])
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -1126,6 +1131,7 @@ fn caravan_handle_track_selection() {
     .goes_by_address(&[0x0043_fa80])
     .goes_by_address(&[0x004b_7240])
     .goes_by_address(&[0x00ad_8830])
+    .goes_by_address(&[0x004a_0c90, 0x004b_c1f0])
     .run()
     .assert_same();
 }
@@ -1172,6 +1178,7 @@ fn caravan_select_deck_card() {
         interface::caravan_menu::caravan_menu_select_deck_card(Ptr<CaravanMenu>, u8)
     ))
     .in_caravan(&[Arg::Ptr, Arg::Byte], &[0, 1, 2, 3], put_caravan, 400)
+    .goes_by_address(&[0x004b_c1f0])
     .run()
     .assert_same();
 }
@@ -1188,6 +1195,7 @@ fn caravan_item_select_callback() {
     .goes_by_address(&[0x00a5_d680])
     .goes_by_address(&[0x00a6_d2d0])
     .goes_by_address(&[0x005a_e3d0])
+    .goes_by_address(&[0x0047_a520])
     .run()
     .assert_same();
 }
@@ -1396,6 +1404,7 @@ fn caravan_swap_deck_building_textures() {
     )
     .goes_by_address(&[0x0040_8da0])
     .goes_by_address(&[0x004b_7240])
+    .goes_by_address(&[0x004b_c1f0])
     .run()
     .assert_same();
 }
@@ -1455,6 +1464,7 @@ fn caravan_select_track_card() {
     .goes_by_address(&[0x0043_fa80])
     .goes_by_address(&[0x004b_7240])
     .goes_by_address(&[0x00ad_8830])
+    .goes_by_address(&[0x004a_0c90, 0x004b_c1f0])
     .run()
     .assert_same();
 }
@@ -1480,6 +1490,7 @@ fn caravan_prepare_ante_menu() {
     .goes_by_address(&[0x00a5_d680])
     .goes_by_address(&[0x00a6_d2d0])
     .goes_by_address(&[0x005a_e3d0])
+    .goes_by_address(&[0x0047_a520, 0x004b_c1f0, 0x0055_d520])
     .run()
     .assert_same();
 }
@@ -1491,6 +1502,7 @@ fn caravan_create() {
         .in_caravan(&[Arg::Ptr, Arg::Word, Arg::Int, Arg::Int, Arg::Word], &[0, 1, 2, 3], put_caravan, 400)
         .goes_by_address(&[0x0093_73f0, 0x00a0_9030])
         .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0]).goes_by_address(&[0x00ad_8830])
+.goes_by_address(&[0x0040_8b20, 0x005a_e380, 0x0090_5820])
 .run()
         .assert_same();
 }
@@ -1506,6 +1518,7 @@ fn caravan_prepare_shared_3d_elements() {
     .goes_by_address(&[0x0043_8170])
     .goes_by_address(&[0x0043_81b0])
     .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0])
+    .goes_by_address(&[0x0047_a520])
     .run()
     .assert_same();
 }
@@ -1526,6 +1539,7 @@ fn caravan_prepare_deck_menu() {
     ])
     .goes_by_address(&[0x0043_81b0])
     .goes_by_address(&[0x00a6_d2d0])
+    .goes_by_address(&[0x0047_a520, 0x005a_e380])
     .run()
     .assert_same();
 }

@@ -1061,6 +1061,7 @@ fn actor_p4_life_state_moves() {
     .goes_by_address(&[0x0057_5d70])
     .goes_by_address(&[0x00c5_4550])
     .goes_by_address(&[0x005a_e3d0])
+    .goes_by_address(&[0x0056_8020, 0x0057_3800, 0x0057_5830])
     .run()
     .assert_same();
 }

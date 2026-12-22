@@ -1469,6 +1469,7 @@ fn facegen_files_bs_open_for_read() {
         words
     }))
     .goes_by_address(&[0x0044_b0f0, 0x0044_b180])
+    .goes_by_address(&[0x0044_83a0])
     .run()
     .assert_same();
 }

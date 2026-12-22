@@ -6095,6 +6095,7 @@ fn terrain_vertex_position_and_normal() {
         1 => prepare_fractional_position_weighs_the_vertex_normals(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0043_90c0])
     .run()
     .assert_same();
 }
@@ -6244,6 +6245,7 @@ fn terrain_add_multi_bound_ref() {
         2 => prepare_multibound_ref_ignores_references_that_are_not_multibound(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0043_9940])
     .run()
     .assert_same();
 }

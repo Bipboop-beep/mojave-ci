@@ -301,6 +301,7 @@ fn pp_lighting_viewer_strings() {
         vec![0x900, strings]
     })
     .goes_by_address(&[0x00a7_d330])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

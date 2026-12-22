@@ -187,6 +187,7 @@ fn finish_calms_the_actors_around_the_target() {
             vec![this]
         })
         .goes_by_address(&[0x0059_bb30])
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }

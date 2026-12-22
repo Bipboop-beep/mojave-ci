@@ -537,6 +537,7 @@ fn door_lock_may_pass_and_unlock() {
         vec![this, d, 0, used]
     })
     .goes_by_address(&[0x0050_21a0])
+    .goes_by_address(&[0x004c_ffe0])
     .run()
     .assert_same();
 }

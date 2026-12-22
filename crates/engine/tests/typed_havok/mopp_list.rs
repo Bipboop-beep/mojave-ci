@@ -42,6 +42,7 @@ fn mopp_construct_list() {
         .family_with_doubles(&HAVOK)
         .inputs(&[Input::Of(&[0, 1, 0x10000, 0x20005])])
         .setup(|e, c| vec![list_fixture(e), c.word(0), 0x10003])
+        .goes_by_address(&[0x005e_0ba0])
         .run()
         .assert_same();
 }
@@ -71,6 +72,7 @@ fn mopp_construct_list_base() {
         .family_with_doubles(&HAVOK)
         .inputs(&[Input::Of(&[0, 1, 0x10000, 0x20005])])
         .setup(|e, c| vec![list_fixture(e), c.word(0), 0x10003])
+        .goes_by_address(&[0x005e_0ba0])
         .run()
         .assert_same();
 }
@@ -221,6 +223,7 @@ fn place_grid() {
             e.mem.set_f32(pos + 4, -13.75);
             vec![list, if c.word(0) == 0 { 0 } else { world }, pos, 0]
         })
+        .goes_by_address(&[0x0056_10f0])
         .run()
         .assert_same();
 }

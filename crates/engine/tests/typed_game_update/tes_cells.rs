@@ -402,6 +402,7 @@ fn reference_count() {
             e.register_double(COUNT, move |_, _| ret(count));
             vec![e.mem.alloc(TES_SIZE)]
         })
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }

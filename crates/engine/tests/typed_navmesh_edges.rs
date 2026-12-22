@@ -636,6 +636,7 @@ fn rebuild_edge_pairs() {
     .goes_by_address(&[0x0065_de30, 0x0062_40d0])
     .goes_by_address(&[0x004b_3800])
     .goes_by_address(&[0x0065_de30])
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }

@@ -520,6 +520,7 @@ fn is_enabled_tests_for_a_missing_entry() {
         container_doubles(e);
         vec![error_object(e), e.mem.alloc(4), c.word(0)]
     })
+    .goes_by_address(&[0x00cb_1930])
     .run()
     .assert_same();
 }
@@ -536,6 +537,7 @@ fn enable_all_clears_the_map() {
         container_doubles(e);
         vec![error_object(e)]
     })
+    .goes_by_address(&[0x00cb_1a60])
     .run()
     .assert_same();
 }

@@ -322,6 +322,7 @@ fn smoother_state_ctor_constructs_members_and_quiets_float() {
             e.mem.write(this, &[0x6b; 0xc0]);
             vec![this]
         })
+        .goes_by_address(&[0x006f_2510, 0x006f_2630, 0x006f_2750])
         .run()
         .assert_same();
     // Each side reaches all five member constructors for each input and control word.

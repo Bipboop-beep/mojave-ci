@@ -419,6 +419,7 @@ fn get_viewer_strings_lists_each_key() {
     })
     .goes_by_address(&[0x00aa_1070, 0x00aa_10f0, 0x00a7_b580])
     .goes_by_address(&[0x00a7_d330, 0x00a7_d510, 0x00a7_d550, 0x00a7_d5e0])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

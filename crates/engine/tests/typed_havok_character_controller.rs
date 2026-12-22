@@ -454,6 +454,7 @@ mod controller_area {
             e.register_double(WORLD_GET, move |_, _| answer(world));
             vec![this, step]
         })
+        .goes_by_address(&[0x0048_3710, 0x004a_4840])
         .run()
         .assert_same();
     }
@@ -2239,6 +2240,7 @@ mod controller_area {
             e.register(SORT_HIT_RANGE, nothing);
             vec![this, c.f32(1).to_bits()]
         })
+        .goes_by_address(&[0x0048_3710, 0x004a_4840, 0x009b_2ed0])
         .run()
         .assert_same();
     }

@@ -128,6 +128,7 @@ fn magic_ball_projectile_construct() {
         e.mem.set_u32(this + 0xc0, 0xffff_ffff);
         vec![this]
     })
+    .goes_by_address(&[0x008d_7510])
     .run()
     .assert_same();
 }
@@ -188,6 +189,7 @@ fn magic_bolt_projectile_construct() {
         }
         vec![this]
     })
+    .goes_by_address(&[0x008d_7510])
     .run()
     .assert_same();
 }
@@ -273,6 +275,7 @@ fn magic_fog_projectile_construct() {
         e.mem.set_u32(this + 0xcc, 0xffff_ffff);
         vec![this]
     })
+    .goes_by_address(&[0x008d_7510])
     .run()
     .assert_same();
 }
@@ -357,6 +360,7 @@ fn magic_projectile_construct() {
         e.mem.set_u32(this + 0x20, c.word(1));
         vec![this]
     })
+    .goes_by_address(&[0x008d_7510])
     .run()
     .assert_same();
 }

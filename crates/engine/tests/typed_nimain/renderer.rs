@@ -120,6 +120,7 @@ fn renderer_rtti_destruct_and_viewer_strings() {
             let strings = make_viewer_strings(e, if c.word(0) != 0 { 0 } else { 4 }, 4);
             vec![this, strings]
         })
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

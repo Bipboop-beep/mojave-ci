@@ -1444,6 +1444,7 @@ fn havok_normalize_body() {
     Diff::new(entry!(0x0056_11e0, maths::normalize_body(Ptr)))
         .hk()
         .ignore_calls(&MOTION_IN_PLACE[2..])
+        .ignore_calls(&[0x0056_12a0])
         .with(normalize)
         .run()
         .assert_same();
@@ -2454,6 +2455,7 @@ fn havok_apply_hard_keyframe() {
             vec![body, position, rotation, guard]
         })
         .goes_by_address(&[0x0057_7b50])
+        .goes_by_address(&[0x0056_10f0])
         .run()
         .assert_same();
     });
@@ -5857,6 +5859,7 @@ fn havok_array_append_element() {
             let value = element_value(e);
             vec![array, allocator, value]
         })
+        .goes_by_address(&[0x004a_3f10])
         .run()
         .assert_same();
 }
@@ -5876,6 +5879,7 @@ fn havok_array_construct_elements() {
         let value = element_value(e);
         vec![first, c.word(0), value, c.word(1)]
     })
+    .goes_by_address(&[0x004a_3f10])
     .run()
     .assert_same();
 }
@@ -17151,6 +17155,7 @@ fn havok_motor_get_viewer_strings() {
         vec![0x7777_0000, list]
     })
     .goes_by_address(&[0x00a7_d330])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -17471,6 +17476,7 @@ fn havok_world_m_get_viewer_strings() {
             0x00a7_d5a0,
             0x00a7_d5e0,
         ])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }
@@ -18081,6 +18087,7 @@ fn havok_unary_action_get_viewer_strings() {
         vec![this, list]
     })
     .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -20821,6 +20828,7 @@ fn havok_triangle_shape_get_viewer_strings() {
         vec![this, list]
     })
     .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -21239,6 +21247,7 @@ fn havok_hf_create_cinfo() {
         let created = block(e, 8, &[0xeeee_eeee, 0]);
         vec![this, created]
     })
+    .goes_by_address(&[0x004b_4d50])
     .run()
     .assert_same();
 }
@@ -21341,6 +21350,7 @@ fn havok_hf_get_viewer_strings() {
         vec![this, list]
     })
     .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -22521,6 +22531,7 @@ fn havok_transform_shape_get_viewer_strings() {
         vec![this, list]
     })
     .goes_by_address(&[0x00a7_d330])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -23561,6 +23572,7 @@ fn havok_env_camera_caster_pick() {
         let hit = block(e, 0x40, &[0x5555_5555; 0x10]);
         vec![this, 0xaaa0, 0xbbb0, hit]
     })
+    .goes_by_address(&[0x004a_3f10])
     .run()
     .assert_same();
 }
@@ -23816,6 +23828,7 @@ fn havok_env_camera_root_cd_point_assign() {
         let from = block(e, 0x60, &[0x7777_7777; 0x18]);
         vec![to, from]
     })
+    .goes_by_address(&[0x004a_3f10])
     .run()
     .assert_same();
 }
@@ -24523,6 +24536,7 @@ fn havok_env_decal_cast_target() {
         });
         vec![this, c.word(0), c.word(1), c.f32(2).to_bits()]
     })
+    .goes_by_address(&[0x00ec_7810])
     .run()
     .assert_same();
 }
@@ -25133,6 +25147,7 @@ fn havok_env_contact_point_added() {
         vec![block(e, 0x10, &[0x5555_5555; 4]), event]
     })
     .goes_by_address(&[0x0057_7bf0])
+    .goes_by_address(&[0x0083_7550])
     .run()
     .assert_same();
 }
@@ -28434,6 +28449,7 @@ fn mopp_construct_shape_info() {
         .goes_by_address(&[0x0053_7bb0])
         .inputs(&[Input::Of(&[0x7f80_0001, 0xbf80_0000])])
         .setup(|e, c| height_info_fixture(e, c.word(0)))
+        .goes_by_address(&[0x004b_4d50])
         .run()
         .assert_same();
 }
@@ -28445,6 +28461,7 @@ fn mopp_construct_height_info() {
         .goes_by_address(&[0x0053_7bb0])
         .inputs(&[Input::Of(&[0x7f80_0001, 0xbf80_0000])])
         .setup(|e, c| height_info_fixture(e, c.word(0)))
+        .goes_by_address(&[0x004b_4d50])
         .run()
         .assert_same();
 }
@@ -28456,6 +28473,7 @@ fn mopp_initialize_extents() {
         .goes_by_address(&[0x0053_7bb0])
         .inputs(&[Input::Of(&[0x7f80_0001, 0xbf80_0000])])
         .setup(|e, c| height_info_fixture(e, c.word(0)))
+        .goes_by_address(&[0x004b_4d50])
         .run()
         .assert_same();
 }

@@ -494,6 +494,7 @@ fn facegen_head_apply_coordinates() {
     .max_calls(100_000)
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x00a6_7360, 0x00a6_73d0, 0x00a6_7410])
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }

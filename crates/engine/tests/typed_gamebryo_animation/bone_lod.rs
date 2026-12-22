@@ -673,6 +673,7 @@ fn bone_lod_get_viewer_strings() {
         vec![this, strings]
     })
     .goes_by_address(&[0x00a7_d330, 0x00a7_d4d0, 0x00a7_d510])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

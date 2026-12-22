@@ -3196,6 +3196,7 @@ fn camera_shot_free_camera() {
             vec![this]
         })
         .goes_by_address(&[0x00ad_8830])
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -3591,6 +3592,7 @@ fn camera_shot_init_camera() {
     })
     .goes_by_address(&[0x004b_70f0])
     .goes_by_address(&[0x00ad_8830])
+    .goes_by_address(&[0x0043_90c0])
     .run()
     .assert_same();
 }
@@ -3716,6 +3718,7 @@ fn camera_shot_update() {
             vec![this, time]
         })
         .goes_by_address(&[0x00a5_82f0])
+        .goes_by_address(&[0x0043_90c0, 0x0094_a0c0])
         .run()
         .assert_same();
 }

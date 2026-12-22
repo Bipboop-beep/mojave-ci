@@ -76,6 +76,7 @@ fn tri_based_geom_lifecycle_rtti_and_viewer_strings() {
         let strings = make_viewer_strings(e, c.word(0) as u16, 4);
         vec![this, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

@@ -671,6 +671,7 @@ fn magic_load() {
         })
         .goes_by_address(&[0x0047_2890])
         .goes_by_address(&[0x0048_e3d0])
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }

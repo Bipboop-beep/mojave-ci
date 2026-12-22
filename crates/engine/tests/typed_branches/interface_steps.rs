@@ -152,6 +152,7 @@ fn making_the_list_keeps_the_candidate_loop_inline() {
     const CALC_FACES: u32 = 0x0078_bb40;
     const ARRAY_INIT: u32 = 0x006b_3eb0;
     const UPDATE_FACES: u32 = 0x0078_bb60;
+    const SHOW_SCREEN: u32 = 0x0078_b3f0;
     const CURRENT: u32 = 0x1dc;
     for spec in ["off", "interface"] {
         let mut e = interface_engine(spec);
@@ -190,6 +191,7 @@ fn making_the_list_keeps_the_candidate_loop_inline() {
             CALC_FACES,
             UPDATE_FACES,
             FLAG_TEST,
+            SHOW_SCREEN,
             FLAG_TEST,
         ]);
         assert_eq!(steps, expected, "{spec}");

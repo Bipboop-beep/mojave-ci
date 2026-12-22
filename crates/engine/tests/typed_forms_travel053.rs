@@ -69,6 +69,7 @@ fn travel_copies_position_and_angles_then_rechecks_the_current_player() {
             });
             vec![door, if mode == 0 { 0 } else { reference }]
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -140,6 +141,7 @@ fn choice_skips_visited_indices_and_defers_the_preferred_door() {
             });
             vec![door, if mode == 0 { 0 } else { 0x700 }, 0xdead]
         })
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -199,6 +201,7 @@ fn followers_snapshot_stops_eligible_actors_and_removes_others() {
             });
             vec![]
         })
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }

@@ -776,6 +776,7 @@ fn references_after_load() {
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
     .goes_by_address(&[0x0059_bb30])
+    .goes_by_address(&[0x0045_bb80, 0x0046_1130, 0x0056_9580])
     .run()
     .assert_same();
 }
@@ -820,6 +821,7 @@ fn references_after_load_with_the_list_in_sight() {
     .max_cases(SEEDS.len() * 4)
     .setup(|e, case| vec![walked_world(e, case.word(0), case.word(1)), case.word(2)])
     .goes_by_address(&[0x0059_bb30])
+    .goes_by_address(&[0x0045_bb80, 0x0046_1130, 0x0056_9580])
     .run()
     .assert_same();
 }
@@ -2455,6 +2457,7 @@ fn tes_load_reference() {
     .goes_by_address(&[0x0050_ebf0, 0x0084_4700])
     .goes_by_address(&[0x004d_1960])
     .goes_by_address(&[0x0059_bb30])
+    .goes_by_address(&[0x0045_bb80, 0x0046_1130, 0x004a_2020, 0x0056_9580])
     .run()
     .assert_same();
 }
@@ -6853,6 +6856,7 @@ fn xd_add_extra_copy() {
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x005a_e3d0])
+    .goes_by_address(&[0x0040_39c0, 0x0040_3a00, 0x0043_8af0, 0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6969,6 +6973,7 @@ fn xd_copy_list() {
             vec![w.list, source]
         })
         .goes_by_address(&[0x005a_e3d0])
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -7895,6 +7900,7 @@ fn xf_init_item() {
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0058_f210])
     .goes_by_address(&[0x005a_e3d0])
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -7917,6 +7923,7 @@ fn xf_save_list() {
         .setup(|e, case| vec![xf_list_world(e, case.word(0))[0]])
         .goes_by_address(&[0x00a5_8550])
         .goes_by_address(&[0x0050_3210])
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }
@@ -14456,6 +14463,7 @@ fn xs_save_size() {
     .goes_by_address(BATCH_NATIVES)
     .xs_old()
     .goes_by_address(&[0x0083_f280])
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -16051,6 +16059,7 @@ fn xt_info_general_topic() {
     .goes_by_address(BATCH_NATIVES)
     .xt_topic_list()
     .goes_by_address(&[0x0061_f440])
+    .goes_by_address(&[0x005a_e380, 0x0061_e780])
     .run()
     .assert_same();
 }
@@ -16063,6 +16072,7 @@ fn xt_topic_is_empty() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xt_topic(0x0042_dff0, false)
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -16076,6 +16086,7 @@ fn xt_topic_forward() {
     .goes_by_address(BATCH_NATIVES)
     .xt_topic(0x0042_e010, true)
     .goes_by_address(&[0x0061_f440])
+    .goes_by_address(&[0x0061_e780])
     .run()
     .assert_same();
 }
@@ -18529,6 +18540,7 @@ fn xo_teleport_compare() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xo_compare(0x0043_12f0, 0x2b, 0, &[0, 1, 2])
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -20248,6 +20260,7 @@ fn xr_activate_ref_compare() {
     .goes_by_address(BATCH_NATIVES)
     .xr_lists_compare(0x0043_3a20, 0x53, 8)
     .goes_by_address(&[0x0040_48e0])
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -20363,6 +20376,7 @@ fn xr_decal_compare() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xr_lists_compare(0x0043_41e0, 0x57, 0x1c)
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -20427,6 +20441,7 @@ fn xr_reflected_compare() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xr_lists_compare(0x0043_4620, 0x5a, 8)
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -20480,6 +20495,7 @@ fn xr_water_light_compare() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xr_lists_compare(0x0043_49c0, 0x5c, 0)
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -20519,6 +20535,7 @@ fn xr_reflector_compare() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xr_lists_compare(0x0043_4bb0, 0x5b, 8)
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -20571,6 +20588,7 @@ fn xr_lit_water_compare() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xr_lists_compare(0x0043_4e30, 0x5d, 0)
+    .goes_by_address(&[0x005a_e380])
     .run()
     .assert_same();
 }
@@ -21519,7 +21537,7 @@ fn xd_cell_objects_destructor_bodies() {
         0x0040_ed30,
         extra_data::cell_objects::fn_0040ed30(u32)
     ))
-    .extra_data_case()
+    .extra_data_case_but(0x0045_cec0)
     .family_with_doubles(&engine_typed::scene::SCENE)
     .inputs(&[Input::Word])
     .setup(xd_cell_destructor_setup)
@@ -21529,7 +21547,7 @@ fn xd_cell_objects_destructor_bodies() {
         0x0040_ee70,
         extra_data::cell_objects::fn_0040ee70(u32)
     ))
-    .extra_data_case()
+    .extra_data_case_but(0x0045_cec0)
     .family_with_doubles(&engine_typed::scene::SCENE)
     .inputs(&[Input::Word])
     .setup(xd_cell_destructor_setup)
@@ -21548,7 +21566,7 @@ fn xd_cell_objects_destructor_bodies() {
         0x0040_f500,
         extra_data::cell_objects::fn_0040f500(u32)
     ))
-    .extra_data_case()
+    .extra_data_case_but(0x0045_cec0)
     .family_with_doubles(&engine_typed::scene::SCENE)
     .inputs(&[Input::Word])
     .setup(xd_cell_destructor_setup)
@@ -21663,8 +21681,6 @@ fn xd_cell_objects_release_what_they_hold() {
             .extra_list_case()
             .family(&EXTRA_DATA)
             .family_with_doubles(&engine_typed::scene::SCENE)
-            // The base destructor is done in place.
-            .ignore_calls(&[0x0040_ecb0])
             // The references of each held object, 0 for a null pointer.
             .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2, 3])])
             .setup(|e, case| {

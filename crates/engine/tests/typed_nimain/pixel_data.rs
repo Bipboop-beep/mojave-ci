@@ -515,6 +515,7 @@ fn pixel_data_get_viewer_strings() {
         let this = data(e, 10, None);
         vec![this, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

@@ -1246,7 +1246,7 @@ mod hkpcpukdtreebuildjob_group {
             ],
         );
 args![0x99u32, job].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00d9_d880]).run().assert_same();
     }
 
     #[test]
@@ -1304,7 +1304,7 @@ args![0x99u32, job].to_vec()
             e.mem.set_u32(job + offset, value);
         }
 args![0x99u32, job].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00df_56a0]).run().assert_same();
     }
 
     #[test]
@@ -3600,7 +3600,7 @@ mod hkpcpuintegratejob_solver_tasks {
                 }
                 args![task, case.word(0), island, chunks, groups].to_vec()
             })
-            .goes_by_address(&[0x00c8_5750,0x00c9_08c0,0x00cb_1870,0x00cb_1930,0x00cb_1a90]).run()
+            .goes_by_address(&[0x00c8_5750,0x00c9_08c0,0x00cb_1870,0x00cb_1930,0x00cb_1a90]).goes_by_address(&[0x00cb_1830]).run()
             .assert_same();
     }
 
@@ -4143,7 +4143,7 @@ mod hkpcpuworldlinearcastjob_world_queries {
 
                 args![0x99u32+case.word(0), job].to_vec()
             })
-            .goes_by_address(&[0x00d1_cc50,0x00d1_c2b0,0x00d0_4e80]).run()
+            .goes_by_address(&[0x00d1_cc50,0x00d1_c2b0,0x00d0_4e80]).goes_by_address(&[0x00df_2750]).run()
             .assert_same();
     }
 }

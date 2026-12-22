@@ -236,6 +236,7 @@ fn scripts_water_switches() {
             e.mem.set_u8(0x0118_9624, u8::from(case.word(0) != 0));
             script_words(0, 0)
         })
+        .goes_by_address(&[0x004e_6620])
         .run()
         .assert_same();
     Diff::new(entry!(0x005d_2a50, water::fn_005d2a50(commands::ScriptArgs) -> bool))
@@ -429,6 +430,7 @@ fn scripts_modify_water_shader() {
             script_words(this, 0)
         })
         .goes_by_address(&[0x0049_c860])
+        .goes_by_address(&[0x0045_1cb0, 0x004e_6370])
         .run()
         .assert_same();
 }

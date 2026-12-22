@@ -410,6 +410,7 @@ fn skill_copy_and_comparison_use_adjusted_components() {
         ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 0x40, 0x48, 0x50, 0x58])])
         .setup(|e, c| skill_pair(e, c.word(0)))
+        .goes_by_address(&[0x005d_8a70])
         .run()
         .assert_same();
 }
@@ -477,6 +478,7 @@ fn topic_cleanup_drains_entries_and_skips_empty_info_slots() {
             }
             vec![topic]
         })
+        .goes_by_address(&[0x005d_8a70, 0x0061_bd20, 0x0061_f340, 0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -611,6 +613,7 @@ fn topic_load_tracks_quest_entries_merges_info_and_restores_defaults() {
             }
             vec![topic, file]
         })
+        .goes_by_address(&[0x005d_8a70, 0x0060_0ab0, 0x0071_7e50, 0x0086_4280])
         .run()
         .assert_same();
 }
@@ -678,6 +681,7 @@ fn reset_quest_clears_stages_targets_and_existing_locals() {
             }
             vec![quest]
         })
+        .goes_by_address(&[0x0061_9b60, 0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -735,6 +739,7 @@ fn targets_match_checks_missing_extra_and_filtered_entries() {
         ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| target_list(e, c.word(0)))
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -845,6 +850,7 @@ fn quest_log_filters_seen_quests_and_inserts_at_either_end() {
             u32::from(mode == 4),
         ]
     })
+    .goes_by_address(&[0x005a_e3d0])
     .run()
     .assert_same();
 }
@@ -902,6 +908,7 @@ fn quest_save_size_wraps_and_reports_with_or_without_a_record() {
             e.register_double(0x0048_39c0, move |_, _| form.into_ret());
             vec![quest, c.word(0)]
         })
+        .goes_by_address(&[0x005a_e380, 0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -958,6 +965,7 @@ fn revert_quest_deletes_before_unlinking_and_tests_each_flag() {
             }
             vec![quest, buffer]
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -1039,6 +1047,7 @@ fn save_quest_writes_nested_counts_optional_objects_and_active_objectives() {
             }
             vec![quest, buffer]
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -1219,6 +1228,7 @@ fn legacy_quest_save_patches_sizes_counts_and_missing_values() {
             }
             vec![quest, c.word(1)]
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -1385,6 +1395,13 @@ fn topic_initialization_resolves_links_quests_and_live_infos_once() {
             });
             vec![topic]
         })
+        .goes_by_address(&[
+            0x005d_8a70,
+            0x0061_bdc0,
+            0x0061_f340,
+            0x0071_7e50,
+            0x0086_4280,
+        ])
         .run()
         .assert_same();
 }
@@ -1435,6 +1452,7 @@ fn topic_entry_searches_raw_and_resolved_quest_ids_before_allocating() {
             });
             vec![topic, c.word(0), c.word(1)]
         })
+        .goes_by_address(&[0x005d_8a70])
         .run()
         .assert_same();
 }

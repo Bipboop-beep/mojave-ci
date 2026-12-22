@@ -949,6 +949,7 @@ fn wcsicmp() {
             e.mem.set_u32(0x0126_fdf4, c.word(1));
             vec![a, b]
         })
+        .goes_by_address(&[0x00ec_bf60])
         .run()
         .assert_same();
 }

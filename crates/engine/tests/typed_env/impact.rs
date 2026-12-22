@@ -104,6 +104,7 @@ fn tree_mass() {
             e.register_double(0x004b_4ea0, |e, a| e.mem.f32(a[0]).into_ret());
             vec![if mode == 0 { 0 } else { root }]
         })
+        .goes_by_address(&[0x004b_4ea0])
         .run()
         .assert_same();
 }
@@ -156,6 +157,7 @@ fn scale_impulse() {
             });
             vec![c.word(0), if c.word(1) == 0 { 0 } else { body }, c.word(2)]
         })
+        .goes_by_address(&[0x004b_4ea0])
         .run()
         .assert_same();
 }

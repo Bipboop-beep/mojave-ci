@@ -424,6 +424,7 @@ fn node_link_viewer_insert_and_create_clone() {
             let strings = make_viewer_strings(e, 1, 3);
             vec![this, strings]
         })
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 
@@ -708,6 +709,7 @@ fn value_node_equality_and_viewer() {
             e.mem.set_u32(this + 0xac, c.word(0));
             vec![this, make_viewer_strings(e, 8, 2)]
         })
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }
@@ -726,6 +728,7 @@ fn particle_manager_viewer() {
             e.register(0x00a3_05b0, |_, _| 0u32.into_ret());
             vec![e.mem.alloc(0xb8), make_viewer_strings(e, 3, 2)]
         })
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
 }

@@ -434,6 +434,7 @@ fn construct_bhk_listener() {
             });
             vec![object(e)]
         })
+        .goes_by_address(&[0x0061_f4d0])
         .run()
         .assert_same();
 }
@@ -800,6 +801,7 @@ fn destroy_bhk() {
         .listener_cases()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| vec![listener_fixture(e, c.word(0))])
+        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }
@@ -809,6 +811,7 @@ fn destroy_listener() {
         .listener_cases()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| vec![listener_fixture(e, c.word(0))])
+        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }
@@ -818,6 +821,7 @@ fn delete_listener() {
         .listener_cases()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![listener_fixture(e, c.word(0)), c.word(1)])
+        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }
@@ -827,6 +831,7 @@ fn delete_bhk() {
         .listener_cases()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![listener_fixture(e, c.word(0)), c.word(1)])
+        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }
@@ -1441,6 +1446,7 @@ fn delete_listener_from_phantom() {
         .listener_cases()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3, 0xffff_ffff])])
         .setup(|e, c| vec![listener_fixture(e, c.word(0)) + 28, c.word(1)])
+        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }
@@ -1451,6 +1457,7 @@ fn delete_listener_from_bhk() {
         .listener_cases()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3, 0xffff_ffff])])
         .setup(|e, c| vec![listener_fixture(e, c.word(0)) + 8, c.word(1)])
+        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }
@@ -1461,6 +1468,7 @@ fn delete_bhk_from_phantom() {
         .listener_cases()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3, 0xffff_ffff])])
         .setup(|e, c| vec![listener_fixture(e, c.word(0)) + 20, c.word(1)])
+        .goes_by_address(&[0x004e_e920])
         .run()
         .assert_same();
 }

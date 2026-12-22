@@ -2090,6 +2090,7 @@ fn fn_00538c00_builds_a_mopp_object() {
         let data_arg = if case.word(0) == 3 { 0 } else { data };
         vec![0, data_arg, sizes[case.word(0) as usize % sizes.len()], out]
     })
+    .goes_by_address(&[0x0062_a100, 0x00c9_08c0])
     .run()
     .assert_same();
 }

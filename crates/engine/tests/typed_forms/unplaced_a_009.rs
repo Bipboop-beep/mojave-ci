@@ -298,6 +298,7 @@ fn calculate_detection_base_exercises_all_branches_and_rounding() {
             f,
         ]
     })
+    .translation_calls_plainly(&[0x00ec_9b5d, 0x00ec_9d22, 0x00ed_2720])
     .run()
     .assert_same();
 }
@@ -399,6 +400,7 @@ fn calculate_detection_level_writes_three_outputs_across_modes() {
             1,                  // subtract_c
         ]
     })
+    .translation_calls_plainly(&[0x00ec_9b5d, 0x00ec_9d22, 0x00ed_2720])
     .run()
     .assert_same();
 }

@@ -10,18 +10,18 @@ fn destroy_from_0070a100() {
     Diff::new(
         entry!(0x0070_a100, destroy::interface_manager_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&INTERFACE)
+    .family_with_doubles(&INTERFACE)
     .with_destroy(0x0070_a920)
     .run()
     .assert_same();
     Diff::new(entry!(0x0070_ad80, destroy::interfacemanager_scalar_deleting_destructor_1(Ptr, u32) -> Ptr))
-            .family(&INTERFACE).with_destroy(0x0063_1a50).run().assert_same();
+            .family_with_doubles(&INTERFACE).with_destroy(0x0063_1a50).run().assert_same();
     Diff::new(entry!(0x0070_b690, destroy::tile_image_scalar_deleting_destructor(Ptr, u32) -> Ptr))
         .with_destroy(0x0070_b6c0)
         .run()
         .assert_same();
     Diff::new(entry!(0x0071_8c40, destroy::interfacemanager_scalar_deleting_destructor_2(Ptr, u32) -> Ptr))
-            .family(&INTERFACE).with_destroy(0x0071_8c70).run().assert_same();
+            .family_with_doubles(&INTERFACE).with_destroy(0x0071_8c70).run().assert_same();
     Diff::new(entry!(0x0071_9200, destroy::interfacemanager_scalar_deleting_destructor_3(Ptr, u32) -> Ptr))
             .with_destroy(0x0071_9230).run().assert_same();
     Diff::new(entry!(0x0071_9290, destroy::interfacemanager_scalar_deleting_destructor_4(Ptr, u32) -> Ptr))
@@ -90,7 +90,7 @@ fn destroy_from_0070a100() {
     Diff::new(
         entry!(0x0076_be00, destroy::hud_main_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&INTERFACE)
+    .family_with_doubles(&INTERFACE)
     .with_destroy(0x0076_be30)
     .run()
     .assert_same();
@@ -125,7 +125,7 @@ fn destroy_from_00788770() {
     Diff::new(
         entry!(0x0078_8770, destroy::loading_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&INTERFACE)
+    .family_with_doubles(&INTERFACE)
     .with_destroy(0x0078_87a0)
     .run()
     .assert_same();
@@ -167,7 +167,7 @@ fn destroy_from_00788770() {
     Diff::new(
         entry!(0x007c_0840, destroy::slot_machine_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&INTERFACE)
+    .family_with_doubles(&INTERFACE)
     .with_destroy(0x007c_0870)
     .run()
     .assert_same();
@@ -178,7 +178,7 @@ fn destroy_from_00788770() {
     Diff::new(
         entry!(0x007c_b580, destroy::startmenu_scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
     )
-    .family(&INTERFACE)
+    .family_with_doubles(&INTERFACE)
     .with_destroy(0x007c_b560)
     .run()
     .assert_same();
@@ -207,7 +207,7 @@ fn destroy_from_00788770() {
     .run()
     .assert_same();
     Diff::new(entry!(0x007f_69d0, destroy::vatsmenu_scalar_deleting_destructor(u32, u32) -> u32))
-        .family(&INTERFACE)
+        .family_with_doubles(&INTERFACE)
         .with_destroy(0x007f_6a00)
         .run()
         .assert_same();

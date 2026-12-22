@@ -268,6 +268,7 @@ fn wind() {
             });
             vec![c.word(0), c.word(1)]
         })
+        .goes_by_address(&[0x004a_0c90])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_65e0, motion::wind_update(Ptr, f32, Ptr<_>)))

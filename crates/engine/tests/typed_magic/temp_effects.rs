@@ -420,6 +420,7 @@ fn play_sequence_activates_and_raises_the_lifetime() {
             .set_f32(this + 8, if scenario == 3 { 3.0 } else { 1.0 });
         vec![this, 0x7777]
     })
+    .goes_by_address(&[0x0047_a520])
     .run()
     .assert_same();
 }
@@ -671,6 +672,7 @@ fn load_game_reads_the_block_and_clones_the_model() {
     ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
     .setup(|e, case| load_scenario(e, case.word(0)))
+    .goes_by_address(&[0x0055_ffa0])
     .run()
     .assert_same();
 }

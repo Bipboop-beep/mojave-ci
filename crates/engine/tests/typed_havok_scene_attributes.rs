@@ -2991,7 +2991,7 @@ mod hkversionutil_service {
         let sink = install_sink(e, &events);
         let (records, offsets, indices) = object_arrays(e, 2);
 args![indices, records, offsets, sink].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00cb_1870, 0x00cb_1fe0]).run().assert_same();
     }
 }
 mod hkvisualdebugger_service {

@@ -818,7 +818,8 @@ fn globals_from_00edd4e7() {
         .assert_same();
     Diff::new(entry!(0x00f4_8900, lifecycle::initialize_globals()))
         .family(&DISPATCH)
-        .with_method(&[], &[0x011c_8fa1], &[0x0050_e6c0], false)
+        // The callee answers a bool.
+        .with_values(&[], &[0x011c_8fa1], &[0x0050_e6c0], false, &[0, 1])
         .run()
         .assert_same();
     Diff::new(entry!(

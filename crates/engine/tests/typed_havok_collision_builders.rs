@@ -2476,6 +2476,7 @@ args![Ptr::<()>::new(atom),
             Ptr::<()>::new(rows_a),
             Ptr::<()>::new(rows_b)].to_vec()
 })
+.goes_by_address(&[0x00cb_ff80])
 .run()
         .assert_same();
     }
@@ -2529,6 +2530,7 @@ args![Ptr::<()>::new(atom),
             Ptr::<()>::new(rows_a),
             Ptr::<()>::new(rows_b)].to_vec()
 })
+.goes_by_address(&[0x00cb_ff80])
 .run()
         .assert_same();
     }
@@ -2611,6 +2613,7 @@ args![Ptr::<()>::new(atom),
             ]
             .to_vec()
         })
+        .goes_by_address(&[0x00cb_ff80])
         .run()
         .assert_same();
     }
@@ -2663,6 +2666,7 @@ args![Ptr::<()>::new(atom),
             ]
             .to_vec()
         })
+        .goes_by_address(&[0x00cb_ff80])
         .run()
         .assert_same();
     }

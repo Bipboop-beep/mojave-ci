@@ -378,6 +378,7 @@ mod phantom_area {
             vec![this, strings]
         })
         .goes_by_address(&[0x00a7_d330])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -737,6 +738,7 @@ mod actions_area {
             vec![this, strings]
         })
         .goes_by_address(&[0x00a7_d330])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -1148,6 +1150,7 @@ mod actions_area {
             vec![this, strings]
         })
         .goes_by_address(&[0x00a7_d330])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -1512,6 +1515,7 @@ mod actions_area {
             vec![this, strings]
         })
         .goes_by_address(&[0x00a7_d330])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -3145,6 +3149,7 @@ mod blend_area {
             })
             .goes_by_address(&[0x0056_0c20])
             .goes_by_address(&[0x00a7_d330])
+            .goes_by_address(&[0x0056_0bc0])
             .run()
             .assert_same();
         }
@@ -3276,6 +3281,7 @@ mod blend_area {
             0x00a7_d5e0,
             0x00a8_1160,
         ])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -3621,6 +3627,7 @@ e.map(0x0126_7e60,4);
             0x00a7_d5e0,
             0x00a8_1160,
         ])
+        .goes_by_address(&[0x0096_ad30])
         .run()
         .assert_same();
     }
@@ -4979,6 +4986,7 @@ mod blend_controller_area {
                 0x00a7_d550,
                 0x00a7_d5e0,
             ])
+            .goes_by_address(&[0x0096_ad30])
             .run()
             .assert_same();
         }
@@ -5595,6 +5603,7 @@ mod blend_controller_area {
                 vec![cinfo, array]
             })
             .goes_by_address(&[0x00a7_d370, 0x00a7_d4d0, 0x00a7_d550, 0x00a7_d5e0])
+            .goes_by_address(&[0x0096_ad30])
             .run()
             .assert_same();
         }
@@ -6032,6 +6041,7 @@ mod blend_controller_area {
                 vec![tree.this, strings]
             })
             .goes_by_address(&[0x00a7_d330])
+            .goes_by_address(&[0x0096_ad30])
             .run()
             .assert_same();
         }
@@ -6363,6 +6373,7 @@ mod blend_controller_area {
                 vec![this, array]
             })
             .goes_by_address(&[0x00a7_d330, 0x00a7_d4d0, 0x00a7_d5e0])
+            .goes_by_address(&[0x0096_ad30])
             .run()
             .assert_same();
         }
@@ -7474,6 +7485,7 @@ mod blend_controller_area {
                 vec![cinfo.addr(), list]
             })
             .goes_by_address(&[0x00a7_d4d0, 0x00a7_d5e0])
+            .goes_by_address(&[0x0096_ad30])
             .run()
             .assert_same();
         }

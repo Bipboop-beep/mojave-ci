@@ -5956,6 +5956,7 @@ fn loader_queued_kf_run() {
         3 => prepare_kf_run_logs_a_file_that_cannot_be_opened_or_read(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0044_83e0])
     .run()
     .assert_same();
 }
@@ -6000,6 +6001,7 @@ fn loader_queued_texture_run() {
         8 => prepare_run_logs_why_no_file_could_be_opened(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0062_a100])
     .run()
     .assert_same();
 }
@@ -6290,6 +6292,7 @@ fn loader_queued_helmet_attach() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_helmet_attach_attaches_each_cloned_node(e))
+    .goes_by_address(&[0x004a_eb20])
     .run()
     .assert_same();
 }
@@ -6695,6 +6698,7 @@ fn loader_model_loader_build_kf_file_list() {
 6=>prepare_build_kf_file_list_adds_the_locomotion_directories(e),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x0060_0170, 0x0060_0700])
        .run().assert_same();
 }
 
@@ -6762,6 +6766,7 @@ fn loader_model_loader_queue_animations() {
         6 => prepare_queue_animations_picks_the_child_and_male_idle_directories_variant_1(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -6909,6 +6914,7 @@ fn loader_finish_keyframe_model() {
         5 => prepare_finishing_a_kf_model_stores_the_group_in_sequences_of_the_checked_class(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005f_3a20])
     .run()
     .assert_same();
 }
@@ -6971,6 +6977,7 @@ fn loader_model_loader_destructor() {
         2 => prepare_model_loader_destructor_skips_maps_without_entries_and_null_members(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0044_3270])
     .run()
     .assert_same();
 }

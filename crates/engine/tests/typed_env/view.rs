@@ -222,6 +222,7 @@ fn copy_transform() {
             });
             vec![dest, source]
         })
+        .goes_by_address(&[0x0062_1990])
         .run()
         .assert_same();
 }

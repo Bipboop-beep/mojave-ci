@@ -111,6 +111,7 @@ fn the_light_updates_and_is_deleted_once_faded() {
             });
             vec![this, case.f32(1).to_bits()]
         })
+        .goes_by_address(&[0x0081_c320])
         .run()
         .assert_same();
 }
@@ -224,6 +225,7 @@ fn fire_projectile_launches_from_an_actor_or_a_reference() {
         e.register_double(MAGIC_LIGHT_DELETE, ok);
         vec![this]
     })
+    .goes_by_address(&[0x0081_e040])
     .run()
     .assert_same();
 }

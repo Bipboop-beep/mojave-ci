@@ -255,6 +255,7 @@ fn idle_copy_remaps_links_and_visits_each_child() {
             }
             vec![source, c.word(2), reference]
         })
+        .goes_by_address(&[0x0061_bd20, 0x0061_bdc0, 0x0086_4280])
         .run()
         .assert_same();
 }
@@ -334,6 +335,7 @@ fn idle_destruction_unlinks_root_or_parent_and_frees_children() {
             }
             vec![idle]
         })
+        .goes_by_address(&[0x004d_6100, 0x0060_05c0, 0x0060_0690, 0x0061_bdc0])
         .run()
         .assert_same();
 }
@@ -585,6 +587,7 @@ fn faction_versions_reactions_and_rank_titles() {
             });
             vec![form, file]
         })
+        .goes_by_address(&[0x0050_3210, 0x0071_7e50])
         .run()
         .assert_same();
 }

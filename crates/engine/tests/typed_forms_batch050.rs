@@ -389,6 +389,7 @@ fn texture_array_load_tracks_offsets_names_and_swapped_counts() {
         });
         vec![array, owner, 123]
     })
+    .goes_by_address(&[0x0071_7e50])
     .run()
     .assert_same();
 }
@@ -568,6 +569,7 @@ fn swap_add_updates_existing_or_inserts_new_named_entry() {
                 if mode == 1 { 0 } else { 123 },
             ]
         })
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }

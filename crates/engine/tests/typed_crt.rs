@@ -2037,6 +2037,7 @@ fn crte_acos_sse2_register() {
             crte_world(e);
             words(case.f64(0)).to_vec()
         })
+        .translation_calls_plainly(&[0x00ed_9b1e])
         .run()
         .assert_same();
 }
@@ -2051,6 +2052,7 @@ fn crte_atan_sse2_register() {
             crte_world(e);
             words(case.f64(0)).to_vec()
         })
+        .translation_calls_plainly(&[0x00ed_5d9e])
         .run()
         .assert_same();
 }
@@ -2065,6 +2067,7 @@ fn crte_exp_sse2_register() {
             crte_world(e);
             words(case.f64(0)).to_vec()
         })
+        .translation_calls_plainly(&[0x00ed_bd6e])
         .run()
         .assert_same();
 }
@@ -2079,6 +2082,7 @@ fn crte_log_sse2_register() {
             crte_world(e);
             words(case.f64(0)).to_vec()
         })
+        .translation_calls_plainly(&[0x00ed_bafe])
         .run()
         .assert_same();
 }
@@ -2094,6 +2098,7 @@ fn crte_log10_sse2_register() {
             log10_tables(e);
             words(case.f64(0)).to_vec()
         })
+        .translation_calls_plainly(&[0x00ed_d17e])
         .run()
         .assert_same();
 }
@@ -2208,6 +2213,7 @@ fn crtd_atan_sse2_stack() {
         .inputs(&[Input::F64, Input::Of(GLOBALS)])
         .float_sweep(FLOAT_SWEEP)
         .setup(crtd_with(|_, case| words(case.f64(0)).to_vec()))
+        .translation_calls_plainly(&[0x00ed_5d9e])
         .run()
         .assert_same();
 }
@@ -2219,6 +2225,7 @@ fn crtd_asin_sse2_stack() {
         .inputs(&[Input::F64, Input::Of(GLOBALS)])
         .float_sweep(FLOAT_SWEEP)
         .setup(crtd_with(|_, case| words(case.f64(0)).to_vec()))
+        .translation_calls_plainly(&[0x00ed_773e])
         .run()
         .assert_same();
 }
@@ -2233,6 +2240,7 @@ fn crtd_asin_sse2_register() {
     .inputs(&[Input::F64, Input::Of(GLOBALS)])
     .float_sweep(FLOAT_SWEEP)
     .setup(crtd_with(|_, case| words(case.f64(0)).to_vec()))
+    .translation_calls_plainly(&[0x00ed_773e])
     .run()
     .assert_same();
 }
@@ -2244,6 +2252,7 @@ fn crtd_acos_sse2_stack() {
         .inputs(&[Input::F64, Input::Of(GLOBALS)])
         .float_sweep(FLOAT_SWEEP)
         .setup(crtd_with(|_, case| words(case.f64(0)).to_vec()))
+        .translation_calls_plainly(&[0x00ed_9b1e])
         .run()
         .assert_same();
 }
@@ -2255,6 +2264,7 @@ fn crtd_log_sse2_stack() {
         .inputs(&[Input::F64, Input::Of(GLOBALS)])
         .float_sweep(FLOAT_SWEEP)
         .setup(crtd_with(|_, case| words(case.f64(0)).to_vec()))
+        .translation_calls_plainly(&[0x00ed_bafe])
         .run()
         .assert_same();
 }
@@ -2266,6 +2276,7 @@ fn crtd_exp_sse2_stack() {
         .inputs(&[Input::F64, Input::Of(GLOBALS)])
         .float_sweep(FLOAT_SWEEP)
         .setup(crtd_with(|_, case| words(case.f64(0)).to_vec()))
+        .translation_calls_plainly(&[0x00ed_bd6e])
         .run()
         .assert_same();
 }

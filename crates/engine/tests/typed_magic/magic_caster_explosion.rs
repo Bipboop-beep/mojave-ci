@@ -345,6 +345,7 @@ fn a_body_gets_the_explosions_impulse() {
         ]
     })
     .goes_by_address(&[0x004b_4ea0])
+    .goes_by_address(&[0x0063_10c0])
     .run()
     .assert_same();
 }
@@ -454,6 +455,7 @@ fn an_actor_explosion_pushes_or_knocks_down() {
         vec![this, actor, 1, 2, 3, explosion_item(e), 1.5f32.to_bits()]
     })
     .goes_by_address(&[0x0052_4c40])
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }
@@ -595,6 +597,7 @@ fn the_line_of_sight_pick() {
         vec![e.mem.alloc(0x10), 1, 2, 3, if w == 0 { 0 } else { actor }]
     })
     .goes_by_address(&[0x004a_3f70])
+    .goes_by_address(&[0x004a_3c20, 0x004a_3da0, 0x004a_3eb0])
     .run()
     .assert_same();
 }

@@ -230,6 +230,7 @@ fn play_sounds() {
         .family(&engine_typed::interface::INTERFACE)
         .ignore_calls(&[0x0055_9450])
         .goes_by_address(BY_ADDRESS)
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }

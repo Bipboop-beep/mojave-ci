@@ -415,6 +415,7 @@ fn blend_transform_get_viewer_strings() {
     })
     .local_at(0x0096_ae90, 2, 4)
     .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

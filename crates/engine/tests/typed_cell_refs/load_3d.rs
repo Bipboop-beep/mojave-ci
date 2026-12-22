@@ -206,7 +206,7 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x00ec_43fb, false, MAYBE_OBJECT), // its cast to the texture swap
     (0x0048_afe0, false, NONE),
     (0x004b_7660, false, NONE),
-    (0x008d_4ab0, false, &[Word(0), Word(1), Word(0x1ff)]),
+    (0x008d_4ab0, false, &[Word(0), Word(1), Word(0x101)]),
     (0x0048_7f50, false, RANDOMS),
     (0x004b_5b20, false, NONE),
     (0x00ba_9120, false, NONE),

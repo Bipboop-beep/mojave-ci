@@ -303,6 +303,7 @@ fn modifier_base_methods_match_translation() {
         let strings = make_viewer_strings(e, case.word(1) as u16, 0, 4);
         vec![obj, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -632,6 +633,7 @@ fn modifier_ctlr_methods_match_translation() {
         let strings = make_viewer_strings(e, case.word(0) as u16, 0, 4);
         vec![ctlr, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -718,6 +720,7 @@ fn modifier_active_ctlr_methods_match_translation() {
         let strings = make_viewer_strings(e, case.word(0) as u16, 0, 4);
         vec![ctlr, strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -867,6 +870,7 @@ fn modifier_bool_ctlr_methods_match_translation() {
         let strings = make_viewer_strings(e, case.word(0) as u16, 0, 4);
         vec![e.mem.alloc(0x40), strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -1021,6 +1025,7 @@ fn modifier_float_ctlr_methods_match_translation() {
         let strings = make_viewer_strings(e, case.word(0) as u16, 0, 4);
         vec![e.mem.alloc(0x40), strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }
@@ -1120,6 +1125,7 @@ fn position_modifier_methods_match_translation() {
         let strings = make_viewer_strings(e, case.word(0) as u16, 0, 4);
         vec![e.mem.alloc(0x20), strings]
     })
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

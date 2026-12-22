@@ -1000,6 +1000,7 @@ fn actor_p6_ragdoll_update_and_controller_flags() {
     )
     .goes_by_address(&[0x00c7_a8d0])
     .goes_by_address(&[0x00c7_47d0])
+    .goes_by_address(&[0x0056_1500])
     .run()
     .assert_same();
 }
@@ -1185,6 +1186,7 @@ fn actor_p6_vats_rays() {
     )
     .goes_by_address(&[0x004a_3f70, 0x004b_3890])
     .goes_by_address(&[0x0043_9f50])
+    .goes_by_address(&[0x004a_0c90, 0x004a_3c20, 0x004a_3da0, 0x004a_3eb0])
     .run()
     .assert_same();
 }

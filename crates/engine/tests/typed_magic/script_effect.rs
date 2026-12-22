@@ -353,7 +353,7 @@ fn save_size_save_and_load_by_version() {
 #[test]
 fn buffered_save_and_load() {
     Diff::new(entry!(0x0082_7e10, script::script_save_game_ov2(Ptr, u32)))
-        .family(&magic::MAGIC)
+        .family_with_doubles(&magic::MAGIC)
         .goes_by_address(&[
             0x005a_9db0,
             0x0086_5db0,
@@ -380,7 +380,7 @@ fn buffered_save_and_load() {
                 0x0086_4a60,
                 0x005a_9f20,
             ])
-            .family(&magic::MAGIC)
+            .family_with_doubles(&magic::MAGIC)
             .goes_by_address(&[0x005a_bf60])
             .goes_by_address(&[0x005a_bf60])
             .inputs(&[])

@@ -485,6 +485,7 @@ fn get_viewer_strings_adds_the_name_the_value_and_the_data() {
         vec![this, strings]
     })
     .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5a0])
+    .goes_by_address(&[0x0096_ad30])
     .run()
     .assert_same();
 }

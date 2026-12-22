@@ -1808,6 +1808,7 @@ fn moon_initialize_builds_the_quads_and_nodes() {
         .goes_by_address(&[0x0043_9410, 0x0043_fa80])
         .goes_by_address(&[0x0052_4ac0])
         .goes_by_address(&[0x00a7_4410])
+        .goes_by_address(&[0x004b_c1f0])
         .run()
         .assert_same();
 }
@@ -1973,6 +1974,7 @@ fn moon_update_moves_and_shows_the_parts() {
         .goes_by_address(&[0x0043_fa80])
         .goes_by_address(&[0x0052_4ac0])
         .goes_by_address(&[0x00a7_4410])
+        .goes_by_address(&[0x004a_0c90])
         .run()
         .assert_same();
 }
@@ -5289,6 +5291,7 @@ mod wind_and_flash {
                 vec![sky, if mode == 0 { 0 } else { weather }]
             })
             .goes_by_address(&[0x00ad_8d10])
+            .goes_by_address(&[0x005a_e3d0])
             .run()
             .assert_same();
     }
@@ -5603,6 +5606,7 @@ fn weather_audio_blending_thunder_and_removal() {
             0x00ad_88f0,
             0x00ad_8d10,
         ])
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -5747,6 +5751,7 @@ fn hdr_first_use_registers_pairs_and_clears_weights() {
             });
             vec![sky]
         })
+        .goes_by_address(&[0x0063_1540])
         .run()
         .assert_same();
 }

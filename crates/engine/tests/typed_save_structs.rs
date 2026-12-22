@@ -668,6 +668,7 @@ fn structs_008536d0() {
         }
         vec![this, block(e, 0x40, &[0; 16]), 0x40]
     })
+    .goes_by_address(&[0x0055_d520])
     .run()
     .assert_same();
 }

@@ -231,6 +231,7 @@ fn local_point() {
             });
             vec![out, node]
         })
+        .goes_by_address(&[0x0056_ded0, 0x0062_4ad0])
         .run()
         .assert_same();
 }

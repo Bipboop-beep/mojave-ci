@@ -1191,6 +1191,7 @@ mod hkpagentregisterutil_dispatch {
 
             args![case.word(0)].to_vec()
         })
+        .goes_by_address(&[0x00d2_dc70])
         .run()
         .assert_same();
     }
@@ -1882,6 +1883,7 @@ mod hkpboxboxagent_link {
             });
             args![body_a, body_b, input, collector].to_vec()
         })
+        .goes_by_address(&[0x00d4_0940])
         .run()
         .assert_same();
     }
@@ -2499,7 +2501,7 @@ mod hkpballandsocketconstraintdata_sdk {
 
         let _block = e.next_stack_local(0x20);
 args![data].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00ca_9360]).run().assert_same();
     }
 }
 mod hkpboxboxmanifold_sdk {
@@ -2668,6 +2670,7 @@ mod hkpballgun_service {
             let _data = e.mem.u32(queue);
             args![gun].to_vec()
         })
+        .goes_by_address(&[0x00e4_66e0])
         .run()
         .assert_same();
     }

@@ -570,6 +570,7 @@ fn water_holder() {
         .goes_by_address(&[0x0045_43c0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| holder_args(e, c.word(0)))
+        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }
@@ -582,6 +583,7 @@ fn water_entry() {
         .goes_by_address(&[0x0045_43c0, 0x0057_6830])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| holder_args(e, c.word(0)))
+        .goes_by_address(&[0x0059_bb30])
         .run()
         .assert_same();
 }

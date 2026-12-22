@@ -305,13 +305,13 @@ fn families(d: Diff) -> Diff {
         .family(&LEAVES)
         .family(&CRT)
         .family(&DRAW_F)
-        .family(&AI)
-        .family(&ANIMATION)
+        .family_with_doubles(&AI)
+        .family_with_doubles(&ANIMATION)
         .family(&FACEGEN)
         .family(&GAME_UPDATE)
         .family(&INTERFACE)
         .family(&PATHING)
-        .family(&SCRIPTS)
+        .family_with_doubles(&SCRIPTS)
         .ignore_calls(IN_PLACE)
 }
 

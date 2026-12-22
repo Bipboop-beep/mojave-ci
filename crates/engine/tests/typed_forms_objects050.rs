@@ -157,6 +157,7 @@ fn addon_load_reads_aligned_names_and_old_slot_masks() {
         .goes_by_address(EQUIPMENT)
         .inputs(&[MODES])
         .setup(|e, c| reader(e, c.word(0), 0x60, PARTS))
+        .goes_by_address(&[0x0050_3210])
         .run()
         .assert_same();
 }
@@ -171,6 +172,7 @@ fn clothing_load_uses_its_own_model_offsets() {
             tags.extend([b"SCRI", b"ENAM", b"EITM", b"ANAM", b"EAMT"]);
             reader(e, c.word(0), 0x1a, &tags)
         })
+        .goes_by_address(&[0x0050_3210])
         .run()
         .assert_same();
 }
@@ -236,6 +238,7 @@ fn armor_load_switches_between_template_and_sound_entries() {
             doubles(e, &[0x0048_3710, 0x005a_e3d0]);
             args
         })
+        .goes_by_address(&[0x0050_3210, 0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -306,6 +309,7 @@ fn armor_init_preserves_both_jip_fixes_sites_and_lookup_fallbacks() {
             }
             vec![form]
         })
+        .goes_by_address(&[0x0047_b6a0])
         .run()
         .assert_same();
 }
@@ -475,6 +479,7 @@ fn door_load_compiles_sounds_and_copies_pending_ids() {
             });
             args
         })
+        .goes_by_address(&[0x005a_e3d0])
         .run()
         .assert_same();
 }
@@ -695,6 +700,7 @@ fn door_comparison_checks_components_sounds_flags_count_and_membership() {
             });
             args
         })
+        .goes_by_address(&[0x005a_e380])
         .run()
         .assert_same();
 }

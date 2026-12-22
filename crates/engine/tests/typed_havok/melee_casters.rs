@@ -10,6 +10,7 @@ fn reset_layer() {
             e.register(0x00ec_7810, |_, a| (1u64 << a[2]).into_ret());
             vec![e.mem.alloc(4)]
         })
+        .goes_by_address(&[0x00ec_7810])
         .run()
         .assert_same();
 }
@@ -221,6 +222,7 @@ fn cast() {
             e.register(0x0056_09f0, |e, a| u32::from(e.mem.u8(a[0])).into_ret());
             vec![caster, e.mem.alloc(12), e.mem.alloc(12), c.word(1)]
         })
+        .goes_by_address(&[0x009b_2ed0, 0x00ec_7810])
         .run()
         .assert_same();
 }

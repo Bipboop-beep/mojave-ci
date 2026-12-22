@@ -492,6 +492,7 @@ fn scripts_quest_clear() {
             }
             vec![quest]
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
 }
@@ -525,6 +526,7 @@ fn scripts_quest_destructor() {
             }
             vec![quest]
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
     Diff::new(entry!(0x0060_c840, quest::fn_0060c840(Ptr, u32) -> Ptr))
@@ -538,6 +540,7 @@ fn scripts_quest_destructor() {
             e.mem.set_u8(stage, case.word(0) as u8);
             vec![stage, case.word(1)]
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
     Diff::new(entry!(0x0060_c630, quest::fn_0060c630(Ptr, u32) -> Ptr))
@@ -587,6 +590,7 @@ fn scripts_quest_lists() {
             }
             vec![quest]
         })
+        .goes_by_address(&[0x0071_7e50])
         .run()
         .assert_same();
     Diff::new(entry!(0x0060_c870, quest::fn_0060c870(Ptr)))
@@ -749,6 +753,7 @@ fn scripts_quest_ni_array_resize() {
                 .set_u16(array + 0xc, u16::try_from(case.word(2)).unwrap());
             vec![array, case.word(0)]
         })
+        .goes_by_address(&[0x005e_0ba0])
         .run()
         .assert_same();
 }
