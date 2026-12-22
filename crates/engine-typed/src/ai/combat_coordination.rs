@@ -705,7 +705,6 @@ const PACKAGE_GET_LOCATION_COORD: u32 = 0x0067_5de0;
 const PACKAGE_LOCATION_GET_LOC_REFERENCE: u32 = 0x0067_f390;
 const PACKAGE_LOCATION_GET_LOC_TYPE: u32 = 0x0067_8ca0;
 const PACKAGE_LOCATION_RADIUS: u32 = 0x0067_6280;
-const PATHING_LOCATION_FROM_ACTOR: u32 = 0x006d_cd70;
 const PATHING_LOCATION_RESOLVE: u32 = 0x006d_d6f0;
 const PATH_CHECK_FRAME: u32 = 0x80;
 const PATH_PROGRESS_LIMIT: u32 = 0x0106_d508;
@@ -1734,7 +1733,7 @@ fn feed_members_to_grid(e: &mut Engine, this: Ptr<CombatGroup>) {
                     continue;
                 }
                 e.with_stack(0x28, |e, location| {
-                    e.call(PATHING_LOCATION_FROM_ACTOR, &args![location, actor]);
+                    engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_cd70, crate::pathing::location::new_from_reference(e, crate::word_as(location), crate::word_as(actor)));
                     if engine_core::typed_call!(super::FAMILY, 0x0098_ad70, super::methods::combatgroup_get_offset(e, crate::word_as(location))) {
                         engine_core::typed_call!(crate::pathing::FAMILY, 0x006c_f1b0, crate::pathing::pathbuilder::location_array_add(e, crate::word_as(locations), crate::word_as(location)));
                         let heading = e.vcall(actor, 0x2bc, &args![0u32]).f32();
@@ -6700,9 +6699,9 @@ pub fn queue_path_checks(e: &mut Engine, this: Ptr<CombatState>, kind: u32) -> b
                 let minus_one = constant_bits(e, STATE_MINUS_ONE);
                 let position = e.vcall(target, 0x1f4, &args![]).u32();
                 engine_core::typed_call!(super::FAMILY, 0x009a_68b0, super::combat_utilities::facing::compute_face_target_location(e, crate::word_as(face), crate::word_as(state_attacker), crate::word_as(target), crate::word_as(position), crate::word_as(minus_one)));
-                e.call(0x006d_ce10, &args![location, face, state_attacker]);
+                engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_ce10, crate::pathing::location::new_at_reference(e, crate::word_as(location), crate::word_as(face), crate::word_as(state_attacker)));
                 let radius = x87_store32(engine_core::typed_call!(super::FAMILY, 0x008b_e1b0, super::actor_p6b::radius(e, crate::word_as(state_attacker)); registers state_attacker).f64());
-                if !e.call(0x006d_ed70, &args![location, radius]).bool() {
+                if !engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_ed70, crate::pathing::location::is_valid_location(e, crate::word_as(location), crate::word_as(radius))) {
                     engine_core::typed_call!(crate::forms::FAMILY, 0x004f_f7e0, crate::forms::fields::write_save_game_vtable(e, crate::word_as(location)));
                     return false;
                 }

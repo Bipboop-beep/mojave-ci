@@ -36,9 +36,6 @@ const TIMER_SCOPE_CONSTRUCT: u32 = 0x0040_4eb0;
 const TIMER_SCOPE_DESTROY: u32 = 0x0040_4ee0;
 /// The timer kind every solver passes.
 const TIMER_SCOPE_KIND: u32 = 0x2d;
-/// `006d4570`, a point near a location (its native, `pathfind_points::fn_006d4570`, is not
-/// registered yet).
-const FIND_POINT_NEAR: u32 = 0x006d_4570;
 const PATHFIND_SOURCE_FILE_NAME: u32 = 0x0106_cb70;
 
 /// `cdecl (size)`: the allocator, returns the block.
@@ -54,18 +51,9 @@ const REQUEST_ABSOLUTE_MINIMUM_DISTANCE: u32 = 0x0048_ee50;
 const REQUEST_COPY_CONSTRUCT: u32 = 0x006e_26a0;
 /// `ECX` = request copy: its destructor.
 const REQUEST_COPY_DESTRUCT: u32 = 0x006e_2620;
-/// `ECX` = location: `PathingLocation::ResolveToClosestNavmeshAndTriangle` (Xbox PDB), returns
-/// whether it found one.
-const LOCATION_RESOLVE_CLOSEST: u32 = 0x006d_dc00;
 /// `ECX` = location, stack (flag): `PathingLocation::ResolveNavMeshInfo` (Xbox PDB), returns
 /// whether the location has navmesh info.
 const LOCATION_RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
-/// `ECX` = location, stack (position, navmesh info, triangle `u16`): constructs a location on
-/// a navmesh triangle.
-const LOCATION_CONSTRUCT_FROM_MESH_POINT: u32 = 0x006d_d010;
-/// `ECX` = location, stack (position, other location): constructs a location at a point, taking
-/// the rest from the other location.
-const LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION: u32 = 0x006d_d0d0;
 /// `ECX` = array: whether its element count (+8) is zero.
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 /// `ECX` = array: destructor of the second kind of scrap node array.
@@ -270,7 +258,11 @@ pub fn fn_006d0be0(
         let origin_triangle = at(-0x20f4);
         scope_enter(e, timer, 0xb3);
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
-        if !e.call(LOCATION_RESOLVE_CLOSEST, &args![origin]).bool() {
+        if !engine_core::typed_call!(
+            FAMILY,
+            0x006d_dc00,
+            super::location::resolve_closest(e, crate::word_as(origin))
+        ) {
             let found = typed_call!(FAMILY, 0x006d_12a0, fn_006d12a0(e, request, solution));
             scope_leave(e, timer);
             return found;
@@ -476,11 +468,16 @@ pub fn fn_006d0be0(
             0x0069_ef80,
             super::search::request_radius(e, request.cast())
         ));
-        // By address: the native `fn_006d4570` stays unregistered until a test drives its flood,
-        // near-edge marking and border pick.
-        if e.call(FIND_POINT_NEAR, &args![goal_location, radius, found_point])
-            .bool()
-        {
+        if typed_call!(
+            FAMILY,
+            0x006d_4570,
+            super::pathfind_steps::point_near(
+                e,
+                Ptr::new(goal_location),
+                radius,
+                Ptr::new(found_point)
+            )
+        ) {
             // Pull the goal to the request's radius from the found point.
             let offset = at(-0x4294);
             let found_position = found_point + 0xc;
@@ -971,7 +968,7 @@ pub fn fn_006d1660(
         let triangle = at(-0x20f8);
         scope_enter(e, timer, 0x17a);
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
-        if !e.call(LOCATION_RESOLVE_CLOSEST, &args![origin]).bool() {
+        if !engine_core::typed_call!(FAMILY, 0x006d_dc00, super::location::resolve_closest(e, crate::word_as(origin))) {
             scope_leave(e, timer);
             return false;
         }
@@ -1146,10 +1143,7 @@ pub fn fn_006d1660(
                 super::navmesh::info(e, Ptr::<NavMesh>::new(last_navmesh))
             );
             let location_addr = at(-0x2148);
-            e.call(
-                LOCATION_CONSTRUCT_FROM_MESH_POINT,
-                &args![location_addr, center, info, last_triangle as u32],
-            );
+            engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(location_addr), crate::word_as(center), crate::word_as(info), crate::word_as(last_triangle as u32)); words location_addr, center, info, last_triangle as u32);
             typed_call!(
                 FAMILY,
                 0x006d_1bc0,
@@ -1256,15 +1250,7 @@ pub fn fn_006d1660(
                         super::navmesh::info(e, Ptr::<NavMesh>::new(map_navmesh))
                     );
                     let new_location = at(-0x224c);
-                    e.call(
-                        LOCATION_CONSTRUCT_FROM_MESH_POINT,
-                        &args![
-                            new_location,
-                            triangle_center,
-                            info,
-                            map_triangle_index as u32
-                        ],
-                    );
+                    engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(new_location), crate::word_as(triangle_center), crate::word_as(info), crate::word_as(map_triangle_index as u32)); words new_location, triangle_center, info, map_triangle_index as u32);
                     e.call(VIRTUAL_NODE_SET_LOCATION, &args![node, new_location]);
                     typed_call!(
                         crate::forms::FAMILY,
@@ -1540,7 +1526,11 @@ pub fn fn_006d1f80(
         let timer = at(-0x2168);
         scope_enter(e, timer, 0x23f);
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
-        if !e.call(LOCATION_RESOLVE_CLOSEST, &args![origin]).bool() {
+        if !engine_core::typed_call!(
+            FAMILY,
+            0x006d_dc00,
+            super::location::resolve_closest(e, crate::word_as(origin))
+        ) {
             scope_leave(e, timer);
             return false;
         }
@@ -1593,7 +1583,11 @@ pub fn fn_006d1f80(
         );
 
         let destination = typed_call!(FAMILY, 0x006a_9540, super::search::at_34(e, request.cast()));
-        if !e.call(LOCATION_RESOLVE_CLOSEST, &args![destination]).bool() {
+        if !engine_core::typed_call!(
+            FAMILY,
+            0x006d_dc00,
+            super::location::resolve_closest(e, crate::word_as(destination))
+        ) {
             typed_call!(
                 crate::extra_data::FAMILY,
                 0x0042_fa40,
@@ -1832,7 +1826,11 @@ pub fn fn_006d23d0(
         let timer = at(-0x2194);
         scope_enter(e, timer, 0x29c);
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
-        if !e.call(LOCATION_RESOLVE_CLOSEST, &args![origin]).bool() {
+        if !engine_core::typed_call!(
+            FAMILY,
+            0x006d_dc00,
+            super::location::resolve_closest(e, crate::word_as(origin))
+        ) {
             scope_leave(e, timer);
             return false;
         }
@@ -2009,9 +2007,15 @@ pub fn fn_006d23d0(
         // The goal location and the max-cost search from the origin.
         let goal_location = at(-0x215c);
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
-        e.call(
-            LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION,
-            &args![goal_location, closest, origin],
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_d0d0,
+            super::location::new_from_location(
+                e,
+                crate::word_as(goal_location),
+                crate::word_as(closest),
+                crate::word_as(origin)
+            )
         );
         let start = at(-0x2180);
         let navmesh_ptr = typed_call!(
@@ -2440,9 +2444,15 @@ pub fn fn_006d2c80(
                 )
                 .addr();
                 let cover_target = at(-0x1fc);
-                e.call(
-                    LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION,
-                    &args![cover_target, cover_point, next],
+                engine_core::typed_call!(
+                    FAMILY,
+                    0x006d_d0d0,
+                    super::location::new_from_location(
+                        e,
+                        crate::word_as(cover_target),
+                        crate::word_as(cover_point),
+                        crate::word_as(next)
+                    )
                 );
                 typed_call!(
                     FAMILY,

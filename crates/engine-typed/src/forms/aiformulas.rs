@@ -413,7 +413,15 @@ pub fn ai_formulas_get_follow_radius_fudge_for_multiple_followers(
             e.mem.set_u32(element + 8, x87_store32(radius));
             index += 1;
         });
-        e.call(0x006c_8980, &args![array, 0x0064_4300u32]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006c_8980,
+            crate::pathing::obstacle::array_sort(
+                e,
+                crate::word_as(array),
+                crate::word_as(0x0064_4300u32)
+            )
+        );
         let mut sum = 0u32;
         let mut index = 0u32;
         while index < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array)) {

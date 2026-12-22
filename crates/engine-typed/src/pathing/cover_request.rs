@@ -64,9 +64,6 @@ const ZERO_POINT: u32 = 0x011f_426c;
 /// point), the crouch height (`005076c0`, a float) and the result count (`004030d0`).
 const SET_THREAT: u32 = 0x006d_ad40;
 const SET_MAX_RESULTS: u32 = 0x0040_30d0;
-/// `PathingLocation::SaveGame` / `LoadGame` (engine map), `RET 4`.
-const LOCATION_SAVE_GAME: u32 = 0x006d_ef40;
-const LOCATION_LOAD_GAME: u32 = 0x006d_f010;
 /// `00633c90`: the `NiPointer` from a pointer.
 const NI_POINTER_FROM: u32 = 0x0063_3c90;
 
@@ -497,7 +494,11 @@ pub fn right_vertex_farther(e: &mut Engine, this: Ptr<PathingCoverLocation>, poi
 /// the three edge points (0xC bytes each) and the bytes from `cCoverHeight` to `cState`.
 pub fn cover_location_save(e: &mut Engine, this: Ptr<PathingCoverLocation>, buffer: u32) {
     let base = this.addr();
-    e.call(LOCATION_SAVE_GAME, &args![this, buffer]);
+    engine_core::typed_call!(
+        FAMILY,
+        0x006d_ef40,
+        super::location::save_game(e, crate::word_as(this), crate::word_as(buffer))
+    );
     for offset in [0x28u32, 0x34, 0x40] {
         typed_call!(
             crate::save::FAMILY,
@@ -530,7 +531,11 @@ pub fn cover_location_save(e: &mut Engine, this: Ptr<PathingCoverLocation>, buff
 /// `PathingCoverLocation::LoadGame` (Xbox PDB): the reverse of [`cover_location_save`].
 pub fn cover_location_load(e: &mut Engine, this: Ptr<PathingCoverLocation>, buffer: u32) {
     let base = this.addr();
-    e.call(LOCATION_LOAD_GAME, &args![this, buffer]);
+    engine_core::typed_call!(
+        FAMILY,
+        0x006d_f010,
+        super::location::load_game(e, crate::word_as(this), crate::word_as(buffer))
+    );
     for offset in [0x28u32, 0x34, 0x40] {
         typed_call!(
             crate::save::FAMILY,

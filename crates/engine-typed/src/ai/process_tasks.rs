@@ -3361,8 +3361,24 @@ pub fn player_character_build_path_to_target(
         let from_location = frame.addr();
         let lock_data = frame.addr() + FIELD_50;
         let scratch_path = frame.addr() + FIELD_5C;
-        e.call(0x006d_cd70, &args![target_location, player]);
-        e.call(0x006d_cd70, &args![from_location, target]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_cd70,
+            crate::pathing::location::new_from_reference(
+                e,
+                crate::word_as(target_location),
+                crate::word_as(player)
+            )
+        );
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_cd70,
+            crate::pathing::location::new_from_reference(
+                e,
+                crate::word_as(from_location),
+                crate::word_as(target)
+            )
+        );
         engine_core::typed_call!(
             crate::pathing::FAMILY,
             0x006f_48b0,

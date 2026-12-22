@@ -192,8 +192,8 @@ pub fn nav_mesh_search_close_point_set_node_data(
     e.call(VECTOR_SUBTRACT, &args![center, offset, goal]);
     let length = e.call(VECTOR_LENGTH, &args![offset]).f64();
     let upper_bound = e.get(this, NavMeshSearchClosePoint::fDistanceUpperBound);
-    e.mem
-        .set_f32(heuristic, (f64::from(upper_bound) - length) as f32);
+    let value = x87_store32(x87_sub(x87_m32(upper_bound.to_bits()), length));
+    e.mem.set_u32(heuristic, value);
     e.call(CLAMP, &args![heuristic, 0.0f32, quiet(upper_bound)]);
     let value = e.mem.f32(heuristic);
     e.set(node, AStarNodeNavMeshSearch::fHeuristic, quiet(value));
@@ -221,6 +221,13 @@ impl EdgeScratch {
     }
 }
 
+/// The navmesh and triangle of a search node, as they are now.
+fn node_place(e: &Engine, node: Ptr<AStarNodeNavMeshSearch>) -> (Ptr, u32) {
+    let mesh = e.get(node, AStarNodeNavMeshSearch::pNavMesh);
+    let triangle = u32::from(e.get(node, AStarNodeNavMeshSearch::sTriangle));
+    (mesh, triangle)
+}
+
 /// Expands one edge of the node: the body of the loop of `GetNodeConnections`.
 #[allow(clippy::too_many_arguments)]
 fn expand_edge(
@@ -228,14 +235,13 @@ fn expand_edge(
     this: Ptr<NavMeshSearchClosePoint>,
     node: Ptr<AStarNodeNavMeshSearch>,
     list: Ptr,
-    request: Ptr,
     edge: u32,
     scratch: &EdgeScratch,
     lock: u32,
     flag: u32,
 ) {
-    let node_mesh = e.get(node, AStarNodeNavMeshSearch::pNavMesh);
-    let node_triangle = u32::from(e.get(node, AStarNodeNavMeshSearch::sTriangle));
+    // The game reads the node's mesh and triangle and the request again for every use.
+    let (node_mesh, node_triangle) = node_place(e, node);
     let found = e
         .call(
             GET_MATCHING_EDGE,
@@ -252,6 +258,7 @@ fn expand_edge(
     if !found {
         return;
     }
+    let (node_mesh, node_triangle) = node_place(e, node);
     let extra = e
         .call(GET_EDGE_EXTRA_INFO, &args![node_mesh, node_triangle, edge])
         .u32();
@@ -267,6 +274,7 @@ fn expand_edge(
     if e.call(TRIANGLE_HAS_FLAG, &args![record, TRIANGLE_DOOR_FLAG])
         .bool()
     {
+        let request = e.get(this, NavMeshSearchClosePoint::pCurrentRequest);
         if e.call(REQUEST_CANT_OPEN_DOORS, &args![request]).bool() {
             return;
         }
@@ -277,6 +285,7 @@ fn expand_edge(
         let door = e.call(LOOKUP_FORM, &args![door_id]).u32();
         if door != 0 {
             e.call(DOOR_LOCK_CONSTRUCT, &args![lock, door]);
+            let request = e.get(this, NavMeshSearchClosePoint::pCurrentRequest);
             let lock_data = e.call(REQUEST_LOCK_DATA, &args![request]).u32();
             let can_unlock = e
                 .call(DOOR_LOCK_CAN_UNLOCK, &args![lock, lock_data, door, flag])
@@ -292,6 +301,7 @@ fn expand_edge(
             e.call(DOOR_LOCK_DESTRUCT, &args![lock]);
         }
     }
+    let request = e.get(this, NavMeshSearchClosePoint::pCurrentRequest);
     let actor_radius = e.call(REQUEST_ACTOR_RADIUS, &args![request]).f64();
     let setting = e.call(SETTING_VALUE, &args![RADIUS_SETTING]).u32();
     if f64::from(e.mem.f32(setting)) < actor_radius {
@@ -330,6 +340,7 @@ fn expand_edge(
         return;
     }
     let new_node = Ptr::<AStarNodeNavMeshSearch>::new(e.mem.u32(scratch.node));
+    let (node_mesh, node_triangle) = node_place(e, node);
     e.set(
         new_node,
         AStarNodeNavMeshSearch::ParentLink_pNavMesh,
@@ -380,14 +391,13 @@ pub fn nav_mesh_search_close_point_get_node_connections(
     let random = e.call(RANDOM, &args![]).u32() % 6;
     let start = random / 2;
     let step = (random & 1) + 1;
-    let request = e.get(this, NavMeshSearchClosePoint::pCurrentRequest);
     let block = e.mem.alloc(0x30);
     let scratch = EdgeScratch::new(block);
     let lock = block + 0x10;
     let flag = block + 0x2c;
     let mut edge = start;
     for _ in 0..3 {
-        expand_edge(e, this, node, list, request, edge, &scratch, lock, flag);
+        expand_edge(e, this, node, list, edge, &scratch, lock, flag);
         edge = (edge + step) % 3;
     }
     e.mem.free(block);
@@ -411,12 +421,12 @@ pub fn nav_mesh_search_close_point_is_goal_node(
     this: Ptr<NavMeshSearchClosePoint>,
     node: Ptr<AStarNodeNavMeshSearch>,
 ) -> bool {
-    let request = e.get(this, NavMeshSearchClosePoint::pCurrentRequest);
     let scratch = e.mem.alloc(0x30);
     let center = scratch;
     let origin_position = scratch + 0xc;
     let difference = scratch + 0x18;
     e.call(NODE_CENTER, &args![node.addr().wrapping_add(8), center]);
+    let request = e.get(this, NavMeshSearchClosePoint::pCurrentRequest);
     let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
     e.call(ORIGIN_POSITION, &args![origin, origin_position]);
     e.call(VECTOR_SUBTRACT, &args![origin_position, difference, center]);
@@ -429,11 +439,14 @@ pub fn nav_mesh_search_close_point_is_goal_node(
         let owner = e.call(MESH_OWNER, &args![mesh]).u32();
         e.with_stack(0x28, |e, location| {
             e.call(PATHING_LOCATION_CONSTRUCT, &args![location, center, owner]);
+            let request = e.get(this, NavMeshSearchClosePoint::pCurrentRequest);
             let radius = e.call(REQUEST_ACTOR_RADIUS, &args![request]).f32();
             let valid = e.call(LOCATION_IS_VALID, &args![location, radius]).bool();
             let result = if valid {
                 let mut cost = 0.0f32;
+                let request = e.get(this, NavMeshSearchClosePoint::pCurrentRequest);
                 if e.call(REQUEST_AVOID_NODES, &args![request]).u32() != 0 {
+                    let request = e.get(this, NavMeshSearchClosePoint::pCurrentRequest);
                     let avoid_nodes = e.call(REQUEST_AVOID_NODES, &args![request]).u32();
                     cost = e
                         .call(AVOID_COST_FOR_POINT, &args![avoid_nodes, center])

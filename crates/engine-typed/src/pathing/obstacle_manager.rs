@@ -25,7 +25,6 @@ const MAP_CLEAR: u32 = 0x0043_8af0;
 const MAP_FIRST_ITEM: u32 = 0x004b_9ba0;
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const NAVMESH_ARRAY_CTOR: u32 = 0x006c_6c60;
-const OBSTACLE_TASK_ADD_OPERATION: u32 = 0x006c_7a30;
 const OBSTACLE_LIST_CONTAINS: u32 = 0x006c_6400;
 const SET_DISABLE_NAVMESH: u32 = 0x0069_4500;
 const NAVMESH_HOLDER_CTOR: u32 = 0x0042_fb00;
@@ -196,15 +195,27 @@ fn map_set_copy(e: &mut Engine, map: u32, key: u32, source: u32) {
 }
 
 /// `ObstacleTaskData::AddOperation` on the task of `nav_mesh_info`.
-fn queue_operation(e: &mut Engine, this: Ptr, nav_mesh_info: u32, obstacle: u32, operation: u32) {
+pub(super) fn queue_operation(
+    e: &mut Engine,
+    this: Ptr,
+    nav_mesh_info: u32,
+    obstacle: u32,
+    operation: u32,
+) {
     let task = typed_call!(
         FAMILY,
         0x006c_5ef0,
         super::obstacle_task::task_for_navmesh(e, this, nav_mesh_info)
     );
-    e.call(
-        OBSTACLE_TASK_ADD_OPERATION,
-        &args![task, obstacle, operation],
+    engine_core::typed_call!(
+        FAMILY,
+        0x006c_7a30,
+        super::obstacle::add_operation(
+            e,
+            crate::word_as(task),
+            crate::word_as(obstacle),
+            crate::word_as(operation)
+        )
     );
 }
 

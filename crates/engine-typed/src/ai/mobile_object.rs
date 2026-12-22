@@ -671,7 +671,15 @@ fn warp_to_navmesh(
         && (controller_flags(e, controller, 0x0200_0000) || controller_flags(e, controller, 1))
     {
         // `006815c0` at -0x180 and -0x1c0: made in place.
-        e.call(0x006d_cd70, &args![at(0x1a8), object]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_cd70,
+            crate::pathing::location::new_from_reference(
+                e,
+                crate::word_as(at(0x1a8)),
+                crate::word_as(object)
+            )
+        );
         e.call(0x006d_9100, &args![at(0x1a8), at(0x180)]);
         typed_call!(
             dispatch::FAMILY,

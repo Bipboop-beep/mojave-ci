@@ -9294,6 +9294,7 @@ fn execute_place_pick_marker() {
         })
         .goes_by_address(&[0x005d_be60, 0x0046_98a0, 0x0057_5d70])
         .goes_by_address(&[0x00a5_92c0])
+        .goes_by_address(&[0x006d_cd70])
         .run()
         .assert_same();
 }

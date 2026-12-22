@@ -896,12 +896,17 @@ pub fn map_menu_calculate_player_marker_space(
                 );
             if !skip {
                 e.call(ADJUST_MAP_MARKER_COORD, &args![marker, point, 1u32]);
-                let made = e
-                    .call(
-                        0x006d_cea0,
-                        &args![Ptr::<()>::new(temporary), point, marker],
+                let made = engine_core::typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006d_cea0,
+                    crate::pathing::location::new_at_world_space(
+                        e,
+                        crate::word_as(Ptr::<()>::new(temporary)),
+                        crate::word_as(point),
+                        crate::word_as(marker)
                     )
-                    .u32();
+                )
+                .addr();
                 typed_call!(
                     pathing::FAMILY,
                     0x006d_cce0,
@@ -917,8 +922,14 @@ pub fn map_menu_calculate_player_marker_space(
                     crate::forms::fields::write_save_game_vtable(e, crate::word_as(temporary))
                 );
                 let root = field(e, at, ROOT_SPACE);
-                if e.call(0x006d_e250, &args![Ptr::<()>::new(location)]).bool()
-                    && root != 0
+                if engine_core::typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006d_e250,
+                    crate::pathing::location::resolve_by_position(
+                        e,
+                        crate::word_as(Ptr::<()>::new(location))
+                    )
+                ) && root != 0
                     && marker != 0
                     && texts_agree(e, at, marker)
                 {

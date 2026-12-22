@@ -3264,6 +3264,7 @@ fn procedure_steps() {
             0x0043_9ef0,
             0x0059_5c80,
         ])
+        .goes_by_address(&[0x006d_dbe0])
         .run()
         .assert_same();
 }
@@ -3555,6 +3556,7 @@ fn patrols_copies_and_clears() {
         .goes_by_address(&[0x0084_54f0])
         .goes_by_address(&[0x0041_e410, 0x0042_5fd0])
         .goes_by_address(&[0x005a_e3d0])
+        .goes_by_address(&[0x006d_cd70, 0x006d_dbe0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -3573,6 +3575,7 @@ fn patrols_copies_and_clears() {
     .stack_bytes(REQUEST_BYTES)
     .goes_by_address(&[0x0076_b610, 0x0066_e920])
     .goes_by_address(&[0x0042_5fd0])
+    .goes_by_address(&[0x006d_dbe0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4497,6 +4500,7 @@ fn combat_alarm_and_follow() {
         .in_world_5(&MOST_TURNS, process_actor_5)
         .goes_by_address(&[0x004f_f7e0])
         .goes_by_address(&[0x0042_5fd0])
+        .goes_by_address(&[0x006d_dbe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0090_d240, low_process::process_alarm(Ptr, u32)))
@@ -4525,6 +4529,7 @@ fn combat_alarm_and_follow() {
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x007b_3fa0])
     .goes_by_address(&[0x0042_5fd0])
+    .goes_by_address(&[0x006d_dbe0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -5142,6 +5147,7 @@ fn followers_locations_and_travels() {
     .goes_by_address(&[0x0076_b610, 0x005f_65d0])
     .goes_by_address(&[0x0042_5fd0])
     .goes_by_address(&[0x005a_e3d0])
+    .goes_by_address(&[0x006d_cd70])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -5154,6 +5160,7 @@ fn followers_locations_and_travels() {
         words
     })
     .goes_by_address(&[0x0041_e410, 0x0042_5fd0])
+    .goes_by_address(&[0x006d_dbe0])
     .run()
     .assert_same();
 }
@@ -5167,6 +5174,7 @@ fn escort_activate_acquire_and_missed_packages() {
         .goes_by_address(&[0x0040_1030, 0x004f_f7e0, 0x005d_43c0])
         .goes_by_address(&[0x004b_c5f0, 0x004d_0650])
         .goes_by_address(&[0x0047_0470, 0x0047_02f0])
+        .goes_by_address(&[0x006d_cd70, 0x006d_dbe0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -5186,6 +5194,7 @@ fn escort_activate_acquire_and_missed_packages() {
         activate_words(&mut w)
     })
     .goes_by_address(&[0x0042_5fd0])
+    .goes_by_address(&[0x006d_dbe0])
     .run()
     .assert_same();
     Diff::new(entry!(

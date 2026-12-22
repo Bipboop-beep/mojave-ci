@@ -777,8 +777,6 @@ const AVOID_NODE_ARRAY_VTABLE: u32 = 0x0106_d218;
 /// `NiRefObject`'s constructor (`004968b0`) and destructor body (`00496910`).
 const REF_OBJECT_CONSTRUCT: u32 = 0x0049_68b0;
 const REF_OBJECT_DESTRUCT: u32 = 0x0049_6910;
-/// `PathingLocation::PathingLocation` from an actor (`006dcd70`).
-const LOCATION_CONSTRUCT_FROM_ACTOR: u32 = 0x006d_cd70;
 /// `ActorLockData`'s constructor (`00540720`), the one from an actor (`00502670`) and the copy
 /// (`00502630`).
 const LOCK_DATA_CONSTRUCT_FROM_ACTOR: u32 = 0x0050_2670;
@@ -824,9 +822,6 @@ const PLAYER_GLOBAL: u32 = 0x011d_ea3c;
 const COVER_CONSTRUCT: u32 = 0x006e_4080;
 const PRINT_ERROR: u32 = 0x005b_5e40;
 const FORMAT_UNKNOWN_TYPE: u32 = 0x0106_d1a4;
-/// `PathingLocation::PrintDebugText` (`006de790`), the printer's line slot (+0x14) and the debug
-/// text's formats.
-const LOCATION_PRINT_DEBUG_TEXT: u32 = 0x006d_e790;
 const PRINT_SLOT: u32 = 0x14;
 const FORMAT_ORIGIN: u32 = 0x0106_d198;
 const FORMAT_DESTINATION: u32 = 0x0106_d188;
@@ -1170,9 +1165,12 @@ pub fn set_smoothing_randomness(e: &mut Engine, this: Ptr, value: f32) {
 /// initial heading from the actor's slot +0x2BC (with 0) (`thiscall(this, actor)`).
 pub fn fill_from_actor(e: &mut Engine, this: Ptr, actor: u32) {
     e.with_stack(0x28, |e, local| {
-        let location = e
-            .call(LOCATION_CONSTRUCT_FROM_ACTOR, &args![local, actor])
-            .u32();
+        let location = engine_core::typed_call!(
+            FAMILY,
+            0x006d_cd70,
+            super::location::new_from_reference(e, crate::word_as(local), crate::word_as(actor))
+        )
+        .addr();
         typed_call!(
             FAMILY,
             0x006d_cce0,
@@ -1282,14 +1280,26 @@ pub fn print_debug_text(e: &mut Engine, this: Ptr, printer: u32) {
         e.vcall(printer, PRINT_SLOT, &all);
     };
     e.with_stack(0x100, |e, text| {
-        e.call(
-            LOCATION_PRINT_DEBUG_TEXT,
-            &args![base + 0xc, text, 0x100u32],
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_e790,
+            super::location::print_debug_text(
+                e,
+                crate::word_as(base + 0xc),
+                crate::word_as(text),
+                crate::word_as(0x100u32)
+            )
         );
         print(e, &args![FORMAT_ORIGIN, text]);
-        e.call(
-            LOCATION_PRINT_DEBUG_TEXT,
-            &args![base + 0x34, text, 0x100u32],
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_e790,
+            super::location::print_debug_text(
+                e,
+                crate::word_as(base + 0x34),
+                crate::word_as(text),
+                crate::word_as(0x100u32)
+            )
         );
         print(e, &args![FORMAT_DESTINATION, text]);
     });

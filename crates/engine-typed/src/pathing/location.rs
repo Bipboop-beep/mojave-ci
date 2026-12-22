@@ -10,52 +10,17 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
-/// Callees.
-const INTERIOR_CELL: u32 = 0x006b_77b0;
-/// `TESObjectREFR` helpers: the parent cell (`008d6f30`) and `GetWorldSpace` (`00575d70`).
-const REFERENCE_CELL: u32 = 0x008d_6f30;
-/// `TES` helpers: `005f36f0` returns the interior cell, `004fd3e0` is `TES::GetWorldSpace`.
-const TES_INTERIOR_CELL: u32 = 0x005f_36f0;
-const TES_WORLD_SPACE: u32 = 0x004f_d3e0;
-/// `TESWorldSpace::GetKeyForWorldCoord(position)` (cdecl) and `GetCellFromWorldCoord(position)`.
-const WORLD_SPACE_KEY_FOR_COORD: u32 = 0x0058_7440;
-const WORLD_SPACE_CELL_FROM_COORD: u32 = 0x0058_7550;
-/// `TESObjectCELL` accessors: `00425fd0` (tested before the worldspace is asked for),
-/// `GetDataX`, `GetDataY`; and `00587410(x, y)` builds the cell key.
-const CELL_TEST: u32 = 0x0042_5fd0;
-const CELL_DATA_X: u32 = 0x0054_4c30;
-const CELL_DATA_Y: u32 = 0x0054_4c60;
 /// `00450ff0`: a cell test the resolving functions ask for.
 const CELL_IS_KIND: u32 = 0x0045_0ff0;
 /// `NavMeshInfo` helpers: `0068f320` (flag `0x10`), `006286d0` (the bounds pointer).
 const INFO_IS_DISABLED: u32 = 0x0068_f320;
-/// `NavMeshBounds` helpers: `0069bea0(position)` and `0069c070(out, position)`.
+/// `NavMeshBounds::OffsetToPoint(out, position)`.
 const BOUNDS_CONTAIN: u32 = 0x0069_bea0;
 const BOUNDS_OFFSET_TO: u32 = 0x0069_c070;
-/// `NavMesh::FindInterectingEdge2` (`00698160`) and the `NiPointer` mesh test (`00458b50`).
-const NAV_MESH_FIND_INTERSECTING_EDGE: u32 = 0x0069_8160;
-/// `NiPoint3::operator*` by a scale (`0045bb20`, `thiscall(point, out, scale)`).
-const POINT_SCALE: u32 = 0x0045_bb20;
-const ARRAY_COPY_TO: u32 = 0x006e_5330;
-const ARRAY_EMPTY: u32 = 0x0084_54f0;
-const ARRAY_FIND: u32 = 0x0071_9b20;
 const POINTER_EQUAL: u32 = 0x009a_3830;
-/// `0076b610(list)`: a test of the candidate list that rules the connectivity check out.
-const LIST_TEST: u32 = 0x0076_b610;
-/// Scrap-heap array: destructor (`006cf340`), vtable (`0106c968`), `MemoryManager` (`00401020`),
-/// the thread's scrap heap (`00aa42e0`).
-const SCRAP_ARRAY_DESTROY: u32 = 0x006c_f340;
+/// Scrap-heap array vtable and the thread's scrap heap getter.
 const SCRAP_ARRAY_VTABLE: u32 = 0x0106_c968;
-const MEMORY_MANAGER: u32 = 0x0040_1020;
 const THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
-/// `Pathing::CheckLineOfSight_ov2(location, &point, 0, 0)` (cdecl).
-const CHECK_LINE_OF_SIGHT: u32 = 0x006d_7490;
-/// `sprintf_s(buffer, size, format, ...)`.
-const FORMAT_TEXT: u32 = 0x0040_6d00;
-const SAVE_FORM_ID: u32 = 0x0086_5db0;
-const SAVE_FORM: u32 = 0x0086_5df0;
-const LOOK_UP_FORM: u32 = 0x0048_39c0;
-const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The run-time type descriptors of the load's dynamic casts.
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_CELL: u32 = 0x0118_3fb4;
@@ -257,7 +222,11 @@ pub fn new_at(
     world_space: u32,
 ) -> Ptr<PathingLocation> {
     construct_base(e, this);
-    e.call(0x006d_d280, &args![this, point, cell, world_space]);
+    typed_call!(
+        FAMILY,
+        0x006d_d280,
+        setup_data(e, this, point, cell, world_space)
+    );
     this
 }
 
@@ -287,11 +256,15 @@ pub fn new_in(
         let key = e.get(info, NavMeshInfo::cell_key);
         e.set(this, PathingLocation::cell_key, key);
     } else {
-        let c = e.call(INTERIOR_CELL, &args![info]).u32();
+        let c = typed_call!(
+            FAMILY,
+            0x006b_77b0,
+            super::navmesh_info_map::cast_cell(e, info.cast())
+        );
         e.set(this, PathingLocation::cell, c);
         e.set(this, PathingLocation::cell_key, NO_CELL_KEY);
     }
-    e.call(0x006d_cfe0, &args![this, 1]);
+    typed_call!(FAMILY, 0x006d_cfe0, set_chosen_by_position(e, this, 1));
     e.set(this, PathingLocation::triangle, NO_TRIANGLE);
     this
 }
@@ -430,14 +403,12 @@ fn find_triangle(e: &mut Engine, slot: Ptr, point: Ptr<NiPoint3>, arg: u32) -> u
     )
 }
 
-/// `ArrayFind(array, &value, 0, pointer equality)`: the index of `value`, [`NOT_FOUND`] if it is
-/// not in the array.
-fn find_pointer(e: &mut Engine, array: u32, value: u32) -> u32 {
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), value);
-        e.call(ARRAY_FIND, &args![array, slot.addr(), 0u32, POINTER_EQUAL])
-            .u32()
-    })
+fn find_pointer(e: &mut Engine, array: u32, slot: Ptr) -> u32 {
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0071_9b20,
+        crate::dispatch::refs::array_find(e, Ptr::new(array), slot.addr(), 0, POINTER_EQUAL)
+    ) as u32
 }
 
 /// `ArrayAdd(array, &value)` with the value on the stack.
@@ -456,15 +427,16 @@ fn add_pointer(e: &mut Engine, array: u32, value: u32) {
     })
 }
 
-/// Constructs the scrap-heap array the game keeps on its stack (0x14 bytes), runs `body` and
-/// destroys it with `006cf340`.
-fn with_scrap_array<R>(e: &mut Engine, body: impl FnOnce(&mut Engine, Ptr) -> R) -> R {
-    e.with_stack(0x14, |e, array| {
-        e.call(0x006d_f180, &args![array]);
-        let result = body(e, array);
-        e.call(SCRAP_ARRAY_DESTROY, &args![array]);
-        result
-    })
+fn add_pointer_from_slot(e: &mut Engine, array: u32, slot: Ptr) {
+    typed_call!(
+        crate::ai::FAMILY,
+        0x007c_b2e0,
+        crate::ai::components::hitdata_update_array_reserve_slot(
+            e,
+            crate::word_as(array),
+            crate::word_as(slot)
+        )
+    );
 }
 
 /// Sets the navmesh info, no candidate list, the info's worldspace (or, if it has none, its cell)
@@ -472,6 +444,10 @@ fn with_scrap_array<R>(e: &mut Engine, body: impl FnOnce(&mut Engine, Ptr) -> R)
 fn adopt_info(e: &mut Engine, this: Ptr<PathingLocation>, info: u32) {
     e.set(this, PathingLocation::info, info);
     e.set(this, PathingLocation::unknown_14, 0);
+    adopt_info_cell(e, this, info);
+}
+
+fn adopt_info_cell(e: &mut Engine, this: Ptr<PathingLocation>, info: u32) {
     let world_space = typed_call!(
         FAMILY,
         0x0069_0800,
@@ -479,7 +455,11 @@ fn adopt_info(e: &mut Engine, this: Ptr<PathingLocation>, info: u32) {
     );
     e.set(this, PathingLocation::world_space, world_space);
     if world_space == 0 {
-        let cell = e.call(INTERIOR_CELL, &args![info]).u32();
+        let cell = typed_call!(
+            FAMILY,
+            0x006b_77b0,
+            super::navmesh_info_map::cast_cell(e, Ptr::new(info))
+        );
         e.set(this, PathingLocation::cell, cell);
         e.set(this, PathingLocation::cell_key, NO_CELL_KEY);
     } else {
@@ -487,21 +467,23 @@ fn adopt_info(e: &mut Engine, this: Ptr<PathingLocation>, info: u32) {
         let key = e.get(Ptr::<NavMeshInfo>::new(info), NavMeshInfo::cell_key);
         e.set(this, PathingLocation::cell_key, key);
     }
-    e.call(0x006d_cfe0, &args![this, 1]);
+    typed_call!(FAMILY, 0x006d_cfe0, set_chosen_by_position(e, this, 1));
 }
 
-// Unregistered: no family entry at 006dcd70.
-/// `PathingLocation::PathingLocation(TESObjectREFR*)` (Xbox PDB, the map's `_ov3`): the location
-/// of a reference, in its cell and worldspace; for the player character without either, the `TES`
-/// singleton's interior cell or, if none, its worldspace. The position comes from the reference's
-/// virtual slot `+0x1f4`.
+// Typed from 006dcd70
+/// A reference's location in its cell and worldspace. A player without either takes the interior
+/// cell or the worldspace of `TES`.
 pub fn new_from_reference(
     e: &mut Engine,
     this: Ptr<PathingLocation>,
     reference: Ptr,
 ) -> Ptr<PathingLocation> {
     construct_base(e, this);
-    let mut cell = e.call(REFERENCE_CELL, &args![reference]).u32();
+    let mut cell = typed_call!(
+        crate::ai_queries::FAMILY,
+        0x008d_6f30,
+        crate::ai_queries::queries::word_at_40(e, reference.addr())
+    );
     let mut world_space = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0057_5d70,
@@ -512,19 +494,31 @@ pub fn new_from_reference(
     );
     if cell == 0 && world_space == 0 && reference.addr() == e.global::<u32>(PLAYER_CHARACTER) {
         let tes: u32 = e.global(TES_SINGLETON);
-        cell = e.call(TES_INTERIOR_CELL, &args![tes]).u32();
+        cell = typed_call!(
+            crate::ai::FAMILY,
+            0x005f_36f0,
+            crate::ai::movement::word_at_34(e, Ptr::new(tes))
+        );
         if cell == 0 {
-            world_space = e.call(TES_WORLD_SPACE, &args![tes]).u32();
+            let tes = e.global::<u32>(TES_SINGLETON);
+            world_space = typed_call!(
+                crate::multibound::FAMILY,
+                0x004f_d3e0,
+                crate::multibound::getters::world_space(e, Ptr::new(tes))
+            );
         }
     }
     let point = e.vcall(reference.addr(), SLOT_POSITION, &args![]).u32();
-    e.call(0x006d_d280, &args![this, point, cell, world_space]);
+    typed_call!(
+        FAMILY,
+        0x006d_d280,
+        setup_data(e, this, point, cell, world_space)
+    );
     this
 }
 
-// Unregistered: no family entry at 006dce10.
-/// `PathingLocation::PathingLocation(const NiPoint3&, TESObjectREFR*)` (Xbox PDB, the map's
-/// `_ov4`): the given position in the reference's cell and worldspace.
+// Typed from 006dce10
+/// A given position in a reference's cell and worldspace.
 pub fn new_at_reference(
     e: &mut Engine,
     this: Ptr<PathingLocation>,
@@ -540,14 +534,21 @@ pub fn new_at_reference(
             crate::word_as(reference)
         )
     );
-    let cell = e.call(REFERENCE_CELL, &args![reference]).u32();
-    e.call(0x006d_d280, &args![this, point, cell, world_space]);
+    let cell = typed_call!(
+        crate::ai_queries::FAMILY,
+        0x008d_6f30,
+        crate::ai_queries::queries::word_at_40(e, reference.addr())
+    );
+    typed_call!(
+        FAMILY,
+        0x006d_d280,
+        setup_data(e, this, point, cell, world_space)
+    );
     this
 }
 
-// Unregistered: no family entry at 006dce60.
-/// `PathingLocation::PathingLocation(const NiPoint3&, TESObjectCELL*)` (Xbox PDB, the map's
-/// `_ov5`).
+// Typed from 006dce60
+/// A given position in a cell.
 pub fn new_at_cell(
     e: &mut Engine,
     this: Ptr<PathingLocation>,
@@ -555,13 +556,12 @@ pub fn new_at_cell(
     cell: u32,
 ) -> Ptr<PathingLocation> {
     construct_base(e, this);
-    e.call(0x006d_d280, &args![this, point, cell, 0]);
+    typed_call!(FAMILY, 0x006d_d280, setup_data(e, this, point, cell, 0));
     this
 }
 
-// Unregistered: no family entry at 006dcea0.
-/// `PathingLocation::PathingLocation(const NiPoint3&, TESWorldSpace*)` (Xbox PDB, the map's
-/// `_ov6`).
+// Typed from 006dcea0
+/// A given position in a worldspace.
 pub fn new_at_world_space(
     e: &mut Engine,
     this: Ptr<PathingLocation>,
@@ -569,21 +569,24 @@ pub fn new_at_world_space(
     world_space: u32,
 ) -> Ptr<PathingLocation> {
     construct_base(e, this);
-    e.call(0x006d_d280, &args![this, point, 0, world_space]);
+    typed_call!(
+        FAMILY,
+        0x006d_d280,
+        setup_data(e, this, point, 0, world_space)
+    );
     this
 }
 
-// Unregistered: no family entry at 006dcfe0.
-/// Sets bit 0 of `uiFlags` (the navmesh info was chosen by position) to the low byte of `value`
-/// (the callers pass 0 or 1).
+// Typed from 006dcfe0
+/// Flag bit 0, the navmesh info was chosen by position, from the low byte of `value`.
 pub fn set_chosen_by_position(e: &mut Engine, this: Ptr<PathingLocation>, value: u32) {
     let flags = e.get(this, PathingLocation::flags);
-    let cleared = flags & 0xfe;
-    e.set(this, PathingLocation::flags, cleared);
+    e.set(this, PathingLocation::flags, flags & 0xfe);
+    let cleared = e.get(this, PathingLocation::flags);
     e.set(this, PathingLocation::flags, cleared | low_byte(value));
 }
 
-// Unregistered: no family entry at 006dd010.
+// Typed from 006dd010
 /// Like `006dcf20` with the triangle given.
 pub fn new_in_triangle(
     e: &mut Engine,
@@ -600,7 +603,7 @@ pub fn new_in_triangle(
     this
 }
 
-// Unregistered: no family entry at 006dd0d0.
+// Typed from 006dd0d0
 /// Constructs a location at `point` that takes `other`'s navmesh info, worldspace, cell and key if
 /// `other`'s navmesh has a triangle for the position; otherwise it is set up from `other`'s cell
 /// and worldspace like a plain position.
@@ -614,40 +617,38 @@ pub fn new_from_location(
     copy_point(e, Ptr::<NiPoint3>::new(point), position(this));
     e.set(this, PathingLocation::flags, 0);
     e.set(this, PathingLocation::triangle, NO_TRIANGLE);
-    let adopted = with_mesh_pointer(e, |e, slot| {
-        if !typed_call!(FAMILY, 0x006d_d610, mesh(e, other, slot)) {
-            return false;
+    with_mesh_pointer(e, |e, slot| {
+        if typed_call!(FAMILY, 0x006d_d610, mesh(e, other, slot)) {
+            let triangle = find_triangle(e, slot, Ptr::<NiPoint3>::new(point), 0);
+            e.set(this, PathingLocation::triangle, triangle);
+            if e.get(this, PathingLocation::triangle) != NO_TRIANGLE {
+                let info = e.get(other, PathingLocation::info);
+                e.set(this, PathingLocation::info, info);
+                e.set(this, PathingLocation::unknown_14, 0);
+                for field in [
+                    PathingLocation::cell,
+                    PathingLocation::world_space,
+                    PathingLocation::cell_key,
+                ] {
+                    let value = e.get(other, field);
+                    e.set(this, field, value);
+                }
+                return;
+            }
         }
-        let triangle = find_triangle(e, slot, Ptr::<NiPoint3>::new(point), 0);
-        e.set(this, PathingLocation::triangle, triangle);
-        if triangle == NO_TRIANGLE {
-            return false;
-        }
-        let info = e.get(other, PathingLocation::info);
-        e.set(this, PathingLocation::info, info);
-        e.set(this, PathingLocation::unknown_14, 0);
-        for f in [
-            PathingLocation::cell,
-            PathingLocation::world_space,
-            PathingLocation::cell_key,
-        ] {
-            let w = e.get(other, f);
-            e.set(this, f, w);
-        }
-        true
-    });
-    if !adopted {
-        let world_space = e.get(other, PathingLocation::world_space);
+        let world_space = typed_call!(FAMILY, 0x0044_1110, world_space(e, other));
         let cell = typed_call!(FAMILY, 0x006d_d4f0, cell(e, other));
-        e.call(0x006d_d280, &args![this, point, cell, world_space]);
-    }
+        typed_call!(
+            FAMILY,
+            0x006d_d280,
+            setup_data(e, this, point, cell, world_space)
+        );
+    });
     this
 }
 
-// Unregistered: no family entry at 006dd220.
-/// `PathingLocation::PathingLocation(const BGSWorldLocation&)` (Xbox PDB, the map's `_ov8`): the
-/// location of a world location, in the cell or worldspace `BGSWorldLocation::GetCellOrWorld`
-/// gives; the position is the world location's own address (`006815c0` returns its `this`).
+// Typed from 006dd220
+/// The location of a `BGSWorldLocation`, whose first words are its position.
 pub fn new_from_world_location(
     e: &mut Engine,
     this: Ptr<PathingLocation>,
@@ -655,6 +656,8 @@ pub fn new_from_world_location(
 ) -> Ptr<PathingLocation> {
     construct_base(e, this);
     e.with_stack(8, |e, out| {
+        e.mem.set_u32(out.addr(), 0);
+        e.mem.set_u32(out.addr() + 4, 0);
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0052_7990,
@@ -672,12 +675,16 @@ pub fn new_from_world_location(
             0x0068_15c0,
             leaf::same_word(e, world_location)
         );
-        e.call(0x006d_d280, &args![this, point, cell, world_space]);
+        typed_call!(
+            FAMILY,
+            0x006d_d280,
+            setup_data(e, this, point, cell, world_space)
+        );
     });
     this
 }
 
-// Unregistered: no family entry at 006dd280.
+// Typed from 006dd280
 /// `PathingLocation::SetupData` (Xbox PDB): stores the position and works out where it lies. With
 /// a worldspace: the worldspace, its cell key for the position and the potential navmesh infos for
 /// that key. Without: the potential navmesh infos of the cell, and the cell itself stored unless
@@ -695,29 +702,50 @@ pub fn setup_data(
     e.set(this, PathingLocation::flags, 0);
     if world_space != 0 {
         e.set(this, PathingLocation::world_space, world_space);
-        let key = e
-            .call(WORLD_SPACE_KEY_FOR_COORD, &args![position(this)])
-            .u32();
+        let key = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_7440,
+            crate::cell_refs::reference_updates::tes_world_space_get_key_for_world_coord(
+                e,
+                position(this).cast()
+            )
+        );
         e.set(this, PathingLocation::cell_key, key);
         e.set(this, PathingLocation::cell, 0);
+        let stored_key = e.get(this, PathingLocation::cell_key);
+        let stored_world_space = e.get(this, PathingLocation::world_space);
         let list = typed_call!(
             FAMILY,
             0x006d_6f60,
-            super::navmesh::potential_info_in_world(e, world_space, key)
+            super::navmesh::potential_info_in_world(e, stored_world_space, stored_key)
         );
         e.set(this, PathingLocation::unknown_14, list);
     } else {
         let list = typed_call!(FAMILY, 0x006d_6f40, super::navmesh::potential_info(e, cell));
         e.set(this, PathingLocation::unknown_14, list);
-        if cell != 0 && !e.call(CELL_TEST, &args![cell]).bool() {
+        if cell != 0
+            && !typed_call!(
+                crate::game_update::FAMILY,
+                0x0042_5fd0,
+                crate::game_update::frame::cell_is_interior(e, cell)
+            )
+        {
             let cell_world_space = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0054_ddd0,
                 crate::cell_refs::cell_members::world_space(e, cell)
             );
             e.set(this, PathingLocation::world_space, cell_world_space);
-            let grid_y = e.call(CELL_DATA_Y, &args![cell]).u32();
-            let grid_x = e.call(CELL_DATA_X, &args![cell]).u32();
+            let grid_y = typed_call!(
+                crate::game_update::FAMILY,
+                0x0054_4c60,
+                crate::game_update::frame::cell_grid_y(e, cell)
+            );
+            let grid_x = typed_call!(
+                crate::game_update::FAMILY,
+                0x0054_4c30,
+                crate::game_update::frame::cell_grid_x(e, cell)
+            );
             let key = typed_call!(crate::cell_refs::FAMILY, 0x0058_7410, crate::cell_refs::methods::tesworldspace_get_shift(e, crate::word_as(grid_x), crate::word_as(grid_y)); words grid_x, grid_y);
             e.set(this, PathingLocation::cell_key, key);
             e.set(this, PathingLocation::cell, 0);
@@ -729,50 +757,61 @@ pub fn setup_data(
     }
     let list = e.get(this, PathingLocation::unknown_14);
     if list != 0 && array_count(e, list) == 1 {
-        e.call(0x006d_cfe0, &args![this, 1]);
+        typed_call!(FAMILY, 0x006d_cfe0, set_chosen_by_position(e, this, 1));
+        let list = e.get(this, PathingLocation::unknown_14);
         let only = array_pointer(e, list, 0);
         e.set(this, PathingLocation::info, only);
         e.set(this, PathingLocation::unknown_14, 0);
     } else {
-        e.call(0x006d_cfe0, &args![this, 0]);
+        typed_call!(FAMILY, 0x006d_cfe0, set_chosen_by_position(e, this, 0));
         e.set(this, PathingLocation::info, 0);
     }
     e.set(this, PathingLocation::triangle, NO_TRIANGLE);
 }
 
-// Unregistered: no family entry at 006dd3e0.
-/// Makes `info` the location's navmesh info (no candidate list), with the info's worldspace (or
-/// cell) and key, flag 1 set and no triangle.
+// Typed from 006dd3e0
+/// Puts the location on `info`: its space and key, no candidates and no triangle.
 pub fn set_info(e: &mut Engine, this: Ptr<PathingLocation>, info: u32) {
-    adopt_info(e, this, info);
+    e.set(this, PathingLocation::unknown_14, 0);
+    e.set(this, PathingLocation::info, info);
+    adopt_info_cell(e, this, info);
     e.set(this, PathingLocation::triangle, NO_TRIANGLE);
 }
 
-// Unregistered: no family entry at 006dd460.
-/// `PathingLocation::SetLocation` (Xbox PDB): moves the location to `point` and clears the
-/// triangle; with a worldspace whose cell key for the new position differs from the stored one, it
-/// is set up again from scratch (`SetupData(point, no cell, worldspace)`).
+// Typed from 006dd460
+/// `PathingLocation::SetLocation`: moves the point and forgets the triangle. Crossing into another
+/// exterior cell sets everything up again.
 pub fn set_location(e: &mut Engine, this: Ptr<PathingLocation>, point: u32) {
     copy_point(e, Ptr::<NiPoint3>::new(point), position(this));
     e.set(this, PathingLocation::triangle, NO_TRIANGLE);
     let world_space = e.get(this, PathingLocation::world_space);
     if world_space != 0 {
-        let key = e
-            .call(WORLD_SPACE_KEY_FOR_COORD, &args![position(this)])
-            .u32();
+        let key = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_7440,
+            crate::cell_refs::reference_updates::tes_world_space_get_key_for_world_coord(
+                e,
+                position(this).cast()
+            )
+        );
         if key != e.get(this, PathingLocation::cell_key) {
-            e.call(0x006d_d280, &args![this, point, 0, world_space]);
+            let world_space = e.get(this, PathingLocation::world_space);
+            typed_call!(
+                FAMILY,
+                0x006d_d280,
+                setup_data(e, this, point, 0, world_space)
+            );
         }
     }
 }
 
-// Unregistered: no family entry at 006dd4d0.
+// Typed from 006dd4d0
 /// Sets the triangle.
 pub fn set_triangle(e: &mut Engine, this: Ptr<PathingLocation>, triangle: u16) {
     e.set(this, PathingLocation::triangle, triangle);
 }
 
-// Unregistered: no family entry at 006dd540.
+// Typed from 006dd540
 /// `PathingLocation::GetBestNavMeshInfo` (Xbox PDB): the navmesh info; else, if there is a
 /// candidate list and the flag says the info was chosen by position, the list's first entry; else
 /// null.
@@ -785,22 +824,22 @@ pub fn best_info(e: &mut Engine, this: Ptr<PathingLocation>) -> u32 {
     if list == 0 {
         return 0;
     }
-    if e.call(0x006d_d5a0, &args![this]).u32() == 0 {
+    if typed_call!(FAMILY, 0x006d_d5a0, chosen_by_position(e, this)) == 0 {
         return 0;
     }
+    let list = e.get(this, PathingLocation::unknown_14);
     array_pointer(e, list, 0)
 }
 
-// Unregistered: no family entry at 006dd5a0.
+// Typed from 006dd5a0
 /// Bit 0 of `uiFlags` (the navmesh info was chosen by position).
 pub fn chosen_by_position(e: &mut Engine, this: Ptr<PathingLocation>) -> u32 {
     u32::from(e.get(this, PathingLocation::flags)) & 0x01
 }
 
-// Unregistered: no family entry at 006dd5c0.
-/// `PathingLocation::GetNavMeshInfos` (Xbox PDB): fills `out` with the navmesh info (added by
-/// `007cb2e0`) or, if there is only a candidate list, a copy of the list (`006e5330`); false if
-/// there is neither.
+// Typed from 006dd5c0
+/// `PathingLocation::GetNavMeshInfos`: the info, or a copy of the candidates; false without
+/// either.
 pub fn nav_mesh_infos(e: &mut Engine, this: Ptr<PathingLocation>, out: u32) -> bool {
     if e.get(this, PathingLocation::info) != 0 {
         typed_call!(
@@ -816,7 +855,11 @@ pub fn nav_mesh_infos(e: &mut Engine, this: Ptr<PathingLocation>, out: u32) -> b
     }
     let list = e.get(this, PathingLocation::unknown_14);
     if list != 0 {
-        e.call(ARRAY_COPY_TO, &args![list, out]);
+        typed_call!(
+            FAMILY,
+            0x006e_5330,
+            super::covered_move::uint_array_copy_to(e, Ptr::new(list), Ptr::new(out))
+        );
         return true;
     }
     false
@@ -888,7 +931,7 @@ pub fn resolve_info(e: &mut Engine, this: Ptr<PathingLocation>, arg: u32) -> boo
                     e.set(this, PathingLocation::info, chosen);
                     e.set(this, PathingLocation::unknown_14, 0);
                     e.set(this, PathingLocation::triangle, triangle);
-                    e.call(0x006d_cfe0, &args![this, 1]);
+                    typed_call!(FAMILY, 0x006d_cfe0, set_chosen_by_position(e, this, 1));
                     true
                 });
                 if taken {
@@ -901,16 +944,16 @@ pub fn resolve_info(e: &mut Engine, this: Ptr<PathingLocation>, arg: u32) -> boo
                 e.get(p, NiPoint3::y),
                 e.get(p, NiPoint3::z),
             ];
-            let resolved = e.call(0x006d_dc00, &args![this]).bool();
+            let resolved = typed_call!(FAMILY, 0x006d_dc00, resolve_closest(e, this));
             e.set(this, PathingLocation::triangle, NO_TRIANGLE);
             for (i, value) in saved.into_iter().enumerate() {
                 e.set(p, [NiPoint3::x, NiPoint3::y, NiPoint3::z][i], value);
             }
             if resolved {
-                e.call(0x006d_cfe0, &args![this, 1]);
+                typed_call!(FAMILY, 0x006d_cfe0, set_chosen_by_position(e, this, 1));
             } else {
-                let flag = e.call(0x006d_d5a0, &args![this]).u32();
-                e.call(0x006d_cfe0, &args![this, flag]);
+                let flag = typed_call!(FAMILY, 0x006d_d5a0, chosen_by_position(e, this));
+                typed_call!(FAMILY, 0x006d_cfe0, set_chosen_by_position(e, this, flag));
             }
             return resolved;
         }
@@ -948,7 +991,7 @@ pub fn resolve_info(e: &mut Engine, this: Ptr<PathingLocation>, arg: u32) -> boo
                     e.set(this, PathingLocation::triangle, triangle);
                 }
             });
-            e.call(0x006d_cfe0, &args![this, 1]);
+            typed_call!(FAMILY, 0x006d_cfe0, set_chosen_by_position(e, this, 1));
             return true;
         }
     }
@@ -997,148 +1040,157 @@ pub fn resolve_info(e: &mut Engine, this: Ptr<PathingLocation>, arg: u32) -> boo
         e.set(this, PathingLocation::info, chosen);
         e.set(this, PathingLocation::unknown_14, 0);
         e.set(this, PathingLocation::triangle, NO_TRIANGLE);
-        e.call(0x006d_cfe0, &args![this, 1]);
+        typed_call!(FAMILY, 0x006d_cfe0, set_chosen_by_position(e, this, 1));
         true
     } else {
         let chosen = array_pointer(e, list, without_bounds);
         e.set(this, PathingLocation::info, chosen);
         e.set(this, PathingLocation::unknown_14, 0);
-        let neighbours_reach_all = e.call(0x006d_e490, &args![this]).bool();
-        e.call(0x006d_cfe0, &args![this, u32::from(neighbours_reach_all)]);
-        e.call(0x006d_d5a0, &args![this]).u32() != 0
+        let neighbours_reach_all = typed_call!(FAMILY, 0x006d_e490, neighbours_reach_all(e, this));
+        typed_call!(
+            FAMILY,
+            0x006d_cfe0,
+            set_chosen_by_position(e, this, u32::from(neighbours_reach_all))
+        );
+        typed_call!(FAMILY, 0x006d_d5a0, chosen_by_position(e, this)) != 0
     }
 }
 
-// Unregistered: no family entry at 006ddbe0.
+// Typed from 006ddbe0
 /// `PathingLocation::ClearTriangleData` (Xbox PDB): no triangle.
 pub fn clear_triangle(e: &mut Engine, this: Ptr<PathingLocation>) {
     e.set(this, PathingLocation::triangle, NO_TRIANGLE);
 }
 
-/// After the closest triangle was found: when the position is not inside it, the triangle centre
-/// (`00558220`) and the edge crossing (`00698160`) decide a new position, `edge point * 0.9 +
-/// centre * 0.1`; `slot` is the `NiPointer<NavMesh>` and the triangle is the location's.
-fn pull_position_to_triangle_centre(e: &mut Engine, this: Ptr<PathingLocation>, slot: Ptr) {
-    let triangle = e.get(this, PathingLocation::triangle);
-    e.with_stack(0x80, |e, temp| {
-        let edge = temp.addr() + 0x10;
-        let centre_part = temp.addr() + 0x30;
-        let edge_part = temp.addr() + 0x40;
-        let sum = temp.addr() + 0x50;
+/// Pulls an inexact location toward the centre along the intersecting edge.
+fn pull_position_to_triangle_centre(
+    e: &mut Engine,
+    this: Ptr<PathingLocation>,
+    slot: Ptr,
+    chosen_triangle: Option<u16>,
+) {
+    use engine_core::x87::{x87_load32, x87_store32};
+
+    e.with_stack(0x60, |e, temp| {
+        let centre = temp.cast::<NiPoint3>();
+        let edge = temp.byte_add(0x10);
+        let triangle = chosen_triangle.unwrap_or_else(|| e.get(this, PathingLocation::triangle));
         let mesh = pointed_mesh(e, slot);
-        let centre = typed_call!(
+        typed_call!(
             FAMILY,
             0x0055_8220,
-            super::navmesh::center(e, Ptr::<NavMesh>::new(mesh), temp.cast(), triangle)
-        )
-        .addr();
-        let mesh = pointed_mesh(e, slot);
-        e.call(
-            NAV_MESH_FIND_INTERSECTING_EDGE,
-            &args![
-                mesh,
-                edge,
-                u32::from(triangle),
-                u32::MAX,
-                centre,
-                position(this)
-            ],
+            super::navmesh::center(e, Ptr::new(mesh), centre, triangle)
         );
-        if e.mem.u32(edge) == 0 {
+        let triangle = chosen_triangle.unwrap_or_else(|| e.get(this, PathingLocation::triangle));
+        let mesh = pointed_mesh(e, slot);
+        typed_call!(
+            FAMILY,
+            0x0069_8160,
+            super::navmesh_util_edges::nav_mesh_find_interecting_edge2(
+                e, Ptr::new(mesh), edge, triangle, -1, centre.addr(), position(this).cast()
+            );
+            words mesh, edge, u32::from(triangle), u32::MAX, centre, position(this)
+        );
+        if e.mem.u32(edge.addr()) == 0 {
             return;
         }
-        let centre_weight = float_global(e, CENTER_WEIGHT);
-        let edge_weight = float_global(e, EDGE_WEIGHT);
-        // The crossing point is at +8 of the record `00698160` fills.
-        let scaled_centre = e
-            .call(POINT_SCALE, &args![centre, centre_part, centre_weight])
-            .u32();
-        let scaled_edge = e
-            .call(POINT_SCALE, &args![edge + 8, edge_part, edge_weight])
-            .u32();
+
+        let edge_point = edge.byte_add(8).cast::<NiPoint3>();
+        let (first, first_weight, second, second_weight) = if chosen_triangle.is_some() {
+            (edge_point, EDGE_WEIGHT, centre, CENTER_WEIGHT)
+        } else {
+            (centre, CENTER_WEIGHT, edge_point, EDGE_WEIGHT)
+        };
+        let first_scale = f32::from_bits(x87_store32(x87_load32(e.global::<u32>(first_weight))));
+        let scaled_first = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_bb20,
+            crate::dispatch::math::times(e, first, temp.byte_add(0x30).cast(), first_scale)
+        );
+        let second_scale = f32::from_bits(x87_store32(x87_load32(e.global::<u32>(second_weight))));
+        let scaled_second = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_bb20,
+            crate::dispatch::math::times(e, second, temp.byte_add(0x40).cast(), second_scale)
+        );
         let result = typed_call!(
             FAMILY,
             0x0043_9e90,
-            super::point::add(
-                e,
-                Ptr::<NiPoint3>::new(scaled_edge),
-                Ptr::<NiPoint3>::new(sum),
-                Ptr::<NiPoint3>::new(scaled_centre)
-            )
-        )
-        .addr();
-        copy_point(e, Ptr::<NiPoint3>::new(result), position(this));
+            super::point::add(e, scaled_second, temp.byte_add(0x50).cast(), scaled_first)
+        );
+        copy_point(e, result, position(this));
     });
 }
 
-// Unregistered: no family entry at 006ddc00.
-/// `PathingLocation::ResolveToClosestNavmeshAndTriangle` (Xbox PDB): sets the location up again
-/// from its own cell and worldspace, then finds the navmesh and triangle.
-///
-/// With a navmesh info and no triangle: the closest triangle of that navmesh (`00696cf0`); when
-/// the position is not inside it, the position is pulled in towards the triangle centre (`0.9`
-/// edge point, `0.1` centre). Without a navmesh info: each candidate that is not disabled and
-/// whose navmesh loads is searched the same way; a candidate that holds the position exactly is
-/// taken at once; otherwise the best is the one with the smallest squared horizontal distance to
-/// its triangle centre, those whose centre is within 25 units of the ground height or between
-/// `-64` and `180` units below the position being preferred. False if nothing is found.
+// Typed from 006ddc00
+/// `PathingLocation::ResolveToClosestNavmeshAndTriangle`. Off its triangle, the point is pulled a
+/// tenth of the way to the centre. Among candidates one that holds the point wins, then the
+/// nearest at a fitting height.
 pub fn resolve_closest(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
     let cell = e.get(this, PathingLocation::cell);
     let world_space = e.get(this, PathingLocation::world_space);
-    e.call(
+    typed_call!(
+        FAMILY,
         0x006d_d280,
-        &args![this, position(this).addr(), cell, world_space],
+        setup_data(e, this, position(this).addr(), cell, world_space)
     );
-    let info = e.get(this, PathingLocation::info);
-    let list = e.get(this, PathingLocation::unknown_14);
-    if info == 0 && list == 0 {
+    if e.get(this, PathingLocation::info) == 0 && e.get(this, PathingLocation::unknown_14) == 0 {
         return false;
     }
-    if info != 0 && e.get(this, PathingLocation::triangle) != NO_TRIANGLE {
+    if e.get(this, PathingLocation::info) != 0
+        && e.get(this, PathingLocation::triangle) != NO_TRIANGLE
+    {
         return true;
     }
 
-    if info != 0 {
-        return with_mesh_pointer(e, |e, slot| {
-            if !typed_call!(
-                FAMILY,
-                0x0069_ad00,
-                super::navmesh::resolve(e, Ptr::<NavMeshInfo>::new(info), slot)
-            ) {
-                return false;
-            }
-            let (found, exact) = e.with_stack(4, |e, exact_slot| {
-                let mesh = pointed_mesh(e, slot);
-                let found = typed_call!(
+    if e.get(this, PathingLocation::info) != 0 {
+        return e.with_stack(4, |e, exact_slot| {
+            e.mem.set_u8(exact_slot.addr(), 0);
+            with_mesh_pointer(e, |e, slot| {
+                let info = e.get(this, PathingLocation::info);
+
+                if !typed_call!(
                     FAMILY,
-                    0x0069_6cf0,
-                    super::navmesh::closest_triangle(
-                        e,
-                        Ptr::<NavMesh>::new(mesh),
-                        position(this),
-                        this.byte_add(PathingLocation::triangle.off),
-                        exact_slot
-                    )
-                );
-                (found, e.mem.u8(exact_slot.addr()) != 0)
-            });
-            if !found {
-                return false;
-            }
-            if !exact {
-                pull_position_to_triangle_centre(e, this, slot);
-            }
-            true
+                    0x0069_ad00,
+                    super::navmesh::resolve(e, Ptr::<NavMeshInfo>::new(info), slot)
+                ) {
+                    return false;
+                }
+                let found = {
+                    let mesh = pointed_mesh(e, slot);
+                    let found = typed_call!(
+                        FAMILY,
+                        0x0069_6cf0,
+                        super::navmesh::closest_triangle(
+                            e,
+                            Ptr::<NavMesh>::new(mesh),
+                            position(this),
+                            this.byte_add(PathingLocation::triangle.off),
+                            exact_slot
+                        )
+                    );
+                    found
+                };
+                if !found {
+                    return false;
+                }
+                if e.mem.u8(exact_slot.addr()) == 0 {
+                    pull_position_to_triangle_centre(e, this, slot, None);
+                }
+                true
+            })
         });
     }
 
-    let mut best_distance = float_global(e, FLOAT_MAX);
+    use engine_core::x87::{x87_add, x87_load32};
+    let mut best_distance = x87_load32(e.global::<u32>(FLOAT_MAX));
     let mut best_index = NOT_FOUND;
     let mut best_triangle = NO_TRIANGLE;
     let mut have_inside = false;
+    let list = e.get(this, PathingLocation::unknown_14);
     let count = array_count(e, list);
-    let tes: u32 = e.global(TES_SINGLETON);
     let ground_cell = e.get(this, PathingLocation::cell);
+    let tes: u32 = e.global(TES_SINGLETON);
     let ground = f64::from(typed_call!(
         crate::game_update::FAMILY,
         0x0045_cbc0,
@@ -1149,17 +1201,15 @@ pub fn resolve_closest(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
             Ptr::new(ground_cell)
         )
     ));
-    let margin = double_global(e, GROUND_MARGIN);
-    let height = e.get(position(this), NiPoint3::z);
-    let near_ground = f64::from(height) < ground + margin;
-    let max_above = double_global(e, MAX_HEIGHT_ABOVE);
-    let min_below = double_global(e, MIN_HEIGHT_BELOW);
+    let ground_limit = x87_add(ground, e.global::<f64>(GROUND_MARGIN));
+    let height = x87_load32(e.mem.u32(position(this).addr() + 8));
+    let near_ground = height < ground_limit;
     for index in 0..count {
-        let exact_hit = with_mesh_pointer(e, |e, slot| {
-            // `triangle` (u16) and `exact` (u8) are the block the closest-triangle search fills in.
-            let (triangle, exact) = e.with_stack(4, |e, block| {
-                e.mem.set_u16(block.addr(), NO_TRIANGLE);
-                e.mem.set_u8(block.addr() + 2, 0);
+        let exact_hit = e.with_stack(8, |e, block| {
+            e.mem.set_u16(block.addr(), NO_TRIANGLE);
+            e.mem.set_u8(block.addr() + 2, 0);
+            with_mesh_pointer(e, |e, slot| {
+                let list = e.get(this, PathingLocation::unknown_14);
                 let candidate = array_pointer(e, list, index);
                 let disabled = e.call(INFO_IS_DISABLED, &args![candidate]).bool();
                 // A disabled candidate, or one whose navmesh does not load, goes on to the
@@ -1187,70 +1237,74 @@ pub fn resolve_closest(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
                         return None;
                     }
                 }
-                Some((e.mem.u16(block.addr()), e.mem.u8(block.addr() + 2) != 0))
-            })?;
-            if exact {
-                let chosen = array_pointer(e, list, index);
-                e.set(this, PathingLocation::info, chosen);
-                e.set(this, PathingLocation::unknown_14, 0);
-                e.set(this, PathingLocation::triangle, triangle);
-                return Some(true);
-            }
-            if typed_call!(
-                crate::cell_refs::FAMILY,
-                0x0045_8b50,
-                crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(slot))
-            ) == 0
-            {
-                return Some(false);
-            }
-            let (distance, height_difference) = e.with_stack(0x30, |e, temp| {
-                let mesh = pointed_mesh(e, slot);
-                let centre = typed_call!(
-                    FAMILY,
-                    0x0055_8220,
-                    super::navmesh::center(e, Ptr::<NavMesh>::new(mesh), temp.cast(), triangle)
-                )
-                .addr();
-                let difference = typed_call!(
-                    FAMILY,
-                    0x0043_9ef0,
-                    super::point::subtract(
-                        e,
-                        position(this),
-                        temp.byte_add(0x10).cast(),
-                        Ptr::<NiPoint3>::new(centre)
+                let triangle = e.mem.u16(block.addr());
+                if e.mem.u8(block.addr() + 2) != 0 {
+                    let list = e.get(this, PathingLocation::unknown_14);
+                    let chosen = array_pointer(e, list, index);
+                    e.set(this, PathingLocation::info, chosen);
+                    e.set(this, PathingLocation::unknown_14, 0);
+                    e.set(this, PathingLocation::triangle, triangle);
+                    return Some(true);
+                }
+                if typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_8b50,
+                    crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(slot))
+                ) == 0
+                {
+                    return Some(false);
+                }
+                let (distance, height_difference) = e.with_stack(0x30, |e, temp| {
+                    let mesh = pointed_mesh(e, slot);
+                    let centre = typed_call!(
+                        FAMILY,
+                        0x0055_8220,
+                        super::navmesh::center(e, Ptr::<NavMesh>::new(mesh), temp.cast(), triangle)
                     )
-                )
-                .addr();
-                let distance = typed_call!(
-                    FAMILY,
-                    0x0059_5c80,
-                    super::point::length_xy_squared(e, Ptr::<NiPoint3>::new(difference))
-                );
-                (distance, e.mem.f32(difference + 8))
-            });
-            let height_difference = f64::from(height_difference);
-            let acceptable =
-                (near_ground || height_difference < max_above) && height_difference > min_below;
-            let nearer = distance < best_distance;
-            if have_inside {
-                if acceptable && nearer {
+                    .addr();
+                    typed_call!(
+                        FAMILY,
+                        0x0043_9ef0,
+                        super::point::subtract(
+                            e,
+                            position(this),
+                            temp.byte_add(0x10).cast(),
+                            Ptr::<NiPoint3>::new(centre)
+                        )
+                    );
+                    let difference = temp.byte_add(0x10).cast::<NiPoint3>();
+                    let distance = typed_call!(
+                        FAMILY,
+                        0x0059_5c80,
+                        super::point::length_xy_squared(e, difference)
+                    );
+                    (
+                        x87_load32(distance.to_bits()),
+                        x87_load32(e.mem.u32(difference.addr() + 8)),
+                    )
+                });
+                let acceptable = (near_ground
+                    || height_difference < e.global::<f64>(MAX_HEIGHT_ABOVE))
+                    && height_difference > e.global::<f64>(MIN_HEIGHT_BELOW);
+                let nearer = distance < best_distance;
+                if have_inside {
+                    if acceptable && nearer {
+                        best_triangle = triangle;
+                        best_index = index;
+                        best_distance = distance;
+                    }
+                } else if acceptable {
+                    best_triangle = triangle;
+                    best_index = index;
+                    have_inside = true;
+                    best_distance = distance;
+                } else if nearer {
                     best_triangle = triangle;
                     best_index = index;
                     best_distance = distance;
                 }
-            } else if acceptable {
-                best_triangle = triangle;
-                best_index = index;
-                have_inside = true;
-                best_distance = distance;
-            } else if nearer {
-                best_triangle = triangle;
-                best_index = index;
-                best_distance = distance;
-            }
-            Some(false)
+                Some(false)
+            })
         });
         if exact_hit == Some(true) {
             return true;
@@ -1259,6 +1313,7 @@ pub fn resolve_closest(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
     if best_index == NOT_FOUND {
         return false;
     }
+    let list = e.get(this, PathingLocation::unknown_14);
     let chosen = array_pointer(e, list, best_index);
     e.set(this, PathingLocation::info, chosen);
     e.set(this, PathingLocation::unknown_14, 0);
@@ -1272,12 +1327,12 @@ pub fn resolve_closest(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
         ) {
             return false;
         }
-        pull_position_to_triangle_centre(e, this, slot);
+        pull_position_to_triangle_centre(e, this, slot, Some(best_triangle));
         true
     })
 }
 
-// Unregistered: no family entry at 006de250.
+// Typed from 006de250
 /// Decides the navmesh info among the candidates by position: false if `006a9520` says to give up
 /// or there is nothing; with a navmesh info, true unless it is disabled. Otherwise a copy of the
 /// list is pruned: a candidate that has bounds is kept alone (and the pruning ends) when the
@@ -1288,12 +1343,11 @@ pub fn resolve_by_position(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
     if typed_call!(FAMILY, 0x006a_9520, is_valid(e, this)) {
         return false;
     }
-    let info = e.get(this, PathingLocation::info);
-    let list = e.get(this, PathingLocation::unknown_14);
-    if info == 0 && list == 0 {
+    if e.get(this, PathingLocation::info) == 0 && e.get(this, PathingLocation::unknown_14) == 0 {
         return false;
     }
-    if info != 0 {
+    if e.get(this, PathingLocation::info) != 0 {
+        let info = e.get(this, PathingLocation::info);
         return !e.call(INFO_IS_DISABLED, &args![info]).bool();
     }
     e.with_stack(0x10, |e, copy| {
@@ -1303,7 +1357,12 @@ pub fn resolve_by_position(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
             0x005e_0510,
             crate::scripts::operations::tesscriptfunctions_construct_7(e, crate::word_as(copy))
         );
-        e.call(ARRAY_COPY_TO, &args![list, copy]);
+        let list = e.get(this, PathingLocation::unknown_14);
+        typed_call!(
+            FAMILY,
+            0x006e_5330,
+            super::covered_move::uint_array_copy_to(e, Ptr::new(list), Ptr::new(copy))
+        );
         let mut index: u32 = 0;
         while index < array_count(e, copy) {
             let candidate = stack_array_pointer(e, copy, index);
@@ -1317,10 +1376,16 @@ pub fn resolve_by_position(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
             ))
             .u32();
             if bounds != 0 {
-                if e.call(BOUNDS_CONTAIN, &args![bounds, position(this)])
-                    .bool()
-                {
-                    e.call(ARRAY_EMPTY, &args![copy, 0u32]);
+                if typed_call!(
+                    FAMILY,
+                    0x0069_bea0,
+                    super::navmesh_bounds::contains(e, Ptr::new(bounds), position(this))
+                ) {
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0084_54f0,
+                        crate::dispatch::refs::array_clear(e, Ptr::new(copy), 0)
+                    );
                     add_pointer(e, copy, candidate);
                     break;
                 }
@@ -1336,31 +1401,28 @@ pub fn resolve_by_position(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
                 );
                 index = index.wrapping_sub(1);
             } else {
-                let drop = with_mesh_pointer(e, |e, slot| {
+                with_mesh_pointer(e, |e, slot| {
                     if typed_call!(
                         FAMILY,
                         0x0069_ad00,
                         super::navmesh::resolve(e, Ptr::<NavMeshInfo>::new(candidate), slot)
                     ) {
                         let mesh = pointed_mesh(e, slot);
-                        typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, mesh))
-                    } else {
-                        false
+                        if typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, mesh)) {
+                            typed_call!(
+                                crate::ai::FAMILY,
+                                0x009a_4320,
+                                crate::ai::methods::bs_simple_array_body_part_move_items(
+                                    e,
+                                    crate::word_as(copy),
+                                    crate::word_as(index),
+                                    1u32
+                                )
+                            );
+                            index = index.wrapping_sub(1);
+                        }
                     }
                 });
-                if drop {
-                    typed_call!(
-                        crate::ai::FAMILY,
-                        0x009a_4320,
-                        crate::ai::methods::bs_simple_array_body_part_move_items(
-                            e,
-                            crate::word_as(copy),
-                            crate::word_as(index),
-                            1u32
-                        )
-                    );
-                    index = index.wrapping_sub(1);
-                }
             }
             index = index.wrapping_add(1);
         }
@@ -1373,12 +1435,16 @@ pub fn resolve_by_position(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
             let only = e.mem.u32(first);
             e.set(this, PathingLocation::info, only);
             e.set(this, PathingLocation::unknown_14, 0);
-            e.call(0x006d_cfe0, &args![this, 1]);
+            typed_call!(FAMILY, 0x006d_cfe0, set_chosen_by_position(e, this, 1));
             true
         } else {
-            let reaches_all = e.call(0x006d_e490, &args![this]).bool();
-            e.call(0x006d_cfe0, &args![this, u32::from(reaches_all)]);
-            e.call(0x006d_d5a0, &args![this]).u32() != 0
+            let reaches_all = typed_call!(FAMILY, 0x006d_e490, neighbours_reach_all(e, this));
+            typed_call!(
+                FAMILY,
+                0x006d_cfe0,
+                set_chosen_by_position(e, this, u32::from(reaches_all))
+            );
+            typed_call!(FAMILY, 0x006d_d5a0, chosen_by_position(e, this)) != 0
         };
         typed_call!(
             crate::scripts::FAMILY,
@@ -1389,159 +1455,326 @@ pub fn resolve_by_position(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
     })
 }
 
-// Unregistered: no family entry at 006de490.
-/// Whether the candidates are all reachable from the first one through the adjacent navmesh infos
-/// (`+0x24` and `+0x34` of a `NavMeshInfo`). True at once when there already is a navmesh info;
-/// false when there is no candidate list or `0076b610` holds for it. A scrap-heap array starts with
-/// the first candidate, takes the first candidate's neighbours that are candidates, then keeps
-/// adding the not yet taken candidates among the (adjacent only) neighbours of the taken ones until
-/// nothing is added. True when it then holds as many entries as the candidate list (and, early,
-/// when the first round already does).
+// Typed from 006de490
+/// Whether every candidate can be reached from the first through the neighbours' arrays.
 pub fn neighbours_reach_all(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
-    with_scrap_array(e, |e, reached| {
-        let reached = reached.addr();
-        if e.get(this, PathingLocation::info) != 0 {
-            return true;
-        }
-        let list = e.get(this, PathingLocation::unknown_14);
-        if list == 0 || e.call(LIST_TEST, &args![list]).bool() {
-            return false;
-        }
-        let first_element = typed_call!(
-            FAMILY,
-            0x006a_7ad0,
-            super::search::element(e, Ptr::new(list), 0)
-        );
+    e.with_stack(0x38, |e, frame| {
+        let reached = frame.byte_add(0x24);
+        typed_call!(FAMILY, 0x006d_f180, scrap_array_new(e, reached));
+        let result = visit_neighbours(e, this, reached, frame.byte_add(0x10), frame);
         typed_call!(
-            crate::ai::FAMILY,
-            0x007c_b2e0,
-            crate::ai::components::hitdata_update_array_reserve_slot(
-                e,
-                crate::word_as(reached),
-                crate::word_as(first_element)
-            )
+            FAMILY,
+            0x006c_f340,
+            super::path_arrays::array_drop_with_base(e, reached.cast())
         );
-        let first = array_pointer(e, list, 0);
-        let adjacent = array_count(e, first + 0x24);
-        let preferred = array_count(e, first + 0x34);
-        for index in 0..adjacent + preferred {
-            let neighbour = if index < adjacent {
-                stack_array_pointer(e, first + 0x24, index)
-            } else {
-                stack_array_pointer(e, first + 0x34, index - adjacent)
-            };
-            if find_pointer(e, list, neighbour) != NOT_FOUND {
-                add_pointer(e, reached, neighbour);
-            }
-        }
-        if array_count(e, reached) == array_count(e, list) {
-            return true;
-        }
-        loop {
-            let mut added = false;
-            let mut index = 1;
-            while index < array_count(e, reached) {
-                let taken = stack_array_pointer(e, reached, index);
-                let mut neighbour_index = 0;
-                while neighbour_index < array_count(e, taken + 0x24) {
-                    let neighbour = stack_array_pointer(e, taken + 0x24, neighbour_index);
-                    if find_pointer(e, list, neighbour) != NOT_FOUND
-                        && find_pointer(e, reached, neighbour) == NOT_FOUND
-                    {
-                        add_pointer(e, reached, neighbour);
-                        added = true;
-                    }
-                    neighbour_index += 1;
-                }
-                index += 1;
-            }
-            if !added {
-                break;
-            }
-        }
-        array_count(e, reached) == array_count(e, list)
+        result
     })
 }
 
-// Unregistered: no family entry at 006de790.
-/// `PathingLocation::PrintDebugText` (Xbox PDB): writes a description of the location into
-/// `buffer` (`size` bytes) with `sprintf_s`: the cell (its name from virtual slot `+0x130`, or
-/// `"NONE"`), or the worldspace with the grid coordinates (position / 4096) and the cell found
-/// there, and the position; with a navmesh info, a text buffer that the function never fills (it is
-/// uninitialised stack in the game, zeros here), the triangle if there is one and the position.
-pub fn print_debug_text(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32, size: u32) {
-    let info = e.get(this, PathingLocation::info);
+fn visit_neighbours(
+    e: &mut Engine,
+    this: Ptr<PathingLocation>,
+    reached: Ptr,
+    first_neighbour: Ptr,
+    next_neighbour: Ptr,
+) -> bool {
+    if e.get(this, PathingLocation::info) != 0 {
+        return true;
+    }
     let list = e.get(this, PathingLocation::unknown_14);
-    let p = position(this);
-    let x = f64::from(e.get(p, NiPoint3::x));
-    let y = f64::from(e.get(p, NiPoint3::y));
-    let z = f64::from(e.get(p, NiPoint3::z));
-    let cell_text = info == 0 || (list != 0 && array_count(e, list) == 0);
-    if !cell_text {
-        // A navmesh info: the text buffer is never written.
-        e.with_stack(0x100, |e, text| {
-            let triangle = e.get(this, PathingLocation::triangle);
-            if triangle != NO_TRIANGLE {
-                e.call(
-                    FORMAT_TEXT,
-                    &args![
-                        buffer,
-                        size,
-                        FORMAT_TRIANGLE,
-                        text,
-                        u32::from(triangle),
-                        x,
-                        y,
-                        z
-                    ],
-                );
-            } else {
-                e.call(
-                    FORMAT_TEXT,
-                    &args![buffer, size, FORMAT_NAV_MESH, text, x, y, z],
-                );
-            }
-        });
-        return;
+    if list == 0
+        || typed_call!(
+            crate::scene::FAMILY,
+            0x0076_b610,
+            crate::scene::helpers::word_8_is_zero(e, Ptr::new(list))
+        )
+    {
+        return false;
     }
-    let world_space = e.get(this, PathingLocation::world_space);
-    if world_space == 0 {
-        let cell = e.get(this, PathingLocation::cell);
-        let name = if cell != 0 {
-            e.vcall(cell, SLOT_NAME, &args![]).u32()
+    let list = e.get(this, PathingLocation::unknown_14);
+    let first_element = typed_call!(
+        FAMILY,
+        0x006a_7ad0,
+        super::search::element(e, Ptr::new(list), 0)
+    );
+    add_pointer_from_slot(e, reached.addr(), Ptr::new(first_element));
+
+    let list = e.get(this, PathingLocation::unknown_14);
+    let first = array_pointer(e, list, 0);
+    let adjacent = array_count(e, first + 0x24);
+    let list = e.get(this, PathingLocation::unknown_14);
+    let first = array_pointer(e, list, 0);
+    let preferred = array_count(e, first + 0x34);
+    for index in 0..adjacent.wrapping_add(preferred) {
+        let list = e.get(this, PathingLocation::unknown_14);
+        let first = array_pointer(e, list, 0);
+        let neighbour = if index < adjacent {
+            stack_array_pointer(e, first + 0x24, index)
         } else {
-            TEXT_NONE
+            stack_array_pointer(e, first + 0x34, index - adjacent)
         };
-        e.call(
-            FORMAT_TEXT,
-            &args![buffer, size, FORMAT_CELL, name, x, y, z],
-        );
-        return;
+        e.mem.set_u32(first_neighbour.addr(), neighbour);
+        let list = e.get(this, PathingLocation::unknown_14);
+        if find_pointer(e, list, first_neighbour) != NOT_FOUND {
+            add_pointer_from_slot(e, reached.addr(), first_neighbour);
+        }
     }
-    let grid_x = crate::crt::low_word(typed_call!(
+    let count = array_count(e, reached.addr());
+    let list = e.get(this, PathingLocation::unknown_14);
+    if count == array_count(e, list) {
+        return true;
+    }
+    loop {
+        let mut added = false;
+        let mut index = 1;
+        while index < array_count(e, reached.addr()) {
+            let taken = stack_array_pointer(e, reached.addr(), index);
+            let adjacent = array_count(e, taken + 0x24);
+            array_count(e, taken + 0x34);
+            let mut neighbour_index = 0;
+            while neighbour_index < array_count(e, taken + 0x24) {
+                let neighbour = if neighbour_index < adjacent {
+                    stack_array_pointer(e, taken + 0x24, neighbour_index)
+                } else {
+                    stack_array_pointer(e, taken + 0x34, neighbour_index - adjacent)
+                };
+                e.mem.set_u32(next_neighbour.addr(), neighbour);
+                let list = e.get(this, PathingLocation::unknown_14);
+                if find_pointer(e, list, next_neighbour) != NOT_FOUND
+                    && find_pointer(e, reached.addr(), next_neighbour) == NOT_FOUND
+                {
+                    add_pointer_from_slot(e, reached.addr(), next_neighbour);
+                    added = true;
+                }
+                neighbour_index = neighbour_index.wrapping_add(1);
+            }
+            index = index.wrapping_add(1);
+        }
+        if !added {
+            break;
+        }
+    }
+    let count = array_count(e, reached.addr());
+    let list = e.get(this, PathingLocation::unknown_14);
+    count == array_count(e, list)
+}
+
+macro_rules! format_location {
+    ($e:ident, $($arg:expr),+ $(,)?) => {
+        typed_call!(
+            crate::crt::FAMILY, 0x0040_6d00,
+            crate::crt::game_wrappers::sprintf_s($e, &args![$($arg),+]); words $($arg),+
+        )
+    };
+}
+
+/// The executable promotes the three coordinates to doubles in reverse push order.
+fn debug_coordinates(e: &Engine, this: Ptr<PathingLocation>) -> (f64, f64, f64) {
+    use engine_core::x87::x87_load32;
+
+    let point = position(this).addr();
+    let z = x87_load32(e.mem.u32(point + 8));
+    let y = x87_load32(e.mem.u32(point + 4));
+    let x = x87_load32(e.mem.u32(point));
+    (x, y, z)
+}
+
+fn debug_grid(e: &mut Engine, this: Ptr<PathingLocation>) -> (i32, i32) {
+    use engine_core::x87::x87_load32;
+
+    let point = position(this).addr();
+    let x = x87_load32(e.mem.u32(point));
+    let x = crate::crt::low_word(typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,
         crate::crt::math::ftol2_sse(e, x)
     )) as i32
         >> 12;
-    let grid_y = crate::crt::low_word(typed_call!(
+    let y = x87_load32(e.mem.u32(point + 4));
+    let y = crate::crt::low_word(typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,
         crate::crt::math::ftol2_sse(e, y)
     )) as i32
         >> 12;
-    let found = e
-        .call(WORLD_SPACE_CELL_FROM_COORD, &args![world_space, p])
-        .u32();
-    if found != 0 {
-        let cell_name = e.vcall(found, SLOT_NAME, &args![]).u32();
-        let world_name = e.vcall(world_space, SLOT_NAME, &args![]).u32();
-        e.call(
-            FORMAT_TEXT,
-            &args![
+    (x, y)
+}
+
+// Typed from 006de790
+/// Writes the location as text: cell, worldspace and grid square, or navmesh and triangle.
+pub fn print_debug_text(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32, size: u32) {
+    if e.get(this, PathingLocation::info) == 0 || empty_candidate_list(e, this) {
+        let world_space = e.get(this, PathingLocation::world_space);
+        if world_space == 0 {
+            let cell = e.get(this, PathingLocation::cell);
+            let name = if cell != 0 {
+                e.vcall(cell, SLOT_NAME, &args![]).u32()
+            } else {
+                TEXT_NONE
+            };
+            let (x, y, z) = debug_coordinates(e, this);
+            format_location!(e, buffer, size, FORMAT_CELL, name, x, y, z);
+        } else {
+            let (grid_x, grid_y) = debug_grid(e, this);
+            let world_space = e.get(this, PathingLocation::world_space);
+            let cell = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0058_7550,
+                crate::cell_refs::components::tes_world_space_get_cell_from_world_coord(
+                    e,
+                    Ptr::new(world_space),
+                    position(this).cast()
+                )
+            )
+            .addr();
+            let (x, y, z) = debug_coordinates(e, this);
+            if cell != 0 {
+                let cell_name = e.vcall(cell, SLOT_NAME, &args![]).u32();
+                let world_space = e.get(this, PathingLocation::world_space);
+                let world_name = e.vcall(world_space, SLOT_NAME, &args![]).u32();
+                format_location!(
+                    e,
+                    buffer,
+                    size,
+                    FORMAT_WORLD_CELL_NAMED,
+                    world_name,
+                    grid_x,
+                    grid_y,
+                    cell_name,
+                    x,
+                    y,
+                    z
+                );
+            } else {
+                let world_space = e.get(this, PathingLocation::world_space);
+                let world_name = e.vcall(world_space, SLOT_NAME, &args![]).u32();
+                format_location!(
+                    e,
+                    buffer,
+                    size,
+                    FORMAT_WORLD_CELL,
+                    world_name,
+                    grid_x,
+                    grid_y,
+                    x,
+                    y,
+                    z
+                );
+            }
+        }
+        return;
+    }
+    if e.get(this, PathingLocation::info) != 0 {
+        // The game passes an unwritten text buffer.
+        e.with_stack(0x100, |e, text| {
+            let triangle = e.get(this, PathingLocation::triangle);
+            let (x, y, z) = debug_coordinates(e, this);
+            if triangle == NO_TRIANGLE {
+                format_location!(e, buffer, size, FORMAT_NAV_MESH, text, x, y, z);
+            } else {
+                let triangle = e.get(this, PathingLocation::triangle);
+                format_location!(
+                    e,
+                    buffer,
+                    size,
+                    FORMAT_TRIANGLE,
+                    text,
+                    u32::from(triangle),
+                    x,
+                    y,
+                    z
+                );
+            }
+        });
+        return;
+    }
+    print_candidate_debug_text(e, this, buffer, size);
+}
+
+fn empty_candidate_list(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
+    let list = e.get(this, PathingLocation::unknown_14);
+    list != 0 && array_count(e, list) == 0
+}
+
+fn print_candidate_debug_text(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32, size: u32) {
+    e.with_stack(0x150, |e, frame| {
+        let text = frame.byte_add(0x50);
+        format_location!(e, text, size, 0x0106_3e28u32);
+        let mut index = 0u32;
+        loop {
+            let list = e.get(this, PathingLocation::unknown_14);
+            if index >= array_count(e, list) {
+                break;
+            }
+            let list = e.get(this, PathingLocation::unknown_14);
+            let candidate = array_pointer(e, list, index);
+            let id = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, candidate));
+            format_location!(e, frame, 0x40u32, 0x0106_cdd0u32, id);
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_6d50,
+                crate::crt::game_wrappers::strcat_s(e, text, 0x100, frame)
+            );
+            let list = e.get(this, PathingLocation::unknown_14);
+            if index < array_count(e, list).wrapping_sub(1) {
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_6d50,
+                    crate::crt::game_wrappers::strcat_s(e, text, 0x100, Ptr::new(0x0101_2630))
+                );
+            }
+            index = index.wrapping_add(1);
+        }
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d50,
+            crate::crt::game_wrappers::strcat_s(e, text, 0x100, Ptr::new(0x0106_3e18))
+        );
+        let list = e.get(this, PathingLocation::unknown_14);
+        let first = array_pointer(e, list, 0);
+        let world = typed_call!(
+            FAMILY,
+            0x0069_0800,
+            super::navmesh::parent_world_space(e, Ptr::new(first))
+        );
+        let list = e.get(this, PathingLocation::unknown_14);
+        let first = array_pointer(e, list, 0);
+        let cell = typed_call!(
+            FAMILY,
+            0x006b_7770,
+            super::navmesh_info_map::cell_of(e, Ptr::new(first))
+        );
+        if world == 0 {
+            let (x, y, z) = debug_coordinates(e, this);
+            let name = e.vcall(cell, SLOT_NAME, &args![]).u32();
+            format_location!(e, buffer, size, 0x0106_cdb4u32, text, name, x, y, z);
+            return;
+        }
+        let (grid_x, grid_y) = debug_grid(e, this);
+        let named = if cell != 0 {
+            let name = e.vcall(cell, SLOT_NAME, &args![]).u32();
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_8b20,
+                crate::dispatch::forward::forward_strcmp(
+                    e,
+                    crate::word_as(name),
+                    crate::word_as(0x0101_1584u32)
+                )
+            ) != 0
+        } else {
+            false
+        };
+        let (x, y, z) = debug_coordinates(e, this);
+        if named {
+            let cell_name = e.vcall(cell, SLOT_NAME, &args![]).u32();
+            let world_name = e.vcall(world, SLOT_NAME, &args![]).u32();
+            format_location!(
+                e,
                 buffer,
                 size,
-                FORMAT_WORLD_CELL_NAMED,
+                0x0106_cd8cu32,
+                text,
                 world_name,
                 grid_x,
                 grid_y,
@@ -1549,62 +1782,75 @@ pub fn print_debug_text(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32,
                 x,
                 y,
                 z
-            ],
-        );
-    } else {
-        let world_name = e.vcall(world_space, SLOT_NAME, &args![]).u32();
-        e.call(
-            FORMAT_TEXT,
-            &args![
+            );
+        } else {
+            let world_name = e.vcall(world, SLOT_NAME, &args![]).u32();
+            format_location!(
+                e,
                 buffer,
                 size,
-                FORMAT_WORLD_CELL,
+                0x0106_cd68u32,
+                text,
                 world_name,
                 grid_x,
                 grid_y,
                 x,
                 y,
                 z
-            ],
-        );
-    }
+            );
+        }
+    });
 }
 
-// Unregistered: no family entry at 006ded70.
-/// `PathingLocation::IsValidLocation` (Xbox PDB): resolves the navmesh info and returns whether
-/// the location has a loaded navmesh and a triangle and, for a positive `radius`, whether four
-/// line-of-sight checks hold (from the location to the points `radius` away in -x, +x, -y and +y).
+// Typed from 006ded70
+/// `PathingLocation::IsValidLocation`: on a loaded navmesh's triangle and, for a radius above 0,
+/// in clear sight of the four points that far away along x and y.
 pub fn is_valid_location(e: &mut Engine, this: Ptr<PathingLocation>, radius: f32) -> bool {
     e.call(0x006d_d6f0, &args![this, 0]);
     if !typed_call!(FAMILY, 0x006d_d6a0, has_triangle(e, this)) {
         return false;
     }
+    use engine_core::x87::{x87_add, x87_load32, x87_m32, x87_store32, x87_sub};
     let zero = double_global(e, ZERO);
-    if f64::from(radius) <= zero {
+    if x87_load32(radius.to_bits()) <= zero {
         return true;
     }
-    e.with_stack(0x20, |e, block| {
-        let here = block.addr();
-        let point = block.addr() + 0x10;
+    let radius = x87_m32(radius.to_bits());
+    e.with_stack(0x40, |e, block| {
+        let here = block.addr() + 0x34;
         typed_call!(
             crate::scripts::FAMILY,
             0x005c_3420,
             crate::scripts::quest_commands::copy_position_words(e, this.cast(), Ptr::new(here))
         );
         // (axis, away): the x axis first, then y, each below and above.
-        for (axis, below) in [(0u32, true), (0, false), (1, true), (1, false)] {
+        for (offset, axis, below) in [
+            (0x10, 0u32, true),
+            (0x28, 0, false),
+            (4, 1, true),
+            (0x1c, 1, false),
+        ] {
+            let point = block.addr() + offset;
             copy_point(e, Ptr::<NiPoint3>::new(here), Ptr::<NiPoint3>::new(point));
-            let value = e.mem.f32(point + 4 * axis);
+            let coordinate = point + 4 * axis;
+            let value = x87_load32(e.mem.u32(coordinate));
             let shifted = if below {
-                value - radius
+                x87_sub(value, radius)
             } else {
-                value + radius
+                x87_add(value, radius)
             };
-            e.mem.set_f32(point + 4 * axis, shifted);
-            if !e
-                .call(CHECK_LINE_OF_SIGHT, &args![this, point, 0u32, 0u32])
-                .bool()
-            {
+            e.mem.set_u32(coordinate, x87_store32(shifted));
+            if !typed_call!(
+                FAMILY,
+                0x006d_7490,
+                super::pathfind_misc::check_line_of_sight(
+                    e,
+                    this.cast(),
+                    Ptr::new(point),
+                    Ptr::NULL,
+                    Ptr::NULL
+                )
+            ) {
                 return false;
             }
         }
@@ -1612,10 +1858,8 @@ pub fn is_valid_location(e: &mut Engine, this: Ptr<PathingLocation>, radius: f32
     })
 }
 
-// Unregistered: no family entry at 006deeb0.
-/// Whether `other` is in the same worldspace (and with a worldspace, the same cell key; without,
-/// the same cell) and within `radius` of this location (the squared distance, `004a7290`, at most
-/// `radius * radius`).
+// Typed from 006deeb0
+/// Whether `other` is in the same space and at most `radius` away.
 pub fn within(
     e: &mut Engine,
     this: Ptr<PathingLocation>,
@@ -1639,17 +1883,16 @@ pub fn within(
             super::point::subtract(e, position(other), difference.cast(), position(this))
         );
         let squared = typed_call!(FAMILY, 0x004a_7290, super::point::length_squared(e, result));
-        let limit = f64::from(radius) * f64::from(radius);
+        let radius = engine_core::x87::x87_load32(radius.to_bits());
+        let limit = engine_core::x87::x87_mul(radius, radius);
         // `FCOMPP` of the limit against the squared distance: false only when the limit is below
         // it (a NaN counts as within).
         limit.partial_cmp(&f64::from(squared)) != Some(std::cmp::Ordering::Less)
     })
 }
 
-// Unregistered: no family entry at 006def40.
-/// `PathingLocation::SaveGame` (Xbox PDB): writes the position (12 bytes), the navmesh info's id
-/// (0 if none), the cell and worldspace as form ids, the key (4 bytes), the triangle (2), the
-/// flags (1) and a byte that says whether a candidate list is held.
+// Typed from 006def40
+/// `PathingLocation::SaveGame`; a byte stands for the candidates, which are not saved.
 pub fn save_game(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32) {
     typed_call!(
         crate::save::FAMILY,
@@ -1669,11 +1912,23 @@ pub fn save_game(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32) {
     } else {
         0
     };
-    e.call(SAVE_FORM_ID, &args![buffer, id, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5db0,
+        crate::save::refs::save_numeric_form_id(e, Ptr::new(buffer), id, 0)
+    );
     let cell = e.get(this, PathingLocation::cell);
-    e.call(SAVE_FORM, &args![buffer, cell, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5df0,
+        crate::save::refs::save_form_id(e, Ptr::new(buffer), Ptr::new(cell), 0)
+    );
     let world_space = e.get(this, PathingLocation::world_space);
-    e.call(SAVE_FORM, &args![buffer, world_space, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_5df0,
+        crate::save::refs::save_form_id(e, Ptr::new(buffer), Ptr::new(world_space), 0)
+    );
     typed_call!(
         crate::save::FAMILY,
         0x0086_5e50,
@@ -1724,12 +1979,9 @@ pub fn save_game(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32) {
     });
 }
 
-// Unregistered: no family entry at 006df010.
-/// `PathingLocation::LoadGame` (Xbox PDB): reads what `SaveGame` wrote. The navmesh info is
-/// looked up by id in the `TES` navmesh info map, the cell and worldspace by form id and
-/// `__RTDynamicCast`; the triangle is read and then set to none. If the candidate-list byte is
-/// set, the candidate list is recomputed from the worldspace and key, or from the cell if there is
-/// one.
+// Typed from 006df010
+/// `PathingLocation::LoadGame`. The saved triangle is read and dropped, and the candidates are
+/// looked up again. The id and the byte start at 0, for reads that fail.
 pub fn load_game(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32) {
     typed_call!(
         crate::save::FAMILY,
@@ -1742,6 +1994,7 @@ pub fn load_game(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32) {
         )
     );
     let id = e.with_stack(4, |e, out| {
+        e.mem.set_u32(out.addr(), 0);
         typed_call!(
             crate::save::FAMILY,
             0x0086_48e0,
@@ -1775,13 +2028,16 @@ pub fn load_game(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32) {
             0x0086_48a0,
             crate::save::load_game_buffer::load_form_id(e, crate::word_as(buffer))
         );
-        let form = e.call(LOOK_UP_FORM, &args![form_id]).u32();
-        let cast = e
-            .call(
-                DYNAMIC_CAST,
-                &args![form, 0u32, TYPE_TES_FORM, target, 0u32],
-            )
-            .u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, form_id)
+        );
+        let cast = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_43fb,
+            crate::crt::rtti::rt_dyn_cast(e, form, 0, TYPE_TES_FORM, target, 0)
+        );
         e.set(this, field, cast);
     }
     typed_call!(
@@ -1816,6 +2072,7 @@ pub fn load_game(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32) {
         )
     );
     let has_list = e.with_stack(4, |e, flag| {
+        e.mem.set_u8(flag.addr(), 0);
         typed_call!(
             crate::save::FAMILY,
             0x0086_4980,
@@ -1849,7 +2106,7 @@ pub fn load_game(e: &mut Engine, this: Ptr<PathingLocation>, buffer: u32) {
     }
 }
 
-// Unregistered: no family entry at 006df180.
+// Typed from 006df180
 /// Constructs the scrap-heap `BSSimpleArray` (0x14 bytes): the plain array's constructor
 /// (`005e0510`), then the scrap-array vtable (`0106c968`), the thread's scrap heap
 /// (`MemoryManager::GetThreadScrapHeap`) at +0x10 and the set-up call `006b3eb0(0, 0)`. Returns
@@ -1861,7 +2118,11 @@ pub fn scrap_array_new(e: &mut Engine, this: Ptr) -> Ptr {
         crate::scripts::operations::tesscriptfunctions_construct_7(e, crate::word_as(this))
     );
     e.mem.set_u32(this.addr(), SCRAP_ARRAY_VTABLE);
-    let manager = e.call(MEMORY_MANAGER, &args![]).u32();
+    let manager = typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_1020,
+        crate::draw_f::memory::memory_manager(e)
+    );
     let heap = e.call(THREAD_SCRAP_HEAP, &args![manager]).u32();
     e.mem.set_u32(this.addr() + 0x10, heap);
     typed_call!(

@@ -1051,6 +1051,7 @@ fn move_mobile_object() {
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0052_4ac0])
     .goes_by_address(&[0x004b_1480, 0x0057_5d70, 0x0057_b0a0])
+    .goes_by_address(&[0x006d_cd70])
     .run()
     .assert_same();
 }
@@ -1082,6 +1083,7 @@ fn move_actor() {
     .goes_by_address(&[0x0052_4ac0])
     .goes_by_address(&[0x004b_1480, 0x0057_5d70, 0x0057_b0a0])
     .goes_by_address(&[0x00ad_8830])
+    .goes_by_address(&[0x006d_cd70])
     .run()
     .assert_same();
 }

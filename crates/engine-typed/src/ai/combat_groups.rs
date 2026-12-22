@@ -2782,7 +2782,15 @@ pub fn combatprocedureattackmelee_test_pathing_location_from_actor(
 ) -> bool {
     const FRAME_BYTES: u32 = 0x28;
     e.with_stack(FRAME_BYTES, |e, location| {
-        e.call(0x006d_cd70, &args![location, actor]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_cd70,
+            crate::pathing::location::new_from_reference(
+                e,
+                crate::word_as(location),
+                crate::word_as(actor)
+            )
+        );
         let clear = e
             .call(0x006d_7490, &args![location, point, 0u32, 0u32])
             .bool();

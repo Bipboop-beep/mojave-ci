@@ -44,9 +44,6 @@ const COVER_LOCATION_ARRAY_CONSTRUCT: u32 = 0x006d_ae60;
 /// apply it.
 /// `ECX` = request: the address of its `Origin` location (+0x0C).
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
-/// `ECX` = location: `PathingLocation::ResolveToClosestNavmeshAndTriangle` (Xbox PDB), returns
-/// whether it found one.
-const LOCATION_RESOLVE_CLOSEST: u32 = 0x006d_dc00;
 /// `ECX` = the same search, stack (request, start, path nodes, goal nodes): builds the node
 /// path.
 const RANDOM_POINT_SEARCH_BUILD_NODE_PATH: u32 = 0x006a_8b60;
@@ -349,7 +346,11 @@ pub fn fn_006d34d0(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr) -> bo
         let ebp = block.addr() + 0x2134 + 0x40;
         let at = |off: i32| ebp.wrapping_add(off as u32);
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
-        if !e.call(LOCATION_RESOLVE_CLOSEST, &args![origin]).bool() {
+        if !engine_core::typed_call!(
+            FAMILY,
+            0x006d_dc00,
+            super::location::resolve_closest(e, crate::word_as(origin))
+        ) {
             return false;
         }
         let holder = at(-0x10);

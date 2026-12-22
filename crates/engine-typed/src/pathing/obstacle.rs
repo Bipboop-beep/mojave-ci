@@ -19,43 +19,13 @@ const OPERATIONS_VTABLE: u32 = 0x0106_c8d4;
 
 const HOLDER_DESTRUCTOR: u32 = 0x0042_fa40;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// The `NiPointer` pointer member of an operation: constructor from a pointer word (`0063_3c90`),
-/// assignment from the address of another `NiPointer` (`006e_5cc0`) and release (`0045_cec0`).
-const POINTER_INIT: u32 = 0x0063_3c90;
-const POINTER_ASSIGN: u32 = 0x006e_5cc0;
-const POINTER_RELEASE: u32 = 0x0045_cec0;
 /// The message of the removed add: `"Removing previous operation ADD for Task on Navmesh 0x%08x
 /// (srcptr = 0x%08x)"`.
 const REMOVING_ADD_MESSAGE: u32 = 0x0106_c828;
-const QSORT: u32 = 0x00ec_6f20;
-/// The manager getter (`006c0720`) and the performance timer step (`00483710`).
-const MANAGER_INSTANCE: u32 = 0x006c_0720;
-const PERFORMANCE_TIMER_STEP: u32 = 0x0048_3710;
-/// `NavMeshObstacleManager::AddProcessedTask` (`006c4f70`, `this`, task).
-const ADD_PROCESSED_TASK: u32 = 0x006c_4f70;
 /// The allocator (`00aa13e0`, `cdecl`, size), the `NavMesh` constructor (`0068eb80`) and
 /// `00464fc0(&holder, mesh)` building a holder for a new mesh.
 const NAV_MESH_SIZE: u32 = 0x108;
-const NAV_MESH_CONSTRUCTOR: u32 = 0x0068_eb80;
-/// `006942e0` on the source navmesh with the new navmesh's holder address.
-const MESH_PREPARE_COPY: u32 = 0x0069_42e0;
-/// Navmesh methods `006c8170` applies, called on the new navmesh: `AddObstacle` (`698f40`, element
-/// address and the `+0x34` portal swaps), `698fc0` (same), `6997e0` (the word at `obstacle + 8 + 8`
-/// and the obstacle pointer) and `699a30` (the word at `obstacle + 8 + 8`).
-const NAV_MESH_ADD_OBSTACLE: u32 = 0x0069_8f40;
-const NAV_MESH_REMOVE_OBSTACLE: u32 = 0x0069_8fc0;
-const NAV_MESH_OPERATION_30: u32 = 0x0069_97e0;
-const NAV_MESH_OPERATION_40: u32 = 0x0069_9a30;
-/// `006995c0(mesh, element)`: the sort key of an element in the navmesh.
-const NAV_MESH_SORT_KEY: u32 = 0x0069_95c0;
-const OWNER_STATE: u32 = 0x0070_ec90;
-const OWNER_SET_OLD: u32 = 0x0069_bb00;
-const MESH_SET_A: u32 = 0x0069_42c0;
-const MESH_SET_B: u32 = 0x006d_3100;
-/// Debug scope guard (a 4-byte local): constructor (`0040_4eb0`) and destructor (`0040_4ee0`), and
-/// the source path of the unit.
-const SCOPE_GUARD_CTOR: u32 = 0x0040_4eb0;
-const SCOPE_GUARD_DTOR: u32 = 0x0040_4ee0;
+/// Source path passed to the debug scope guard.
 const SOURCE_PATH: u32 = 0x0106_c878;
 
 /// `ObstacleTaskData`'s members the destructor destroys: `PortalSwaps` (+0x34), `Operations`
@@ -156,7 +126,16 @@ pub fn obstacle_task_data_scalar_deleting_dtor(e: &mut Engine, this: Ptr, flags:
 /// 0, 0)` (empty, nothing reserved). Answers `this`.
 pub fn operations_array_ctor(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), OPERATIONS_VTABLE);
-    e.call(0x006c_8c70, &args![this, 0, 0]);
+    engine_core::typed_call!(
+        FAMILY,
+        0x006c_8c70,
+        super::obstacle::array_init(
+            e,
+            crate::word_as(this),
+            crate::word_as(0),
+            crate::word_as(0)
+        )
+    );
     this
 }
 
@@ -165,7 +144,15 @@ pub fn operations_array_ctor(e: &mut Engine, this: Ptr) -> Ptr {
 /// `006c8a30(this, true)` (destroy the elements and free the buffer).
 pub fn operations_array_dtor(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, OPERATIONS_VTABLE);
-    e.call(0x006c_8a30, &args![Ptr::<()>::new(this), true]);
+    engine_core::typed_call!(
+        FAMILY,
+        0x006c_8a30,
+        super::obstacle::array_clear(
+            e,
+            crate::word_as(Ptr::<()>::new(this)),
+            crate::word_as(true)
+        )
+    );
 }
 
 // Typed from 006c89b0
@@ -227,26 +214,19 @@ fn set_result(e: &mut Engine, array: u32, index: u32, applied: bool) {
 
 /// `006c0720()`, `006c85c0` on its result and the timer step `00483710` on that.
 fn timer_step(e: &mut Engine) {
-    let manager = e.call(MANAGER_INSTANCE, &args![]).u32();
+    let manager = typed_call!(FAMILY, 0x006c_0720, super::obstacle_manager::instance(e)).addr();
     let pointer = typed_call!(FAMILY, 0x006c_85c0, timer_byte(e, manager));
-    e.call(PERFORMANCE_TIMER_STEP, &args![pointer]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, pointer)
+    );
 }
 
-// Unregistered: no family entry at 006c7a30.
-/// `ObstacleTaskData::AddOperation` (Xbox PDB): queues operation `operation` for the obstacle
-/// whose `NiPointer` is at `obstacle`. Returns false when the operation is refused (or the task has
-/// no navmesh to apply it to):
-///
-/// - `0x10`/`0x11`: refused when an operation of the same obstacle with type bits `0x30` equal to
-///   `0x10` is queued;
-/// - `0x20`/`0x21`: queued adds of the same obstacle (type bits `0x30` equal to `0x10`) are removed
-///   from the array (`Error` is called for each); refused when another operation of the same
-///   obstacle is queued;
-/// - `0x30` and `0x40`: refused when the same type is already queued for the obstacle;
-/// - any other value: refused.
-///
-/// Otherwise it fills a holder from `pInfo` (`0069ad00`); with a navmesh the operation (obstacle,
-/// type, holder) is appended and the result is true.
+// Typed from 006c7a30
+/// `ObstacleTaskData::AddOperation`. An add is refused while one is queued for the obstacle, a
+/// remove cancels the queued adds, and `0x30`/`0x40` are queued once. False when nothing was
+/// queued.
 pub fn add_operation(e: &mut Engine, this: Ptr, obstacle: u32, operation: u32) -> bool {
     let task = this.addr();
     let operations = task + OPERATIONS;
@@ -289,7 +269,11 @@ pub fn add_operation(e: &mut Engine, this: Ptr, obstacle: u32, operation: u32) -
                             leaf::nothing(e);
                             words REMOVING_ADD_MESSAGE, info_id, source
                         );
-                        e.call(0x006c_8860, &args![Ptr::<()>::new(operations), index, true]);
+                        typed_call!(
+                            FAMILY,
+                            0x006c_8860,
+                            array_remove(e, Ptr::new(operations), index, true)
+                        );
                         index = index.wrapping_sub(1);
                     } else {
                         none_else = false;
@@ -333,12 +317,17 @@ pub fn add_operation(e: &mut Engine, this: Ptr, obstacle: u32, operation: u32) -
             super::navmesh::resolve(e, Ptr::<NavMeshInfo>::new(info), holder)
         ) {
             e.with_stack(0x10, |e, record| {
-                e.call(
+                typed_call!(
+                    FAMILY,
                     0x006c_7d70,
-                    &args![record, obstacle, operation, holder.addr()],
+                    operation_new(e, record, obstacle, operation, holder.addr())
                 );
-                e.call(0x006c_8810, &args![Ptr::<()>::new(operations), record]);
-                e.call(0x006c_7e00, &args![record]);
+                typed_call!(
+                    FAMILY,
+                    0x006c_8810,
+                    array_push_operation(e, Ptr::new(operations), record)
+                );
+                typed_call!(FAMILY, 0x006c_7e00, operation_dtor(e, record));
             });
             typed_call!(
                 crate::extra_data::FAMILY,
@@ -357,19 +346,26 @@ pub fn add_operation(e: &mut Engine, this: Ptr, obstacle: u32, operation: u32) -
     })
 }
 
-// Unregistered: no family entry at 006c7d70.
+// Typed from 006c7d70
 /// The constructor of an `ObstacleTaskNavMeshOperation`: a null `spObstacle`, an empty `spNavMesh`,
 /// then `spObstacle` assigned from the `NiPointer` at `obstacle`, `eType` = `operation` and
 /// `spNavMesh` assigned from the holder at `holder`. `eResult` is left as it was. Returns `this`.
-// Unregistered: no family entry at 006c7d70.
 pub fn operation_new(e: &mut Engine, this: Ptr, obstacle: u32, operation: u32, holder: u32) -> Ptr {
-    e.call(POINTER_INIT, &args![this, 0u32]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(e, this, Ptr::NULL)
+    );
     typed_call!(
         crate::extra_data::FAMILY,
         0x0042_fb00,
         crate::extra_data::arrays::navmesh_ptr_null(e, this.addr() + OP_SP_NAV_MESH)
     );
-    e.call(POINTER_ASSIGN, &args![this, obstacle]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x006e_5cc0,
+        crate::ai::movement::ni_pointer_assign(e, this, Ptr::new(obstacle))
+    );
     e.mem.set_u32(this.addr() + OP_E_TYPE, operation);
     typed_call!(
         crate::extra_data::FAMILY,
@@ -379,23 +375,26 @@ pub fn operation_new(e: &mut Engine, this: Ptr, obstacle: u32, operation: u32, h
     this
 }
 
-// Unregistered: no family entry at 006c7e00.
+// Typed from 006c7e00
 /// The destructor of an `ObstacleTaskNavMeshOperation`: destroys `spNavMesh` (+0xc), then releases
 /// `spObstacle`.
-// Unregistered: no family entry at 006c7e00.
 pub fn operation_dtor(e: &mut Engine, this: Ptr) {
     typed_call!(
         crate::extra_data::FAMILY,
         0x0042_fa40,
         crate::extra_data::arrays::navmesh_ptr_drop(e, this.addr() + OP_SP_NAV_MESH)
     );
-    e.call(POINTER_RELEASE, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, this)
+    );
 }
 
-// Unregistered: no family entry at 006c7e60.
+// Typed from 006c7e60
 /// The comparison function `006c8150` gives `qsort` (`cdecl`, two element addresses). Elements
-/// order by type group (the exe's jump table): `0x10`/`0x11` before `0x20`/`0x21`, which come
-/// before `0x30`, with `0x40` last; within the first group by the word at `obstacle + 8 + 8`
+/// order by type group (the exe's jump table): `0x40` first, then `0x20`/`0x21`, then
+/// `0x10`/`0x11`, with `0x30` last; within the first group by the word at `obstacle + 8 + 8`
 /// (`first - second`); within the second group by the navmesh sort key `006995c0` of each element
 /// (second minus first), zero when the `spNavMesh` holder is empty. Equal groups `0x30` and `0x40`
 /// compare equal; a type outside the groups gives 0.
@@ -431,9 +430,25 @@ pub fn compare_operations(e: &mut Engine, first: u32, second: u32) -> i32 {
             ) != 0
             {
                 let mesh = pointer_get(e, holder.addr());
-                let first_key = e.call(NAV_MESH_SORT_KEY, &args![mesh, first]).u32();
+                let first_key = typed_call!(
+                    FAMILY,
+                    0x0069_95c0,
+                    super::navmesh_util_maps::undo_index_of_form(
+                        e,
+                        Ptr::new(mesh),
+                        Ptr::new(first)
+                    )
+                );
                 let mesh = pointer_get(e, holder.addr());
-                let second_key = e.call(NAV_MESH_SORT_KEY, &args![mesh, second]).u32();
+                let second_key = typed_call!(
+                    FAMILY,
+                    0x0069_95c0,
+                    super::navmesh_util_maps::undo_index_of_form(
+                        e,
+                        Ptr::new(mesh),
+                        Ptr::new(second)
+                    )
+                );
                 second_key.wrapping_sub(first_key) as i32
             } else {
                 0
@@ -452,23 +467,19 @@ pub fn compare_operations(e: &mut Engine, first: u32, second: u32) -> i32 {
     }
 }
 
-// Unregistered: no family entry at 006c8150.
+// Typed from 006c8150
 /// Sorts the task's `Operations` (+0x24) with `006c8980` and the comparison function `006c7e60`.
-// Unregistered: no family entry at 006c8150.
 pub fn sort_operations(e: &mut Engine, this: Ptr) {
-    e.call(0x006c_8980, &args![this.byte_add(OPERATIONS), 0x006c_7e60]);
+    typed_call!(
+        FAMILY,
+        0x006c_8980,
+        array_sort(e, this.byte_add(OPERATIONS), 0x006c_7e60)
+    );
 }
 
-// Unregistered: no family entry at 006c8170.
-/// `ObstacleTaskData::Process` (Xbox PDB): runs the task's operations. Inside a scope guard and
-/// the manager's timer step, it loads the source navmesh (`0069ad00` on `pInfo`). Without one
-/// every operation gets result 1. With one it builds a new navmesh (`0x108` bytes,
-/// `NavMesh::NavMesh`) into `spNewNavMesh`, prepares it from the source (`006942e0`), sorts the
-/// operations and applies each by type on the new navmesh (add `0x10/0x11`: `698f40`, remove
-/// `0x20/0x21`: `698fc0`, `0x30`: `6997e0`, `0x40`: `699a30`); the result of an operation is 0 when
-/// the call returned true, otherwise 1. Both portal swap arrays (+0x44 and +0x34) then get the
-/// task's `pInfo` in the first word of each entry. At the end the manager gets the task
-/// (`AddProcessedTask`).
+// Typed from 006c8170
+/// `ObstacleTaskData::Process`: applies the sorted operations to a copy of the navmesh and hands
+/// the task to the manager. Each operation keeps 0 for done and 1 for failed.
 pub fn process(e: &mut Engine, this: Ptr) {
     let task = this.addr();
     let operations = task + OPERATIONS;
@@ -477,9 +488,10 @@ pub fn process(e: &mut Engine, this: Ptr) {
     let new_mesh = task + SP_NEW_NAV_MESH;
     let source_mesh = task + SP_SRC_MESH;
     e.with_stack(4, |e, guard| {
-        e.call(
-            SCOPE_GUARD_CTOR,
-            &args![guard, 0x2eu32, 1u32, SOURCE_PATH, 0x165u32],
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4eb0,
+            crate::scene::helpers::scope_enter(e, guard, 0x2e, 1, SOURCE_PATH, 0x165)
         );
         timer_step(e);
         let info = e.mem.u32(task + P_INFO);
@@ -494,7 +506,12 @@ pub fn process(e: &mut Engine, this: Ptr) {
                 crate::crt::ni_file::allocate(e, NAV_MESH_SIZE)
             );
             let mesh = if allocation != 0 {
-                e.call(NAV_MESH_CONSTRUCTOR, &args![allocation]).u32()
+                typed_call!(
+                    FAMILY,
+                    0x0068_eb80,
+                    super::navmesh::mesh_new(e, Ptr::new(allocation))
+                )
+                .addr()
             } else {
                 0
             };
@@ -521,22 +538,45 @@ pub fn process(e: &mut Engine, this: Ptr) {
                 );
             });
             let source = pointer_get(e, source_mesh);
-            e.call(MESH_PREPARE_COPY, &args![source, new_mesh]);
-            e.call(0x006c_8150, &args![this]);
+            typed_call!(
+                FAMILY,
+                0x0069_42e0,
+                super::navmesh_loadsave::copy_into_other(e, Ptr::new(source), Ptr::new(new_mesh))
+            );
+            typed_call!(FAMILY, 0x006c_8150, sort_operations(e, this));
             let mut index = 0u32;
             while index < array_size(e, operations) {
                 let element = operation_at(e, operations, index);
                 match operation_group(e.mem.u32(element + OP_E_TYPE)) {
-                    1 | 2 => {
+                    1 => {
                         let element = operation_at(e, operations, index);
                         let mesh = pointer_get(e, new_mesh);
-                        let function = if operation_group(e.mem.u32(element + OP_E_TYPE)) == 1 {
-                            NAV_MESH_ADD_OBSTACLE
-                        } else {
-                            NAV_MESH_REMOVE_OBSTACLE
-                        };
-                        let applied = e.call(function, &args![mesh, element, swaps]).bool();
+                        let applied = typed_call!(
+                            FAMILY,
+                            0x0069_8f40,
+                            super::navmesh_util_edges::nav_mesh_add_obstacle(
+                                e,
+                                Ptr::new(mesh),
+                                Ptr::new(element),
+                                Ptr::new(swaps)
+                            )
+                        );
                         set_result(e, operations, index, applied);
+                    }
+                    2 => {
+                        let element = operation_at(e, operations, index);
+                        let mesh = pointer_get(e, new_mesh);
+                        let applied = typed_call!(
+                            FAMILY,
+                            0x0069_8fc0,
+                            super::navmesh_util_maps::undo_apply_for_key(
+                                e,
+                                Ptr::new(mesh),
+                                Ptr::new(element),
+                                Ptr::new(swaps)
+                            )
+                        );
+                        set_result(e, operations, index, applied & 0xff != 0);
                     }
                     3 => {
                         let first = operation_at(e, operations, index);
@@ -546,9 +586,16 @@ pub fn process(e: &mut Engine, this: Ptr) {
                         let word = e.mem.u32(second_obstacle + 8);
                         let word = e.mem.u32(word + 8);
                         let mesh = pointer_get(e, new_mesh);
-                        let applied = e
-                            .call(NAV_MESH_OPERATION_30, &args![mesh, word, obstacle])
-                            .bool();
+                        let applied = typed_call!(
+                            FAMILY,
+                            0x0069_97e0,
+                            super::navmesh_util_doors::collect_closed_door_triangles(
+                                e,
+                                Ptr::new(mesh),
+                                Ptr::new(word),
+                                Ptr::new(obstacle)
+                            )
+                        );
                         set_result(e, operations, index, applied);
                     }
                     4 => {
@@ -557,7 +604,15 @@ pub fn process(e: &mut Engine, this: Ptr) {
                         let word = e.mem.u32(obstacle + 8);
                         let word = e.mem.u32(word + 8);
                         let mesh = pointer_get(e, new_mesh);
-                        let applied = e.call(NAV_MESH_OPERATION_40, &args![mesh, word]).bool();
+                        let applied = typed_call!(
+                            FAMILY,
+                            0x0069_9a30,
+                            super::navmesh_util_doors::remove_closed_door_records(
+                                e,
+                                Ptr::new(mesh),
+                                word
+                            )
+                        );
                         set_result(e, operations, index, applied);
                     }
                     _ => {}
@@ -571,6 +626,7 @@ pub fn process(e: &mut Engine, this: Ptr) {
                     0x006a_1440,
                     super::navmesh::entry_12(e, Ptr::<SimpleArray>::new(swap_second), index)
                 );
+                let info = e.mem.u32(task + P_INFO);
                 e.mem.set_u32(entry, info);
                 index = index.wrapping_add(1);
             }
@@ -581,6 +637,7 @@ pub fn process(e: &mut Engine, this: Ptr) {
                     0x006a_1440,
                     super::navmesh::entry_12(e, Ptr::<SimpleArray>::new(swaps), index)
                 );
+                let info = e.mem.u32(task + P_INFO);
                 e.mem.set_u32(entry, info);
                 index = index.wrapping_add(1);
             }
@@ -592,14 +649,22 @@ pub fn process(e: &mut Engine, this: Ptr) {
                 index = index.wrapping_add(1);
             }
         }
-        let manager = e.call(MANAGER_INSTANCE, &args![]).u32();
-        e.call(ADD_PROCESSED_TASK, &args![manager, task]);
+        let manager = typed_call!(FAMILY, 0x006c_0720, super::obstacle_manager::instance(e)).addr();
+        typed_call!(
+            FAMILY,
+            0x006c_4f70,
+            super::obstacle_manager::add_processed_task(e, Ptr::new(manager), task)
+        );
         timer_step(e);
-        e.call(SCOPE_GUARD_DTOR, &args![guard]);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4ee0,
+            crate::scene::helpers::scope_leave(e, guard)
+        );
     });
 }
 
-// Unregistered: no family entry at 006c85e0.
+// Typed from 006c85e0
 /// The finishing step of a processed task (the manager's update calls it). Returns false when the
 /// source or the new navmesh holder is empty, or when `bPortalModified` is clear and no operation
 /// has result 0 (nothing was applied). Otherwise: when `0059bb30` on the source navmesh gives a
@@ -647,8 +712,12 @@ pub fn finish(e: &mut Engine, this: Ptr) -> bool {
                 0x0042_fa20,
                 crate::extra_data::arrays::navmesh_ptr_copy_new(e, copy.addr(), new_mesh)
             );
+            let state = typed_call!(
+                crate::multibound::FAMILY,
+                0x0070_ec90,
+                crate::multibound::getters::word_at_64(e, Ptr::new(owner))
+            );
             let value = e.mem.u32(copy.addr());
-            let state = e.call(OWNER_STATE, &args![owner]).u32();
             engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0046_9500,
@@ -665,20 +734,44 @@ pub fn finish(e: &mut Engine, this: Ptr) -> bool {
                 0x0042_fa20,
                 crate::extra_data::arrays::navmesh_ptr_copy_new(e, copy.addr(), source_mesh)
             );
+            let state = typed_call!(
+                crate::multibound::FAMILY,
+                0x0070_ec90,
+                crate::multibound::getters::word_at_64(e, Ptr::new(owner))
+            );
             let value = e.mem.u32(copy.addr());
-            let state = e.call(OWNER_STATE, &args![owner]).u32();
-            e.call(OWNER_SET_OLD, &args![state, value]);
+            typed_call!(
+                FAMILY,
+                0x0069_bb00,
+                super::navmesh_arrays::remove(e, Ptr::new(state), value)
+            );
         });
     }
     let mesh = pointer_get(e, source_mesh);
-    e.call(MESH_SET_A, &args![mesh, 0u32]);
+    typed_call!(
+        FAMILY,
+        0x0069_42c0,
+        super::navmesh_loadsave::mesh_set_form_id(e, Ptr::new(mesh), 0)
+    );
     let mesh = pointer_get(e, source_mesh);
-    e.call(MESH_SET_B, &args![mesh, 0u32]);
+    typed_call!(
+        FAMILY,
+        0x006d_3100,
+        super::pathfind_cover::set_cover_location(e, Ptr::new(mesh), 0)
+    );
     let mesh = pointer_get(e, new_mesh);
-    e.call(MESH_SET_A, &args![mesh, source_info]);
+    typed_call!(
+        FAMILY,
+        0x0069_42c0,
+        super::navmesh_loadsave::mesh_set_form_id(e, Ptr::new(mesh), source_info)
+    );
     let info = e.mem.u32(task + P_INFO);
     let mesh = pointer_get(e, new_mesh);
-    e.call(MESH_SET_B, &args![mesh, info]);
+    typed_call!(
+        FAMILY,
+        0x006d_3100,
+        super::pathfind_cover::set_cover_location(e, Ptr::new(mesh), info)
+    );
     let new_mesh_pointer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_8b50,
@@ -693,11 +786,10 @@ pub fn finish(e: &mut Engine, this: Ptr) -> bool {
     true
 }
 
-// Unregistered: no family entry at 006c8810.
+// Typed from 006c8810
 /// Appends a copy of the operation at `value` to the array: `006f31f0` makes room and gives the new
 /// index, `006c8a90` constructs one element there and `006c89e0` copies `value` into it. Returns
 /// the new index.
-// Unregistered: no family entry at 006c8810.
 pub fn array_push_operation(e: &mut Engine, this: Ptr, value: Ptr) -> u32 {
     let index = typed_call!(
         FAMILY,
@@ -712,20 +804,20 @@ pub fn array_push_operation(e: &mut Engine, this: Ptr, value: Ptr) -> u32 {
         super::arrays::construct_8a90(e, this, slot, 1)
     );
     let buffer = e.mem.u32(this.addr() + 4);
-    e.call(
+    typed_call!(
+        FAMILY,
         0x006c_89e0,
-        &args![Ptr::<()>::new((index << 4).wrapping_add(buffer)), value],
+        operation_assign(e, Ptr::new((index << 4).wrapping_add(buffer)), value)
     );
     index
 }
 
-// Unregistered: no family entry at 006c8860.
+// Typed from 006c8860
 /// Removes element `index` from the array. With `allow_shrink` and when `006f3170` says the array
 /// is small for its capacity, the buffer is reallocated (`vtable + 4` with the capacity
 /// `00869600` gives): the elements before `index` move over, `index` is destroyed, and the elements
 /// after it move over. The exe passes the count `size - 1` (not `size - index - 1`) for that second
 /// move; kept. Otherwise the tail moves down one slot in place. The size drops by one.
-// Unregistered: no family entry at 006c8860.
 pub fn array_remove(e: &mut Engine, this: Ptr, index: u32, allow_shrink: bool) {
     let array = this.addr();
     if allow_shrink
@@ -753,8 +845,8 @@ pub fn array_remove(e: &mut Engine, this: Ptr, index: u32, allow_shrink: bool) {
             0x006c_8b90,
             super::arrays::destruct_8b90(e, this, (index << 4).wrapping_add(old), 1)
         );
-        let old = e.mem.u32(array + 4);
         let size = e.mem.u32(array + 8);
+        let old = e.mem.u32(array + 4);
         let after = (index << 4).wrapping_add(old).wrapping_add(0x10);
         typed_call!(
             FAMILY,
@@ -783,6 +875,8 @@ pub fn array_remove(e: &mut Engine, this: Ptr, index: u32, allow_shrink: bool) {
         );
         let size = e.mem.u32(array + 8);
         let old = e.mem.u32(array + 4);
+        let next = (index << 4).wrapping_add(old).wrapping_add(0x10);
+        let old = e.mem.u32(array + 4);
         let slot = (index << 4).wrapping_add(old);
         typed_call!(
             FAMILY,
@@ -791,7 +885,7 @@ pub fn array_remove(e: &mut Engine, this: Ptr, index: u32, allow_shrink: bool) {
                 e,
                 this,
                 slot,
-                slot.wrapping_add(0x10),
+                next,
                 size.wrapping_sub(index).wrapping_sub(1)
             )
         );
@@ -800,23 +894,29 @@ pub fn array_remove(e: &mut Engine, this: Ptr, index: u32, allow_shrink: bool) {
     e.mem.set_u32(array + 8, size.wrapping_sub(1));
 }
 
-// Unregistered: no family entry at 006c8980.
+// Typed from 006c8980
 /// `qsort` of the array's elements (+4, count at +8, 16 bytes each) with the comparison function
 /// `compare`.
-// Unregistered: no family entry at 006c8980.
 pub fn array_sort(e: &mut Engine, this: Ptr, compare: u32) {
-    let buffer = e.mem.u32(this.addr() + 4);
     let count = e.mem.u32(this.addr() + 8);
-    e.call(QSORT, &args![buffer, count, 0x10u32, compare]);
+    let buffer = e.mem.u32(this.addr() + 4);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6f20,
+        crate::crt::sort::qsort(e, buffer, count, 0x10, compare)
+    );
 }
 
-// Unregistered: no family entry at 006c89e0.
+// Typed from 006c89e0
 /// The copy assignment of an `ObstacleTaskNavMeshOperation`: `spObstacle` is assigned from the
 /// other (`006e5cc0`), `eType` and `eResult` are copied, and `spNavMesh` is assigned from the
 /// other's. Returns `this`.
-// Unregistered: no family entry at 006c89e0.
 pub fn operation_assign(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
-    e.call(POINTER_ASSIGN, &args![this, other]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x006e_5cc0,
+        crate::ai::movement::ni_pointer_assign(e, this, other)
+    );
     let kind = e.mem.u32(other.addr() + OP_E_TYPE);
     e.mem.set_u32(this.addr() + OP_E_TYPE, kind);
     let result = e.mem.u32(other.addr() + OP_E_RESULT);
@@ -833,16 +933,15 @@ pub fn operation_assign(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
     this
 }
 
-// Unregistered: no family entry at 006c8a30.
+// Typed from 006c8a30
 /// Empties the array. When it has a buffer, its elements are destroyed (`006c8b90`); with
 /// `free_buffer` the buffer is released (`006a8500`) and the buffer and capacity words are
 /// cleared. The size becomes 0.
-// Unregistered: no family entry at 006c8a30.
 pub fn array_clear(e: &mut Engine, this: Ptr, free_buffer: bool) {
     let array = this.addr();
-    let buffer = e.mem.u32(array + 4);
-    if buffer != 0 {
+    if e.mem.u32(array + 4) != 0 {
         let size = e.mem.u32(array + 8);
+        let buffer = e.mem.u32(array + 4);
         typed_call!(
             FAMILY,
             0x006c_8b90,
@@ -861,12 +960,11 @@ pub fn array_clear(e: &mut Engine, this: Ptr, free_buffer: bool) {
     }
 }
 
-// Unregistered: no family entry at 006c8c70.
+// Typed from 006c8c70
 /// The array constructor body: clears the buffer, size and capacity words; the capacity is the
 /// larger of `reserved` and `size`; with a capacity the buffer comes from the vtable's allocator
 /// (`+4`, the capacity) and with a size that many elements are constructed (`006c8a90`) and
 /// counted.
-// Unregistered: no family entry at 006c8c70.
 pub fn array_init(e: &mut Engine, this: Ptr, reserved: u32, size: u32) {
     let array = this.addr();
     e.mem.set_u32(array + 4, 0);

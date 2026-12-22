@@ -2466,6 +2466,7 @@ fn af_00643ff0_follow_radius_fudge() {
         0x0082_56d0,
         0x0044_ddc0,
     ])
+    .goes_by_address(&[0x006c_8980])
     .run()
     .assert_same();
 }

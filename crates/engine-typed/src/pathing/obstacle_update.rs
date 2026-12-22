@@ -18,7 +18,6 @@ const SPIN_LOCK_LOCK: u32 = 0x0040_fbf0;
 const SPIN_LOCK_UNLOCK: u32 = 0x0040_fba0;
 const SETTING_VALUE_ADDRESS: u32 = 0x0040_8d60;
 const ARRAY_CLEAR: u32 = 0x0084_54f0;
-const OBSTACLE_TASK_FINISH: u32 = 0x006c_85e0;
 const PATH_MANAGER_INSTANCE: u32 = 0x0047_d0b0;
 const PATH_MANAGER_START: u32 = 0x006e_bc70;
 const PATH_MANAGER_IS_READY: u32 = 0x006e_bc90;
@@ -445,7 +444,11 @@ pub fn finish_processed_tasks(e: &mut Engine, this: Ptr) -> bool {
     while index < count {
         let element = array_at(e, tasks, index);
         let task = e.mem.u32(element);
-        if e.call(OBSTACLE_TASK_FINISH, &args![task]).bool() {
+        if engine_core::typed_call!(
+            FAMILY,
+            0x006c_85e0,
+            super::obstacle::finish(e, crate::word_as(task))
+        ) {
             any = true;
         }
         index += 1;

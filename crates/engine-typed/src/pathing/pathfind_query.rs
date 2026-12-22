@@ -30,21 +30,9 @@ const TIMER_SCOPE_DESTROY: u32 = 0x0040_4ee0;
 const TIMER_SCOPE_KIND: u32 = 0x2d;
 const PATHFIND_SOURCE_FILE_NAME: u32 = 0x0106_cb70;
 
-/// `ECX` = location, stack (position, navmesh info, triangle `u16`): constructs a location on a
-/// navmesh triangle.
-const LOCATION_CONSTRUCT_FROM_MESH_POINT: u32 = 0x006d_d010;
 /// `ECX` = location, stack (flag): `PathingLocation::ResolveNavMeshInfo` (Xbox PDB), returns
 /// whether the location has navmesh info.
 const LOCATION_RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
-/// `ECX` = location: `PathingLocation::ResolveToClosestNavmeshAndTriangle` (Xbox PDB), returns
-/// whether it found one.
-const LOCATION_RESOLVE_CLOSEST: u32 = 0x006d_dc00;
-/// `ECX` = location, stack (navmesh info): stores it.
-const LOCATION_SET_NAVMESH_INFO: u32 = 0x006d_d3e0;
-/// `ECX` = location, stack (triangle): stores it.
-const LOCATION_SET_TRIANGLE: u32 = 0x006d_d4d0;
-/// `ECX` = location, stack (position): `PathingLocation::SetLocation` (Xbox PDB).
-const LOCATION_SET_POSITION: u32 = 0x006d_d460;
 /// `ECX` = navmesh, stack (point, radius, out): whether it finds a point near `point` and stores
 /// it in `out`.
 const NAVMESH_PROBE_A: u32 = 0x0069_7c10;
@@ -157,10 +145,7 @@ pub fn fn_006d6e50(
     info: u32,
     triangle: u16,
 ) -> Ptr<PathingCoverLocation> {
-    e.call(
-        LOCATION_CONSTRUCT_FROM_MESH_POINT,
-        &args![this, position, info, triangle],
-    );
+    engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(this), crate::word_as(position), crate::word_as(info), crate::word_as(triangle)); words this, position, info, triangle);
     e.mem.set_u32(this.addr(), PATHING_COVER_LOCATION_VTABLE);
     for offset in [0x28u32, 0x34, 0x40] {
         typed_call!(
@@ -233,7 +218,11 @@ pub fn pathing_find_closest_point_on_navmesh(
             scope_leave(e, timer);
             return true;
         }
-        if e.call(LOCATION_RESOLVE_CLOSEST, &args![location]).bool() {
+        if engine_core::typed_call!(
+            FAMILY,
+            0x006d_dc00,
+            super::location::resolve_closest(e, crate::word_as(location))
+        ) {
             let holder = at(-0x40);
             typed_call!(
                 extra_data::FAMILY,
@@ -823,9 +812,13 @@ pub fn fn_006d74c0(
                         0x0068_efb0,
                         super::navmesh::info(e, Ptr::<NavMesh>::new(navmesh))
                     );
-                    e.call(LOCATION_SET_NAVMESH_INFO, &args![result, info]);
+                    engine_core::typed_call!(
+                        FAMILY,
+                        0x006d_d3e0,
+                        super::location::set_info(e, crate::word_as(result), crate::word_as(info))
+                    );
                     let triangle = e.mem.u16(current_triangle) as u32;
-                    e.call(LOCATION_SET_TRIANGLE, &args![result, triangle]);
+                    engine_core::typed_call!(FAMILY, 0x006d_d4d0, super::location::set_triangle(e, crate::word_as(result), crate::word_as(triangle)); words result, triangle);
                     let triangle = e.mem.u16(current_triangle);
                     let navmesh = holder_mesh(e, holder);
                     let center = typed_call!(
@@ -847,7 +840,15 @@ pub fn fn_006d74c0(
                         0x0041_6870,
                         leaf::point3_new(e, at(-0xbc), hit_x, hit_y, center_height)
                     );
-                    e.call(LOCATION_SET_POSITION, &args![result, place]);
+                    engine_core::typed_call!(
+                        FAMILY,
+                        0x006d_d460,
+                        super::location::set_location(
+                            e,
+                            crate::word_as(result),
+                            crate::word_as(place)
+                        )
+                    );
                 }
                 typed_call!(
                     extra_data::FAMILY,
@@ -952,10 +953,18 @@ pub fn fn_006d74c0(
                     0x0068_efb0,
                     super::navmesh::info(e, Ptr::<NavMesh>::new(navmesh))
                 );
-                e.call(LOCATION_SET_NAVMESH_INFO, &args![result, info]);
+                engine_core::typed_call!(
+                    FAMILY,
+                    0x006d_d3e0,
+                    super::location::set_info(e, crate::word_as(result), crate::word_as(info))
+                );
                 let triangle = e.mem.u16(current_triangle) as u32;
-                e.call(LOCATION_SET_TRIANGLE, &args![result, triangle]);
-                e.call(LOCATION_SET_POSITION, &args![result, end]);
+                engine_core::typed_call!(FAMILY, 0x006d_d4d0, super::location::set_triangle(e, crate::word_as(result), crate::word_as(triangle)); words result, triangle);
+                engine_core::typed_call!(
+                    FAMILY,
+                    0x006d_d460,
+                    super::location::set_location(e, crate::word_as(result), crate::word_as(end))
+                );
             }
             true
         } else if holder_mesh(e, holder) == target_navmesh
@@ -968,12 +977,7 @@ pub fn fn_006d74c0(
                     super::navmesh::info(e, Ptr::<NavMesh>::new(target_navmesh))
                 );
                 let place = at(-0xf4);
-                let built = e
-                    .call(
-                        LOCATION_CONSTRUCT_FROM_MESH_POINT,
-                        &args![place, end, info, target_triangle & 0xffff],
-                    )
-                    .u32();
+                let built = engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(place), crate::word_as(end), crate::word_as(info), crate::word_as(target_triangle & 0xffff)); words place, end, info, target_triangle & 0xffff).addr();
                 typed_call!(
                     FAMILY,
                     0x006d_cce0,

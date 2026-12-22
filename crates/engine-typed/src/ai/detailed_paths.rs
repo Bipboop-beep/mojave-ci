@@ -161,10 +161,7 @@ const HEIGHT_LIMIT: u32 = 0x0104_ed58;
 const HUNDRED: u32 = 0x0101_7a40;
 const LARGE_TURN: u32 = 0x0109_2488;
 const LOAD_SLOT_VERSION: u32 = 0x00;
-const LOCATION_FROM_POINT: u32 = 0x006d_ce10;
-const LOCATION_FROM_REFERENCE: u32 = 0x006d_cd70;
 const LOCATION_RESOLVE_NAVMESH: u32 = 0x006d_d6f0;
-const LOCATION_WITHIN: u32 = 0x006d_eeb0;
 const LOOKING_RATE: u32 = 0x0109_24a0;
 const MINUS_ONE_DOUBLE: u32 = 0x0101_a6b0;
 const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
@@ -973,12 +970,26 @@ fn other_at_path_end(e: &mut Engine, this: Ptr<H>, other: u32, block: Ptr) -> Op
         crate::pathing::location::copy(e, crate::word_as(end_location), crate::word_as(location))
     );
     let radius = crate::native::to_float(engine_core::typed_call!(super::FAMILY, 0x008b_e1b0, super::actor_p6b::radius(e, crate::word_as(other)); registers other).f64());
-    let built = e
-        .call(LOCATION_FROM_REFERENCE, &args![other_location, other])
-        .u32();
-    let near = e
-        .call(LOCATION_WITHIN, &args![end_location, built, radius])
-        .bool();
+    let built = engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_cd70,
+        crate::pathing::location::new_from_reference(
+            e,
+            crate::word_as(other_location),
+            crate::word_as(other)
+        )
+    )
+    .addr();
+    let near = engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_eeb0,
+        crate::pathing::location::within(
+            e,
+            crate::word_as(end_location),
+            crate::word_as(built),
+            crate::word_as(radius)
+        )
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
@@ -2408,7 +2419,15 @@ pub fn is_door_in_path(e: &mut Engine, this: Ptr<H>, door_id: u32) -> bool {
                     crate::word_as(door_id)
                 )
             );
-            e.call(LOCATION_FROM_REFERENCE, &args![location, actor]);
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_cd70,
+                crate::pathing::location::new_from_reference(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(actor)
+                )
+            );
             e.call(LOCATION_RESOLVE_NAVMESH, &args![location, 0u32]);
             engine_core::typed_call!(
                 crate::extra_data::FAMILY,
@@ -2498,7 +2517,16 @@ pub fn is_door_in_path(e: &mut Engine, this: Ptr<H>, door_id: u32) -> bool {
                     crate::word_as(door_id)
                 )
             );
-            e.call(LOCATION_FROM_POINT, &args![location, start, actor]);
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_ce10,
+                crate::pathing::location::new_at_reference(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(start),
+                    crate::word_as(actor)
+                )
+            );
             e.call(LOCATION_RESOLVE_NAVMESH, &args![location, 0u32]);
             engine_core::typed_call!(
                 crate::extra_data::FAMILY,
@@ -4217,10 +4245,8 @@ pub fn needs_avoidance(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
                 let request = request_of(e, this);
                 let radius = crate::native::to_float(engine_core::typed_call!(crate::pathing::FAMILY, 0x0069_ef80, crate::pathing::search::request_radius(e, crate::word_as(request))));
                 let own = scratch.byte_add(0x50);
-                let built = e.call(LOCATION_FROM_REFERENCE, &args![own, actor]).u32();
-                let near = e
-                    .call(LOCATION_WITHIN, &args![location, built, radius])
-                    .bool();
+                let built = engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_cd70, crate::pathing::location::new_from_reference(e, crate::word_as(own), crate::word_as(actor))).addr();
+                let near = engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_eeb0, crate::pathing::location::within(e, crate::word_as(location), crate::word_as(built), crate::word_as(radius)));
                 engine_core::typed_call!(crate::forms::FAMILY, 0x004f_f7e0, crate::forms::fields::write_save_game_vtable(e, crate::word_as(own)));
                 if near {
                     moving = false;
@@ -4322,7 +4348,7 @@ pub fn needs_avoidance(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
                 }
                 add_avoid_nodes(e, this, nodes, nodes_block);
                 let own = scratch;
-                let built = e.call(LOCATION_FROM_REFERENCE, &args![own, actor]).u32();
+                let built = engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_cd70, crate::pathing::location::new_from_reference(e, crate::word_as(own), crate::word_as(actor))).addr();
                 let request = request_of(e, this);
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_3ac0, crate::pathing::pathfind_array_entries::set_origin(e, crate::word_as(request), crate::word_as(built)));
                 engine_core::typed_call!(crate::forms::FAMILY, 0x004f_f7e0, crate::forms::fields::write_save_game_vtable(e, crate::word_as(own)));
@@ -4504,8 +4530,17 @@ pub fn set_wait_for_updated_path(e: &mut Engine, this: Ptr<H>, request: Ptr) {
     let tether = this.addr() + H::TetherTargetPoint.off;
     if e.get(this, H::bWaitingForUpdate) {
         set_request_origin(e, request, |e, location| {
-            e.call(LOCATION_FROM_POINT, &args![location, tether, actor])
-                .u32()
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_ce10,
+                crate::pathing::location::new_at_reference(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(tether),
+                    crate::word_as(actor)
+                )
+            )
+            .addr()
         });
         return;
     }
@@ -4532,8 +4567,7 @@ pub fn set_wait_for_updated_path(e: &mut Engine, this: Ptr<H>, request: Ptr) {
             copy_point(e, this.addr() + H::LastTetherPoint.off, here.addr());
             e.set(this, H::eState, STATE_PAST_END);
             set_request_origin(e, request, |e, location| {
-                e.call(LOCATION_FROM_REFERENCE, &args![location, actor])
-                    .u32()
+                engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_cd70, crate::pathing::location::new_from_reference(e, crate::word_as(location), crate::word_as(actor))).addr()
             });
             return;
         }
@@ -4611,8 +4645,7 @@ pub fn set_wait_for_updated_path(e: &mut Engine, this: Ptr<H>, request: Ptr) {
             }
         }
         set_request_origin(e, request, |e, location| {
-            e.call(LOCATION_FROM_POINT, &args![location, start, actor])
-                .u32()
+            engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_ce10, crate::pathing::location::new_at_reference(e, crate::word_as(location), crate::word_as(start), crate::word_as(actor))).addr()
         });
         let current = request_of(e, this);
         if use_heading {
@@ -4880,7 +4913,7 @@ pub fn set_initial_tether(e: &mut Engine, this: Ptr<H>, start_distance: f32) {
             e.with_stack(0x34, |e, block| {
                 let location = block;
                 let point = block.byte_add(0x28);
-                e.call(LOCATION_FROM_POINT, &args![location, tether, actor]);
+                engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_ce10, crate::pathing::location::new_at_reference(e, crate::word_as(location), crate::word_as(tether), crate::word_as(actor)));
                 copy_point(e, point.addr(), tether);
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_9830, crate::pathing::pathfind_solvers_c::nav_mesh_z_for_location(e, crate::word_as(location), crate::word_as(point.addr() + 8)));
                 let heading = crate::native::to_float(actor_heading(e, this));

@@ -202,17 +202,19 @@ pub fn pathing_task_data_process(e: &mut Engine, this: Ptr) {
                 let request_finished = e.call(0x006d_0900, &args![request, request_owner]).bool();
                 if !e.call(0x005d_c980, &args![this]).bool() {
                     if request_finished {
-                        e.mem.set_u8(this.addr() + 4, 0);
+                        if e.mem.u8(this.addr() + 4) != 0 {
+                            e.mem.set_u8(this.addr() + 4, 0);
+                        }
                         let queue = typed_call!(
                             leaf::FAMILY,
                             0x0055_9450,
                             leaf::word_at_0(e, this.addr() + 0x60)
                         );
                         e.with_stack(8, |e, message| {
-                            let _: u32 = e
+                            let sent = e
                                 .call(0x006e_9c00, &args![message, 0u32, this.addr() + 0x1c])
                                 .u32();
-                            e.vcall(queue, 4, &args![message]);
+                            e.vcall(queue, 4, &args![sent]);
                             e.call(0x0080_0190, &args![message]);
                         });
                         e.with_stack(8, |e, message| {
@@ -233,10 +235,10 @@ pub fn pathing_task_data_process(e: &mut Engine, this: Ptr) {
                             leaf::word_at_0(e, this.addr() + 0x60)
                         );
                         e.with_stack(8, |e, message| {
-                            let _: u32 = e
+                            let sent = e
                                 .call(0x006e_9c00, &args![message, 1u32, this.addr() + 0x1c])
                                 .u32();
-                            e.vcall(queue, 4, &args![message]);
+                            e.vcall(queue, 4, &args![sent]);
                             e.call(0x0080_0190, &args![message]);
                         });
                         e.with_stack(8, |e, message| {
@@ -266,10 +268,10 @@ pub fn pathing_task_data_process(e: &mut Engine, this: Ptr) {
                     leaf::word_at_0(e, this.addr() + 0x60)
                 );
                 e.with_stack(8, |e, message| {
-                    let _: u32 = e
+                    let sent = e
                         .call(0x006e_9c00, &args![message, 1u32, this.addr() + 0x1c])
                         .u32();
-                    e.vcall(queue, 4, &args![message]);
+                    e.vcall(queue, 4, &args![sent]);
                     e.call(0x0080_0190, &args![message]);
                 });
                 e.with_stack(8, |e, message| {

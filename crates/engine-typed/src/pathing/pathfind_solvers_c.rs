@@ -490,7 +490,11 @@ pub fn find_closest_point_on_navmesh(
             copy_words(e, out.addr(), point.addr(), 3);
             return finish(e, true);
         }
-        if e.call(0x006d_dc00, &args![location]).bool() {
+        if engine_core::typed_call!(
+            super::FAMILY,
+            0x006d_dc00,
+            super::location::resolve_closest(e, crate::word_as(location))
+        ) {
             let holder = f.at(-0x40);
             e.call(0x0042_fb00, &args![holder]);
             let triangle = f.at(-0x3c);

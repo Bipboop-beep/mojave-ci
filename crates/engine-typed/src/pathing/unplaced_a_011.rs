@@ -35,7 +35,6 @@ const STRAIGHTENED_PATH: u32 = 0xa4;
 /// Translated-only and overridable callees kept as `e.call`.
 const POINT_EQUAL: u32 = 0x0043_90c0;
 const HANDLE_CONSTRUCT: u32 = 0x0062_40d0;
-const LOCATION_FROM_POINT_AND_LOCATION: u32 = 0x006d_d0d0;
 const SCRAP_ARRAY_CONSTRUCT: u32 = 0x006f_2510;
 const NODE_LOCATION: u32 = 0x0071_7e50;
 const SCRAP_ALLOCATE: u32 = 0x00aa_54a0;
@@ -2873,9 +2872,17 @@ pub fn apply_obstacle_avoidance(e: &mut Engine, this: Ptr) {
                         0x0069_1750,
                         navmesh::element_28(e, crate::word_as(path), seg)
                     );
-                    let made = e
-                        .call(LOCATION_FROM_POINT_AND_LOCATION, &args![slot, pt, loc])
-                        .u32();
+                    let made = engine_core::typed_call!(
+                        FAMILY,
+                        0x006d_d0d0,
+                        super::location::new_from_location(
+                            e,
+                            crate::word_as(slot),
+                            crate::word_as(pt),
+                            crate::word_as(loc)
+                        )
+                    )
+                    .addr();
                     typed_call!(
                         FAMILY,
                         0x006f_28a0,

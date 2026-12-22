@@ -16,6 +16,7 @@ use crate::dispatch;
 use crate::native::{float_precision, to_float, Real};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::{x87_div, x87_load32, x87_store32};
 use engine_core::{typed_call, Engine};
 use std::cmp::Ordering;
 
@@ -312,8 +313,11 @@ pub fn closest_on_segment(
             copy_point(e, end, out);
             return out;
         }
-        // One operation on two floats: plain `f32`.
-        let ratio = along / squared;
+        // FDIV, then two stores: rounded as the thread's control word says.
+        let ratio = f32::from_bits(x87_store32(x87_div(
+            x87_load32(along.to_bits()),
+            x87_load32(squared.to_bits()),
+        )));
         let s = typed_call!(
             FAMILY,
             0x004a_3760,

@@ -27,9 +27,6 @@ const SOLUTION_CURRENT_NODE_COUNT: u32 = 0x008b_6800;
 const SOLUTION_FIRST_LOADED: u32 = 0x0096_11e0;
 const NODE_SET_POSITION: u32 = 0x006b_0570;
 const LOCATION_RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
-const LOCATION_RESOLVE: u32 = 0x006d_e250;
-const LOCATION_GET_BEST_NAVMESH_INFO: u32 = 0x006d_d540;
-const LOCATION_CONSTRUCT_FROM_MESH_POINT: u32 = 0x006d_d010;
 const FIND_EDGES: u32 = 0x006d_4120;
 const BUILD_FIRST_TANGENT: u32 = 0x006d_99a0;
 const BUILD_LAST_TANGENT: u32 = 0x006d_a420;
@@ -418,17 +415,29 @@ pub fn split_segments(e: &mut Engine, this: Ptr<PathBuilder>, segments: u32) -> 
                 let node = virtual_node(e, sol, node_index as u32);
                 let next = virtual_node(e, sol, node_index.wrapping_add(1) as u32);
                 let location = node_location(e, node);
-                e.call(LOCATION_RESOLVE, &args![location]);
+                engine_core::typed_call!(
+                    FAMILY,
+                    0x006d_e250,
+                    super::location::resolve_by_position(e, crate::word_as(location))
+                );
                 let location = node_location(e, next);
-                e.call(LOCATION_RESOLVE, &args![location]);
+                engine_core::typed_call!(
+                    FAMILY,
+                    0x006d_e250,
+                    super::location::resolve_by_position(e, crate::word_as(location))
+                );
                 let location = node_location(e, node);
-                let info = e
-                    .call(LOCATION_GET_BEST_NAVMESH_INFO, &args![location])
-                    .u32();
+                let info = engine_core::typed_call!(
+                    FAMILY,
+                    0x006d_d540,
+                    super::location::best_info(e, crate::word_as(location))
+                );
                 let location = node_location(e, next);
-                let next_info = e
-                    .call(LOCATION_GET_BEST_NAVMESH_INFO, &args![location])
-                    .u32();
+                let next_info = engine_core::typed_call!(
+                    FAMILY,
+                    0x006d_d540,
+                    super::location::best_info(e, crate::word_as(location))
+                );
                 e.mem.set_u32(f.at(-0x6c), next_info);
                 if info == 0 || next_info == 0 {
                     e.call(BOOL_SCRAP_ARRAY_DESTRUCT, &args![flags]);
@@ -800,10 +809,7 @@ pub fn segment_end_location(
                             )
                         );
                         let local = f.at(-0xa0);
-                        e.call(
-                            LOCATION_CONSTRUCT_FROM_MESH_POINT,
-                            &[local, edge + EDGE_POINT, info, triangle],
-                        );
+                        engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(local), crate::word_as(edge + EDGE_POINT), crate::word_as(info), crate::word_as(triangle)); words local, edge + EDGE_POINT, info, triangle);
                         e.call(APPEND_LOCATION, &args![out, local]);
                         typed_call!(
                             crate::forms::FAMILY,
@@ -1256,10 +1262,7 @@ pub fn pull_end_onto_edge(
                         let triangle = u32::from(e.mem.u16(edge + EDGE_TRIANGLE));
                         let info = e.mem.u32(edge);
                         let local = f.at(-0x8c);
-                        e.call(
-                            LOCATION_CONSTRUCT_FROM_MESH_POINT,
-                            &[local, f.at(-0x4c), info, triangle],
-                        );
+                        engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(local), crate::word_as(f.at(-0x4c)), crate::word_as(info), crate::word_as(triangle)); words local, f.at(-0x4c), info, triangle);
                         e.call(APPEND_LOCATION, &args![out, local]);
                         typed_call!(
                             crate::forms::FAMILY,

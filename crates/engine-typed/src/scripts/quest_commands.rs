@@ -378,7 +378,6 @@ const N045_HEIGHT_DOWN: u32 = 0x0102_31d8;
 const N045_HEIGHT_UP: u32 = 0x0102_f070;
 const N045_INDEX_LIST_AT: u32 = 0x005e_05b0;
 const N045_MATRIX_TIMES: u32 = 0x004b_4500;
-const N045_PATHING_LOCATION: u32 = 0x006d_cd70;
 const N045_PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
 const N045_PICK_RESULT_OBJECT: u32 = 0x005c_53f0;
 const N045_PICK_SET_END: u32 = 0x004a_3eb0;
@@ -5426,7 +5425,7 @@ pub fn place_pick_marker(e: &mut Engine, args: ScriptArgs) -> bool {
             }
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x144)));
             if e.mem.u8(at(0x10e)) != 0 {
-                e.call(N045_PATHING_LOCATION, &args![at(0x16c), this]);
+                engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_cd70, crate::pathing::location::new_from_reference(e, crate::word_as(at(0x16c)), crate::word_as(this)));
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_9100, crate::pathing::pathfind_solvers_b::get_navmesh_normal_for_location(e, crate::word_as(at(0x16c)), crate::word_as(at(0x144))));
                 engine_core::typed_call!(crate::forms::FAMILY, 0x004f_f7e0, crate::forms::fields::write_save_game_vtable(e, crate::word_as(at(0x16c))));
             } else {

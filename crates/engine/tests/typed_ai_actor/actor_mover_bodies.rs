@@ -1261,10 +1261,12 @@ const RADII: &[u32] = &[0, 0x4248_0000, 0xbf80_0000];
 fn actor_mover_pathing_requests() {
     Diff::new(entry!(0x009d_b090, actor_mover::start_pathing(Ptr, Ptr) -> bool))
         .on_world(&[Input::Of(ALL)], false, |_, w, _| vec![w.mover, w.given])
+        .goes_by_address(&[0x006d_dbe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x009d_ba30, actor_mover::request_path(Ptr, Ptr) -> bool))
         .on_world(&[Input::Of(FEW)], false, |_, w, _| vec![w.mover, w.given])
+        .goes_by_address(&[0x006d_dbe0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1415,6 +1417,7 @@ fn actor_mover_pathing_failures() {
     .assert_same();
     Diff::new(entry!(0x009d_e8b0, actor_mover::unstick(Ptr)))
         .on_mover(ALL, false)
+        .goes_by_address(&[0x006d_cd70])
         .run()
         .assert_same();
     Diff::new(entry!(0x009d_f010, actor_mover::move_actor_to_location(Ptr, Ptr) -> bool))
@@ -1435,6 +1438,7 @@ fn actor_mover_save_and_load() {
     Diff::new(entry!(0x009d_f3d0, actor_mover::load_game(Ptr, Ptr)))
         .on_world(&[Input::Of(ALL)], false, |_, w, _| vec![w.mover, w.buffer])
         .integer_only()
+        .goes_by_address(&[0x006d_d540])
         .run()
         .assert_same();
     Diff::new(entry!(0x009d_f8c0, actor_mover::init_load_game(Ptr, Ptr)))

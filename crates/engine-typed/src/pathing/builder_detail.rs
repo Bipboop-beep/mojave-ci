@@ -32,13 +32,8 @@ const POV_SMOOTHER_RUN: u32 = 0x006a_d770;
 const SETTING_POV_SEARCH: u32 = 0x011d_7444;
 const SETTING_SMOOTHER: u32 = 0x011d_7434;
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
-const LOCATION_RESOLVE: u32 = 0x006d_e250;
-const LOCATION_CONSTRUCT_FROM_MESH_POINT: u32 = 0x006d_d010;
-const LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION: u32 = 0x006d_d0d0;
-const LOCATION_GET_BEST_NAVMESH_INFO: u32 = 0x006d_d540;
 const POINT3_SUBTRACT: u32 = 0x0043_9ef0;
 const POINT3_ADD: u32 = 0x0043_9e90;
-const LOCATION_GET_NAVMESH_INFOS: u32 = 0x006d_d5c0;
 const POINT3_TIMES_SCALAR: u32 = 0x0045_bb20;
 const WORD_ELEMENT: u32 = 0x0087_7a30;
 const NAVMESH_FIND_EDGE: u32 = 0x0069_7010;
@@ -245,16 +240,28 @@ pub fn direct_line(e: &mut Engine, this: Ptr<PathBuilder>, start: u32, goal: u32
         for (operation, start_side, goal_side, slots) in sides {
             let point = location_point(e, start, f.at(slots[0]));
             let shifted = e.call(operation, &[point, f.at(slots[1]), side]).u32();
-            e.call(
-                LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION,
-                &[start_side, shifted, start],
+            engine_core::typed_call!(
+                FAMILY,
+                0x006d_d0d0,
+                super::location::new_from_location(
+                    e,
+                    crate::word_as(start_side),
+                    crate::word_as(shifted),
+                    crate::word_as(start)
+                )
             );
             built.push(start_side);
             let point = location_point(e, goal, f.at(slots[2]));
             let shifted = e.call(operation, &[point, f.at(slots[3]), side]).u32();
-            e.call(
-                LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION,
-                &[goal_side, shifted, goal],
+            engine_core::typed_call!(
+                FAMILY,
+                0x006d_d0d0,
+                super::location::new_from_location(
+                    e,
+                    crate::word_as(goal_side),
+                    crate::word_as(shifted),
+                    crate::word_as(goal)
+                )
             );
             built.push(goal_side);
             if !e
@@ -583,7 +590,11 @@ pub fn closest_triangle_point(
             0x005e_0510,
             crate::scripts::operations::tesscriptfunctions_construct_7(e, crate::word_as(list))
         );
-        e.call(LOCATION_GET_NAVMESH_INFOS, &args![location, list]);
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_d5c0,
+            super::location::nav_mesh_infos(e, crate::word_as(location), crate::word_as(list))
+        );
         let count = array_size(e, list);
         let req = request(e, this);
         let mut index = 0u32;
@@ -738,12 +749,7 @@ pub fn closest_triangle_point(
         }
         let info = word_element(e, list, best as u32);
         let local = f.at(-0xec);
-        let made = e
-            .call(
-                LOCATION_CONSTRUCT_FROM_MESH_POINT,
-                &[local, f.at(-0x38), info, u32::from(best_triangle)],
-            )
-            .u32();
+        let made = engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(local), crate::word_as(f.at(-0x38)), crate::word_as(info), crate::word_as(u32::from(best_triangle))); words local, f.at(-0x38), info, u32::from(best_triangle)).addr();
         typed_call!(
             FAMILY,
             0x006d_cce0,
@@ -1011,13 +1017,19 @@ pub fn entry_location(
 ) -> bool {
     with_frame(e, 0x160, |e, f| {
         let location = node_location(e, node);
-        e.call(LOCATION_RESOLVE, &args![location]);
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_e250,
+            super::location::resolve_by_position(e, crate::word_as(location))
+        );
         let holder = f.at(-0x10);
         e.call(NAV_HOLDER_CONSTRUCT, &args![holder]);
         let location = node_location(e, node);
-        let info = e
-            .call(LOCATION_GET_BEST_NAVMESH_INFO, &args![location])
-            .u32();
+        let info = engine_core::typed_call!(
+            FAMILY,
+            0x006d_d540,
+            super::location::best_info(e, crate::word_as(location))
+        );
         if !typed_call!(
             FAMILY,
             0x0069_ad00,
@@ -1032,9 +1044,11 @@ pub fn entry_location(
             super::builder_segments::node_has_flag_2(e, node)
         ) {
             let location = node_location(e, node);
-            let info = e
-                .call(LOCATION_GET_BEST_NAVMESH_INFO, &args![location])
-                .u32();
+            let info = engine_core::typed_call!(
+                FAMILY,
+                0x006d_d540,
+                super::location::best_info(e, crate::word_as(location))
+            );
             let found = find_near_edge(
                 e,
                 holder,
@@ -1116,12 +1130,7 @@ pub fn entry_location(
             )
             .addr();
             let local = f.at(-0xc4);
-            let made = e
-                .call(
-                    LOCATION_CONSTRUCT_FROM_MESH_POINT,
-                    &[local, point, info, triangle],
-                )
-                .u32();
+            let made = engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(local), crate::word_as(point), crate::word_as(info), crate::word_as(triangle)); words local, point, info, triangle).addr();
             typed_call!(
                 FAMILY,
                 0x006d_cce0,
@@ -1139,9 +1148,11 @@ pub fn entry_location(
         let heap = scrap_heap(e, this);
         e.call(PORTAL_ARRAY_CONSTRUCT, &args![portals, 0, 0, heap]);
         let previous_location = node_location(e, previous);
-        let previous_info = e
-            .call(LOCATION_GET_BEST_NAVMESH_INFO, &args![previous_location])
-            .u32();
+        let previous_info = engine_core::typed_call!(
+            FAMILY,
+            0x006d_d540,
+            super::location::best_info(e, crate::word_as(previous_location))
+        );
         let navmesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
         e.call(
             NAVMESH_FIND_PORTAL_TRIANGLES,
@@ -1164,9 +1175,11 @@ pub fn entry_location(
         }
         let triangle = best & 0xffff;
         let location = node_location(e, node);
-        let info = e
-            .call(LOCATION_GET_BEST_NAVMESH_INFO, &args![location])
-            .u32();
+        let info = engine_core::typed_call!(
+            FAMILY,
+            0x006d_d540,
+            super::location::best_info(e, crate::word_as(location))
+        );
         let navmesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
         let center = typed_call!(
             FAMILY,
@@ -1180,12 +1193,7 @@ pub fn entry_location(
         )
         .addr();
         let local = f.at(-0x138);
-        let made = e
-            .call(
-                LOCATION_CONSTRUCT_FROM_MESH_POINT,
-                &[local, center, info, triangle],
-            )
-            .u32();
+        let made = engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(local), crate::word_as(center), crate::word_as(info), crate::word_as(triangle)); words local, center, info, triangle).addr();
         typed_call!(
             FAMILY,
             0x006d_cce0,
@@ -1237,13 +1245,19 @@ pub fn exit_location(
 ) -> bool {
     with_frame(e, 0x168, |e, f| {
         let location = node_location(e, node);
-        e.call(LOCATION_RESOLVE, &args![location]);
+        engine_core::typed_call!(
+            FAMILY,
+            0x006d_e250,
+            super::location::resolve_by_position(e, crate::word_as(location))
+        );
         let holder = f.at(-0x10);
         e.call(NAV_HOLDER_CONSTRUCT, &args![holder]);
         let location = node_location(e, node);
-        let info = e
-            .call(LOCATION_GET_BEST_NAVMESH_INFO, &args![location])
-            .u32();
+        let info = engine_core::typed_call!(
+            FAMILY,
+            0x006d_d540,
+            super::location::best_info(e, crate::word_as(location))
+        );
         if !typed_call!(
             FAMILY,
             0x0069_ad00,
@@ -1258,9 +1272,11 @@ pub fn exit_location(
             super::builder_segments::node_has_flag_2(e, node)
         ) {
             let location = node_location(e, node);
-            let info = e
-                .call(LOCATION_GET_BEST_NAVMESH_INFO, &args![location])
-                .u32();
+            let info = engine_core::typed_call!(
+                FAMILY,
+                0x006d_d540,
+                super::location::best_info(e, crate::word_as(location))
+            );
             let found = find_near_edge(e, holder, info, next, f, [-0xa4, -0xb0, -0xbc, -0x158], 0);
             if !found {
                 e.call(NAV_HOLDER_RELEASE, &args![holder]);
@@ -1288,12 +1304,7 @@ pub fn exit_location(
                 super::navmesh::info(e, Ptr::new(navmesh))
             );
             let local = f.at(-0x108);
-            let made = e
-                .call(
-                    LOCATION_CONSTRUCT_FROM_MESH_POINT,
-                    &[local, f.at(-0x40), info, triangle],
-                )
-                .u32();
+            let made = engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(local), crate::word_as(f.at(-0x40)), crate::word_as(info), crate::word_as(triangle)); words local, f.at(-0x40), info, triangle).addr();
             typed_call!(
                 FAMILY,
                 0x006d_cce0,
@@ -1311,9 +1322,11 @@ pub fn exit_location(
         let heap = scrap_heap(e, this);
         e.call(PORTAL_ARRAY_CONSTRUCT, &args![portals, 0, 0, heap]);
         let next_location = node_location(e, next);
-        let next_info = e
-            .call(LOCATION_GET_BEST_NAVMESH_INFO, &args![next_location])
-            .u32();
+        let next_info = engine_core::typed_call!(
+            FAMILY,
+            0x006d_d540,
+            super::location::best_info(e, crate::word_as(next_location))
+        );
         let navmesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
         e.call(
             NAVMESH_FIND_PORTAL_TRIANGLES,
@@ -1343,16 +1356,13 @@ pub fn exit_location(
         );
         lift_to_ground(e, holder, f.at(-0x90), f.at(-0x94));
         let location = node_location(e, node);
-        let info = e
-            .call(LOCATION_GET_BEST_NAVMESH_INFO, &args![location])
-            .u32();
+        let info = engine_core::typed_call!(
+            FAMILY,
+            0x006d_d540,
+            super::location::best_info(e, crate::word_as(location))
+        );
         let local = f.at(-0x14c);
-        let made = e
-            .call(
-                LOCATION_CONSTRUCT_FROM_MESH_POINT,
-                &[local, f.at(-0x90), info, triangle],
-            )
-            .u32();
+        let made = engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(local), crate::word_as(f.at(-0x90)), crate::word_as(info), crate::word_as(triangle)); words local, f.at(-0x90), info, triangle).addr();
         typed_call!(
             FAMILY,
             0x006d_cce0,
