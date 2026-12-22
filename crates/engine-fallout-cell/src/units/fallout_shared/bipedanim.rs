@@ -7610,7 +7610,7 @@ mod tests {
 
     #[test]
     fn an_attached_helmet_is_named_and_hung_on_the_bone_of_its_slot() {
-        let mut e = engine();
+        let mut e = engine_with(&[FN_004AE250]);
         let s = scene(&mut e, 3, 1);
         let bone_object = object_with_slots(&mut e, &[(0xdc, 0)]);
         e.set(bone(s.this, 1), BipedBone::pParent, Ptr::new(bone_object));
@@ -7812,7 +7812,7 @@ mod tests {
 
     #[test]
     fn an_add_on_is_loaded_cloned_attached_and_hung_under_the_root() {
-        let mut e = engine();
+        let mut e = engine_with(&[FN_004AE250]);
         let a = add_on(&mut e);
         log(&mut e);
         let result = biped_anim_load_and_attach_add_on(

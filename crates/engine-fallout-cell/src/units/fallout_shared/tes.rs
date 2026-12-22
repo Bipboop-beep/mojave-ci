@@ -7731,6 +7731,7 @@ mod tests {
                 GET_WORLD_SPACE,
                 FLOAT_TO_INT_ROUNDED,
                 FLOAT_TO_INT_ROUNDED,
+                0x0045_12c0,
                 GET_INTERIOR_CELL,
                 0x0062_f460,
             ]
