@@ -3,7 +3,7 @@
 //! list entry set-up and sort, the mod fitting, the enter and leave of the list, the gamepad
 //! button, the list update, the reset and `InitItemModMenu`. The translation is
 //! engine-fallout-interface's `itemmodmenu.rs`, which these functions replace at the same
-//! addresses (its `DoClick`, `007838a0`, is an `overridable.tsv` row and stays translated).
+//! addresses (its `DoClick`, `007838a0`, is an `overridable.tsv` row of the wrapped family).
 //!
 //! **Native.** The menu singleton, the item being modified, the four trait ids and the equipped
 //! flag are read and written in place, as are the words at +0, +4 and +8 of an entry, a form's

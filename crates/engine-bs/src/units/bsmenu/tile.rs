@@ -58,7 +58,7 @@ use crate::prelude::*;
 use crate::types::{BSSimpleArray, BSSimpleList, BSStringT, NiTPointerList, NiTPointerMap};
 use crate::units::platform::MEMORY_MANAGER;
 use crate::Inline;
-use engine_core::x87::x87_step;
+use engine_core::x87::{x87_quiet, x87_step};
 
 // ---------------------------------------------------------------------------
 // Layouts
@@ -5800,7 +5800,7 @@ pub fn value_set_float(e: &mut Engine, this: Ptr<TileValue>, value: f32, flag: b
     let text = e.get(this, TileValue::strValue);
     let unchanged = value == old && text.is_null();
     let changed = !unchanged;
-    e.set(this, TileValue::fValue, value);
+    e.set(this, TileValue::fValue, x87_quiet(value));
     if !text.is_null() {
         deallocate(e, text.addr());
         e.set(this, TileValue::strValue, Ptr::NULL);

@@ -11,15 +11,15 @@
 //! - [`actor_ammo`]: `Actor`, `008a78f0` to `008a8e50`: the fall-out behaviour test, the combat
 //!   style, `SetHasBeenEaten`, `TriggerPain` and the pain timer, `IsCloseToGround`, the reload with
 //!   `QueueReload` and the clip's count and share, the shots used, the weapon's flag and
-//!   `StopAttack` (`ShouldUseAmmo`, `008a8dd0`, stays translated: JIP LN overrides it).
+//!   `StopAttack` (`ShouldUseAmmo`, `008a8dd0`, is the wrapped family's: JIP LN overrides it).
 //! - [`actor_core`]: `Actor` (its Xbox PDB source unit), part 1: the constructor with its fields'
 //!   initializer, the destructor, the ragdoll set-up and its controller helpers, the package start
 //!   and end, the default inventory, the item count in a container and the one-line accessors.
 //! - [`actor_core_packages`]: `Actor`, part 3: the package getters and setters, the current target,
 //!   `EndInterruptPackage`, the move to a navmesh point, the movement and speech tests, the escort
 //!   and follow tests, the barter gold and the class. (The four process level changes, `00881d30`,
-//!   `00882b90`, `00883240` and `00883800`, stay translated: the half-loaded actor's fix replaces
-//!   them.)
+//!   `00882b90`, `00883240` and `00883800`, are the wrapped family's: the half-loaded actor's fix
+//!   replaces them.)
 //! - [`actor_core_values`]: `Actor`, part 2: the base form tests, `GetEssential`, the breath timer,
 //!   the editor location, the process slots, the disposition modifiers and score, and the actor
 //!   value getters, setters and changes (by a float and by an integer).

@@ -30,7 +30,7 @@
 //!   (`GetFloat`, `GetString`, `IsTrue`, `SetFloat`, `SetString`, `SetInt`, `Poke`, the absolute
 //!   position sums, `Lock`/`Unlock`) and `ValueChangeEvent`, which the HUD's update calls on every
 //!   frame (its compass alone about 1,700 calls a frame on the street). The value's own `SetFloat`
-//!   and `SetString` stay translated and are called by address (overridable). `CalculateValue`
+//!   and `SetString` are the wrapped family's and are called by address (overridable). `CalculateValue`
 //!   (`00a09410`) is typed here too and is still always called by address, its translated callers
 //!   included, since it is overridable: a built-in or plugin that registers over it is what runs.
 //!   Such a registration over a member sends the whole family's `typed_call!`s by address for the

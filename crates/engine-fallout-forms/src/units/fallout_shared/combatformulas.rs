@@ -381,7 +381,7 @@ fn setting_pointer(e: &mut Engine, setting: u32) -> u32 {
 /// A float setting's value (`FLD dword [EAX]`).
 fn setting(e: &mut Engine, setting: u32) -> f32 {
     let pointer = setting_pointer(e, setting);
-    e.mem.f32(pointer)
+    x87_quiet(e.mem.f32(pointer))
 }
 
 /// An integer game setting's value (`0043d4d0` returns its address).
@@ -1515,7 +1515,7 @@ pub fn combat_formulas_calc_hand_to_hand_damage(
 /// `CombatFormulas::CalcArmorRating` (Xbox PDB, `cdecl`): `rating` times the condition factor
 /// of `fn_00646d40(condition)`.
 pub fn combat_formulas_calc_armor_rating(e: &mut Engine, rating: u16, condition: f32) -> f32 {
-    let factor = e.call(0x0064_6d40, &args![condition]).f32();
+    let factor = e.call(0x0064_6d40, &args![x87_quiet(condition)]).f32();
     x87_mul(rating as f64, factor as f64) as f32
 }
 

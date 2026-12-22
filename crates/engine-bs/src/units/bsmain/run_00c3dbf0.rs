@@ -65,11 +65,11 @@ const SLOT_TASK_PREPARE: u32 = 0x18;
 ///
 /// The compiler kept two tests of constant non-null addresses (the budget
 /// words' neighbours) whose other branches clear and read `01202800`;
-/// they are translated but never taken. So are the count of a task
-/// pointer known to be null and the release of the pointer at the end,
-/// which is null there. The callbacks are called with `ECX` holding their
-/// own address, passed here as their first word.
-pub fn fn_00c3dbf0(e: &mut Engine, this: Ptr) -> bool {
+/// they are translated but never taken. So is the release of the pointer
+/// at the end, which is null there. The first callback is called with
+/// `ECX` holding its own address, the after-task one with `this`; both are
+/// passed here as their first word.
+pub fn fn_00c3dbf0(e: &mut Engine, this: Ptr) -> u8 {
     update_queue(e, this, false)
 }
 
@@ -77,10 +77,10 @@ pub fn fn_00c3dbf0(e: &mut Engine, this: Ptr) -> bool {
 /// is read after the first callback instead of before it, so that callback's time (`00446e40`: the model loader's
 /// drain `00448c10`, every task queued at the loader's `+0x1c` with no limit, then its walk `00448cc0`, which has
 /// its own limit) does not count against the tasks; otherwise it is the translation.
-fn update_queue(e: &mut Engine, this: Ptr, clock_after_first: bool) -> bool {
+fn update_queue(e: &mut Engine, this: Ptr, clock_after_first: bool) -> u8 {
     let this = this.addr();
     if e.mem.u8(RUNNING) != 0 {
-        return true;
+        return 1;
     }
     // The hitch log's timers (main only; no effect on the game).
     let _whole = engine_core::hitch::Timed::main(engine_core::hitch::Count::LoadFinishNs);
@@ -112,10 +112,7 @@ fn update_queue(e: &mut Engine, this: Ptr, clock_after_first: bool) -> bool {
     }
     e.with_stack(4, |e, task| {
         let task = task.addr();
-        if e.mem.u32(task) != 0 {
-            let held = e.mem.u32(task);
-            e.call(INTERLOCKED_INCREMENT, &args![held.wrapping_add(8)]);
-        }
+        e.mem.set_u32(task, 0);
         let queue = e.mem.u32(this.wrapping_add(QUEUE));
         e.call(QUEUE_NEXT, &args![queue, task]);
         while e.mem.u32(task) != 0 {
@@ -129,7 +126,7 @@ fn update_queue(e: &mut Engine, this: Ptr, clock_after_first: bool) -> bool {
             }
             let after = e.mem.u32(this.wrapping_add(AFTER_TASK));
             if after != 0 {
-                e.call(after, &args![after]);
+                e.call(after, &args![this]);
             }
             let elapsed = e.call(GET_TIMER, &args![]).u64().wrapping_sub(start);
             if (elapsed as i64) > (limit as i64) {
@@ -139,10 +136,6 @@ fn update_queue(e: &mut Engine, this: Ptr, clock_after_first: bool) -> bool {
                         e.call(TASK_RELEASE, &args![held]);
                     }
                     e.mem.set_u32(task, 0);
-                    let held = e.mem.u32(task);
-                    if held != 0 {
-                        e.call(INTERLOCKED_INCREMENT, &args![held.wrapping_add(8)]);
-                    }
                 }
             } else {
                 let queue = e.mem.u32(this.wrapping_add(QUEUE));
@@ -155,7 +148,7 @@ fn update_queue(e: &mut Engine, this: Ptr, clock_after_first: bool) -> bool {
             e.call(TASK_RELEASE, &args![held]);
         }
     });
-    result != 0
+    result
 }
 
 /// The budget (milliseconds) [`fn_00c3dbf0_play_budget`] gives the finishing of loads in play: 0 =
@@ -266,13 +259,18 @@ pub fn play_budget_for_backlog(budget: u32, queued: u32) -> u32 {
 /// grows with the queue ([`play_budget_for_backlog`]), so such a frame is the drain, the walk's 1 ms, 1 to 3 ms of
 /// finishes and the last one, until the queue is under [`PLAY_BACKLOG_PER_MS`] again. Each catch-up frame counts
 /// in the hitch log (`LoadCatchUps`: "the loads' catch-up on"), and its end prints how many frames it ran.
-pub fn fn_00c3dbf0_play_budget(e: &mut Engine, this: Ptr) -> bool {
+/// `original` is the update without the row.
+pub fn fn_00c3dbf0_play_budget(
+    e: &mut Engine,
+    this: Ptr,
+    original: fn(&mut Engine, Ptr) -> u8,
+) -> u8 {
     let budget = PLAY_BUDGET_MS.load(std::sync::atomic::Ordering::Relaxed);
     if budget == 0
         || e.mem.u8(RUNNING) != 0
         || e.mem.u32(this.addr().wrapping_add(MODE)) != MODE_SIX
     {
-        return fn_00c3dbf0(e, this);
+        return original(e, this);
     }
     let queue = e.mem.u32(this.addr().wrapping_add(QUEUE));
     let queued = if queue == 0 {
@@ -338,7 +336,7 @@ pub fn fn_00c3de80(e: &mut Engine, this: Ptr, task: Ptr) -> bool {
 /// This unit's translated functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
-        entry!(0x00c3_dbf0, fn_00c3dbf0(Ptr) -> bool),
+        entry!(0x00c3_dbf0, fn_00c3dbf0(Ptr) -> u8),
         entry!(0x00c3_de80, fn_00c3de80(Ptr, Ptr) -> bool),
     ]
 }
@@ -474,7 +472,7 @@ mod tests {
         e.mem.set_u32(this + MODE, 6);
         e.mem.set_u32(this + IN_FLIGHT, 4);
         PLAY_BUDGET_MS.store(1, Relaxed);
-        fn_00c3dbf0_play_budget(&mut e, Ptr::new(this));
+        fn_00c3dbf0_play_budget(&mut e, Ptr::new(this), fn_00c3dbf0);
         assert_eq!(calls(&log, FLOAT_TO_INT64), [vec![2]]);
         assert_eq!(e.mem.u32(BUDGET_SIX), 10, "the setting keeps its value");
         // The count at 0 with finishes queued (the backlog after a cell border): still the row's 2
@@ -482,20 +480,20 @@ mod tests {
         // run all three).
         let (mut e, log, this, tasks) = runner(3, 2);
         e.mem.set_u32(this + MODE, 6);
-        fn_00c3dbf0_play_budget(&mut e, Ptr::new(this));
+        fn_00c3dbf0_play_budget(&mut e, Ptr::new(this), fn_00c3dbf0);
         assert_eq!(calls(&log, FLOAT_TO_INT64), [vec![2]]);
         assert_eq!(calls(&log, RUN), [vec![tasks[0]], vec![tasks[1]]]);
         assert_eq!(calls(&log, TASK_RELEASE), [vec![tasks[1]]]);
         assert_eq!(e.mem.u32(BUDGET_SIX), 10, "the setting keeps its value");
         // Mode 0 (a wait for loads): the other budget, 20 * 2.0.
         let (mut e, log, this, _) = runner(3, 1);
-        fn_00c3dbf0_play_budget(&mut e, Ptr::new(this));
+        fn_00c3dbf0_play_budget(&mut e, Ptr::new(this), fn_00c3dbf0);
         assert_eq!(calls(&log, FLOAT_TO_INT64), [vec![40]]);
         // No row budget: the setting's 10 in play.
         PLAY_BUDGET_MS.store(0, Relaxed);
         let (mut e, log, this, _) = runner(3, 1);
         e.mem.set_u32(this + MODE, 6);
-        fn_00c3dbf0_play_budget(&mut e, Ptr::new(this));
+        fn_00c3dbf0_play_budget(&mut e, Ptr::new(this), fn_00c3dbf0);
         assert_eq!(calls(&log, FLOAT_TO_INT64), [vec![20]]);
     }
 
@@ -527,7 +525,7 @@ mod tests {
     fn lasting(e: &mut Engine, this: u32, queued: u32, n: u32) {
         set_queued(e, this, queued);
         for _ in 0..n {
-            fn_00c3dbf0_play_budget(e, Ptr::new(this));
+            fn_00c3dbf0_play_budget(e, Ptr::new(this), fn_00c3dbf0);
         }
     }
 
@@ -540,6 +538,27 @@ mod tests {
             e.mem.set_u32(a[1], next.next().unwrap_or(0));
             Ret::default()
         });
+    }
+
+    /// The first callback's `AL` is the call's answer as it is, in play and outside it.
+    #[test]
+    fn the_play_budget_keeps_the_callback_s_byte() {
+        use std::sync::atomic::Ordering::Relaxed;
+        let _one = PLAY_BUDGET_TESTS
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        PLAY_BUDGET_MS.store(1, Relaxed);
+        for mode in [0, MODE_SIX] {
+            for answer in [0, 1, 0x80, 0xff] {
+                let (mut e, log, this, _) = runner(1, 1);
+                e.mem.set_u32(this + MODE, mode);
+                logged(&mut e, &log, BEFORE, answer);
+                e.mem.set_u32(this + BEFORE_RUN, BEFORE);
+                let result = fn_00c3dbf0_play_budget(&mut e, Ptr::new(this), fn_00c3dbf0);
+                assert_eq!(u32::from(result), answer, "mode {mode}");
+                play_budget_forget(&e);
+            }
+        }
     }
 
     /// In the catch-up the tasks' clock starts after the walk: a walk that took longer than the whole
@@ -558,7 +577,10 @@ mod tests {
         lasting(&mut e, this, 32, PLAY_CATCH_UP_AFTER);
         refill(&mut e, &log, tasks.clone());
         log.borrow_mut().clear();
-        assert!(fn_00c3dbf0_play_budget(&mut e, Ptr::new(this)));
+        assert_ne!(
+            fn_00c3dbf0_play_budget(&mut e, Ptr::new(this), fn_00c3dbf0),
+            0
+        );
         assert_eq!(calls(&log, FLOAT_TO_INT64), [vec![4]]);
         assert_eq!(
             calls(&log, RUN),
@@ -571,7 +593,10 @@ mod tests {
         let (mut e, log, this, tasks) = runner_with_walk(3, 1, 100);
         e.mem.set_u32(this + MODE, 6);
         set_queued(&mut e, this, 32);
-        assert!(fn_00c3dbf0_play_budget(&mut e, Ptr::new(this)));
+        assert_ne!(
+            fn_00c3dbf0_play_budget(&mut e, Ptr::new(this), fn_00c3dbf0),
+            0
+        );
         assert_eq!(calls(&log, FLOAT_TO_INT64), [vec![2]]);
         assert_eq!(calls(&log, RUN), [vec![tasks[0]]]);
         assert_eq!(calls(&log, TASK_RELEASE), [vec![tasks[0]]]);
@@ -594,7 +619,7 @@ mod tests {
         e.mem.set_u32(this + MODE, 6);
         for call in 0..200u32 {
             set_queued(&mut e, this, 5000 - 18 * call);
-            fn_00c3dbf0_play_budget(&mut e, Ptr::new(this));
+            fn_00c3dbf0_play_budget(&mut e, Ptr::new(this), fn_00c3dbf0);
         }
         assert_eq!(
             calls(&log, FLOAT_TO_INT64),
@@ -607,7 +632,7 @@ mod tests {
         e.mem.set_u32(this + MODE, 6);
         lasting(&mut e, this, 100, 30);
         e.mem.set_u32(this + MODE, 0);
-        fn_00c3dbf0_play_budget(&mut e, Ptr::new(this));
+        fn_00c3dbf0_play_budget(&mut e, Ptr::new(this), fn_00c3dbf0);
         e.mem.set_u32(this + MODE, 6);
         lasting(&mut e, this, 100, 30);
         let budgets = calls(&log, FLOAT_TO_INT64);

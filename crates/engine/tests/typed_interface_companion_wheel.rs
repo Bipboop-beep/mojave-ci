@@ -56,7 +56,7 @@ const CALLEES: &[u32] = &[
     0x0058_db10, // GetDefaultObject
     0x0057_6260, // GetInventoryItem
     0x0044_59e0, // entry deleting destructor
-    0x0075_6490, // Do_UseStim (overridable, stays translated)
+    0x0075_6490, // Do_UseStim (overridable, called by address)
     0x0061_a720, // GetMatchingInfo
     0x0061_eb60, // GetResultScript
     0x0050_0940,

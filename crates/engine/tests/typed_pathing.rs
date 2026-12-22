@@ -5027,9 +5027,8 @@ fn virtual_node_from_location() {
         if case.word(0) == 0 {
             e.mem.set_u32(w.location + 0x10, 0);
         }
-        // `006dd6f0` is `location::resolve_info` already, so it runs for real on both sides: with
-        // the info set and a triangle present it answers true, and the success bit is added to the
-        // flags present after resolution.
+        // `006dd6f0` runs for real on both sides: with the info set and a triangle present it answers
+        // true, and the success bit is added to the flags present after resolution.
         vec![virtual_node_storage(e), w.location]
     })
     .run()
@@ -42125,9 +42124,10 @@ fn loc_map_inner(e: &mut Engine) {
 
 #[test]
 fn loc_resolve_info() {
+    use engine_typed::wrapped::pathinglocation::path_location_resolve_nav_mesh_info;
     Diff::new(entry!(
         0x006d_d6f0,
-        location::resolve_info(Ptr<_>, u32) -> bool
+        path_location_resolve_nav_mesh_info(Ptr<_>, u32) -> bool
     ))
     .common()
     .plain(0x006d_d6f0)

@@ -679,11 +679,10 @@ pub fn actor_drink_potion(
     }
     let mut result = true;
     let effects = item.addr() + 0x30;
-    let is_player = this.addr() == player(e);
-    if !is_player || consume_now {
+    if this.addr() != player(e) || consume_now {
         caster_vcall(e, this.addr(), CASTER_SLOT_0X40, &args![effects]);
         release_cast(e, this.addr(), 0);
-        if !is_player {
+        if this.addr() != player(e) {
             finish_use(e, this, item, extra);
         }
     } else {

@@ -195,6 +195,7 @@ pub fn fn_009ac5a0(e: &mut Engine, this: Ptr) {
 
     let base = e.call(0x0043_fcd0, &args![this]).u32();
     if base != 0 {
+        let base = e.call(0x0043_fcd0, &args![this]).u32();
         let has_object = e.vcall(base, 0xc, &args![]).u32();
         if has_object != 0 {
             let base = e.call(0x0043_fcd0, &args![this]).u32();
@@ -207,16 +208,16 @@ pub fn fn_009ac5a0(e: &mut Engine, this: Ptr) {
         }
     }
 
-    let physics = e.call(0x008d_6f30, &args![this]).u32();
-    // 004543c0 answers a pointer. The first answer is tested whole (009ac66e); the
-    // second is not tested (009ac688 goes straight on to 009ac68d).
-    if physics != 0 && e.call(0x0045_43c0, &args![physics]).u32() != 0 {
-        let physics = e.call(0x008d_6f30, &args![this]).u32();
-        if physics != 0 {
-            e.call(0x0045_43c0, &args![physics]);
-            let base = e.call(0x0043_fcd0, &args![this]).u32();
-            e.call(0x00c6_9ee0, &args![base, 1u32, 0u32]);
-        }
+    // The cell is read again for each use. The first world is tested, the second is not.
+    let in_world = e.call(0x008d_6f30, &args![this]).u32() != 0 && {
+        let cell = e.call(0x008d_6f30, &args![this]).u32();
+        e.call(0x0045_43c0, &args![cell]).u32() != 0
+    };
+    if in_world && e.call(0x008d_6f30, &args![this]).u32() != 0 {
+        let cell = e.call(0x008d_6f30, &args![this]).u32();
+        e.call(0x0045_43c0, &args![cell]);
+        let base = e.call(0x0043_fcd0, &args![this]).u32();
+        e.call(0x00c6_9ee0, &args![base, 1u32, 0u32]);
     }
 
     e.call(0x009b_12d0, &engine_core::args![this]);
@@ -274,12 +275,11 @@ pub fn fn_009ac5a0(e: &mut Engine, this: Ptr) {
             }
             node = next;
         }
-        if removed != 0 {
-            e.with_stack(4, |e, slot| {
-                e.mem.set_u32(slot.addr(), removed);
-                e.call(0x0049_f590, &args![list, slot]);
-            });
-        }
+        // Called with a null node too, when the list does not hold this explosion.
+        e.with_stack(4, |e, slot| {
+            e.mem.set_u32(slot.addr(), removed);
+            e.call(0x0049_f590, &args![list, slot]);
+        });
     }
 
     let base = e.call(0x0043_fcd0, &args![this]).u32();

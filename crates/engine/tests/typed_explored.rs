@@ -12,18 +12,26 @@ use explore::{Explore, Worlds};
 
 mod explore;
 
-/// `name: address, [arguments], floats: whether it computes with them, answers: [callees], data: [(address, word)];`
+/// `name: address, [arguments], floats: whether it computes with them, answers: [callees], data: [(address, word)];`, and
+/// after the data `, fills: [(callee, argument, offset, bytes)]` where a made-up callee has to write what the function reads, and
+/// `, words: [what it compares with], seeds: [the worlds that reach its branches]` where the first worlds that work leave
+/// branches out.
 macro_rules! worlds {
     ($($name:ident: $addr:literal, [$($arg:expr),*], floats: $floats:literal $(, varied: $varied:literal)?,
         answers: [$($answer:literal),*],
-        data: [$($data:expr),*];)*) => {$(
+        data: [$($data:expr),*]
+        $(, fills: [$($fill:expr),*])?
+        $(, words: [$($word:literal),*], seeds: [$($seed:literal),*])?;)*) => {$(
         #[test]
         fn $name() {
             super::check($addr, super::explore::Worlds {
                 args: &[$($arg),*],
                 answers: &[$($answer),*],
                 data: &[$($data),*],
+                fills: &[$($($fill),*)?],
+                words: &[$($($word),*)?],
                 seeds: super::SEEDS,
+                chosen: &[$($($seed),*)?],
                 floats: $floats,
                 varied: 0 $(+ $varied)?,
             });
@@ -46,6 +54,8 @@ mod magic;
 mod pathing;
 #[path = "typed_explored/scripts.rs"]
 mod scripts;
+#[path = "typed_explored/wrapped.rs"]
+mod wrapped;
 
 const SEEDS: u32 = 48;
 

@@ -546,7 +546,7 @@ fn setting_flag(e: &mut Engine, setting: u32) -> u8 {
 /// `*(float*)` of the pointer `00403e20(setting)` returns.
 fn setting_float(e: &mut Engine, setting: u32) -> f32 {
     let pointer = e.call(SETTING_FLOAT_POINTER, &args![setting]).u32();
-    e.mem.f32(pointer)
+    x87_quiet(e.mem.f32(pointer))
 }
 
 /// The `int` value getter (`004503f0`).
@@ -733,7 +733,7 @@ pub fn renderer_init(e: &mut Engine, window: u32, instance: u32) -> Ptr {
 /// `AdjustWindowRect` for the client size `(right, bottom)` with the style
 /// of `window` and the menu flag of the render window's class, then
 /// `SetWindowPos` at (`iLocation X`, `iLocation Y`).
-fn place_window(e: &mut Engine, window: u32, right: i32, bottom: i32) {
+fn place_window(e: &mut Engine, window: impl Fn(&Engine) -> u32, right: i32, bottom: i32) {
     e.with_stack(16, |e, rect| {
         e.mem.set_i32(rect.addr(), 0);
         e.mem.set_i32(rect.addr() + 4, 0);
@@ -746,8 +746,9 @@ fn place_window(e: &mut Engine, window: u32, right: i32, bottom: i32) {
                 &args![render_window, CLASS_LONG_INDEX],
             )
             .u32();
+        let handle = window(e);
         let style = e
-            .call(IMPORT_GET_WINDOW_LONG, &args![window, WINDOW_STYLE_INDEX])
+            .call(IMPORT_GET_WINDOW_LONG, &args![handle, WINDOW_STYLE_INDEX])
             .u32();
         e.call(IMPORT_ADJUST_WINDOW_RECT, &args![rect, style, menu]);
         let left = e.mem.i32(rect.addr());
@@ -758,9 +759,10 @@ fn place_window(e: &mut Engine, window: u32, right: i32, bottom: i32) {
         let height = bottom.wrapping_sub(top);
         let y = setting_value(e, I_LOCATION_Y);
         let x = setting_value(e, I_LOCATION_X);
+        let handle = window(e);
         e.call(
             IMPORT_SET_WINDOW_POS,
-            &args![window, 0u32, x, y, width, height, SET_WINDOW_POS_FLAGS],
+            &args![handle, 0u32, x, y, width, height, SET_WINDOW_POS_FLAGS],
         );
     });
 }
@@ -937,9 +939,15 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
     if e.call(EYEFINITY_ACTIVE, &args![]).bool() {
         // FISTP to 64 bits under round-toward-zero; the low word is stored.
         let width = e.call(EYEFINITY_WIDTH, &args![]).f32();
-        e.set_global(RENDER_WIDTH, (width as i64) as u32);
+        e.set_global(
+            RENDER_WIDTH,
+            crate::x87::fistp_chop64(f64::from(width)) as u32,
+        );
         let height = e.call(EYEFINITY_HEIGHT, &args![]).f32();
-        e.set_global(RENDER_HEIGHT, (height as i64) as u32);
+        e.set_global(
+            RENDER_HEIGHT,
+            crate::x87::fistp_chop64(f64::from(height)) as u32,
+        );
         let samples = if setting_int(e, I_MULTI_SAMPLE) < 2 {
             setting_int(e, I_MULTI_SAMPLE)
         } else {
@@ -957,8 +965,11 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
     if setting_bool(e, B_FULL_SCREEN) {
         let flags = e.global::<u32>(DISPLAY_FLAGS);
         e.set_global(DISPLAY_FLAGS, flags | 4);
+        let window = e.global::<u32>(PARENT_WINDOW);
         e.set_global(RENDER_WINDOW, window);
     } else {
+        let module = e.global::<u32>(MODULE_INSTANCE);
+        let parent = e.global::<u32>(PARENT_WINDOW);
         let height = e.call(0x004d_c200, &[]).i32();
         let width = e.call(0x004d_c1f0, &[]).i32();
         let class_name = e.global::<u32>(WINDOW_CLASS_NAME);
@@ -974,9 +985,9 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
                     0u32,
                     width,
                     height,
-                    window,
+                    parent,
                     0u32,
-                    instance,
+                    module,
                     0u32
                 ],
             )
@@ -984,7 +995,7 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
         e.set_global(RENDER_WINDOW, created);
         let right = e.call(0x004d_c1f0, &[]).i32();
         let bottom = e.call(0x004d_c200, &[]).i32();
-        place_window(e, window, right, bottom);
+        place_window(e, |e| e.global(PARENT_WINDOW), right, bottom);
     }
 
     e.set_global(MULTISAMPLE_TYPE, 0u32);
@@ -1103,7 +1114,11 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
             .ptr();
         if !object.is_null() {
             let value = e.call(0x004d_c2b0, &[]).i32();
-            e.vcall(object.addr(), 0x13c, &args![value as f32]);
+            e.vcall(
+                object.addr(),
+                0x13c,
+                &args![x87_step(f64::from(value)).single()],
+            );
         }
     }
 
@@ -1175,12 +1190,12 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
     if e.global::<u8>(OFFSCREEN_ENABLED) != 0 {
         // The offscreen rectangle: the fraction of the height not covered
         // by `iSize H`, halved, as a (0, 1, 1 - f, f) quadruple.
-        let full_height = e.global::<u32>(RENDER_HEIGHT) as f64;
-        let requested_height = setting_int(e, I_SIZE_H) as f64;
+        let full_height = f64::from(e.global::<u32>(RENDER_HEIGHT));
+        let requested_height = f64::from(setting_int(e, I_SIZE_H));
         let two: f64 = e.global(TWO);
-        let height_again = e.global::<u32>(RENDER_HEIGHT) as f64;
+        let height_again = f64::from(e.global::<u32>(RENDER_HEIGHT));
         let fraction = ((x87_step(full_height) - requested_height) / height_again / two).single();
-        let remainder = (1.0 - fraction as f64) as f32;
+        let remainder = (x87_step(1.0) - f64::from(fraction)).single();
         let rect = e.with_stack(16, |e, out| {
             let result = e.call(
                 FLOAT4_CONSTRUCT,
@@ -1232,18 +1247,23 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
     e.set_global(SHADOW_MAP_RESOLUTION, value);
 
     // Alpha-to-coverage support depends on the vendor selector.
-    let alpha_to_coverage: i32 = match e.call(0x004d_c0b0, &[]).i32() {
-        1 => check_device_format(e, 0, 1, FORMAT_ALPHA_TO_COVERAGE),
-        2 => 0,
-        _ => HRESULT_NOT_AVAILABLE,
+    // The game asks for it again before each comparison.
+    let alpha_to_coverage: i32 = if e.call(0x004d_c0b0, &[]).i32() == 1 {
+        check_device_format(e, 0, 1, FORMAT_ALPHA_TO_COVERAGE)
+    } else if e.call(0x004d_c0b0, &[]).i32() == 2 {
+        0
+    } else {
+        // Compared with 3 too; both outcomes give this result.
+        e.call(0x004d_c0b0, &[]);
+        HRESULT_NOT_AVAILABLE
     };
     let transparency = alpha_to_coverage >= 0
         && setting_flag(e, B_TRANSPARENCY_MULTISAMPLING) != 0
         && setting_int(e, I_MULTI_SAMPLE) > 1;
     e.set_global(TRANSPARENCY_MULTISAMPLING_ACTIVE, transparency as u8);
 
-    let shadow_count_exterior = setting_int(e, I_ACTOR_SHADOW_COUNT_EXT);
     let shadow_count_interior = setting_int(e, I_ACTOR_SHADOW_COUNT_INT);
+    let shadow_count_exterior = setting_int(e, I_ACTOR_SHADOW_COUNT_EXT);
     let pair = e
         .call(
             ACTOR_SHADOW_COUNT_PAIR,
@@ -1253,22 +1273,26 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
     e.call(0x004d_c100, &engine_core::args![pair]);
 
     // Multi-GPU probe.
-    match e.call(0x004d_c0b0, &[]).i32() {
-        2 => probe_multi_gpu_second_vendor(e),
-        1 => probe_multi_gpu_first_vendor(e),
-        _ => {
-            // Both arms of the original's `== 3` test call this getter.
-            e.call(0x004d_c310, &[]);
-        }
+    if e.call(0x004d_c0b0, &[]).i32() == 2 {
+        probe_multi_gpu_second_vendor(e);
+    } else if e.call(0x004d_c0b0, &[]).i32() == 1 {
+        probe_multi_gpu_first_vendor(e);
+    } else {
+        // Compared with 3 too; both arms call the same function.
+        e.call(0x004d_c0b0, &[]);
+        e.call(0x004d_c310, &[]);
     }
     // (The game tests a local that is always true here before the setting.)
     let refraction = setting_flag(e, B_USE_REFRACTION_SHADER) != 0;
     e.call(0x004d_c090, &engine_core::args![refraction as u8]);
 
-    let height = e.call(0x004d_c200, &[]).i32() as f64;
-    let width = e.call(0x004d_c1f0, &[]).i32() as f64;
+    let height = f64::from(e.call(0x004d_c200, &[]).i32());
+    let width = f64::from(e.call(0x004d_c1f0, &[]).i32());
     let four_by_three: f64 = e.global(FOUR_BY_THREE);
-    e.set_global(NOT_FOUR_BY_THREE, (height / width != four_by_three) as u8);
+    e.set_global(
+        NOT_FOUR_BY_THREE,
+        ((x87_step(height) / width).value() != four_by_three) as u8,
+    );
 
     // The 15 formats the shaders use, probed one by one.
     const FORMATS: [u32; 15] = [
@@ -1313,15 +1337,24 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
     copy_float_setting(e, LIGHT_LOD_START, F_LIGHT_LOD_START_FADE);
     let start = setting_float(e, F_LIGHT_LOD_START_FADE);
     let range = setting_float(e, F_LIGHT_LOD_RANGE);
-    e.set_global(LIGHT_LOD_END, (start as f64 + range as f64) as f32);
+    e.set_global(
+        LIGHT_LOD_END,
+        (x87_step(f64::from(start)) + f64::from(range)).single(),
+    );
     copy_float_setting(e, SHADOW_LOD_START, F_SHADOW_LOD_START_FADE);
     let start = setting_float(e, F_SHADOW_LOD_START_FADE);
     let range = setting_float(e, F_SHADOW_LOD_RANGE);
-    e.set_global(SHADOW_LOD_END, (start as f64 + range as f64) as f32);
+    e.set_global(
+        SHADOW_LOD_END,
+        (x87_step(f64::from(start)) + f64::from(range)).single(),
+    );
     copy_float_setting(e, SPECULAR_LOD_START, F_SPECULAR_LOD_START_FADE);
     let start = setting_float(e, F_SPECULAR_LOD_START_FADE);
     let range = setting_float(e, F_SPECULAR_LOD_RANGE);
-    e.set_global(SPECULAR_LOD_END, (start as f64 + range as f64) as f32);
+    e.set_global(
+        SPECULAR_LOD_END,
+        (x87_step(f64::from(start)) + f64::from(range)).single(),
+    );
     copy_float_setting(e, ENV_MAP_LOD1, F_ENV_MAP_LOD1);
     copy_float_setting(e, ENV_MAP_LOD2, F_ENV_MAP_LOD2);
     copy_float_setting(e, EYE_ENV_MAP_LOD1, F_EYE_ENV_MAP_LOD1);
@@ -1657,7 +1690,7 @@ pub fn fn_004dc360(e: &mut Engine) {
         let window = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, window_object));
         let right = setting_value(e, I_SIZE_W);
         let bottom = setting_value(e, I_SIZE_H);
-        place_window(e, window, right, bottom);
+        place_window(e, |_| window, right, bottom);
     } else {
         e.call(0x004d_c330, &engine_core::args![MESSAGE_RECREATE]);
     }

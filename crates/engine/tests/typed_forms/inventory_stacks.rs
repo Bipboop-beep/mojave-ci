@@ -3518,7 +3518,6 @@ fn inventory_find_form_type() {
         0x004c_6ba0,
         inventory_stacks::find_form_type(Ptr<InventoryChanges>, u32, u32) -> u32
     ))
-    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3665,7 +3664,7 @@ fn inventory_inventory_changes_get_gold_amount() {
         0x004c_b320,
         inventory_stacks::inventory_changes_get_gold_amount(Ptr<InventoryChanges>) -> i32
     ))
-    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
+    .translation_calls_plainly(&[0x004b_fba0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {

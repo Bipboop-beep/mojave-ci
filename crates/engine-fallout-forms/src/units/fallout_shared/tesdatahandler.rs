@@ -1617,10 +1617,11 @@ pub fn tes_data_handler_clear_data(e: &mut Engine, this: Ptr<TESDataHandler>) ->
         e.call(0x0045_afb0, &args![tes, 0u32]);
     }
     let object: u32 = e.global(OBJECT_011DEA0C);
-    let idle_manager: u32 = e.global(IDLE_MANAGER);
     if object == 0 || !e.call(0x004f_6de0, &args![object]).bool() {
+        let idle_manager: u32 = e.global(IDLE_MANAGER);
         e.call(0x005f_fd20, &args![idle_manager]);
     } else {
+        let idle_manager: u32 = e.global(IDLE_MANAGER);
         e.call(0x0060_0030, &args![idle_manager]);
     }
     let camera_path_manager: u32 = e.global(CAMERA_PATH_MANAGER);
@@ -1635,9 +1636,8 @@ pub fn tes_data_handler_clear_data(e: &mut Engine, this: Ptr<TESDataHandler>) ->
     drain_list(e, this.at(TESDataHandler::listNotes));
     drain_list(e, this.at(TESDataHandler::listRagdolls));
     drain_list(e, this.at(TESDataHandler::listCaravanDecks));
-    let all_forms: u32 = e.global(ALL_FORMS_MAP);
-    if all_forms != 0 {
-        report_leaked_forms(e, all_forms);
+    if e.global::<u32>(ALL_FORMS_MAP) != 0 {
+        report_leaked_forms(e);
     }
 
     // The file index: forget every loaded file.
@@ -1651,6 +1651,7 @@ pub fn tes_data_handler_clear_data(e: &mut Engine, this: Ptr<TESDataHandler>) ->
     let active_file = e.get(this, TESDataHandler::pActiveFile);
     if !e.get(this, TESDataHandler::bSaveLoadGame) && !active_file.is_null() {
         if e.call(0x0046_00f0, &engine_core::args![this]).u8() == 0 {
+            let active_file = e.get(this, TESDataHandler::pActiveFile);
             e.call(FILE_CLOSE_ACTIVE, &args![active_file, 0u32]);
         }
         let active_file = e.get(this, TESDataHandler::pActiveFile);
@@ -1678,7 +1679,7 @@ pub fn tes_data_handler_clear_data(e: &mut Engine, this: Ptr<TESDataHandler>) ->
 /// not freed.`, with the file of the form's last source file or `UNKNOWN`)
 /// and removed from the map with `SetAt(key, 0)`. If any was logged, a final
 /// message says so.
-fn report_leaked_forms(e: &mut Engine, all_forms: u32) {
+fn report_leaked_forms(e: &mut Engine) {
     e.call(DISABLE_WARNING_COUNT, &args![1u32]);
     let mut leaked = false;
     e.with_stack(12, |e, locals| {
@@ -1686,9 +1687,13 @@ fn report_leaked_forms(e: &mut Engine, all_forms: u32) {
         let position = locals.addr();
         let key = locals.addr() + 4;
         let form_slot = locals.addr() + 8;
+        e.mem.set_u32(form_slot, 0);
+        e.mem.set_u32(key, 0);
+        let all_forms: u32 = e.global(ALL_FORMS_MAP);
         let first = e.call(MAP_FIRST_POSITION, &args![all_forms]).u32();
         e.mem.set_u32(position, first);
         while e.mem.u32(position) != 0 {
+            let all_forms: u32 = e.global(ALL_FORMS_MAP);
             e.call(MAP_GET_NEXT, &args![all_forms, position, key, form_slot]);
             let form = e.mem.u32(form_slot);
             if form == 0 {
@@ -1718,6 +1723,7 @@ fn report_leaked_forms(e: &mut Engine, all_forms: u32) {
                 &args![FORM_LEAKED_FORMAT, editor_id, form_id, type_name, file_name],
             );
             let key_value = e.mem.u32(key);
+            let all_forms: u32 = e.global(ALL_FORMS_MAP);
             e.call(MAP_SET_AT, &args![all_forms, key_value, 0u32]);
             leaked = true;
         }

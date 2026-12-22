@@ -708,8 +708,12 @@ pub fn fn_00a30900(e: &mut Engine, this: Ptr<NiControllerSequence>, default_prio
             let items = e.get(this, NiControllerSequence::m_pkInterpArray).addr();
             let item = items.wrapping_add(offset);
             let interpolator = e.mem.u32(item);
-            let blend = e.mem.u32(item + 8);
-            if interpolator != 0 && blend != 0 {
+            let blend = if interpolator == 0 {
+                0
+            } else {
+                e.mem.u32(item + 8)
+            };
+            if blend != 0 {
                 let stored = e.mem.u8(item + 0xd);
                 let priority = if stored == 0xff {
                     default_priority as u8 as i8 as i32 as u32
@@ -940,7 +944,7 @@ pub fn fn_00a30c80(
             return false;
         }
     }
-    fn_00a30ab0(e, this, other)
+    e.call(0x00a3_0ab0, &args![this, other]).bool()
 }
 
 // Translated from 00a30cc0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3850,7 +3854,7 @@ pub fn fn_00a34f20(
                 return false;
             }
         }
-        if !fn_00a30ab0(e, this, time_sync) {
+        if !e.call(0x00a3_0ab0, &args![this, time_sync]).bool() {
             return false;
         }
         e.set(
@@ -3860,7 +3864,7 @@ pub fn fn_00a34f20(
         );
     }
     e.mem.set_u32(base + 0x1c, x87_quiet_bits(weight.to_bits()));
-    fn_00a30900(e, this, priority);
+    e.call(0x00a3_0900, &args![this, priority]);
     let negative_max = quiet_word(e, NEGATIVE_FLT_MAX_FLOAT);
     if 0.0 < x87_load32(ease_in.to_bits()) {
         let old_state = e.get(this, NiControllerSequence::m_eState);
@@ -3994,7 +3998,7 @@ pub fn fn_00a350d0(
     }
     e.mem.set_u32(base + 0x1c, x87_quiet_bits(weight.to_bits()));
     e.set(this, NiControllerSequence::m_pkPartnerSequence, Ptr::NULL);
-    fn_00a30900(e, this, priority);
+    e.call(0x00a3_0900, &args![this, priority]);
     let old_state = e.get(this, NiControllerSequence::m_eState);
     e.set(this, NiControllerSequence::m_eState, 1);
     if old_state == 0 {
@@ -4003,16 +4007,21 @@ pub fn fn_00a350d0(
     e.mem.set_u32(base + 0x4c, 0);
     let negative_max = quiet_word(e, NEGATIVE_FLT_MAX_FLOAT);
     e.mem.set_u32(base + 0x34, negative_max);
-    if !fn_00a34f20(
-        e,
-        other,
-        priority,
-        0,
-        x87_quiet(other_weight),
-        x87_quiet(duration),
-        time_sync,
-        1,
-    ) {
+    if !e
+        .call(
+            0x00a3_4f20,
+            &args![
+                other,
+                priority,
+                0u32,
+                x87_quiet(other_weight),
+                x87_quiet(duration),
+                time_sync,
+                1u32
+            ],
+        )
+        .bool()
+    {
         return false;
     }
     e.vcall(
@@ -4049,16 +4058,21 @@ pub fn fn_00a351d0(
     other_weight: f32,
 ) -> bool {
     e.vcall(this.addr(), SLOT_DEACTIVATE, &args![0u32, 1u32]);
-    if !fn_00a34f20(
-        e,
-        this,
-        priority,
-        0,
-        x87_quiet(weight),
-        x87_quiet(ease_in),
-        other,
-        1,
-    ) {
+    if !e
+        .call(
+            0x00a3_4f20,
+            &args![
+                this,
+                priority,
+                0u32,
+                x87_quiet(weight),
+                x87_quiet(ease_in),
+                other,
+                1u32
+            ],
+        )
+        .bool()
+    {
         return false;
     }
     if e.get(other, NiControllerSequence::m_eState) != 0 {
@@ -4068,7 +4082,7 @@ pub fn fn_00a351d0(
     e.mem
         .set_u32(other_base + 0x1c, x87_quiet_bits(other_weight.to_bits()));
     e.set(other, NiControllerSequence::m_pkPartnerSequence, Ptr::NULL);
-    fn_00a30900(e, other, priority);
+    e.call(0x00a3_0900, &args![other, priority]);
     let negative_max = quiet_word(e, NEGATIVE_FLT_MAX_FLOAT);
     if 0.0 < x87_load32(ease_in.to_bits()) {
         let old_state = e.get(other, NiControllerSequence::m_eState);
@@ -4285,7 +4299,7 @@ pub fn ni_controller_sequence_destructor(e: &mut Engine, this: Ptr<NiControllerS
     let base = this.addr();
     e.mem.set_u32(base, NI_CONTROLLER_SEQUENCE_VTABLE);
     if e.get(this, NiControllerSequence::m_eState) != 0 {
-        ni_controller_sequence_deactivate(e, this, 0.0, 0);
+        e.call(0x00a3_5030, &args![this, 0.0f32, 0u32]);
     }
     let items = e.get(this, NiControllerSequence::m_pkInterpArray);
     if !items.is_null() {

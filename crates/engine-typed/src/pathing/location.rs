@@ -10,13 +10,8 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
-/// `00450ff0`: a cell test the resolving functions ask for.
-const CELL_IS_KIND: u32 = 0x0045_0ff0;
-/// `NavMeshInfo` helpers: `0068f320` (flag `0x10`), `006286d0` (the bounds pointer).
+/// `NavMeshInfo`: flag `0x10`.
 const INFO_IS_DISABLED: u32 = 0x0068_f320;
-/// `NavMeshBounds::OffsetToPoint(out, position)`.
-const BOUNDS_CONTAIN: u32 = 0x0069_bea0;
-const BOUNDS_OFFSET_TO: u32 = 0x0069_c070;
 const POINTER_EQUAL: u32 = 0x009a_3830;
 /// Scrap-heap array vtable and the thread's scrap heap getter.
 const SCRAP_ARRAY_VTABLE: u32 = 0x0106_c968;
@@ -39,11 +34,10 @@ const FORMAT_NAV_MESH: u32 = 0x0106_cdd8;
 /// the virtual slot of `TESObjectREFR` that returns the position's address.
 const SLOT_NAME: u32 = 0x130;
 const SLOT_POSITION: u32 = 0x1f4;
-/// The doubles the resolving functions read: `0.0` (`01012060`), `16384.0` (`0106cd60`), `25.0`
+/// The doubles the resolving functions read: `0.0` (`01012060`), `25.0`
 /// (`0104f2f0`), `180.0` (`0104ed58`), `-64.0` (`0106b9f0`); the floats `0.1f` (`0101e2bc`) and
 /// `0.9f` (`0101777e8`).
 const ZERO: u32 = 0x0101_2060;
-const FAR_DISTANCE: u32 = 0x0106_cd60;
 const GROUND_MARGIN: u32 = 0x0104_f2f0;
 const MAX_HEIGHT_ABOVE: u32 = 0x0104_ed58;
 const MIN_HEIGHT_BELOW: u32 = 0x0106_b9f0;
@@ -865,198 +859,7 @@ pub fn nav_mesh_infos(e: &mut Engine, this: Ptr<PathingLocation>, out: u32) -> b
     false
 }
 
-// Unregistered: no family entry at 006dd6f0.
-/// `PathingLocation::ResolveNavMeshInfo` (Xbox PDB): decides the location's navmesh info (and
-/// triangle) from its candidate list; `arg` goes to the triangle search (`00696a50`). False if
-/// `006a9520` says to give up, there is nothing to resolve, or the navmesh info is disabled (flag
-/// `0x10`).
-///
-/// With a navmesh info already: only the triangle is searched, if missing. Otherwise, if the cell
-/// is the kind `00450ff0` accepts, each candidate whose navmesh loads, is not flagged by
-/// `00440da0` and has a triangle for the position is taken; when none is, the closest navmesh and
-/// triangle are resolved (`006ddc00`, the position restored afterwards). In every other case the
-/// first candidate that is not disabled and has bounds that contain the position is taken, else
-/// the one with the closest bounds within 16384 (squared distance); failing both, the candidate
-/// without bounds is taken and `006de490` decides the flag.
-pub fn resolve_info(e: &mut Engine, this: Ptr<PathingLocation>, arg: u32) -> bool {
-    if typed_call!(FAMILY, 0x006a_9520, is_valid(e, this)) {
-        return false;
-    }
-    let info = e.get(this, PathingLocation::info);
-    let list = e.get(this, PathingLocation::unknown_14);
-    if info == 0 && list == 0 {
-        return false;
-    }
-    if info != 0 {
-        if e.call(INFO_IS_DISABLED, &args![info]).bool() {
-            return false;
-        }
-        if e.get(this, PathingLocation::triangle) == NO_TRIANGLE {
-            with_mesh_pointer(e, |e, slot| {
-                if typed_call!(
-                    FAMILY,
-                    0x0069_ad00,
-                    super::navmesh::resolve(e, Ptr::<NavMeshInfo>::new(info), slot)
-                ) {
-                    let triangle = find_triangle(e, slot, position(this), arg);
-                    e.set(this, PathingLocation::triangle, triangle);
-                }
-            });
-        }
-        return true;
-    }
-
-    if typed_call!(FAMILY, 0x006d_d4f0, cell(e, this)) != 0 {
-        let c = typed_call!(FAMILY, 0x006d_d4f0, cell(e, this));
-        if e.call(CELL_IS_KIND, &args![c]).bool() {
-            for index in 0..array_count(e, list) {
-                let taken = with_mesh_pointer(e, |e, slot| {
-                    let candidate = array_pointer(e, list, index);
-                    if !typed_call!(
-                        FAMILY,
-                        0x0069_ad00,
-                        super::navmesh::resolve(e, Ptr::<NavMeshInfo>::new(candidate), slot)
-                    ) {
-                        return false;
-                    }
-                    let mesh = pointed_mesh(e, slot);
-                    if typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, mesh)) {
-                        return false;
-                    }
-                    let triangle = find_triangle(e, slot, position(this), arg);
-                    if triangle == NO_TRIANGLE {
-                        return false;
-                    }
-                    let chosen = array_pointer(e, list, index);
-                    e.set(this, PathingLocation::info, chosen);
-                    e.set(this, PathingLocation::unknown_14, 0);
-                    e.set(this, PathingLocation::triangle, triangle);
-                    typed_call!(FAMILY, 0x006d_cfe0, set_chosen_by_position(e, this, 1));
-                    true
-                });
-                if taken {
-                    return true;
-                }
-            }
-            let p = position(this);
-            let saved = [
-                e.get(p, NiPoint3::x),
-                e.get(p, NiPoint3::y),
-                e.get(p, NiPoint3::z),
-            ];
-            let resolved = typed_call!(FAMILY, 0x006d_dc00, resolve_closest(e, this));
-            e.set(this, PathingLocation::triangle, NO_TRIANGLE);
-            for (i, value) in saved.into_iter().enumerate() {
-                e.set(p, [NiPoint3::x, NiPoint3::y, NiPoint3::z][i], value);
-            }
-            if resolved {
-                typed_call!(FAMILY, 0x006d_cfe0, set_chosen_by_position(e, this, 1));
-            } else {
-                let flag = typed_call!(FAMILY, 0x006d_d5a0, chosen_by_position(e, this));
-                typed_call!(FAMILY, 0x006d_cfe0, set_chosen_by_position(e, this, flag));
-            }
-            return resolved;
-        }
-    }
-
-    // The first candidate whose bounds contain the position.
-    for index in 0..array_count(e, list) {
-        let candidate = array_pointer(e, list, index);
-        if e.call(INFO_IS_DISABLED, &args![candidate]).bool() {
-            continue;
-        }
-        let bounds = engine_core::abi::RetVal::into_ret(typed_call!(
-            crate::ai::FAMILY,
-            0x0062_86d0,
-            crate::ai::methods::low_process_get_number_of_items_activated(
-                e,
-                crate::word_as(candidate)
-            )
-        ))
-        .u32();
-        if bounds != 0
-            && e.call(BOUNDS_CONTAIN, &args![bounds, position(this)])
-                .bool()
-        {
-            let chosen = array_pointer(e, list, index);
-            e.set(this, PathingLocation::info, chosen);
-            e.set(this, PathingLocation::unknown_14, 0);
-            with_mesh_pointer(e, |e, slot| {
-                if typed_call!(
-                    FAMILY,
-                    0x0069_ad00,
-                    super::navmesh::resolve(e, Ptr::<NavMeshInfo>::new(chosen), slot)
-                ) {
-                    let triangle = find_triangle(e, slot, position(this), arg);
-                    e.set(this, PathingLocation::triangle, triangle);
-                }
-            });
-            typed_call!(FAMILY, 0x006d_cfe0, set_chosen_by_position(e, this, 1));
-            return true;
-        }
-    }
-
-    // The closest bounds, and the candidate without bounds.
-    let mut without_bounds = NOT_FOUND;
-    let mut closest_distance = float_global(e, FLOAT_MAX);
-    let mut closest = NOT_FOUND;
-    for index in 0..array_count(e, list) {
-        let candidate = array_pointer(e, list, index);
-        if e.call(INFO_IS_DISABLED, &args![candidate]).bool() {
-            continue;
-        }
-        let bounds = engine_core::abi::RetVal::into_ret(typed_call!(
-            crate::ai::FAMILY,
-            0x0062_86d0,
-            crate::ai::methods::low_process_get_number_of_items_activated(
-                e,
-                crate::word_as(candidate)
-            )
-        ))
-        .u32();
-        if bounds == 0 {
-            without_bounds = index;
-        } else {
-            let distance = e.with_stack(12, |e, offset| {
-                e.call(
-                    BOUNDS_OFFSET_TO,
-                    &args![bounds, offset.addr(), position(this)],
-                );
-                typed_call!(
-                    FAMILY,
-                    0x004a_7290,
-                    super::point::length_squared(e, offset.cast())
-                )
-            });
-            if distance < closest_distance {
-                closest = index;
-                closest_distance = distance;
-            }
-        }
-    }
-    let far = double_global(e, FAR_DISTANCE);
-    if f64::from(closest_distance) < far {
-        let chosen = array_pointer(e, list, closest);
-        e.set(this, PathingLocation::info, chosen);
-        e.set(this, PathingLocation::unknown_14, 0);
-        e.set(this, PathingLocation::triangle, NO_TRIANGLE);
-        typed_call!(FAMILY, 0x006d_cfe0, set_chosen_by_position(e, this, 1));
-        true
-    } else {
-        let chosen = array_pointer(e, list, without_bounds);
-        e.set(this, PathingLocation::info, chosen);
-        e.set(this, PathingLocation::unknown_14, 0);
-        let neighbours_reach_all = typed_call!(FAMILY, 0x006d_e490, neighbours_reach_all(e, this));
-        typed_call!(
-            FAMILY,
-            0x006d_cfe0,
-            set_chosen_by_position(e, this, u32::from(neighbours_reach_all))
-        );
-        typed_call!(FAMILY, 0x006d_d5a0, chosen_by_position(e, this)) != 0
-    }
-}
-
-// Typed from 006ddbe0
+// Unregistered: no family entry at 006ddbe0.
 /// `PathingLocation::ClearTriangleData` (Xbox PDB): no triangle.
 pub fn clear_triangle(e: &mut Engine, this: Ptr<PathingLocation>) {
     e.set(this, PathingLocation::triangle, NO_TRIANGLE);

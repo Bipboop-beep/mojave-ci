@@ -1623,7 +1623,7 @@ pub fn tes_object_weap_get_num_projectiles(
             .call(GET_MOD_EFFECT_VALUE, &args![this, 0xCu32, 0u32])
             .f64();
         // `FIADD` then `FISTP` with the rounding mode forced to truncation.
-        count = (effect + count as f64) as i32 as u8;
+        count = crate::x87::fistp_chop((x87_step(effect) + f64::from(count)).value()) as u8;
     }
     count
 }

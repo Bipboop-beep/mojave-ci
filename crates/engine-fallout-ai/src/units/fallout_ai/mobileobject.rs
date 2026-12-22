@@ -2292,7 +2292,7 @@ pub fn fn_00932b70(e: &mut Engine, this: Ptr<MobileObject>, buffer: Ptr) {
             e.call(0x0090_6dc0, &args![allocation]).ptr()
         };
         e.set(this, MobileObject::pCurrentProcess, process);
-        let desired = mobile_object_get_desired_process_level(e, this);
+        let desired = e.call(0x0093_34b0, &args![this]).i32();
         e.call(0x0093_19c0, &args![this, desired]);
     }
     if e.call(0x0043_fcd0, &args![this]).u32() != 0 {

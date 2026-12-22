@@ -1439,8 +1439,8 @@ pub fn fn_006047c0(
         return;
     }
     let mut saved_flag: u8 = 1;
-    let flag_object = e.global::<u32>(FLAG_OBJECT);
     if !keep_flag {
+        let flag_object = e.global::<u32>(FLAG_OBJECT);
         saved_flag = e.call(FLAG_OBJECT_SET, &args![flag_object, 0u32]).u8();
     }
     if e.vcall(actor.addr(), 0x100, &args![]).bool() {
@@ -1548,6 +1548,7 @@ pub fn fn_006047c0(
     }
 
     if !keep_flag {
+        let flag_object = e.global::<u32>(FLAG_OBJECT);
         e.call(FLAG_OBJECT_SET, &args![flag_object, saved_flag as u32]);
     }
     if typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor)) != 0 {

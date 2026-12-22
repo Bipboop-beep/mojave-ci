@@ -24,7 +24,7 @@ use super::playercharacter::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::units::crt::glue::alloca16_esp;
-use engine_core::x87::x87_step;
+use engine_core::x87::{x87_quiet, x87_step};
 
 /// `PlayerCharacter::pSingleton`: the global holding the player's pointer.
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
@@ -416,10 +416,9 @@ pub fn fn_0095d3f0(
     stack_all: u8,
 ) -> u8 {
     if item.addr() != 0 && e.call(GET_BYTE_AT_384, &args![item]).bool() {
-        return u8::from(
-            e.call(0x0095_d450, &args![this, item, mode, flag, stack_all])
-                .bool(),
-        );
+        return e
+            .call(0x0095_d450, &args![this, item, mode, flag, stack_all])
+            .u8();
     }
     e.vcall(this.addr(), 0x3e8, &args![item, mode, flag]).u8()
 }
@@ -1685,7 +1684,7 @@ pub fn fn_0095f6c0(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, spring_slot)) != 0 {
         if e.get(this, PlayerCharacter::eGrabType) == 1 {
             if (e.mem.u8(FLAG_011E0D5C) != 0 && !control_down) || mode_is_2 {
-                fn_00960520(e, this, delta);
+                e.call(0x0096_0520, &args![this, x87_quiet(delta)]);
             } else {
                 e.call(0x0096_1280, &engine_core::args![this]);
                 e.mem.set_u8(FLAG_011E0D5C, 0);
@@ -1754,7 +1753,7 @@ pub fn fn_0095f6c0(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
     ) {
         return;
     }
-    let distance: f32 = e.global(F32_CONSTANT_01013974);
+    let distance = x87_quiet(e.global(F32_CONSTANT_01013974));
     e.call(
         0x0095_f930,
         &args![this, Ptr::<()>::new(target), 1u32, distance],
@@ -2313,9 +2312,9 @@ pub fn player_character_update_drop_spring(
         let controls = e.call(FUNCTION_00877720, &args![owner]).u32();
         let spring_slot = this.byte_add(0x634);
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, spring_slot)) == 0 {
-            let scale = e.call(OBJECT_GET_SCALE, &args![this]).f32();
+            let scale = e.call(OBJECT_GET_SCALE, &args![this]).f64();
             let factor = setting_float(e, SETTING_011D0628);
-            let distance = (factor as f64 * scale as f64) as f32;
+            let distance = (x87_step(f64::from(factor)) * scale).single();
             let grabbed = e.get(this, PlayerCharacter::pGrabbedObject);
             e.call(
                 0x0095_f930,
@@ -2329,7 +2328,7 @@ pub fn player_character_update_drop_spring(
             if query(e, 2) || (!query(e, 1) && !query(e, 0)) {
                 e.call(0x0096_1280, &engine_core::args![this]);
             } else {
-                fn_00960520(e, this, delta);
+                e.call(0x0096_0520, &args![this, x87_quiet(delta)]);
             }
         }
     }
@@ -4066,10 +4065,11 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
         }
     }
 
-    let player = e.global::<u32>(PLAYER_CHARACTER);
+    let player = |e: &Engine| e.global::<u32>(PLAYER_CHARACTER);
+    let grabbed = |e: &Engine| e.get(this, PlayerCharacter::pGrabbedObject).addr();
     let start_offset = 0.0f32;
     let reach = e.get(this, PlayerCharacter::fGrabDistance);
-    let mut length = (reach as f64 + start_offset as f64) as f32;
+    let mut length = (x87_step(f64::from(reach)) + f64::from(start_offset)).single();
     let eye_position = f.at(neg(0x30));
     let eye_direction = f.at(neg(0x3c));
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, eye_position));
@@ -4084,8 +4084,9 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
     let entity = e.call(FUNCTION_0082AEE0, &args![spring]).u32();
     let entity_body = e.call(FUNCTION_004B5A80, &args![entity]).u32();
     e.call(FUNCTION_0043B4F0, &args![entity_body, f.at(0xffff_ff04)]);
+    let player_now = player(e);
     let owner = e
-        .call(FUNCTION_00931ED0, &args![player, f.at(0xffff_ff00)])
+        .call(FUNCTION_00931ED0, &args![player_now, f.at(0xffff_ff00)])
         .u32();
     let filter = e.call(FUNCTION_004A3A20, &args![owner]).u32();
     e.call(FUNCTION_0059CE80, &args![f.at(0xffff_ff04), filter]);
@@ -4102,17 +4103,17 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
     let collector = f.at(0xffff_fbd0);
     e.call(HIT_COLLECTOR_NEW_004A3A70, &args![collector]);
     e.call(FUNCTION_004A3FB0, &args![ray, collector]);
-    let player_loaded = e.call(READ_DWORD_AT_40, &args![player]).u32();
+    let player_now = player(e);
+    let player_loaded = e.call(READ_DWORD_AT_40, &args![player_now]).u32();
     let held = e
         .call(OBJECT_FUNCTION_004543C0, &args![player_loaded])
         .u32();
-    let grabbed = e.get(this, PlayerCharacter::pGrabbedObject).addr();
 
     if e.vcall(held, 0xc8, &args![ray]).bool() {
         let one: f64 = e.global(DOUBLE_ONE);
         let mut fraction = 1.0f32;
         let mut index: i32 = 0;
-        while fraction as f64 == one {
+        while f64::from(fraction) == one {
             let list = e.call(IDENTITY_00460140, &args![collector]).u32();
             let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, list))
                 .into_ret()
@@ -4132,13 +4133,14 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
                 .u32();
             if av_object != 0 {
                 let reference = e.call(FIND_REFERENCE_FOR_3D, &args![av_object]).u32();
-                if reference != 0 && reference != grabbed && reference != player {
-                    fraction = e.mem.f32(f.at(0xffff_fb70));
+                if reference != 0 && reference != grabbed(e) && reference != player(e) {
+                    fraction = x87_quiet(e.mem.f32(f.at(0xffff_fb70)));
                 }
             }
             index += 1;
         }
-        let blocked = (x87_step(fraction as f64) * length as f64 - start_offset as f64).single();
+        let blocked =
+            (x87_step(f64::from(fraction)) * f64::from(length) - f64::from(start_offset)).single();
         length = e.call(FUNCTION_00404010, &args![0.0f32, blocked]).f32();
         if e.get(this, PlayerCharacter::eGrabType) == 3 {
             e.set(this, PlayerCharacter::fGrabDistance, length);
@@ -4154,7 +4156,8 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
         let word = e.mem.u32(word);
         e.call(FUNCTION_004A3F70, &args![second_ray, word]);
         e.call(FUNCTION_004A3DA0, &args![second_ray, eye_position]);
-        let node = e.vcall(grabbed, 0x1d0, &args![]).u32();
+        let object = grabbed(e);
+        let node = e.vcall(object, 0x1d0, &args![]).u32();
         let position_owner = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, node));
         let position = typed_call!(
             leaf::FAMILY,
@@ -4166,8 +4169,10 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
             e.mem.set_u32(f.at(0xffff_fa90) + word * 4, value);
         }
         e.call(FUNCTION_004A3EB0, &args![second_ray, f.at(0xffff_fa90)]);
-        if e.call(READ_DWORD_AT_40, &args![player]).u32() != 0 {
-            let player_loaded = e.call(READ_DWORD_AT_40, &args![player]).u32();
+        let player_now = player(e);
+        if e.call(READ_DWORD_AT_40, &args![player_now]).u32() != 0 {
+            let player_now = player(e);
+            let player_loaded = e.call(READ_DWORD_AT_40, &args![player_now]).u32();
             let held = e
                 .call(OBJECT_FUNCTION_004543C0, &args![player_loaded])
                 .u32();
@@ -4175,7 +4180,7 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
                 let picked = e.call(FUNCTION_00C66FB0, &args![second_ray]).u32();
                 let reference = e.call(FIND_REFERENCE_FOR_3D, &args![picked]).u32();
                 if reference != 0
-                    && grabbed != reference
+                    && grabbed(e) != reference
                     && !e.vcall(reference, 0x100, &args![]).bool()
                 {
                     release_and_destroy_collector(e, this, collector);
@@ -4217,7 +4222,7 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
     let separation = e.call(FUNCTION_004587D0, &args![squared]).f32();
     if e.get(this, PlayerCharacter::eGrabType) != 3 {
         let limit: f64 = e.global(DOUBLE_96);
-        if separation as f64 > limit {
+        if f64::from(separation) > limit {
             release_and_destroy_collector(e, this, collector);
             return;
         }
@@ -4249,8 +4254,8 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
         }
         index += 1;
     }
-    let entity_mass = e.call(FUNCTION_004B4EA0, &args![entity]).f32();
-    let ratio = (heaviest as f64 / entity_mass as f64) as f32;
+    let entity_mass = e.call(FUNCTION_004B4EA0, &args![entity]).f64();
+    let ratio = (x87_step(f64::from(heaviest)) / entity_mass).single();
     let distance_limit = setting_float(e, SETTING_011D0664);
     if distance_limit < separation {
         let ratio_limit = setting_float(e, SETTING_011CFFC4);
@@ -4260,11 +4265,13 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
         }
     }
 
-    let mut node = e.vcall(grabbed, 0x1d0, &args![]).u32();
+    let object = grabbed(e);
+    let mut node = e.vcall(object, 0x1d0, &args![]).u32();
     let has_flag_8 = e.call(FUNCTION_00624B70, &args![node, 8u32]).u32() != 0;
     let has_flag_80 = e.call(FUNCTION_00624B70, &args![node, 0x80u32]).u32() != 0;
     let mut member_of_group = has_flag_8;
-    if e.vcall(grabbed, 0x100, &args![]).bool() {
+    let object = grabbed(e);
+    if e.vcall(object, 0x100, &args![]).bool() {
         let kind_object = e
             .call(FUNCTION_0043B4F0, &args![entity_body, f.at(0xffff_f9d0)])
             .u32();
@@ -4293,11 +4300,12 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
         if near < separation {
             let scale_a = setting_float(e, SETTING_011D0808);
             let near_again = setting_float(e, SETTING_011D1308);
-            let excess = ((x87_step(separation as f64) - near_again as f64) * scale_a as f64
-                / separation as f64)
-                .single();
-            let low = setting_float(e, SETTING_011D04D8);
-            let high = setting_float(e, SETTING_011D037C);
+            let excess = ((x87_step(f64::from(separation)) - f64::from(near_again))
+                * f64::from(scale_a)
+                / f64::from(separation))
+            .single();
+            let low = x87_quiet(setting_float(e, SETTING_011D04D8));
+            let high = x87_quiet(setting_float(e, SETTING_011D037C));
             let weight = e.call(FUNCTION_0062C300, &args![node]).f32();
             let clamped = e.call(FUNCTION_00404010, &args![low, weight]).f32();
             let value = e.call(FUNCTION_0040EBD0, &args![high, clamped]).f32();
@@ -4305,11 +4313,12 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
                 .call(FUNCTION_004B3AB0, &args![0.0f32, 1.0f32, high, low, value])
                 .f32();
             let factor: f64 = e.global(DOUBLE_MINUS_ONE);
-            let strength = (x87_step(excess as f64) * factor * mapped as f64).single();
+            let strength = (x87_step(f64::from(excess)) * factor * f64::from(mapped)).single();
             let velocity = f.at(0xffff_f990);
             e.call(FUNCTION_005DBF20, &args![velocity, strength]);
             e.call(FUNCTION_00627920, &args![transform_a, velocity]);
-            if has_flag_80 || e.vcall(grabbed, 0x100, &args![]).bool() {
+            let object = grabbed(e);
+            if has_flag_80 || e.vcall(object, 0x100, &args![]).bool() {
                 let impulse = f.at(0xffff_f984);
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, impulse));
                 e.call(FUNCTION_00458620, &args![impulse, transform_a]);
@@ -4322,11 +4331,11 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
                     let vector = f.at(0xffff_f960);
                     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, vector));
                     let z = e.call(FUNCTION_00560D30, &args![transform_a, 2u32]).u32();
-                    let z = e.mem.f32(z);
+                    let z = x87_quiet(e.mem.f32(z));
                     let y = e.call(FUNCTION_00560D30, &args![transform_a, 1u32]).u32();
-                    let y = e.mem.f32(y);
+                    let y = x87_quiet(e.mem.f32(y));
                     let x = e.call(FUNCTION_00560D30, &args![transform_a, 0u32]).u32();
-                    let x = e.mem.f32(x);
+                    let x = x87_quiet(e.mem.f32(x));
                     e.call(FUNCTION_004B4D50, &args![vector, x, y, z, 0.0f32]);
                     let position = e.call(FUNCTION_00560D80, &args![body_object]).u32();
                     e.call(FUNCTION_00553F70, &args![vector, position]);
@@ -4349,15 +4358,15 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
         e.call(FUNCTION_0045BB20, &args![eye_direction, pulled, length]);
         let drop_check = e.mem.f32(f.at(neg(0x34)));
         let zero: f64 = e.global(ZERO_DOUBLE);
-        if (drop_check as f64) < zero {
+        if f64::from(drop_check) < zero {
             e.mem.set_f32(f.at(0xffff_f944), 0.0);
             let pulled_length = e.call(NI_POINT3_UNITIZE_GET_LENGTH, &args![pulled]).f32();
             let radius = e.call(FUNCTION_00C6E280, &args![controller]).f32();
-            let scaled = e.call(FUNCTION_004587D0, &args![radius]).f32();
+            let scaled = e.call(FUNCTION_004587D0, &args![radius]).f64();
             let margin: f64 = e.global(DOUBLE_5);
-            let limit = (scaled as f64 + margin) as f32;
+            let limit = (x87_step(scaled) + margin).single();
             if limit > pulled_length {
-                let remaining = (limit as f64 - pulled_length as f64) as f32;
+                let remaining = (x87_step(f64::from(limit)) - f64::from(pulled_length)).single();
                 let moved = e
                     .call(
                         FUNCTION_0045BB20,

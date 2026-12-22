@@ -198,8 +198,8 @@ fn fader(index: i32) -> Ptr<FaderData> {
 /// `NiNode::SetName` with a temporary `NiFixedString` built from `text` in the caller's local
 /// `name`.
 fn set_name(e: &mut Engine, name: u32, object: u32, text: u32) {
-    e.call(FIXED_STRING_CONSTRUCT, &args![name, text]);
-    e.call(SET_NAME, &args![object, name]);
+    let built = e.call(FIXED_STRING_CONSTRUCT, &args![name, text]).u32();
+    e.call(SET_NAME, &args![object, built]);
     e.call(FIXED_STRING_DESTROY, &args![name]);
 }
 
@@ -280,7 +280,7 @@ pub fn fader_manager_add_root(
             e.set(this, FaderManager::pRootAboveMenus, Ptr::new(root));
             set_name(e, local(0x54), root, NAME_ABOVE_MENUS);
             let twenty: f64 = e.global(TWENTY);
-            distance = (distance as f64 - twenty) as f32;
+            distance = (x87_step(f64::from(distance)) - twenty).single();
         }
 
         let memory = e.call(OPERATOR_NEW, &args![0xfcu32]).u32();
@@ -303,12 +303,12 @@ pub fn fader_manager_add_root(
         let height = e.call(SCREEN_HEIGHT, &args![]).i32() as f32;
         let mut scale = 1.0f32;
         let three_quarters: f64 = e.global(THREE_QUARTERS);
-        if height as f64 / width as f64 != three_quarters {
+        if (x87_step(f64::from(height)) / f64::from(width)).value() != three_quarters {
             scale = through_x87(e.global(FOUR_THIRDS));
         }
         let wide_width: f64 = e.global(WIDE_WIDTH);
-        if width as f64 != wide_width {
-            scale = (x87_step(wide_width) / width as f64 * scale as f64).single();
+        if f64::from(width) != wide_width {
+            scale = (x87_step(wide_width) / f64::from(width) * f64::from(scale)).single();
         }
         if e.call(FORCES_UNIT_SCALE, &args![]).bool() {
             scale = 1.0;

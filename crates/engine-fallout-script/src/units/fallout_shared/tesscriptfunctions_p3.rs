@@ -2195,12 +2195,12 @@ pub fn fn_005c65a0(e: &mut Engine, a: ScriptArgs) -> bool {
 // Translated from 005c67e0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// A condition command: `Script::GetDiseaseConditionFunction(thisObj, 0, 0,
 /// result)`; returns its `AL`.
-pub fn fn_005c67e0(e: &mut Engine, a: ScriptArgs) -> bool {
+pub fn fn_005c67e0(e: &mut Engine, a: ScriptArgs) -> u8 {
     e.call(
         GET_DISEASE_CONDITION,
         &args![a.this_obj, 0u32, 0u32, a.result],
     )
-    .bool()
+    .u8()
 }
 
 // Translated from 005c6800 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3182,7 +3182,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         ),
         entry!(0x005c6430, script_dump_model_map(ScriptArgs) -> bool),
         entry!(0x005c65a0, fn_005c65a0(ScriptArgs) -> bool),
-        entry!(0x005c67e0, fn_005c67e0(ScriptArgs) -> bool),
+        entry!(0x005c67e0, fn_005c67e0(ScriptArgs) -> u8),
         entry!(0x005c6800, fn_005c6800(ScriptArgs) -> bool),
         entry!(0x005c6820, fn_005c6820(ScriptArgs) -> bool),
         entry!(0x005c6840, script_same_faction(ScriptArgs) -> bool),

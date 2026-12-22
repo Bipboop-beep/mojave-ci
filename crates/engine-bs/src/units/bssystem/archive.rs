@@ -2314,7 +2314,7 @@ fn make_file(
     e: &mut Engine,
     archive: Ptr<Archive>,
     entry: u32,
-    offset: u32,
+    offset: impl FnOnce(&Engine) -> u32,
     passed: u32,
     path: u32,
 ) -> u32 {
@@ -2326,6 +2326,7 @@ fn make_file(
             return 0;
         }
         let size = e.mem.u32(entry + 8) & 0x3fff_ffff;
+        let offset = offset(e);
         e.call(
             0x00af_b300,
             &args![block, path, archive, offset, size, passed],
@@ -2337,6 +2338,7 @@ fn make_file(
             return 0;
         }
         let size = e.mem.u32(entry + 8) & 0x3fff_ffff;
+        let offset = offset(e);
         e.call(
             0x00af_c430,
             &args![block, path, archive, offset, size, passed],
@@ -2395,7 +2397,7 @@ fn file_by_indices(
         return 0;
     }
     let offset = entry_offset(e, entry, full);
-    make_file(e, this, entry, offset, passed, path)
+    make_file(e, this, entry, |_| offset, passed, path)
 }
 
 // Translated from 00afa750 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2431,8 +2433,15 @@ fn file_by_entry(
     if entry.is_null() || !e.call(VALID_FILE, &args![this, entry, false]).bool() {
         return 0;
     }
-    let offset = entry_offset(e, entry.addr(), full);
-    make_file(e, this, entry.addr(), offset, passed, path)
+    let entry = entry.addr();
+    make_file(
+        e,
+        this,
+        entry,
+        |e| entry_offset(e, entry, full),
+        passed,
+        path,
+    )
 }
 
 // Translated from 00af6910 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2889,16 +2898,41 @@ pub fn fn_00af5ab0(e: &mut Engine, path: Ptr) {
     e.vcall(file, DELETING_DESTRUCTOR_SLOT, &args![1u32]);
 }
 
-/// Whether one of the `count` hashes of the array object at `array`
-/// (buffer at +4) equals the 8-byte value at `value` ([`fn_00afce90`] with
-/// the hash as `this`).
-fn hash_listed(e: &mut Engine, array: u32, value: u32) -> bool {
+/// The hash at `index` of the array object the global `array` holds (buffer at +4, size at +8;
+/// the global is read again at each step), `None` past its end.
+fn listed_hash(e: &Engine, array: u32, index: u32) -> Option<u32> {
+    if index >= e.mem.u32(e.global::<u32>(array) + 8) {
+        return None;
+    }
+    let buffer = e.mem.u32(e.global::<u32>(array) + 4);
+    Some(e.mem.u32(buffer.wrapping_add(index.wrapping_mul(4))))
+}
+
+/// Whether the directory hashes, if there are any, hold the 8-byte hash at `directory`
+/// (`00afce90` with the listed hash as `this`).
+fn directory_listed(e: &mut Engine, directory: u32) -> bool {
+    if e.global::<u32>(BLOCK_ARRAY_011F816C) == 0 {
+        return false;
+    }
     let mut index = 0u32;
-    while index < e.mem.u32(array + 8) {
-        let hash = e
-            .mem
-            .u32(e.mem.u32(array + 4).wrapping_add(index.wrapping_mul(4)));
-        if e.call(0x00af_ce90, &args![hash, value]).i32() == 0 {
+    while let Some(hash) = listed_hash(e, BLOCK_ARRAY_011F816C, index) {
+        if e.call(0x00af_ce90, &args![hash, directory]).i32() == 0 {
+            return true;
+        }
+        index += 1;
+    }
+    false
+}
+
+/// Whether the file hashes, if there are any, hold the 8-byte hash at `file`. The exe has the
+/// comparison inlined here.
+fn file_listed(e: &Engine, file: u32) -> bool {
+    if e.global::<u32>(BLOCK_ARRAY_011F8168) == 0 {
+        return false;
+    }
+    let mut index = 0u32;
+    while let Some(hash) = listed_hash(e, BLOCK_ARRAY_011F8168, index) {
+        if e.mem.u32(hash + 4) == e.mem.u32(file + 4) && e.mem.u32(hash) == e.mem.u32(file) {
             return true;
         }
         index += 1;
@@ -2945,8 +2979,7 @@ fn invalidate_listed(e: &mut Engine, this: Ptr<Archive>, full: bool) -> u32 {
     let mut index = 0u32;
     while index < e.get(this, Archive::iDirectories) {
         let directory = (index << 4).wrapping_add(e.get(this, Archive::pDirectories));
-        let directories = e.global::<u32>(BLOCK_ARRAY_011F816C);
-        if directories != 0 && hash_listed(e, directories, directory) {
+        if directory_listed(e, directory) {
             let mut file = 0u32;
             while file < e.mem.u32(directory + 8) {
                 let entry = (file << 4).wrapping_add(e.mem.u32(directory + 0xc));
@@ -2967,8 +3000,7 @@ fn invalidate_listed(e: &mut Engine, this: Ptr<Archive>, full: bool) -> u32 {
             let mut file = 0u32;
             while file < e.mem.u32(directory + 8) {
                 let entry = (file << 4).wrapping_add(e.mem.u32(directory + 0xc));
-                let files = e.global::<u32>(BLOCK_ARRAY_011F8168);
-                if files != 0 && hash_listed(e, files, entry) {
+                if file_listed(e, entry) {
                     clear_offset(e, entry, full);
                     invalidated = invalidated.wrapping_add(1);
                 }

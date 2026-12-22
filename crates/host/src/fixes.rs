@@ -225,16 +225,28 @@ fn player_sets_post_process_budget() -> bool {
     })
 }
 
+/// The model loader's walk with the time limit of `LOADER_WALK_MS`.
+fn loader_walk(e: &mut Engine, this: Ptr) -> bool {
+    use engine::engine_typed::wrapped::modelloader_p3::fn_00448cc0;
+    engine::units::fallout_shared::modelloader_p3::fn_00448cc0_limited(e, this, fn_00448cc0)
+}
+
+/// The IO manager's update with the budget of `PLAY_BUDGET_MS` in play.
+fn queue_update(e: &mut Engine, this: Ptr) -> u8 {
+    use engine::engine_typed::wrapped::run_00c3dbf0::fn_00c3dbf0;
+    engine::units::bsmain::run_00c3dbf0::fn_00c3dbf0_play_budget(e, this, fn_00c3dbf0)
+}
+
 fn install_load_steps(e: &mut Engine) {
-    use engine::units::bsmain::run_00c3dbf0::{fn_00c3dbf0_play_budget, PLAY_BUDGET_MS};
-    use engine::units::fallout_shared::modelloader_p3::{fn_00448cc0_limited, LOADER_WALK_MS};
+    use engine::units::bsmain::run_00c3dbf0::PLAY_BUDGET_MS;
+    use engine::units::fallout_shared::modelloader_p3::LOADER_WALK_MS;
     use std::sync::atomic::Ordering::Relaxed;
     LOADER_WALK_MS.store(LOAD_STEPS_MS, Relaxed);
-    let (at, f) = engine::entry!(0x0044_8cc0, fn_00448cc0_limited(Ptr) -> bool);
+    let (at, f) = engine::entry!(0x0044_8cc0, loader_walk(Ptr) -> bool);
     e.register(at, f);
     if !player_sets_post_process_budget() {
         PLAY_BUDGET_MS.store(LOAD_STEPS_MS, Relaxed);
-        let (at, f) = engine::entry!(0x00c3_dbf0, fn_00c3dbf0_play_budget(Ptr) -> bool);
+        let (at, f) = engine::entry!(0x00c3_dbf0, queue_update(Ptr) -> u8);
         e.register(at, f);
     }
 }
@@ -1604,10 +1616,10 @@ pub fn install(e: &mut Engine, choice: &Choice) {
 ///
 /// [`fn_00448cc0_limited`]: engine::units::fallout_shared::modelloader_p3::fn_00448cc0_limited
 pub fn install_loader_walk_limit(e: &mut Engine, value: Option<&str>) -> Option<u32> {
-    use engine::units::fallout_shared::modelloader_p3::{fn_00448cc0_limited, LOADER_WALK_MS};
+    use engine::units::fallout_shared::modelloader_p3::LOADER_WALK_MS;
     let ms = value?.trim().parse::<u32>().ok().filter(|&ms| ms > 0)?;
     LOADER_WALK_MS.store(ms, std::sync::atomic::Ordering::Relaxed);
-    let (at, f) = engine::entry!(0x0044_8cc0, fn_00448cc0_limited(Ptr) -> bool);
+    let (at, f) = engine::entry!(0x0044_8cc0, loader_walk(Ptr) -> bool);
     e.register(at, f);
     eprintln!("NV_LOADER_WALK_MS: the model loader's walk gives up after {ms} ms a frame in play");
     Some(ms)
