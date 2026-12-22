@@ -94,7 +94,7 @@ pub fn fn_004a8fe0(e: &mut Engine) {
 /// Builds the scene info of one cell and queues it: a new `BGSSceneInfo`
 /// (null when the allocation fails), its associated form, the scene data
 /// collected from the cell's 3D node, the finish step and the texture use of
-/// the node, and the pointer appended to `list`. The interior path finishes
+/// the node, and the pointer put at the head of `list`. The interior path finishes
 /// the scene info before the texture use, the exterior path after
 /// (`finish_first`).
 fn queue_cell(

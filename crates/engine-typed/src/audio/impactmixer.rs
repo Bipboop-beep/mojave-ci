@@ -362,7 +362,8 @@ pub fn fn_0083a910(e: &mut Engine, index: i32) -> u32 {
 /// The source file name the guards pass (`0107d0a8`).
 const SOURCE_FILE: u32 = 0x0107_d0a8;
 /// The type descriptors `0083a930` casts with: the reference to an actor,
-/// and the actor's base object to a form with the two impact sounds.
+/// and the form of the actor's current weapon item to the weapon, which has
+/// the equip and unequip sounds.
 const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const TYPE_ACTOR: u32 = 0x0118_46d4;
 const TYPE_BOUND_OBJECT: u32 = 0x0118_3108;
@@ -378,8 +379,8 @@ const SOUND_SET_VOLUME: u32 = 0x00ad_89e0;
 const QUIET_VOLUME: u32 = 0x0102_31a8;
 
 // Typed from 0083a930
-/// Unnamed in the engine map: plays an actor's impact sound of `kind` at its position, under a TLS
-/// setting guard.
+/// Unnamed in the engine map: plays the equip (`kind` 9) or unequip (10) sound of an actor's
+/// current weapon at its position, under a TLS setting guard.
 pub fn fn_0083a930(e: &mut Engine, actor: u32, kind: u32) {
     e.with_stack(4, |e, guard| {
         typed_call!(
@@ -2142,8 +2143,9 @@ const HEIGHT_OFFSET: u32 = 0x0102_e430;
 const VOLUME_LOW: u32 = 0x0101_77e8;
 
 /// The ground material of a jump without a creature: water (8) when
-/// `water`, else the character controller's, else the land texture's (when
-/// `land_first` and the controller's is 0x24), with the land height there.
+/// `water`, else the character controller's, else (without a reference or a
+/// controller, or when the controller's is 0x24) the land texture's, with the
+/// land height there.
 fn jump_material(e: &mut Engine, reference: u32, cell: u32, water: bool, point: u32) -> u32 {
     let controller_material = |e: &mut Engine| -> Option<u32> {
         if reference == 0 {

@@ -765,7 +765,7 @@ pub fn fn_0083ec10(e: &mut Engine, this: Ptr) -> bool {
 /// current topic that is not general: the next topics are its info's list (`009e32d0`,
 /// `00413f40`) when `0062f2f0` answers true, else the player's (`00464e30`); with a list the
 /// shown list is cleared ([`menu_topic_manager_clear_topic_list`] with 0) and filled
-/// ([`menu_topic_manager_fill_topic_list`] with 0, that answer and the topic's word +4), and
+/// ([`menu_topic_manager_fill_topic_list`] with 0, that answer and the topic's word +0x28), and
 /// `bSpeechChallengeLoss` is cleared when set.
 pub fn menu_topic_manager_load_next_topic_list(e: &mut Engine, this: Ptr<MenuTopicManager>) {
     let topic = typed_call!(
@@ -1131,7 +1131,7 @@ pub fn fn_0083f260(e: &mut Engine, this: Ptr<MenuTopicManager>) -> u32 {
 /// chance (signed) wins: `iLastDialogXP` = `GetExperiencePoints(4, level - 1)`. Otherwise
 /// `bSpeechChallengeLoss` is set, the stat `0x1f` incremented, and the failure topic
 /// (`TESTopic::GetTopic(0, 0xb)`) gives a matching info (`0061a790` with a result byte, the
-/// speaker, the player, 0, the topic's word at +4, 0); without one the message `0107dd28` is
+/// speaker, the player, 0, the topic's word at +0x28, 0); without one the message `0107dd28` is
 /// reported (`005b5e40` with 6). With one a new topic list (`operator new(8)`, `0096a2d0`) gets
 /// the greeting and a new menu topic (`operator new(0x2c)`, `0083db00` with the info's quest,
 /// the failure topic, the info, the speaker, 0; `0083e0c0` on it); the challenged info gets

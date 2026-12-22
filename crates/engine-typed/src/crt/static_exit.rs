@@ -1239,14 +1239,15 @@ pub fn destroy_three(e: &mut Engine) {
     const GLOBAL: u32 = 0x0120_2e20;
     const VTABLE: u32 = 0x010c_1c5c;
 
-    const COUNT: u32 = 3;
+    /// 2: an array, whose count is kept before it; 1: free the block.
+    const FLAGS: u32 = 3;
     e.mem.set_u32(GLOBAL, VTABLE);
     let block = e.mem.u32(GLOBAL + FIRST);
     if block != 0 {
         engine_core::typed_call!(
             crate::garbage::FAMILY,
             0x00c4_6420,
-            crate::garbage::deferred::destroy_slots(e, Ptr::new(block), COUNT)
+            crate::garbage::deferred::destroy_slots(e, Ptr::new(block), FLAGS)
         );
     }
 }

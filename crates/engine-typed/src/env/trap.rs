@@ -118,11 +118,11 @@ pub fn construct_reference_list(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 // Typed from 0062dc50
-pub fn construct_trigger(e: &mut Engine, this: Ptr, key: u32, id: u32) -> Ptr {
+pub fn construct_trigger(e: &mut Engine, this: Ptr, source: u32, key: u32) -> Ptr {
     typed_call!(
         havok::FAMILY,
         0x0062_0720,
-        havok::zone_target::initialize_link(e, this, key, id)
+        havok::zone_target::initialize_link(e, this, source, key)
     );
     typed_call!(FAMILY,0x0062_c640,construct_reference_list(e,Ptr::new(this.addr().wrapping_add(16))); inline);
     this

@@ -560,7 +560,7 @@ const FOCUS_SAVED_LOOKING: u32 = 0x011e_0764;
 const FOCUS_BOUND_RADIUS: u32 = 0x0101_e340;
 /// `100.0` (`double`).
 const HUNDRED: u32 = 0x0101_7a40;
-/// `44.0` and `25.0` (`double`s): the distance base and scale of the field of
+/// `45.0` and `25.0` (`double`s): the distance base and scale of the field of
 /// view `FocusOnActor` sets.
 const FOCUS_DISTANCE_BASE: u32 = 0x0103_57e8;
 const FOCUS_DISTANCE_SCALE: u32 = 0x0104_f2f0;
@@ -609,8 +609,8 @@ const RTTI_LOAD_REGION_DATA: u32 = 0x0118_629c;
 const RTTI_LOAD_QUEST: u32 = 0x0118_6500;
 const RTTI_LOAD_TOPIC: u32 = 0x0118_4720;
 const RTTI_LOAD_FIRE_NODE: u32 = 0x0118_6424;
-/// The global tested after the perk list is loaded.
-const LOADED_PERK_FLAG: u32 = 0x011e_07b4;
+/// The global tested after the casino data list (+0x610) is loaded.
+const AFTER_CASINO_DATA_FLAG: u32 = 0x011e_07b4;
 /// The log texts of the load: wrong block header (with and without the form
 /// being loaded), buffer overrun and underrun (the same).
 const FORMAT_BLOCK_HEADER_FORM: u32 = 0x0101_5718;
@@ -619,9 +619,9 @@ const FORMAT_OVERRUN_FORM: u32 = 0x0101_5588;
 const FORMAT_UNDERRUN_FORM: u32 = 0x0101_5500;
 const FORMAT_OVERRUN: u32 = 0x0101_54a0;
 const FORMAT_UNDERRUN: u32 = 0x0101_5440;
-/// Appends the item whose address is the argument to a `BSSimpleList`
+/// Puts the item whose address is the argument at the head of a `BSSimpleList`
 /// (`005ae3d0`, `ECX` = the list).
-const LIST_APPEND: u32 = 0x005a_e3d0;
+const LIST_PREPEND: u32 = 0x005a_e3d0;
 /// Type descriptors the second load pass casts to.
 const RTTI_RESOLVE_0208: u32 = 0x0119_9c3c;
 const RTTI_SPELL_INTERFACE: u32 = 0x0118_395c;
@@ -1107,7 +1107,7 @@ pub fn fn_0094cae0(e: &mut Engine, this: Ptr<PlayerCharacter>, cell: Ptr) {
         let current_interior = typed_call!(crate::game_update::FAMILY, 0x0045_43c0, crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(current))).into_ret().u32();
         e.vcall(body_ptr, 0x9c, &args![current_interior]);
 
-        // Whether the player is in a state that keeps the sky as it is.
+        // Set when the player's slot 0x494 (`AddGunWobble`) is not called below.
         let mut flag = typed_call!(crate::cell_refs::FAMILY, 0x0043_7bd0, crate::cell_refs::methods::extradataobjects_test_reference_kind(e, crate::word_as(player))).into_ret().bool();
         if !flag {
             flag = e.vcall(player, 0x22c, &args![0u32]).bool();
@@ -2196,7 +2196,7 @@ pub fn player_character_export_progress_data(
         let first = e.mem.f32(first_at) as f64;
         let second = e.mem.f32(second_at) as f64;
         format_and_write(e, file, text, &args![FORMAT_TWO_FLOATS, first, second]);
-        let weight = if inventory != 0 {
+        let inventory_value = if inventory != 0 {
             typed_call!(
                 crate::forms::FAMILY,
                 0x004d_0f40,
@@ -2212,7 +2212,7 @@ pub fn player_character_export_progress_data(
         } else {
             0
         };
-        format_and_write(e, file, text, &args![FORMAT_INT, weight]);
+        format_and_write(e, file, text, &args![FORMAT_INT, inventory_value]);
         let value = typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_7d50,
@@ -2547,7 +2547,7 @@ pub fn player_character_export_progress_data(
                     format_into(e, text, &args![FORMAT_NAME_ID, base_name, id]);
                 }
                 write_text(e, file, text);
-                let damage = typed_call!(
+                let killer_health = typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0056_8ad0,
                     crate::cell_refs::reference_streams::tesobjectrefr_query_actor_field_108(
@@ -2557,7 +2557,7 @@ pub fn player_character_export_progress_data(
                 )
                 .into_ret()
                 .f64();
-                format_and_write(e, file, text, &args![FORMAT_ONE_FLOAT, damage]);
+                format_and_write(e, file, text, &args![FORMAT_ONE_FLOAT, killer_health]);
                 let weapon = typed_call!(
                     crate::ai::FAMILY,
                     0x008a_1710,
@@ -3758,9 +3758,9 @@ pub fn fn_00951940(e: &mut Engine, _this: Ptr, node: u32) {
 
 // Typed from 00951a10
 /// Switches the player between the first-person model and the player's own 3D.
-pub fn fn_00951a10(e: &mut Engine, this: Ptr<PlayerCharacter>, hide_first_person: u8) {
+pub fn fn_00951a10(e: &mut Engine, this: Ptr<PlayerCharacter>, first_person: u8) {
     let player = this.addr();
-    let flag = hide_first_person;
+    let flag = first_person;
     if typed_call!(
         crate::ai::FAMILY,
         0x0095_0bb0,
@@ -3860,8 +3860,8 @@ pub fn fn_00951a10(e: &mut Engine, this: Ptr<PlayerCharacter>, hide_first_person
     // The exe's frame (`SUB ESP,0xb8` under the exception record, then `ESI` and the record
     // link): the scope float at `EBP-0x1c` (+0xb0), the rotation at `EBP-0x48` (+0x84), the
     // rotated matrix at `EBP-0xac` (+0x20), the zero vector at `EBP-0x60` (+0x6c), the sound
-    // handle at `EBP-0x54` (+0x78) when hiding and at `EBP-0x6c` (+0x60) otherwise, and the
-    // controller pointer at `EBP-0x88` (+0x44).
+    // handle at `EBP-0x54` (+0x78) when showing the first-person model and at `EBP-0x6c` (+0x60)
+    // otherwise, and the controller pointer at `EBP-0x88` (+0x44).
     e.with_stack(0xcc, |e, frame| {
         let own = typed_call!(
             crate::ai::FAMILY,
@@ -7666,8 +7666,8 @@ pub fn fn_00955620(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32) {
         .into_ret()
         .u32();
         let id = form_id_of(e, quest);
-        let mut stage_done = 0u8;
-        let stage = typed_call!(
+        let mut stage = 0u8;
+        let log_entry = typed_call!(
             crate::scripts::FAMILY,
             0x005d_c980,
             crate::scripts::fields::tesscriptfunctions_read_u8_at_64(e, crate::word_as(item))
@@ -7693,13 +7693,13 @@ pub fn fn_00955620(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32) {
                 crate::scripts::quest_records::stage_find_item(
                     e,
                     crate::word_as(candidate),
-                    crate::word_as(u32::from(stage))
+                    crate::word_as(u32::from(log_entry))
                 )
             )
             .into_ret()
             .u32();
             if item == found {
-                stage_done = typed_call!(
+                stage = typed_call!(
                     crate::ai::FAMILY,
                     0x0093_73f0,
                     crate::ai::movement::byte_at_0(e, crate::word_as(candidate))
@@ -7711,8 +7711,8 @@ pub fn fn_00955620(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32) {
             stage_list = list_next(e, stage_list);
         }
         save_id_value(e, player, id);
-        save_value(e, player, u32::from(stage_done), 1);
         save_value(e, player, u32::from(stage), 1);
+        save_value(e, player, u32::from(log_entry), 1);
         count = count.wrapping_add(1);
         node = list_next(e, node);
     }
@@ -7734,9 +7734,9 @@ pub fn fn_00955620(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32) {
         .into_ret()
         .u32();
         let id = form_id_of(e, quest);
-        let delta = list_next(e, item);
+        let target_key = list_next(e, item);
         save_id_value(e, player, id);
-        save_value(e, player, delta, 4);
+        save_value(e, player, target_key, 4);
         count = count.wrapping_add(1);
         node = list_next(e, node);
     }
@@ -8288,7 +8288,7 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
                 );
                 index += 1;
             }
-            if e.global::<u32>(LOADED_PERK_FLAG) != 0 {
+            if e.global::<u32>(AFTER_CASINO_DATA_FLAG) != 0 {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x0096_9ac0,
@@ -8577,8 +8577,8 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
         let mut index = 0;
         while index < count {
             let id = load_id_value(e, player);
-            let stage_done = load_value(e, player, 1);
             let stage = load_value(e, player, 1);
+            let log_entry = load_value(e, player, 1);
             let quest = load_cast_form(e, id, RTTI_LOAD_QUEST);
             if quest != 0 {
                 let entry = typed_call!(
@@ -8587,7 +8587,7 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
                     crate::forms::record_values::query_stage_list(
                         e,
                         crate::word_as(quest),
-                        crate::word_as(stage_done)
+                        crate::word_as(stage)
                     )
                 )
                 .into_ret()
@@ -8599,7 +8599,7 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
                         crate::scripts::quest_records::stage_find_item(
                             e,
                             crate::word_as(entry),
-                            crate::word_as(stage)
+                            crate::word_as(log_entry)
                         )
                     )
                     .into_ret()
@@ -8630,7 +8630,7 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
         let mut index = 0;
         while index < count {
             let id = load_id_value(e, player);
-            let delta = load_value(e, player, 4);
+            let target_key = load_value(e, player, 4);
             let quest = load_cast_form(e, id, RTTI_LOAD_QUEST);
             if quest != 0 {
                 let target = typed_call!(
@@ -8639,7 +8639,7 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
                     crate::scripts::quest::fn_0060c8e0(
                         e,
                         crate::word_as(quest),
-                        crate::word_as(delta)
+                        crate::word_as(target_key)
                     )
                 )
                 .into_ret()
@@ -9391,7 +9391,7 @@ pub fn fn_009590f0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
         )
         .into_ret()
         .u32();
-        let stage_done = typed_call!(
+        let stage = typed_call!(
             crate::forms::FAMILY,
             0x0060_f1a0,
             crate::forms::record_values::query_stage_list_2(
@@ -9402,7 +9402,7 @@ pub fn fn_009590f0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
         )
         .into_ret()
         .u8();
-        let stage = typed_call!(
+        let log_entry = typed_call!(
             crate::scripts::FAMILY,
             0x005d_c980,
             crate::scripts::fields::tesscriptfunctions_read_u8_at_64(e, crate::word_as(item))
@@ -9410,8 +9410,8 @@ pub fn fn_009590f0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
         .into_ret()
         .u8();
         buffer_form_id(e, buffer, quest);
-        buffer_write_value(e, buffer, u32::from(stage_done), 1);
         buffer_write_value(e, buffer, u32::from(stage), 1);
+        buffer_write_value(e, buffer, u32::from(log_entry), 1);
         true
     });
     buffer_write_list(e, buffer, player + 0x6bc, |e, item| {
@@ -9422,9 +9422,9 @@ pub fn fn_009590f0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
         )
         .into_ret()
         .u32();
-        let delta = list_next(e, item);
+        let target_key = list_next(e, item);
         buffer_form_id(e, buffer, quest);
-        buffer_write_value(e, buffer, delta, 4);
+        buffer_write_value(e, buffer, target_key, 4);
         true
     });
     let progress = e.mem.u32(player + 0x210);
@@ -9558,8 +9558,8 @@ fn buffer_version(e: &mut Engine, buffer: u32) -> u32 {
     u32::from(e.vcall(buffer, 0, &args![]).u8())
 }
 
-/// Appends `item` to the list object `list` (`005ae3d0` / `00905820`).
-fn append_item(e: &mut Engine, append: u32, list: u32, item: u32) {
+/// Adds `item` to the list object `list`: at its head with `005ae3d0`, at its end with `00905820`.
+fn add_list_item(e: &mut Engine, append: u32, list: u32, item: u32) {
     let slot = e.mem.alloc(4);
     e.mem.set_u32(slot, item);
     e.call(append, &args![list, slot]);
@@ -9673,7 +9673,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
         0x008d_33f0,
         crate::ai::character::load_game(e, crate::word_as(this), crate::word_as(buffer))
     );
-    // The exe's frame (`SUB ESP,0x1f0` under the exception record, then the record link): the
+    // The exe's frame (`SUB ESP,0x1f0` under the exception record, then the stack cookie): the
     // flag holder at `EBP-0x134` (+0xcc).
     let wanted = e.with_stack(0x200, |e, frame| {
         let flag_holder = frame.addr() + 0xcc;
@@ -9909,7 +9909,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     while index < count {
         let topic = buffer_read_form(e, buffer, RTTI_LOAD_TOPIC);
         if topic != 0 {
-            append_item(e, LIST_APPEND, player + 0x6a8, topic);
+            add_list_item(e, LIST_PREPEND, player + 0x6a8, topic);
         }
         index += 1;
     }
@@ -9919,7 +9919,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     while index < count {
         let form = buffer_read_form(e, buffer, RTTI_LOAD_LIST_05E4);
         if form != 0 {
-            append_item(e, 0x0090_5820, player + 0x5e4, form);
+            add_list_item(e, 0x0090_5820, player + 0x5e4, form);
         }
         index += 1;
     }
@@ -10029,7 +10029,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
             buffer_read(e, buffer, entry + 4, 1);
             buffer_read(e, buffer, entry + 5, 1);
             let list = e.mem.u32(player + 0xd48);
-            append_item(e, LIST_APPEND, list, entry);
+            add_list_item(e, LIST_PREPEND, list, entry);
             index += 1;
         }
     }
@@ -10047,7 +10047,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
         let form = buffer_read_form(e, buffer, RTTI_LOAD_PERK);
         e.mem.set_u32(entry, form);
         buffer_read(e, buffer, entry + 4, 1);
-        append_item(e, LIST_APPEND, player + 0x87c, entry);
+        add_list_item(e, LIST_PREPEND, player + 0x87c, entry);
         index += 1;
     }
     purge_dead_entries(e, player + 0x87c);
@@ -10095,7 +10095,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
                 )
             );
             let list = e.mem.u32(player + 0x60c);
-            append_item(e, LIST_APPEND, list, entry);
+            add_list_item(e, LIST_PREPEND, list, entry);
             index += 1;
         }
     }
@@ -10155,11 +10155,11 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
             buffer_read(e, buffer, entry + 4, 4);
             buffer_read(e, buffer, entry + 8, 2);
             let list = e.mem.u32(player + 0x610);
-            append_item(e, LIST_APPEND, list, entry);
+            add_list_item(e, LIST_PREPEND, list, entry);
             index += 1;
         }
     }
-    if e.global::<u32>(LOADED_PERK_FLAG) != 0 {
+    if e.global::<u32>(AFTER_CASINO_DATA_FLAG) != 0 {
         typed_call!(
             crate::ai::FAMILY,
             0x0096_9ac0,
@@ -10217,7 +10217,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
                 }
                 let object = buffer_read_form(e, buffer, RTTI_LOAD_EFFECT_ITEM);
                 let list = e.mem.u32(player + list_offset);
-                append_item(e, LIST_APPEND, list, object);
+                add_list_item(e, LIST_PREPEND, list, object);
                 index += 1;
             }
         }
@@ -10230,8 +10230,8 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     let mut index = 0;
     while index < count {
         let quest = buffer_read_form(e, buffer, RTTI_LOAD_QUEST);
-        let stage_done = buffer_read_value(e, buffer, 1);
         let stage = buffer_read_value(e, buffer, 1);
+        let log_entry = buffer_read_value(e, buffer, 1);
         if quest != 0 {
             let entry = typed_call!(
                 crate::forms::FAMILY,
@@ -10239,7 +10239,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
                 crate::forms::record_values::query_stage_list(
                     e,
                     crate::word_as(quest),
-                    crate::word_as(stage_done)
+                    crate::word_as(stage)
                 )
             )
             .into_ret()
@@ -10251,13 +10251,13 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
                     crate::scripts::quest_records::stage_find_item(
                         e,
                         crate::word_as(entry),
-                        crate::word_as(stage)
+                        crate::word_as(log_entry)
                     )
                 )
                 .into_ret()
                 .u32();
                 if item != 0 {
-                    append_item(e, 0x0090_5820, player + 0x6b0, item);
+                    add_list_item(e, 0x0090_5820, player + 0x6b0, item);
                 }
             }
         }
@@ -10267,17 +10267,17 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     let mut index = 0;
     while index < count {
         let quest = buffer_read_form(e, buffer, RTTI_LOAD_QUEST);
-        let delta = buffer_read_value(e, buffer, 4);
+        let target_key = buffer_read_value(e, buffer, 4);
         if quest != 0 {
             let target = typed_call!(
                 crate::scripts::FAMILY,
                 0x0060_c8e0,
-                crate::scripts::quest::fn_0060c8e0(e, crate::word_as(quest), crate::word_as(delta))
+                crate::scripts::quest::fn_0060c8e0(e, crate::word_as(quest), crate::word_as(target_key))
             )
             .into_ret()
             .u32();
             if target != 0 {
-                append_item(e, 0x0090_5820, player + 0x6bc, target);
+                add_list_item(e, 0x0090_5820, player + 0x6bc, target);
             }
         }
         index += 1;
@@ -10330,7 +10330,7 @@ pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
             let form = buffer_read_form(e, buffer, RTTI_LOAD_PERK);
             e.mem.set_u32(entry, form);
             buffer_read(e, buffer, entry + 4, 1);
-            append_item(e, LIST_APPEND, player + 0xad4, entry);
+            add_list_item(e, LIST_PREPEND, player + 0xad4, entry);
             index += 1;
         }
         purge_dead_entries(e, player + 0xad4);
@@ -11062,7 +11062,7 @@ pub fn fn_0095c9c0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
             .into_ret()
             .bool()
         {
-            append_item(e, LIST_APPEND, player + 0x6a8, item);
+            add_list_item(e, LIST_PREPEND, player + 0x6a8, item);
         }
         node = list_next(e, node);
     }

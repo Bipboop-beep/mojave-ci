@@ -233,7 +233,7 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 /// version 20.0.0.2 the speed variation, the angle, its variation and the random-sign flag (a byte
 /// read into the stream argument's stack word); then the random-axis flag (a byte read into byte 3
 /// of a local) and the axis (`NiColor::LoadBinary` on it). The component-size words are the exe's:
-/// the argument's stack word for the speed and the two flags, a local for the rest.
+/// the argument's stack word for the speed and the random-axis flag, a local for the rest.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     engine_core::typed_call!(
         super::FAMILY,

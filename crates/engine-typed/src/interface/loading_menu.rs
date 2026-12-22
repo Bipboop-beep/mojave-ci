@@ -162,7 +162,7 @@ const MUSIC_LEVEL_B: u32 = 0x011d_d338;
 // ----- settings (the INI setting objects; `00403df0` reads a string) -----
 
 const SETTING_SCALE: u32 = 0x011d_2ad8;
-const SETTING_MUSIC_PATH: u32 = 0x011d_e740;
+const SETTING_MOVIE_PATH: u32 = 0x011d_e740;
 const SETTING_TITLE_MUSIC: u32 = 0x011d_a0f0;
 const SETTING_FIRST_SCREEN: u32 = 0x011d_a1b0;
 /// Three words per `SettingT` in the screen setting array at `0x011da1b0`.
@@ -793,7 +793,8 @@ pub fn fn_00788f80(e: &mut Engine, this: Ptr<LoadingMenu>) {
 }
 
 // Typed from 00788fe0
-/// Fills `XPProgressTilesList` with the slots `+0x68`.
+/// Fills `XPProgressTilesList` with the slots `+0x68`, `+0x98`, `+0x9c`, `+0x64`, `+0x50` and
+/// `+0xa0`.
 pub fn fn_00788fe0(e: &mut Engine, this: Ptr<LoadingMenu>) {
     fill_tile_list(
         e,
@@ -1461,11 +1462,11 @@ pub fn loading_menu_update(e: &mut Engine, this: Ptr<LoadingMenu>) {
     }
     let elapsed = time.wrapping_sub(e.get(this, LoadingMenu::m_TileCrossFadeStartTime));
     if elapsed < 3000 {
-        // The title music starts once: with a music path set (first branch)
-        // the movie player also starts it; with none (second branch) only the
-        // music player does.
-        let music_path_set = |e: &mut Engine| {
-            let path = setting_string(e, SETTING_MUSIC_PATH);
+        // The title music starts once: with a movie path set (first branch)
+        // the movie player also starts that movie; with none (second branch)
+        // only the music player starts.
+        let movie_path_set = |e: &mut Engine| {
+            let path = setting_string(e, SETTING_MOVIE_PATH);
             typed_call!(
                 crate::forms::FAMILY,
                 0x0044_a670,
@@ -1478,7 +1479,7 @@ pub fn loading_menu_update(e: &mut Engine, this: Ptr<LoadingMenu>) {
         if e.mem.u8(INITIAL_LOAD) != 0
             && !flag(e, this, 0)
             && !playing_sequence(e)
-            && music_path_set(e)
+            && movie_path_set(e)
             && e.mem.u8(MUSIC_STARTED) == 0
         {
             start_title_music(e);
@@ -1494,7 +1495,7 @@ pub fn loading_menu_update(e: &mut Engine, this: Ptr<LoadingMenu>) {
             let full: f32 = e.global(ALPHA_FULL);
             let fade_b = tile(e, this, SLOT_FADE_B);
             set_tile_value(e, fade_b, 0xfa9, full, 1);
-            let path = setting_string(e, SETTING_MUSIC_PATH);
+            let path = setting_string(e, SETTING_MOVIE_PATH);
             let player = e.mem.u32(MOVIE_PLAYER);
             typed_call!(
                 crate::draw::FAMILY,
@@ -1518,7 +1519,7 @@ pub fn loading_menu_update(e: &mut Engine, this: Ptr<LoadingMenu>) {
             && !flag(e, this, 0)
             && !playing_sequence(e)
             && e.mem.u8(MUSIC_STARTED) == 0
-            && !music_path_set(e)
+            && !movie_path_set(e)
         {
             start_title_music(e);
             e.mem.set_u8(MUSIC_STARTED, 1);
@@ -2019,11 +2020,11 @@ pub fn loading_menu_make_load_screen_list(e: &mut Engine, this: Ptr<LoadingMenu>
     let overlay = xui_is_up(e) || overlay_active(e);
     set_flag(e, this, 5, overlay as u8);
     if e.mem.u8(INITIAL_LOAD) != 0 && !xui_is_up(e) {
-        let music = setting_string(e, SETTING_MUSIC_PATH);
+        let movie = setting_string(e, SETTING_MOVIE_PATH);
         let start = if typed_call!(
             crate::forms::FAMILY,
             0x0044_a670,
-            crate::forms::debug_string::text_length(e, crate::word_as(music))
+            crate::forms::debug_string::text_length(e, crate::word_as(movie))
         )
         .into_ret()
         .u32()

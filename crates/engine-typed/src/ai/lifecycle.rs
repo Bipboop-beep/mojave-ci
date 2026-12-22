@@ -4293,7 +4293,7 @@ pub fn combatplanner_construct(
     engine_core::typed_call!(
         super::FAMILY,
         0x0099_5760,
-        super::fields::combatplanner_install_vtable(e, crate::word_as(this.byte_add(FIELD_C)))
+        super::fields::combatplanner_set_minus_one(e, crate::word_as(this.byte_add(FIELD_C)))
     );
     this
 }

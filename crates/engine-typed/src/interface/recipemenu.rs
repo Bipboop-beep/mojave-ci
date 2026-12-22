@@ -2482,8 +2482,9 @@ fn jip_disposable_weapon(e: &mut Engine, weapon: u32) -> bool {
     .bool()
 }
 
-/// After crafting ammunition (`0x728718`): the crafter's equipped ammunition entry (its process's
-/// slot 0x14c) gets its count cleared (`006ecd40` with 0).
+/// After using up the ammunition of the crafter's weapon as an ingredient (`0x728718`): the
+/// crafter's equipped ammunition entry (its process's slot 0x14c) gets its count cleared
+/// (`006ecd40` with 0).
 fn clear_crafter_ammo_count(e: &mut Engine, crafter: u32) {
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, crafter));
     let target = e.vcall(process, 0x14c, &args![]).u32();

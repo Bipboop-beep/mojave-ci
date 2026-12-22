@@ -355,7 +355,6 @@ pub fn resize_icons(e: &mut Engine, this: Ptr, capacity: u32, count: u32) {
         e.mem.set_u32(array + 4, moved);
     } else {
         let fresh = e.vcall(array, 4, &args![capacity]).u32();
-        // Unlike the trait array, this variant reads the source after allocation.
         let old = e.mem.u32(array + 4);
         typed_call!(FAMILY, 0x00a1_c400, move_icons(e, this, fresh, old, count));
         replace_buffer(e, array, fresh);

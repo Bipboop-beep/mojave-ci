@@ -1472,9 +1472,9 @@ pub fn fn_004ce380(
             .u32();
             taken = true;
             // The number is shown as it is after the removal (4cf09b, 4cf09e). The
-            // exe reads it even when the removal deleted the entry; that only
-            // happens to one whose number is 0, which its destructor (004bc5f0)
-            // leaves in place, so a deleted entry shows 0 here without the read.
+            // exe reads it even when the removal deleted the entry, and then shows
+            // what the free wrote there (the pool's old free-list head, 00aa6e00);
+            // here a deleted entry shows 0, its number, without the read.
             let shown = if changes_hold_entry(e, this, entry) {
                 e.mem.u32(entry + 4) as i32
             } else {

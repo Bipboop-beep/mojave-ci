@@ -76,7 +76,7 @@ const SAVED_COLOUR: i32 = -0x1a0;
 const HALF_SIDE: i32 = -0x130;
 const CELL_TEXTURE: i32 = -0x138;
 const CELL_TEXTURE_INFO: i32 = -0x140;
-/// Scratch for the objects the point/rotation constructors fill in (the game
+/// Scratch for the objects the point constructors fill in (the game
 /// has one local for each call).
 const SCRATCH: i32 = 0x20;
 
@@ -588,8 +588,8 @@ pub fn fn_004baf10(e: &mut Engine, this: Ptr) {
     e.mem.free(frame);
 }
 
-/// The part of `004baf10` that renders the mask: every cell had a texture
-/// state and at least one made a property.
+/// The part of `004baf10` that renders the mask: at least one cell had the
+/// texture state 1 with a texture, or the state 2.
 fn render_mask(e: &mut Engine, this: u32, ebp: u32) {
     let root_node = new_object(e, 0xac, NODE_CONSTRUCT, &[0]);
     pointer_assign(e, at(ebp, POINTER_B), root_node);
@@ -612,7 +612,7 @@ fn render_mask(e: &mut Engine, this: u32, ebp: u32) {
             crate::word_as(1.0)
         )
     );
-    let rotation = |e: &mut Engine, slot: i32, target: i32| {
+    let update_object = |e: &mut Engine, slot: i32, target: i32| {
         let scratch = at(ebp, slot);
         typed_call!(
             crate::game_update::FAMILY,
@@ -632,7 +632,7 @@ fn render_mask(e: &mut Engine, this: u32, ebp: u32) {
             crate::scene::walk::update(e, crate::word_as(object), crate::word_as(scratch))
         );
     };
-    rotation(e, -0x24, POINTER_B);
+    update_object(e, -0x24, POINTER_B);
     let camera = pointer_get(e, at(ebp, POINTER_E));
     typed_call!(
         crate::nimain::FAMILY,
@@ -644,8 +644,8 @@ fn render_mask(e: &mut Engine, this: u32, ebp: u32) {
             crate::word_as(LOOK_AT_UP)
         )
     );
-    rotation(e, -0x18, POINTER_E);
-    rotation(e, -0x54, POINTER_B);
+    update_object(e, -0x18, POINTER_E);
+    update_object(e, -0x54, POINTER_B);
 
     // The orthographic frustum: the grid size on both axes.
     let frustum = at(ebp, FRUSTUM);
@@ -813,9 +813,9 @@ fn render_mask(e: &mut Engine, this: u32, ebp: u32) {
         0x00a5_a040,
         crate::scene::properties::update_properties(e, crate::word_as(root))
     );
-    rotation(e, -0x180, POINTER_A);
-    rotation(e, -0x15c, POINTER_B);
-    rotation(e, -0x18c, POINTER_E);
+    update_object(e, -0x180, POINTER_A);
+    update_object(e, -0x15c, POINTER_B);
+    update_object(e, -0x18c, POINTER_E);
 
     // Render.
     typed_call!(

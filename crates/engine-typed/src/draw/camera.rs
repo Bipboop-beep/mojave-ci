@@ -71,14 +71,16 @@ pub(crate) fn chop_low_word(value: f64) -> u32 {
 
 // Typed from 00e6c780
 /// The renderer's camera set-up (vtable +0x18c), `thiscall(renderer, location, direction, up, right, frustum, port)`:
-/// nothing with the skip byte set. The eye is the location, or with the bytes `0126efd1` and `011a9604` set the zero
-/// point (the other one is kept at `011f474c`). The view matrix (right, up, direction as columns, the eye's negated dot
-/// products as the last row) and its inverse, the view sent (`SetTransform(2)`); right and up kept twice, the near
-/// plane and the depth range; the projection for an orthographic or perspective frustum (its handedness from the
-/// render state's slot 0x4c), with `0126efd1` its third column the clip plane through `(0, 0, [0126efd4])`; the
-/// projection sent (`SetTransform(3)`), the viewport from the render target group's size and the port rectangle; the
-/// view-projection made and the near and far planes to the render state's slot 0x48. The renderer's words are the
-/// draw's own state; the arguments are the camera's (an image of the packet's on the drawing side).
+/// nothing with the skip byte set. The eye is the zero point, or with the bytes `0126efd1` and
+/// `011a9604` set the location (the other one is kept at `011f474c`). The view matrix (right, up,
+/// direction as columns, the eye's negated dot products as the last row) and its inverse, the view
+/// sent (`SetTransform(2)`); right and up kept twice, the near plane and the depth range; the
+/// projection for an orthographic or perspective frustum (its handedness from the render state's
+/// slot 0x4c), with `0126efd1` its third column the clip plane through `(0, 0, [0126efd4])`; the
+/// projection sent (`SetTransform(3)`), the viewport from the render target group's size and the
+/// port rectangle; the view-projection made and the near and far planes to the render state's slot
+/// 0x48. The renderer's words are the draw's own state; the arguments are the camera's (an image of
+/// the packet's on the drawing side).
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 pub fn set_camera_data(
     e: &mut Engine,

@@ -161,8 +161,8 @@ pub fn fn_008d6050(e: &mut Engine, entry: Ptr<FollowerBarkEntry>) {
     if typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, speaker)) == 0 {
         return;
     }
-    // The three flags are passed on to the sound (the first two) and the process
-    // (the last); the fourth is passed to the process's slot 0x2A4.
+    // The first two flags are passed on to the sound, the last to the process's slot 0x2A4; the
+    // exe's third (`EBP-0x1e`) only decides a branch.
     let flag_a = 1u32;
     let flag_b = 1u32;
     let flag_d = 0u32;

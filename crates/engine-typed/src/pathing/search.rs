@@ -1363,7 +1363,7 @@ pub fn array_push(e: &mut Engine, this: Ptr<SimpleArray>) -> u32 {
 
 // Typed from 006f3280
 /// Placement-news `count` 0x10-byte elements at `first + index*0x10` and constructs each with
-/// `006240d0` where the placement new answered (`cdecl`, plain `RET`).
+/// `006240d0` where the placement new answered (`thiscall`, `RET 8`; `ECX` is not read).
 pub fn construct_elements_10(e: &mut Engine, _unused: Ptr, first: u32, count: u32) {
     for index in 0..count {
         let place = e

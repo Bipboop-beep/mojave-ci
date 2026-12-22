@@ -252,8 +252,8 @@ pub fn use_weapon_swap_endian(e: &mut Engine, this: u32) {
 }
 
 // Typed from 0067da20
-/// A package data slot (in the use weapon data's vtable) that clears the word at +4; the stack
-/// word is not read.
+/// A package data slot (in `UseWeaponActorPackageData`'s vtable) that clears the word at +4; the
+/// stack word is not read.
 pub fn clear_word_4(e: &mut Engine, this: u32, _unused: u32) {
     e.mem.set_u32(at(this, 4), 0);
 }

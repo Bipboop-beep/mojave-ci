@@ -2,7 +2,7 @@ use engine_core::prelude::*;
 #[allow(unused_imports)]
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 /// The record type `fn_00511b20` accepts.
-const FORM_TYPE_ARMA_RECORD: u32 = 0x4d;
+const FORM_TYPE_ANIO: u32 = 0x4d;
 
 const CHUNK_EDID: u32 = 0x4449_4445;
 const CHUNK_DATA: u32 = 0x4154_4144;
@@ -14,7 +14,7 @@ const CHUNK_MODT: u32 = 0x5444_4f4d;
 const CHUNK_MODS: u32 = 0x5344_4f4d;
 
 // Typed from 00511b20
-/// The `TESObjectARMA` record reader.
+/// The `TESObjectANIO` record reader.
 pub fn fn_00511b20(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let base = this.addr();
     if typed_call!(
@@ -24,7 +24,7 @@ pub fn fn_00511b20(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     )
     .into_ret()
     .u8() as u32
-        != FORM_TYPE_ARMA_RECORD
+        != FORM_TYPE_ANIO
     {
         return false;
     }

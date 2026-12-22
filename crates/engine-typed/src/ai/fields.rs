@@ -1573,9 +1573,9 @@ pub fn write_u32_at_a4(e: &mut Engine, this: Ptr, value: u32) {
 }
 
 // Typed from 00995760
-pub fn combatplanner_install_vtable(e: &mut Engine, this: Ptr) -> Ptr {
-    const VTABLE: u32 = 0xffff_ffff;
-    e.mem.set_u32(this.addr(), VTABLE);
+pub fn combatplanner_set_minus_one(e: &mut Engine, this: Ptr) -> Ptr {
+    const MINUS_ONE: u32 = 0xffff_ffff;
+    e.mem.set_u32(this.addr(), MINUS_ONE);
     this
 }
 
@@ -2212,7 +2212,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0098_4f60, write_u32_at_18(u32, u32)),
         entry!(0x0098_adb0, combatgroup_write_f32_at_48(Ptr, f32)),
         entry!(0x0099_4ef0, write_u32_at_a4(Ptr, u32)),
-        entry!(0x0099_5760, combatplanner_install_vtable(Ptr) -> Ptr),
+        entry!(0x0099_5760, combatplanner_set_minus_one(Ptr) -> Ptr),
         entry!(0x0099_5db0, combatplanner_member_address_at_205c(Ptr) -> u32),
         entry!(0x0099_62d0, combatplanner_read_u32_at_2050(Ptr) -> u32),
         entry!(0x0099_89f0, combatstate_read_u8_at_c7(u32) -> u8),

@@ -3172,11 +3172,11 @@ const TIME_SCALE_OBJECT: u32 = 0x011f_6394;
 const DOUBLE_FOUR: u32 = 0x0101_db80;
 
 // Typed from 00494390
-/// The movement of the frame for `actor`: writes three floats at `out` (the `movementDelta`, with
-/// its components clamped to four times the speed of the group playing in slot 1 or 4 when that
-/// is positive, divided by the actor's scale for the actor kinds 3, 5, 8 and 10 on x and y, z
-/// zeroed when `flatten` is set, and rotated by the animation root's world rotation into `out`
-/// when `rotate` is set). Returns false without an animation root.
+/// The movement of the frame for `actor`: writes three floats at `out` (the `movementDelta`; when
+/// the speed of the group playing in slot 1 or 4 is positive, a component beyond four times that
+/// speed becomes the speed itself; divided by the actor's scale for the actor kinds 3, 5, 8 and 10
+/// on x and y, z zeroed when `flatten` is set, and rotated by the animation root's world rotation
+/// into `out` when `rotate` is set). Returns false without an animation root.
 pub fn movement(e: &mut Engine, this: Ptr, out: Ptr, actor: Ptr, rotate: u8, flatten: u8) -> bool {
     let a = this.addr();
     if ni_pointer_get(e, a + Animation::p_anim_root.off) == 0 {
@@ -3912,12 +3912,12 @@ const FORM_TYPE_COMPARED: u32 = 0x2a;
 // Typed from 0048ffd0
 /// Sets up an animation from its keyframe list (the map has no name for it; the arguments are the
 /// KF file `list`, the animation root node `root`, the owning reference `actor` and
-/// `play_idle`). Returns false without doing anything when an argument is null or the sequence map
-/// already has the entry for group 0; otherwise stores the reference and root, finds the sound
-/// priority bones, creates the `NiControllerManager` for the root, loads and adds every KF file
-/// (deleting the list), and when the map then has an entry for group 0 and `play_idle` is set,
-/// activates its sequence and applies a zero translation to the root. Returns whether the map has
-/// that entry.
+/// `play_idle`). Returns false without doing anything when an argument is null, and with only the
+/// reference stored when the sequence map already has the entry for group 0; otherwise stores the
+/// root, finds the sound priority bones, creates the `NiControllerManager` for the root, loads and
+/// adds every KF file (deleting the list), and when the map then has an entry for group 0 and
+/// `play_idle` is set, activates its sequence and updates the root (`NiUpdateData`, time 0).
+/// Returns whether the map has that entry.
 pub fn animation_setup(
     e: &mut Engine,
     this: Ptr,
@@ -4095,13 +4095,13 @@ pub fn animation_setup(
                         SEQUENCE_ACTIVATE,
                         &args![sequence, 0x64u32, 1u32, 1.0f32, 0.0f32, 0u32, 0u32],
                     );
-                    e.with_stack(12, |e, translation| {
+                    e.with_stack(12, |e, update_data| {
                         typed_call!(
                             crate::game_update::FAMILY,
                             0x0043_d410,
                             crate::game_update::frame::update_data_new(
                                 e,
-                                crate::word_as(translation),
+                                crate::word_as(update_data),
                                 0.0f32,
                                 1u8,
                                 0u8
@@ -4114,7 +4114,7 @@ pub fn animation_setup(
                             crate::scene::walk::update(
                                 e,
                                 crate::word_as(anim_root),
-                                crate::word_as(translation)
+                                crate::word_as(update_data)
                             )
                         );
                     });
@@ -4143,11 +4143,11 @@ const LOG_OBJECT_NOT_IN_SKELETON: u32 = 0x0101_d970;
 ///
 /// - The group's sequence type indexes the per-type table; for types that keep several sequences
 ///   the existing entry of the group's id in `pAnimSequenceMap` becomes an `AnimSequenceMultiple`,
-///   otherwise an existing single sequence is replaced (unless it is the same group, or one of the
-///   idles in use), after dropping it from the manager, from `pCurrentSequence`/`group` and
-///   `pLastMovementSequence`.
-/// - With `queue_cloning`, for types other than 0 and 0x17 and while the Pip-Boy wait menu is not
-///   showing, the model is only queued on `kfModelList` and true is returned.
+///   otherwise an existing single sequence is replaced (unless it is the same group), after
+///   dropping it from `pCurrentSequence`/`group` and, unless it is one of the idles in use, from
+///   `pLastMovementSequence` and the manager.
+/// - With `queue_cloning`, for types other than 0, 0x17 and 0xe0 and while the Pip-Boy wait menu is
+///   not showing, the model is only queued on `kfModelList` and true is returned.
 /// - Otherwise the sequence is cloned (unless it is a `BSAnimGroupSequence` with a single
 ///   reference), stored in the map entry, added to the controller manager, and the accumulation
 ///   root and group are registered (`AddGroup`).

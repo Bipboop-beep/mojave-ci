@@ -119,7 +119,7 @@ const TYPE_TES_OBJECT_WEAP: u32 = 0x0118_3998;
 const TYPE_TES_OBJECT_CLOT: u32 = 0x0118_6fcc;
 const TYPE_TES_OBJECT_ARMO: u32 = 0x0118_3a34;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
-const KEY_DESIRABILITY: u32 = 0x0101_6410;
+const LIGHT_DESIRABILITY: u32 = 0x0101_6410;
 /// The value the global picks over the default for the player (`005f0f80`).
 const PLAYER_VALUE: u32 = 0x011c_aff0;
 const DEFAULT_VALUE: u32 = 0x011c_afec;
@@ -654,7 +654,7 @@ pub fn get_desirability(e: &mut Engine, this: u32, form: u32) -> f32 {
                 return stored(x87_add(extra, rating));
             }
         }
-        0x1e => return x87_quiet(f32::from_bits(e.mem.u32(KEY_DESIRABILITY))),
+        0x1e => return x87_quiet(f32::from_bits(e.mem.u32(LIGHT_DESIRABILITY))),
         _ => {}
     }
     0.0

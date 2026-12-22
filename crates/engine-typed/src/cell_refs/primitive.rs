@@ -183,18 +183,18 @@ pub fn bgs_primitive_sphere_set_radius(e: &mut Engine, this: Ptr, radius: f32) {
         e.mem.set_u32(t + field, reloaded(radius));
     }
     e.with_stack(0x30, |e, frame| {
-        // The frame: the zero point (+0), the bound (+0x10), the centre
+        // The frame: the `NiUpdateData` (+0), the bound (+0x10), the centre
         // (+0x20).
-        let point = frame.addr();
-        let bound = point + 0x10;
-        let center = point + 0x20;
+        let update_data = frame.addr();
+        let bound = update_data + 0x10;
+        let center = update_data + 0x20;
         let zero = x87_store32(0.0);
         typed_call!(
             crate::game_update::FAMILY,
             0x0043_d410,
             crate::game_update::frame::update_data_new(
                 e,
-                crate::word_as(point),
+                crate::word_as(update_data),
                 crate::word_as(zero),
                 crate::word_as(0u32),
                 crate::word_as(0u32)
@@ -237,7 +237,7 @@ pub fn bgs_primitive_sphere_set_radius(e: &mut Engine, this: Ptr, radius: f32) {
         typed_call!(
             crate::scene::FAMILY,
             0x00a5_9c60,
-            crate::scene::walk::update(e, crate::word_as(node), crate::word_as(point))
+            crate::scene::walk::update(e, crate::word_as(node), crate::word_as(update_data))
         );
         let geometry = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, t + 0x24));
         typed_call!(

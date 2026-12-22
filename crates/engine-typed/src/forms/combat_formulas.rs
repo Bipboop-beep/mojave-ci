@@ -48,7 +48,7 @@ const DOUBLE_HALF: u32 = 0x0101_1588;
 const DOUBLE_THREE: u32 = 0x0102_1928;
 const DOUBLE_HUNDRED: u32 = 0x0101_7a40;
 const DOUBLE_ONE_AND_A_HALF: u32 = 0x0101_6ff0;
-const DOUBLE_FORTY_EIGHT: u32 = 0x0103_57a0;
+const DOUBLE_FORTY_NINE: u32 = 0x0103_57a0;
 const DOUBLE_HUNDREDTH: u32 = 0x0101_6408;
 const DOUBLE_PI: u32 = 0x0101_ff40;
 const DOUBLE_DEGREES_TO_RADIANS: u32 = 0x0102_3128;
@@ -310,7 +310,7 @@ fn dodge_roll(e: &mut Engine, mult: f64) -> f64 {
 /// and sideways (`fAIDodgeFavorLeftRightMult` when `favor_sides`); `mask` bit 1 or `no_back` zeroes
 /// the back score, bit 0 the forward one. 2 when back leads, or when `second * 0.5` is above
 /// `first`; 1 when forward leads and `second * 1.5` is below `first`; else two `rand() % 100` rolls
-/// against `cDodgeLeftRightChance` and 48 pick 4 or 8 unless `mask` bit 2 or 3 forbids it.
+/// against `cDodgeLeftRightChance` and 49 pick 4 or 8 unless `mask` bit 2 or 3 forbids it.
 #[allow(clippy::too_many_arguments)]
 pub fn dodge_decision(
     e: &mut Engine,
@@ -388,7 +388,7 @@ pub fn dodge_decision(
         return 0;
     }
     let roll = store(f64::from(random(e) % 100));
-    if roll <= double(e, DOUBLE_FORTY_EIGHT) {
+    if roll <= double(e, DOUBLE_FORTY_NINE) {
         if mask & 4 == 0 {
             return 4;
         }

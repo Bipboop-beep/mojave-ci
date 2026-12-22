@@ -106,7 +106,8 @@ fn ftol(e: &mut Engine, value: f64) -> i32 {
 }
 
 /// `FindTargetsInArea` around `center` for one active effect; returns the
-/// byte the call fills (true when the area found nothing to hit).
+/// byte the call fills (true when it hit a target that counts for the
+/// caster's skill).
 fn find_in_area(
     e: &mut Engine,
     this: Ptr,
@@ -618,8 +619,8 @@ pub fn magic_caster_find_targets(
                                 )
                             );
                             e.with_stack(8, |e, pair| {
-                                // `pair` + 0 is the duration result, + 4 the
-                                // magnitude result (`EBP-0x84`, `EBP-0x80`).
+                                // `pair` + 0 is the magnitude result, + 4 the
+                                // duration result (`EBP-0x84`, `EBP-0x80`).
                                 let first = pair;
                                 let second = pair.byte_add(4);
                                 e.mem.set_u32(first.addr(), 0.0f32.to_bits());
@@ -666,18 +667,7 @@ pub fn magic_caster_find_targets(
                                     }
                                 }
                                 let one = 1.0f32.to_bits();
-                                let magnitude = x87_quiet_bits(e.mem.u32(second.addr()));
-                                let magnitude = x87_store32(f64::from(engine_core::typed_call!(
-                                    crate::forms::FAMILY,
-                                    0x004b_d510,
-                                    crate::forms::inventory_stacks::round_to_multiple(
-                                        e,
-                                        crate::word_as(magnitude),
-                                        crate::word_as(one)
-                                    )
-                                )));
-                                e.mem.set_u32(second.addr(), magnitude);
-                                let time = x87_quiet_bits(e.mem.u32(first.addr()));
+                                let time = x87_quiet_bits(e.mem.u32(second.addr()));
                                 let time = x87_store32(f64::from(engine_core::typed_call!(
                                     crate::forms::FAMILY,
                                     0x004b_d510,
@@ -687,25 +677,36 @@ pub fn magic_caster_find_targets(
                                         crate::word_as(one)
                                     )
                                 )));
-                                e.mem.set_u32(first.addr(), time);
-                                let magnitude = x87_quiet_bits(e.mem.u32(second.addr()));
+                                e.mem.set_u32(second.addr(), time);
+                                let magnitude = x87_quiet_bits(e.mem.u32(first.addr()));
+                                let magnitude = x87_store32(f64::from(engine_core::typed_call!(
+                                    crate::forms::FAMILY,
+                                    0x004b_d510,
+                                    crate::forms::inventory_stacks::round_to_multiple(
+                                        e,
+                                        crate::word_as(magnitude),
+                                        crate::word_as(one)
+                                    )
+                                )));
+                                e.mem.set_u32(first.addr(), magnitude);
+                                let time = x87_quiet_bits(e.mem.u32(second.addr()));
                                 typed_call!(
                                     crate::dispatch::FAMILY,
                                     0x0069_3d50,
                                     crate::dispatch::refs::set_hour(
                                         e,
                                         crate::word_as(active),
-                                        crate::word_as(magnitude)
+                                        crate::word_as(time)
                                     )
                                 );
-                                let time = x87_quiet_bits(e.mem.u32(first.addr()));
+                                let magnitude = x87_quiet_bits(e.mem.u32(first.addr()));
                                 typed_call!(
                                     crate::magic::FAMILY,
                                     0x0080_4cb0,
                                     crate::magic::active_effect::fn_00804cb0(
                                         e,
                                         crate::word_as(active),
-                                        crate::word_as(time)
+                                        crate::word_as(magnitude)
                                     )
                                 );
                             });

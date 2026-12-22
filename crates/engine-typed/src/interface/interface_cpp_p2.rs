@@ -93,7 +93,7 @@ const FINISH_FLAG: u32 = 0x011d_8a85;
 /// The object `00953060` is called on, in `00706ae0`.
 const FINISH_OBJECT: u32 = 0x011d_ea3c;
 /// The `float` at `0106ec38` (an aspect ratio).
-const ASPECT_RATIO_CONSTANT: u32 = 0x0106_ec38;
+const INTERFACE_WIDTH: u32 = 0x0106_ec38;
 /// The table of `0x1c` pointers (`011d51d0`) `00707330` searches.
 const TEXT_TABLE: u32 = 0x011d_51d0;
 /// The object (`011dea3c`) the player-name, race and sex texts come from.
@@ -1095,8 +1095,8 @@ pub fn fn_00706ac0(e: &mut Engine) {
 
 // Typed from 00706ae0
 /// Sets the byte `011d8a85`, runs the functions `007053b0` and `00773050`,
-/// and when `007050d0` says so sets a value (`00705190(0.0, 1)`) on the
-/// object in `011dea3c` (`00953060`) and runs `0083e510`; then `00705780`,
+/// and when `007050d0` says so calls `00953060(00705190(), 0.0, 1)` on the
+/// object in `011dea3c` and runs `0083e510`; then `00705780`,
 /// `007f6920`, `CloseAllSupportMenus`, `007aa480`, `007dda60`, `00706ac0`,
 /// `00798bf0`, `00706fd0(1, 1)`, `EnterRenderedMenu(0)`, clears the
 /// manager's word at `+0x4bc` and runs `00706b90` on its sub-object.
@@ -1382,9 +1382,9 @@ pub fn interface_get_screen_aspect_ratio(e: &mut Engine) -> f32 {
 }
 
 // Typed from 00706e80
-/// The `float` constant at `0106ec38` (an aspect ratio).
+/// The interface's width: the `float` 1280.0 at `0106ec38`.
 pub fn fn_00706e80(e: &mut Engine) -> f32 {
-    e.global::<f32>(ASPECT_RATIO_CONSTANT)
+    e.global::<f32>(INTERFACE_WIDTH)
 }
 
 // Typed from 00706e90
@@ -2732,7 +2732,7 @@ fn saved_acquire_object(e: &Engine) -> u32 {
     e.mem.u32(player.wrapping_add(0x68))
 }
 
-/// A form name's characters (`00408da0` on the name at `+0x30`: its first word, or the empty text
+/// A form name's characters (`00408da0` on the name: its word at +4, or the empty text
 /// at `01011584` when that is null).
 #[inline(always)]
 pub(super) fn name_characters(e: &Engine, name: u32) -> u32 {

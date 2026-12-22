@@ -170,13 +170,13 @@ fn new_package(e: &mut Engine, kind: i32) -> u32 {
     package
 }
 
-/// The new package installed: `00984f60` with `flag`, the process's slot 0x28, then the actor's
-/// slot 0x2f4 with the package, 1 and 1.
-fn install_package(e: &mut Engine, actor: u32, package: u32, flag: u32) {
+/// The new package installed: `00984f60` with `procedure` (its word +0x18), the process's slot
+/// 0x28, then the actor's slot 0x2f4 with the package, 1 and 1.
+fn install_package(e: &mut Engine, actor: u32, package: u32, procedure: u32) {
     typed_call!(
         FAMILY,
         0x0098_4f60,
-        super::fields::write_u32_at_18(e, crate::word_as(package), crate::word_as(flag))
+        super::fields::write_u32_at_18(e, crate::word_as(package), crate::word_as(procedure))
     );
     let process = acquire(e, actor);
     e.vcall(process, 0x28, &[]);
@@ -865,8 +865,8 @@ pub fn set_anim_action(e: &mut Engine, this: Ptr, action: i32, sequence: u32) {
 /// 0x7f the process's slot 0x4c0 (the actor, 0, 0, 0x7f) instead. The package
 /// (`TESPackage::CreatePackage`) gets a `PackageLocation` (0xc bytes, `0067f030`; null when the
 /// allocation fails) referring to the actor (`0067f3c0`, called on it either way), set as its
-/// location (`00671d30`), with `00670b30(1)` on it when there is one, then is installed with flag
-/// 0x15.
+/// location (`00671d30`), with `00670b30(1)` on it when there is one, then is installed with
+/// procedure 0x15.
 pub fn start_package_at_self(e: &mut Engine, this: Ptr) {
     let actor = this.addr();
     if !package_change_allowed(e, actor) {
@@ -918,7 +918,7 @@ pub fn start_package_at_self(e: &mut Engine, this: Ptr) {
 /// The actor runs a new back-up package (type 0x27), under the same conditions as
 /// [`start_package_at_self`] without the slot 0x4d0 test: cast to `BackUpPackage`
 /// (`__RTDynamicCast`), it is initialized (`BackUpPackage::InitializeBackUpPackage`, `009ed0d0`)
-/// with the actor, its parent cell and the player, then installed with flag 0x30.
+/// with the actor, its parent cell and the player, then installed with procedure 0x30.
 pub fn start_back_up_package(e: &mut Engine, this: Ptr) {
     let actor = this.addr();
     if !package_change_allowed(e, actor) {

@@ -371,17 +371,17 @@ fn start_backgrounds(e: &mut Engine, menu: Ptr) {
 }
 
 fn shift_wide_screen(e: &mut Engine, menu: Ptr) {
-    let width = typed_call!(
+    let height = typed_call!(
         cell_refs::FAMILY,
         0x004d_c200,
         cell_refs::fields::renderer_read_render_height(e)
     );
-    let height = typed_call!(
+    let width = typed_call!(
         cell_refs::FAMILY,
         0x004d_c1f0,
         cell_refs::fields::renderer_read_render_width(e)
     );
-    if x87_div(f64::from(width), f64::from(height)) == e.global::<f64>(0x0101_de30) {
+    if x87_div(f64::from(height), f64::from(width)) == e.global::<f64>(0x0101_de30) {
         return;
     }
     let click = Ptr::new(e.mem.u32(menu.byte_add(0x28).addr()));

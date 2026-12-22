@@ -739,7 +739,7 @@ pub fn fn_0093a850(e: &mut Engine, this: Ptr<PlayerCharacter>, actor_value: u32,
 }
 
 /// The value of `actor_value` the `ActorValueOwner` base reports (its virtual
-/// `+0xC`), or 0 when `0066ee10` says the value does not apply.
+/// `+0xC`), or 0 when `0066ee10` finds no modified callback for the value.
 fn owner_actor_value_or_zero(e: &mut Engine, this: Ptr<PlayerCharacter>, actor_value: u32) -> f32 {
     if typed_call!(
         crate::forms::FAMILY,
@@ -1950,7 +1950,7 @@ fn position_player_in_frame(
             e.vcall(menu, 0, &args![1u32]);
         }
     }
-    let uses_move_mode = typed_call!(
+    let tes_word_34 = typed_call!(
         crate::ai::FAMILY,
         0x005f_36f0,
         crate::ai::movement::word_at_34(e, crate::word_as(tes))
@@ -2212,7 +2212,7 @@ fn position_player_in_frame(
                 )
             );
         }
-        if uses_move_mode {
+        if tes_word_34 {
             let source = magic_source(e);
             if typed_call!(
                 crate::magic::FAMILY,
@@ -3875,8 +3875,8 @@ pub fn player_character_clear_cells_if_target_not_loaded(
 }
 
 // Typed from 0093d660
-/// Whether the player may fast travel now, printing a message with the sad vault-boy icon and
-/// returning false at the first condition that fails.
+/// Whether the player may fast travel now, returning false at the first condition that
+/// fails, with a message (the sad vault-boy icon, or none for the fast-travel delay perk entry).
 pub fn fn_0093d660(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool {
     let player = e.global::<u32>(PLAYER_SINGLETON);
     let interior = typed_call!(
@@ -4903,7 +4903,7 @@ pub fn player_character_construct(
         e.set(this, PlayerCharacter::bOnElevator, true);
 
         // The player's process: a 0x46C-byte object built here, told about the
-        // process it replaces (virtual +4), registered with the process lists
+        // process it replaces (virtual +4), removed from the process lists
         // before and after the swap, while the old one is destroyed.
         let block = typed_call!(
             crate::crt::FAMILY,
@@ -7450,8 +7450,8 @@ fn look_at_vats_action_target(e: &mut Engine, this: Ptr<PlayerCharacter>, flags:
 /// the final point (`GetAngleToProjectedPoint_ov2`) are wrapped to within pi
 /// of the player's heading and pitch; when the point changed the two curves
 /// are restarted from the current heading and pitch with a duration from a
-/// setting (`0x11d48dc` for mode 1; mode 2 `0x11d4588`, or `0x11d4a2c` once
-/// the target was already looked at; the float `01016264` otherwise); the
+/// setting (`0x11d48dc` for mode 1; mode 2 `0x11d4588`, or `0x11d4a2c` when
+/// the target is a new one; the float `01016264` otherwise); the
 /// curves are advanced by `0084d030(0x11f6394)`, and the player's heading
 /// (slot `0x2C4`) and pitch (`SetLooking`) are set from them. Finally
 /// `007f3bd0` is told whether both curves are over with the smooth look
@@ -8050,8 +8050,8 @@ fn rebuild_look_center(e: &mut Engine, actor: u32) {
 /// at `011dea0c`) gives the yaw, pitch and zoom steps: with the analog
 /// code (`004b71d0`) from the sticks (`00a23390` for the two axes, dead zone
 /// 0x21F1, with a normalised response curve shaped by the settings
-/// `011e0a90`, `011e08a0`, `011e0818`, `011e0928`, `011e08b8` when the
-/// second stick flag is off), otherwise from `00a239e0` for 1, 2 and 3. The
+/// `011e0a90`, `011e08a0`, `011e0818`, `011e0928`, `011e08b8`, with
+/// the second stick flag on or off), otherwise from `00a239e0` for 1, 2 and 3. The
 /// pitch is inverted by the byte setting `011e0a5c`, and everything is
 /// cleared while `005a03f0(this, 2)` holds.
 ///
@@ -9137,7 +9137,7 @@ fn attack_input(e: &mut Engine, this: Ptr<PlayerCharacter>, input: u32, flags: u
 
 /// The activate button (5, state 1) handling of [`fn_009466d0`], when no
 /// menu is open, the actor is not blocked by `0x234` and the drop spring
-/// (`0095 13c0`) is not holding something: finds the reference under the
+/// (`009613c0`) is not holding something: finds the reference under the
 /// cursor (`00703350`) and, unless it is furniture used with iron sights, a
 /// dynamic-cast object (`00ec43fb`) that `008ce390` rejects, or an actor
 /// whose acquire object (`008d8520`) is in state 5 or 6 (slot `0x610`), clears
@@ -9595,7 +9595,7 @@ fn input_in_frame(
         if e.get(this, PlayerCharacter::eGrabType) == 2 {
             drop_held = e.call(0x0096_13c0, &args![this, time_step]).u8() != 0;
         }
-        // The analog axes 7 and 8 (the camera stick and the move stick).
+        // The analog axes 7 and 8 (the move stick's x and y).
         if stick_x != 0 {
             if stick_x > 0 {
                 typed_call!(
@@ -11298,8 +11298,8 @@ fn reload_attack(e: &mut Engine, this: Ptr<PlayerCharacter>, anim0: u32, weapon:
 
 /// A new press of the attack button for a non-melee weapon with an attack
 /// animation underway that is not a power attack: queues the next attack
-/// (`011e07ac` = 1) unless the weapon has no ammunition (`GetCurrentAmmo` 0
-/// and `00474a80` of its ammo list false) or, with ammunition, unless the
+/// (`011e07ac` = 1) when the weapon has no ammunition (`GetCurrentAmmo` 0
+/// and `00474a80` of its ammo list false) and, with ammunition, unless the
 /// animation (`00598040`, `0094a070`, `00495e40`) still has time to run.
 fn queue_next_attack(e: &mut Engine, anim0: u32, weapon: u32) {
     if weapon == 0 {
@@ -11951,10 +11951,10 @@ fn power_attack_group(e: &mut Engine, this: Ptr<PlayerCharacter>, weapon: u32, b
 }
 
 /// The end of [`fn_00948310`] while the attack button is down and the weapon
-/// is out: unless the weapon is a ranged one without ammunition or the
-/// animation is not an attack (or is a power attack), an attack is queued or
-/// the VATS mode is on, it looks at the animation's loop value
-/// (`TESAnimGroup::IsJumpingLoopAnim`): with process slot `0x1A8` it
+/// is out: unless the weapon is not a melee one and process slot `0x1A8` is
+/// false, there is no ammunition and `00524b40` holds, the animation is not an
+/// attack (or is a power attack), an attack is queued or the VATS mode is on, it looks at the
+/// animation's loop value (`TESAnimGroup::IsJumpingLoopAnim`): with process slot `0x1A8` it
 /// re-synchronises ([`fn_009481d0`]) when the repeat latch is set;
 /// otherwise, when the loop value is not positive or
 /// `LowProcess::GetGenericLocation` is not 1, and the player is not blocked
@@ -14216,14 +14216,14 @@ fn camera_tail(
     .into_ret()
     .u32();
     let scratch = frame.point();
-    let forward = typed_call!(
+    let top = typed_call!(
         crate::draw::FAMILY,
         0x004e_9c10,
         crate::draw::packet::rotation_column_1(e, crate::word_as(space), crate::word_as(scratch))
     )
     .into_ret()
     .u32();
-    let forward = read_words(e, forward);
+    let top = read_words(e, top);
     let space = typed_call!(
         crate::multibound::FAMILY,
         0x0066_29f0,
@@ -14232,14 +14232,14 @@ fn camera_tail(
     .into_ret()
     .u32();
     let scratch = frame.point();
-    let up = typed_call!(
+    let front = typed_call!(
         crate::draw::FAMILY,
         0x0045_bba0,
         crate::draw::packet::rotation_column_0(e, crate::word_as(space), crate::word_as(scratch))
     )
     .into_ret()
     .u32();
-    let up = read_words(e, up);
+    let front = read_words(e, front);
     let audio = typed_call!(
         crate::game_update::FAMILY,
         0x0045_3a70,
@@ -14253,12 +14253,12 @@ fn camera_tail(
         crate::audio::bsaudio::bs_audio_orient_listener(
             e,
             crate::word_as(audio),
-            crate::word_as(up[0]),
-            crate::word_as(up[1]),
-            crate::word_as(up[2]),
-            crate::word_as(forward[0]),
-            crate::word_as(forward[1]),
-            crate::word_as(forward[2])
+            crate::word_as(front[0]),
+            crate::word_as(front[1]),
+            crate::word_as(front[2]),
+            crate::word_as(top[0]),
+            crate::word_as(top[1]),
+            crate::word_as(top[2])
         )
     );
     let cell = typed_call!(

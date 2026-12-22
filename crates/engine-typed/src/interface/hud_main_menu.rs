@@ -1611,7 +1611,7 @@ pub fn hud_main_menu_update_enemy_health(e: &mut Engine, this: Ptr<HUDMainMenu>,
             )
             .into_ret()
             .u32();
-            let threshold_as_int = typed_call!(
+            let health_as_int = typed_call!(
                 crate::crt::FAMILY,
                 0x00ec_62c0,
                 crate::crt::math::ftol2_sse(e, f64::from(current))
@@ -1639,7 +1639,7 @@ pub fn hud_main_menu_update_enemy_health(e: &mut Engine, this: Ptr<HUDMainMenu>,
                     0x0107_3460_u32,
                     name,
                     health_label,
-                    threshold_as_int,
+                    health_as_int,
                     damage_label,
                     f64::from(threshold)
                 ],
@@ -2525,7 +2525,7 @@ pub fn hud_main_menu_update_meter_ov2(
         .into_ret()
         .bool()
         {
-            let duration: f32 = quiet_f32(e.global(0x0102_3cd8));
+            let target_alpha: f32 = quiet_f32(e.global(0x0102_3cd8));
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x00a0_7c60,
@@ -2534,7 +2534,7 @@ pub fn hud_main_menu_update_meter_ov2(
                     crate::word_as(child),
                     crate::word_as(0xfa9_u32),
                     crate::word_as(0.0_f32),
-                    crate::word_as(duration),
+                    crate::word_as(target_alpha),
                     crate::word_as(1.0_f32),
                     crate::word_as(1_u32)
                 )
@@ -2560,7 +2560,7 @@ pub fn hud_main_menu_update_meter_ov2(
     .into_ret()
     .bool()
     {
-        let duration: f32 = quiet_f32(e.global(0x0102_3cd8));
+        let target_alpha: f32 = quiet_f32(e.global(0x0102_3cd8));
         typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_7c60,
@@ -2569,7 +2569,7 @@ pub fn hud_main_menu_update_meter_ov2(
                 crate::word_as(second),
                 crate::word_as(0xfa9_u32),
                 crate::word_as(0.0_f32),
-                crate::word_as(duration),
+                crate::word_as(target_alpha),
                 crate::word_as(1.0_f32),
                 crate::word_as(1_u32)
             )
@@ -6646,7 +6646,7 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
             let pool = e.mem.u32(hud + 0x5c);
             reminder_advance(e, pool, &mut icon_tiles, 0x0068_3520);
         }
-        let mut cumulative_width = 0_i32;
+        let mut cumulative_height = 0_i32;
         for _ in 0..32 {
             if marker_tiles == 0 {
                 break;
@@ -6670,8 +6670,8 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
             {
                 continue;
             }
-            hud_trait(e, marker_tile, 0xfa2, cumulative_width as u32);
-            hud_trait(e, icon_tile, 0xfa2, cumulative_width.wrapping_add(3) as u32);
+            hud_trait(e, marker_tile, 0xfa2, cumulative_height as u32);
+            hud_trait(e, icon_tile, 0xfa2, cumulative_height.wrapping_add(3) as u32);
             let scale = typed_call!(
                 crate::dispatch::FAMILY,
                 0x00a0_11b0,
@@ -6705,7 +6705,7 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
                 )
             )
             .addr();
-            let width = e.with_stack(12, |e, dimensions| {
+            let height = e.with_stack(12, |e, dimensions| {
                 let manager = typed_call!(
                     crate::scripts::FAMILY,
                     0x005b_d5b0,
@@ -6728,7 +6728,7 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
                 );
                 e.mem.f32(dimensions.addr() + 4)
             });
-            cumulative_width = cumulative_width.wrapping_add(x87_to_int(e, f64::from(width)));
+            cumulative_height = cumulative_height.wrapping_add(x87_to_int(e, f64::from(height)));
         }
     }
     if e.mem.u32(0x011d_9e74) & 1 == 0 {
@@ -6901,7 +6901,7 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
             == zero
     {
         if markers[1] != 0 {
-            let second_x = typed_call!(
+            let second_y = typed_call!(
                 crate::dispatch::FAMILY,
                 0x00a0_11b0,
                 crate::dispatch::tile::get_float(
@@ -6912,7 +6912,7 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
             )
             .into_ret()
             .f64();
-            let first_x = typed_call!(
+            let first_y = typed_call!(
                 crate::dispatch::FAMILY,
                 0x00a0_11b0,
                 crate::dispatch::tile::get_float(
@@ -6923,7 +6923,7 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
             )
             .into_ret()
             .f64();
-            let shift = x87_to_int(e, (x87_step(second_x) - first_x).value());
+            let shift = x87_to_int(e, (x87_step(second_y) - first_y).value());
             let mut cursor = typed_call!(
                 leaf::FAMILY,
                 0x0055_9450,
@@ -6936,7 +6936,7 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
                 let slot = reminder_advance(e, tile.addr(), &mut cursor, 0x0057_cbe0);
                 let target = e.mem.u32(slot);
                 let seconds = reminder_setting(e, 0x011d_2724);
-                let end_x = typed_call!(
+                let end_y = typed_call!(
                     crate::dispatch::FAMILY,
                     0x00a0_11b0,
                     crate::dispatch::tile::get_float(
@@ -6947,8 +6947,8 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
                 )
                 .into_ret()
                 .f64();
-                let end_x = (x87_step(end_x) - f64::from(shift)).single();
-                let start_x = typed_call!(
+                let end_y = (x87_step(end_y) - f64::from(shift)).single();
+                let start_y = typed_call!(
                     crate::dispatch::FAMILY,
                     0x00a0_11b0,
                     crate::dispatch::tile::get_float(
@@ -6959,7 +6959,7 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
                 )
                 .into_ret()
                 .f32();
-                reminder_fade(e, target, 0xfa2, start_x, end_x, seconds);
+                reminder_fade(e, target, 0xfa2, start_y, end_y, seconds);
             }
         }
         if markers[3] != 0 {
@@ -8911,7 +8911,8 @@ pub fn fn_0077e430(e: &mut Engine, opacity: f32) {
 }
 
 // Typed from 0077e750
-/// Scans running package targets for a nearby actor and displays the linked target indicator.
+/// Scans the process lists' references for placed grenade projectiles (form type 0x3e) and drives
+/// the grenade indicator tiles.
 pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     let indicators = e.mem.u32(this.addr() + 0x14c);
     let mut cursor = typed_call!(
@@ -8919,7 +8920,7 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         0x0055_9450,
         leaf::word_at_0(e, indicators + 4)
     );
-    let package = typed_call!(
+    let references = typed_call!(
         engine_core::typed::shared::FAMILY,
         0x0071_7e50,
         engine_core::typed::shared::address_plus_4(e, 0x011e_0e80_u32)
@@ -8929,12 +8930,12 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     let mut index = typed_call!(
         crate::process::FAMILY,
         0x005d_e0f0,
-        crate::process::array::level_head(e, crate::word_as(package), crate::word_as(0_u32))
+        crate::process::array::level_head(e, crate::word_as(references), crate::word_as(0_u32))
     )
     .into_ret()
     .u32();
     loop {
-        let package = typed_call!(
+        let references = typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
             engine_core::typed::shared::address_plus_4(e, 0x011e_0e80_u32)
@@ -8944,44 +8945,44 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         let count = typed_call!(
             crate::process::FAMILY,
             0x005b_e5c0,
-            crate::process::array::level_tail(e, crate::word_as(package), crate::word_as(0_u32))
+            crate::process::array::level_tail(e, crate::word_as(references), crate::word_as(0_u32))
         )
         .into_ret()
         .u32();
         if index >= count {
             break;
         }
-        let package = typed_call!(
+        let references = typed_call!(
             engine_core::typed::shared::FAMILY,
             0x0071_7e50,
             engine_core::typed::shared::address_plus_4(e, 0x011e_0e80_u32)
         )
         .into_ret()
         .u32();
-        let actor = typed_call!(
+        let grenade = typed_call!(
             crate::dispatch::FAMILY,
             0x0096_8670,
-            crate::dispatch::refs::array_item(e, crate::word_as(package), crate::word_as(index))
+            crate::dispatch::refs::array_item(e, crate::word_as(references), crate::word_as(index))
         )
         .into_ret()
         .u32();
-        if actor != 0
-            && !typed_call!(leaf::FAMILY, 0x0057_6d30, leaf::form_flag_200000(e, actor))
-            && !typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, actor))
-            && !typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, actor))
+        if grenade != 0
+            && !typed_call!(leaf::FAMILY, 0x0057_6d30, leaf::form_flag_200000(e, grenade))
+            && !typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, grenade))
+            && !typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, grenade))
             && typed_call!(
                 crate::dispatch::FAMILY,
                 0x0040_1170,
-                crate::dispatch::form_words::byte_at_4(e, crate::word_as(actor))
+                crate::dispatch::form_words::byte_at_4(e, crate::word_as(grenade))
             )
             .into_ret()
             .u32()
                 == 0x3e
-            && e.vcall(actor, 0x224, &args![]).bool()
+            && e.vcall(grenade, 0x224, &args![]).bool()
             && !typed_call!(
                 crate::interface::FAMILY,
                 0x0077_eac0,
-                crate::interface::methods::hudmainmenu_test_global(e, crate::word_as(actor))
+                crate::interface::methods::hudmainmenu_test_global(e, crate::word_as(grenade))
             )
             .into_ret()
             .bool()
@@ -8989,7 +8990,7 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
             let process = typed_call!(
                 crate::extra_data::FAMILY,
                 0x0041_81e0,
-                crate::extra_data::access::save_form(e, crate::word_as(actor))
+                crate::extra_data::access::save_form(e, crate::word_as(grenade))
             )
             .into_ret()
             .u32();
@@ -9005,7 +9006,7 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
                 let process = typed_call!(
                     crate::extra_data::FAMILY,
                     0x0041_81e0,
-                    crate::extra_data::access::save_form(e, crate::word_as(actor))
+                    crate::extra_data::access::save_form(e, crate::word_as(grenade))
                 )
                 .into_ret()
                 .u32();
@@ -9023,13 +9024,13 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
                     let player = e.mem.u32(0x011d_ea3c);
                     let player_position = e.vcall(player, 0x1f4, &args![]).u32();
                     let distance = e.with_stack(12, |e, vector| {
-                        let actor_position = e.vcall(actor, 0x1f4, &args![]).u32();
+                        let grenade_position = e.vcall(grenade, 0x1f4, &args![]).u32();
                         let normal = typed_call!(
                             crate::pathing::FAMILY,
                             0x0043_9ef0,
                             crate::pathing::point::subtract(
                                 e,
-                                crate::word_as(actor_position),
+                                crate::word_as(grenade_position),
                                 crate::word_as(vector),
                                 crate::word_as(player_position)
                             )
@@ -9100,13 +9101,13 @@ pub fn fn_0077e750(e: &mut Engine, this: Ptr<HUDMainMenu>) {
                         let player = e.mem.u32(0x011d_ea3c);
                         let player_position = e.vcall(player, 0x1f4, &args![]).u32();
                         let target_angle = e.with_stack(12, |e, vector| {
-                            let actor_position = e.vcall(actor, 0x1f4, &args![]).u32();
+                            let grenade_position = e.vcall(grenade, 0x1f4, &args![]).u32();
                             let normal = typed_call!(
                                 crate::pathing::FAMILY,
                                 0x0043_9ef0,
                                 crate::pathing::point::subtract(
                                     e,
-                                    crate::word_as(actor_position),
+                                    crate::word_as(grenade_position),
                                     crate::word_as(vector),
                                     crate::word_as(player_position)
                                 )
@@ -9459,7 +9460,7 @@ pub fn hud_main_menu_create_3d_camera(e: &mut Engine, _this: Ptr<HUDMainMenu>) -
                 crate::word_as(factor)
             )
         );
-        let width = if e.mem.u8(0x011f_9426) != 0 {
+        let height = if e.mem.u8(0x011f_9426) != 0 {
             e.mem.i32(0x011f_9434)
         } else {
             typed_call!(
@@ -9470,14 +9471,14 @@ pub fn hud_main_menu_create_3d_camera(e: &mut Engine, _this: Ptr<HUDMainMenu>) -
             .into_ret()
             .i32()
         };
-        let height = typed_call!(
+        let width = typed_call!(
             crate::cell_refs::FAMILY,
             0x004d_c1f0,
             crate::cell_refs::fields::renderer_read_render_width(e)
         )
         .into_ret()
         .i32();
-        let aspect = to_float(f64::from(width) / f64::from(height));
+        let aspect = to_float(f64::from(height) / f64::from(width));
         let scale = e.global::<f32>(0x0101_6264);
         let setting = typed_call!(
             crate::game_update::FAMILY,
@@ -9602,15 +9603,15 @@ pub fn hud_main_menu_create_3d_camera(e: &mut Engine, _this: Ptr<HUDMainMenu>) -
 }
 
 // Typed from 0077f0d0
-/// Renders the HUD's 3D scene when its camera exists and the HUD is allowed to show it, restoring
-/// scene and cancellation state afterward.
+/// Renders the HUD's 3D scene when its scene node exists and the HUD is allowed to show it, with an
+/// accumulator that is set for the draw and cleared afterward.
 pub fn fn_0077f0d0(e: &mut Engine) {
-    let camera = typed_call!(
+    let scene_node = typed_call!(
         leaf::FAMILY,
         0x0055_9450,
         leaf::word_at_0(e, 0x011d_9770_u32)
     );
-    if camera == 0 {
+    if scene_node == 0 {
         return;
     }
     let hud = current_hud(e);
@@ -9645,12 +9646,12 @@ fn draw_after_tests(e: &mut Engine) {
         )
         .into_ret()
         .u32();
-        let camera = typed_call!(
+        let scene_node = typed_call!(
             leaf::FAMILY,
             0x0055_9450,
             leaf::word_at_0(e, 0x011d_9770_u32)
         );
-        e.vcall(renderer, 0xdc, &args![camera, 1_u32]);
+        e.vcall(renderer, 0xdc, &args![scene_node, 1_u32]);
     }
     // 0077f164: `0043c4b0` takes no word (plain RET, a global); the pushed 0 and 4 are
     // the two words of `007148c0` (RET 8).
@@ -9722,17 +9723,17 @@ fn draw_after_tests(e: &mut Engine) {
     )
     .into_ret()
     .u32();
-    e.with_stack(4, |e, cancellation| {
+    e.with_stack(4, |e, accumulator_slot| {
         typed_call!(
             crate::animation::FAMILY,
             0x0063_3c90,
             crate::animation::queued::pointer_init(
                 e,
-                crate::word_as(cancellation),
+                crate::word_as(accumulator_slot),
                 crate::word_as(token)
             )
         );
-        let active = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, cancellation));
+        let active = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, accumulator_slot));
         typed_call!(
             crate::scene::FAMILY,
             0x004a_0fd0,
@@ -9770,7 +9771,7 @@ fn draw_after_tests(e: &mut Engine) {
                 crate::word_as(dialogue)
             )
         );
-        let token = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, cancellation));
+        let token = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, accumulator_slot));
         engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(scene), crate::word_as(token)); words scene, token ; unused 0_u32);
         typed_call!(
             crate::scene::FAMILY,
@@ -9786,7 +9787,7 @@ fn draw_after_tests(e: &mut Engine) {
             0x0066_b0d0,
             crate::scene::helpers::pointer_assign(
                 e,
-                crate::word_as(cancellation),
+                crate::word_as(accumulator_slot),
                 crate::word_as(0_u32)
             )
         );
@@ -9798,7 +9799,7 @@ fn draw_after_tests(e: &mut Engine) {
         typed_call!(
             crate::dispatch::FAMILY,
             0x0045_cec0,
-            crate::dispatch::refs::release_held(e, crate::word_as(cancellation))
+            crate::dispatch::refs::release_held(e, crate::word_as(accumulator_slot))
         );
     });
 }

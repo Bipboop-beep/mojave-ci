@@ -164,7 +164,7 @@ fn projection(e: &mut Engine, camera: Ptr, frustum: u32) {
             crate::word_as(quiet(ratio))
         )
     );
-    let width = if e.mem.u8(WIDE) != 0 {
+    let height = if e.mem.u8(WIDE) != 0 {
         e.global::<i32>(0x011f_9434)
     } else {
         typed_call!(
@@ -173,12 +173,12 @@ fn projection(e: &mut Engine, camera: Ptr, frustum: u32) {
             cell_refs::fields::renderer_read_render_height(e)
         )
     };
-    let height = typed_call!(
+    let width = typed_call!(
         cell_refs::FAMILY,
         0x004d_c1f0,
         cell_refs::fields::renderer_read_render_width(e)
     );
-    let aspect = x87_store32(x87_div(f64::from(width), f64::from(height)));
+    let aspect = x87_store32(x87_div(f64::from(height), f64::from(width)));
     let scale = quiet(e.global::<u32>(0x0101_6264));
     let degrees = setting(e, 0x0120_3150);
     let radians = x87_mul(x87_load32(degrees), e.global::<f64>(0x0102_3128));

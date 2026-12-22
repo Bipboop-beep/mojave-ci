@@ -27,7 +27,7 @@ const CHUNK_QOBJ: u32 = 0x4a42_4f51;
 const CHUNK_NNAM: u32 = 0x4d41_4e4e;
 
 // Typed from 005ec370
-/// `BGSQuestObjective::Load`: reads chunks until the file has none left.
+/// `BGSQuestObjective::Load`: reads chunks up to the first `NNAM`, or until the file has none left.
 pub fn bgs_quest_objective_load(e: &mut Engine, this: Ptr<BGSQuestObjective>, file: Ptr) {
     loop {
         let tag = typed_call!(

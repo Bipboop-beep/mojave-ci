@@ -774,14 +774,14 @@ pub fn tes_description_save(e: &mut Engine, this: Ptr) {
 // Typed from 00482df0
 pub fn tes_description_compare_component(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
-    const CAST_FROM: u32 = 0x0118_38f8;
+    const TYPE_TES_DESCRIPTION: u32 = 0x0118_38f8;
     const SLOT: u32 = 0x10;
     const CHUNK_DESC: u32 = 0x4353_4544;
     const DESCRIPTION_TEXT: u32 = 0x011c_5498;
     let source = e
         .call(
             0x00ec_43fb,
-            &args![other, 0u32, TYPE_BASE_FORM_COMPONENT, CAST_FROM, 0u32],
+            &args![other, 0u32, TYPE_BASE_FORM_COMPONENT, TYPE_TES_DESCRIPTION, 0u32],
         )
         .ptr::<()>();
     if source.is_null() {

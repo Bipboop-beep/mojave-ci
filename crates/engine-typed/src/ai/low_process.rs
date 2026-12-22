@@ -1121,8 +1121,8 @@ const PATHING_REQUEST_SIZE: u32 = 0xb4;
 /// More callees called by address (not typed yet).
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const EXTRA_PATROL_WAIT: u32 = 0x0041_fe90;
-const PATROL_TRAVEL_TIME: u32 = 0x006e_25d0;
-const PACKAGE_COUNT_FOR: u32 = 0x0067_6280;
+const GET_DEFAULT_TARGET_RADIUS: u32 = 0x006e_25d0;
+const PACKAGE_LOCATION_RADIUS: u32 = 0x0067_6280;
 const PATHING_REQUEST_CONSTRUCT: u32 = 0x006e_2420;
 const PATHING_REQUEST_DESTRUCT: u32 = 0x006e_2620;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -1726,13 +1726,14 @@ fn cells_unloaded(e: &mut Engine, first: u32, second: u32) -> bool {
 /// the running procedure index becomes -1 (slot 0x284). Otherwise the reference becomes the target
 /// (slot 0x12c) and, unless the player sleeps or rests or (with the actor's slot 0x1d0 answering
 /// 0) neither the actor's nor the reference's parent cell is loaded, the actor gets a pathing
-/// request to it: a stack `PathingRequest` whose time is the larger of `006e25d0`'s and, with a
-/// running package (slot 0x27c), the package's count for the actor (`00676280`, as a float);
-/// `BuildRequest(request, location (slot 0x1f4), cell, world space, time, 0)`, its byte at +0x9c
+/// request to it: a stack `PathingRequest` whose target radius is the larger of the default
+/// (`006e25d0`) and, with a running package (slot 0x27c), its location's radius for the actor
+/// (`00676280`, as a float);
+/// `BuildRequest(request, location (slot 0x1f4), cell, world space, radius, 0)`, its byte at +0x9c
 /// cleared (`008e7c50`, in place), the reference's start angle and its flag (`008e7c20`, in place)
-/// when its base form is of type 0x30 or the form at `011ca248`, `SetPathfindingGoal`, the request's
-/// destructor. Then the patrol data's state (+4) is 1 (also when the travel is skipped). The exe's
-/// exception frame only destroys the request on unwinding.
+/// when its base form is of type 0x30 or the form at `011ca248`, `SetPathfindingGoal`, the
+/// request's destructor. Then the patrol data's state (+4) is 1 (also when the travel is skipped).
+/// The exe's exception frame only destroys the request on unwinding.
 pub fn process_patrol_start_travel_to_next_ref(e: &mut Engine, this: Ptr, actor: Ptr, data: Ptr) {
     let process = this.addr();
     let actor = actor.addr();
@@ -1755,15 +1756,15 @@ pub fn process_patrol_start_travel_to_next_ref(e: &mut Engine, this: Ptr, actor:
             cells_unloaded(e, actor_cell, reference_cell)
         });
     if !skip {
-        let mut time = to_float(e.call(PATROL_TRAVEL_TIME, &[]).f64());
+        let mut radius = to_float(e.call(GET_DEFAULT_TARGET_RADIUS, &[]).f64());
         let package = running_package(e, process);
         if package != 0 {
-            let count = e.call(PACKAGE_COUNT_FOR, &args![package, actor]).u32();
-            let count = to_float(f64::from(count));
-            time = typed_call!(
+            let package_radius = e.call(PACKAGE_LOCATION_RADIUS, &args![package, actor]).u32();
+            let package_radius = to_float(f64::from(package_radius));
+            radius = typed_call!(
                 draw_f::FAMILY,
                 0x0040_4010,
-                draw_f::helpers::float_max(e, time, count)
+                draw_f::helpers::float_max(e, radius, package_radius)
             );
         }
         e.with_stack(PATHING_REQUEST_SIZE, |e, request| {
@@ -1789,7 +1790,7 @@ pub fn process_patrol_start_travel_to_next_ref(e: &mut Engine, this: Ptr, actor:
                     location,
                     cell,
                     world_space,
-                    word_as(time.to_bits()),
+                    word_as(radius.to_bits()),
                     0u32
                 )
             );
@@ -2405,7 +2406,7 @@ pub fn process_sandbox(e: &mut Engine, this: Ptr, actor: Ptr) {
         return;
     }
     let package = running_package(e, process);
-    let count = e.call(PACKAGE_COUNT_FOR, &args![package, actor]).u32();
+    let count = e.call(PACKAGE_LOCATION_RADIUS, &args![package, actor]).u32();
     let time = x87_store32(f64::from(count));
     let least = x87_quiet_bits(e.mem.u32(SANDBOX_LEAST_TIME));
     let time = typed_call!(
@@ -4128,7 +4129,7 @@ pub fn current_destination_radius(e: &mut Engine, this: Ptr, actor: u32) -> f32 
                 let package = current_package(e, process);
                 if package_location(e, package) != 0 {
                     let package = current_package(e, process);
-                    e.call(PACKAGE_COUNT_FOR, &args![package, actor]);
+                    e.call(PACKAGE_LOCATION_RADIUS, &args![package, actor]);
                 }
             }
         }
@@ -5079,7 +5080,7 @@ pub fn process_guard(e: &mut Engine, this: Ptr, actor: Ptr) {
     }
     let near = if package_location(e, package) != 0 {
         let near = package_near(e, package, actor);
-        e.call(PACKAGE_COUNT_FOR, &args![package, actor]);
+        e.call(PACKAGE_LOCATION_RADIUS, &args![package, actor]);
         near
     } else {
         let target = package_target(e, package);
@@ -6051,7 +6052,7 @@ pub fn process_guard_start_travel_to_location(e: &mut Engine, this: Ptr, actor: 
             reference = target_slot(e, process);
         }
         let radius = if location != 0 {
-            let count = e.call(PACKAGE_COUNT_FOR, &args![running, actor]).u32();
+            let count = e.call(PACKAGE_LOCATION_RADIUS, &args![running, actor]).u32();
             x87_store32(f64::from(count))
         } else if target != 0 {
             x87_store32(f64::from(e.mem.i32(target.wrapping_add(8))))

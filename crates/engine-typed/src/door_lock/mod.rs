@@ -155,9 +155,9 @@ fn copy_lock(e: &mut Engine, this: Ptr<DoorLock>, source: Ptr<RefrLock>) {
     e.set(copy, RefrLock::cFlags, flags);
 }
 
-/// The ownership-global part of [`fn_005021c0`] and [`fn_00502550`]: false when there is no global
-/// or its value equals the `double` at `01012060` (a NaN keeps the answer, as the exe's flag test
-/// does).
+/// The ownership-global part of [`fn_005021c0`] and [`fn_00502550`]: true when there is no global
+/// or its value equals the `double` 0 at `01012060` (a NaN does not refuse, as in the exe's flag
+/// test).
 fn global_refuses(e: &mut Engine, this: Ptr<DoorLock>) -> bool {
     let global = e.get(this, DoorLock::pOwnershipGlobal);
     if global == 0 {

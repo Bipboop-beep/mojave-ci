@@ -147,7 +147,7 @@ pub(super) fn setting(e: &mut Engine, setting: u32) -> u32 {
     e.mem.u32(at)
 }
 
-/// The item value of the process's item (slot 0x148, `0044ddc0`), or 0 without an item.
+/// The item value of the process's item (slot 0x148, `0044ddc0`); the item is not tested for null.
 fn process_item_value(e: &mut Engine, process: u32) -> u32 {
     let item = e.vcall(process, 0x148, &[]).u32();
     typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item))

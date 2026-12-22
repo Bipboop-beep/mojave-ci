@@ -777,12 +777,12 @@ fn store_packed_color(e: &mut Engine, destination: u32, packed: u32) {
 
 /// `TESWaterSystem::UpdatePlaceableWater` (Xbox PDB): decides which water
 /// groups render this frame (a group renders while one of its water
-/// references is near the `viewer` node, or when `force_update` is set),
+/// references is in range and view of `viewer`, or when `force_update` is set),
 /// sets up their reflection and depth passes, renders the depth maps and
 /// updates the shader properties of the rendered groups. When no group
 /// renders it gives the shared textures back.
 ///
-/// `viewer` is an `NiAVObject` (the player's 3D); only its world position is
+/// `viewer` is the camera: its world position, rotation, frustum and port are
 /// read.
 pub fn tes_water_system_update_placeable_water(
     e: &mut Engine,
@@ -1554,7 +1554,7 @@ fn render_depth_maps(e: &mut Engine, this: Ptr<TESWaterSystem>, viewer: Ptr) {
                 return;
             }
             let texture = pointer_in_slot(e, DEPTH_MAP);
-            let stopped = typed_call!(
+            let target_group = typed_call!(
                 crate::scene::FAMILY,
                 0x00b6_b260,
                 crate::scene::frame::render_target_group(e, crate::word_as(texture))
@@ -1568,7 +1568,7 @@ fn render_depth_maps(e: &mut Engine, this: Ptr<TESWaterSystem>, viewer: Ptr) {
                 crate::shader::render_targets::begin_default(
                     e,
                     crate::word_as(mode),
-                    crate::word_as(stopped)
+                    crate::word_as(target_group)
                 )
             );
             let camera = pointer_in_slot(e, address_of(group, PlaceableWaterGroup::spDepthCamera));
@@ -6541,7 +6541,7 @@ fn update_wading_actor(
     .into_ret()
     .u32();
     let location = e.vcall(actor, REFERENCE_GET_LOCATION_VIRTUAL, &[]).u32();
-    let in_water = typed_call!(
+    let submerged = typed_call!(
         crate::ai::FAMILY,
         0x0088_5520,
         crate::ai::actor_steps::is_under_water(
@@ -6554,7 +6554,7 @@ fn update_wading_actor(
     )
     .into_ret()
     .bool();
-    if in_water
+    if submerged
         || !typed_call!(
             crate::game_update::FAMILY,
             0x0049_38e0,
@@ -6755,7 +6755,7 @@ pub fn tes_water_system_update_water_displacement_simulation(
         e.set_global(WADING_MAP_CREATED_FLAG, 1u8);
     }
     let height_map = pointer_in_slot(e, WADING_WATER_HEIGHT_MAP);
-    let stopped = typed_call!(
+    let target_group = typed_call!(
         crate::scene::FAMILY,
         0x00b6_b260,
         crate::scene::frame::render_target_group(e, crate::word_as(height_map))
@@ -6768,7 +6768,7 @@ pub fn tes_water_system_update_water_displacement_simulation(
         crate::shader::render_targets::begin_default(
             e,
             crate::word_as(6u32),
-            crate::word_as(stopped)
+            crate::word_as(target_group)
         )
     );
     if e.global::<u8>(DISPLACEMENT_RENDER_FLAG) != 0 {
@@ -8481,7 +8481,7 @@ fn finish_group_interior(
             );
         }
         let texture = pointer_in_slot(e, map_slot);
-        let stopped = typed_call!(
+        let target_group = typed_call!(
             crate::scene::FAMILY,
             0x00b6_b260,
             crate::scene::frame::render_target_group(e, crate::word_as(texture))
@@ -8494,7 +8494,7 @@ fn finish_group_interior(
             crate::shader::render_targets::begin_default(
                 e,
                 crate::word_as(7u32),
-                crate::word_as(stopped)
+                crate::word_as(target_group)
             )
         );
         let camera = pointer_in_slot(e, camera_slot);
@@ -8738,11 +8738,11 @@ fn restore_clear_color(e: &mut Engine, original: u32) {
     e.vcall(renderer, RENDERER_SET_CLEAR_COLOR, &args![original]);
 }
 
-/// Stops the offscreen render of the rendered texture in `map_slot` and
-/// makes the result render-target mode 7 (`00b6b8d0(7, stopped)`).
-fn stop_into_render_target(e: &mut Engine, map_slot: u32) {
+/// Begins rendering into the rendered texture in `map_slot`: render-target
+/// mode 7 with its render target group (`00b6b8d0(7, group)`).
+fn begin_render_to_texture(e: &mut Engine, map_slot: u32) {
     let texture = pointer_in_slot(e, map_slot);
-    let stopped = typed_call!(
+    let target_group = typed_call!(
         crate::scene::FAMILY,
         0x00b6_b260,
         crate::scene::frame::render_target_group(e, crate::word_as(texture))
@@ -8755,7 +8755,7 @@ fn stop_into_render_target(e: &mut Engine, map_slot: u32) {
         crate::shader::render_targets::begin_default(
             e,
             crate::word_as(7u32),
-            crate::word_as(stopped)
+            crate::word_as(target_group)
         )
     );
 }
@@ -8787,8 +8787,8 @@ fn give_camera_data_to_render_object(e: &mut Engine, camera_slot: u32) {
     );
 }
 
-/// `MTRenderingSystem::SetThreadStage`-like `00ba3130(system, 1, stage)`.
-fn set_thread_stage_one(e: &mut Engine, stage: i32) {
+/// Waits until the thread stage 1 reaches `stage` (`00ba3130(system, 1, stage)`).
+fn wait_thread_stage_one(e: &mut Engine, stage: i32) {
     let system = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_a970,
@@ -9414,9 +9414,9 @@ fn setup_depth_for_reference(
 /// the exception-unwinding frame is not translated). Within an allocation
 /// scope of `TESWater` line `0x10b8`, when `bUseWaterShader` is on and
 /// the world reflection camera exists: clears the clear colour's alpha,
-/// makes the world reflection texture (kind 9) when there is none, stops the
-/// offscreen render of it into render-target mode 7, gives the camera to the
-/// render object and sets the world thread stage plus one. The distant
+/// makes the world reflection texture (kind 9) when there is none, begins
+/// rendering into it (render-target mode 7), gives the camera to the render
+/// object and waits for the world thread stage plus one. The distant
 /// terrain is toggled around the draw when it is ready (and
 /// `bForceHighDetailReflections` is off) outside interiors; the player's 3D
 /// object is shown again when the world setup had culled it. The scene is
@@ -9461,12 +9461,12 @@ fn finish_world_reflections(e: &mut Engine, this: Ptr<TESWaterSystem>) {
                 crate::distant_terrain::runs::enable_terrain_flag(e)
             );
         }
-        stop_into_render_target(e, WORLD_REFLECTION_MAP);
+        begin_render_to_texture(e, WORLD_REFLECTION_MAP);
         give_camera_data_to_render_object(e, WORLD_REFLECTION_CAMERA);
         let stage = e
             .global::<i32>(WORLD_REFLECTION_THREAD_STAGE)
             .wrapping_add(1);
-        set_thread_stage_one(e, stage);
+        wait_thread_stage_one(e, stage);
         if e.get(this, TESWaterSystem::bCull3rdPerson) {
             let player = e.global::<u32>(PLAYER_CHARACTER);
             if typed_call!(
@@ -9552,10 +9552,10 @@ fn finish_sky_reflections(e: &mut Engine, this: Ptr<TESWaterSystem>) {
                 crate::distant_terrain::runs::enable_terrain_flag(e)
             );
         }
-        stop_into_render_target(e, SKY_REFLECTION_MAP);
+        begin_render_to_texture(e, SKY_REFLECTION_MAP);
         give_camera_data_to_render_object(e, SKY_REFLECTION_CAMERA);
         let stage = e.global::<i32>(SKY_REFLECTION_THREAD_STAGE).wrapping_add(1);
-        set_thread_stage_one(e, stage);
+        wait_thread_stage_one(e, stage);
         draw_reflection_pass(
             e,
             this.addr(),
@@ -9848,7 +9848,7 @@ fn finish_group_depth(
     }
     give_camera_data_to_render_object(e, camera_slot);
     let stage = e.get(group, PlaceableWaterGroup::iDepthThreadStage);
-    set_thread_stage_one(e, stage.wrapping_add(1));
+    wait_thread_stage_one(e, stage.wrapping_add(1));
     let camera = pointer_in_slot(e, camera_slot);
     let object = engine_core::typed_call!(
         crate::cell_refs::FAMILY,

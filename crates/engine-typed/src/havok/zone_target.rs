@@ -357,8 +357,8 @@ pub fn assign_target_member(e: &mut Engine, entry: Ptr, value: u32) {
 }
 
 // Typed from 00620720
-pub fn initialize_link(e: &mut Engine, link: Ptr, key: u32, payload: u32) -> Ptr {
-    for (offset, value) in [(12, key), (8, payload), (0, 0), (4, 0)] {
+pub fn initialize_link(e: &mut Engine, link: Ptr, source: u32, key: u32) -> Ptr {
+    for (offset, value) in [(12, source), (8, key), (0, 0), (4, 0)] {
         e.mem.set_u32(link.addr().wrapping_add(offset), value);
     }
     link

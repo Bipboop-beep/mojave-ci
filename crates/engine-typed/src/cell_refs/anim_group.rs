@@ -524,7 +524,7 @@ fn anim_timing_note(
                         )
                     );
                 }
-                let looping = typed_call!(
+                let not_looping = typed_call!(
                     crate::forms::FAMILY,
                     0x0059_bb30,
                     crate::forms::unplaced_a_005::creature_notes_misc::word_at_24(
@@ -534,13 +534,13 @@ fn anim_timing_note(
                 )
                 .into_ret()
                 .bool();
-                if category == 1 && looping {
+                if category == 1 && not_looping {
                     if e.mem.u32(ANIM_LOOP_TABLE + ty * 0x24) != 1 {
                         e.call(INVALID_ACTION_LOG, &args![0x0104_8718u32, filename]);
                         *section += 1;
                         return (false, true);
                     }
-                } else if category != 1 && !looping {
+                } else if category != 1 && !not_looping {
                     e.call(INVALID_ACTION_LOG, &args![0x0104_86e4u32, filename]);
                     *section += 1;
                     return (false, true);

@@ -3357,14 +3357,14 @@ pub fn tesobjectcell_initialize_stride(e: &mut Engine, destination: Ptr, count: 
 
 // Typed from 0055e3f0
 pub fn tesobjectrefr_query_get_ref_persists(e: &mut Engine, this: Ptr, group: Ptr) -> u8 {
-    const GROUP_DATA_VTABLE_PTR: u32 = 0x0118_7020;
+    const GROUP_RECORD_TAG: u32 = 0x0118_7020;
     const FIELD_C: u32 = 0xc;
     const FIRST: u32 = 8;
     const LIMIT: u32 = 9;
     const FIELD_8: u32 = 8;
     const TYPE_TES_OBJECT_CELL: u32 = 0x0118_3fb4;
     const SLOT: u32 = 0x38;
-    if group.is_null() || e.mem.u32(group.addr()) != e.mem.u32(GROUP_DATA_VTABLE_PTR) {
+    if group.is_null() || e.mem.u32(group.addr()) != e.mem.u32(GROUP_RECORD_TAG) {
         return 0;
     }
     let kind = e.mem.u32(group.addr() + FIELD_C);

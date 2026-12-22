@@ -1031,7 +1031,7 @@ pub fn fn_009344d0(
                     let x = e.mem.f32(position.addr());
                     let y = e.mem.f32(position.addr() + 4);
                     let z = e.mem.f32(position.addr() + 8);
-                    let min =
+                    let max =
                         to_float(
                             typed_call!(
                         crate::cell_refs::FAMILY,
@@ -1041,7 +1041,7 @@ pub fn fn_009344d0(
                             .into_ret()
                             .f64(),
                         );
-                    let max =
+                    let min =
                         to_float(
                             typed_call!(
                         crate::cell_refs::FAMILY,
@@ -1057,8 +1057,8 @@ pub fn fn_009344d0(
                         crate::bs_audio::handle::set_min_max(
                             e,
                             crate::word_as(output),
-                            crate::word_as(max),
-                            crate::word_as(min)
+                            crate::word_as(min),
+                            crate::word_as(max)
                         )
                     );
                     e.call(

@@ -166,9 +166,10 @@ fn show_message(e: &mut Engine, holder: u32, text: u32) {
 /// 4. Several refusals follow (`00477ba0` on a non-actor reference gives
 ///    true; base form type `0x1c` activated by an actor with a zero byte at
 ///    `0055d520`, the player activating with that byte zero unless the base
-///    form type is `0x23` or `0x16`, and `0057b460` give false; a locked
-///    reference (`0041eb60`) that `0041e7b0` does not open shows a message to
-///    the player and gives false).
+///    form type is `0x23` or `0x16`, and `0057b460` give false; a
+///    reference that only others activate (`0041eb60`), with an activator that
+///    is not one of its activate parents (`0041e7b0`), shows a message to the
+///    player and gives false).
 /// 5. An activator that is not busy logs "'%s' activated %s '%s'" when the
 ///    reference is the one under the cursor (`00703180`); a reference other
 ///    than the player that is not yet flagged (`fn_00572d30(1)`) is then
@@ -1204,8 +1205,8 @@ pub fn tes_object_refr_move_ref_to_new_space(
     }
 }
 
-/// What `MoveRefToNewSpace` does in four places: when `008c7aa0` says so,
-/// `0087b270(004537b0(refr))`, else the virtual at `+0x1fc` with 0.
+/// What `MoveRefToNewSpace` does in three places: when `008c7aa0` says so,
+/// `0087b270(refr)` on the object of `004537b0`, else the virtual at `+0x1fc` with 0.
 fn update_in_place(e: &mut Engine, me: u32) {
     if typed_call!(
         crate::ai::FAMILY,

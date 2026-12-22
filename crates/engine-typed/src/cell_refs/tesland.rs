@@ -2996,7 +2996,7 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                         0x0040_30b0,
                         crate::magic::alchemy_item::addiction_item(e, crate::word_as(tri_strips))
                     );
-                    // Only a scheduler whose saved acquire object (asked twice, as the code
+                    // Only a scheduler whose word at +0x68 (asked twice, as the code
                     // does) is 1 to 5 gets the geometry queued.
                     let accepted = scheduler != 0
                         && typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, scheduler))

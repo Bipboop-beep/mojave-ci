@@ -34,10 +34,10 @@ const TEXT_EXE: u32 = 0x010f_3428;
 const TEXT_CMD: u32 = 0x010f_3420;
 const TEXT_BAT: u32 = 0x010f_3418;
 const TEXT_COM: u32 = 0x010f_3410;
-/// The multibyte info's `ismbcodepage` (+8), locale name (+0xC), code page (+4), `mbctype` (+0x1D)
-/// and `mbcasemap` (+0x11D).
+/// The multibyte info's `ismbcodepage` (+8), locale ID (`mblcid`, +0xC), code page (+4), `mbctype`
+/// (+0x1D) and `mbcasemap` (+0x11D).
 const MBC_IS_MULTIBYTE: u32 = 8;
-const MBC_NAME: u32 = 0xc;
+const MBC_LCID: u32 = 0xc;
 const MBC_CODE_PAGE: u32 = 4;
 const MBC_TYPE: u32 = 0x1d;
 const MBC_CASE_MAP: u32 = 0x11d;
@@ -177,7 +177,7 @@ pub fn mbctolower(e: &mut Engine, c: u32) -> u32 {
 /// `_mbctolower_l`, cdecl: character, locale. With the locale taken (`_LocaleUpdate`): a single
 /// byte that is upper case (`mbctype` bit 4) becomes its `mbcasemap` entry, others stay. A
 /// two-byte character whose high byte is not a lead byte stays; otherwise it goes through
-/// `___crtLCMapStringA(update, its locale name, LCMAP_LOWERCASE, the two bytes, 2, out, 2, its code
+/// `___crtLCMapStringA(update, its locale ID, LCMAP_LOWERCASE, the two bytes, 2, out, 2, its code
 /// page, 1)`, the character staying when that answers 0, else the two bytes out (high first).
 pub fn mbctolower_l(e: &mut Engine, c: u32, locale: u32) -> u32 {
     e.with_stack(0x18, |e, frame| {
@@ -198,12 +198,12 @@ pub fn mbctolower_l(e: &mut Engine, c: u32, locale: u32) -> u32 {
             e.mem.set_u8(source, high);
             e.mem.set_u8(source + 1, low_byte(c));
             if lead_byte(e, mbc, high) {
-                let name = e.mem.u32(mbc.wrapping_add(MBC_NAME));
+                let lcid = e.mem.u32(mbc.wrapping_add(MBC_LCID));
                 let code_page = e.mem.u32(mbc.wrapping_add(MBC_CODE_PAGE));
                 let mapped: u32 = typed_call!(
                     FAMILY,
                     0x00ed_0883,
-                    crt_lc_map_string_a(e, update, name, 0x100, source, 2, out, 2, code_page, 1)
+                    crt_lc_map_string_a(e, update, lcid, 0x100, source, 2, out, 2, code_page, 1)
                 );
                 if mapped == 0 {
                     c

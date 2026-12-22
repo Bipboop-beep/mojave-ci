@@ -5307,8 +5307,8 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
         0x00b6_0040,
         crate::lights::queue::drain_scene_nodes(e)
     );
-    // The karma of the player turned into an alignment (cdecl, one `float`); the result is
-    // stored in a local the function never reads.
+    // The karma of the player turned into an alignment (cdecl, one `float`); the exe
+    // clamps the result in a local that nothing uses afterwards.
     let player = e.global::<u32>(PLAYER_OBJECT);
     let karma = e.vcall(player + 0xa4, 8, &args![KARMA_ACTOR_VALUE]).i32();
     typed_call!(

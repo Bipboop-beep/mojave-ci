@@ -163,23 +163,23 @@ const TYPE_TILE_MENU_BASE: u32 = 0x0119_f4cc;
 const TYPE_TILE_MENU: u32 = 0x0119_f49c;
 const TYPE_MENU: u32 = 0x0119_f34c;
 const TYPE_BOOK_MENU: u32 = 0x0119_f400;
-/// A global pointer (zero in the exe's data) that `tag` passes to `00653270`.
-const TAG_LOOKUP_TABLE: u32 = 0x011f_4428;
+/// `NiNode`'s RTTI, which `tag` passes to the dynamic cast `00653270`.
+const NI_NODE_RTTI: u32 = 0x011f_4428;
 
 /// Stack frame of `Idle`: the original keeps these locals at fixed distances
 /// below its frame pointer. The values are those distances.
 mod frame {
     /// Bytes of the exe's frame (`_chkstk` of 0x28c8 under the exception record, then
-    /// `ESI`, `EDI` and the record link) and where `EBP` sits in them: at its top.
+    /// `ESI`, `EDI` and the stack cookie) and where `EBP` sits in them: at its top.
     pub const SIZE: u32 = 0x28e0;
     pub const POINTER: u32 = 0x28e0;
-    /// The text read back from the debug text (0x808 bytes).
+    /// The text read back from the debug text (0x804 bytes).
     pub const TYPED_TEXT: i32 = -0x1024;
     /// The command line being edited (0x800 bytes), with its cursor.
     pub const LINE: i32 = -0x81c;
     /// `BSStringT` of the entered line added to the history.
     pub const ENTERED_LINE: i32 = -0x1038;
-    /// `dof`: the float read and the 0x1c-byte parameter block.
+    /// `dof`: the float read and the camera's view frustum (0x1c bytes).
     pub const DOF_VALUE: i32 = -0x105c;
     pub const DOF_BLOCK: i32 = -0x1058;
     /// `usz`: the two integers read.
@@ -876,7 +876,7 @@ fn idle_enter_line(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32, length: i32
 fn idle_run_command(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32, interface: u32) {
     let line = at(ebp, frame::LINE);
     if starts_with_a(e, ebp, DOF_COMMAND, 3) {
-        // dof <float>: sets the depth-of-field parameter block's 6th float.
+        // dof <float>: sets the far distance (6th float) of the camera's view frustum.
         e.mem.set_f32(at(ebp, frame::DOF_VALUE), 0.0);
         e.call(SSCANF, &args![line, DOF_FORMAT, at(ebp, frame::DOF_VALUE)]);
         let a = typed_call!(
@@ -1493,7 +1493,7 @@ fn idle_run_command(e: &mut Engine, this: Ptr<MenuConsole>, ebp: u32, interface:
 }
 
 /// `tag`: describes the object under the cursor (name and form id) with
-/// `a10c00` on the tile found for its form type.
+/// `a10c00` on its 3D, or the 3D's parent, whichever is an `NiNode`.
 fn idle_tag(e: &mut Engine, ebp: u32, interface: u32) {
     let object = engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -1521,20 +1521,20 @@ fn idle_tag(e: &mut Engine, ebp: u32, interface: u32) {
         ),
     };
     e.call(STRING_FORMAT, &args![text, TAG_FORMAT, name, form_id]);
-    let key = e.vcall(object, 0x1d0, &args![]).u32();
+    let model = e.vcall(object, 0x1d0, &args![]).u32();
     let mut found = typed_call!(
         crate::dispatch::FAMILY,
         0x0065_3270,
-        crate::dispatch::scene::cast_if(e, crate::word_as(TAG_LOOKUP_TABLE), crate::word_as(key))
+        crate::dispatch::scene::cast_if(e, crate::word_as(NI_NODE_RTTI), crate::word_as(model))
     )
     .into_ret()
     .u32();
     if found == 0 {
-        let key = e.vcall(object, 0x1d0, &args![]).u32();
+        let model = e.vcall(object, 0x1d0, &args![]).u32();
         let fallback = typed_call!(
             crate::ai::FAMILY,
             0x0096_11e0,
-            crate::ai::actor_frame::word_at_18(e, crate::word_as(key))
+            crate::ai::actor_frame::word_at_18(e, crate::word_as(model))
         )
         .into_ret()
         .u32();
@@ -1543,7 +1543,7 @@ fn idle_tag(e: &mut Engine, ebp: u32, interface: u32) {
             0x0065_3270,
             crate::dispatch::scene::cast_if(
                 e,
-                crate::word_as(TAG_LOOKUP_TABLE),
+                crate::word_as(NI_NODE_RTTI),
                 crate::word_as(fallback)
             )
         )

@@ -192,9 +192,9 @@ pub fn list_link(e: &mut Engine, this: Ptr) -> u32 {
 /// Unnamed in the engine map. `thiscall`, `RET 0xC`, the stack realigned to 16 bytes. When
 /// `value` is not 0.0 (the compare is ordered: a NaN counts as not zero), hands it to
 /// `00623310`; then runs `006233c0` with 0 and the object's vtable slot `+8`. When the smart
-/// pointer at `this + 0x3a0` holds something, builds two 0x20-byte records on the stack
+/// pointer at `this + 0x3a0` holds something, builds two vectors on the stack
 /// (`006815c0`, `00621290`), copies `first` and `second` into them (`004a3e00`), runs `00c9eba0`
-/// on the held object with both records, `this` and 0, and asks `005609f0` on what `00621210`
+/// on the held object with both vectors, `this` and 0, and asks `005609f0` on what `00621210`
 /// answers for a stack byte (the byte it gets is not read afterwards). Ends with `00623070` on
 /// `this`; its answer is left in `EAX` (returned here). The /GS stack cookie check is not
 /// modelled.
@@ -288,7 +288,7 @@ pub fn pair_records(e: &mut Engine, this: Ptr, first: u32, second: Ptr) {
 
 // Typed from 006230f0
 /// Unnamed in the engine map. `thiscall`, `RET 4`, the stack realigned to 16 bytes. Builds a
-/// 0x1c-byte record on the stack (`006815c0`), copies `source` into it (`004a3e00`) and hands
+/// vector on the stack (`006815c0`), copies `source` into it (`004a3e00`) and hands
 /// what that answers to `006219f0` on `this`. The /GS stack cookie check is not modelled.
 pub fn consume_record(e: &mut Engine, this: Ptr, source: u32) {
     // The record at `EBP-0x20`, `EBP` on a 16-byte boundary (`AND ESP,0xfffffff0`, `SUB ESP,0x20`).

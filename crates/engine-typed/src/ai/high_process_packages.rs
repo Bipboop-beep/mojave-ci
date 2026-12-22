@@ -562,7 +562,7 @@ pub fn high_process_setup_special_idle(
     true
 }
 /// `Actor` virtual `+0x284` (meaning unconfirmed): says a dialogue response;
-/// takes twelve words and returns the delay in `ST0`.
+/// takes thirteen words and returns the delay in `ST0`.
 const ACTOR_SLOT_SAY: u32 = 0x284;
 const SLOT_CLEAR_ACTION_HEAD_TRACK: u32 = 0x644;
 
@@ -574,12 +574,12 @@ struct Greet {
     actor: u32,
     /// The topic (second argument; the continued greeting replaces it).
     topic: u32,
-    /// Fifth argument: stored in `bStop`.
+    /// Fourth argument: stored in `bStop`.
     stop: u8,
-    /// Sixth argument: with a greeting topic held, keep it instead of
+    /// Fifth argument: with a greeting topic held, keep it instead of
     /// creating a new dialogue item (only honoured when no lip data waits).
     reuse_held_topic: u8,
-    /// Seventh argument: this is a say-to greeting.
+    /// Sixth argument: this is a say-to greeting.
     say_to: u8,
     /// Starts 1; 0 when the current package is a script
     /// package (`005f36f0`) or the run-once package is of type 0x1a.
@@ -1032,9 +1032,9 @@ fn greet_end_movement_if_needed(e: &mut Engine, g: &Greet, package: u32) {
     }
 }
 
-/// The keep-the-running-greeting branch of `ProcessGreet` (`008dc642..`): a
-/// greeting topic is held (`pGreetTopic`) and either the caller keeps it
-/// running or a voice file waits. Returns through `done` the "greeting is
+/// The held-topic branch of `ProcessGreet` (`008dc642..`): a greeting topic is
+/// held (`pGreetTopic`) and either the caller does not reuse it (a new
+/// dialogue item then replaces it) or a voice file waits. Returns through `done` the "greeting is
 /// finished" flag.
 fn greet_continue_running(e: &mut Engine, g: &Greet, done: &mut bool) {
     let t = g.process;
@@ -1667,8 +1667,7 @@ fn greet_next_response(e: &mut Engine, g: &mut Greet) {
     }
     greet_notify_dialog_target(e, g);
     greet_respond(e, g, response, true);
-    // 008dd4cf: the head-track tail without the force-rotate test's
-    // `dialog` guard on the timer.
+    // 008dd4cf: the head-track tail; it resets the timer only with a dialog target.
     greet_tail(e, g);
     let _ = a;
 }

@@ -72,9 +72,10 @@ fn base_type(e: &mut Engine, this: u32) -> Option<u32> {
     )
 }
 
-/// Gives the 3D object `node` a velocity record built from `value` and the
-/// two flag words: `0043d410(record, value, a, b)`, then `00a59c60`.
-pub(crate) fn set_velocity(e: &mut Engine, node: u32, value: f32, a: u32, b: u32) {
+/// Updates the 3D object `node` with an `NiUpdateData` built from the time
+/// `value` and the two flag words: `0043d410(record, value, a, b)`, then
+/// `00a59c60`.
+pub(crate) fn update_scene_object(e: &mut Engine, node: u32, value: f32, a: u32, b: u32) {
     e.with_stack(0xc, |e, record| {
         typed_call!(
             crate::game_update::FAMILY,
@@ -1561,7 +1562,7 @@ pub fn tes_object_refr_draw_activate_ref_link(e: &mut Engine, this: Ptr<TESObjec
             entry = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entry));
             // The locals of the exe's frame, in one block: the offset vector,
             // the orientation and its inverse, two vector results, the two
-            // colours, the zero vector and the velocity record.
+            // colours and the zero vector.
             let made = e.with_stack(0xe0, |e, block| {
                 let block = block.addr();
                 let offset = block;
@@ -1741,7 +1742,7 @@ pub fn tes_object_refr_draw_activate_ref_link(e: &mut Engine, this: Ptr<TESObjec
             0x00a5_a040,
             crate::scene::properties::update_properties(e, crate::word_as(as_node))
         );
-        set_velocity(e, as_node, 0.0, 0, 0);
+        update_scene_object(e, as_node, 0.0, 0, 0);
     }
 }
 

@@ -200,9 +200,9 @@ pub(crate) const LOADED_DATA_DEFAULT_HEIGHT: u32 = 0x0101_5f5c;
 pub(crate) const ZERO_VECTOR: u32 = 0x011f_426c;
 /// The `float` tolerance `Copy` compares radii with (0.001).
 pub(crate) const RADIUS_EPSILON: u32 = 0x0101_7d00;
-/// The global holding the vtable address of the 0x14-byte group-data record
-/// that `fn_0055e5e0` fills.
-pub(crate) const GROUP_DATA_VTABLE_PTR: u32 = 0x0118_7020;
+/// The global holding the `GRUP` tag, the first word of the 0x14-byte group
+/// record that `fn_0055e5e0` fills.
+pub(crate) const GROUP_RECORD_TAG: u32 = 0x0118_7020;
 /// The empty string.
 pub(crate) const EMPTY_STRING: u32 = 0x0101_1584;
 
@@ -759,8 +759,8 @@ pub(crate) fn location_of(e: &mut Engine, refr: u32) -> u32 {
 }
 
 /// The tail the collision reset shares between `Copy`'s places: resets the
-/// 3D node's simulation (`00c6bd00(node, 1)`), then gives it a zero velocity
-/// (`NiPoint3(0, 0, 0)` built at `scratch`, 12 bytes).
+/// 3D node's simulation (`00c6bd00(node, 1)`), then updates it
+/// (an `NiUpdateData` of time 0 built at `scratch`, 12 bytes).
 pub(crate) fn reset_collision(e: &mut Engine, refr: u32, scratch: u32) {
     let node = get_3d(e, refr);
     typed_call!(
@@ -792,10 +792,10 @@ pub(crate) fn reset_collision(e: &mut Engine, refr: u32, scratch: u32) {
 }
 
 /// One pass over the water-light list of `source`'s extra data for `Copy`:
-/// every `(light owner, ...)` entry has its light moved: with `remove` the
-/// light is taken out of the shadow scene (`ShadowSceneNode::RemoveLight`
-/// after a membership test), without it the light is added
-/// (`0057c730`). Each entry is finally pointed at `this`
+/// every `(light owner, ...)` entry has its light moved: without `remove` the
+/// light is taken off the water's light list (`0057c730`); with it the light
+/// is put on that list when it is not there, and taken out of the shadow
+/// scene (`ShadowSceneNode::RemoveLight`) in any case. Each entry is finally pointed at `this`
 /// (`ExtraDataList::SetWaterLightRef`, `0041f840`, with `remove` as flag).
 pub(crate) fn move_water_lights(e: &mut Engine, this: u32, source_list: u32, remove: bool) {
     let list = extra_list(e, source_list);
@@ -1327,7 +1327,7 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
         )
         .into_ret()
         .u32();
-        let tes = if cell != 0 {
+        let havok_world = if cell != 0 {
             let cell = typed_call!(
                 crate::ai_queries::FAMILY,
                 0x008d_6f30,
@@ -1345,7 +1345,7 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
         } else {
             0
         };
-        if tes != 0 {
+        if havok_world != 0 {
             let phantom = typed_call!(
                 leaf::FAMILY,
                 0x0055_9450,
@@ -1356,7 +1356,7 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
                 0x0053_80d0,
                 crate::forms::unplaced_a_005::creature_notes_misc::vcall_slot_a0_or_zero(
                     e,
-                    crate::word_as(tes),
+                    crate::word_as(havok_world),
                     crate::word_as(phantom)
                 )
             );
@@ -2247,11 +2247,11 @@ pub fn fn_0055b9c0(e: &mut Engine, this: Ptr<TESObjectREFR>, map: Ptr) {
     if map == 0 {
         return;
     }
-    let old = lookup_new_reference(e, map, me);
-    if old == 0 {
+    let duplicate = lookup_new_reference(e, map, me);
+    if duplicate == 0 {
         return;
     }
-    let target = cast_object(e, old, TYPE_TES_OBJECT_REFR);
+    let target = cast_object(e, duplicate, TYPE_TES_OBJECT_REFR);
     if target == 0 {
         return;
     }
@@ -2450,9 +2450,9 @@ pub fn fn_0055b9c0(e: &mut Engine, this: Ptr<TESObjectREFR>, map: Ptr) {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let entry = e.mem.u32(slot);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
-        let old_child = e.mem.u32(entry);
-        let child = resolve_reference(e, map, old_child);
-        if child != 0 {
+        let old_parent = e.mem.u32(entry);
+        let activate_parent = resolve_reference(e, map, old_parent);
+        if activate_parent != 0 {
             let target_extra = extra_list(e, target);
             typed_call!(
                 crate::extra_data::FAMILY,
@@ -2460,7 +2460,7 @@ pub fn fn_0055b9c0(e: &mut Engine, this: Ptr<TESObjectREFR>, map: Ptr) {
                 crate::extra_data::links::add_activate_parent(
                     e,
                     crate::word_as(target_extra),
-                    crate::word_as(child)
+                    crate::word_as(activate_parent)
                 )
             );
             let value = e.mem.f32(entry + 4);
@@ -2471,18 +2471,18 @@ pub fn fn_0055b9c0(e: &mut Engine, this: Ptr<TESObjectREFR>, map: Ptr) {
                 crate::extra_data::links::set_activate_delay(
                     e,
                     crate::word_as(target_extra),
-                    crate::word_as(child),
+                    crate::word_as(activate_parent),
                     crate::word_as(value)
                 )
             );
             any = true;
-            let child_extra = extra_list(e, child);
+            let activate_parent_extra = extra_list(e, activate_parent);
             typed_call!(
                 crate::extra_data::FAMILY,
                 0x0041_edd0,
                 crate::extra_data::links::add_activate_child(
                     e,
-                    crate::word_as(child_extra),
+                    crate::word_as(activate_parent_extra),
                     crate::word_as(target)
                 )
             );
@@ -2538,15 +2538,15 @@ pub fn fn_0055b9c0(e: &mut Engine, this: Ptr<TESObjectREFR>, map: Ptr) {
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
 
-    let bound = typed_call!(
+    let container = typed_call!(
         crate::cell_refs::FAMILY,
         0x0056_a990,
         crate::cell_refs::refr_members::merchant_container(e, crate::word_as(this))
     )
     .into_ret()
     .u32();
-    if bound != 0 {
-        let resolved = resolve_reference(e, map, bound);
+    if container != 0 {
+        let resolved = resolve_reference(e, map, container);
         if resolved != 0 {
             typed_call!(
                 crate::cell_refs::FAMILY,
@@ -2979,7 +2979,8 @@ pub fn tes_object_refr_copy(e: &mut Engine, this: Ptr<TESObjectREFR>, source: Pt
                 crate::word_as(location)
             )
         );
-        // a 3x3 matrix (0x30 bytes) and a point (12 bytes) on the stack
+        // a 3x3 matrix (0x24 bytes in a 0x30-byte slot) and an `NiUpdateData`
+        // (12 bytes) on the stack
         e.with_stack(0x30 + 12, |e, frame| {
             let rotation = typed_call!(
                 crate::refr_3d::FAMILY,
@@ -4895,8 +4896,8 @@ pub fn fn_0055e5e0(e: &mut Engine, this: Ptr<TESObjectREFR>, out: Ptr, parent: P
     let cell = save_parent_cell(e, this);
     let cell_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, cell));
     let fill = |e: &mut Engine, kind: u32| {
-        let vtable = e.global::<u32>(GROUP_DATA_VTABLE_PTR);
-        e.mem.set_u32(out.addr(), vtable);
+        let tag = e.global::<u32>(GROUP_RECORD_TAG);
+        e.mem.set_u32(out.addr(), tag);
         e.mem.set_u32(out.addr() + 0xc, kind);
         e.mem.set_u32(out.addr() + 8, cell_id);
         e.mem.set_u32(out.addr() + 4, 0);
@@ -5109,8 +5110,8 @@ pub(crate) const NAME_SEQUENCE_A: u32 = 0x0119_77d8;
 pub(crate) const NAME_SEQUENCE_B: u32 = 0x0119_7820;
 /// The table itself (`011977d8`, stride 0x24).
 pub(crate) const NAME_TABLE: u32 = 0x0119_77d8;
-pub(crate) const SEQUENCE_OFFSET_TIME: u32 = 0x0075_9450;
-pub(crate) const SEQUENCE_DURATION: u32 = 0x0063_9aa0;
+pub(crate) const SEQUENCE_BEGIN_KEY_TIME: u32 = 0x0075_9450;
+pub(crate) const SEQUENCE_OFFSET: u32 = 0x0063_9aa0;
 pub(crate) const ARROW: u32 = 0x0102_031c;
 pub(crate) const RIGID_BODY_TYPE: u32 = 0x0126_81c0;
 pub(crate) const WEAPON_NODE_TYPE: u32 = 0x0126_817c;
@@ -5240,9 +5241,9 @@ pub(crate) fn float_of(e: &mut Engine, addr: u32, object: u32) -> f32 {
     e.call(addr, &args![object]).f32()
 }
 
-/// Gives a 3D object its velocity record: `0043d410(record, value, 1, 0)`
-/// (`value` is the sequence's offset time) then `00a59c60(node, record)`.
-pub(crate) fn set_velocity_record(e: &mut Engine, obj3d: u32, value: f32, a: u32, b: u32) {
+/// Updates a 3D object: the `NiUpdateData` `0043d410(record, value, a, b)`
+/// (`value` is the time), then `00a59c60(node, record)`.
+pub(crate) fn update_scene_object(e: &mut Engine, obj3d: u32, value: f32, a: u32, b: u32) {
     e.with_stack(0xc, |e, record| {
         typed_call!(
             crate::game_update::FAMILY,
@@ -5320,9 +5321,9 @@ pub(crate) fn follow_enable_parent(e: &mut Engine, this: Ptr<TESObjectREFR>, par
 }
 
 /// The open/close extra flag step `LoadGame`'s sibling `fn_0055f240` and
-/// `LoadGame` share: if the list has bit 8, sets it (`0041b470`), else
-/// clears it (`0041b440`).
-pub(crate) fn copy_open_state_flag(e: &mut Engine, me: u32) {
+/// `LoadGame` share, a toggle of the list's bit 8: clears it when set
+/// (`0041b470`), else sets it (`0041b440`).
+pub(crate) fn toggle_open_state_flag(e: &mut Engine, me: u32) {
     let list = extra_list(e, me);
     if typed_call!(
         crate::extra_data::FAMILY,
@@ -5763,7 +5764,7 @@ pub fn tes_object_refr_load_game(
             );
         }
         if flags & 0x40_0000 != 0 {
-            copy_open_state_flag(e, me);
+            toggle_open_state_flag(e, me);
         }
         if flags & 0x80_0000 != 0 {
             let list = extra_list(e, me);
@@ -5983,7 +5984,7 @@ pub fn fn_0055f240(e: &mut Engine, this: Ptr<TESObjectREFR>, flags: u32) {
             ))
             .bool()
         {
-            copy_open_state_flag(e, me);
+            toggle_open_state_flag(e, me);
         }
         if typed_call!(
             crate::cell_refs::FAMILY,
@@ -6254,7 +6255,7 @@ pub fn tes_object_refr_finish_init_load_game(
                 crate::word_as(0u32)
             )
         );
-        set_velocity_record(e, obj3d, 0.0, 0, 0);
+        update_scene_object(e, obj3d, 0.0, 0, 0);
     }
     // (the code also tests `flags & 0`, which is never set)
     if is_actor(e, me) {
@@ -6474,8 +6475,8 @@ pub fn fn_0055f970(e: &mut Engine, this: Ptr<TESObjectREFR>) {
 }
 
 /// The tail `fn_0055f970` runs for a restarted sequence: sets its offset
-/// to `-FLT_MAX` and gives the 3D a velocity record made from the
-/// sequence's offset time (`00759450`).
+/// to `-FLT_MAX` and updates the 3D at the sequence's begin key time
+/// (`00759450`).
 pub(crate) fn restart_offset(e: &mut Engine, obj3d: u32, sequence: u32) {
     let minimum: f32 = e.global(FLOAT_MAX);
     typed_call!(
@@ -6487,8 +6488,8 @@ pub(crate) fn restart_offset(e: &mut Engine, obj3d: u32, sequence: u32) {
             crate::word_as(-minimum)
         )
     );
-    let time = float_of(e, SEQUENCE_OFFSET_TIME, sequence);
-    set_velocity_record(e, obj3d, time, 1, 0);
+    let time = float_of(e, SEQUENCE_BEGIN_KEY_TIME, sequence);
+    update_scene_object(e, obj3d, time, 1, 0);
 }
 
 // Typed from 0055ffa0
@@ -6558,8 +6559,8 @@ pub fn fn_0055ffa0(e: &mut Engine, manager: Ptr, object: Ptr, blend: f32) {
                             }
                             typed_call!(crate::animation::FAMILY, 0x004e_fbc0, crate::animation::anim_group_sequence::load(e, crate::word_as(sequence), crate::word_as(blend)));
                             if object != 0 && typed_call!(crate::forms::FAMILY, 0x004b_5c80, crate::forms::impact_records::find_class_on_object(e, crate::word_as(object))).into_ret().bool() {
-                                let duration = float_of(e, SEQUENCE_DURATION, sequence);
-                                let total = to_float(duration as f64 + blend as f64);
+                                let offset = float_of(e, SEQUENCE_OFFSET, sequence);
+                                let total = to_float(offset as f64 + blend as f64);
                                 let mut start = to_float(blend as f64 - total as f64);
                                 let zero: f64 = e.global(ZERO_DOUBLE);
                                 if (start as f64) < zero {
@@ -8622,7 +8623,7 @@ pub fn fn_005623d0(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
         );
     }
     if !is_actor(e, me) && buffer_changed(e, BUFFER_CHANGE_FLAGS, buffer.addr(), 0x0040_0000) {
-        copy_open_state_flag(e, me);
+        toggle_open_state_flag(e, me);
     }
     if has_loaded_3d_data(e, this) {
         let list = extra_list(e, me);
@@ -8938,7 +8939,8 @@ pub fn tes_object_refr_finish_load_game(e: &mut Engine, this: Ptr<TESObjectREFR>
 }
 
 // Typed from 005629a0
-/// The second step of loading a reference from the buffer, with the buffer's old change flags.
+/// The reference's revert step: undoes the changes that the buffer's old change flags name. Loads
+/// nothing from the buffer.
 pub fn fn_005629a0(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
     let me = this.addr();
     typed_call!(
@@ -9040,7 +9042,7 @@ pub fn fn_005629a0(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
     }
     if !is_actor(e, me) {
         if buffer_changed(e, BUFFER_OLD_CHANGE_FLAGS, buffer.addr(), 0x0040_0000) {
-            copy_open_state_flag(e, me);
+            toggle_open_state_flag(e, me);
         }
         let state = typed_call!(
             crate::game_update::FAMILY,

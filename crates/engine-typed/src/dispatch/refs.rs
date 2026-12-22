@@ -206,7 +206,7 @@ pub fn unlock_inline(e: &mut Engine, this: Ptr<LightLock>) {
 }
 
 // Typed from 004534f0
-/// Does nothing (`RET 8`: two stack words).
+/// Does nothing (`thiscall`, `RET 4`: one stack word).
 pub fn nothing_2(_e: &mut Engine, _this: u32, _value: u32) {}
 
 // Typed from 00483710

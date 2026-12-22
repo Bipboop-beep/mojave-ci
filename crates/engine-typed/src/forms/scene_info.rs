@@ -37,12 +37,12 @@ use engine_core::x87::{x87_div, x87_load32, x87_m32, x87_mul, x87_store32};
 use engine_core::{args, typed_call, Engine, Ptr};
 const SCENE_DATA: u32 = 4;
 const SCENE_DATA_SIZE: u32 = 0x40;
-/// The counters (offsets in a scene data): references, marker forms, time controllers, new
+/// The counters (offsets in a scene data): references, references to actors, time controllers, new
 /// animated forms, the actor data's sum and count, geometry, vertices, the cell's references, the
 /// geometry's memory, the property visitor's word, the cell's objects' memory, lit geometry, lights
 /// past the setting, decals, the model score.
 const COUNT_REFERENCES: u32 = 0;
-const COUNT_MARKERS: u32 = 4;
+const COUNT_ACTOR_REFERENCES: u32 = 4;
 const COUNT_CONTROLLED: u32 = 8;
 const COUNT_ANIMATED: u32 = 0xc;
 const COUNT_FATIGUE: u32 = 0x10;
@@ -97,7 +97,7 @@ const TYPE_DECAL_PARENT: u32 = 0x011c_7d34;
 /// The property visitor `004a8b40`.
 const PROPERTY_VISITOR: u32 = 0x004a_8b40;
 /// The form types of the marker forms (a walk stops below them).
-const MARKER_TYPES: core::ops::RangeInclusive<i32> = 0x2a..=0x2d;
+const ACTOR_TYPES: core::ops::RangeInclusive<i32> = 0x2a..=0x2d;
 /// The property kind the geometry is asked for, its word that says -1 for none, the lit range
 /// and the decal flags.
 const PROPERTY_KIND: i32 = 3;
@@ -606,11 +606,12 @@ pub fn collect_from_node(e: &mut Engine, this: u32, node: u32, with_addons: u32,
 /// at once. A node of the addon type whose index is below both the data handler's addon count and
 /// the addon array's size adds that entry's counters 4 to 15. A node with a reference (slot +0x10)
 /// whose reference (`009ad610`) exists and isn't deleted counts it: the time controllers and a new
-/// animated form id, the decal list's items, a marker form type (which stops the walk below unless
-/// `descend`), and the score of the model of the owner of the node. Then its children, with
-/// `data_param` and the node as the parent. Other objects: geometry (slot +0x18), see
-/// [`collect_geometry`]; else a light that `ShadowSceneNode::GetLight` finds; then an actor object
-/// counts and adds its data's fatigue. Every path but the two early ends ends with `0045a1c0(TES)`.
+/// animated form id, the decal list's items, an actor's form type (0x2a to 0x2d, which stops the
+/// walk below unless `descend`), and the score of the model of the owner of the node. Then its
+/// children, with `data_param` and the node as the parent. Other objects: geometry (slot +0x18),
+/// see [`collect_geometry`]; else a light that `ShadowSceneNode::GetLight` finds; then an actor
+/// object counts and adds its data's fatigue. Every path but the two early ends ends with
+/// `0045a1c0(TES)`.
 pub fn collect_recursive(
     e: &mut Engine,
     this: u32,
@@ -842,8 +843,8 @@ fn collect_node(
                 ))
                 .u32(),
             );
-            if MARKER_TYPES.contains(&form_type) {
-                add(e, data, COUNT_MARKERS, 1);
+            if ACTOR_TYPES.contains(&form_type) {
+                add(e, data, COUNT_ACTOR_REFERENCES, 1);
                 stop_below = true;
             }
             let owner = engine_core::typed_call!(

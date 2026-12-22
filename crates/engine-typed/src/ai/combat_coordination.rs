@@ -5647,7 +5647,7 @@ pub fn combat_planner_get_node_connections(e: &mut Engine, this: Ptr, node: Ptr,
                             let state = e.mem.u32(n.wrapping_add(8));
                             value = engine_core::typed_call!(super::FAMILY,0x0098_4470,super::factories::indexed_state(e,Ptr::new(state),value));
                         }
-                        engine_core::typed_call!(super::FAMILY, 0x0099_5760, super::fields::combatplanner_install_vtable(e, crate::word_as(Ptr::<()>::new(f))));
+                        engine_core::typed_call!(super::FAMILY, 0x0099_5760, super::fields::combatplanner_set_minus_one(e, crate::word_as(Ptr::<()>::new(f))));
                         let holder = e.mem.u32(me.wrapping_add(0x2058));
                         let object = engine_core::typed_call!(crate::forms::FAMILY, 0x005e_3fc0, crate::forms::run_005e::impact_set_id(e, crate::word_as(holder)));
                         engine_core::typed_call!(super::FAMILY, 0x006e_cd40, super::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(object), crate::word_as(f)));

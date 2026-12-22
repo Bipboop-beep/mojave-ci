@@ -1955,20 +1955,20 @@ fn idle_cursor_visibility(e: &mut Engine, this: Ptr<InterfaceManager>) {
             crate::interface::interface_cpp::interface_is_console_visible(e)
         ) {
             e.set(this, InterfaceManager::bShowMouse, 0);
-            set_cursor_hidden(e, this, false);
+            set_cursor_shown(e, this, false);
         } else {
             e.set(this, InterfaceManager::bShowMouse, 1);
-            set_cursor_hidden(e, this, true);
+            set_cursor_shown(e, this, true);
         }
     } else if e.get(this, InterfaceManager::cMenuMode) != 1 {
         e.set(this, InterfaceManager::bShowMouse, 1);
-        set_cursor_hidden(e, this, true);
+        set_cursor_shown(e, this, true);
     }
 }
 
-/// The three calls that show or hide the cursor tile: its node flag
-/// (`0` when hiding, `1` when showing) and trait `0xfa3` (`1` when hiding).
-fn set_cursor_hidden(e: &mut Engine, this: Ptr<InterfaceManager>, hidden: bool) {
+/// The three calls that show or hide the cursor tile: its node's culled flag
+/// (`0` when shown) and its trait `0xfa3` (`1` when shown).
+fn set_cursor_shown(e: &mut Engine, this: Ptr<InterfaceManager>, shown: bool) {
     let cursor = e.get(this, InterfaceManager::pCursor);
     let node = typed_call!(
         crate::scene::FAMILY,
@@ -1983,11 +1983,11 @@ fn set_cursor_hidden(e: &mut Engine, this: Ptr<InterfaceManager>, hidden: bool) 
         crate::scene::trees::set_app_culled(
             e,
             crate::word_as(node),
-            crate::word_as(!hidden as u32)
+            crate::word_as(!shown as u32)
         )
     );
     let cursor = e.get(this, InterfaceManager::pCursor);
-    tile_set_int(e, cursor, 0xfa3, hidden as u32);
+    tile_set_int(e, cursor, 0xfa3, shown as u32);
 }
 
 /// Part of `Idle`: `menu_blocks_pointer`, true when the pipboy (or the menu the code
@@ -2455,8 +2455,9 @@ fn menu_is_active(e: &mut Engine, menu: u32) -> bool {
         == 1
 }
 
-/// Part of `idle_menu_mode`: with a controller and no console, shows the
-/// cursor tile as hidden or shown; keeps the default focus when the pointer
+/// Part of `idle_menu_mode`: with a controller and the pointer hidden, clears
+/// `bMouseInMotion` unless the console is up; otherwise hides or shows the
+/// cursor tile; keeps the default focus when the pointer
 /// is not in motion.
 fn idle_menu_cursor_and_focus(e: &mut Engine, this: Ptr<InterfaceManager>) {
     let controller = typed_call!(
@@ -6450,8 +6451,8 @@ pub fn interface_manager_get_top_gamepad_button(
             return finish_top_gamepad_button(e, this, result, reset_repeat);
         }
     }
-    // The four directions: pressed (state 2) and idle (state 0) flags.
-    let pressed_right = typed_call!(
+    // The four directions: just pressed (state 2) and held (state 0) flags.
+    let pressed_left = typed_call!(
         crate::interface::FAMILY,
         0x0071_7a40,
         crate::interface::interface_manager_p2::interface_manager_check_menu_button(
@@ -6463,7 +6464,7 @@ pub fn interface_manager_get_top_gamepad_button(
     .into_ret()
     .i32()
         == 2;
-    let pressed_left = typed_call!(
+    let pressed_right = typed_call!(
         crate::interface::FAMILY,
         0x0071_7a40,
         crate::interface::interface_manager_p2::interface_manager_check_menu_button(
@@ -6499,7 +6500,7 @@ pub fn interface_manager_get_top_gamepad_button(
     .into_ret()
     .i32()
         == 2;
-    let idle_right = typed_call!(
+    let held_left = typed_call!(
         crate::interface::FAMILY,
         0x0071_7a40,
         crate::interface::interface_manager_p2::interface_manager_check_menu_button(
@@ -6511,7 +6512,7 @@ pub fn interface_manager_get_top_gamepad_button(
     .into_ret()
     .i32()
         == 0;
-    let idle_left = typed_call!(
+    let held_right = typed_call!(
         crate::interface::FAMILY,
         0x0071_7a40,
         crate::interface::interface_manager_p2::interface_manager_check_menu_button(
@@ -6523,7 +6524,7 @@ pub fn interface_manager_get_top_gamepad_button(
     .into_ret()
     .i32()
         == 0;
-    let idle_up = typed_call!(
+    let held_up = typed_call!(
         crate::interface::FAMILY,
         0x0071_7a40,
         crate::interface::interface_manager_p2::interface_manager_check_menu_button(
@@ -6535,7 +6536,7 @@ pub fn interface_manager_get_top_gamepad_button(
     .into_ret()
     .i32()
         == 0;
-    let idle_down = typed_call!(
+    let held_down = typed_call!(
         crate::interface::FAMILY,
         0x0071_7a40,
         crate::interface::interface_manager_p2::interface_manager_check_menu_button(
@@ -6571,15 +6572,15 @@ pub fn interface_manager_get_top_gamepad_button(
     .into_ret()
     .i32()
         == 2;
-    // Which single direction is pressed alone (and no other is pressed or
-    // idle... the other three are neither pressed nor idle-released).
-    if pressed_up && !pressed_right && !pressed_left && !idle_right && !idle_left {
+    // Which single direction is just pressed, with neither direction of the
+    // other axis pressed or held.
+    if pressed_up && !pressed_left && !pressed_right && !held_left && !held_right {
         result = 1;
-    } else if pressed_down && !pressed_right && !pressed_left && !idle_right && !idle_left {
+    } else if pressed_down && !pressed_left && !pressed_right && !held_left && !held_right {
         result = 2;
-    } else if pressed_right && !pressed_up && !pressed_down && !idle_up && !idle_down {
+    } else if pressed_left && !pressed_up && !pressed_down && !held_up && !held_down {
         result = 4;
-    } else if pressed_left && !pressed_up && !pressed_down && !idle_up && !idle_down {
+    } else if pressed_right && !pressed_up && !pressed_down && !held_up && !held_down {
         result = 3;
     } else if pressed_11 {
         result = 0x11;
@@ -6588,33 +6589,33 @@ pub fn interface_manager_get_top_gamepad_button(
     }
     let last = e.get(this, InterfaceManager::iLastGamepadEvent);
     let mut held_direction = 0;
-    if idle_up && last == 1 {
+    if held_up && last == 1 {
         held_direction = 1;
-    } else if idle_down && last == 2 {
+    } else if held_down && last == 2 {
         held_direction = 2;
-    } else if idle_right && last == 4 {
+    } else if held_left && last == 4 {
         held_direction = 4;
-    } else if idle_left && last == 3 {
+    } else if held_right && last == 3 {
         held_direction = 3;
     }
     if result == 0
         && held_direction == 0
-        && (idle_right as u32 + idle_left as u32 + idle_up as u32 + idle_down as u32) != 0
+        && (held_left as u32 + held_right as u32 + held_up as u32 + held_down as u32) != 0
     {
-        if idle_up {
+        if held_up {
             result = 1;
-        } else if idle_down {
+        } else if held_down {
             result = 2;
-        } else if idle_right {
+        } else if held_left {
             result = 4;
-        } else if idle_left {
+        } else if held_right {
             result = 3;
         }
     }
     let wants_repeat = (flag_a != 0
-        && (pressed_up as u32 + pressed_down as u32 + idle_up as u32 + idle_down as u32) != 0)
+        && (pressed_up as u32 + pressed_down as u32 + held_up as u32 + held_down as u32) != 0)
         || (flag_b != 0
-            && (pressed_right as u32 + pressed_left as u32 + idle_right as u32 + idle_left as u32)
+            && (pressed_left as u32 + pressed_right as u32 + held_left as u32 + held_right as u32)
                 != 0);
     let last = e.get(this, InterfaceManager::iLastGamepadEvent);
     if result == 0 || last == result {
@@ -6646,14 +6647,14 @@ pub fn interface_manager_get_top_gamepad_button(
             cleared_repeat_time(e, this);
         }
     }
-    let any_direction = pressed_right
-        || pressed_left
+    let any_direction = pressed_left
+        || pressed_right
         || pressed_up
         || pressed_down
-        || idle_right
-        || idle_left
-        || idle_up
-        || idle_down;
+        || held_left
+        || held_right
+        || held_up
+        || held_down;
     if any_direction {
         reset_repeat = false;
     }
@@ -9431,9 +9432,9 @@ fn finish_menus(e: &mut Engine, this: Ptr<InterfaceManager>, scene: u32, culling
     );
 }
 
-/// Shows a menu's image node when it is hidden; returns the menu when it
-/// did (so it can be hidden again), else null.
-fn show_hidden_menu(e: &mut Engine, menu: u32) -> u32 {
+/// Hides a menu's image node when it is visible; returns the menu when it
+/// did (so it can be shown again), else null.
+fn hide_visible_menu(e: &mut Engine, menu: u32) -> u32 {
     if menu != 0
         && typed_call!(
             crate::scene::FAMILY,
@@ -9477,9 +9478,9 @@ fn show_hidden_menu(e: &mut Engine, menu: u32) -> u32 {
     0
 }
 
-/// Hides the menu that [`show_hidden_menu`] showed, if its node is still
-/// flagged.
-fn hide_shown_menu(e: &mut Engine, menu: u32) {
+/// Shows the menu that [`hide_visible_menu`] hid, if its node is still
+/// culled.
+fn show_menu_again(e: &mut Engine, menu: u32) {
     if menu != 0
         && typed_call!(
             crate::scene::FAMILY,
@@ -9613,9 +9614,9 @@ pub fn fn_007134d0(e: &mut Engine, this: Ptr<InterfaceManager>, culling: u32, _u
         )
         .into_ret()
         .u32();
-        let first = show_hidden_menu(e, first);
-        let second = show_hidden_menu(e, second);
-        let third = show_hidden_menu(e, third);
+        let first = hide_visible_menu(e, first);
+        let second = hide_visible_menu(e, second);
+        let third = hide_visible_menu(e, third);
         if !multithreaded(e) {
             accumulate_menus(e, this, scene, culling);
             let system = typed_call!(
@@ -9672,9 +9673,9 @@ pub fn fn_007134d0(e: &mut Engine, this: Ptr<InterfaceManager>, culling: u32, _u
             );
         }
         finish_menus(e, this, scene, culling);
-        hide_shown_menu(e, first);
-        hide_shown_menu(e, second);
-        hide_shown_menu(e, third);
+        show_menu_again(e, first);
+        show_menu_again(e, second);
+        show_menu_again(e, third);
         if engine_core::typed_call!(
             crate::interface::FAMILY,
             0x0070_79f0,
@@ -9961,9 +9962,9 @@ fn set_viewport_from_rect(e: &mut Engine) {
 }
 
 /// Clears the two rectangles the render pass starts with: the renderer's
-/// current clear rectangle is saved (slot `0xb4`), its colour set (slot
+/// background colour is saved (slot `0xb4`), the clear colour set (slot
 /// `0xac`), two strips are filled through [`fn_007148c0`] and the saved
-/// rectangle is restored.
+/// colour is restored.
 fn clear_menu_strips(e: &mut Engine) {
     e.with_stack(0x10, |e, saved| {
         e.with_stack(0x10, |e, strip| {

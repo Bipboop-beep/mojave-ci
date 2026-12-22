@@ -547,9 +547,9 @@ fn entity_reference(e: &mut Engine, entity: u32) -> (u32, u32) {
 /// object for single-body entities), unless both entities' roots
 /// (`00624020`) are of the same type (`004a3a20` on `008c71b0` of
 /// `0043b540`) that `00624070` excludes, or one side is excluded with
-/// `006240b0` giving 0x11. In every case it then queues the collision
-/// damage (`contact_damage`) and offers the event to both references
-/// (`offer_contact`).
+/// `006240b0` giving 0x11; an excluded pair ends the function. In every
+/// other case it then queues the collision damage (`contact_damage`) and offers the event to both
+/// references (`offer_contact`).
 pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
     let event = event.addr();
     if e.mem.u32(event.wrapping_add(0x20)) != 0 {

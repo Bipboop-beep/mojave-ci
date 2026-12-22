@@ -5,8 +5,9 @@ use engine_core::{args, entry, layout, typed_call, AbiFn};
 /// `BGSSaveFormBuffer::GetForm` on folded code); also a list node's next
 /// node in the list functions below.
 const GET_7AF430: u32 = 0x007a_f430;
-/// The form type for which the model is not loaded but faded in (0x1E).
-const FADE_FORM_TYPE: u32 = 0x1e;
+/// The form type whose model is always loaded (0x1E); another type can get a
+/// bare `BSFadeNode` instead (`00444ed0`).
+const ALWAYS_LOADED_FORM_TYPE: u32 = 0x1e;
 /// The model loader singleton (a pointer global).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 /// The counter `0050fe50` increments for each scaled model it finds.
@@ -62,7 +63,7 @@ pub fn fn_0050fe50(e: &mut Engine, this: Ptr, reference: Ptr) -> u32 {
         )
         .into_ret()
         .u32()
-            != FADE_FORM_TYPE
+            != ALWAYS_LOADED_FORM_TYPE
         {
             return e.with_stack(4, |e, model| {
                 typed_call!(

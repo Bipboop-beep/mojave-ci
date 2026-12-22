@@ -196,7 +196,7 @@ pub fn setting_collection_map_read_settings(
 }
 
 // Typed from 00405250
-/// Free map entry values from each bucket when the map owns copied entries.
+/// Frees the keys of the entries in each bucket when the map owns copies of them.
 pub fn fn_00405250(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0101_2238);
     if e.mem.u8(this.addr() + 0x10) != 0 {
@@ -206,11 +206,11 @@ pub fn fn_00405250(e: &mut Engine, this: Ptr) {
             let mut entry = e.mem.u32(table.wrapping_add(bucket.wrapping_mul(4)));
             while entry != 0 {
                 let next = e.mem.u32(entry);
-                let value = e.mem.u32(entry + 4);
+                let key = e.mem.u32(entry + 4);
                 typed_call!(
                     crate::dispatch::FAMILY,
                     0x00aa_10f0,
-                    crate::dispatch::object_callbacks::release(e, crate::word_as(value))
+                    crate::dispatch::object_callbacks::release(e, crate::word_as(key))
                 );
                 entry = next;
             }

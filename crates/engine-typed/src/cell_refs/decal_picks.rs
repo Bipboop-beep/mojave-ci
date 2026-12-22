@@ -257,7 +257,7 @@ pub fn fn_004a42a0(e: &mut Engine) {
 // Typed from 004a4340
 /// `BGSDecalManager`: when the pending simple decal list is not empty, brackets the work with
 /// `0x004a0370` / `0x004a03c0` on the singleton `0x011f4748` and, for every pending decal that
-/// holds an occlusion query, releases it, destroys it and clears the pointer.
+/// holds an occlusion query, reads its result, destroys it and clears the pointer.
 pub fn fn_004a4340(e: &mut Engine, this: Ptr<BGSDecalManager>) {
     let list = this.at(BGSDecalManager::PendingSimpleDecalList);
     if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, list)) == 0 {

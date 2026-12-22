@@ -778,12 +778,13 @@ fn clone_scaled(
 // Typed from 0050ee50
 /// `TESBoundObject::Clone3D` (Xbox PDB): a scene-graph copy of the form's model for `reference`
 /// (null for none); `flag` asks for a deep copy. In the exe's order: the model from slot 0x174 (the
-/// reference dropped for the two special forms); a reference whose owner is not of type 0x1e gets
-/// the model itself; a model only the cache holds may be shared ([`shares_model`], JIP LN's seam
-/// first); otherwise it is cloned (the scene graph's clone, or a deep copy through the helper object
-/// with `flag`) at the reference's scale (1.0 when the model has it already; a scale of 0 printed
-/// and made 1.0), and a scale other than 1.0 on a model of 1.0 goes through the model loader by
-/// the scaled file name ([`clone_scaled`]). The result gets the final fix-ups.
+/// reference dropped for the two special forms); a reference that `00444ed0` accepts
+/// and whose base form is not of type 0x1e gets the model itself; a model only the cache holds may
+/// be shared ([`shares_model`], JIP LN's seam first); otherwise it is cloned (the scene graph's
+/// clone, or a deep copy through the helper object with `flag`) at the reference's scale (1.0 when
+/// the model has it already; a scale of 0 printed and made 1.0), and a scale other than 1.0 on a
+/// model of 1.0 goes through the model loader by the scaled file name ([`clone_scaled`]). The
+/// result gets the final fix-ups.
 pub fn bound_object_clone_3d(e: &mut Engine, this: u32, reference: u32, flag: u8) -> u32 {
     let reference = if drops_reference(e, this) {
         0
@@ -802,8 +803,8 @@ pub fn bound_object_clone_3d(e: &mut Engine, this: u32, reference: u32, flag: u8
             )
         ) != 0)
     {
-        let owner = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-        if form_type(e, owner) != 0x1e {
+        let base_form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
+        if form_type(e, base_form) != 0x1e {
             return source;
         }
     }
@@ -937,8 +938,8 @@ pub fn model_path_slot(e: &mut Engine, this: u32) -> u32 {
 }
 
 // Typed from 0050f600
-/// The form's model path registered with the model loader, its scene node (slot 0x174 with 0)
-/// prepared (`00a5a040`) and moved to the origin (`00a59c60`, the point `0043d410` makes). Always
+/// The form's model path released by the model loader (`0045a5e0`), its scene node (slot 0x174 with
+/// 0) prepared (`00a5a040`) and updated (`00a59c60`, the `NiUpdateData` of `0043d410`). Always
 /// true; the word is not read.
 pub fn register_model(e: &mut Engine, this: u32, _unused: u32) -> bool {
     let model = engine_core::typed_call!(
@@ -1162,11 +1163,11 @@ pub fn zero(_e: &mut Engine, _this: u32, _unused_1: u32, _unused_2: u32) -> u32 
 }
 
 // Typed from 0050fbf0
-/// The form's model registered with the model loader (the reference dropped for the two special
-/// forms): a path with a reference of a scale other than 1.0 registers the scaled file name, and,
-/// unless the loader holds that model with a reference count above 0, the plain path too (counter A
-/// down one; counter B down one otherwise); any other path is registered as it is. A form of type
-/// 0x2a then runs `00603bb0`.
+/// The form's model released by the model loader (`0045a5e0`; the reference dropped for the two
+/// special forms): a path with a reference of a scale other than 1.0 releases the scaled file name,
+/// and, unless the loader holds that model with a reference count above 0, the plain path too
+/// (counter A down one; counter B down one otherwise); any other path is released as it is. A form
+/// of type 0x2a then runs `00603bb0`.
 pub fn register_form_model(e: &mut Engine, this: u32, reference: u32) {
     let reference = if drops_reference(e, this) {
         0
