@@ -32486,6 +32486,12 @@ fn pathfind_paths_compute_low_path_distance() {
     ]))
     .setup(|e, case| {
         paths_stand_ins(e);
+        // The TeleportPath's own arrays: a path that is found grows them through these vtables.
+        for vt in [0x0106_d974u32, 0x0106_d988] {
+            for slot in (0..0x20).step_by(4) {
+                e.mem.set_u32(vt + slot, VT_FN + slot);
+            }
+        }
         put_args(e, case);
         e.mem.set_u32(ARGS + 24, 1);
         e.mem.set_u32(ARGS + 28, 1);
