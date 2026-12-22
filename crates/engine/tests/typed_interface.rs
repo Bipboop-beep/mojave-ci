@@ -17756,6 +17756,8 @@ mod character_preview;
 mod menu_draw;
 #[path = "typed_interface/menu_lighting.rs"]
 mod menu_lighting;
+#[path = "typed_interface/recipe_menu.rs"]
+mod recipe_menu;
 #[path = "typed_interface/rendered.rs"]
 mod rendered;
 #[path = "typed_interface/terminal.rs"]

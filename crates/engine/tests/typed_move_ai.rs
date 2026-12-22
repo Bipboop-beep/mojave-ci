@@ -870,6 +870,8 @@ fn move_update_states() {
             Input::Flag,
             // iLocation: 0, 1, 0xf, and 2, the one that searches for cover on the way
             Input::Of(&[0, 1, 0xf, 2]),
+            // the mover's path failed: the move ends there and none of its other steps run
+            Input::Flag,
         ])
         .setup(|e, c| {
             for page in [
@@ -932,7 +934,7 @@ fn move_update_states() {
             e.mem.set_u32(attacker + 0x68, process);
             e.mem.set_u32(target, vt);
             e.mem.set_u32(attacker + 0x190, mover);
-            e.mem.set_u8(mover + 0x70, 1);
+            e.mem.set_u8(mover + 0x70, c.word(3) as u8);
             e.mem.set_u32(p + 4, controller);
             e.mem.set_u32(p + 0x10, c.word(0));
             e.mem.set_u32(p + 0x3c, c.word(2));
