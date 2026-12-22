@@ -69,7 +69,7 @@ const TES_MODEL_PSA_VTABLE: u32 = 0x0104_540c;
 /// `011caf36` (which the code sets to itself modulo 10, so it never moves),
 /// copies that entry's name into `path`, frees every entry's name
 /// (`00401030`), empties the list (`00470470`) and deletes it (`004702f0`).
-pub fn fn_005e3630(e: &mut Engine, path: Ptr) -> bool {
+pub fn fn_005e3630(e: &mut Engine, path: Ptr) -> u8 {
     e.with_stack(0x318, |e, locals| {
         let wav = locals.addr();
         let base = locals.addr() + 0x108;
@@ -84,7 +84,7 @@ pub fn fn_005e3630(e: &mut Engine, path: Ptr) -> bool {
             if found != 0 {
                 e.call(STRING_COPY, &args![path, 0x104u32, base]);
             }
-            return found != 0;
+            return found;
         }
         let mut list = e
             .call(FILE_FINDER_BUILD_FILE_LIST, &args![ogg, base, 8u32, 0u32])
@@ -95,12 +95,12 @@ pub fn fn_005e3630(e: &mut Engine, path: Ptr) -> bool {
                 .u32();
         }
         if list == 0 {
-            return false;
+            return 0;
         }
         let count = e.call(LIST_COUNT, &args![list]).u32();
         if count == 0 {
             e.call(0x0047_02f0, &args![list, 1u32]);
-            return false;
+            return 0;
         }
         let mut choice = e.call(0x0048_7f50, &args![]).u32() % count;
         if count > 1 {
@@ -108,8 +108,7 @@ pub fn fn_005e3630(e: &mut Engine, path: Ptr) -> bool {
             let mut index = 0u32;
             while index < 10 {
                 if e.mem.u32(RECENT_HASHES + 4 * index) == hash {
-                    let remembered = e.mem.i8(RECENT_CHOICES + index) as i32 as u32;
-                    while choice == remembered {
+                    while choice == e.mem.i8(RECENT_CHOICES + index) as i32 as u32 {
                         choice = e.call(0x005a_00a0, &args![count]).u32();
                     }
                     break;
@@ -119,6 +118,7 @@ pub fn fn_005e3630(e: &mut Engine, path: Ptr) -> bool {
             let slot = e.mem.i8(RECENT_SLOT) as i32;
             e.mem
                 .set_u32(RECENT_HASHES.wrapping_add((slot * 4) as u32), hash);
+            let slot = e.mem.i8(RECENT_SLOT) as i32;
             e.mem
                 .set_u8(RECENT_CHOICES.wrapping_add(slot as u32), choice as u8);
             let slot = e.mem.i8(RECENT_SLOT) as i32;
@@ -142,7 +142,7 @@ pub fn fn_005e3630(e: &mut Engine, path: Ptr) -> bool {
         }
         e.call(0x0047_0470, &args![list]);
         e.call(0x0047_02f0, &args![list, 1u32]);
-        true
+        1
     })
 }
 
@@ -255,7 +255,7 @@ pub fn fn_005e3c00(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x005e_3c30, fn_005e3c30(Ptr, u32) -> Ptr),
-        entry!(0x005e_3630, fn_005e3630(Ptr) -> bool),
+        entry!(0x005e_3630, fn_005e3630(Ptr) -> u8),
         entry!(0x005e_39a0, fn_005e39a0() -> u8),
         entry!(0x005e_39b0, fn_005e39b0(u32) -> u32),
         entry!(0x005e_3a00, fn_005e3a00(Ptr)),

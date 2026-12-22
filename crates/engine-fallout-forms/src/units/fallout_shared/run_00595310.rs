@@ -148,6 +148,7 @@ pub fn fn_00595560(e: &mut Engine, _this: Ptr, list: Ptr) -> u32 {
         return 0;
     }
     e.with_stack(4, |e, picked| {
+        e.mem.set_u32(picked.addr(), 0);
         while node != 0 {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             if e.mem.u32(slot) == 0 {

@@ -391,6 +391,7 @@ pub fn tes_topic_insert_info(
     } else {
         if previous != u32::MAX && e.call(INFO_INDEX, &args![info]).u16() != 0xffff {
             e.with_stack(4, |e, out| {
+                e.mem.set_u32(out.addr(), 0);
                 let index = e.call(INFO_INDEX, &args![info]).u16();
                 let infos = array(e);
                 e.call(0x0061_bd20, &args![infos, u32::from(index), out]);
@@ -752,7 +753,7 @@ pub fn fn_0061a5a0(e: &mut Engine, by_priority: u8, list: u32) {
         while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, temp)) {
             let topic = item_of(e, temp);
             e.call(NODE_REMOVE, &args![temp]);
-            fn_0061a380(e, topic, head, by_priority);
+            e.call(0x0061_a380, &args![topic, head, by_priority]);
         }
         e.call(LIST_DESTROY, &args![temp]);
     });

@@ -893,7 +893,7 @@ pub fn script_compiler_get_next_line(e: &mut Engine, data: Ptr, line: Ptr) -> u3
             continue;
         }
         if word_at(e, line, 0x204).wrapping_add(1) >= 0x200 {
-            script_compiler_script_error(e, data, TEXT_LINE_TOO_LONG, &[0x200]);
+            e.call(0x005a_ea90, &args![data, TEXT_LINE_TOO_LONG, 0x200u32]);
             e.mem.set_u32(line.wrapping_add(0x418), 0x10);
             return 0;
         }

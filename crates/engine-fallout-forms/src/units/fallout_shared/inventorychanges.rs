@@ -4600,6 +4600,18 @@ pub fn fn_004c69f0(e: &mut Engine, this: Ptr) -> u32 {
     e.call(STRING_OBJECT_TO_CHARS, &args![this]).u32()
 }
 
+/// An entry's number, by the getter the searches call (`00726070`).
+fn called_entry_number(e: &mut Engine, entry: u32) -> u32 {
+    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entry))
+}
+
+/// The entry's number and the count of the container's object at `node`.
+fn total_number(e: &mut Engine, entry: u32, node: u32) -> u32 {
+    let number = called_entry_number(e, entry);
+    let object = list_item(e, node);
+    number.wrapping_add(e.mem.u32(object))
+}
+
 /// The search both `GetObjectbyPackObjType` and `fn_004c6ba0` run: `matches`
 /// tells whether a form is of the wanted kind.
 ///
@@ -4610,32 +4622,35 @@ pub fn fn_004c69f0(e: &mut Engine, this: Ptr) -> u32 {
 /// stored when that total is 0). Then, when none was found, the changes
 /// themselves are searched (the entry's form, at +8): a matching form that
 /// is not in the container's objects (`00481eb0`) gives its number as
-/// `*count` when above 0. Returns the form or 0.
+/// `*count` when above 0. Returns the form or 0. With `ends_at_empty_item`
+/// a node without an item ends either search.
 fn find_object_by_kind(
     e: &mut Engine,
     this: Ptr<InventoryChanges>,
     count: u32,
+    ends_at_empty_item: bool,
     matches: &mut dyn FnMut(&mut Engine, u32) -> bool,
 ) -> u32 {
-    let container = fn_004bffb0(e, this);
+    let container = e.call(0x004b_ffb0, &args![this]).u32();
     let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
     let mut found = 0u32;
-    while node != 0 && found == 0 && list_item(e, node) != 0 {
+    while node != 0 && found == 0 && (!ends_at_empty_item || list_item(e, node) != 0) {
         let object = list_item(e, node);
         found = e.mem.u32(object + 4);
         if found != 0 && matches(e, found) {
-            let entry = inventory_changes_get_object_in_list(e, this, found, 1, 0);
-            let object_count = {
-                let object = list_item(e, node);
-                e.mem.u32(object)
-            };
+            let entry = e
+                .call(
+                    INVENTORY_CHANGES_GET_OBJECT_IN_LIST,
+                    &args![this, found, 1u32, 0u32],
+                )
+                .u32();
             if entry == 0 {
+                let object = list_item(e, node);
+                let object_count = e.mem.u32(object);
                 e.mem.set_u32(count, object_count);
-            } else {
-                let total = entry_number(e, entry).wrapping_add(object_count as i32);
-                if total != 0 {
-                    e.mem.set_u32(count, total as u32);
-                }
+            } else if total_number(e, entry, node) != 0 {
+                let total = total_number(e, entry, node);
+                e.mem.set_u32(count, total);
             }
         } else {
             found = 0;
@@ -4643,16 +4658,17 @@ fn find_object_by_kind(
         node = list_next(e, node);
     }
     let mut node = e.get(this, InventoryChanges::pListofChanges).addr();
-    while node != 0 && found == 0 && list_item(e, node) != 0 {
+    while node != 0 && found == 0 && (!ends_at_empty_item || list_item(e, node) != 0) {
         let item = list_item(e, node);
         found = e.mem.u32(item + 8);
         if found != 0 && matches(e, found) {
-            let container = fn_004bffb0(e, this);
+            let container = e.call(0x004b_ffb0, &args![this]).u32();
             if !e.call(CONTAINER_HAS_FORM, &args![container, found]).bool() {
                 let item = list_item(e, node);
-                let number = entry_number(e, item);
-                if number > 0 {
-                    e.mem.set_u32(count, number as u32);
+                if called_entry_number(e, item) as i32 > 0 {
+                    let item = list_item(e, node);
+                    let number = called_entry_number(e, item);
+                    e.mem.set_u32(count, number);
                 }
             }
         } else {
@@ -4674,7 +4690,7 @@ pub fn inventory_changes_get_objectby_pack_obj_type(
     object_type: u32,
     count: u32,
 ) -> u32 {
-    find_object_by_kind(e, this, count, &mut |e, form| {
+    find_object_by_kind(e, this, count, false, &mut |e, form| {
         e.call(PACKAGE_OBJECT_TYPE_FROM_FORM, &args![form]).u32() == object_type
     })
 }
@@ -4683,7 +4699,7 @@ pub fn inventory_changes_get_objectby_pack_obj_type(
 /// The same search as `GetObjectbyPackObjType`, for the first form whose
 /// form type (`00401170`) is `form_type`.
 pub fn fn_004c6ba0(e: &mut Engine, this: Ptr<InventoryChanges>, form_type: u32, count: u32) -> u32 {
-    find_object_by_kind(e, this, count, &mut |e, form| {
+    find_object_by_kind(e, this, count, true, &mut |e, form| {
         form_type_of(e, form) == form_type
     })
 }
@@ -7483,14 +7499,14 @@ pub fn inventory_changes_start_oei_fast_inventory_iteration(
         };
         e.mem.set_u32(iterator, 0);
         e.mem.set_u32(iterator + 4, 0);
-        if fn_004bffb0(e, this) != 0 {
-            let container = fn_004bffb0(e, this);
+        if e.call(0x004b_ffb0, &args![this]).u32() != 0 {
+            let container = e.call(0x004b_ffb0, &args![this]).u32();
             let copy = e.call(CONTAINER_OBJECT_COPY, &args![container]).u32();
             e.mem.set_u32(iterator, copy);
         }
         e.mem.set_u32(iterator + 8, 0);
         e.mem.set_u32(iterator + 0xc, 0);
-        let container = fn_004bffb0(e, this);
+        let container = e.call(0x004b_ffb0, &args![this]).u32();
         e.mem.set_u32(iterator + 0x10, container);
         let first = e.mem.u32(iterator);
         e.mem.set_u32(iterator + 4, first);
@@ -7920,7 +7936,7 @@ pub fn inventory_changes_get_best_food(e: &mut Engine, this: Ptr<InventoryChange
 /// number.
 pub fn inventory_changes_get_gold_amount(e: &mut Engine, this: Ptr<InventoryChanges>) -> i32 {
     let mut gold = 0i32;
-    let container = fn_004bffb0(e, this);
+    let container = e.call(0x004b_ffb0, &args![this]).u32();
     let mut node = if container != 0 {
         e.call(CONTAINER_OBJECT_LIST, &args![container]).u32()
     } else {
@@ -12063,7 +12079,7 @@ pub fn inventory_changes_get_item_mod_group(
         if form_type_of(e, item_form) == FORM_TYPE_WEAPON_MOD {
             let mod_form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
             for slot_bit in [1u32, 2, 4] {
-                if mod_form == fn_004bd570(e, Ptr::new(weapon), slot_bit) {
+                if mod_form == e.call(0x004b_d570, &args![weapon, slot_bit]).u32() {
                     list_call_with_item(e, LIST_ADD, list, item);
                     break;
                 }
