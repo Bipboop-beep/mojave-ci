@@ -8,9 +8,8 @@ part of the work stands and what comes next, so that anyone can pick up an area.
 ## 1. Where the project stands
 
 The whole game runs on its translated code: all 47,770 functions of `FalloutNV.exe` 1.4.0.525 are
-translated into Rust, and 11,451 of them also have a native Rust rewrite (36,319 left, in 628
-batches, 66 of them finished; `cargo run -p nvinspect --bin native-batches -- summary` with
-#1459, #1475, #1476, #1484 to #1490, #1493 and #1494 in).
+translated into Rust, and 47,513 of them also have a native Rust rewrite (257 left; 521 of the
+628 batches are finished; `cargo run -p nvinspect --bin native-batches -- summary`).
 Releases for Windows, Linux and macOS are on the
 [Releases page](https://github.com/slaterain/nv-rs/releases). Bug fixes are on by
 default (the "fixes" preset); the "vanilla" preset is the original. The game draws with wgpu
@@ -39,74 +38,16 @@ What those pages don't say yet:
 
 ## 3. Native code
 
-Start with the [Start here](NATIVE-BATCHES.md#start-here) list of NATIVE-BATCHES.md: it names the
-batches holding the functions the game calls most often, and how a crowded frame's time was shared
-out (measured 2026-11-20 on an older build). Its call counts come from older builds and `write`
-keeps that list as it is, so run `native-batches -- show <batch ID>` before claiming; a pull
-request of its own running `native-batches -- write` brings the batches' counts up to date.
+47,513 of the 47,770 functions are native; `native-batches -- summary` counts what is left and
+[NATIVE-BATCHES.md](NATIVE-BATCHES.md) names the batches that hold it. The rest is spread over
+nearly every crate, most of it in pathfinding, the misc and forms crates and the scripts. The
+conversion goes on in the fork [phase-1ne/nv-rs](https://github.com/phase-1ne/nv-rs); its open
+pull requests say which functions are taken.
 
-Four areas were being worked on, one batch at a time, hottest first. Here is where each stopped and
-what it would have done next. `native-batches -- find <address>` names a function's batch and says
-whether it has gone native since.
-
-**AI** (the actors' per-frame AI; family `ai` in `crates/engine-typed/src/ai/`, tests
-`typed_ai_*.rs`). Stopped after #1370 (the actor update's per-frame steps, 35 functions). Next:
-
-- `Actor::Update` `00888b50` itself (`actor_update` in engine-fallout-ai `actor_p2.rs`, about 1,200
-  lines; batch ai-004), split along the translation's own parts: animation speed, head target,
-  face and life state, weapon sound, movement mode, position, water and sounds (swimming,
-  drowning, creature sounds, splashes) and animation block flags. Fold in #1370's two leftover
-  x87 steps (section 6).
-- Its callees left out of #1370, because other AI test files stand in for them (rework those tests
-  first): `0087f390` (ai-001), `008be940` and `008be7a0` (ai-012), `008adcb0` (ai-008), `00884f80`
-  (ai-004), `0088b0a0` (unplaced-b-009), `0088b0c0` (cell-050).
-- `008b39f0` is overridable: keep calling it with `e.call`.
-
-**Animation and physics** (families `animation`, `anim_keys` and `havok`; tests `typed_anim_*.rs`,
-`typed_animation.rs`, `typed_havok.rs`). Stopped after #1369 (the animation group record, 42
-functions). Next:
-
-- `Animation::Update` `00491180` and the rest of engine-fallout-cell's `animation.rs` (batches
-  cell-001 and cell-002, 160 functions left). The game update work had the same function at the
-  top of its list: one batch, for whoever claims it.
-- `PlaySounds` `004eef00` (cell-007).
-- Havok: `00d72190` (havok-073), `00db4180` (havok-063), `00da4aa0` (havok-048). These are not the
-  functions of the open Havok pull request #1361.
-- The animation group's note parser `005f3a20` (cell-027) runs only while loading: it comes
-  later.
-
-**Game update** (stage U of the frame: scripts, the player, quests, the loaded cells' per-frame
-update; family `game_update` in `crates/engine-typed/src/game_update/`, test
-`typed_game_update.rs`). Stopped after #1367 (the cells' per-frame 3D update, the animation step
-and change marking, 31 functions). Next, by how often a recording of the street called them (call
-counts, not timings):
-
-- the distant terrain's per-frame walk `006fa6a0`, `006fa6d0`, `006fa820`, `006fa860` (env-004);
-- the task queue's push and run, `006c61b0` (unplaced-a-010) and `0087b990` (misc-017);
-- `00629ab0` (env-006), `00822780` (magic-009), `00561440` (cell-038), `0056d5b0` (cell-041);
-- the cell's world space getter `0054ddd0` (cell-033) and `005497a0` (cell-032), once the other
-  families' test worlds stop standing in for them.
-
-**Scene** (the render set-up, culling and the scene graph update; family `scene` in
-`crates/engine-typed/src/scene/`, tests `typed_dispatch.rs` and
-`crates/engine/tests/typed_dispatch/`). Stopped after #1373 (batch 11, 27 functions in
-`scene/frame.rs`: list steps, getters, counted pointer stores, the culling processes' destructors,
-the renderer's size, the camera's viewport, the image space textures). The alpha grouping pair
-`00b63500` and `00b63090` (bs-028) stays by address: the parallel culling walk takes it over, and
-its test failed when the pair joined the family. Next, by calls a frame estimated from the street's
-2026-11-16 profile:
-
-- the form type getter `00401170` (unplaced-a-002), about 1,500 calls a frame;
-- the empty debug print `00a29680` (gamebryo-049), about 280;
-- 20 calls by address to batch 11's functions are left in other families (process lists, compass,
-  HUD idle, reflection target, draw packing, shader tasks, zero vector, the tile walk; among them
-  `007d6bb0`, `00891170`, compass's `0057cbe0` and the float array destructor `006db720`), and 92
-  to batch 10's (game_update 21, interface 15, pathing 12, ai 11, extra data 7, draw 7, facegen 6,
-  then smaller groups). Most name the address through a constant, so search for the addresses in
-  the entry rows of `scene/mod.rs`. They behave the same, since the calls are routed to the scene
-  code; switch them to direct calls when you touch those files;
-- `UpdateBSTreeNode` `0066c160` (env-016);
-- the angle helpers `004b13c0`, `004b1480`, `004b15e0` (forms-012).
+Natives for the pathfinding functions, among them `006d3b40`, `006d4120` and `006d4570`, are
+written and land next; the others are being converted. One clean-up is left as
+well: `x87_step` rounds a float after each x87 step, and a few natives still work a chain of steps
+out in one go, which on the main thread can differ by one unit in the last place.
 
 **What the batches taught.** Take every call address from the executable's CALL at that site, and
 check it is a function start. A test world needs the executable's real shapes: a stand-in for a
@@ -118,20 +59,10 @@ memory (a missing one read as 0 turned every matrix into the identity and hid a 
 When a planted fault survives, find out why before calling the tests good, and never commit while
 a fault is planted.
 
-**Contributors' native pull requests.** Pathfinding is native. #1359, which gathers 18 earlier
-pull requests (#1271, #1306 to #1317, #1324, #1326, #1327, #1346 and #1352), went in on top of
-#1388 (95 unplaced functions, 78 of them in pathfinding). Thirteen of its natives wait for tests
-that reach their main paths (section 6). Havok and the C runtime (#1361) is still open. #1361's
-second review found it not ready: making `operator new` (`00401000`)
-native trips the one-side-only guard in suites that put their own stand-in there (three tests of
-`typed_ai_low_process` fail), seven callers still call converted functions directly, and its
-fixtures leave four of the game's paths uncompared (`updateCollisionFilterOnEntity`'s kept pair,
-`getClosestPoints`' broad-phase loop, which runs once, `addConstraint` adding an action not yet
-in a world, and the SSE2 `log10` core, which runs on zeroed tables). SpeedTreeRT is native: its
-first half in #1368, its second half (`speedtree-007`) in #1380, and the rest of SpeedTree
-(`speedtree-001`, `-002`, `-003`, `-005` and `-008`, 314 functions) with #1424, so all 732 of its
-functions are native. #1391 made the tests cheaper to
-run: on its author's fork a full CI run went from 12.6 to 3.6 Windows runner-hours.
+**Contributors' native pull requests.** SpeedTree went native in #1368, #1380 and #1424, most of
+pathfinding in #1359 and #1388, and Havok, the C runtime, Gamebryo and the Bethesda libraries on
+the fork. #1391 made the tests cheaper to run: on its author's fork a full CI run went from 12.6
+to 3.6 Windows runner-hours.
 
 ## 4. Renderer: taking Direct3D 9 out
 
@@ -255,8 +186,6 @@ small; none changes what a player sees.
 
 - #1367, `crates/engine-typed/src/game_update/cells.rs`: no test reaches the in-place answer for
   slot 0x1e0 holding `00567050`.
-- #1367, `crates/engine/tests/typed_game_update.rs`: `00451010` and `00552380`, read in place, are
-  missing from `CF_IN_PLACE`, so the wrap guards don't check them.
 - #1367, engine-fallout-cell `tesobjectcell_p2.rs` and `tesobjectrefr_p2.rs`: the translation fixes
   in `fn_00551890` and `fn_00567050` have no regression tests of their own.
 - #1367, `crates/engine-typed/src/game_update/cell_frame.rs`: four floats the executable loads with
@@ -271,8 +200,8 @@ small; none changes what a player sees.
   never runs in its Diff.
 - #1370, `crates/engine/tests/typed_ai_process_lists.rs`: not run on #1370's branch, though it runs
   two translations #1370 changed.
-- #1370, engine-fallout-ai `highprocess_p3.rs` and `actor_p2.rs`: two x87 steps left in
-  translations (`008dafd0`'s distance limit product; the z pushed raw to `00885560`).
+- #1370, engine-fallout-ai `actor_p2.rs`: one x87 step left in a translation (the z pushed raw to
+  `00885560`).
 - #1369, `crates/engine/tests/typed_anim_group.rs`: the test world's category 11 has no names (its
   column overlaps the next row's first), so a cap in `set_type` widened from five to six would
   still pass.
@@ -325,10 +254,8 @@ small; none changes what a player sees.
 - #1391, `crates/engine/tests/typed_interface/arena.rs`:
   `seeded_bytes_are_the_words_written_one_by_one` checks the four blocks' bytes but not where the
   world writes them, so swapping the two 1 MB blocks would pass.
-- #1359, `crates/engine-typed/src/pathing/`: thirteen natives stay unregistered until tests reach
-  their main paths. Ten are the detailed path build (`006ca0e0`, `006ca500`, `006ca850`,
-  `006caa40`, `006cac90`, `006cb050`, `006cb950`, `006cc5e0`, `006cde50`, `006ce2d0`), which its
-  `pb26` tests don't reach; the others are `006d3b40`, `006d4120` and `006d4570`. Also unregistered:
+- #1359, `crates/engine-typed/src/pathing/`: `006d3b40`, `006d4120` and `006d4570` stay
+  unregistered until tests reach their main paths. Also unregistered:
   13 natives in `obstacle.rs` and 26 in `location.rs` that no test reaches, and about 100 older
   copies superseded when #1352's layout was kept. Give them tests or delete them.
 - #1359, `crates/engine/tests/typed_pathing.rs`: fixtures that leave paths uncompared.
