@@ -1209,6 +1209,7 @@ fn manager_construction() {
         other_units(e);
         vec![junk(e, 0xb8)]
     })
+    .goes_by_address(&[0x0065_7b50])
     .run()
     .assert_same();
     // The singleton made: none yet (constructed, or its block failing), or one already.

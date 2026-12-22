@@ -1291,7 +1291,11 @@ pub fn load_tree_from_memory(e: &mut Engine, this: Ptr<CSpeedTreeRT>, data: u32,
                 access_alive.set(false);
                 // The inlined access destructor clears the vector (`00657f60`), then frees
                 // its block.
-                e.call(0x0065_7f60, &args![access.addr() + 4]);
+                engine_core::typed_call!(
+                    crate::facegen::FAMILY,
+                    0x0065_7f60,
+                    crate::facegen::byte_vector::release(e, crate::word_as(access.addr() + 4))
+                );
                 let block = e.mem.u32(access.addr() + 4);
                 e.call(DEALLOCATE, &args![MEMORY_MANAGER, block]);
             },
@@ -1312,7 +1316,11 @@ pub fn load_tree_from_memory(e: &mut Engine, this: Ptr<CSpeedTreeRT>, data: u32,
 /// `data` through the checked index. Returns `this`. The exception frame is not translated.
 pub fn construct_file_access(e: &mut Engine, this: Ptr, data: u32, size: i32) -> Ptr {
     e.mem.set_u32(this.addr(), 0);
-    e.call(0x0065_7b50, &args![this.addr() + 4]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_7b50,
+        crate::facegen::byte_vector::construct(e, crate::word_as(this.addr() + 4))
+    );
     typed_call!(
         FAMILY,
         0x00b0_e200,
@@ -1358,7 +1366,11 @@ pub fn parse_bool(e: &mut Engine, this: Ptr) -> bool {
 /// `CTreeFileAccess::~CTreeFileAccess` (unnamed in the engine map): clears the byte vector
 /// (`00657f60`) and frees its block. The exception frame is not translated.
 pub fn destruct_file_access(e: &mut Engine, this: Ptr) {
-    e.call(0x0065_7f60, &args![this.addr() + 4]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_7f60,
+        crate::facegen::byte_vector::release(e, crate::word_as(this.addr() + 4))
+    );
     let block = e.mem.u32(this.addr() + 4);
     e.call(DEALLOCATE, &args![MEMORY_MANAGER, block]);
 }

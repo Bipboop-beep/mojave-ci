@@ -2828,7 +2828,14 @@ pub fn tesobjecttree_update_copy_all_components(e: &mut Engine, this: Ptr, other
         crate::forms::tesform::copy_all_components(e, crate::word_as(this), crate::word_as(other))
     );
     let count = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0065_8930, crate::dispatch::scene::array_size(e, crate::word_as(source + LIST_OFFSET)); registers source + LIST_OFFSET).u32();
-    e.call(0x005e_03d0, &args![this.addr() + LIST_OFFSET]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_03d0,
+        crate::scripts::reputation_commands::clear_pointer_array(
+            e,
+            crate::word_as(this.addr() + LIST_OFFSET)
+        )
+    );
     let mut index = 0u32;
     while index < count {
         let element = engine_core::typed_call!(

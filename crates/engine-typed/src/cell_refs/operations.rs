@@ -2849,7 +2849,14 @@ pub fn bgs_decal_manager_destruct(e: &mut Engine, this: Ptr) {
         0x004a_4650,
         crate::forms::record_values::update_free_node(e, crate::word_as(base + FIELD_8))
     );
-    e.call(0x004e_d900, &args![base + FIELD_14]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(base + FIELD_14)
+        )
+    );
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,

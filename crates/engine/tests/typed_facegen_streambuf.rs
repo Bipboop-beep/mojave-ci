@@ -928,6 +928,7 @@ fn streambuf_stringbuf_construct_turns_the_mode_into_the_state() {
         let s = string(e, source);
         vec![e.mem.alloc(0x48), s, case.word(1)]
     })
+    .goes_by_address(&[0x0065_fa30])
     .run()
     .assert_same();
 }
@@ -950,6 +951,7 @@ fn streambuf_stringbuf_init_copies_the_characters() {
         let source = text(e, b"hello");
         vec![b, source, case.word(0), case.word(1)]
     })
+    .goes_by_address(&[0x0065_fa30])
     .run()
     .assert_same();
 }

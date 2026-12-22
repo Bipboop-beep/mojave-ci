@@ -7239,6 +7239,7 @@ fn command_script_show_viewer_strings_function() {
 4=>prepare_viewer_strings_reports_a_node_without_children(e),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x005e_03d0])
        .run().assert_same();
 }
 

@@ -3152,6 +3152,7 @@ fn place_controller_builds_or_places_the_controller() {
     .max_cases(16)
     .goes_by_address(&[0x00c6_9ee0, 0x00c6_a350])
     .goes_by_address(&[0x0054_71e0])
+    .goes_by_address(&[0x0070_c440])
     .run()
     .assert_same();
 }

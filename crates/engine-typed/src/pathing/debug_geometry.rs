@@ -1,5 +1,6 @@
 //! The debug drawing of paths (`009878b0`).
 
+use crate::pathing::los::copy_words;
 use engine_core::prelude::*;
 use engine_core::{args, entry, typed_call, AbiFn};
 
@@ -852,13 +853,6 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
             );
         }
     });
-}
-
-fn copy_words(e: &mut Engine, to: u32, from: u32, count: u32) {
-    for i in 0..count {
-        let word = e.mem.u32(from + 4 * i);
-        e.mem.set_u32(to + 4 * i, word);
-    }
 }
 
 /// This module's functions by address.

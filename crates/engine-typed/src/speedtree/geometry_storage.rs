@@ -401,6 +401,12 @@ pub fn construct(
                 0x0044_9fd0,
                 crate::forms::word_vector::word_vector_construct(e, base + offset)
             );
+        } else if constructor == CONSTRUCT_BYTE_VECTOR {
+            typed_call!(
+                crate::facegen::FAMILY,
+                0x0065_7b50,
+                crate::facegen::byte_vector::construct(e, Ptr::new(base + offset))
+            );
         } else {
             e.call(constructor, &args![base + offset]);
         }
@@ -441,6 +447,12 @@ pub fn destruct(e: &mut Engine, this: Ptr<CIndexedGeometry>) {
                 FAMILY,
                 0x00b3_31c0,
                 super::run_00b32410::word_vectors_tidy(e, Ptr::new(base + offset))
+            );
+        } else if tidy == TIDY_BYTE_VECTOR {
+            typed_call!(
+                crate::facegen::FAMILY,
+                0x0065_7f60,
+                crate::facegen::byte_vector::release(e, Ptr::new(base + offset))
             );
         } else {
             e.call(tidy, &args![base + offset]);

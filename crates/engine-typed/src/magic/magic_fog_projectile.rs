@@ -66,7 +66,6 @@ const RUNNING_TOTAL_ADD: u32 = 0x0080_fae0;
 const RUNNING_TOTAL_TAKE: u32 = 0x0080_fc90;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
-const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 /// `"SpecialIdle_Projectile"` and `"AreaEffect"`.
 const TEXT_SPECIAL_IDLE_PROJECTILE: u32 = 0x0107_a874;
@@ -798,7 +797,15 @@ pub fn fn_00819ca0(e: &mut Engine, this: Ptr) {
     });
     if changed {
         let layer = e.with_stack(4, |e, filter| {
-            e.call(CONTROLLER_FILTER, &args![controller, filter]);
+            engine_core::typed_call!(
+                crate::main_unit::FAMILY,
+                0x0070_c440,
+                crate::main_unit::activate_pick::fn_0070c440(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(filter)
+                )
+            );
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_3a20,
@@ -1816,7 +1823,15 @@ pub fn magic_fog_projectile_finish_init_load_game(
             node_layer(e, own_node)
         };
         e.with_stack(4, |e, filter| {
-            e.call(CONTROLLER_FILTER, &args![controller, filter]);
+            engine_core::typed_call!(
+                crate::main_unit::FAMILY,
+                0x0070_c440,
+                crate::main_unit::activate_pick::fn_0070c440(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(filter)
+                )
+            );
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_39f0,

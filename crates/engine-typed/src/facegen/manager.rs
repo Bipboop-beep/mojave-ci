@@ -120,10 +120,9 @@ const FILL: u32 = 0x0040_3d30;
 const TEXTURE_PREFERENCES: u32 = 0x011a_9598;
 const FIRST_TEXTURE_NAME: u32 = 0x0106_56cc;
 const SECOND_TEXTURE_NAME: u32 = 0x0106_56ac;
-/// The other parts' vectors: the byte vector's constructor (`00657b50`), the destructors of the
+/// The other parts' vectors: the destructors of the
 /// two vectors of the first part (`0065f060`, `0065cfb0`), the statistics vector's constructor
 /// and destructor (`00657960`, `006579d0`).
-const BYTE_VECTOR_CONSTRUCT: u32 = 0x0065_7b50;
 const STATISTICS_CONSTRUCT: u32 = 0x0065_7960;
 const STATISTICS_DESTRUCT: u32 = 0x0065_79d0;
 
@@ -1000,7 +999,11 @@ pub fn first_part_construct(e: &mut Engine, this: Ptr) -> Ptr {
     );
     let parts = Ptr::new(base.wrapping_add(0x88));
     typed_call!(super::FAMILY, 0x0065_7a80, part_vector_construct(e, parts));
-    e.call(BYTE_VECTOR_CONSTRUCT, &args![base.wrapping_add(0xa0)]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_7b50,
+        crate::facegen::byte_vector::construct(e, crate::word_as(base.wrapping_add(0xa0)))
+    );
     this
 }
 

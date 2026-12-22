@@ -3,8 +3,6 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const B_FAKE_SUPPORT: u32 = 0x610;
 
-const CONTROLLER_INIT: u32 = 0x00c7_3ed0;
-
 const DAMAGE_IMPACTS: u32 = 0x648;
 
 const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
@@ -245,7 +243,15 @@ pub fn constructs_a_character_controller(e: &mut Engine, this: Ptr, info: Ptr) -
     e.mem.set_u32(me + I_FLAGS, 0);
     store_vector(e, me + HK_SUPPORT_NORM, [0.0; 4]);
     e.mem.set_u32(me + LAST_MANIFOLD + 4, 0);
-    e.call(CONTROLLER_INIT, &args![this, info]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_3ed0,
+        crate::havok::character_controller_steps::bhk_character_controller_init(
+            e,
+            crate::word_as(this),
+            crate::word_as(info)
+        )
+    );
     e.mem.set_u32(scope_word, saved_scope);
     this
 }

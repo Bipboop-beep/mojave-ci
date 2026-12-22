@@ -3320,6 +3320,7 @@ fn cm_0058ba40_destroy_root_path_array_forms() {
         e.mem.set_u32(data + 4, second);
         vec![this]
     })
+    .goes_by_address(&[0x005e_03d0])
     .run()
     .assert_same();
 }

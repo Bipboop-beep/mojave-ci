@@ -1943,7 +1943,7 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
             return;
         }
         if changed {
-            e.call(0x0070_c440, &args![controller, local(0x34)]);
+            engine_core::typed_call!(crate::main_unit::FAMILY, 0x0070_c440, crate::main_unit::activate_pick::fn_0070c440(e, crate::word_as(controller), crate::word_as(local(0x34))));
             let filter = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_3a20,

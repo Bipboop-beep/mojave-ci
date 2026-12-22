@@ -132,8 +132,6 @@ const GLOBAL_TIMER_OBJECT: u32 = 0x011f_6394;
 /// `PATHFINDING: Actor %s (0x%08x) is using a stale path (the navmesh changed), forcing a failure`.
 const STALE_PATH_FORMAT: u32 = 0x0109_2278;
 
-/// `PathManager::BuildPath` (request copy, queue copy, a flag).
-const BUILD_PATH: u32 = 0x006e_b9d0;
 const LOCATION_RESOLVE_NAV_MESH: u32 = 0x006d_d6f0;
 /// The request classes' copy constructors not yet native (by type: 3, 4, 7, 8).
 const REQUEST_COPY_3: u32 = 0x006e_5400;
@@ -595,8 +593,17 @@ fn build_path(e: &mut Engine, mover: u32, raw: u32, flag: bool) -> bool {
     );
     let queue_copy = e.mem.u32(raw + 4);
     let request_copy = e.mem.u32(raw);
-    e.call(BUILD_PATH, &args![manager, request_copy, queue_copy, flag])
-        .bool()
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_b9d0,
+        crate::pathing::manager_tasks::fn_006eb9d0(
+            e,
+            crate::word_as(manager),
+            crate::word_as(request_copy),
+            crate::word_as(queue_copy),
+            crate::word_as(flag)
+        )
+    )
 }
 
 // ---- Construction, destruction, the current data ---------------------------------------------

@@ -390,6 +390,7 @@ fn graph_membership() {
             }
             vec![p]
         })
+        .goes_by_address(&[0x004e_d900])
         .run()
         .assert_same();
 }

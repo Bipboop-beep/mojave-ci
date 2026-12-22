@@ -12860,6 +12860,7 @@ fn actor_should_wait_for_escort_target() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x006d_cd70])
+    .goes_by_address(&[0x006e_b9d0])
     .run()
     .assert_same();
 }

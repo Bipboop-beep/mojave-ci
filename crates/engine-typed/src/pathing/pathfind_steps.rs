@@ -1,21 +1,10 @@
 //! Three of the path finder's steps (`006d3b40`, `006d4120`, `006d4570`).
 
 use super::layout::PathingRequest;
+use crate::pathing::builder_build::{with_frame, Frame};
+use crate::pathing::pathfind::copy_words;
 use engine_core::prelude::*;
 use engine_core::{args, entry, typed_call, AbiFn};
-
-/// The stack frame of a translated function: a zeroed block standing in for
-/// the game's stack, addressed by the `EBP`-relative offsets the code uses.
-#[derive(Clone, Copy)]
-struct Frame(u32);
-
-/// Runs `body` with a zeroed frame of the size the function reserves
-/// (`locals`, from its `SUB ESP` or `__alloca_probe` size) plus slack.
-fn with_frame<R>(e: &mut Engine, locals: u32, body: impl FnOnce(&mut Engine, Frame) -> R) -> R {
-    e.with_stack(locals + 0x80, |e, block| {
-        body(e, Frame(block.addr() + locals + 0x40))
-    })
-}
 
 /// `ECX` = location, stack (flag): `PathingLocation::ResolveNavMeshInfo`
 /// (Xbox PDB), returns whether the location has navmesh info.
@@ -32,14 +21,6 @@ const NEARBY_RADIUS_SETTING: u32 = 0x011d_74dc;
 const CENTER_FRACTION: u32 = 0x0101_e2bc;
 /// `float` `FLT_MAX`.
 const FLOAT_LARGEST: u32 = 0x0101_6970;
-
-/// Copies `count` words from `source` to `destination`.
-fn copy_words(e: &mut Engine, destination: u32, source: u32, count: u32) {
-    for i in 0..count {
-        let word = e.mem.u32(source + 4 * i);
-        e.mem.set_u32(destination + 4 * i, word);
-    }
-}
 
 // Typed from 006d3b40
 /// A point for a safe straight line: the point search first, then a solved path's last node, then
@@ -1432,14 +1413,6 @@ fn mark_near_edges(
         .f64();
         e.mem
             .set_u8(record + 8 + edge, ((marks.radius as f64) > distance) as u8);
-    }
-}
-
-impl Frame {
-    /// The address of the local at `EBP + offset` (the offsets are negative
-    /// for locals).
-    fn at(self, offset: i32) -> u32 {
-        self.0.wrapping_add(offset as u32)
     }
 }
 

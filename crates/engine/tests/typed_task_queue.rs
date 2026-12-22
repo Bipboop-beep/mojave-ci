@@ -273,7 +273,6 @@ fn task_queue_if_active() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0087_b990])
     .inputs(&[Input::Of(&[0, 1, 1]), Input::Of(&[0, 0, 1])])
     .setup(|e, c| {
         world(e);

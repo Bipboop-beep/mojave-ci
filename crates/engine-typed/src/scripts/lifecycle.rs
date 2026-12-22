@@ -261,9 +261,30 @@ pub fn tesscriptfunctions_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_f32(base + OFFSET_88, 0.0);
     e.mem.set_u32(base + FIELD_8C, 0);
     e.mem.set_u32(base + OFFSET_90, 0);
-    e.call(0x005e_03d0, &args![base + OFFSET_94]);
-    e.call(0x005e_03d0, &args![base + FIELD_A4]);
-    e.call(0x005e_03d0, &args![base + FIELD_B4]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_03d0,
+        crate::scripts::reputation_commands::clear_pointer_array(
+            e,
+            crate::word_as(base + OFFSET_94)
+        )
+    );
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_03d0,
+        crate::scripts::reputation_commands::clear_pointer_array(
+            e,
+            crate::word_as(base + FIELD_A4)
+        )
+    );
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_03d0,
+        crate::scripts::reputation_commands::clear_pointer_array(
+            e,
+            crate::word_as(base + FIELD_B4)
+        )
+    );
     e.mem.set_u8(base + FIELD_D4, 0);
     e.mem.set_u8(base + FIELD_D5, 0);
     e.mem.set_u32(base + FIELD_E0, RECORD);

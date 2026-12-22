@@ -130,7 +130,11 @@ pub fn bgs_reconstruct_cells_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0084_13a0, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_13a0,
+        crate::main_unit::reconstruct_maps::fn_008413a0(e, crate::word_as(this))
+    );
     component_free_if(e, this, flags)
 }
 
@@ -140,7 +144,11 @@ pub fn bgs_reconstruct_cell_sub_blocks_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0084_1720, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_1720,
+        crate::main_unit::reconstruct_maps::fn_00841720(e, crate::word_as(this))
+    );
     component_free_if(e, this, flags)
 }
 
@@ -150,7 +158,11 @@ pub fn bgs_reconstruct_cell_blocks_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0084_1a60, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_1a60,
+        crate::main_unit::reconstruct_maps::fn_00841a60(e, crate::word_as(this))
+    );
     component_free_if(e, this, flags)
 }
 
@@ -160,7 +172,11 @@ pub fn bgs_reconstruct_world_spaces_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0084_1f00, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_1f00,
+        crate::main_unit::reconstruct_maps::fn_00841f00(e, crate::word_as(this))
+    );
     component_free_if(e, this, flags)
 }
 

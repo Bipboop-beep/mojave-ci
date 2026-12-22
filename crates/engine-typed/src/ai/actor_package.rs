@@ -65,11 +65,6 @@ const PACKAGE_TYPE_NAMES: u32 = 0x0119_bcb0;
 const CREATE_ACTOR_PACKAGE_DATA: u32 = 0x008c_6ca0;
 /// `TESPackage::CalculateProcedureType` (`thiscall`, one word).
 const CALCULATE_PROCEDURE_TYPE: u32 = 0x0067_77b0;
-/// The save/load game's `SaveNumericID`, byte writer, `LoadNumericID` (a byte answer) and byte
-/// reader (`thiscall`, an address and a size).
-/// `BGSSaveLoadGame::AddChangedFormID` (`thiscall`, two ids) and the changed id's lookup
-/// (`thiscall`, one id).
-const ADD_CHANGED_FORM_ID: u32 = 0x0084_aa30;
 /// `__RTDynamicCast` (`cdecl`, five words) from `TESForm` to `TESPackage` or `TESObjectREFR`.
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_PACKAGE: u32 = 0x0118_46a0;
@@ -632,7 +627,16 @@ pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: Ptr) {
                 let new_id = form_id(e, package);
                 let changed = e.mem.u32(CHANGED_FORMS);
                 let id = e.mem.u32(id_at);
-                e.call(ADD_CHANGED_FORM_ID, &args![changed, id, new_id]);
+                engine_core::typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_aa30,
+                    crate::save::form_id_changes::bgssaveloadgame_add_changed_form_id(
+                        e,
+                        crate::word_as(changed),
+                        crate::word_as(id),
+                        crate::word_as(new_id)
+                    )
+                );
                 let package = word(e, this, PACKAGE);
                 e.vcall(package, 0x5c, &args![buffer]);
             } else {

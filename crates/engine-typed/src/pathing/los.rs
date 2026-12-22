@@ -120,7 +120,7 @@ const ZERO: u32 = 0x0101_2060;
 
 /// Copies `count` words from `from` to `to` (`MOV`, never through the x87 stack).
 #[inline(always)]
-fn copy_words(e: &mut Engine, to: u32, from: u32, count: u32) {
+pub(crate) fn copy_words(e: &mut Engine, to: u32, from: u32, count: u32) {
     for i in 0..count {
         let word = e.mem.u32(from + 4 * i);
         e.mem.set_u32(to + 4 * i, word);

@@ -3539,6 +3539,7 @@ fn idle_frame_update() {
             .goes_by_address(&[0x0099_1500])
             .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
             .goes_by_address(&[0x004e_0110])
+            .goes_by_address(&[0x0086_8850])
             .run()
             .assert_same();
     }
@@ -4397,6 +4398,7 @@ fn main_p2_teardown() {
         .goes_by_address(&[0x0046_14e0])
         .goes_by_address(&[0x0054_ca90])
         .goes_by_address(&[0x00ad_8da0])
+        .goes_by_address(&[0x0086_8d70])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7730, main_p2::main_init_sky()))

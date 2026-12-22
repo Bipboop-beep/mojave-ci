@@ -12,8 +12,6 @@ const GLOBAL_FLAG: u32 = 0x011f_f101;
 
 const WATER_SHADER_PROPERTY_VTABLE: u32 = 0x010a_e438;
 
-const LIST_REMOVE_ALL: u32 = 0x004e_d900;
-
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -280,12 +278,26 @@ pub fn passes(
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, WATER_SHADER_PROPERTY_VTABLE);
-    e.call(LIST_REMOVE_ALL, &args![base + 0x128]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(base + 0x128)
+        )
+    );
     for offset in [0x148u32, 0x144, 0x140, 0x13c, 0x138, 0x134] {
         let object = e.mem.u32(base + offset);
         release(e, object);
     }
-    e.call(LIST_REMOVE_ALL, &args![base + 0x128]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(base + 0x128)
+        )
+    );
     typed_call!(
         FAMILY,
         0x00ba_a0e0,
@@ -383,7 +395,14 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: u32, process: u32) {
     copy_byte(e, 0x83);
 
     let list = clone.wrapping_add(0x128);
-    e.call(LIST_REMOVE_ALL, &args![list]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(list)
+        )
+    );
     let mut item = e.mem.u32(source + 0x128);
     while item != 0 {
         let element = e.mem.u32(item + 8);

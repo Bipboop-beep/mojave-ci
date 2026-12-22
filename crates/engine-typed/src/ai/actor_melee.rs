@@ -1637,7 +1637,16 @@ pub fn eye_vector(e: &mut Engine, this: Ptr, position: Ptr, direction: Ptr, offs
         {
             e.with_stack(0x10, |e, scratch| {
                 let player = e.mem.u32(PLAYER);
-                let shift = e.call(0x0070_c410, &args![player, scratch]).u32();
+                let shift = engine_core::typed_call!(
+                    crate::main_unit::FAMILY,
+                    0x0070_c410,
+                    crate::main_unit::activate_pick::fn_0070c410(
+                        e,
+                        crate::word_as(player),
+                        crate::word_as(scratch)
+                    )
+                )
+                .addr();
                 add_to(e, at, shift);
             });
         }

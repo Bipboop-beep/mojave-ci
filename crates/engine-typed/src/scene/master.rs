@@ -29,8 +29,6 @@ const TIME: u32 = 0xdc;
 /// A child system's data (+0xb8) and its words the counts read: the active particles (+0x50, 16
 /// bits), the vertices (+8, 16 bits); the child's own word at +0xd0 and its byte at +0xd8.
 const CHILD_DATA: u32 = 0xb8;
-/// `005e03d0` (`thiscall` on the child array): what the list's refill runs on the array first.
-const ARRAY_RESET: u32 = 0x005e_03d0;
 /// The `NiRTTI` record `BSPSysMultiTargetEmitterCtlr::GetRTTI` (`00c5cea0`) answers.
 const MULTI_TARGET_EMITTER_RTTI: u32 = 0x0120_3340;
 /// Vtable slots: `GetRTTI` (+8), `IsNode` (+0xc), `IsParticlesGeom` (+0x30) and the deleting
@@ -203,7 +201,11 @@ pub fn update_rigid(e: &mut Engine, this: Ptr, time: Ptr, flags: u32) {
 /// array, then the array refilled from the system's own subtree ([`collect`]).
 pub fn update_particle_system_list(e: &mut Engine, this: Ptr) {
     let array = this.addr() + CHILDREN;
-    e.call(ARRAY_RESET, &args![array]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_03d0,
+        crate::scripts::reputation_commands::clear_pointer_array(e, crate::word_as(array))
+    );
     typed_call!(FAMILY, 0x00c5_e280, collect(e, this, this, Ptr::new(array)));
 }
 

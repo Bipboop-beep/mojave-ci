@@ -82,7 +82,14 @@ pub fn fn_0087a890(e: &mut Engine, this: Ptr, argument: u32) -> u8 {
 // Typed from 0087d160
 pub fn queue_if_active(e: &mut Engine, this: Ptr<TaskQueueInterface>, task: Ptr) {
     if e.global::<u8>(0x011a31f4) == 0 {
-        e.call(0x0087_b990, &args![task]);
+        engine_core::typed_call!(
+            crate::task_queue::FAMILY,
+            0x0087_b990,
+            crate::task_queue::unpack::task_queue_interface_task_unpack_func(
+                e,
+                crate::word_as(task)
+            )
+        );
     } else {
         let queue = Ptr::new(typed_call!(
             leaf::FAMILY,

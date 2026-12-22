@@ -11,7 +11,7 @@
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
-use engine_core::{args, entry, typed_call, AbiFn, Engine, Ret};
+use engine_core::{entry, typed_call, AbiFn, Engine, Ret};
 
 /// Vector field offsets: allocator at `+8`, `_Myfirst` at `+0xc`, `_Mylast` at `+0x10`,
 /// `_Myend` at `+0x14`.
@@ -22,9 +22,6 @@ const VECTOR_END: u32 = 0x14;
 
 /// `std::bad_alloc` throw info pointer in `.rdata`.
 const BAD_ALLOC_THROW_INFO: u32 = 0x0114_0ef8;
-
-/// Unconverted translation callees reached by address.
-const BYTE_VECTOR_TIDY: u32 = 0x0065_7f60;
 
 // Typed from 0065e1a0
 /// Checked iterator `operator==` (`thiscall`, one word): validates container ownership (`005ca4f0`,
@@ -930,7 +927,11 @@ pub fn assign_vector_six(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
 /// Byte vector destructor (`thiscall`): tidies storage (`00657f60`) and destroys its container
 /// base (`0065cfb0`).
 pub fn destruct_byte_vector(e: &mut Engine, this: Ptr) {
-    e.call(BYTE_VECTOR_TIDY, &args![this]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_7f60,
+        crate::facegen::byte_vector::release(e, crate::word_as(this))
+    );
     typed_call!(
         super::FAMILY,
         0x0065_cfb0,

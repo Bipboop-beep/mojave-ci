@@ -167,7 +167,16 @@ pub fn controller_word(e: &mut Engine, this: Ptr, output: u32) -> u32 {
             )
             .addr()
         } else {
-            e.call(0x0070_c440, &args![controller, temporary]).u32()
+            engine_core::typed_call!(
+                crate::main_unit::FAMILY,
+                0x0070_c440,
+                crate::main_unit::activate_pick::fn_0070c440(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(temporary)
+                )
+            )
+            .addr()
         };
         let value = e.mem.u32(source);
         e.mem.set_u32(output, value);

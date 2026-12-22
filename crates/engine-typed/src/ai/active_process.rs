@@ -721,7 +721,6 @@ const PACKAGE_SLOT_TEST_0X144: u32 = 0x144;
 const PACKAGE_SLOT_TEST_0X22C: u32 = 0x22c;
 const PATHING_LOCATION_RESOLVE: u32 = 0x006d_d6f0;
 const PATHING_REQUEST_SIZE: u32 = 0xb0;
-const PATH_MANAGER_BUILD_PATH: u32 = 0x006e_b9d0;
 const PHANTOM_SIZE: u32 = 0x18;
 const PHANTOM_SLOT_0X94: u32 = 0x94;
 const PHANTOM_SLOT_ADD_TO_WORLD: u32 = 0x9c;
@@ -5211,9 +5210,16 @@ fn escort_build_path(
         0x0047_d0b0,
         crate::forms::actor_base_data::path_manager_instance(e)
     );
-    e.call(
-        PATH_MANAGER_BUILD_PATH,
-        &args![manager, request_copy, queue_copy, 1u32],
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_b9d0,
+        crate::pathing::manager_tasks::fn_006eb9d0(
+            e,
+            crate::word_as(manager),
+            crate::word_as(request_copy),
+            crate::word_as(queue_copy),
+            crate::word_as(1u32)
+        )
     );
 }
 

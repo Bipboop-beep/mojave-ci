@@ -27,7 +27,6 @@ const SOLUTION_CURRENT_NODE_COUNT: u32 = 0x008b_6800;
 const SOLUTION_FIRST_LOADED: u32 = 0x0096_11e0;
 const NODE_SET_POSITION: u32 = 0x006b_0570;
 const LOCATION_RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
-const FIND_EDGES: u32 = 0x006d_4120;
 const BUILD_FIRST_TANGENT: u32 = 0x006d_99a0;
 const BUILD_LAST_TANGENT: u32 = 0x006d_a420;
 const POINT3_TIMES_SCALAR: u32 = 0x0045_bb20;
@@ -562,7 +561,18 @@ fn add_resolved_location(
         e.call(APPEND_LOCATION, &args![out, location]);
         return 1;
     }
-    match e.call(FIND_EDGES, &args![location, 10, edges]).i32() {
+    match engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_4120,
+        crate::pathing::pathfind_steps::nearby_points(
+            e,
+            crate::word_as(location),
+            crate::word_as(10),
+            crate::word_as(edges)
+        )
+    ))
+    .i32()
+    {
         1 => {
             e.call(APPEND_LOCATION, &args![out, location]);
             1
@@ -730,7 +740,18 @@ pub fn segment_end_location(
             e.call(APPEND_LOCATION, &args![out, location]);
             return 1;
         }
-        match e.call(FIND_EDGES, &args![location, 10, edges]).i32() {
+        match engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_4120,
+            crate::pathing::pathfind_steps::nearby_points(
+                e,
+                crate::word_as(location),
+                crate::word_as(10),
+                crate::word_as(edges)
+            )
+        ))
+        .i32()
+        {
             1 => {
                 e.call(APPEND_LOCATION, &args![out, location]);
                 1
@@ -864,7 +885,18 @@ pub fn build_path_to_valid_nav_mesh_triangle(
 ) -> i32 {
     with_frame(e, 0x180, |e, f| {
         if setting_bool(e, SETTING_RAY_CAST) {
-            match e.call(FIND_EDGES, &args![location, 10, edges]).i32() {
+            match engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_4120,
+                crate::pathing::pathfind_steps::nearby_points(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(10),
+                    crate::word_as(edges)
+                )
+            ))
+            .i32()
+            {
                 0 => 2,
                 1 => {
                     e.call(APPEND_LOCATION, &args![out, location]);

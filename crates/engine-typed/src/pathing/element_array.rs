@@ -444,7 +444,7 @@ pub fn grid_cell_corner(
 
 /// Bytes `operator new` is asked for: the count word and `cells` 16-byte cells, `0xFFFFFFFF` when
 /// either step overflows.
-fn allocation_bytes(cells: u32) -> u32 {
+pub(crate) fn allocation_bytes(cells: u32) -> u32 {
     cells
         .checked_mul(CELL_SIZE)
         .and_then(|bytes| bytes.checked_add(4))

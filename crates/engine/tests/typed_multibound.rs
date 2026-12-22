@@ -2496,6 +2496,7 @@ fn multibound_room_members() {
             0x00fd_f1c4,
         ])
         .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
+        .goes_by_address(&[0x004e_d900])
         .run()
         .assert_same();
     // OnVisible: the shape state decides whether the children are culled, in the room's mode.
@@ -2730,6 +2731,7 @@ fn multibound_room_members() {
         0x00aa_1460,
     ])
     .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
+    .goes_by_address(&[0x004e_d900])
     .run()
     .assert_same();
     // The allocator bits scale the count by four.

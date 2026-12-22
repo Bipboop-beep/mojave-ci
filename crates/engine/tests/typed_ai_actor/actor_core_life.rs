@@ -909,6 +909,7 @@ fn actor_core_ragdoll_set_up() {
     .max_cases(48)
     .integer_only()
     .goes_by_address(&[0x0060_7810, 0x00c7_5ad0])
+    .goes_by_address(&[0x0070_c440])
     .run()
     .assert_same();
 }

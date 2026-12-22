@@ -912,7 +912,17 @@ fn build_path(e: &mut Engine, this: Ptr<CombatState>, request: u32) {
         );
         let request_word = e.mem.u32(request_slot);
         let queue_word = e.mem.u32(queue_slot);
-        e.call(0x006e_b9d0, &args![manager, request_word, queue_word, 1u32]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_b9d0,
+            crate::pathing::manager_tasks::fn_006eb9d0(
+                e,
+                crate::word_as(manager),
+                crate::word_as(request_word),
+                crate::word_as(queue_word),
+                crate::word_as(1u32)
+            )
+        );
     });
 }
 

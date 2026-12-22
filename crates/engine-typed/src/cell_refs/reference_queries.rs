@@ -2979,7 +2979,11 @@ pub fn tesobjectcell_update_cell_fn_5576_c0(e: &mut Engine, this: Ptr) {
                         }
                     }
                 }
-                e.call(0x0086_7f90, &args![item]);
+                engine_core::typed_call!(
+                    crate::garbage::FAMILY,
+                    0x0086_7f90,
+                    crate::garbage::collect::garbage_collector_add(e, crate::word_as(item))
+                );
             }
             let head = components::component_first_node(e, this);
             engine_core::typed_call!(

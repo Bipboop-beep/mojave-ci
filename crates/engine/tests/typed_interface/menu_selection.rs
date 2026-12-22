@@ -6668,6 +6668,7 @@ fn selection_terminal_destructor() {
     .max_calls(4096)
     .setup(|e, _| prepare_scalar_deleting_destructor_tears_down_and_frees(e))
     .goes_by_address(&[0x00ad_88f0, 0x00ad_8d10])
+    .goes_by_address(&[0x004e_d900])
     .run()
     .assert_same();
 }

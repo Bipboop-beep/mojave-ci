@@ -65,7 +65,6 @@ fn scope_restore(e: &mut Engine, guard: u32) {
 /// (`AddAccumTask` `00ba3390`).
 const PLAYER_NODE: u32 = 0x0095_0bb0;
 pub(super) const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
-const LIST_REMOVE_ALL: u32 = 0x004e_d900;
 const MT_SYSTEM: u32 = 0x0120_0088;
 /// The profiler scope's source file name.
 pub(super) const SOURCE_FILE_NAME: u32 = 0x0108_29c4;
@@ -722,8 +721,22 @@ fn sort_and_accumulate(e: &mut Engine, this: u32, target: u32, root_child: u32) 
             )
         );
         super::stage_wait(e, 1, 0x15);
-        e.call(LIST_REMOVE_ALL, &args![list_a]);
-        e.call(LIST_REMOVE_ALL, &args![list_b]);
+        engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x004e_d900,
+            crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+                e,
+                crate::word_as(list_a)
+            )
+        );
+        engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x004e_d900,
+            crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+                e,
+                crate::word_as(list_b)
+            )
+        );
         typed_call!(
             scene::FAMILY,
             0x004a_0f60,

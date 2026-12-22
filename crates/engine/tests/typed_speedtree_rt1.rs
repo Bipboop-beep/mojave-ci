@@ -590,6 +590,7 @@ fn load_tree() {
     .ignore_calls(STRING_IN_PLACE)
     .goes_by_address(&[0x00ec_78e0])
     .goes_by_address(&[0x00ec_7894])
+    .goes_by_address(&[0x0065_7b50, 0x0065_7f60, 0x0065_fa30])
     .run()
     .assert_same();
 }
@@ -697,6 +698,7 @@ fn load_tree_from_memory() {
     .ignore_calls(STRING_IN_PLACE)
     .goes_by_address(&[0x00ec_78e0])
     .goes_by_address(&[0x00ec_7894])
+    .goes_by_address(&[0x0065_7b50, 0x0065_7f60, 0x0065_fa30])
     .run()
     .assert_same();
     assert_eq!(reached.get(), (1 << 2) | (1 << 3));
@@ -729,6 +731,7 @@ fn construct_file_access() {
             let data = block(e, 4, &[0xba12_3400]);
             vec![out, data, c.word(0)]
         })
+        .goes_by_address(&[0x0065_7b50, 0x0065_fa30])
         .run()
         .assert_same();
 }
@@ -763,6 +766,7 @@ fn destruct_file_access() {
             vector(e, access + 4, data, 4);
             vec![access]
         })
+        .goes_by_address(&[0x0065_7f60])
         .run()
         .assert_same();
 }
@@ -1550,6 +1554,7 @@ fn delete_branch_geometry() {
         }
         vec![]
     })
+    .goes_by_address(&[0x0065_7f60])
     .run()
     .assert_same();
 }

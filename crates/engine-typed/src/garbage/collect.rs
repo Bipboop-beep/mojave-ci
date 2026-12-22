@@ -3,6 +3,7 @@
 //! moves of a whole array into its twin (`00869510`, `00869560`).
 
 use super::collector::GarbageCollectorGuard;
+use crate::garbage::collector::array_pointer_at;
 use engine_core::prelude::*;
 use engine_core::{args, entry, typed_call, AbiFn};
 
@@ -93,16 +94,6 @@ fn array_size(e: &mut Engine, array: u32) -> u32 {
 
 fn simple_array_size(e: &mut Engine, array: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array))
-}
-
-/// The pointer stored in element `index` of an array of raw pointers.
-fn array_pointer_at(e: &mut Engine, array: u32, index: u32) -> u32 {
-    let slot = typed_call!(
-        leaf::FAMILY,
-        0x0087_7a30,
-        leaf::array_element(e, array, index)
-    );
-    e.mem.u32(slot)
 }
 
 /// One of the arrays' appends: the array and the address of the pointer to append.

@@ -2820,7 +2820,14 @@ pub fn startmenu_destruct(e: &mut Engine, this: Ptr) {
         crate::save::manager_ops::fn_00851540(e, crate::word_as(owner))
     );
     e.mem.set_u32(START_MENU, 0u32);
-    e.call(0x004e_d900, &engine_core::args![SCRIPT_LIST]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(SCRIPT_LIST)
+        )
+    );
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x007c_b710,

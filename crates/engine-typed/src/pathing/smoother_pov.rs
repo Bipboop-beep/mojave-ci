@@ -462,7 +462,6 @@ const NODE_ARRAY_LAST: u32 = 0x006c_ed90;
 const RECORD_FROM_HANDLE: u32 = 0x006c_4350;
 const ADD_RECORD: u32 = 0x006c_f4c0;
 const OBSTACLE_AT: u32 = 0x006a_1400;
-const FIND_POINT_NEAR: u32 = 0x006d_4570;
 const ARRAY_FIND: u32 = 0x0071_9b20;
 const FIND_COMPARE: u32 = 0x009a_3830;
 const SOLUTION_ADD: u32 = 0x0069_f920;
@@ -1048,9 +1047,16 @@ pub fn side_povs(e: &mut Engine, this: Ptr) {
         let info = e.call(NAVMESH_INFO, &args![navmesh]).u32();
         engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(l.at(0x8c)), crate::word_as(s + START), crate::word_as(info), crate::word_as(triangle)); words l.at(0x8c), s + START, info, triangle);
         let walker = request_radius(e, s) as f32;
-        if e.call(FIND_POINT_NEAR, &args![l.at(0x8c), walker, l.at(0x3c)])
-            .bool()
-        {
+        if engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_4570,
+            crate::pathing::pathfind_steps::point_near(
+                e,
+                crate::word_as(l.at(0x8c)),
+                crate::word_as(walker),
+                crate::word_as(l.at(0x3c))
+            )
+        ) {
             e.call(POINT_SUB, &args![s + START, l.at(0x98), l.at(0x30)]);
             engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
@@ -1093,9 +1099,16 @@ pub fn side_povs(e: &mut Engine, this: Ptr) {
         let info = e.call(NAVMESH_INFO, &args![navmesh]).u32();
         engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(l.at(0x64)), crate::word_as(s + GOAL), crate::word_as(info), crate::word_as(triangle)); words l.at(0x64), s + GOAL, info, triangle);
         let walker = request_radius(e, s) as f32;
-        if e.call(FIND_POINT_NEAR, &args![l.at(0x64), walker, l.at(0x24)])
-            .bool()
-        {
+        if engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_4570,
+            crate::pathing::pathfind_steps::point_near(
+                e,
+                crate::word_as(l.at(0x64)),
+                crate::word_as(walker),
+                crate::word_as(l.at(0x24))
+            )
+        ) {
             e.call(POINT_SUB, &args![s + GOAL, l.at(0xb8), l.at(0x18)]);
             engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::cell_refs::FAMILY,

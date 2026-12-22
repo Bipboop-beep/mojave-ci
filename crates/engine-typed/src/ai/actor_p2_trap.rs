@@ -1055,7 +1055,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
                         pathing::point::scale_by(e, Ptr::new(pushed), quiet(push))
                     );
                     let modifier = quiet(e.mem.u32(FIXED_FLOAT));
-                    e.call(0x00c6_d4d0, &args![controller, pushed, modifier]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_d4d0, crate::havok::character_controller_steps::bhk_character_controller_set_velocity_modifier(e, crate::word_as(controller), crate::word_as(pushed), crate::word_as(modifier)));
                 }
             }
         }

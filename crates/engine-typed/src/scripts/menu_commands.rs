@@ -12,10 +12,6 @@ use super::script_args::ScriptArgs;
 const LOG_STUB: u32 = 0x005b_5e40;
 /// The `PlayerCharacter` singleton pointer.
 const PLAYER: u32 = 0x011d_ea3c;
-/// `Interface::QueueMenuCreate` (Xbox PDB), `cdecl` (menu, reference, 0, 0, 1, 0).
-const QUEUE_MENU_CREATE: u32 = 0x0070_9470;
-/// `00705830`, `cdecl` (0, count, flag).
-const INTERFACE_FUNCTION_00705830: u32 = 0x0070_5830;
 /// The form type of a base form whose reference goes along with the queued menus.
 const FORM_TYPE_17: u8 = 0x17;
 /// `"Invalid EditorFormID used in script ShowSlotMachineMenu ..."`
@@ -129,10 +125,7 @@ fn queue_menu(e: &mut Engine, a: ScriptArgs, menu: u32) -> bool {
             reference = a.this_obj.addr();
         }
     }
-    e.call(
-        QUEUE_MENU_CREATE,
-        &args![menu, reference, 0u32, 0u32, 1u32, 0u32],
-    );
+    engine_core::typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, crate::word_as(menu), crate::word_as(reference), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(1u32)); words menu, reference, 0u32, 0u32, 1u32 ; unused 0u32);
     true
 }
 
@@ -156,9 +149,15 @@ fn call_with_count(e: &mut Engine, a: ScriptArgs, flag: u32) -> bool {
         a.parse(e, &[slot.addr()]);
         e.mem.u32(slot.addr())
     });
-    e.call(
-        INTERFACE_FUNCTION_00705830,
-        &args![0u32, count.wrapping_sub(1), flag],
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_5830,
+        crate::interface::interface_cpp::fn_00705830(
+            e,
+            crate::word_as(0u32),
+            crate::word_as(count.wrapping_sub(1)),
+            crate::word_as(flag)
+        )
     );
     true
 }

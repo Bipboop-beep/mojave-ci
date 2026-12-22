@@ -2656,11 +2656,13 @@ pub fn bhk_character_controller_character_interaction_callback(
         store4(e, other.addr() + Ctl::PushDelta.off, sum);
         let count = e.get(other, Ctl::iPushCount);
         e.set(other, Ctl::iPushCount, count.wrapping_add(1));
-        bhk_character_controller_set_velocity_modifier(
-            e,
-            other,
-            Ptr::new(at(0x40)),
-            f32::from_bits(modifier_time),
+        e.call(
+            0x00c6_d4d0,
+            &args![
+                other,
+                Ptr::<()>::new(at(0x40)),
+                f32::from_bits(modifier_time)
+            ],
         );
         if e.get(other, Ctl::iFlags) & 1 == 0 {
             return;

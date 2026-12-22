@@ -175,16 +175,28 @@ pub fn drop_map_1(e: &mut Engine) {
 
 // Typed from 00fda0a0
 pub fn destroy_global_1(e: &mut Engine) {
-    const DESTRUCTOR: u32 = 0x004e_d900;
     const GLOBAL: u32 = 0x011f_3318;
-    e.call(DESTRUCTOR, &args![GLOBAL]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(GLOBAL)
+        )
+    );
 }
 
 // Typed from 00fda0f0
 pub fn destroy_global_2(e: &mut Engine) {
-    const DESTRUCTOR: u32 = 0x004e_d900;
     const GLOBAL: u32 = 0x011f_3324;
-    e.call(DESTRUCTOR, &args![GLOBAL]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(GLOBAL)
+        )
+    );
 }
 
 // Typed from 00fda140

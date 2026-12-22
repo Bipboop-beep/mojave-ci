@@ -118,7 +118,6 @@ const SIT_SLEEP_STATE: u32 = 0x1ac;
 const ACTOR_SET_MOVE_MODE: u32 = 0x008b_39f0;
 const TRIGGER_FOLLOWER_BARK: u32 = 0x008d_5cb0;
 const PLAYER_UPDATE_0X952290: u32 = 0x0095_2290;
-const SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
 const ANIMATION_FIELD_0X70F490: u32 = 0x0070_f490;
 const WEAPON_SOUND_ITEM: u32 = 0x004e_75d0;
 const PICK_CREATURE_SOUND: u32 = 0x005f_92d0;
@@ -1663,7 +1662,7 @@ fn velocity_modifier(e: &mut Engine, controller: u32, z_at: u32) {
             0x0041_6870,
             leaf::point3_new(e, vector, 0.0f32, 0.0f32, z)
         );
-        e.call(SET_VELOCITY_MODIFIER, &args![controller, made, 1.0f32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_d4d0, crate::havok::character_controller_steps::bhk_character_controller_set_velocity_modifier(e, crate::word_as(controller), crate::word_as(made), crate::word_as(1.0f32)));
     });
 }
 

@@ -214,7 +214,6 @@ fn pick(inputs: &[Input], case: impl Fn(&engine_core::typed::diff::Case) -> Pick
     .family(&MAIN)
     .family(&leaf::LEAVES)
     .goes_by_address(PICK_CALLEES)
-    .translation_calls_plainly(&[0x0070_c410, 0x0070_c440])
     .control_words(ROUNDING_BY_THREAD)
     .max_cases(96)
     .float_sweep(24)

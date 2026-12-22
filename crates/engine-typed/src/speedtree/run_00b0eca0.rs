@@ -31,7 +31,6 @@ const LENGTH_ERROR_VTABLE: u32 = 0x0101_73dc;
 const VECTOR_TOO_LONG_THROW_INFO: u32 = 0x0114_0cb0;
 /// Byte-vector length error (`0065f640`) and byte allocator (`0065fa30`), outside this batch.
 const CHAR_VECTOR_TOO_LONG: u32 = 0x0065_f640;
-const CHAR_ALLOCATE: u32 = 0x0065_fa30;
 /// Int-vector copy and fill helpers outside this batch.
 /// Maximum element counts (`max_size`) for byte, 4-byte integer and 0x1C-byte struct vectors.
 const BYTE_MAX_COUNT: u32 = 0xffff_ffff;
@@ -215,7 +214,15 @@ pub fn byte_vector_insert_n(
         if capacity < needed {
             capacity = needed;
         }
-        let buffer = e.call(CHAR_ALLOCATE, &args![capacity, 0u32]).u32();
+        let buffer = engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_fa30,
+            crate::facegen::byte_vector::allocate(
+                e,
+                crate::word_as(capacity),
+                crate::word_as(0u32)
+            )
+        );
         let first = e.get(this, StlVector::first);
         let mut end = typed_call!(
             FAMILY,

@@ -17365,6 +17365,7 @@ fn navmesh_array_remove() {
             let (a, p) = pointer_array(e, case.word(0), 4, case.word(1));
             vec![a, p]
         })
+        .goes_by_address(&[0x0086_8790])
         .run()
         .assert_same();
 }
@@ -17380,6 +17381,7 @@ fn navmesh_array_remove_at() {
             let (a, _) = pointer_array(e, 3, case.word(1), 0);
             vec![a, case.word(0)]
         })
+        .goes_by_address(&[0x0086_8790])
         .run()
         .assert_same();
 }
@@ -17395,6 +17397,7 @@ fn navmesh_array_clear() {
             let (a, _) = pointer_array(e, case.word(0), 4, 0);
             vec![a]
         })
+        .goes_by_address(&[0x0086_8790])
         .run()
         .assert_same();
 }

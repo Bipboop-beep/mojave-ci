@@ -26,7 +26,6 @@ const ANGLE_TABLE_FIRST: u32 = 0x011f_52e0;
 const ANGLE_TABLE_SECOND: u32 = 0x011f_4ae0;
 /// The `NiObject` base constructor (`00a5d3a0`) and the `NiAdditionalGeometryData` vtable.
 const ADDITIONAL_GEOMETRY_DATA_VTABLE: u32 = 0x0102_e274;
-const MEMBER_INIT: u32 = 0x005e_03d0;
 /// The random helpers' doubles: divisor (`01029790`), factor (`01011590`) and addend (`0101a6b0`).
 const RANDOM_DIVISOR: u32 = 0x0102_9790;
 const RANDOM_FACTOR: u32 = 0x0101_1590;
@@ -247,7 +246,11 @@ pub fn additional_geometry_data_construct(
         );
     }
     e.mem.set_u32(base + 0x14, block);
-    e.call(MEMBER_INIT, &args![base + 0x1c]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_03d0,
+        crate::scripts::reputation_commands::clear_pointer_array(e, crate::word_as(base + 0x1c))
+    );
     e.mem.set_u32(base + 0x18, last);
     this
 }

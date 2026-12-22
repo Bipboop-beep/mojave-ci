@@ -78,8 +78,6 @@ const VALUE_DESTROY: u32 = 0x00a0_9330;
 
 const VALUE_CALCULATE_VALUE: u32 = 0x00a0_9410;
 
-const LIST_REMOVE_ALL: u32 = 0x004e_d900;
-
 const DIRTY_TILES_LIST: u32 = 0x011f_3318;
 
 const HIBERNATING_TILES_LIST: u32 = 0x011f_3324;
@@ -3085,7 +3083,14 @@ pub fn destructor(e: &mut Engine, this: Ptr<Tile>) {
         0x0070_9eb0,
         crate::interface::interface_cpp_p3::fn_00709eb0(e, crate::word_as(this.at(Tile::xTraits)))
     );
-    e.call(LIST_REMOVE_ALL, &args![this.at(Tile::xChildren)]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(this.at(Tile::xChildren))
+        )
+    );
 }
 
 // Typed from 009ff600
@@ -4526,7 +4531,14 @@ pub fn delete_children(e: &mut Engine, this: Ptr<Tile>) {
             e.vcall(child, 0, &args![1u32]);
         }
     }
-    e.call(LIST_REMOVE_ALL, &args![this.addr() + 4]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(this.addr() + 4)
+        )
+    );
     typed_call!(FAMILY, 0x00a0_4500, super::tile::unlock(e));
 }
 

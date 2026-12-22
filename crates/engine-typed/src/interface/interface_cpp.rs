@@ -1166,7 +1166,11 @@ fn call_if_pipboy_query(e: &mut Engine, manager: u32, callee: u32) {
 /// When the manager is ready: `0070bc20` on it.
 pub fn fn_00703490(e: &mut Engine) {
     if let Some(manager) = ready_manager(e) {
-        e.call(0x0070_bc20, &args![manager]);
+        engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x0070_bc20,
+            crate::main_unit::activate_pick::fn_0070bc20(e, crate::word_as(manager))
+        );
     }
 }
 

@@ -96,7 +96,7 @@ const CROSSED_TRIANGLE_SCRAP_ARRAY_VTABLE: u32 = 0x0106_cc78;
 const TRI_HANDLE_ARRAY_VTABLE: u32 = 0x0106_cca0;
 
 /// Copies `count` words from `source` to `destination`.
-fn copy_words(e: &mut Engine, destination: u32, source: u32, count: u32) {
+pub(crate) fn copy_words(e: &mut Engine, destination: u32, source: u32, count: u32) {
     for i in 0..count {
         let word = e.mem.u32(source + 4 * i);
         e.mem.set_u32(destination + 4 * i, word);

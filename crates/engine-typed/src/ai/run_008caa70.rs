@@ -1407,7 +1407,6 @@ pub fn process_level_move(e: &mut Engine, this: Ptr) -> bool {
 
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const SET_CONTROLLER_POSITION: u32 = 0x0056_20e0;
-const CONTROLLER_FILTER: u32 = 0x0070_c440;
 
 /// `float` 50.0 at `0101b268`, 0.1 at `0101e2bc`, the lowest at `01015f5c`; `double` 8.0 at
 /// `010240b0`.
@@ -1773,7 +1772,15 @@ pub fn place_controller(e: &mut Engine, this: Ptr, shooter: Ptr, value: f32) {
         // `moved` is set on every path above, so the exe's branch to
         // `bhkWorld::UpdatePosition` below never runs; it is kept as the exe has it.
         if moved {
-            e.call(CONTROLLER_FILTER, &args![controller, filter]);
+            engine_core::typed_call!(
+                crate::main_unit::FAMILY,
+                0x0070_c440,
+                crate::main_unit::activate_pick::fn_0070c440(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(filter)
+                )
+            );
             let layer = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_3a20,

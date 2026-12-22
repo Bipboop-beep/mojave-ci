@@ -1089,6 +1089,7 @@ fn unload_temp_data() {
         .setup(|e, case| vec![ref_world(e, case.word(0))])
         .goes_by_address(&[0x0046_23f0])
         .goes_by_address(&[0x0090_5330])
+        .goes_by_address(&[0x0086_7f90])
         .run()
         .assert_same();
 }

@@ -1498,6 +1498,7 @@ fn set_3d_tes_object_refr_set_3d() {
     .goes_by_address(&[0x0043_fa80])
     .goes_by_address(&[0x004a_4c50])
     .goes_by_address(&[0x0056_8e50])
+    .goes_by_address(&[0x0086_8660])
     .run()
     .assert_same();
 }

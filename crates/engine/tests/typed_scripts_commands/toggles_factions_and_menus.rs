@@ -209,6 +209,7 @@ fn queued_menu(diff: Diff) {
             e.mem.set_u32(reference + 0x20, 0x0301_7000);
             command_words(e, c.word(0) * reference)
         })
+        .goes_by_address(&[0x0070_9470])
         .run()
         .assert_same();
 }
@@ -232,6 +233,7 @@ fn interface_count(diff: Diff) {
             parse(e, c.word(0) != 0, &[c.word(1)]);
             command_words(e, 0)
         })
+        .goes_by_address(&[0x0070_5830])
         .run()
         .assert_same();
 }

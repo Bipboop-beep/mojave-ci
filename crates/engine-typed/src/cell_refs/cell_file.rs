@@ -100,7 +100,6 @@ const LOADED_REFERENCES: u32 = 0x011c_95c8;
 const MOVE_TO_EDITOR_LOCATION: u32 = 0x0056_1ef0;
 /// The player (a global) and the garbage collector's add (`cdecl(reference)`).
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-const GARBAGE_COLLECTOR_ADD: u32 = 0x0086_7f90;
 /// The profile scope around the nav meshes' walk: its kind, mode, source file and line.
 const SCOPE_KIND: u32 = 0x2e;
 const SCOPE_MODE: u8 = 1;
@@ -743,7 +742,11 @@ fn unload_reference(e: &mut Engine, cell: u32, reference: u32) {
         }
     }
     if collect && reference != e.global::<u32>(PLAYER_POINTER) {
-        e.call(GARBAGE_COLLECTOR_ADD, &args![reference]);
+        engine_core::typed_call!(
+            crate::garbage::FAMILY,
+            0x0086_7f90,
+            crate::garbage::collect::garbage_collector_add(e, crate::word_as(reference))
+        );
     }
 }
 

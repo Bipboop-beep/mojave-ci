@@ -179,6 +179,7 @@ fn destroy() {
             e.mem.set_u32(this + 0x134, shared);
             args![this].to_vec()
         })
+        .goes_by_address(&[0x004e_d900])
         .run()
         .assert_same();
 }
@@ -413,6 +414,7 @@ fn copy_members() {
         e.mem.set_u32(this + 0x128, next);
         args![this, clone, 0x77u32].to_vec()
     })
+    .goes_by_address(&[0x004e_d900])
     .run()
     .assert_same();
 }
@@ -437,6 +439,7 @@ fn clone_property() {
         let clone = e.mem.alloc(0x158);
         args![this, clone].to_vec()
     })
+    .goes_by_address(&[0x004e_d900])
     .run()
     .assert_same();
 }

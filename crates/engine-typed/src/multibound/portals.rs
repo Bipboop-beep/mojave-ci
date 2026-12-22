@@ -548,7 +548,14 @@ pub fn destroy_graph(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base, 0x010c_2d44);
     clear_portals(e, base + 0x14);
     clear_list(e, base + 0x20);
-    e.call(0x004e_d900, &args![base + 8]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(base + 8)
+        )
+    );
     clear_array(e, base + ALWAYS);
     clear_pointer(e, base + 0x2c);
     clear_pointer(e, base + 0x4c);
@@ -575,7 +582,14 @@ pub fn destroy_graph(e: &mut Engine, this: Ptr) {
     release(e, room);
     clear_list(e, base + 0x20);
     clear_portals(e, base + 0x14);
-    e.call(0x004e_d900, &args![base + 8]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(base + 8)
+        )
+    );
     e.mem.set_u32(base, NI_REF_OBJECT_VTABLE);
     e.call(INTERLOCKED_DECREMENT, &args![REF_OBJECT_COUNT]);
 }

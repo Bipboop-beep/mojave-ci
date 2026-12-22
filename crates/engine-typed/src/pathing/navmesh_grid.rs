@@ -1,5 +1,6 @@
 //! `NavMeshGrid::Load` (`0069da40`): the search grid read from a navmesh's chunk.
 
+use crate::pathing::element_array::allocation_bytes;
 use engine_core::prelude::*;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
@@ -45,15 +46,6 @@ const CELL_DESTRUCT: u32 = 0x0069_1800;
 const HEADER_SIZE: u32 = 0x24;
 /// Size in bytes of one cell.
 const CELL_SIZE: u32 = 0x10;
-
-/// Bytes the game asks for to hold the count word and `cells` cells: the
-/// product with 16 plus 4, or `0xFFFFFFFF` when either step overflows.
-fn allocation_bytes(cells: u32) -> u32 {
-    cells
-        .checked_mul(CELL_SIZE)
-        .and_then(|bytes| bytes.checked_add(4))
-        .unwrap_or(u32::MAX)
-}
 
 /// The 16-bit value at `address`, copied to a local (dc4f, dc52) that is swapped when `file`
 /// has the other byte order (asked again for each value; dc78, dc7c): the word in the chunk stays as it was.

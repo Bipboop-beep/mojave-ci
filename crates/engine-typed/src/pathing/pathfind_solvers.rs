@@ -86,9 +86,6 @@ const SOLUTION_DESTRUCT: u32 = 0x006e_7720;
 const NODE_LOCATION: u32 = 0x0071_7e50;
 /// `ECX` = pathing node, stack (position): stores the position at +0x2C.
 const NODE_SET_POSITION: u32 = 0x006b_0570;
-/// `ECX` = avoid-node array, stack (position, out): the sum of the pushes the avoid nodes give
-/// at the position, in `out`; a weight in `ST0`.
-const AVOID_ARRAY_COMPUTE_PUSH: u32 = 0x006d_c9f0;
 /// `cdecl (out, heading, location a, location b, radius)`: builds the tangent point of the
 /// path's first node.
 const BUILD_FIRST_TANGENT: u32 = 0x006d_99a0;
@@ -740,7 +737,7 @@ pub fn fn_006d12a0(
                 0x0069_e390,
                 super::search::first_word_at_94(e, request.cast())
             );
-            e.call(AVOID_ARRAY_COMPUTE_PUSH, &args![avoid, position, push]);
+            engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_c9f0, crate::pathing::weighted_point::fn_006dc9f0(e, crate::word_as(avoid), crate::word_as(position), crate::word_as(push)));
             let away = at(-0x54);
             let result = typed_call!(
                 FAMILY,

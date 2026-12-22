@@ -53,8 +53,6 @@ const METHOD_TABLE_GLOBAL: u32 = 0x011b_eeb0;
 const USAGE_TABLE_GLOBAL: u32 = 0x011b_eecc;
 const SIZE_TABLE_GLOBAL: u32 = 0x0126_f508;
 
-const LIST_REMOVE_ALL: u32 = 0x004e_d900;
-
 const RENDERER_SIZE: u32 = 0xb80;
 const SYSTEM_DESC_SIZE: u32 = 0x14;
 const PREPACK_ENTRY_SIZE: u32 = 0x24;
@@ -208,7 +206,14 @@ pub fn shutdown_direct3d_globals(e: &mut Engine) {
         e.call(IMPORT_FREE_LIBRARY, &args![module]);
     }
     e.mem.set_u32(D3D_FLAG_GLOBAL, 0);
-    e.call(LIST_REMOVE_ALL, &args![ADAPTER_LIST_GLOBAL]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(ADAPTER_LIST_GLOBAL)
+        )
+    );
 }
 
 // Typed from 00e6fda0

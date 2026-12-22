@@ -629,6 +629,7 @@ fn controller_setup_asks_the_reference_first() {
         .goes_by_address(&[0x004b_5260])
         .goes_by_address(&[0x00c6_a350])
         .goes_by_address(&[0x0054_71e0])
+        .goes_by_address(&[0x0070_c440])
         .run()
         .assert_same();
 }
@@ -935,6 +936,7 @@ fn finish_init_load_game_sets_the_filter() {
         vec![this, 0x77, 3]
     })
     .goes_by_address(&[0x004b_5260])
+    .goes_by_address(&[0x0070_c440])
     .run()
     .assert_same();
 }

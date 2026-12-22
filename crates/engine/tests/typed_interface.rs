@@ -1182,6 +1182,7 @@ fn fn_00703490_diff() {
         interface::interface_cpp::fn_00703490()
     ))
     .in_arena(&[], CALLEES, &[])
+    .goes_by_address(&[0x0070_bc20])
     .run()
     .assert_same();
 }

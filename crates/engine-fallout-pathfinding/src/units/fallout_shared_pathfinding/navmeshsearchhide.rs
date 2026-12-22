@@ -492,12 +492,14 @@ fn hide_connection(e: &mut Engine, this: u32, ebp: u32, node: u32, connections: 
     {
         0 => {
             let new_node = e.mem.u32(next);
-            navmesh_search_hide_set_node_data(
-                e,
-                Ptr::new(this),
-                Ptr::new(new_node),
-                e.mem.u32(next_navmesh),
-                u32::from(e.mem.u16(next_triangle)),
+            e.call(
+                0x006a_9f60,
+                &args![
+                    Ptr::<()>::new(this),
+                    Ptr::<()>::new(new_node),
+                    e.mem.u32(next_navmesh),
+                    u32::from(e.mem.u16(next_triangle))
+                ],
             );
         }
         1 => {}

@@ -375,7 +375,6 @@ const PERK_UPDATE_CALLBACK: u32 = 0x0078_6240;
 const PLAIN_FORMAT: u32 = 0x0101_9f08;
 const PLAYER: u32 = 0x011d_ea3c;
 const PLAY_MENU_SOUND: u32 = 0x0071_7280;
-const POINTER_LIST_REMOVE_ALL: u32 = 0x004e_d900;
 const POINTER_LIST_REMOVE_TAIL: u32 = 0x004e_df00;
 const POINTS_FORMAT_SETTING_0: u32 = 0x011d_1d48;
 const POINTS_FORMAT_SETTING_1: u32 = 0x011d_2a00;
@@ -3226,7 +3225,14 @@ pub fn terminal_destructor(e: &mut Engine, this: Ptr<HackingMenu>) {
             delete_object(e, tile);
         }
     }
-    e.call(POINTER_LIST_REMOVE_ALL, &args![base + USED_BONUSES]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(base + USED_BONUSES)
+        )
+    );
     let now = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0045_7fe0,

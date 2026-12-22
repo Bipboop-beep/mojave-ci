@@ -1747,7 +1747,7 @@ fn sum_of_squares3(v: [f32; 4]) -> f32 {
 
 /// The `RSQRTSS` estimate refined once, with the `CMPEQSS`/`ANDNPS` zero guard:
 /// `(half * r) * (three - (sum * r) * r)`, `+0.0` when `sum == zero`.
-pub(super) fn inverse_length(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
+pub(crate) fn inverse_length(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
     let estimate = rsqrt_estimate(sum);
     let step = three - (sum * estimate) * estimate;
     let value = (half * estimate) * step;
@@ -2157,9 +2157,7 @@ pub fn fn_00c6e980(e: &mut Engine, this: Ptr<Ctl>, info: u32) {
     }
 }
 
-/// Filter-info builder for a ray of this controller (`0070c440`, writes a word through
-/// its one stack argument), the closest-ray-hit collector's vtable and the probe's depth.
-const RAY_FILTER_INFO: u32 = 0x0070_c440;
+/// The closest-ray-hit collector's vtable and the probe's depth.
 const VTABLE_CLOSEST_RAY_HIT_COLLECTOR: u32 = 0x0103_4ec4;
 const PROBE_DEPTH: u32 = 0x0104_f2f0;
 
@@ -2196,7 +2194,15 @@ pub fn fn_00c6e680(e: &mut Engine, this: Ptr<Ctl>, index: u32, out: Ptr) {
         e.mem.set_u32(at(0xb8), at(0xc4));
         e.mem.set_u32(at(0xbc), 0);
         copy_words(e, at(0x24), out, 4);
-        e.call(RAY_FILTER_INFO, &args![this, at(0x10)]);
+        engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x0070_c440,
+            crate::main_unit::activate_pick::fn_0070c440(
+                e,
+                crate::word_as(this),
+                crate::word_as(at(0x10))
+            )
+        );
         let filter = e.mem.u32(at(0x10));
         e.mem.set_u32(at(0x38), filter);
         let proxy = e.get(this, Ctl::phkObject);
@@ -2270,7 +2276,7 @@ const DISPLAY_NAME: u32 = 0x010c_43d8;
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 
 /// The phantom's Havok object (`spShapePhantom + 8`), or 0 without a phantom.
-fn phantom_object(e: &Engine, this: Ptr<Ctl>) -> u32 {
+pub(crate) fn phantom_object(e: &Engine, this: Ptr<Ctl>) -> u32 {
     let phantom = e.get(this, Ctl::spShapePhantom);
     if phantom != 0 {
         e.mem.u32(phantom + 8)
@@ -2843,7 +2849,7 @@ const LISTENER: u32 = 0x410;
 const DOUBLE_THREE: u32 = 0x0102_1928;
 
 /// The Havok object (`+8`) of a shape, or 0 for a null shape.
-fn hk_of(e: &Engine, shape: u32) -> u32 {
+pub(crate) fn hk_of(e: &Engine, shape: u32) -> u32 {
     if shape != 0 {
         e.mem.u32(shape + 8)
     } else {
@@ -2853,7 +2859,7 @@ fn hk_of(e: &Engine, shape: u32) -> u32 {
 
 /// The owner of an `hkpCollidable` (`collidable + (signed byte +0x10)`) when its type byte
 /// (`+0x18`) is `kind`, else 0.
-fn collidable_owner(e: &Engine, collidable: u32, kind: u8) -> u32 {
+pub(crate) fn collidable_owner(e: &Engine, collidable: u32, kind: u8) -> u32 {
     if e.mem.u8(collidable + 0x18) == kind {
         let offset = e.mem.u8(collidable + 0x10) as i8 as i32 as u32;
         offset.wrapping_add(collidable)
@@ -3163,8 +3169,6 @@ const ROT_MOD_TIME: u32 = 0x0101_df44;
 const PUSH_SCALE: u32 = 0x0109_c9e0;
 const LARGE_SIZE_BONUS: u32 = 0x0102_fc70;
 const DOT_BASE: u32 = 0x010c_7160;
-/// `bhkCharacterController::SetVelocityModifier` (`00c6d4d0`, the ApplyActorVelocity seam).
-const SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
 
 // Typed from 00c6f500
 #[allow(clippy::neg_cmp_op_on_partial_ord)] // the x87 compare treats NaN as "not above 0"
@@ -3250,10 +3254,7 @@ pub fn bhk_character_controller_character_interaction_callback(
         store4(e, other.addr() + Ctl::PushDelta.off, sum);
         let count = e.get(other, Ctl::iPushCount);
         e.set(other, Ctl::iPushCount, count.wrapping_add(1));
-        e.call(
-            SET_VELOCITY_MODIFIER,
-            &args![other, at(0x40), f32::from_bits(modifier_time)],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_d4d0, crate::havok::character_controller_steps::bhk_character_controller_set_velocity_modifier(e, crate::word_as(other), crate::word_as(at(0x40)), crate::word_as(f32::from_bits(modifier_time))));
         if e.get(other, Ctl::iFlags) & 1 == 0 {
             return;
         }

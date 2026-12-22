@@ -2728,10 +2728,13 @@ pub fn tesscriptfunctions_forward(e: &mut Engine, value: f32) -> f32 {
 // Typed from 005bbc10
 pub fn tesscriptfunctions_forward_to_member(e: &mut Engine, this: Ptr) {
     const OFFSET: u32 = 8;
-    const TESSCRIPTFUNCTIONS_FORWARD_TO_MEMBER_TARGET: u32 = 0x004e_d900;
-    e.call(
-        TESSCRIPTFUNCTIONS_FORWARD_TO_MEMBER_TARGET,
-        &args![this.addr().wrapping_add(OFFSET)],
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET))
+        )
     );
 }
 
@@ -3678,10 +3681,13 @@ pub fn bstempeffectsimpledecal_forward_to_member_property_list_clear(e: &mut Eng
 // Typed from 0070aca0
 pub fn interfacemanager_forward_pointer_list_remove_all(e: &mut Engine) {
     const SCRIPT_POINTER_LIST: u32 = 0x011f_3324;
-    const INTERFACEMANAGER_FORWARD_POINTER_LIST_REMOVE_ALL_TARGET: u32 = 0x004e_d900;
-    e.call(
-        INTERFACEMANAGER_FORWARD_POINTER_LIST_REMOVE_ALL_TARGET,
-        &args![SCRIPT_POINTER_LIST],
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(SCRIPT_POINTER_LIST)
+        )
     );
 }
 

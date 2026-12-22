@@ -51,16 +51,11 @@ const CALLEES: &[u32] = &[
 ];
 
 fn pathing(diff: Diff) -> Diff {
-    pathing_with(diff, &[0x0040_19d0])
-}
-
-/// [`pathing`] where the translation calls more than the square root plainly.
-fn pathing_with(diff: Diff, plain: &[u32]) -> Diff {
     diff.family_with_doubles(&PATHING)
         .family(&leaf::LEAVES)
         .goes_by_address(CALLEES)
-        // The translations call the square root and the node's heuristic plainly.
-        .translation_calls_plainly(plain)
+        // The translations call the square root plainly.
+        .translation_calls_plainly(&[0x0040_19d0])
         .control_words(ROUNDING_BY_THREAD)
 }
 
@@ -337,18 +332,14 @@ fn neighbours(e: &mut Engine, kind: u32, status: u32, request: u32, neighbour: u
 
 #[test]
 fn a_close_point_search_expands_a_node() {
-    pathing_with(
-        Diff::new(entry!(
-            0x006a_8dc0,
-            search_close_point::nav_mesh_search_close_point_get_node_connections(
-                Ptr<NavMeshSearchClosePoint>,
-                Ptr<AStarNodeNavMeshSearch>,
-                Ptr,
-            )
-                -> bool
-        )),
-        &[0x0040_19d0, 0x006a_8d20],
-    )
+    pathing(Diff::new(entry!(
+        0x006a_8dc0,
+        search_close_point::nav_mesh_search_close_point_get_node_connections(
+            Ptr<NavMeshSearchClosePoint>,
+            Ptr<AStarNodeNavMeshSearch>,
+            Ptr,
+        ) -> bool
+    )))
     .max_cases(240)
     .float_sweep(SWEEP)
     .inputs(&[
@@ -382,8 +373,7 @@ fn a_hide_search_expands_a_node() {
         0x006a_a000,
         search_hide::navmesh_search_hide_get_node_connections(Ptr, Ptr, Ptr) -> bool
     ));
-    // The translation calls the node's heuristic plainly as well.
-    pathing_with(diff, &[0x0040_19d0, 0x006a_9f60])
+    pathing(diff)
         .max_cases(240)
         .float_sweep(4 * SWEEP)
         .inputs(&[

@@ -298,7 +298,11 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                     e.vcall(process, 0x4fc, &args![0u32]);
                 }
                 let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, old));
-                e.call(0x0086_8660, &args![node]);
+                engine_core::typed_call!(
+                    crate::garbage::FAMILY,
+                    0x0086_8660,
+                    crate::garbage::collect::garbage_collector_add_ov5(e, crate::word_as(node))
+                );
             }
             const HELD_BY_LOADER: u32 = 4;
             let held_by_loader = typed_call!(

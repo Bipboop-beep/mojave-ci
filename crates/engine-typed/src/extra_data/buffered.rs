@@ -71,7 +71,6 @@ const SELF_DAMAGE_STAGE: u32 = 0x0047_7bc0;
 const PAIR_LOOKUP: u32 = 0x0097_24e0;
 const OBJECT_OF_KIND: u32 = 0x008c_6ca0;
 const PACKAGE_NEW: u32 = 0x0067_0b90;
-const REGISTER_OBJECT: u32 = 0x0084_aa30;
 const CREATURE_ACTOR_NEW: u32 = 0x0060_1170;
 const CREATURE_NEW: u32 = 0x005f_7230;
 const PROCEDURE_TYPE: u32 = 0x0096_11e0;
@@ -1306,7 +1305,16 @@ fn load_payload(
                 e.mem.set_u32(extra.wrapping_add(0x0c), object);
                 let id = id_of(e, object);
                 let manager = e.mem.u32(OBJECT_MANAGER);
-                e.call(REGISTER_OBJECT, &args![manager, form, id]);
+                engine_core::typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_aa30,
+                    crate::save::form_id_changes::bgssaveloadgame_add_changed_form_id(
+                        e,
+                        crate::word_as(manager),
+                        crate::word_as(form),
+                        crate::word_as(id)
+                    )
+                );
                 e.vcall(object, 0x5c, &args![buffer]);
             }
         }

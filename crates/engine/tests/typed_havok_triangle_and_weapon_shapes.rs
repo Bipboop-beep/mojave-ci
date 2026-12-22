@@ -2800,6 +2800,7 @@ mod support_21_constructs_a_character_controller_sweep {
             });
 args![this, Ptr::<()>::new(info)].to_vec()
 }).goes_by_address(&[0x00c6_ce80, 0x00ca_9580, 0x00c6_c7a0])
+.goes_by_address(&[0x00c7_3ed0])
 .run().assert_same();
     }
 }

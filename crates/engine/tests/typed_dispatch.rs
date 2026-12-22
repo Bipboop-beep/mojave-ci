@@ -4579,6 +4579,7 @@ fn master_particle_system_list() {
         set_slot(e, m, 0xc, AS_SELF);
         vec![m]
     })
+    .goes_by_address(&[0x005e_03d0])
     .run()
     .assert_same();
 }

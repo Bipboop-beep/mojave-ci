@@ -3,8 +3,11 @@
 //!
 //! The x87 steps go through [`engine_core::x87`], in the exe's order; the SSE lanes compute in `f32`.
 
+use crate::havok::character_controller::collidable_owner;
+use crate::havok::character_controller::hk_of;
+use crate::havok::character_controller::inverse_length;
+use crate::havok::character_controller::phantom_object;
 use engine_core::prelude::*;
-use engine_core::x87::rsqrt_estimate;
 use engine_core::{args, entry, layout, typed_call, AbiFn};
 
 use super::actions::enter_scope;
@@ -255,19 +258,6 @@ fn sum_of_squares3(v: [f32; 4]) -> f32 {
     v[2] * v[2] + (v[1] * v[1] + v[0] * v[0])
 }
 
-/// The `RSQRTSS` estimate refined once, with the `CMPEQSS`/`ANDNPS` zero guard:
-/// `(half * r) * (three - (sum * r) * r)`, `+0.0` when `sum == zero`.
-fn inverse_length(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
 /// The listener `this` of a callback back to its controller.
 fn controller_of(listener: Ptr) -> Ptr<Ctl> {
     Ptr::new(listener.addr().wrapping_sub(LISTENER))
@@ -303,27 +293,6 @@ pub fn bhk_character_controller_set_velocity_modifier(
     if old_length < new_length {
         e.set(this, Ctl::fVelocityTime, x87_quiet(time));
         store4(e, this.addr() + Ctl::VelocityMod.off, modifier);
-    }
-}
-
-/// The phantom's Havok object (`spShapePhantom + 8`), or 0 without a phantom.
-fn phantom_object(e: &Engine, this: Ptr<Ctl>) -> u32 {
-    let phantom = e.get(this, Ctl::spShapePhantom);
-    if phantom != 0 {
-        e.mem.u32(phantom + 8)
-    } else {
-        0
-    }
-}
-
-/// The owner of an `hkpCollidable` (`collidable + (signed byte +0x10)`) when its type byte
-/// (`+0x18`) is `kind`, else 0.
-fn collidable_owner(e: &Engine, collidable: u32, kind: u8) -> u32 {
-    if e.mem.u8(collidable + 0x18) == kind {
-        let offset = e.mem.u8(collidable + 0x10) as i8 as i32 as u32;
-        offset.wrapping_add(collidable)
-    } else {
-        0
     }
 }
 
@@ -1296,15 +1265,6 @@ fn new_capsule(e: &mut Engine, first: u32, second: u32, radius: u32) -> u32 {
     .addr()
 }
 
-/// The Havok object (`+8`) of a shape, or 0 for a null shape.
-fn hk_of(e: &Engine, shape: u32) -> u32 {
-    if shape != 0 {
-        e.mem.u32(shape + 8)
-    } else {
-        0
-    }
-}
-
 /// The shared shape's copy into the controller at `0xC72EA3` (`00c663d0` with the static
 /// `NiPointer` `01267be0`). JIP LN NVSE's O14 (`bSneakBoundingBoxFix`, `InitControllerShapeHook`)
 /// gives the player and teammates a shape of its own (made once, with the frame's capsule
@@ -1972,7 +1932,7 @@ pub fn bhk_character_controller_init(e: &mut Engine, this: Ptr<Ctl>, info: u32) 
     e.set(this, Ctl::fGravity, x87_quiet(e.mem.f32(info + 0x90)));
     let priority = e.mem.u32(info + 0xb4);
     e.set(this, Ctl::iPriority, priority);
-    let hk = phantom_object(e, this);
+    let hk = phantom_object(e, this.cast());
     e.mem.set_u32(info + 0x48, hk);
     typed_call!(
         crate::havok::FAMILY,

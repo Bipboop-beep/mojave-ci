@@ -5561,8 +5561,6 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
     );
 }
 
-const GARBAGE_COLLECTOR_ADD: u32 = 0x0086_8490;
-
 /// The effect held by a node of a temporary effect list: `00559450` on the node's item address.
 fn effect_of_node(e: &mut Engine, node: u32) -> u32 {
     let item = node_item(e, node);
@@ -5684,7 +5682,11 @@ pub fn remove_effects_of_reference(e: &mut Engine, this: Ptr, reference: u32) {
                         0u32
                     )
                 );
-                e.call(GARBAGE_COLLECTOR_ADD, &args![effect]);
+                engine_core::typed_call!(
+                    crate::garbage::FAMILY,
+                    0x0086_8490,
+                    crate::garbage::collect::garbage_collector_add_ov3(e, crate::word_as(effect))
+                );
                 node = drop_effect_node(e, node, previous, effect);
             } else {
                 previous = node;
@@ -5766,7 +5768,11 @@ pub fn remove_caster_effects(e: &mut Engine, this: Ptr, owner: u32) {
                         0u32
                     )
                 );
-                e.call(GARBAGE_COLLECTOR_ADD, &args![effect]);
+                engine_core::typed_call!(
+                    crate::garbage::FAMILY,
+                    0x0086_8490,
+                    crate::garbage::collect::garbage_collector_add_ov3(e, crate::word_as(effect))
+                );
                 node = drop_effect_node(e, node, previous, effect);
             }
         }
@@ -5804,7 +5810,11 @@ fn update_effect_list(e: &mut Engine, list: u32, delta: f32, release_first: bool
             if release_first {
                 e.vcall(effect, 0x90, &[]);
             }
-            e.call(GARBAGE_COLLECTOR_ADD, &args![effect]);
+            engine_core::typed_call!(
+                crate::garbage::FAMILY,
+                0x0086_8490,
+                crate::garbage::collect::garbage_collector_add_ov3(e, crate::word_as(effect))
+            );
             remove_effect_from_list(e, list, effect);
         }
     }
@@ -6025,7 +6035,14 @@ pub fn fn_009746c0(e: &mut Engine, this: Ptr, delta: f32) {
                 );
                 if e.mem.u8(record.wrapping_add(9)) != 0 {
                     let effect = e.mem.u32(record);
-                    e.call(GARBAGE_COLLECTOR_ADD, &args![effect]);
+                    engine_core::typed_call!(
+                        crate::garbage::FAMILY,
+                        0x0086_8490,
+                        crate::garbage::collect::garbage_collector_add_ov3(
+                            e,
+                            crate::word_as(effect)
+                        )
+                    );
                     let list = if e.mem.u8(record.wrapping_add(8)) != 0 {
                         first_list
                     } else {

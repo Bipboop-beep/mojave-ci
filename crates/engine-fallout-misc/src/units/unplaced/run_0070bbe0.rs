@@ -174,7 +174,12 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
         let player = e.global::<u32>(PLAYER_SINGLETON);
         if e.call(0x0052_4d10, &args![player]).bool() {
             let player = e.global::<u32>(PLAYER_SINGLETON);
-            let offset = fn_0070c410(e, Ptr::new(player), Ptr::new(shoulder));
+            let offset: Ptr = e
+                .call(
+                    0x0070_c410,
+                    &args![Ptr::<()>::new(player), Ptr::<()>::new(shoulder)],
+                )
+                .ptr();
             e.call(0x0063_c8a0, &args![position, offset]);
         }
         let player = e.global::<u32>(PLAYER_SINGLETON);
@@ -260,7 +265,10 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
                 let player = e.global::<u32>(PLAYER_SINGLETON);
                 let controller = e.call(0x0093_06d0, &args![player]).u32();
                 if controller != 0 {
-                    fn_0070c440(e, Ptr::new(controller), Ptr::new(eye_handle));
+                    e.call(
+                        0x0070_c440,
+                        &args![Ptr::<()>::new(controller), Ptr::<()>::new(eye_handle)],
+                    );
                     let pointer = e.call(0x004a_3a20, &args![eye_handle]).u32();
                     let setting = e
                         .call(SETTING_FLOAT_ADDRESS, &args![VIEW_CASTER_SETTING])

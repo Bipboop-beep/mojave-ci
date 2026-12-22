@@ -329,12 +329,14 @@ fn expand_edge(
         .i32();
     if status == 0 {
         let new_node = e.mem.u32(scratch.node);
-        nav_mesh_search_close_point_set_node_data(
-            e,
-            this,
-            Ptr::new(new_node),
-            Ptr::new(neighbour_mesh),
-            neighbour_triangle as u16,
+        e.call(
+            0x006a_8d20,
+            &args![
+                this,
+                Ptr::<()>::new(new_node),
+                Ptr::<()>::new(neighbour_mesh),
+                neighbour_triangle as u16
+            ],
         );
     } else if status != 1 {
         return;

@@ -404,7 +404,7 @@ fn array_size(e: &mut Engine, array: u32) -> u32 {
     ))
 }
 
-fn array_pointer_at(e: &mut Engine, array: u32, index: u32) -> u32 {
+pub(crate) fn array_pointer_at(e: &mut Engine, array: u32, index: u32) -> u32 {
     let slot = typed_call!(
         leaf::FAMILY,
         0x0087_7a30,

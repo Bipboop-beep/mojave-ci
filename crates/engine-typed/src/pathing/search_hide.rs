@@ -1,5 +1,6 @@
 //! The hide search's steps (`006a9d80`, `006a9f60`, `006aa000`, `006aa470`).
 
+use crate::pathing::los::copy_words;
 use engine_core::prelude::*;
 use engine_core::{entry, typed_call, AbiFn};
 
@@ -24,13 +25,6 @@ const HIDE_START_NODE: u32 = 0x20a8;
 const AVOID_NODE_CENTER: u32 = 0x20bc;
 const DISTANCE_UPPER_BOUND: u32 = 0x20c8;
 const THREAT_LOCATION: u32 = 0x20cc;
-
-fn copy_words(e: &mut Engine, to: u32, from: u32, count: u32) {
-    for i in 0..count {
-        let word = e.mem.u32(from + 4 * i);
-        e.mem.set_u32(to + 4 * i, word);
-    }
-}
 
 /// The heuristic of `006a9d80` and `006a9f60`: the distance upper bound
 /// minus the distance from `center` to the avoid center (`00439ef0` into

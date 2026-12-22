@@ -12,7 +12,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MAP_GET_AT: u32 = 0x00a5_3c30;
-const LIST_REMOVE_ALL: u32 = 0x004e_d900;
 const POOL_REFILL: u32 = 0x0043_a080;
 
 const OUTER_TABLE_GLOBAL: u32 = 0x0126_f550;
@@ -1053,7 +1052,14 @@ pub fn adapter_desc_destruct(e: &mut Engine, this: Ptr) {
             let elements = e.mem.u32(modes.wrapping_add(4));
             let record = e.mem.u32(elements.wrapping_add(index * 4));
             if record != 0 {
-                e.call(LIST_REMOVE_ALL, &args![record.wrapping_add(0x10)]);
+                engine_core::typed_call!(
+                    crate::main_unit::FAMILY,
+                    0x004e_d900,
+                    crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+                        e,
+                        crate::word_as(record.wrapping_add(0x10))
+                    )
+                );
                 ni_sized_delete(e, record, MODE_DESC_SIZE);
             }
             index += 1;

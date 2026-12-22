@@ -63,7 +63,6 @@ const STRING_NPOS: u32 = 0x0101_73f0;
 /// `allocator<char>::allocate` (thiscall: the count) and the character block allocation (cdecl:
 /// the count and a hint).
 const ALLOCATE_CHARACTERS: u32 = 0x0065_f7a0;
-const ALLOCATE_CHARACTER_BLOCK: u32 = 0x0065_fa30;
 /// The bad stream offset and the zero file-position state (`.rdata` words), and the initial
 /// converter state (`.data`).
 const BAD_OFFSET: u32 = 0x010f_1e40;
@@ -585,7 +584,11 @@ pub fn stringbuf_init(e: &mut Engine, this: Ptr, characters: u32, count: u32, st
     if count == 0 || mode(e) & 6 == 6 {
         return;
     }
-    let copy = e.call(ALLOCATE_CHARACTER_BLOCK, &args![count, 0u32]).u32();
+    let copy = engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_fa30,
+        crate::facegen::byte_vector::allocate(e, crate::word_as(count), crate::word_as(0u32))
+    );
     e.call(MEMCPY_S, &args![copy, count, characters, count]);
     let end = copy.wrapping_add(count);
     e.mem.set_u32(base.wrapping_add(MARK), end);

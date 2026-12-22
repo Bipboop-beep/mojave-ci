@@ -24,8 +24,6 @@ const LIGHT_RANGE_GLOBAL: u32 = 0x0126_f9c4;
 const LEAST_DIMMER_GLOBAL: u32 = 0x0101_3ea4;
 const AMBIENT_SCALE_GLOBAL: u32 = 0x0101_e568;
 
-const LIGHT_LIST_REMOVE_ALL: u32 = 0x004e_d900;
-
 const LIGHT_MAP_BUCKETS: u32 = 0x25;
 const LIGHT_MAP_BUCKET_BYTES: u32 = LIGHT_MAP_BUCKETS * 4;
 const LIGHT_BITSET_BYTES: u32 = 0x200;
@@ -399,7 +397,14 @@ pub fn light_manager_destruct(e: &mut Engine, this: Ptr) {
         e.vcall(device, SLOT_COM_RELEASE, &args![]);
         e.mem.set_u32(base.wrapping_add(0x1c), 0);
     }
-    e.call(LIGHT_LIST_REMOVE_ALL, &args![base.wrapping_add(0x10)]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x004e_d900,
+        crate::main_unit::script_profiler::ni_t_pointer_list_base_remove_all(
+            e,
+            crate::word_as(base.wrapping_add(0x10))
+        )
+    );
     destruct_map(e, base, LIGHT_MAP_VTABLE, LIGHT_MAP_BASE_VTABLE);
 }
 

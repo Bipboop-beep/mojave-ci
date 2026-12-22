@@ -62,8 +62,6 @@ const INVENTORY_CHANGES_GET_GOLD_AMOUNT: u32 = 0x004c_b320;
 const CONTAINER_HAS_OBJECTS: u32 = 0x004c_ffe0;
 /// `InventoryChanges::GetInventoryItem`.
 const GET_INVENTORY_ITEM: u32 = 0x004d_0650;
-/// `GarbageCollector::Add` (cdecl).
-const GARBAGE_COLLECTOR_ADD: u32 = 0x0086_7f90;
 /// `TESObjectCELL::RemoveReference`.
 /// `TESObjectWEAP::GetCurrentAmmo`.
 const WEAPON_GET_CURRENT_AMMO: u32 = 0x0052_5980;
@@ -302,7 +300,11 @@ pub fn actor_remove_picked_up_object_from_world(e: &mut Engine, refr: Ptr, delet
         .into_ret()
         .ptr::<()>();
         e.vcall(refr.addr(), 0x1c0, &args![]);
-        e.call(GARBAGE_COLLECTOR_ADD, &args![refr]);
+        engine_core::typed_call!(
+            crate::garbage::FAMILY,
+            0x0086_7f90,
+            crate::garbage::collect::garbage_collector_add(e, crate::word_as(refr))
+        );
         if !cell.is_null() {
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
@@ -17226,9 +17228,6 @@ const SETTING_HIT_OUT_RUMBLE_PULSE: u32 = 0x011d_0b30;
 const SETTING_KNOCKBACK_CAP: u32 = 0x011c_f5ac;
 /// Setting (`0x011cfbd8`): the velocity modifier of the knockback.
 const SETTING_VELOCITY_MODIFIER: u32 = 0x011c_fbd8;
-/// `bhkCharacterController::SetVelocityModifier` (Xbox PDB): a vector and a
-/// `float`.
-const CHARACTER_SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
 /// `004a3c20`: thiscall, constructs a structure.
 const OBJECT_CONSTRUCT_4A3C20: u32 = 0x004a_3c20;
 /// Slot `0xc8` of the ragdoll controller's pick object.
@@ -19233,10 +19232,7 @@ fn hit_me_unblocked_reaction(e: &mut Engine, s: &mut HitMe) {
             .u32();
             if controller != 0 {
                 let modifier = float_setting(e, SETTING_VELOCITY_MODIFIER);
-                e.call(
-                    CHARACTER_SET_VELOCITY_MODIFIER,
-                    &args![controller, result_words, modifier],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_d4d0, crate::havok::character_controller_steps::bhk_character_controller_set_velocity_modifier(e, crate::word_as(controller), crate::word_as(result_words), crate::word_as(modifier)));
             }
         }
     }

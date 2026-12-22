@@ -598,7 +598,11 @@ pub fn set_biped(e: &mut Engine, this: Ptr, biped: Ptr) {
                 crate::garbage::collector::fn_00418e00(e, crate::word_as(old), 1u32)
             );
         } else {
-            e.call(0x0086_8560, &args![old]);
+            engine_core::typed_call!(
+                crate::garbage::FAMILY,
+                0x0086_8560,
+                crate::garbage::collect::garbage_collector_add_ov4(e, crate::word_as(old))
+            );
         }
     }
     e.mem.set_u32(field(this, BIPED), biped.addr());

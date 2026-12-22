@@ -6,29 +6,10 @@
 //! height copy words, and the rest are pointers and integers. Every call outside the group goes by
 //! address, as the translations do.
 
+use super::builder_build::with_frame;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
-
-/// The stack frame of a translated function: a zeroed block standing in for the game's stack,
-/// addressed by the `EBP`-relative offsets the code uses (the translations' `with_frame`).
-#[derive(Clone, Copy)]
-struct Frame(u32);
-
-impl Frame {
-    /// The address of the local at `EBP + offset` (the offsets are negative for locals).
-    fn at(self, offset: i32) -> u32 {
-        self.0.wrapping_add(offset as u32)
-    }
-}
-
-/// Runs `body` with a zeroed frame of the size the function reserves (`locals`), plus the
-/// translations' slack, at the same relative offsets.
-fn with_frame<R>(e: &mut Engine, locals: u32, body: impl FnOnce(&mut Engine, Frame) -> R) -> R {
-    e.with_stack(locals + 0x80, |e, block| {
-        body(e, Frame(block.addr() + locals + 0x40))
-    })
-}
 
 /// Copies `count` words from `source` to `destination`.
 fn copy_words(e: &mut Engine, destination: u32, source: u32, count: u32) {
