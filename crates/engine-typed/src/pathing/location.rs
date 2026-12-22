@@ -859,7 +859,7 @@ pub fn nav_mesh_infos(e: &mut Engine, this: Ptr<PathingLocation>, out: u32) -> b
     false
 }
 
-// Unregistered: no family entry at 006ddbe0.
+// Typed from 006ddbe0
 /// `PathingLocation::ClearTriangleData` (Xbox PDB): no triangle.
 pub fn clear_triangle(e: &mut Engine, this: Ptr<PathingLocation>) {
     e.set(this, PathingLocation::triangle, NO_TRIANGLE);
