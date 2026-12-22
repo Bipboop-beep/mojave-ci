@@ -7,24 +7,31 @@ use engine_typed::pathing::pathfind_steps;
 
 const SWEEP: usize = 24;
 
-fn steps(diff: Diff) -> Diff {
-    diff.goes_by_address(LOCKFREE_HELPERS)
-        .common()
-        .family_with_doubles(&EXTRA_DATA)
-        .goes_by_address(&[
-            0x0040_1970,
-            0x0040_3e20,
-            0x0040_f6e0,
-            0x0045_8b50,
-            0x0045_bb20,
-            0x0046_4ff0,
-            0x0048_d150,
-            0x0050_7610,
-            0x0076_b610,
-            0x008b_6800,
-            0x00ec_6f20,
-        ])
-        .control_words(ROUNDING_BY_THREAD)
+/// The steps' families and callees, under every rounding.
+trait StepsDiff {
+    fn steps(self) -> Diff;
+}
+
+impl StepsDiff for Diff {
+    fn steps(self) -> Diff {
+        self.goes_by_address(LOCKFREE_HELPERS)
+            .common()
+            .family_with_doubles(&EXTRA_DATA)
+            .goes_by_address(&[
+                0x0040_1970,
+                0x0040_3e20,
+                0x0040_f6e0,
+                0x0045_8b50,
+                0x0045_bb20,
+                0x0046_4ff0,
+                0x0048_d150,
+                0x0050_7610,
+                0x0076_b610,
+                0x008b_6800,
+                0x00ec_6f20,
+            ])
+            .control_words(ROUNDING_BY_THREAD)
+    }
 }
 
 /// An array class of `size`-byte elements: its constructor gives it a buffer of 32, its add
@@ -133,10 +140,11 @@ fn stand(e: &mut Engine, location: u32, place: u32, shift: u32) {
 /// band first, then the nearest) and cut at the limit; a location on a triangle answers 1.
 #[test]
 fn points_near_a_location_off_the_mesh() {
-    steps(Diff::new(entry!(
+    Diff::new(entry!(
         0x006d_4120,
         pathfind_steps::nearby_points(Ptr<_>, u32, Ptr<_>) -> u32
-    )))
+    ))
+    .steps()
     .plain(0x006d_4120)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
@@ -180,10 +188,11 @@ fn points_near_a_location_off_the_mesh() {
 /// into the second mesh, and the nearest border edge it met. A small radius meets none.
 #[test]
 fn border_point_near_a_location() {
-    steps(Diff::new(entry!(
+    Diff::new(entry!(
         0x006d_4570,
         pathfind_steps::point_near(Ptr<_>, f32, Ptr<_>) -> bool
-    )))
+    ))
+    .steps()
     .plain(0x006d_4570)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
@@ -228,10 +237,11 @@ fn border_point_near_a_location() {
 /// A location whose triangle's mesh does not resolve: the arrays and the holder go, and it fails.
 #[test]
 fn border_point_without_a_mesh() {
-    steps(Diff::new(entry!(
+    Diff::new(entry!(
         0x006d_4570,
         pathfind_steps::point_near(Ptr<_>, f32, Ptr<_>) -> bool
-    )))
+    ))
+    .steps()
     .plain(0x006d_4570)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
@@ -249,10 +259,11 @@ fn border_point_without_a_mesh() {
 /// close point's random search. The node count goes past what a float holds.
 #[test]
 fn safe_straight_line_steps() {
-    steps(Diff::new(entry!(
+    Diff::new(entry!(
         0x006d_3b40,
         pathfind_steps::safe_straight_line_find(Ptr<_>, Ptr<_>) -> bool
-    )))
+    ))
+    .steps()
     .plain(0x006d_3b40)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[

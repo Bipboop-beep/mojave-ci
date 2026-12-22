@@ -52,11 +52,18 @@ const CALLEES: &[u32] = &[
     0x00a5_9d30,
 ];
 
-fn sun(diff: Diff) -> Diff {
-    diff.family_with_doubles(&SKY)
-        .family(&leaf::LEAVES)
-        .goes_by_address(CALLEES)
-        .control_words(ROUNDING_BY_THREAD)
+/// The sun's family and callees, under every rounding.
+trait SunDiff {
+    fn sun(self) -> Diff;
+}
+
+impl SunDiff for Diff {
+    fn sun(self) -> Diff {
+        self.family_with_doubles(&SKY)
+            .family(&leaf::LEAVES)
+            .goes_by_address(CALLEES)
+            .control_words(ROUNDING_BY_THREAD)
+    }
 }
 
 /// The sky's mode, and the sun, sky and globals; every answer a case can change is set again by it.
@@ -205,10 +212,11 @@ fn sun_over_the_day() {
         0.0_f32, 3.713, 5.685, 5.931, 6.371, 7.0549, 7.0551, 12.317, 18.545, 18.913, 19.771,
         19.915, 21.613, 23.977,
     ] {
-        sun(Diff::new(entry!(
+        Diff::new(entry!(
             0x0064_1830,
             sun_update::sun_update(Ptr<_>, u32, f32)
-        )))
+        ))
+        .sun()
         .inputs(&[
             Input::F32Swept(hour.to_bits()),
             Input::Of(&[0b0000, 0b0101, 0b1010, 0b1111]),
@@ -230,10 +238,11 @@ fn sun_over_the_day() {
 /// down, down past the limit, at the limits themselves, and with a NaN on either side.
 #[test]
 fn sun_glare_follows_what_hides_it() {
-    sun(Diff::new(entry!(
+    Diff::new(entry!(
         0x0064_1830,
         sun_update::sun_update(Ptr<_>, u32, f32)
-    )))
+    ))
+    .sun()
     .inputs(&[
         Input::F32Swept(12.317_f32.to_bits()),
         Input::Of(&[0b0101, 0b0111]),
@@ -247,10 +256,11 @@ fn sun_glare_follows_what_hides_it() {
     .run()
     .assert_same();
     for hidden in [0.0_f32, 0.2713, 0.7917, 0.9713, 1.0] {
-        sun(Diff::new(entry!(
+        Diff::new(entry!(
             0x0064_1830,
             sun_update::sun_update(Ptr<_>, u32, f32)
-        )))
+        ))
+        .sun()
         .inputs(&[
             Input::F32Swept(12.317_f32.to_bits()),
             Input::Of(&[0b0101, 0b0111]),
@@ -270,10 +280,11 @@ fn sun_glare_follows_what_hides_it() {
 /// Modes 0 and 1 turn the light by the cell's angles or the fixed one; a mode past 3 does nothing.
 #[test]
 fn sun_light_indoors() {
-    sun(Diff::new(entry!(
+    Diff::new(entry!(
         0x0064_1830,
         sun_update::sun_update(Ptr<_>, u32, f32)
-    )))
+    ))
+    .sun()
     .inputs(&[
         Input::Of(&[0, 1, 4]),
         Input::Of(&[0, 1, 2]),

@@ -1117,12 +1117,13 @@ mod tests {
             .iter()
             .map(|call| (call.0, call.1[0]))
             .collect();
-        // The empty operations array has no buffer, so it calls nothing.
+        // The empty operations array has no buffer, so its clearing calls nothing.
         assert_eq!(
             order,
             vec![
                 (PORTAL_SWAPS_DESTRUCTOR, at + 0x34),
                 (0x006c_87f0, at + 0x24),
+                (0x006c_8a30, at + 0x24),
                 (HOLDER_DESTRUCTOR, at + 0x20),
                 (HOLDER_DESTRUCTOR, at + 0x1c),
                 (TASK_BASE_DESTRUCTOR, at),
@@ -1386,7 +1387,10 @@ mod tests {
         fn_006c8150(&mut e, task);
         assert_eq!(
             calls(&mut e),
-            vec![(QSORT, vec![buffer, 3, 0x10, 0x006c_7e60])]
+            vec![
+                (0x006c_8980, vec![at + 0x24, 0x006c_7e60]),
+                (QSORT, vec![buffer, 3, 0x10, 0x006c_7e60])
+            ]
         );
         fn_006c8980(&mut e, Ptr::new(at + 0x24), 0x1234);
         assert_eq!(calls(&mut e), vec![(QSORT, vec![buffer, 3, 0x10, 0x1234])]);
@@ -1616,7 +1620,7 @@ mod tests {
         assert_eq!(fn_006c87c0(&mut e, array), array);
         assert_eq!(e.mem.u32(a), OPERATIONS_VTABLE);
         assert_eq!(words(&e, a), (0, 0, 0));
-        assert!(calls(&mut e).is_empty());
+        assert_eq!(calls(&mut e), vec![(0x006c_8c70, vec![a, 0, 0])]);
 
         // Reserved only: allocates, constructs nothing.
         fn_006c8c70(&mut e, array, 5, 0);
@@ -1646,6 +1650,7 @@ mod tests {
         assert_eq!(
             calls(&mut e),
             vec![
+                (0x006c_8a30, vec![a, 1]),
                 (ARRAY_DESTROY_RANGE, vec![a, 0x4000, 3]),
                 (ARRAY_FREE_BUFFER, vec![a])
             ]

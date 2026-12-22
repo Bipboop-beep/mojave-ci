@@ -52,7 +52,6 @@ pub fn subtract(
     out
 }
 
-// Typed from 00439e90
 /// FLD `a`, FADD float `b`, FSTP float: rounded as the thread's control word says.
 #[inline(always)]
 fn sum(a: f32, b: f32) -> f32 {
@@ -67,6 +66,7 @@ fn sum(a: f32, b: f32) -> f32 {
     }
 }
 
+// Typed from 00439e90
 /// `NiPoint3::operator+` (`thiscall(this, out, other)`): as [`subtract`] with sums.
 pub fn add(
     e: &mut Engine,

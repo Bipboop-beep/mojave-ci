@@ -24,10 +24,17 @@ const CALLEES: &[u32] = &[
     0x00ec_6040,
 ];
 
-fn steps(diff: Diff) -> Diff {
-    diff.hk()
-        .goes_by_address(CALLEES)
-        .control_words(super::ROUNDING_BY_THREAD.as_slice())
+/// The controller's callees by address, under every rounding.
+trait ControllerDiff {
+    fn steps(self) -> Diff;
+}
+
+impl ControllerDiff for Diff {
+    fn steps(self) -> Diff {
+        self.hk()
+            .goes_by_address(CALLEES)
+            .control_words(super::ROUNDING_BY_THREAD.as_slice())
+    }
 }
 
 /// The constants and statics the four read, the memory router with an allocator that logs, the
@@ -143,10 +150,11 @@ fn controller(e: &mut Engine, flags: u32) -> u32 {
 
 #[test]
 fn velocity_modifier_keeps_the_longer() {
-    steps(Diff::new(entry!(
+    Diff::new(entry!(
         0x00c6_d4d0,
         steps::bhk_character_controller_set_velocity_modifier(Ptr<_>, Ptr, f32)
-    )))
+    ))
+    .steps()
     .inputs(&[
         Input::F32,
         Input::F32,
@@ -267,13 +275,6 @@ fn callback_callees(e: &mut Engine, answer: u32) {
     });
 }
 
-fn callback() -> Diff {
-    steps(Diff::new(entry!(
-        0x00c7_11d0,
-        steps::fn_00c711d0(Ptr, u32, u32, u32)
-    )))
-}
-
 /// The words of the call for `this`.
 fn call(this: u32, [manifold, input]: [u32; 2]) -> Vec<u32> {
     vec![this + 0x410, 0x0301_0bad, manifold, input]
@@ -293,7 +294,8 @@ fn one_contact_by_layer_and_slope() {
         0x800_0000,
         0x2000_0025,
     ] {
-        callback()
+        Diff::new(entry!(0x00c7_11d0, steps::fn_00c711d0(Ptr, u32, u32, u32)))
+            .steps()
             .inputs(&[
                 Input::Of(&[
                     0, 1, 2, 4, 5, 6, 7, 10, 12, 14, 16, 22, 23, 24, 27, 30, 41, 0x7f,
@@ -335,7 +337,8 @@ fn one_contact_by_layer_and_slope() {
 /// Another character's contact whose plane is upright already, and planes of any float.
 #[test]
 fn character_contact_made_horizontal() {
-    callback()
+    Diff::new(entry!(0x00c7_11d0, steps::fn_00c711d0(Ptr, u32, u32, u32)))
+        .steps()
         .inputs(&[Input::F32, Input::F32])
         .float_sweep(128)
         .setup(|e, case| {
@@ -364,7 +367,8 @@ fn character_contact_made_horizontal() {
 /// supports that count, and fewer planes than points or the other way round.
 #[test]
 fn several_contacts() {
-    callback()
+    Diff::new(entry!(0x00c7_11d0, steps::fn_00c711d0(Ptr, u32, u32, u32)))
+        .steps()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0, 1, 5, 7, 9]),
@@ -419,7 +423,8 @@ fn several_contacts() {
 /// or on terrain.
 #[test]
 fn support_probe() {
-    callback()
+    Diff::new(entry!(0x00c7_11d0, steps::fn_00c711d0(Ptr, u32, u32, u32)))
+        .steps()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
             Input::Of(&[0, 1, 3]),
@@ -546,7 +551,8 @@ fn support_probe() {
 /// A damage impact: how the body's velocity stands to the proxy's, and what is missing.
 #[test]
 fn damage_impacts() {
-    callback()
+    Diff::new(entry!(0x00c7_11d0, steps::fn_00c711d0(Ptr, u32, u32, u32)))
+        .steps()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::F32,
@@ -591,7 +597,8 @@ fn damage_impacts() {
 /// the other, and neither.
 #[test]
 fn contact_near_a_foot() {
-    callback()
+    Diff::new(entry!(0x00c7_11d0, steps::fn_00c711d0(Ptr, u32, u32, u32)))
+        .steps()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
             Input::Of(&[0, 1, 2]),
@@ -715,18 +722,12 @@ fn makers(e: &mut Engine) {
     stand_ins(e, &[0x00ca_c910], 0x0301_c910);
 }
 
-fn shapes() -> Diff {
-    steps(Diff::new(entry!(
-        0x00c7_2410,
-        steps::fn_00c72410(Ptr<_>, u32)
-    )))
-}
-
 /// The shapes from a bound of any size: standing, lying along either axis, the list of three, the
 /// sizes from the vector without a bound, and the default ones.
 #[test]
 fn shapes_from_the_bound() {
-    shapes()
+    Diff::new(entry!(0x00c7_2410, steps::fn_00c72410(Ptr<_>, u32)))
+        .steps()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
             Input::Of(&[0, 1]),
@@ -778,7 +779,8 @@ fn shapes_from_the_bound() {
 /// and the collision box.
 #[test]
 fn shapes_shared_or_given() {
-    shapes()
+    Diff::new(entry!(0x00c7_2410, steps::fn_00c72410(Ptr<_>, u32)))
+        .steps()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0, 1, 2, 3, 4]),
@@ -857,10 +859,11 @@ fn shapes_shared_or_given() {
 /// to listen to, and the switches of the cinfo.
 #[test]
 fn controller_init() {
-    steps(Diff::new(entry!(
+    Diff::new(entry!(
         0x00c7_3ed0,
         steps::bhk_character_controller_init(Ptr<_>, u32)
-    )))
+    ))
+    .steps()
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1, 2]),

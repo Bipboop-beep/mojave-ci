@@ -2,7 +2,7 @@
 
 use engine_core::prelude::*;
 use engine_core::{entry, typed_call, AbiFn};
-const POINT_011F426C: u32 = 0x011f_426c;
+const ZERO_POINT: u32 = 0x011f_426c;
 
 /// The reference-matching step of `006b5560` for one entry whose reference
 /// is at `reference` (the entry's `+4`): whether the entry's word is added.
@@ -370,7 +370,7 @@ pub fn fn_006b5560(e: &mut Engine, this: Ptr, nav_mesh: Ptr) {
     }
 
     for offset in [0, 4, 8] {
-        let word = e.global::<u32>(POINT_011F426C + offset);
+        let word = e.global::<u32>(ZERO_POINT + offset);
         e.mem.set_u32(base + 0x10 + offset, word);
     }
     let others = typed_call!(

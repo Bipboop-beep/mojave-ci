@@ -8,44 +8,44 @@ use engine_core::{args, entry, typed_call, AbiFn};
 const SLOT_DETACH: u32 = 0xe8;
 /// The player (`011dea3c`) and the object (`011dea24`) the drawing is
 /// checked against.
-const PLAYER_011DEA3C: u32 = 0x011d_ea3c;
-const SELECTED_011DEA24: u32 = 0x011d_ea24;
+const PLAYER: u32 = 0x011d_ea3c;
+const SELECTED_OBJECT: u32 = 0x011d_ea24;
 /// The selected object's vtable slots (byte offsets): a test (+0x100) and
 /// its combat group (+0x3F8).
 const SLOT_SELECTED_TEST: u32 = 0x100;
 const SLOT_SELECTED_GROUP: u32 = 0x3f8;
 /// `00408d60` (unnamed in the engine map): the address of a setting's value
 /// (byte); the three settings that switch the parts of the drawing.
-const SETTING_011F1824: u32 = 0x011f_1824;
-const SETTING_011F1858: u32 = 0x011f_1858;
-const SETTING_011F1814: u32 = 0x011f_1814;
+const FIRST_PART_SETTING: u32 = 0x011f_1824;
+const SECOND_PART_SETTING: u32 = 0x011f_1858;
+const THIRD_PART_SETTING: u32 = 0x011f_1814;
 /// A byte (`011a4d34`) that turns the first part off.
-const SWITCH_011A4D34: u32 = 0x011a_4d34;
+const FIRST_PART_OFF: u32 = 0x011a_4d34;
 /// The colour components and sizes (floats) the drawing uses.
-const HALF_01016248: u32 = 0x0101_6248;
-const ARROW_SIZE_0101E570: u32 = 0x0101_e570;
-const MARKER_SIZE_0101E57C: u32 = 0x0101_e57c;
-const MARKER_HEIGHT_010311A8: u32 = 0x0103_11a8;
-const RING_SIZE_011A4D2C: u32 = 0x011a_4d2c;
-const SPHERE_SIZE_0101E340: u32 = 0x0101_e340;
-const BOX_HEIGHT_01032ADC: u32 = 0x0103_2adc;
+const HALF: u32 = 0x0101_6248;
+const ARROW_SIZE: u32 = 0x0101_e570;
+const MARKER_SIZE: u32 = 0x0101_e57c;
+const MARKER_HEIGHT: u32 = 0x0103_11a8;
+const RING_SIZE: u32 = 0x011a_4d2c;
+const SPHERE_SIZE: u32 = 0x0101_e340;
+const BOX_HEIGHT: u32 = 0x0103_2adc;
 /// The `double`s the rings are stacked by (`0104f2f0`) and an actor's
 /// radius is scaled by (`01016ff0`).
-const RING_STEP_0104F2F0: u32 = 0x0104_f2f0;
-const RADIUS_SCALE_01016FF0: u32 = 0x0101_6ff0;
+const RING_STEP: u32 = 0x0104_f2f0;
+const RADIUS_SCALE: u32 = 0x0101_6ff0;
 /// `00990890`, `00988790` (`RET 4`): the group's member count and member.
-const MEMBER_00988790: u32 = 0x0098_8790;
+const GROUP_MEMBER: u32 = 0x0098_8790;
 /// The member reference's vtable slot (byte offset) with its position.
 const SLOT_POSITION: u32 = 0x1f4;
 /// The root's vtable slot (byte offset) that attaches a child.
 const SLOT_ATTACH: u32 = 0xdc;
 /// `004bc1f0` (unnamed in the engine map; `RET 0xC`): sets an object's
 /// translation from three floats.
-const SET_TRANSLATE_XYZ_004BC1F0: u32 = 0x004b_c1f0;
+const SET_TRANSLATE_XYZ: u32 = 0x004b_c1f0;
 /// `00988750`, `00988770` (`RET 4`): the count and the elements of a third
 /// list of the group.
-const LIST_COUNT_00988750: u32 = 0x0098_8750;
-const LIST_ELEMENT_00988770: u32 = 0x0098_8770;
+const LIST_COUNT: u32 = 0x0098_8750;
+const LIST_ELEMENT: u32 = 0x0098_8770;
 
 /// The fields of the object `009878b0` runs on (offsets as the code uses
 /// them): the debug root node pointer (+0x158), the arrays at +0x138 and
@@ -208,7 +208,7 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
         if skip != 0 {
             return;
         }
-        let player = e.global::<u32>(PLAYER_011DEA3C);
+        let player = e.global::<u32>(PLAYER);
         if typed_call!(
             crate::ai_queries::FAMILY,
             0x008d_6f30,
@@ -220,7 +220,7 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
         {
             return;
         }
-        let player = e.global::<u32>(PLAYER_011DEA3C);
+        let player = e.global::<u32>(PLAYER);
         let holder = typed_call!(
             crate::ai_queries::FAMILY,
             0x008d_6f30,
@@ -239,7 +239,7 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
         {
             return;
         }
-        let player = e.global::<u32>(PLAYER_011DEA3C);
+        let player = e.global::<u32>(PLAYER);
         let space = typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_5ca0,
@@ -248,18 +248,18 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
         .into_ret()
         .u32();
         let mut selected = 0u32;
-        let candidate = e.global::<u32>(SELECTED_011DEA24);
+        let candidate = e.global::<u32>(SELECTED_OBJECT);
         if candidate != 0 && e.vcall(candidate, SLOT_SELECTED_TEST, &args![]).u8() != 0 {
-            let candidate = e.global::<u32>(SELECTED_011DEA24);
+            let candidate = e.global::<u32>(SELECTED_OBJECT);
             if e.vcall(candidate, SLOT_SELECTED_GROUP, &args![]).u32() == base {
                 selected = candidate;
             }
         }
-        let half = float_bits(e, HALF_01016248);
+        let half = float_bits(e, HALF);
         let zero = x87_store32(0.0);
         let one = x87_store32(1.0);
 
-        if setting_on(e, SETTING_011F1824) && e.global::<u8>(SWITCH_011A4D34) == 0 && selected != 0
+        if setting_on(e, FIRST_PART_SETTING) && e.global::<u8>(FIRST_PART_OFF) == 0 && selected != 0
         {
             let mut index = 0u32;
             while index
@@ -297,7 +297,7 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
                 .u32();
                 let mut member = 0u32;
                 while member < count {
-                    let entry = e.call(MEMBER_00988790, &args![this, member]).u32();
+                    let entry = e.call(GROUP_MEMBER, &args![this, member]).u32();
                     let reference = e.mem.u32(entry);
                     if e.mem.u32(entry + 0x10) == target
                         && typed_call!(
@@ -317,7 +317,7 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
                         copy_words(e, ebp - 0x80, from, 3);
                         colour(e, ebp - 0x60, [half, zero, half, half]);
                         colour(e, ebp - 0x74, [one, one, one, half]);
-                        let size = float_bits(e, ARROW_SIZE_0101E570);
+                        let size = float_bits(e, ARROW_SIZE);
                         let arrow = typed_call!(
                             crate::geometry::FAMILY,
                             0x00c5_a0f0,
@@ -341,7 +341,7 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
                 if drawn {
                     let mut ring = 0u32;
                     while ring < 5 {
-                        let size = float_bits(e, RING_SIZE_011A4D2C);
+                        let size = float_bits(e, RING_SIZE);
                         let shape = typed_call!(
                             crate::geometry::FAMILY,
                             0x00c5_8f00,
@@ -354,17 +354,17 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
                         )
                         .into_ret()
                         .u32();
-                        let step: f64 = e.global(RING_STEP_0104F2F0);
+                        let step: f64 = e.global(RING_STEP);
                         let z = x87_add(x87_mul(f64::from(ring), step), x87_m32(e.mem.u32(at + 8)));
                         let z = x87_quiet_bits(x87_store32(z));
                         let x = x87_quiet_bits(e.mem.u32(at));
                         let y = x87_quiet_bits(e.mem.u32(at + 4));
-                        e.call(SET_TRANSLATE_XYZ_004BC1F0, &args![shape, x, y, z]);
+                        e.call(SET_TRANSLATE_XYZ, &args![shape, x, y, z]);
                         attach(e, base, shape);
                         ring = ring.wrapping_add(1);
                     }
-                    let side = float_bits(e, MARKER_SIZE_0101E57C);
-                    let height = float_bits(e, MARKER_HEIGHT_010311A8);
+                    let side = float_bits(e, MARKER_SIZE);
+                    let height = float_bits(e, MARKER_HEIGHT);
                     let marker = typed_call!(
                         crate::geometry::FAMILY,
                         0x00c5_8d30,
@@ -395,7 +395,7 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
             }
         }
 
-        if setting_on(e, SETTING_011F1858) {
+        if setting_on(e, SECOND_PART_SETTING) {
             ensure_root(e, base);
             let count = typed_call!(
                 crate::ai::FAMILY,
@@ -436,7 +436,7 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
                     )
                     .into_ret()
                     .f64();
-                    let scale: f64 = e.global(RADIUS_SCALE_01016FF0);
+                    let scale: f64 = e.global(RADIUS_SCALE);
                     e.mem
                         .set_u32(ebp - 0xac, x87_store32(x87_mul(radius, scale)));
                     let first = e.mem.u32(base);
@@ -451,7 +451,7 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
                     copy_words(e, box_colour, source, 4);
                     e.mem.set_u32(box_colour + 0xc, half);
                     let size = x87_quiet_bits(e.mem.u32(ebp - 0xac));
-                    let height = float_bits(e, MARKER_SIZE_0101E57C);
+                    let height = float_bits(e, MARKER_SIZE);
                     let shape = typed_call!(
                         crate::geometry::FAMILY,
                         0x00c5_8d30,
@@ -484,12 +484,12 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
         }
 
         let mut los_geometry = 0u32;
-        if setting_on(e, SETTING_011F1814) && selected != 0 {
+        if setting_on(e, THIRD_PART_SETTING) && selected != 0 {
             ensure_root(e, base);
-            let count = e.call(LIST_COUNT_00988750, &args![this]).u32();
+            let count = e.call(LIST_COUNT, &args![this]).u32();
             let mut index = 0u32;
             while index < count {
-                let element = e.call(LIST_ELEMENT_00988770, &args![this, index]).u32();
+                let element = e.call(LIST_ELEMENT, &args![this, index]).u32();
                 if typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, element)) == space {
                     let sphere_colour = ebp - 0xc8;
                     typed_call!(
@@ -501,7 +501,7 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
                             crate::word_as(sphere_colour)
                         )
                     );
-                    let size = float_bits(e, SPHERE_SIZE_0101E340);
+                    let size = float_bits(e, SPHERE_SIZE);
                     let sphere = typed_call!(
                         crate::geometry::FAMILY,
                         0x00c5_6680,
@@ -589,8 +589,8 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
                 copy_words(e, box_colour, chosen, 4);
                 let position = e.vcall(reference, SLOT_POSITION, &args![]).u32();
                 copy_words(e, ebp - 0xfc, position, 3);
-                let side = float_bits(e, SPHERE_SIZE_0101E340);
-                let height = float_bits(e, BOX_HEIGHT_01032ADC);
+                let side = float_bits(e, SPHERE_SIZE);
+                let height = float_bits(e, BOX_HEIGHT);
                 let shape = typed_call!(
                     crate::geometry::FAMILY,
                     0x00c5_8d30,
@@ -810,7 +810,7 @@ pub fn fn_009878b0(e: &mut Engine, this: Ptr, skip: u8) {
             if los_geometry != 0 {
                 attach(e, base, los_geometry);
             }
-            let player = e.global::<u32>(PLAYER_011DEA3C);
+            let player = e.global::<u32>(PLAYER);
             let holder = typed_call!(
                 crate::ai_queries::FAMILY,
                 0x008d_6f30,

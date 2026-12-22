@@ -143,25 +143,25 @@ fn append_navmesh(e: &mut Engine, array: u32, slot: u32) {
     );
 }
 
-/// Appends `value` to an array of raw pointers with `add` (the arrays take
+/// Appends `value` to an array of raw pointers with `append_to` (the arrays take
 /// the address of a pointer variable).
-fn add_pointer(e: &mut Engine, array: u32, add: Append, value: u32) {
+fn add_pointer(e: &mut Engine, array: u32, append_to: Append, value: u32) {
     let variable = e.mem.alloc(4);
     e.mem.set_u32(variable, value);
-    add(e, array, variable);
+    append_to(e, array, variable);
     e.mem.free(variable);
 }
 
 /// Wraps `object` in a temporary `NiPointer`, appends it to `array` with
-/// `add`, and destroys the temporary.
-fn add_ni_pointer(e: &mut Engine, array: u32, add: Append, object: u32) {
+/// `append_to`, and destroys the temporary.
+fn add_ni_pointer(e: &mut Engine, array: u32, append_to: Append, object: u32) {
     let pointer = e.mem.alloc(4);
     typed_call!(
         crate::animation::FAMILY,
         0x0063_3c90,
         crate::animation::queued::pointer_init(e, crate::word_as(pointer), crate::word_as(object))
     );
-    add(e, array, pointer);
+    append_to(e, array, pointer);
     typed_call!(
         crate::dispatch::FAMILY,
         0x0045_cec0,

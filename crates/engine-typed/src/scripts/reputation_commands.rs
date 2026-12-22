@@ -11,13 +11,13 @@ use super::conditions::set_result;
 use super::script_args::ScriptArgs;
 
 /// `thiscall` (index, value).
-const SET_INTEGER_00615C90: u32 = 0x0061_5c90;
+const CHANGE_INTEGER: u32 = 0x0061_5c90;
 /// `thiscall` (index, `float`).
-const SET_FLOAT_00615730: u32 = 0x0061_5730;
+const CHANGE_FLOAT: u32 = 0x0061_5730;
 /// `thiscall` (index, value).
-const SET_INTEGER_00615FA0: u32 = 0x0061_5fa0;
+const CHANGE_INTEGER_OTHER_WAY: u32 = 0x0061_5fa0;
 /// `thiscall` (index, `float`).
-const SET_FLOAT_00615A00: u32 = 0x0061_5a00;
+const CHANGE_FLOAT_OTHER_WAY: u32 = 0x0061_5a00;
 
 /// The parsed object and its index, when the index is 0 or 1.
 fn object_and_index(e: &mut Engine, a: ScriptArgs) -> Option<(u32, i32)> {
@@ -68,7 +68,7 @@ pub fn change_integer(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([object, index, value]) = object_index_value(e, a) else {
         return false;
     };
-    e.call(SET_INTEGER_00615C90, &args![object, index, value]);
+    e.call(CHANGE_INTEGER, &args![object, index, value]);
     true
 }
 
@@ -78,10 +78,7 @@ pub fn change_float(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([object, index, value]) = object_index_value(e, a) else {
         return false;
     };
-    e.call(
-        SET_FLOAT_00615730,
-        &args![object, index, x87_quiet_bits(value)],
-    );
+    e.call(CHANGE_FLOAT, &args![object, index, x87_quiet_bits(value)]);
     true
 }
 
@@ -91,7 +88,7 @@ pub fn change_integer_other_way(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([object, index, value]) = object_index_value(e, a) else {
         return false;
     };
-    e.call(SET_INTEGER_00615FA0, &args![object, index, value]);
+    e.call(CHANGE_INTEGER_OTHER_WAY, &args![object, index, value]);
     true
 }
 
@@ -102,7 +99,7 @@ pub fn change_float_other_way(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     e.call(
-        SET_FLOAT_00615A00,
+        CHANGE_FLOAT_OTHER_WAY,
         &args![object, index, x87_quiet_bits(value)],
     );
     true

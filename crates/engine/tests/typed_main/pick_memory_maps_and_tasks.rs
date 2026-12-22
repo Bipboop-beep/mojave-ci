@@ -206,24 +206,76 @@ const PICK_STAND_INS: &[u32] = &[
     0x0077_5a00,
 ];
 
-fn pick(inputs: &[Input], case: impl Fn(&engine_core::typed::diff::Case) -> Pick + 'static) {
-    Diff::new(entry!(
-        0x0070_bc20,
-        activate_pick::fn_0070bc20(Ptr<InterfaceManager>)
-    ))
-    .family(&MAIN)
-    .family(&leaf::LEAVES)
-    .goes_by_address(PICK_CALLEES)
-    .control_words(ROUNDING_BY_THREAD)
-    .max_cases(96)
-    .float_sweep(24)
-    .inputs(inputs)
-    .setup(move |e, c| {
-        let floats = [c.f32(3), c.f32(4), c.f32(5), c.f32(6)];
-        vec![pick_world(e, case(c), floats, c.word(2))]
-    })
-    .run()
-    .assert_same();
+/// What several of these tests set up alike.
+trait MainDiff {
+    fn pick(
+        self,
+        inputs: &[Input],
+        case: impl Fn(&engine_core::typed::diff::Case) -> Pick + 'static,
+    ) -> Diff;
+
+    /// A map's destructor: its values (one of them null) are deleted, then the base's destructor runs.
+    fn map_destructor(self, base_destructor: u32) -> Diff;
+
+    fn frame_drain(self) -> Diff;
+}
+
+impl MainDiff for Diff {
+    fn pick(
+        self,
+        inputs: &[Input],
+        case: impl Fn(&engine_core::typed::diff::Case) -> Pick + 'static,
+    ) -> Diff {
+        self.family(&MAIN)
+            .family(&leaf::LEAVES)
+            .goes_by_address(PICK_CALLEES)
+            .control_words(ROUNDING_BY_THREAD)
+            .max_cases(96)
+            .float_sweep(24)
+            .inputs(inputs)
+            .setup(move |e, c| {
+                let floats = [c.f32(3), c.f32(4), c.f32(5), c.f32(6)];
+                vec![pick_world(e, case(c), floats, c.word(2))]
+            })
+    }
+
+    fn map_destructor(self, base_destructor: u32) -> Diff {
+        self.family_with_doubles(&MAIN)
+            .family(&leaf::LEAVES)
+            .goes_by_address(&[0x004b_9ba0, 0x006b_7f20, 0x0084_4600])
+            .inputs(&[Input::Of(&[3, 0, 1, 2])])
+            .setup(move |e, c| {
+                world(e);
+                stand_ins(e, &[base_destructor], 0);
+                let count = c.word(0);
+                stand_ins(e, &[0x004b_9ba0], count);
+                let value = block(e, 0x10, &[]);
+                vtable(e, value, 4, &[(0, 0)]);
+                // Steps down to 0; the second value is null.
+                e.register_double(0x006b_7f20, move |e, a| {
+                    let position = e.mem.u32(a[1]);
+                    e.mem.set_u32(a[1], position - 1);
+                    e.mem.set_u32(a[2], 0x0301_0000 + position);
+                    e.mem.set_u32(a[3], if position == 2 { 0 } else { value });
+                    ret(0)
+                });
+                vec![block(e, 0x20, &[])]
+            })
+    }
+
+    fn frame_drain(self) -> Diff {
+        self.family(&MAIN)
+            .family(&leaf::LEAVES)
+            .goes_by_address(&[0x0040_fc90])
+            .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 5, 0x8000_0000])])
+            .setup(|e, c| {
+                world(e);
+                stand_ins(e, &[0x0040_fc90], 0x1a2b);
+                let first = task_queue(e, 5, POPS[c.word(0) as usize], c.word(1));
+                let second = task_queue(e, 6, POPS[2 - c.word(0) as usize], c.word(1));
+                vec![block(e, 0x10, &[first, second])]
+            })
+    }
 }
 
 /// The player's scale and the two angles.
@@ -235,7 +287,11 @@ const PICK_FLOATS: [Input; 3] = [
 
 #[test]
 fn pick_needs_a_menu() {
-    pick(
+    Diff::new(entry!(
+        0x0070_bc20,
+        activate_pick::fn_0070bc20(Ptr<InterfaceManager>)
+    ))
+    .pick(
         &[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0]),
@@ -251,12 +307,18 @@ fn pick_needs_a_menu() {
             found: 3,
             form_type: 0x18,
         },
-    );
+    )
+    .run()
+    .assert_same();
 }
 
 #[test]
 fn plain_pick_skips_the_player() {
-    pick(
+    Diff::new(entry!(
+        0x0070_bc20,
+        activate_pick::fn_0070bc20(Ptr<InterfaceManager>)
+    ))
+    .pick(
         &[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 1, 2, 3]),
@@ -273,12 +335,18 @@ fn plain_pick_skips_the_player() {
             found: c.word(1),
             form_type: 0x18,
         },
-    );
+    )
+    .run()
+    .assert_same();
 }
 
 #[test]
 fn view_caster_pick_by_form_type() {
-    pick(
+    Diff::new(entry!(
+        0x0070_bc20,
+        activate_pick::fn_0070bc20(Ptr<InterfaceManager>)
+    ))
+    .pick(
         &[
             Input::Of(&[2, 0, 1, 3]),
             Input::Of(&[0x18, 0, 0x15, 0x1b, 0x1c, 0x2a, 0x2b, 0x29]),
@@ -294,7 +362,9 @@ fn view_caster_pick_by_form_type() {
             found: c.word(0),
             form_type: c.word(1),
         },
-    );
+    )
+    .run()
+    .assert_same();
 }
 
 #[test]
@@ -507,51 +577,24 @@ fn forms_to_reconstruct_by_kind() {
     .assert_same();
 }
 
-/// A map's destructor: its values (one of them null) are deleted, then the base's destructor runs.
-fn map_destructor(diff: Diff, base_destructor: u32) {
-    diff.family_with_doubles(&MAIN)
-        .family(&leaf::LEAVES)
-        .goes_by_address(&[0x004b_9ba0, 0x006b_7f20, 0x0084_4600])
-        .inputs(&[Input::Of(&[3, 0, 1, 2])])
-        .setup(move |e, c| {
-            world(e);
-            stand_ins(e, &[base_destructor], 0);
-            let count = c.word(0);
-            stand_ins(e, &[0x004b_9ba0], count);
-            let value = block(e, 0x10, &[]);
-            vtable(e, value, 4, &[(0, 0)]);
-            // Steps down to 0; the second value is null.
-            e.register_double(0x006b_7f20, move |e, a| {
-                let position = e.mem.u32(a[1]);
-                e.mem.set_u32(a[1], position - 1);
-                e.mem.set_u32(a[2], 0x0301_0000 + position);
-                e.mem.set_u32(a[3], if position == 2 { 0 } else { value });
-                ret(0)
-            });
-            vec![block(e, 0x20, &[])]
-        })
-        .run()
-        .assert_same();
-}
-
 #[test]
 fn maps_of_forms_delete_their_values() {
-    map_destructor(
-        Diff::new(entry!(0x0084_13a0, reconstruct_maps::fn_008413a0(Ptr))),
-        0x0084_4600,
-    );
-    map_destructor(
-        Diff::new(entry!(0x0084_1720, reconstruct_maps::fn_00841720(Ptr))),
-        0x0084_47e0,
-    );
-    map_destructor(
-        Diff::new(entry!(0x0084_1a60, reconstruct_maps::fn_00841a60(Ptr))),
-        0x0084_48e0,
-    );
-    map_destructor(
-        Diff::new(entry!(0x0084_1f00, reconstruct_maps::fn_00841f00(Ptr))),
-        0x0084_49e0,
-    );
+    Diff::new(entry!(0x0084_13a0, reconstruct_maps::fn_008413a0(Ptr)))
+        .map_destructor(0x0084_4600)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0084_1720, reconstruct_maps::fn_00841720(Ptr)))
+        .map_destructor(0x0084_47e0)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0084_1a60, reconstruct_maps::fn_00841a60(Ptr)))
+        .map_destructor(0x0084_48e0)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0084_1f00, reconstruct_maps::fn_00841f00(Ptr)))
+        .map_destructor(0x0084_49e0)
+        .run()
+        .assert_same();
 }
 
 // ---- The script profiler -----------------------------------------------------------------------
@@ -627,32 +670,22 @@ fn draining_a_task_queue() {
     .assert_same();
 }
 
-fn frame_drain(diff: Diff) {
-    diff.family(&MAIN)
-        .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_fc90])
-        .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 5, 0x8000_0000])])
-        .setup(|e, c| {
-            world(e);
-            stand_ins(e, &[0x0040_fc90], 0x1a2b);
-            let first = task_queue(e, 5, POPS[c.word(0) as usize], c.word(1));
-            let second = task_queue(e, 6, POPS[2 - c.word(0) as usize], c.word(1));
-            vec![block(e, 0x10, &[first, second])]
-        })
-        .run()
-        .assert_same();
-}
-
 #[test]
 fn the_two_drains_of_a_frame() {
-    frame_drain(Diff::new(entry!(
+    Diff::new(entry!(
         0x0087_a790,
         task_pump::fn_0087a790(Ptr<TaskQueueInterface>)
-    )));
-    frame_drain(Diff::new(entry!(
+    ))
+    .frame_drain()
+    .run()
+    .assert_same();
+    Diff::new(entry!(
         0x0087_a850,
         task_pump::fn_0087a850(Ptr<TaskQueueInterface>)
-    )));
+    ))
+    .frame_drain()
+    .run()
+    .assert_same();
 }
 
 // ---- Queued script commands --------------------------------------------------------------------

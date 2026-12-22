@@ -75,10 +75,17 @@ const CALLEES: &[u32] = &[
     0x00a5_c570,
 ];
 
-fn garbage(diff: Diff) -> Diff {
-    diff.family(&GARBAGE)
-        .family(&leaf::LEAVES)
-        .goes_by_address(CALLEES)
+/// The garbage collector's family and the callees that go by address.
+trait GarbageDiff {
+    fn garbage(self) -> Diff;
+}
+
+impl GarbageDiff for Diff {
+    fn garbage(self) -> Diff {
+        self.family(&GARBAGE)
+            .family(&leaf::LEAVES)
+            .goes_by_address(CALLEES)
+    }
 }
 
 /// The world with an empty array of every kind, the thread flag as given, and the model loader's
@@ -238,54 +245,52 @@ fn a_reference_leaves_the_world_and_is_queued_or_destroyed() {
     let mut inputs = ADD.to_vec();
     inputs.push(Input::Of(&[0, 1, 2]));
     inputs.push(Input::Of(&[7, 0, 1, 2, 3, 4, 5, 6, 0xf]));
-    garbage(Diff::new(entry!(
-        0x0086_7f90,
-        collect::garbage_collector_add(Ptr)
-    )))
-    .inputs(&inputs)
-    .max_cases(400)
-    .expect_stops(|c| c.word(5) == 2)
-    .setup(|e, c| {
-        add_world(e, c);
-        let steps = c.word(6);
-        let reference = block(e, 0x40, &[]);
-        e.mem.set_u32(reference + 0xc, 0x0301_0c0c);
-        e.mem.set_u32(reference + 0x20, 0x0301_2020);
-        vtable(
-            e,
-            reference,
-            2,
-            &[
-                (0x10, 0),
-                (0xc4, 0),
-                (0x100, 0xface_0000 | (steps & 1)),
-                (0x434, 0),
-                (0x224, 0xface_0000 | (steps >> 1 & 1)),
-                (0x228, 0),
-            ],
-        );
-        stand_ins(e, &[0x0054_9580], 0xface_0000 | (steps >> 2 & 1));
-        stand_ins(
-            e,
-            &[0x0057_5d70],
-            if steps == 0xf { 0 } else { 0x0301_5d70 },
-        );
-        in_turn(
-            e,
-            0x0058_6170,
-            if steps == 6 {
-                &[0]
-            } else {
-                &[0x0301_6170, 0x0301_6171]
-            },
-        );
-        let found = [reference, 0x0301_9999, 0x0301_9999][c.word(5) as usize];
-        stand_ins(e, &[0x0048_39c0], found);
-        // A null reference reads its id at address 0xc, which stops.
-        vec![if c.word(5) == 2 { 0 } else { reference }]
-    })
-    .run()
-    .assert_same();
+    Diff::new(entry!(0x0086_7f90, collect::garbage_collector_add(Ptr)))
+        .garbage()
+        .inputs(&inputs)
+        .max_cases(400)
+        .expect_stops(|c| c.word(5) == 2)
+        .setup(|e, c| {
+            add_world(e, c);
+            let steps = c.word(6);
+            let reference = block(e, 0x40, &[]);
+            e.mem.set_u32(reference + 0xc, 0x0301_0c0c);
+            e.mem.set_u32(reference + 0x20, 0x0301_2020);
+            vtable(
+                e,
+                reference,
+                2,
+                &[
+                    (0x10, 0),
+                    (0xc4, 0),
+                    (0x100, 0xface_0000 | (steps & 1)),
+                    (0x434, 0),
+                    (0x224, 0xface_0000 | (steps >> 1 & 1)),
+                    (0x228, 0),
+                ],
+            );
+            stand_ins(e, &[0x0054_9580], 0xface_0000 | (steps >> 2 & 1));
+            stand_ins(
+                e,
+                &[0x0057_5d70],
+                if steps == 0xf { 0 } else { 0x0301_5d70 },
+            );
+            in_turn(
+                e,
+                0x0058_6170,
+                if steps == 6 {
+                    &[0]
+                } else {
+                    &[0x0301_6170, 0x0301_6171]
+                },
+            );
+            let found = [reference, 0x0301_9999, 0x0301_9999][c.word(5) as usize];
+            stand_ins(e, &[0x0048_39c0], found);
+            // A null reference reads its id at address 0xc, which stops.
+            vec![if c.word(5) == 2 { 0 } else { reference }]
+        })
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -293,134 +298,123 @@ fn an_animation_is_shut_down_and_queued_or_destroyed() {
     let mut inputs = ADD.to_vec();
     inputs.push(Input::Flag);
     inputs.push(Input::Of(&[0, 1, 2, 3]));
-    garbage(Diff::new(entry!(
-        0x0086_8330,
-        collect::garbage_collector_add_ov2(Ptr)
-    )))
-    .inputs(&inputs)
-    .setup(|e, c| {
-        add_world(e, c);
-        stand_ins(e, &[0x0049_6940], c.word(5) * 0x0301_6940);
-        let kind = c.word(6);
-        stand_ins(e, &[0x0055_85e0], if kind == 0 { 0 } else { 0x0301_85e0 });
-        in_turn(
-            e,
-            0x00a5_c570,
-            [&[0, 0], &[0x0301_c570, 0], &[0, 0x0301_c571], &[1, 2]][kind as usize],
-        );
-        vec![0x0301_8330]
-    })
-    .run()
-    .assert_same();
+    Diff::new(entry!(0x0086_8330, collect::garbage_collector_add_ov2(Ptr)))
+        .garbage()
+        .inputs(&inputs)
+        .setup(|e, c| {
+            add_world(e, c);
+            stand_ins(e, &[0x0049_6940], c.word(5) * 0x0301_6940);
+            let kind = c.word(6);
+            stand_ins(e, &[0x0055_85e0], if kind == 0 { 0 } else { 0x0301_85e0 });
+            in_turn(
+                e,
+                0x00a5_c570,
+                [&[0, 0], &[0x0301_c570, 0], &[0, 0x0301_c571], &[1, 2]][kind as usize],
+            );
+            vec![0x0301_8330]
+        })
+        .run()
+        .assert_same();
 }
 
 /// An effect, a biped (null too), a 3D object (null too) and a navmesh.
 #[test]
 fn the_other_kinds_are_queued_or_destroyed() {
-    garbage(Diff::new(entry!(
-        0x0086_8490,
-        collect::garbage_collector_add_ov3(Ptr)
-    )))
-    .inputs(&ADD)
-    .setup(|e, c| {
-        add_world(e, c);
-        vec![0x0301_8490]
-    })
-    .run()
-    .assert_same();
+    Diff::new(entry!(0x0086_8490, collect::garbage_collector_add_ov3(Ptr)))
+        .garbage()
+        .inputs(&ADD)
+        .setup(|e, c| {
+            add_world(e, c);
+            vec![0x0301_8490]
+        })
+        .run()
+        .assert_same();
     let mut inputs = ADD.to_vec();
     inputs.push(Input::Flag);
-    garbage(Diff::new(entry!(
-        0x0086_8560,
-        collect::garbage_collector_add_ov4(Ptr)
-    )))
-    .inputs(&inputs)
-    .setup(|e, c| {
-        add_world(e, c);
-        vec![c.word(5) * things(e, 1)[0]]
-    })
-    .run()
-    .assert_same();
-    garbage(Diff::new(entry!(
-        0x0086_8660,
-        collect::garbage_collector_add_ov5(Ptr)
-    )))
-    .inputs(&inputs)
-    .setup(|e, c| {
-        add_world(e, c);
-        vec![c.word(5) * things(e, 1)[0]]
-    })
-    .run()
-    .assert_same();
-    garbage(Diff::new(entry!(
-        0x0086_8790,
-        collect::garbage_collector_add_ov6(Ptr)
-    )))
-    .inputs(&ADD)
-    .setup(|e, c| {
-        add_world(e, c);
-        stand_ins(e, &[0x0045_8b50], 0x0301_8b50);
-        vec![block(e, 8, &[0x0301_8790])]
-    })
-    .run()
-    .assert_same();
+    Diff::new(entry!(0x0086_8560, collect::garbage_collector_add_ov4(Ptr)))
+        .garbage()
+        .inputs(&inputs)
+        .setup(|e, c| {
+            add_world(e, c);
+            vec![c.word(5) * things(e, 1)[0]]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0086_8660, collect::garbage_collector_add_ov5(Ptr)))
+        .garbage()
+        .inputs(&inputs)
+        .setup(|e, c| {
+            add_world(e, c);
+            vec![c.word(5) * things(e, 1)[0]]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0086_8790, collect::garbage_collector_add_ov6(Ptr)))
+        .garbage()
+        .inputs(&ADD)
+        .setup(|e, c| {
+            add_world(e, c);
+            stand_ins(e, &[0x0045_8b50], 0x0301_8b50);
+            vec![block(e, 8, &[0x0301_8790])]
+        })
+        .run()
+        .assert_same();
 }
 
 /// Which array holds something: the update takes the first that does. The counts are below, at and
 /// above the batch, which doubles on a slow frame.
 #[test]
 fn a_frame_does_the_first_piece_of_work_that_applies() {
-    garbage(Diff::new(entry!(
-        0x0086_8850,
-        collect::garbage_collector_update()
-    )))
-    .inputs(&[
-        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
-        Input::Of(&[3, 1, 13, 25, 41]),
-        Input::Flag,
-        Input::Flag,
-        Input::Of(&[0, 1, 2]),
-    ])
-    .max_cases(400)
-    .setup(|e, c| {
-        collector(e, 0, c.word(2) != 0);
-        stand_ins(e, &[0x0044_6ef0], 0x0301_6ef0);
-        stand_ins(e, &[0x0087_8360], 0xface_0000 | c.word(3));
-        stand_ins(e, &[0x0056_4d80], 0xface_0000 | u32::from(c.word(4) == 1));
-        let count = c.word(1);
-        let mut queue = things(e, count);
-        // A null among them.
-        queue[count as usize / 2] = 0;
-        match c.word(0) {
-            0 => queued(e, ANIMS, &queue),
-            1 => queued(e, BIPEDS[0], &queue),
-            2 => queued(e, BIPEDS[1], &queue),
-            3 => queued(e, OBJECTS_3D[0], &queue),
-            4 => queued(e, OBJECTS_3D[1], &queue),
-            5 => {
-                let slot_100 = 0xface_0000 | u32::from(c.word(4) == 2);
-                let queue = references(e, count, slot_100);
-                queued(e, REFERENCES[0], &queue);
+    Diff::new(entry!(0x0086_8850, collect::garbage_collector_update()))
+        .garbage()
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
+            Input::Of(&[3, 1, 13, 25, 41]),
+            Input::Flag,
+            Input::Flag,
+            Input::Of(&[0, 1, 2]),
+        ])
+        .max_cases(400)
+        .setup(|e, c| {
+            collector(e, 0, c.word(2) != 0);
+            stand_ins(e, &[0x0044_6ef0], 0x0301_6ef0);
+            stand_ins(e, &[0x0087_8360], 0xface_0000 | c.word(3));
+            stand_ins(e, &[0x0056_4d80], 0xface_0000 | u32::from(c.word(4) == 1));
+            let count = c.word(1);
+            let mut queue = things(e, count);
+            // A null among them.
+            queue[count as usize / 2] = 0;
+            match c.word(0) {
+                0 => queued(e, ANIMS, &queue),
+                1 => queued(e, BIPEDS[0], &queue),
+                2 => queued(e, BIPEDS[1], &queue),
+                3 => queued(e, OBJECTS_3D[0], &queue),
+                4 => queued(e, OBJECTS_3D[1], &queue),
+                5 => {
+                    let slot_100 = 0xface_0000 | u32::from(c.word(4) == 2);
+                    let queue = references(e, count, slot_100);
+                    queued(e, REFERENCES[0], &queue);
+                }
+                6 => queued(e, REFERENCES[1], &queue),
+                7 => queued_navmeshes(e, NAVMESHES[0], &queue),
+                8 => queued_navmeshes(e, NAVMESHES[1], &queue),
+                _ => {}
             }
-            6 => queued(e, REFERENCES[1], &queue),
-            7 => queued_navmeshes(e, NAVMESHES[0], &queue),
-            8 => queued_navmeshes(e, NAVMESHES[1], &queue),
-            _ => {}
-        }
-        vec![]
-    })
-    .run()
-    .assert_same();
+            vec![]
+        })
+        .run()
+        .assert_same();
 }
 
 /// Everything queued, for each kind being added at the moment, tried or taken, with the thread flag
 /// set (the twins move) or clear, and while a clear already runs.
 #[test]
 fn clearing_everything_skips_the_kinds_being_added() {
-    garbage(Diff::new(entry!(
+    Diff::new(entry!(
         0x0086_8d70,
         collect::garbage_collector_clear_all(u8)
-    )))
+    ))
+    .garbage()
     .inputs(&[
         Input::Of(&[0, 1, 0x100]),
         Input::Of(&[0, 1, 2, 4, 8, 0x10, 0x20, 0x3f]),
@@ -459,34 +453,30 @@ fn clearing_everything_skips_the_kinds_being_added() {
 
 #[test]
 fn a_whole_array_moves_into_its_twin() {
-    garbage(Diff::new(entry!(
-        0x0086_9510,
-        collect::fn_00869510(u32, u32)
-    )))
-    .inputs(&[Input::Of(&[3, 0, 1])])
-    .setup(|e, c| {
-        collector(e, 0, true);
-        let mut queue = things(e, 4);
-        queue[1] = 0;
-        queued_navmeshes(e, NAVMESHES[0], &[0x0301_7777]);
-        queued_navmeshes(e, NAVMESHES[1], &queue[..c.word(0) as usize]);
-        vec![NAVMESHES[1], NAVMESHES[0]]
-    })
-    .run()
-    .assert_same();
-    garbage(Diff::new(entry!(
-        0x0086_9560,
-        collect::fn_00869560(u32, u32)
-    )))
-    .inputs(&[Input::Of(&[3, 0, 1])])
-    .setup(|e, c| {
-        collector(e, 0, true);
-        let mut queue = things(e, 4);
-        queue[1] = 0;
-        queued(e, EFFECTS[0], &[0x0301_7777]);
-        queued(e, EFFECTS[1], &queue[..c.word(0) as usize]);
-        vec![EFFECTS[1], EFFECTS[0]]
-    })
-    .run()
-    .assert_same();
+    Diff::new(entry!(0x0086_9510, collect::fn_00869510(u32, u32)))
+        .garbage()
+        .inputs(&[Input::Of(&[3, 0, 1])])
+        .setup(|e, c| {
+            collector(e, 0, true);
+            let mut queue = things(e, 4);
+            queue[1] = 0;
+            queued_navmeshes(e, NAVMESHES[0], &[0x0301_7777]);
+            queued_navmeshes(e, NAVMESHES[1], &queue[..c.word(0) as usize]);
+            vec![NAVMESHES[1], NAVMESHES[0]]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0086_9560, collect::fn_00869560(u32, u32)))
+        .garbage()
+        .inputs(&[Input::Of(&[3, 0, 1])])
+        .setup(|e, c| {
+            collector(e, 0, true);
+            let mut queue = things(e, 4);
+            queue[1] = 0;
+            queued(e, EFFECTS[0], &[0x0301_7777]);
+            queued(e, EFFECTS[1], &queue[..c.word(0) as usize]);
+            vec![EFFECTS[1], EFFECTS[0]]
+        })
+        .run()
+        .assert_same();
 }

@@ -38,24 +38,24 @@ layout! {
 }
 
 /// The scope timer (`00404eb0`: kind, 1, file, line; `00404ee0` ends it) and the file name
-/// it is given (`0104f2ac`, `"D:\_Fallout3\...\Sun.cpp"`).
+/// it is given (`0104f2ac`).
 const SUN_SOURCE_FILE_NAME: u32 = 0x0104_f2ac;
 /// The `NiPoint3` the normals and the starting direction are copied from (`011f426c`).
-const NORMAL_011F426C: u32 = 0x011f_426c;
+const ZERO_POINT: u32 = 0x011f_426c;
 /// The identity matrix (`011a9448`, nine words).
 const IDENTITY_MATRIX: u32 = 0x011a_9448;
 /// The pointer global (`011dea10`) whose `+0x34` (`005f36f0`) is the cell `Update`'s
 /// interior branch reads and whose `+0xc` (`0084e3a0`) gates the occlusion; the cell's two
 /// angles (`00544910`, `00544970`; whole numbers) and the degrees-to-radians `double`
 /// (`01023128`).
-const TES_011DEA10: u32 = 0x011d_ea10;
-const CELL_ANGLE_00544910: u32 = 0x0054_4910;
-const CELL_ANGLE_00544970: u32 = 0x0054_4970;
+const TES: u32 = 0x011d_ea10;
+const CELL_FIRST_ANGLE: u32 = 0x0054_4910;
+const CELL_SECOND_ANGLE: u32 = 0x0054_4970;
 const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
 /// The matrix helpers (`thiscall`): `004a0c90` (one `float`), `NiMatrix3::MakeYRotation`
 /// (`0043f850`, one `float`), `NiMatrix3::operator*` (`0043f8d0`: the result, the other),
 /// the element setter `00642660` (row, column, `float`) and `004769c0` (a column, a point).
-const MATRIX_ROTATION_004A0C90: u32 = 0x004a_0c90;
+const FIRST_ANGLE_ROTATION: u32 = 0x004a_0c90;
 /// The interior sun angle (`0104f2a8`, a `float`).
 const INTERIOR_ANGLE: u32 = 0x0104_f2a8;
 /// `double`s: 2.0 (`01011590`), 0.5 (`01011588`), 24.0 (`010356d8`), 1.0 (`01012070`).
@@ -96,7 +96,7 @@ fn update_interior_light(e: &mut Engine, base: u32, sky: u32) {
             let value = e.mem.u32(IDENTITY_MATRIX + 4 * word);
             e.mem.set_u32(matrix + 4 * word, value);
         }
-        let holder = e.global::<u32>(TES_011DEA10);
+        let holder = e.global::<u32>(TES);
         let cell = if holder != 0 {
             typed_call!(
                 crate::ai::FAMILY,
@@ -111,13 +111,10 @@ fn update_interior_light(e: &mut Engine, base: u32, sky: u32) {
         if cell != 0 {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, turn));
             let to_radians = e.global::<f64>(DEGREES_TO_RADIANS);
-            let first = e.call(CELL_ANGLE_00544910, &args![cell]).u32();
+            let first = e.call(CELL_FIRST_ANGLE, &args![cell]).u32();
             let angle = x87_store32(x87_mul(f64::from(first), to_radians));
-            e.call(
-                MATRIX_ROTATION_004A0C90,
-                &args![matrix, x87_quiet_bits(angle)],
-            );
-            let second = e.call(CELL_ANGLE_00544970, &args![cell]).u32();
+            e.call(FIRST_ANGLE_ROTATION, &args![matrix, x87_quiet_bits(angle)]);
+            let second = e.call(CELL_SECOND_ANGLE, &args![cell]).u32();
             let angle = x87_store32(x87_mul(f64::from(second), to_radians));
             typed_call!(
                 crate::cell_refs::FAMILY,
@@ -346,7 +343,7 @@ fn sun_update_body(e: &mut Engine, base: u32, sky: u32, time: f32) {
     // The direction local starts as the point at 011f426c.
     let mut direction = [0u32; 3];
     for (word, slot) in direction.iter_mut().enumerate() {
-        *slot = e.mem.u32(NORMAL_011F426C + 4 * word as u32);
+        *slot = e.mem.u32(ZERO_POINT + 4 * word as u32);
     }
     let hour = x87_store32(
         typed_call!(
@@ -719,7 +716,7 @@ fn sun_update_body(e: &mut Engine, base: u32, sky: u32, time: f32) {
     });
     set_light_colors(e, base, sky);
 
-    let holder = e.global::<u32>(TES_011DEA10);
+    let holder = e.global::<u32>(TES);
     if holder != 0 && typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, holder)) != 0 {
         update_glare(e, base, time, direction);
     }
@@ -804,7 +801,7 @@ fn update_glare(e: &mut Engine, base: u32, time: f32, direction: [u32; 3]) {
     let forced = if x87_load32(value.to_bits()) >= e.global::<f64>(ONE) {
         true
     } else {
-        let holder = e.global::<u32>(TES_011DEA10);
+        let holder = e.global::<u32>(TES);
         typed_call!(
             crate::multibound::FAMILY,
             0x0070_ec90,

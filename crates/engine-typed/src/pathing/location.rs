@@ -1089,7 +1089,7 @@ fn pull_position_to_triangle_centre(
             super::navmesh_util_edges::nav_mesh_find_interecting_edge2(
                 e, Ptr::new(mesh), edge, triangle, -1, centre.addr(), position(this).cast()
             );
-            words mesh, edge, u32::from(triangle), u32::MAX, centre, position(this)
+            words mesh, edge, u32::from(triangle), -1, centre.addr(), position(this)
         );
         if e.mem.u32(edge.addr()) == 0 {
             return;

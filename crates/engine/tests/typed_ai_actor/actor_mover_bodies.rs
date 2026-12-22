@@ -1320,6 +1320,7 @@ fn actor_mover_pathing_requests() {
     .on_world(&[Input::Of(FEW), Input::Of(RADII)], false, |_, w, case| {
         vec![w.mover, w.player, case.word(1), 0x0bad_a001]
     })
+    .goes_by_address(&[0x005e_03d0, 0x006d_dbe0, 0x006e_b9d0])
     .run()
     .assert_same();
     Diff::new(entry!(

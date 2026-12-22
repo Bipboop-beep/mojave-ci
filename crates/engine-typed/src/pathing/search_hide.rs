@@ -6,12 +6,12 @@ use engine_core::{entry, typed_call, AbiFn};
 
 /// The globals (a `NiPoint3`, `011f426c`) the search copies as its avoid
 /// center before it has one.
-const ORIGIN_011F426C: u32 = 0x011f_426c;
+const ORIGIN: u32 = 0x011f_426c;
 /// The cost factor (float, `01016410`) of a minimal-use door.
 const DOOR_COST: u32 = 0x0101_6410;
 /// `00403e20` (unnamed in the engine map): the address of a setting's
 /// value; the setting at `011d6ef0`.
-const SETTING_011D6EF0: u32 = 0x011d_6ef0;
+const HIDE_SETTING: u32 = 0x011d_6ef0;
 /// The `double` the distance to the threat is divided by.
 const THREAT_RANGE: u32 = 0x0102_8338;
 /// `0.0` (double).
@@ -133,7 +133,7 @@ pub fn fn_006a9d80(
                 crate::word_as(ebp - 0x3c)
             )
         );
-        copy_words(e, base + AVOID_NODE_CENTER, ORIGIN_011F426C, 3);
+        copy_words(e, base + AVOID_NODE_CENTER, ORIGIN, 3);
         e.mem.set_u32(base + DISTANCE_UPPER_BOUND, x87_store32(0.0));
         let hide_request = e.mem.u32(base + CURRENT_HIDE_REQUEST);
         if typed_call!(
@@ -432,7 +432,7 @@ fn hide_connection(e: &mut Engine, this: u32, ebp: u32, node: u32, connections: 
     let setting = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(SETTING_011D6EF0))
+        crate::game_update::readers::setting_float(e, crate::word_as(HIDE_SETTING))
     )
     .into_ret()
     .u32();

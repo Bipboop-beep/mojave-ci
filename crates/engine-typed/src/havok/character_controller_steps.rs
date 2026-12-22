@@ -151,7 +151,7 @@ layout! {
 /// get `controller + 0x410` as `this`.
 const LISTENER: u32 = 0x410;
 
-/// `hkReferencedObject` functions of `hkreferencedobject.cpp`: `00c90510` takes a
+/// `hkReferencedObject` functions: `00c90510` takes a
 /// reference, `00c905b0` releases one (`this` only).
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;

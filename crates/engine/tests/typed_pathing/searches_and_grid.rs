@@ -50,13 +50,40 @@ const CALLEES: &[u32] = &[
     0x00ec_6054,
 ];
 
-fn pathing(diff: Diff) -> Diff {
-    diff.family_with_doubles(&PATHING)
-        .family(&leaf::LEAVES)
-        .goes_by_address(CALLEES)
-        // The translations call the square root plainly.
-        .translation_calls_plainly(&[0x0040_19d0])
-        .control_words(ROUNDING_BY_THREAD)
+/// What the searches' tests set up alike.
+trait SearchDiff {
+    fn pathing(self) -> Diff;
+
+    fn node_data(self) -> Diff;
+}
+
+impl SearchDiff for Diff {
+    fn pathing(self) -> Diff {
+        self.family_with_doubles(&PATHING)
+            .family(&leaf::LEAVES)
+            .goes_by_address(CALLEES)
+            // The translations call the square root plainly.
+            .translation_calls_plainly(&[0x0040_19d0])
+            .control_words(ROUNDING_BY_THREAD)
+    }
+
+    fn node_data(self) -> Diff {
+        self.pathing()
+            .float_sweep(SWEEP)
+            .inputs(&[
+                Input::F32,
+                POINT[0],
+                POINT[1],
+                POINT[2],
+                Input::Of(&[5, 0xffff]),
+            ])
+            .setup(|e, c| {
+                search_world(e);
+                let mesh = mesh(e, 0x0301_0c55, point(c, 1));
+                let node = floats(e, 0x40);
+                vec![search(e, 0, c.f32(0)), node, mesh, c.word(4)]
+            })
+    }
 }
 
 /// The constants the searches read, and stand-ins for what they only pass words to.
@@ -178,75 +205,53 @@ fn point(c: &Case, at: usize) -> [f32; 3] {
 
 #[test]
 fn a_close_point_search_starts_from_a_random_distance() {
-    pathing(Diff::new(
-        entry!(0x006a_8b60, search_start::fn_006a8b60(Ptr, u32, Ptr, u32, u32) -> u32),
-    ))
-    .float_sweep(SWEEP)
-    .inputs(&[
-        Input::Flag,
-        Input::Flag,
-        POINT[0],
-        POINT[1],
-        POINT[2],
-        Input::F32,
-        Input::F32Swept(0x4123_4567),
-    ])
-    .setup(|e, c| {
-        search_world(e);
-        let request = request(e, c.word(0) != 0, c.f32(5));
-        floats_in_turn(e, 0x0047_6b70, &[f64::from(c.f32(6)) + 1e-9]);
-        let mesh = mesh(e, 0x0301_0c55, point(c, 2));
-        let start = start_location(e, mesh);
-        let results = block(e, 0x10, &[]);
-        e.mem.set_u32(results + 8, c.word(1));
-        vec![search(e, 0, 0.0), request, start, results, 0x0301_1177]
-    })
-    .run()
-    .assert_same();
+    Diff::new(entry!(0x006a_8b60, search_start::fn_006a8b60(Ptr, u32, Ptr, u32, u32) -> u32))
+        .pathing()
+        .float_sweep(SWEEP)
+        .inputs(&[
+            Input::Flag,
+            Input::Flag,
+            POINT[0],
+            POINT[1],
+            POINT[2],
+            Input::F32,
+            Input::F32Swept(0x4123_4567),
+        ])
+        .setup(|e, c| {
+            search_world(e);
+            let request = request(e, c.word(0) != 0, c.f32(5));
+            floats_in_turn(e, 0x0047_6b70, &[f64::from(c.f32(6)) + 1e-9]);
+            let mesh = mesh(e, 0x0301_0c55, point(c, 2));
+            let start = start_location(e, mesh);
+            let results = block(e, 0x10, &[]);
+            e.mem.set_u32(results + 8, c.word(1));
+            vec![search(e, 0, 0.0), request, start, results, 0x0301_1177]
+        })
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn a_hide_search_starts_and_answers_whether_it_found() {
-    pathing(Diff::new(
-        entry!(0x006a_9d80, search_hide::fn_006a9d80(Ptr, u32, Ptr, u32, u32) -> bool),
-    ))
-    .float_sweep(SWEEP)
-    .inputs(&[
-        Input::Flag,
-        Input::Flag,
-        POINT[0],
-        POINT[1],
-        POINT[2],
-        Input::F32,
-    ])
-    .setup(|e, c| {
-        search_world(e);
-        let request = request(e, c.word(0) != 0, c.f32(5));
-        let mesh = mesh(e, 0x0301_0c55, point(c, 2));
-        let start = start_location(e, mesh);
-        let results = block(e, 0x10, &[]);
-        e.mem.set_u32(results + 8, c.word(1));
-        vec![search(e, 0, 0.0), request, start, results, 0x0301_1177]
-    })
-    .run()
-    .assert_same();
-}
-
-fn node_data(diff: Diff) {
-    pathing(diff)
+    Diff::new(entry!(0x006a_9d80, search_hide::fn_006a9d80(Ptr, u32, Ptr, u32, u32) -> bool))
+        .pathing()
         .float_sweep(SWEEP)
         .inputs(&[
-            Input::F32,
+            Input::Flag,
+            Input::Flag,
             POINT[0],
             POINT[1],
             POINT[2],
-            Input::Of(&[5, 0xffff]),
+            Input::F32,
         ])
         .setup(|e, c| {
             search_world(e);
-            let mesh = mesh(e, 0x0301_0c55, point(c, 1));
-            let node = floats(e, 0x40);
-            vec![search(e, 0, c.f32(0)), node, mesh, c.word(4)]
+            let request = request(e, c.word(0) != 0, c.f32(5));
+            let mesh = mesh(e, 0x0301_0c55, point(c, 2));
+            let start = start_location(e, mesh);
+            let results = block(e, 0x10, &[]);
+            e.mem.set_u32(results + 8, c.word(1));
+            vec![search(e, 0, 0.0), request, start, results, 0x0301_1177]
         })
         .run()
         .assert_same();
@@ -254,7 +259,7 @@ fn node_data(diff: Diff) {
 
 #[test]
 fn a_nodes_heuristic_is_its_bounded_distance() {
-    node_data(Diff::new(entry!(
+    Diff::new(entry!(
         0x006a_8d20,
         search_close_point::nav_mesh_search_close_point_set_node_data(
             Ptr<NavMeshSearchClosePoint>,
@@ -262,11 +267,17 @@ fn a_nodes_heuristic_is_its_bounded_distance() {
             Ptr,
             u16,
         )
-    )));
-    node_data(Diff::new(entry!(
+    ))
+    .node_data()
+    .run()
+    .assert_same();
+    Diff::new(entry!(
         0x006a_9f60,
         search_hide::navmesh_search_hide_set_node_data(Ptr, Ptr, u32, u32)
-    )));
+    ))
+    .node_data()
+    .run()
+    .assert_same();
 }
 
 /// What becomes of the middle edge; the other two lead on.
@@ -332,14 +343,15 @@ fn neighbours(e: &mut Engine, kind: u32, status: u32, request: u32, neighbour: u
 
 #[test]
 fn a_close_point_search_expands_a_node() {
-    pathing(Diff::new(entry!(
+    Diff::new(entry!(
         0x006a_8dc0,
         search_close_point::nav_mesh_search_close_point_get_node_connections(
             Ptr<NavMeshSearchClosePoint>,
             Ptr<AStarNodeNavMeshSearch>,
             Ptr,
         ) -> bool
-    )))
+    ))
+    .pathing()
     .max_cases(240)
     .float_sweep(SWEEP)
     .inputs(&[
@@ -369,63 +381,64 @@ fn a_close_point_search_expands_a_node() {
 
 #[test]
 fn a_hide_search_expands_a_node() {
-    let diff = Diff::new(entry!(
+    Diff::new(entry!(
         0x006a_a000,
         search_hide::navmesh_search_hide_get_node_connections(Ptr, Ptr, Ptr) -> bool
-    ));
-    pathing(diff)
-        .max_cases(240)
-        .float_sweep(4 * SWEEP)
-        .inputs(&[
-            EDGES,
-            Input::Of(&[0, 1, 2]),
-            // A node with a parent, nodes to avoid, and the threat at the node or at the neighbour.
-            Input::Of(&[0, 1, 2, 3, 4, 7, 8, 0xb]),
-            POINT[0],
-            POINT[1],
-            POINT[2],
-            Input::F32Swept(0x4423_4567),
-            Input::F32Swept(0x4012_3456),
-            Input::F32Swept(0x3e12_3456),
-        ])
-        .setup(|e, c| {
-            search_world(e);
-            let flags = c.word(2);
-            let request = request(e, flags & 2 != 0, c.f32(8));
-            let mesh = mesh(e, 0x0301_0c55, point(c, 3));
-            neighbours(e, c.word(0), c.word(1), request, mesh);
-            let search = search(e, request, c.f32(6));
-            let node = node(e, mesh, c.f32(7));
-            e.mem.set_u32(node + 0x28, flags & 1);
-            if flags & 4 != 0 {
-                // The threat where the node stands: no way away from it.
-                for k in 0..3 {
-                    let word = e.mem.u32(node + 0x10 + 4 * k);
-                    e.mem.set_u32(search + 0x20cc + 4 * k, word);
-                }
+    ))
+    .pathing()
+    .max_cases(240)
+    .float_sweep(4 * SWEEP)
+    .inputs(&[
+        EDGES,
+        Input::Of(&[0, 1, 2]),
+        // A node with a parent, nodes to avoid, and the threat at the node or at the neighbour.
+        Input::Of(&[0, 1, 2, 3, 4, 7, 8, 0xb]),
+        POINT[0],
+        POINT[1],
+        POINT[2],
+        Input::F32Swept(0x4423_4567),
+        Input::F32Swept(0x4012_3456),
+        Input::F32Swept(0x3e12_3456),
+    ])
+    .setup(|e, c| {
+        search_world(e);
+        let flags = c.word(2);
+        let request = request(e, flags & 2 != 0, c.f32(8));
+        let mesh = mesh(e, 0x0301_0c55, point(c, 3));
+        neighbours(e, c.word(0), c.word(1), request, mesh);
+        let search = search(e, request, c.f32(6));
+        let node = node(e, mesh, c.f32(7));
+        e.mem.set_u32(node + 0x28, flags & 1);
+        if flags & 4 != 0 {
+            // The threat where the node stands: no way away from it.
+            for k in 0..3 {
+                let word = e.mem.u32(node + 0x10 + 4 * k);
+                e.mem.set_u32(search + 0x20cc + 4 * k, word);
             }
-            if flags & 8 != 0 {
-                // The threat behind the neighbour: the way leads to it.
-                for k in 0..3 {
-                    e.mem
-                        .set_f32(search + 0x20cc + 4 * k, c.f32(3 + k as usize) * 1.9);
-                }
+        }
+        if flags & 8 != 0 {
+            // The threat behind the neighbour: the way leads to it.
+            for k in 0..3 {
+                e.mem
+                    .set_f32(search + 0x20cc + 4 * k, c.f32(3 + k as usize) * 1.9);
             }
-            vec![search, node, 0x0301_1157]
-        })
-        .run()
-        .assert_same();
+        }
+        vec![search, node, 0x0301_1157]
+    })
+    .run()
+    .assert_same();
 }
 
 #[test]
 fn a_close_point_is_far_enough_and_costs_nothing() {
-    pathing(Diff::new(entry!(
+    Diff::new(entry!(
         0x006a_90a0,
         search_close_point::nav_mesh_search_close_point_is_goal_node(
             Ptr<NavMeshSearchClosePoint>,
             Ptr<AStarNodeNavMeshSearch>,
         ) -> bool
-    )))
+    ))
+    .pathing()
     .float_sweep(SWEEP)
     .inputs(&[
         Input::Flag,
@@ -456,10 +469,11 @@ fn a_close_point_is_far_enough_and_costs_nothing() {
 
 #[test]
 fn a_hiding_place_faces_away_from_the_threat() {
-    pathing(Diff::new(entry!(
+    Diff::new(entry!(
         0x006a_a470,
         search_hide::navmesh_search_hide_is_goal_node(Ptr, Ptr) -> bool
-    )))
+    ))
+    .pathing()
     .float_sweep(SWEEP)
     .max_cases(300)
     .inputs(&[
@@ -519,92 +533,90 @@ fn a_hiding_place_faces_away_from_the_threat() {
 /// No node, one of each kind, and a point before, along and past a line node.
 #[test]
 fn the_nodes_to_avoid_weigh_a_point() {
-    pathing(Diff::new(
-        entry!(0x006d_c9f0, weighted_point::fn_006dc9f0(Ptr, Ptr, Ptr) -> f32),
-    ))
-    .float_sweep(4 * SWEEP)
-    .inputs(&[
-        Input::Of(&[2, 0, 1, 3]),
-        Input::Of(&[0, 1, 2]),
-        Input::F32Swept(0x3f01_2345),
-        Input::F32Swept(0x3e98_7654),
-        Input::F32Swept(0x3dcc_cccd),
-        Input::F32,
-    ])
-    .setup(|e, c| {
-        search_world(e);
-        let count = c.word(0);
-        let nodes = floats(e, 0x24 * 4);
-        for k in 0..count {
-            // A plain node and then lines.
-            e.mem.set_u32(nodes + 0x24 * k + 0x20, u32::from(k != 1));
-            e.mem.set_f32(nodes + 0x24 * k + 0x18, c.f32(4));
-            e.mem.set_f32(nodes + 0x24 * k + 0x1c, c.f32(5));
-        }
-        // A point beside the first line at a part of its length.
-        let part = [-1.3, 0.37, 2.9][c.word(1) as usize];
-        let point = e.mem.alloc(0xc);
-        for k in 0..3 {
-            let from = e.mem.f32(nodes + 4 * k);
-            let to = e.mem.f32(nodes + 0xc + 4 * k);
-            let aside = [c.f32(2), c.f32(3), 0.0][k as usize] * 0.1;
-            e.mem
-                .set_f32(point + 4 * k, from + (to - from) * part + aside);
-        }
-        let array = block(e, 0x10, &[0, nodes, count, 4]);
-        let out = block(e, 0x10, &[]);
-        vec![array, point, out]
-    })
-    .run()
-    .assert_same();
+    Diff::new(entry!(0x006d_c9f0, weighted_point::fn_006dc9f0(Ptr, Ptr, Ptr) -> f32))
+        .pathing()
+        .float_sweep(4 * SWEEP)
+        .inputs(&[
+            Input::Of(&[2, 0, 1, 3]),
+            Input::Of(&[0, 1, 2]),
+            Input::F32Swept(0x3f01_2345),
+            Input::F32Swept(0x3e98_7654),
+            Input::F32Swept(0x3dcc_cccd),
+            Input::F32,
+        ])
+        .setup(|e, c| {
+            search_world(e);
+            let count = c.word(0);
+            let nodes = floats(e, 0x24 * 4);
+            for k in 0..count {
+                // A plain node and then lines.
+                e.mem.set_u32(nodes + 0x24 * k + 0x20, u32::from(k != 1));
+                e.mem.set_f32(nodes + 0x24 * k + 0x18, c.f32(4));
+                e.mem.set_f32(nodes + 0x24 * k + 0x1c, c.f32(5));
+            }
+            // A point beside the first line at a part of its length.
+            let part = [-1.3, 0.37, 2.9][c.word(1) as usize];
+            let point = e.mem.alloc(0xc);
+            for k in 0..3 {
+                let from = e.mem.f32(nodes + 4 * k);
+                let to = e.mem.f32(nodes + 0xc + 4 * k);
+                let aside = [c.f32(2), c.f32(3), 0.0][k as usize] * 0.1;
+                e.mem
+                    .set_f32(point + 4 * k, from + (to - from) * part + aside);
+            }
+            let array = block(e, 0x10, &[0, nodes, count, 4]);
+            let out = block(e, 0x10, &[]);
+            vec![array, point, out]
+        })
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn the_ground_is_cast_for_twice() {
-    pathing(Diff::new(
-        entry!(0x006e_6f90, ground_point::fn_006e6f90(Ptr, Ptr, Ptr, Ptr) -> bool),
-    ))
-    .float_sweep(2 * SWEEP)
-    .inputs(&[
-        Input::Of(&[2, 0, 1]),
-        Input::F32,
-        Input::F32Swept(0x4223_4567),
-        Input::F32Swept(0x3eaa_aaab),
-        POINT[0],
-        POINT[1],
-        POINT[2],
-    ])
-    .setup(|e, c| {
-        search_world(e);
-        stand_ins(e, &[0x0062_a2b0, 0x0062_a290, 0x004a_3da0, 0x004a_3eb0], 0);
-        let world = block(e, 0x10, &[]);
-        vtable(e, world, 1, &[(0xc8, 0)]);
-        // Something in the way, nothing below, or ground.
-        let casts: &[u32] = match c.word(0) {
-            0 => &[0xface_0001],
-            1 => &[0xface_0100, 0xface_0100],
-            _ => &[0xface_0100, 0xface_0001],
-        };
-        in_turn(e, slot_address(1, 0xc8), casts);
-        let hit = floats(e, 0x40);
-        e.mem.set_u32(hit + 0x10, c.f32(3).to_bits());
-        e.mem.set_u32(hit + 0x20, c.f32(3).to_bits());
-        let caster = block(e, 0xa0, &[]);
-        e.mem.set_u32(caster + 0x7c, world);
-        e.mem.set_u32(caster + 0x80, 0x0301_0080);
-        e.mem.set_u32(caster + 0x84, hit);
-        e.mem.set_u32(caster + 0x88, u32::MAX);
-        e.mem.set_u32(caster + 0x8c, c.f32(2).to_bits());
-        e.mem.set_u32(caster + 0x90, c.f32(1).to_bits());
-        let from = floats(e, 0xc);
-        let to = e.mem.alloc(0xc);
-        for (k, value) in point(c, 4).into_iter().enumerate() {
-            e.mem.set_u32(to + 4 * k as u32, value.to_bits());
-        }
-        vec![caster, from, to, block(e, 0x10, &[])]
-    })
-    .run()
-    .assert_same();
+    Diff::new(entry!(0x006e_6f90, ground_point::fn_006e6f90(Ptr, Ptr, Ptr, Ptr) -> bool))
+        .pathing()
+        .float_sweep(2 * SWEEP)
+        .inputs(&[
+            Input::Of(&[2, 0, 1]),
+            Input::F32,
+            Input::F32Swept(0x4223_4567),
+            Input::F32Swept(0x3eaa_aaab),
+            POINT[0],
+            POINT[1],
+            POINT[2],
+        ])
+        .setup(|e, c| {
+            search_world(e);
+            stand_ins(e, &[0x0062_a2b0, 0x0062_a290, 0x004a_3da0, 0x004a_3eb0], 0);
+            let world = block(e, 0x10, &[]);
+            vtable(e, world, 1, &[(0xc8, 0)]);
+            // Something in the way, nothing below, or ground.
+            let casts: &[u32] = match c.word(0) {
+                0 => &[0xface_0001],
+                1 => &[0xface_0100, 0xface_0100],
+                _ => &[0xface_0100, 0xface_0001],
+            };
+            in_turn(e, slot_address(1, 0xc8), casts);
+            let hit = floats(e, 0x40);
+            e.mem.set_u32(hit + 0x10, c.f32(3).to_bits());
+            e.mem.set_u32(hit + 0x20, c.f32(3).to_bits());
+            let caster = block(e, 0xa0, &[]);
+            e.mem.set_u32(caster + 0x7c, world);
+            e.mem.set_u32(caster + 0x80, 0x0301_0080);
+            e.mem.set_u32(caster + 0x84, hit);
+            e.mem.set_u32(caster + 0x88, u32::MAX);
+            e.mem.set_u32(caster + 0x8c, c.f32(2).to_bits());
+            e.mem.set_u32(caster + 0x90, c.f32(1).to_bits());
+            let from = floats(e, 0xc);
+            let to = e.mem.alloc(0xc);
+            for (k, value) in point(c, 4).into_iter().enumerate() {
+                e.mem.set_u32(to + 4 * k as u32, value.to_bits());
+            }
+            vec![caster, from, to, block(e, 0x10, &[])]
+        })
+        .run()
+        .assert_same();
 }
 
 /// `operator new`, which can fail.
@@ -621,10 +633,11 @@ fn allocator(e: &mut Engine, works: bool) {
 /// Grids of 0, 1 and 2 cells a side, in either byte order, with an empty cell among the others.
 #[test]
 fn a_grid_loads_in_either_byte_order() {
-    pathing(Diff::new(entry!(
+    Diff::new(entry!(
         0x0069_da40,
         navmesh_grid::fn_0069da40(Ptr<NavMeshGrid>, u32, u32, Ptr) -> bool
-    )))
+    ))
+    .pathing()
     .inputs(&[Input::Of(&[2, 0, 1]), Input::Flag, Input::Flag])
     .setup(|e, c| {
         search_world(e);
@@ -658,10 +671,11 @@ fn a_grid_loads_in_either_byte_order() {
 
 #[test]
 fn a_grid_copies_every_cell() {
-    pathing(Diff::new(entry!(
+    Diff::new(entry!(
         0x0069_dd50,
         navmesh_grid_copy::fn_0069dd50(Ptr, Ptr)
-    )))
+    ))
+    .pathing()
     .inputs(&[Input::Of(&[2, 0, 1, 3]), Input::Flag, Input::F32])
     .setup(|e, c| {
         search_world(e);

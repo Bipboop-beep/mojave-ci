@@ -91,12 +91,19 @@ const CALLEES: &[u32] = &[
     0x00c5_a0f0,
 ];
 
-fn with_callees(diff: Diff) -> Diff {
-    diff.family_with_doubles(&PATHING)
-        .family_with_doubles(&EXTRA_DATA)
-        .family(&leaf::LEAVES)
-        .goes_by_address(CALLEES)
-        .control_words(ROUNDING_BY_THREAD)
+/// The pathing family and the callees that go by address, under every rounding.
+trait CalleesDiff {
+    fn with_callees(self) -> Diff;
+}
+
+impl CalleesDiff for Diff {
+    fn with_callees(self) -> Diff {
+        self.family_with_doubles(&PATHING)
+            .family_with_doubles(&EXTRA_DATA)
+            .family(&leaf::LEAVES)
+            .goes_by_address(CALLEES)
+            .control_words(ROUNDING_BY_THREAD)
+    }
 }
 
 /// Stand-ins that answer their first argument: constructors.
@@ -189,10 +196,11 @@ fn manager_world(e: &mut Engine) {
 /// or not, cancelled meanwhile or not, with the solution's allocation failing too.
 #[test]
 fn pathing_task_processed() {
-    with_callees(Diff::new(entry!(
+    Diff::new(entry!(
         0x006e_9fc0,
         manager_tasks::pathing_task_data_process(Ptr<_>)
-    )))
+    ))
+    .with_callees()
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -273,10 +281,11 @@ const KINDS: Input = Input::Of(&[0x222, 0x021, 0x210, 0x102, 0x000, 0x111]);
 /// (a state past 2 answers 2); without one a new request and path go in.
 #[test]
 fn ray_cast_between_locations() {
-    with_callees(Diff::new(entry!(
+    Diff::new(entry!(
         0x006e_a510,
         manager_tasks::fn_006ea510(Ptr<_>, Ptr<_>, Ptr<_>, u32) -> i32
-    )))
+    ))
+    .with_callees()
     .inputs(&[
         KINDS,
         Input::Of(&[0, 1, 2, 3, 0x8000_0000]),
@@ -290,10 +299,11 @@ fn ray_cast_between_locations() {
 /// The cast over the navmesh or not, found by its goal alone.
 #[test]
 fn ray_cast_by_goal() {
-    with_callees(Diff::new(entry!(
+    Diff::new(entry!(
         0x006e_a780,
         manager_tasks::fn_006ea780(Ptr<_>, Ptr<_>, Ptr<_>, u32, u8) -> i32
-    )))
+    ))
+    .with_callees()
     .inputs(&[
         KINDS,
         Input::Of(&[0, 1, 2, 3, 0x8000_0000]),
@@ -312,10 +322,11 @@ fn ray_cast_by_goal() {
 /// A path asked for: a task with both gates open, else solved at once and told to the listener.
 #[test]
 fn path_built_or_queued() {
-    with_callees(Diff::new(entry!(
+    Diff::new(entry!(
         0x006e_b9d0,
         manager_tasks::fn_006eb9d0(Ptr<_>, u32, u32, u8) -> bool
-    )))
+    ))
+    .with_callees()
     .inputs(&[
         Input::Of(&[0, 1, 0x80]),
         Input::Of(&[0, 1, 0x80]),
@@ -355,10 +366,11 @@ const LINKS: [[u16; 3]; 7] = [
 /// missing or deleted; the doors, the cell's key, the middle of the vertices, the flagged share.
 #[test]
 fn info_rebuilt_from_its_navmesh() {
-    with_callees(Diff::new(entry!(
+    Diff::new(entry!(
         0x006b_5560,
         navmesh_info_rebuild::fn_006b5560(Ptr<_>, Ptr<_>)
-    )))
+    ))
+    .with_callees()
     .inputs(&[
         Input::Of(&[0, 1, 3, 6, 7]),
         Input::Of(&[0, 1, 3]),
@@ -456,10 +468,11 @@ const CHUNKS: [&[u32]; 5] = [
 /// larger than the buffer, infos new or known already, and infos a chunk names but the map lacks.
 #[test]
 fn info_map_read_from_a_plugin() {
-    with_callees(Diff::new(entry!(
+    Diff::new(entry!(
         0x006b_5d80,
         navmesh_info_load::fn_006b5d80(Ptr<_>, Ptr<_>) -> bool
-    )))
+    ))
+    .with_callees()
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         Input::Of(&[4, 5, 11, 0xffff_fffe]),
@@ -588,203 +601,201 @@ fn placed(e: &mut Engine, kind: u32, size: u32) -> u32 {
 /// their state, the line of sight map drawn again when it is due.
 #[test]
 fn debug_geometry_drawn() {
-    with_callees(Diff::new(entry!(
-        0x0098_78b0,
-        debug_geometry::fn_009878b0(Ptr<_>, u8)
-    )))
-    .inputs(&[
-        // Bits: the first, second and third part's settings, the switch that stops the first.
-        Input::Of(&[0b0111, 0b0001, 0b0010, 0b0100, 0b1111, 0]),
-        // What keeps it from drawing, or the old root's end.
-        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
-        // Bits: the line of sight target, due, in the space; the allocations fail.
-        Input::Of(&[0b0111, 0b0011, 0b0101, 0b0110, 0b1111]),
-        Input::F32Swept(0x4123_4567),
-        Input::F32Swept(0xc2f1_2345),
-        Input::F32Swept(0x3f12_3456),
-    ])
-    .max_cases(240)
-    .float_sweep(SWEEP)
-    .setup(|e, case| {
-        for page in [
-            0x0101_6000_u32,
-            0x0101_e000,
-            0x0103_1000,
-            0x0103_2000,
-            0x0104_f000,
-            0x011a_4000,
-            0x011d_e000,
-            0x011f_1000,
-        ] {
-            e.map(page, 0x1000);
-        }
-        for (k, address) in [
-            0x0101_6248_u32,
-            0x0101_e570,
-            0x0101_e57c,
-            0x0103_11a8,
-            0x011a_4d2c,
-            0x0101_e340,
-            0x0103_2adc,
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            e.mem.set_f32(address, 0.513 + 1.237 * k as f32);
-        }
-        e.mem.set_f64(0x0104_f2f0, 10.013_7);
-        e.mem.set_f64(0x0101_6ff0, 0.700_013);
-        let [parts, state, sight] = [0, 1, 2].map(|k| case.word(k));
-        let [x, y, z] = [3, 4, 5].map(|k| case.f32(k).to_bits());
-        for (k, setting) in [0x011f_1824_u32, 0x011f_1858, 0x011f_1814]
+    Diff::new(entry!(0x0098_78b0, debug_geometry::fn_009878b0(Ptr<_>, u8)))
+        .with_callees()
+        .inputs(&[
+            // Bits: the first, second and third part's settings, the switch that stops the first.
+            Input::Of(&[0b0111, 0b0001, 0b0010, 0b0100, 0b1111, 0]),
+            // What keeps it from drawing, or the old root's end.
+            Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
+            // Bits: the line of sight target, due, in the space; the allocations fail.
+            Input::Of(&[0b0111, 0b0011, 0b0101, 0b0110, 0b1111]),
+            Input::F32Swept(0x4123_4567),
+            Input::F32Swept(0xc2f1_2345),
+            Input::F32Swept(0x3f12_3456),
+        ])
+        .max_cases(240)
+        .float_sweep(SWEEP)
+        .setup(|e, case| {
+            for page in [
+                0x0101_6000_u32,
+                0x0101_e000,
+                0x0103_1000,
+                0x0103_2000,
+                0x0104_f000,
+                0x011a_4000,
+                0x011d_e000,
+                0x011f_1000,
+            ] {
+                e.map(page, 0x1000);
+            }
+            for (k, address) in [
+                0x0101_6248_u32,
+                0x0101_e570,
+                0x0101_e57c,
+                0x0103_11a8,
+                0x011a_4d2c,
+                0x0101_e340,
+                0x0103_2adc,
+            ]
             .into_iter()
             .enumerate()
-        {
-            e.mem.set_u8(setting + 4, (parts >> k & 1) as u8);
-        }
-        e.mem.set_u8(0x011a_4d34, (parts >> 3 & 1) as u8);
+            {
+                e.mem.set_f32(address, 0.513 + 1.237 * k as f32);
+            }
+            e.mem.set_f64(0x0104_f2f0, 10.013_7);
+            e.mem.set_f64(0x0101_6ff0, 0.700_013);
+            let [parts, state, sight] = [0, 1, 2].map(|k| case.word(k));
+            let [x, y, z] = [3, 4, 5].map(|k| case.f32(k).to_bits());
+            for (k, setting) in [0x011f_1824_u32, 0x011f_1858, 0x011f_1814]
+                .into_iter()
+                .enumerate()
+            {
+                e.mem.set_u8(setting + 4, (parts >> k & 1) as u8);
+            }
+            e.mem.set_u8(0x011a_4d34, (parts >> 3 & 1) as u8);
 
-        const SPACE: u32 = 0x0301_5ca0;
-        let this = block(e, 0x160, &[0x0301_0000]);
-        // Members' records: on the first target in the space, on it elsewhere, on the second.
-        let here = placed(e, 2, 0x40);
-        let elsewhere = placed(e, 3, 0x40);
-        let targets = [block(e, 0x10, &[x, y, z]), floats(e, 0x10), floats(e, 0x10)];
-        let members = [
-            block(e, 0x14, &[here, 0, 0, 0, targets[0]]),
-            block(e, 0x14, &[elsewhere, 0, 0, 0, targets[0]]),
-            block(e, 0x14, &[elsewhere, 0, 0, 0, targets[1]]),
-            block(e, 0x14, &[here, 0, 0, 0, targets[0]]),
-        ];
-        word_array(e, this + 0x138, &targets);
-        e.mem.set_u32(this + 0x20, 4);
-        e.register_double(0x0098_8790, move |_, a| ret(members[a[1] as usize]));
-        e.register_double(0x0090_3600, move |_, a| {
-            ret(if a[1] % 3 == 0 { here } else { elsewhere })
-        });
-        let player = block(e, 0x50, &[]);
-        let selected = block(e, 0x10, &[]);
-        let group = if state == 6 { 0x0301_0099 } else { this };
-        vtable(
-            e,
-            selected,
-            4,
-            &[(0x100, u32::from(state != 5)), (0x3f8, group)],
-        );
-        let sight_seen = sight >> 2 & 1 != 0;
-        e.register_double(0x0057_5ca0, move |_, a| {
-            let near = a[0] == here || a[0] == player || a[0] == selected && sight_seen;
-            ret(if near { SPACE } else { SPACE + 1 })
-        });
-        e.mem.set_u32(0x011d_ea3c, player);
-        e.mem
-            .set_u32(0x011d_ea24, if state == 7 { 0 } else { selected });
-        e.mem
-            .set_u32(player + 0x40, if state == 3 { 0 } else { 0x0301_0040 });
-        let node = block(e, 0x20, &[]);
-        vtable(e, node, 5, &[(0xdc, 0), (0xe8, 0)]);
-        stand_ins(e, &[0x0052_4cf0], if state == 4 { 0 } else { node });
+            const SPACE: u32 = 0x0301_5ca0;
+            let this = block(e, 0x160, &[0x0301_0000]);
+            // Members' records: on the first target in the space, on it elsewhere, on the second.
+            let here = placed(e, 2, 0x40);
+            let elsewhere = placed(e, 3, 0x40);
+            let targets = [block(e, 0x10, &[x, y, z]), floats(e, 0x10), floats(e, 0x10)];
+            let members = [
+                block(e, 0x14, &[here, 0, 0, 0, targets[0]]),
+                block(e, 0x14, &[elsewhere, 0, 0, 0, targets[0]]),
+                block(e, 0x14, &[elsewhere, 0, 0, 0, targets[1]]),
+                block(e, 0x14, &[here, 0, 0, 0, targets[0]]),
+            ];
+            word_array(e, this + 0x138, &targets);
+            e.mem.set_u32(this + 0x20, 4);
+            e.register_double(0x0098_8790, move |_, a| ret(members[a[1] as usize]));
+            e.register_double(0x0090_3600, move |_, a| {
+                ret(if a[1] % 3 == 0 { here } else { elsewhere })
+            });
+            let player = block(e, 0x50, &[]);
+            let selected = block(e, 0x10, &[]);
+            let group = if state == 6 { 0x0301_0099 } else { this };
+            vtable(
+                e,
+                selected,
+                4,
+                &[(0x100, u32::from(state != 5)), (0x3f8, group)],
+            );
+            let sight_seen = sight >> 2 & 1 != 0;
+            e.register_double(0x0057_5ca0, move |_, a| {
+                let near = a[0] == here || a[0] == player || a[0] == selected && sight_seen;
+                ret(if near { SPACE } else { SPACE + 1 })
+            });
+            e.mem.set_u32(0x011d_ea3c, player);
+            e.mem
+                .set_u32(0x011d_ea24, if state == 7 { 0 } else { selected });
+            e.mem
+                .set_u32(player + 0x40, if state == 3 { 0 } else { 0x0301_0040 });
+            let node = block(e, 0x20, &[]);
+            vtable(e, node, 5, &[(0xdc, 0), (0xe8, 0)]);
+            stand_ins(e, &[0x0052_4cf0], if state == 4 { 0 } else { node });
 
-        // Records of places searched: one in the space, one not.
-        e.register_double(0x0098_8770, move |e, a| {
-            let space = SPACE + a[1] % 2;
-            let record = block(e, 0x20, &[x, y, z, space]);
-            ret(record)
-        });
-        stand_ins(e, &[0x0098_8750], 3);
-        // Doors: by either side, with either flag, and one with no side in the space.
-        let doors = block(e, 0x48, &[]);
-        for (k, (one, two, first, second)) in [
-            (here, 0, 1, 1),
-            (elsewhere, here, 0, 1),
-            (0, here, 0, 0),
-            (elsewhere, 0, 1, 0),
-            (0, 0, 1, 0),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            let door = doors + 0xc * k as u32;
-            e.mem.set_u32(door, one);
-            e.mem.set_u32(door + 4, two);
-            e.mem.set_u8(door + 9, first);
-            e.mem.set_u8(door + 0xa, second);
-        }
-        e.mem.set_u32(this + 0x120 + 4, doors);
-        e.mem.set_u32(this + 0x120 + 8, 5);
-        let sight_target = floats(e, 0x50);
-        e.mem.set_u32(sight_target + 0x44, y);
-        e.mem.set_u32(this + 0xd4, (sight & 1) * sight_target);
-        e.mem.set_u8(this + 0x134, (sight >> 1 & 1) as u8);
-        e.mem.set_u32(this + 0x130, (sight & 1) * 0x0301_0130);
+            // Records of places searched: one in the space, one not.
+            e.register_double(0x0098_8770, move |e, a| {
+                let space = SPACE + a[1] % 2;
+                let record = block(e, 0x20, &[x, y, z, space]);
+                ret(record)
+            });
+            stand_ins(e, &[0x0098_8750], 3);
+            // Doors: by either side, with either flag, and one with no side in the space.
+            let doors = block(e, 0x48, &[]);
+            for (k, (one, two, first, second)) in [
+                (here, 0, 1, 1),
+                (elsewhere, here, 0, 1),
+                (0, here, 0, 0),
+                (elsewhere, 0, 1, 0),
+                (0, 0, 1, 0),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let door = doors + 0xc * k as u32;
+                e.mem.set_u32(door, one);
+                e.mem.set_u32(door + 4, two);
+                e.mem.set_u8(door + 9, first);
+                e.mem.set_u8(door + 0xa, second);
+            }
+            e.mem.set_u32(this + 0x120 + 4, doors);
+            e.mem.set_u32(this + 0x120 + 8, 5);
+            let sight_target = floats(e, 0x50);
+            e.mem.set_u32(sight_target + 0x44, y);
+            e.mem.set_u32(this + 0xd4, (sight & 1) * sight_target);
+            e.mem.set_u8(this + 0x134, (sight >> 1 & 1) as u8);
+            e.mem.set_u32(this + 0x130, (sight & 1) * 0x0301_0130);
 
-        // The nodes drawn, and the root.
-        let old_root = block(e, 0xac, &[]);
-        vtable(e, old_root, 6, &[(0xdc, 0)]);
-        e.mem
-            .set_u32(old_root + 0x18, if state == 1 { 0 } else { node });
-        e.mem
-            .set_u32(this + 0x158, if state == 2 { 0 } else { old_root });
-        stand_ins(e, &[0x008c_7aa0], u32::from(parts == 1));
-        stand_ins(e, &[0x0045_37b0], 0x0301_37b0);
-        let fails = sight >> 3 & 1 != 0;
-        e.register_double(0x00aa_13e0, move |e, a| {
-            // The root's own block is needed to go on.
-            let memory = if fails && a[0] != 0xac {
-                0
-            } else {
-                block(e, a[0], &[])
-            };
-            ret(memory)
-        });
-        e.register_double(0x00a5_ecb0, |e, a| {
-            vtable(e, a[0], 6, &[(0xdc, 0)]);
-            ret(a[0])
-        });
-        answer_this(e, &[0x006e_1370, 0x0043_91c0]);
-        stores(e, 0x0066_b0d0, false);
-        stores(e, 0x0063_3c90, false);
-        stand_ins(
-            e,
-            &[
-                0x0087_ac60,
-                0x004b_c1f0,
-                0x006e_07a0,
-                0x0045_cec0,
-                0x0049_ed90,
-                0x0043_9410,
-                0x004b_6e90,
-                0x00b5_7e30,
-                0x00a5_a040,
-            ],
-            0,
-        );
-        // The shapes, with the places and colours they are given.
-        keeps(
-            e,
-            0x00c5_a0f0,
-            &[(0, 3), (1, 3), (4, 4), (5, 4)],
-            0x0302_0000,
-        );
-        keeps(e, 0x00c5_8f00, &[(2, 4)], 0x0302_0001);
-        keeps(e, 0x00c5_8d30, &[(5, 4)], 0x0302_0002);
-        keeps(e, 0x00c5_6680, &[(3, 4)], 0x0302_0003);
-        stand_ins(e, &[0x006e_1800], 0x0302_0004);
-        keeps(e, 0x0044_0460, &[(1, 3)], 0);
-        keeps(e, 0x00a5_9c60, &[(1, 2)], 0);
-        writes(
-            e,
-            0x0098_5be0,
-            1,
-            &[0x3e12_3456, 0x3f12_3456, 0x3f00_0001, 0x3f65_4321],
-            0,
-        );
-        let colours = floats(e, 0x10);
-        stand_ins(e, &[0x005d_8550], colours);
-        let radius = f64::from(f32::from_bits(x) * 1.000_1);
-        floats_in_turn(e, 0x008b_e1b0, &[radius, f64::from(17.319_f32)]);
-        vec![this, u32::from(state == 2 && parts == 7)]
-    })
-    .run()
-    .assert_same();
+            // The nodes drawn, and the root.
+            let old_root = block(e, 0xac, &[]);
+            vtable(e, old_root, 6, &[(0xdc, 0)]);
+            e.mem
+                .set_u32(old_root + 0x18, if state == 1 { 0 } else { node });
+            e.mem
+                .set_u32(this + 0x158, if state == 2 { 0 } else { old_root });
+            stand_ins(e, &[0x008c_7aa0], u32::from(parts == 1));
+            stand_ins(e, &[0x0045_37b0], 0x0301_37b0);
+            let fails = sight >> 3 & 1 != 0;
+            e.register_double(0x00aa_13e0, move |e, a| {
+                // The root's own block is needed to go on.
+                let memory = if fails && a[0] != 0xac {
+                    0
+                } else {
+                    block(e, a[0], &[])
+                };
+                ret(memory)
+            });
+            e.register_double(0x00a5_ecb0, |e, a| {
+                vtable(e, a[0], 6, &[(0xdc, 0)]);
+                ret(a[0])
+            });
+            answer_this(e, &[0x006e_1370, 0x0043_91c0]);
+            stores(e, 0x0066_b0d0, false);
+            stores(e, 0x0063_3c90, false);
+            stand_ins(
+                e,
+                &[
+                    0x0087_ac60,
+                    0x004b_c1f0,
+                    0x006e_07a0,
+                    0x0045_cec0,
+                    0x0049_ed90,
+                    0x0043_9410,
+                    0x004b_6e90,
+                    0x00b5_7e30,
+                    0x00a5_a040,
+                ],
+                0,
+            );
+            // The shapes, with the places and colours they are given.
+            keeps(
+                e,
+                0x00c5_a0f0,
+                &[(0, 3), (1, 3), (4, 4), (5, 4)],
+                0x0302_0000,
+            );
+            keeps(e, 0x00c5_8f00, &[(2, 4)], 0x0302_0001);
+            keeps(e, 0x00c5_8d30, &[(5, 4)], 0x0302_0002);
+            keeps(e, 0x00c5_6680, &[(3, 4)], 0x0302_0003);
+            stand_ins(e, &[0x006e_1800], 0x0302_0004);
+            keeps(e, 0x0044_0460, &[(1, 3)], 0);
+            keeps(e, 0x00a5_9c60, &[(1, 2)], 0);
+            writes(
+                e,
+                0x0098_5be0,
+                1,
+                &[0x3e12_3456, 0x3f12_3456, 0x3f00_0001, 0x3f65_4321],
+                0,
+            );
+            let colours = floats(e, 0x10);
+            stand_ins(e, &[0x005d_8550], colours);
+            let radius = f64::from(f32::from_bits(x) * 1.000_1);
+            floats_in_turn(e, 0x008b_e1b0, &[radius, f64::from(17.319_f32)]);
+            vec![this, u32::from(state == 2 && parts == 7)]
+        })
+        .run()
+        .assert_same();
 }

@@ -3,7 +3,7 @@
 use engine_core::prelude::*;
 use engine_core::{args, entry, typed_call, AbiFn};
 
-/// `"D:\_Fallout3\Platforms\Common\Code\Fallout Shared\Pathfinding\NavMeshInfoMap.cpp"`.
+/// The name of the source file the game gives its timers and reports.
 const SOURCE_FILE_NAME: u32 = 0x0106_bcc8;
 /// The form's virtual slot (byte offset) given the editor id.
 const SLOT_SET_EDITOR_ID: u32 = 0x134;

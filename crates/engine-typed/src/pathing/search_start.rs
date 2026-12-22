@@ -4,7 +4,7 @@ use engine_core::prelude::*;
 use engine_core::{entry, typed_call, AbiFn};
 
 /// The zero point copied to `+0x208c` (`011f426c`, three words).
-const POINT_011F426C: u32 = 0x011f_426c;
+const ZERO_POINT: u32 = 0x011f_426c;
 
 // Typed from 006a8b60
 /// Starts a close-point search with a random least distance between the request's two; 1 when it
@@ -72,7 +72,7 @@ pub fn fn_006a8b60(
             )
         );
         for i in 0..3 {
-            let word = e.global::<u32>(POINT_011F426C + 4 * i);
+            let word = e.global::<u32>(ZERO_POINT + 4 * i);
             e.mem.set_u32(base + 0x208c + 4 * i, word);
         }
         e.mem.set_u32(base + 0x2098, 0);

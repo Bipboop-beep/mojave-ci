@@ -25,6 +25,7 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::{entry, AbiFn};
 
+use defines::save_game_warning;
 use global_data::print_entry;
 
 pub mod calendar;
@@ -215,7 +216,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0084_5d80, defines::save_game_size_to_file(u32, u32, u32)),
         entry!(0x0084_5de0, defines::save_game_size_to_buffer(u32, u32, u32)),
         entry!(0x0084_5ee0, defines::load_game_size_from_buffer(u32, Ptr, u32) -> u32),
-        (0x0084_5cc0, defines::save_game_warning as AbiFn),
+        (0x0084_5cc0, save_game_warning as AbiFn),
         entry!(0x0084_5f70, defines::fn_00845f70(u32) -> u32),
         entry!(0x0084_5fc0, defines::save_variable_sized_value_to_buffer(u32, u32)),
         entry!(0x0084_6080, defines::load_variable_sized_value_from_buffer(u32, Ptr) -> u32),

@@ -6,7 +6,7 @@ use engine_core::{entry, typed_call, AbiFn};
 /// `0.0` (`double`).
 const ZERO: u32 = 0x0101_2060;
 /// The zero point (`011f426c`, three words).
-const POINT_011F426C: u32 = 0x011f_426c;
+const ZERO_POINT: u32 = 0x011f_426c;
 
 // Typed from 006dc9f0
 /// The weighted mean of the elements' points nearest to `point` into `out` (an element is a point
@@ -21,7 +21,7 @@ pub fn fn_006dc9f0(e: &mut Engine, this: Ptr, point: Ptr, out: Ptr) -> f32 {
         let (total, weights) = (l(0x4), l(0x8));
         e.mem.set_u32(total, x87_store32(0.0));
         for offset in [0, 4, 8] {
-            let word = e.global::<u32>(POINT_011F426C + offset);
+            let word = e.global::<u32>(ZERO_POINT + offset);
             e.mem.set_u32(out + offset, word);
         }
         e.mem.set_u32(weights, x87_store32(0.0));

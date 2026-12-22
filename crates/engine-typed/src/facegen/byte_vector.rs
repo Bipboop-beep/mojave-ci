@@ -5,8 +5,12 @@ use engine_core::prelude::*;
 use engine_core::{entry, typed_call, AbiFn};
 
 /// The constructor shape of `00657960`, `00657a80` and `00657b50`: an allocator word made by
-/// `006815c0` on a stack word, handed to `0065d3a0`, then `reserve(0)` (`reserve`).
-fn construct_vector(e: &mut Engine, this: Ptr, reserve: fn(&mut Engine, Ptr, u32) -> u8) -> Ptr {
+/// `006815c0` on a stack word, handed to `0065d3a0`, then `reserve(0)` (`reserve_with`).
+fn construct_vector(
+    e: &mut Engine,
+    this: Ptr,
+    reserve_with: fn(&mut Engine, Ptr, u32) -> u8,
+) -> Ptr {
     let allocator = e.with_stack(4, |e, slot| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, slot));
         e.mem.u32(slot.addr())
@@ -20,7 +24,7 @@ fn construct_vector(e: &mut Engine, this: Ptr, reserve: fn(&mut Engine, Ptr, u32
             crate::word_as(allocator)
         )
     );
-    reserve(e, this, 0);
+    reserve_with(e, this, 0);
     this
 }
 
@@ -45,20 +49,20 @@ fn clear_vector(e: &mut Engine, this: Ptr) {
     }
 }
 
-/// The release shape of `00657d50`, `00657e60` and `00657f60`: with a block (+0xc), `destroy`
+/// The release shape of `00657d50`, `00657e60` and `00657f60`: with a block (+0xc), `destroy_with`
 /// on the range (+0xc to +0x10) and the allocator's (+8) deallocation (`0064df10`) of the
 /// capacity (+0x14 - +0xc, over `element` when it is above 1); the three words cleared.
 fn release_vector(
     e: &mut Engine,
     this: Ptr,
-    destroy: impl FnOnce(&mut Engine, u32, u32),
+    destroy_with: impl FnOnce(&mut Engine, u32, u32),
     element: i32,
 ) {
     let base = this.addr();
     if e.mem.u32(base.wrapping_add(0xc)) != 0 {
         let last = e.mem.u32(base.wrapping_add(0x10));
         let first = e.mem.u32(base.wrapping_add(0xc));
-        destroy(e, first, last);
+        destroy_with(e, first, last);
         let end = e.mem.i32(base.wrapping_add(0x14));
         let begin = e.mem.i32(base.wrapping_add(0xc));
         let bytes = end.wrapping_sub(begin);
@@ -107,13 +111,13 @@ pub fn release(e: &mut Engine, this: Ptr) {
 /// `operator new` (`00401000`, cdecl, one word), `std::bad_alloc`'s constructor (`0044d6c0`,
 /// thiscall, one word), `_CxxThrowException` (`00ec7894`, two words; it does not return in the
 /// game) and `std::bad_alloc`'s throw information (`01140ef8`).
-const BAD_ALLOC_THROW_INFO_01140EF8: u32 = 0x0114_0ef8;
+const BAD_ALLOC_THROW_INFO: u32 = 0x0114_0ef8;
 
 /// `std::_Allocate(count, T*)` for one element size: a count of 0 stays 0; when `0xffffffff /
 /// count` is below the element size it constructs a `std::bad_alloc` (12 bytes on the stack,
 /// message 0) and throws it (which does not return in the game; the code after it is the
-/// allocation). Returns `operator new(bytes)`, `bytes` being what `size` makes of the count.
-fn allocate_elements(e: &mut Engine, count: u32, element: u32, size: fn(u32) -> u32) -> u32 {
+/// allocation). Returns `operator new(bytes)`, `bytes` being what `bytes_of` makes of the count.
+fn allocate_elements(e: &mut Engine, count: u32, element: u32, bytes_of: fn(u32) -> u32) -> u32 {
     if count != 0 && 0xffff_ffff / count < element {
         e.with_stack(0xc, |e, exception| {
             typed_call!(
@@ -131,7 +135,7 @@ fn allocate_elements(e: &mut Engine, count: u32, element: u32, size: fn(u32) -> 
                 crate::dispatch::runtime_objects::cxx_throw_exception(
                     e,
                     crate::word_as(exception),
-                    crate::word_as(BAD_ALLOC_THROW_INFO_01140EF8)
+                    crate::word_as(BAD_ALLOC_THROW_INFO)
                 )
             );
         });
@@ -139,7 +143,7 @@ fn allocate_elements(e: &mut Engine, count: u32, element: u32, size: fn(u32) -> 
     typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
-        crate::crt::crt_a::operator_new(e, crate::word_as(size(count)))
+        crate::crt::crt_a::operator_new(e, crate::word_as(bytes_of(count)))
     )
     .into_ret()
     .u32()
