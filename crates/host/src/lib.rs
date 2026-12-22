@@ -518,10 +518,11 @@ const REFUSAL_START: &str = "nv-rs does not run the game on this system yet: ";
 /// The line a Linux start and `--check` say where the start is not refused: what this build is
 /// and is not (review of #687).
 #[cfg_attr(windows, allow(dead_code))]
-const FIRST_STARTS: &str = "nv-rs on this system: built and unit-tested here, but never started \
-     with the game's files before. Known to be missing: sounds at rates other than the sound \
-     device's are not heard until the game first changes a sound's pitch, pop-up warnings are log \
-     lines, a mod's loose HLSL shaders stop the game. Please report any stop with this log.";
+const FIRST_STARTS: &str = "nv-rs on this system: tried with the game on one computer only, so \
+     yours may turn up a stop nobody has seen. Known to be missing: sounds at rates other than \
+     the sound device's are not heard until the game first changes a sound's pitch, pop-up \
+     warnings are log lines, a mod's loose HLSL shaders stop the game. Please report any stop \
+     with this log.";
 
 /// What a start off Windows says it is: [`FIRST_STARTS`], and on a processor other than x86-64
 /// (Apple silicon) that the game's maths there differs from a PC's in the last bits
@@ -532,9 +533,8 @@ fn first_starts(x86_64: bool) -> String {
         FIRST_STARTS.to_string()
     } else {
         format!(
-            "{FIRST_STARTS} On this processor: builds and passes unit tests on Apple silicon; \
-             maths differs from a PC's in the last bits in a few functions; never started with \
-             the game."
+            "{FIRST_STARTS} On this processor (Apple silicon) maths differs from a PC's in the \
+             last bits in a few functions."
         )
     }
 }
@@ -545,8 +545,8 @@ fn first_starts(x86_64: bool) -> String {
 /// listings (`engine_platform::host_paths`), the sound on the speakers, this machine's tables
 /// (`engine_platform::machine_table`, the sound's `engine_platform::dsound::fixed_table`), the code
 /// pages of the game's languages (`engine_platform::code_page`) and the game's window with its
-/// mouse and keyboard (winit, X11 and Wayland) are provided, so the start goes on (built and unit
-/// tested there; not yet started with the game's files). Not provided there and not refused: the
+/// mouse and keyboard (winit, X11 and Wayland) are provided, so the start goes on (tried with the
+/// game on one Linux PC and one Mac, 2026-12-22). Not provided there and not refused: the
 /// D3DX shader compiler, which only shaders missing from the game's shader packages reach (a run
 /// that reaches it stops there, naming it). macOS goes on too: its window runs on the main thread
 /// (`run_on_main_thread`). On Apple silicon (aarch64 on macOS) the start goes on as well: the
@@ -1300,15 +1300,11 @@ mod tests {
         assert_eq!(super::first_starts(true), super::FIRST_STARTS);
         let arm = super::first_starts(false);
         assert!(arm.starts_with(super::FIRST_STARTS), "{arm}");
-        assert!(
-            arm.contains("builds and passes unit tests on Apple silicon"),
-            "{arm}"
-        );
+        assert!(arm.contains("Apple silicon"), "{arm}");
         assert!(
             arm.contains("maths differs from a PC's in the last bits in a few functions"),
             "{arm}"
         );
-        assert!(arm.contains("never started with the game"), "{arm}");
     }
 
     /// A scratch installation whose FalloutNV.exe is two bytes (enough to be found).
